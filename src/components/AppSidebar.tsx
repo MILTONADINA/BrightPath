@@ -8,6 +8,7 @@ import {
   CreditCard,
   UserCog,
   Calendar,
+  Building,
   BarChart3,
   Settings,
   LogOut,
@@ -34,28 +35,33 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
 const menuItems = [
-  { title: "Dashboard", url: "/dashboard", icon: Home },
-  { title: "Students", url: "/students", icon: Users },
-  { title: "Grades & Exams", url: "/grades", icon: BookOpen },
-  { title: "Fee Management", url: "/fees", icon: CreditCard },
-  { title: "Attendance", url: "/attendance", icon: UserCheck },
-  { title: "Staff", url: "/staff", icon: UserCog },
-  { title: "Timetable", url: "/timetable", icon: Calendar },
-  { title: "Communication", url: "/communication", icon: MessageSquare },
-  { title: "Analytics", url: "/analytics", icon: BarChart3 },
-  { title: "Parent Portal", url: "/parent-portal", icon: UserCheck },
-  { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap },
-  { title: "Settings", url: "/settings", icon: Settings },
+  { title: "Dashboard", url: "/dashboard", icon: Home, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "owner"] },
+  { title: "Students", url: "/students", icon: Users, roles: ["admin", "principal", "teacher"] },
+  { title: "Grades & Exams", url: "/grades", icon: BookOpen, roles: ["admin", "teacher", "exam_officer", "student"] },
+  { title: "Fee Management", url: "/fees", icon: CreditCard, roles: ["admin", "finance", "student", "parent"] },
+  { title: "Attendance", url: "/attendance", icon: UserCheck, roles: ["admin", "teacher", "student"] },
+  { title: "Staff", url: "/staff", icon: UserCog, roles: ["admin", "principal"] },
+  { title: "Timetable", url: "/timetable", icon: Calendar, roles: ["admin", "teacher", "student"] },
+  { title: "Communication", url: "/communication", icon: MessageSquare, roles: ["admin", "teacher"] },
+  { title: "Analytics", url: "/analytics", icon: BarChart3, roles: ["admin", "principal"] },
+  { title: "Tenant Management", url: "/tenants", icon: Building, roles: ["owner"] },
+  { title: "Parent Portal", url: "/parent-portal", icon: UserCheck, roles: ["parent"] },
+  { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap, roles: ["admin", "principal"] },
+  { title: "Settings", url: "/settings", icon: Settings, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "owner"] },
 ];
 
 export function AppSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { state, toggleSidebar } = useSidebar();
-  const { signOut, profile } = useAuth();
+  const { signOut, profile, roles, hasRole } = useAuth();
   const collapsed = state === "collapsed";
 
   const isActive = (url: string) => location.pathname === url;
+
+  const visibleMenuItems = menuItems.filter((item) =>
+    item.roles.some((role) => hasRole(role))
+  );
 
   return (
     <Sidebar collapsible="icon" className="border-r">
@@ -80,7 +86,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Main Menu</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {menuItems.map((item) => (
+              {visibleMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton
                     onClick={() => navigate(item.url)}

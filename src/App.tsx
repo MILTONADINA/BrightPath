@@ -21,6 +21,7 @@ import Staff from "./pages/Staff";
 import Communication from "./pages/Communication";
 import Analytics from "./pages/Analytics";
 import ParentPortal from "./pages/ParentPortal";
+import TenantManagement from "./pages/TenantManagement";
 import Settings from "./pages/Settings";
 import AcademicSetup from "./pages/AcademicSetup";
 import NotFound from "./pages/NotFound";
@@ -138,6 +139,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <ParentPortal />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tenants"
+              element={
+                <ProtectedRoute>
+                  <TenantManagement />
                 </ProtectedRoute>
               }
             />

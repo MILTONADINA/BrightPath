@@ -14,7 +14,7 @@ interface Profile {
 }
 
 interface UserRole {
-  role: "admin" | "principal" | "exam_officer" | "finance" | "teacher" | "student" | "parent";
+  role: "admin" | "principal" | "exam_officer" | "finance" | "teacher" | "student" | "parent" | "owner";
 }
 
 interface AuthContextType {

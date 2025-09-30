@@ -1,12 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useDashboardAnalytics } from "@/hooks/useAnalytics";
+import { useAnalyticsOverview } from "@/hooks/useAnalytics";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
 import { TrendingUp, Users, BookOpen, CreditCard, Calendar } from "lucide-react";
 
 export function AnalyticsOverview() {
-  const { data: analytics, isLoading } = useDashboardAnalytics();
+  const analytics = useAnalyticsOverview();
 
-  if (isLoading) {
+  if (analytics.isLoading) {
     return (
       <div className="grid gap-6">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -38,24 +38,24 @@ export function AnalyticsOverview() {
   }
 
   // Prepare data for charts
-  const studentData = analytics?.students?.classDistribution ? 
-    Object.entries(analytics.students.classDistribution).map(([name, value]) => ({ name, students: value })) : [];
+  const studentData = analytics?.studentData?.classDistribution ? 
+    Object.entries(analytics.studentData.classDistribution).map(([name, value]) => ({ name, students: value })) : [];
 
-  const gradeData = analytics?.academic?.gradeDistribution ?
-    Object.entries(analytics.academic.gradeDistribution).map(([grade, count]) => ({ grade, count })) : [];
+  const gradeData = analytics?.academicData?.gradeDistribution ?
+    Object.entries(analytics.academicData.gradeDistribution).map(([grade, count]) => ({ grade, count })) : [];
 
-  const revenueData = analytics?.financial?.monthlyRevenue ?
-    Object.entries(analytics.financial.monthlyRevenue)
+  const revenueData = analytics?.financialData?.monthlyRevenue ?
+    Object.entries(analytics.financialData.monthlyRevenue)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([month, revenue]) => ({ month, revenue })) : [];
 
-  const attendanceData = analytics?.attendance?.monthlyTrend ?
-    Object.entries(analytics.attendance.monthlyTrend)
+  const attendanceData = analytics?.attendanceData?.monthlyTrend ?
+    Object.entries(analytics.attendanceData.monthlyTrend)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([month, data]) => ({ 
         month, 
-        present: data.present, 
-        absent: data.absent 
+        present: (data as any)?.present || 0, 
+        absent: (data as any)?.absent || 0
       })) : [];
 
   const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'];
@@ -72,9 +72,9 @@ export function AnalyticsOverview() {
             </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{analytics?.students?.totalStudents || 0}</p>
+            <p className="text-2xl font-bold">{analytics?.studentData?.totalStudents || 0}</p>
             <p className="text-xs text-muted-foreground">
-              {analytics?.students?.activeStudents || 0} active
+              {analytics?.studentData?.activeStudents || 0} active
             </p>
           </CardContent>
         </Card>
@@ -87,7 +87,7 @@ export function AnalyticsOverview() {
             </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{analytics?.academic?.totalAssessments || 0}</p>
+            <p className="text-2xl font-bold">{analytics?.academicData?.totalAssessments || 0}</p>
             <p className="text-xs text-muted-foreground">
               Academic records
             </p>
@@ -103,7 +103,7 @@ export function AnalyticsOverview() {
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">
-              KES {(analytics?.financial?.totalRevenue || 0).toLocaleString()}
+              KES {(analytics?.financialData?.totalRevenue || 0).toLocaleString()}
             </p>
             <p className="text-xs text-muted-foreground">
               Total collected
@@ -119,7 +119,7 @@ export function AnalyticsOverview() {
             </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{analytics?.attendance?.totalRecords || 0}</p>
+            <p className="text-2xl font-bold">{analytics?.attendanceData?.totalRecords || 0}</p>
             <p className="text-xs text-muted-foreground">
               Records tracked
             </p>
@@ -224,7 +224,7 @@ export function AnalyticsOverview() {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {analytics?.academic?.subjectPerformance?.slice(0, 3).map((subject, index) => (
+              {analytics?.academicData?.subjectPerformance?.slice(0, 3).map((subject, index) => (
                 <div key={index} className="flex justify-between">
                   <span className="text-sm">{subject.subject}</span>
                   <span className="text-sm font-medium">{subject.average.toFixed(1)}%</span>
@@ -246,20 +246,20 @@ export function AnalyticsOverview() {
               <div className="flex justify-between">
                 <span className="text-sm">Total Revenue</span>
                 <span className="text-sm font-medium">
-                  KES {(analytics?.financial?.totalRevenue || 0).toLocaleString()}
+                  KES {(analytics?.financialData?.totalRevenue || 0).toLocaleString()}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-sm">Pending Fees</span>
                 <span className="text-sm font-medium">
-                  KES {(analytics?.financial?.pendingFees || 0).toLocaleString()}
+                  KES {(analytics?.financialData?.pendingFees || 0).toLocaleString()}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-sm">Collection Rate</span>
                 <span className="text-sm font-medium">
-                  {analytics?.financial?.totalRevenue && analytics?.financial?.pendingFees ? 
-                    `${((analytics.financial.totalRevenue / (analytics.financial.totalRevenue + analytics.financial.pendingFees)) * 100).toFixed(1)}%` : 
+                  {analytics?.financialData?.totalRevenue && analytics?.financialData?.pendingFees ? 
+                    `${((analytics.financialData.totalRevenue / (analytics.financialData.totalRevenue + analytics.financialData.pendingFees)) * 100).toFixed(1)}%` : 
                     '0%'
                   }
                 </span>
@@ -277,7 +277,7 @@ export function AnalyticsOverview() {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {analytics?.attendance?.attendancePercentages?.map((status, index) => (
+              {analytics?.attendanceData?.attendancePercentages?.map((status, index) => (
                 <div key={index} className="flex justify-between">
                   <span className="text-sm capitalize">{status.status}</span>
                   <span className="text-sm font-medium">{status.percentage.toFixed(1)}%</span>

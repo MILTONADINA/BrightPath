@@ -167,17 +167,17 @@ export function StaffDirectoryTab() {
                         <div>
                           <p className="font-medium">{member.profiles?.full_name || "N/A"}</p>
                           <p className="text-sm text-muted-foreground">
-                            ID: {member.employee_id}
+                            ID: {member.employee_number}
                           </p>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={getRoleColor(member.role)}>
-                        {member.role}
+                      <Badge variant="default">
+                        {member.department || "N/A"}
                       </Badge>
                     </TableCell>
-                    <TableCell>{member.departments?.name || "N/A"}</TableCell>
+                    <TableCell>{member.department || "N/A"}</TableCell>
                     <TableCell>
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 text-sm">

@@ -5,7 +5,7 @@ import { Users, TrendingUp, UserCheck, UserX } from "lucide-react";
 
 export function StudentAnalytics() {
   const { data: analytics, isLoading } = useStudentAnalytics();
-  const chartData = useStudentChartData();
+  const { data: chartData } = useStudentChartData();
 
   if (isLoading) {
     return (
@@ -106,9 +106,9 @@ export function StudentAnalytics() {
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={chartData.labels.map((label, index) => ({
+            <BarChart data={(chartData?.labels || []).map((label, index) => ({
               class: label,
-              students: chartData.datasets[0].data[index] || 0
+              students: chartData?.datasets?.[0]?.data?.[index] || 0
             }))}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="class" />

@@ -91,12 +91,10 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
     e.preventDefault();
 
     const staffData = {
-      employee_id: formData.employee_id,
-      role: formData.role as any,
-      department_id: formData.department_id || null,
+      employee_number: formData.employee_id,
+      department: formData.department_id || null,
       hire_date: formData.hire_date || null,
-      salary: formData.salary ? parseFloat(formData.salary) : null,
-      qualifications: formData.qualifications || null,
+      qualification: formData.qualifications || null,
     };
 
     const profileData = {

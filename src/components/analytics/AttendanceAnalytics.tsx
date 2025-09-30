@@ -5,7 +5,7 @@ import { Calendar, TrendingUp, UserCheck, UserX, Clock } from "lucide-react";
 
 export function AttendanceAnalytics() {
   const { data: analytics, isLoading } = useAttendanceAnalytics();
-  const attendanceChartData = useAttendanceChartData();
+  const { data: attendanceChartData } = useAttendanceChartData();
 
   if (isLoading) {
     return (
@@ -112,10 +112,10 @@ export function AttendanceAnalytics() {
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={attendanceChartData.labels.map((month, index) => ({
+            <BarChart data={(attendanceChartData?.labels || []).map((month, index) => ({
               month,
-              present: attendanceChartData.datasets[0].data[index] || 0,
-              absent: attendanceChartData.datasets[1].data[index] || 0
+              present: attendanceChartData?.datasets?.[0]?.data?.[index] || 0,
+              absent: attendanceChartData?.datasets?.[1]?.data?.[index] || 0
             }))}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="month" />

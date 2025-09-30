@@ -30,6 +30,7 @@ export interface TeacherCourseAssignment {
   course_id: string;
   class_section_id: string;
   is_primary: boolean;
+  created_at?: string;
   staff: StaffWithDetails;
   courses: {
     name: string;

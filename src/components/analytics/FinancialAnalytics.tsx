@@ -5,7 +5,7 @@ import { CreditCard, TrendingUp, DollarSign, AlertCircle } from "lucide-react";
 
 export function FinancialAnalytics() {
   const { data: analytics, isLoading } = useFinancialAnalytics();
-  const revenueChartData = useRevenueChartData();
+  const { data: revenueChartData } = useRevenueChartData();
 
   if (isLoading) {
     return (
@@ -117,9 +117,9 @@ export function FinancialAnalytics() {
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={revenueChartData.labels.map((month, index) => ({
+            <LineChart data={(revenueChartData?.labels || []).map((month, index) => ({
               month,
-              revenue: revenueChartData.datasets[0].data[index] || 0
+              revenue: revenueChartData?.datasets?.[0]?.data?.[index] || 0
             }))}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="month" />

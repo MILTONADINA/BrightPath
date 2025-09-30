@@ -5,7 +5,7 @@ import { BookOpen, TrendingUp, Award, BarChart3 } from "lucide-react";
 
 export function AcademicAnalytics() {
   const { data: analytics, isLoading } = useAcademicAnalytics();
-  const gradeChartData = useGradeChartData();
+  const { data: gradeChartData } = useGradeChartData();
 
   if (isLoading) {
     return (
@@ -110,9 +110,9 @@ export function AcademicAnalytics() {
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
               <Pie
-                data={gradeChartData.labels.map((label, index) => ({
+                data={(gradeChartData?.labels || []).map((label, index) => ({
                   grade: label,
-                  count: gradeChartData.datasets[0].data[index] || 0
+                  count: gradeChartData?.datasets?.[0]?.data?.[index] || 0
                 }))}
                 cx="50%"
                 cy="50%"
@@ -122,7 +122,7 @@ export function AcademicAnalytics() {
                 fill="#8884d8"
                 dataKey="count"
               >
-                {gradeChartData.labels.map((entry, index) => (
+                {(gradeChartData?.labels || []).map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>

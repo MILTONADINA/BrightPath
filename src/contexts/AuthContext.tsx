@@ -125,56 +125,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (authError) return { error: authError };
       if (!authData.user) return { error: new Error("User creation failed") };
 
-      // Create tenant
-      const { data: tenant, error: tenantError } = await supabase
-        .from("tenants")
-        .insert({
-          name: tenantData.schoolName,
-          country_code: tenantData.countryCode,
-          currency: tenantData.currency,
-          tier: "free",
-        })
-        .select()
-        .single();
+      // Initialize tenant, school, profile, and admin role atomically via RPC (bypasses RLS)
+      const { data: initData, error: initError } = await supabase.rpc('initialize_tenant_for_signup', {
+        p_school_name: tenantData.schoolName,
+        p_country_code: tenantData.countryCode,
+        p_currency: tenantData.currency,
+        p_school_type: tenantData.schoolType,
+        p_full_name: fullName,
+        p_email: email,
+      });
 
-      if (tenantError) throw tenantError;
-
-      // Create school
-      const { data: school, error: schoolError } = await supabase
-        .from("schools")
-        .insert({
-          tenant_id: tenant.id,
-          name: tenantData.schoolName,
-          type: tenantData.schoolType,
-        })
-        .select()
-        .single();
-
-      if (schoolError) throw schoolError;
-
-      // Create profile
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .insert({
-          id: authData.user.id,
-          tenant_id: tenant.id,
-          school_id: school.id,
-          full_name: fullName,
-          email: email,
-        });
-
-      if (profileError) throw profileError;
-
-      // Assign admin role
-      const { error: roleError } = await supabase
-        .from("user_roles")
-        .insert({
-          user_id: authData.user.id,
-          role: "admin",
-          school_id: school.id,
-        });
-
-      if (roleError) throw roleError;
+      if (initError) throw initError;
 
       return { error: null };
     } catch (error) {

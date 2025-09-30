@@ -56,6 +56,7 @@ export function useNotifications(limit: number = 50) {
         created_at: n.created_at,
         tenant_id: n.tenant_id,
         recipient_id: n.recipient_id,
+        metadata: n.metadata,
         profiles: null
       }));
     },

@@ -58,7 +58,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
         day_of_week: slot.day_of_week,
         start_time: slot.start_time,
         end_time: slot.end_time,
-        room_number: slot.room_number || "",
+        room: slot.room || "",
       });
     } else {
       setFormData({

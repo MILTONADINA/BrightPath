@@ -16,9 +16,6 @@ export function UserSettings() {
     fullName: profile?.full_name || "",
     email: profile?.email || "",
     phone: profile?.phone || "",
-    address: profile?.address || "",
-    dateOfBirth: profile?.date_of_birth || "",
-    gender: profile?.gender || "",
     
     // Preferences
     language: "English",
@@ -98,24 +95,6 @@ export function UserSettings() {
                 onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="dateOfBirth">Date of Birth</Label>
-              <Input
-                id="dateOfBirth"
-                type="date"
-                value={settings.dateOfBirth}
-                onChange={(e) => setSettings({ ...settings, dateOfBirth: e.target.value })}
-              />
-            </div>
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="address">Address</Label>
-            <Textarea
-              id="address"
-              value={settings.address}
-              onChange={(e) => setSettings({ ...settings, address: e.target.value })}
-            />
           </div>
         </CardContent>
       </Card>

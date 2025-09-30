@@ -43,13 +43,13 @@ export function ManageSlotsTab() {
     setIsCreateDialogOpen(true);
   };
 
-  const getDayColor = (day: string) => {
-    const colors: Record<string, string> = {
-      monday: "default",
-      tuesday: "secondary",
-      wednesday: "outline",
-      thursday: "secondary",
-      friday: "default",
+  const getDayColor = (day: number) => {
+    const colors: Record<number, "default" | "destructive" | "outline" | "secondary"> = {
+      1: "default",
+      2: "secondary",
+      3: "outline",
+      4: "secondary",
+      5: "default",
     };
     return colors[day] || "default";
   };
@@ -138,7 +138,7 @@ export function ManageSlotsTab() {
                   <TableRow key={slot.id}>
                     <TableCell>
                       <Badge variant={getDayColor(slot.day_of_week)}>
-                        {slot.day_of_week}
+                        Day {slot.day_of_week}
                       </Badge>
                     </TableCell>
                     <TableCell className="font-mono text-sm">

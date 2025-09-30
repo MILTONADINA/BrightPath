@@ -1308,13 +1308,6 @@ export type Database = {
             referencedRelation: "schools"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "user_roles_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
         ]
       }
     }
@@ -1322,6 +1315,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_student_with_profile: {
+        Args: {
+          p_admission_date: string
+          p_admission_number: string
+          p_date_of_birth: string
+          p_email: string
+          p_full_name: string
+          p_gender: string
+          p_guardian_email: string
+          p_guardian_name: string
+          p_guardian_phone: string
+          p_guardian_relationship: string
+          p_medical_info: string
+          p_phone: string
+        }
+        Returns: {
+          profile_id: string
+          student_id: string
+        }[]
+      }
       get_user_tenant: {
         Args: { _user_id: string }
         Returns: string

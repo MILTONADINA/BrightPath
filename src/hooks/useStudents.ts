@@ -131,66 +131,31 @@ export function useStudent(studentId: string) {
 
 export function useCreateStudent() {
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (studentData: StudentFormData) => {
-      if (!profile?.tenant_id || !profile?.school_id) {
-        throw new Error("Missing tenant or school information");
+      // Use RPC function to create student with profile atomically
+      const { data, error } = await supabase.rpc('create_student_with_profile', {
+        p_full_name: studentData.full_name,
+        p_email: studentData.email,
+        p_phone: studentData.phone,
+        p_date_of_birth: studentData.date_of_birth,
+        p_gender: studentData.gender,
+        p_admission_number: studentData.admission_number,
+        p_admission_date: studentData.admission_date,
+        p_guardian_name: studentData.guardian_name,
+        p_guardian_phone: studentData.guardian_phone,
+        p_guardian_email: studentData.guardian_email,
+        p_guardian_relationship: studentData.guardian_relationship,
+        p_medical_info: studentData.medical_info,
+      });
+
+      if (error) {
+        console.error("Student creation error:", error);
+        throw new Error(`Failed to create student: ${error.message}`);
       }
 
-      // Step 1: Create profile first
-      const profileData = {
-        // Note: In production, this should be linked to an auth.users entry
-        // For now, we'll create a profile without auth user (demo purposes)
-        id: crypto.randomUUID(), // Generate UUID for demo
-        tenant_id: profile.tenant_id,
-        school_id: profile.school_id,
-        full_name: studentData.full_name,
-        email: studentData.email,
-        phone: studentData.phone,
-        date_of_birth: studentData.date_of_birth,
-        gender: studentData.gender,
-      };
-
-      const { data: newProfile, error: profileError } = await supabase
-        .from("profiles")
-        .insert(profileData)
-        .select()
-        .single();
-
-      if (profileError) {
-        console.error("Profile creation error:", profileError);
-        throw new Error(`Failed to create profile: ${profileError.message}`);
-      }
-
-      // Step 2: Create student record
-      const studentRecord = {
-        profile_id: newProfile.id,
-        admission_number: studentData.admission_number,
-        admission_date: studentData.admission_date,
-        status: "active" as const,
-        guardian_name: studentData.guardian_name,
-        guardian_phone: studentData.guardian_phone,
-        guardian_email: studentData.guardian_email,
-        guardian_relationship: studentData.guardian_relationship,
-        medical_info: studentData.medical_info,
-      };
-
-      const { data: newStudent, error: studentError } = await supabase
-        .from("students")
-        .insert(studentRecord)
-        .select()
-        .single();
-
-      if (studentError) {
-        // Rollback: Delete the profile if student creation fails
-        await supabase.from("profiles").delete().eq("id", newProfile.id);
-        console.error("Student creation error:", studentError);
-        throw new Error(`Failed to create student: ${studentError.message}`);
-      }
-
-      return { student: newStudent, profile: newProfile };
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["students"] });

@@ -6,9 +6,27 @@ import { StaffDirectoryTab } from "@/components/staff/StaffDirectoryTab";
 import { DepartmentsTab } from "@/components/staff/DepartmentsTab";
 import { TeacherAssignmentsTab } from "@/components/staff/TeacherAssignmentsTab";
 import { Users, UserCheck, Building2, BookOpen } from "lucide-react";
+import { ProtectedFeature, usePermission } from "@/lib/rbac";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 
 const Staff = () => {
   const { data: stats } = useStaffStats();
+  const canManageStaff = usePermission("manage_staff");
+  const canViewStaff = usePermission("view_staff");
+
+  if (!canViewStaff && !canManageStaff) {
+    return (
+      <DashboardLayout>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            You don't have permission to access staff management.
+          </AlertDescription>
+        </Alert>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Pencil, Trash2, FileText, CheckCircle2, Eye } from "lucide-react";
+import { ProtectedFeature, usePermission } from "@/lib/rbac";
 import {
   Table,
   TableBody,
@@ -41,6 +42,10 @@ export function AssessmentsTab() {
   const deleteMutation = useDeleteAssessment();
   const updateStatusMutation = useUpdateAssessmentStatus();
   const navigate = useNavigate();
+  
+  const canManageAssessments = usePermission("manage_assessments");
+  const canCreateAssessments = usePermission("create_assessments");
+  const canVerifyGrades = usePermission("verify_grades");
 
   const handleDelete = async (id: string) => {
     if (confirm("Are you sure you want to delete this assessment? All grades will be deleted.")) {
@@ -96,13 +101,15 @@ export function AssessmentsTab() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button onClick={() => {
-                setEditingAssessment(null);
-                setIsCreateDialogOpen(true);
-              }}>
-                <Plus className="mr-2 h-4 w-4" />
-                Create Assessment
-              </Button>
+              <ProtectedFeature permission="create_assessments">
+                <Button onClick={() => {
+                  setEditingAssessment(null);
+                  setIsCreateDialogOpen(true);
+                }}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create Assessment
+                </Button>
+              </ProtectedFeature>
             </div>
           </div>
         </CardHeader>
@@ -167,29 +174,41 @@ export function AssessmentsTab() {
                             <Eye className="mr-2 h-4 w-4" />
                             Enter Grades
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleEdit(assessment)}>
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => handleStatusChange(assessment.id, "published")}>
-                            Publish
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleStatusChange(assessment.id, "verified")}>
-                            <CheckCircle2 className="mr-2 h-4 w-4" />
-                            Verify
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleStatusChange(assessment.id, "released")}>
-                            Release to Students
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive"
-                            onClick={() => handleDelete(assessment.id)}
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
+                          {canManageAssessments && (
+                            <>
+                              <DropdownMenuItem onClick={() => handleEdit(assessment)}>
+                                <Pencil className="mr-2 h-4 w-4" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => handleStatusChange(assessment.id, "published")}>
+                                Publish
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                          {canVerifyGrades && (
+                            <>
+                              <DropdownMenuItem onClick={() => handleStatusChange(assessment.id, "verified")}>
+                                <CheckCircle2 className="mr-2 h-4 w-4" />
+                                Verify
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleStatusChange(assessment.id, "released")}>
+                                Release to Students
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                          {canManageAssessments && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                className="text-destructive"
+                                onClick={() => handleDelete(assessment.id)}
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete
+                              </DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>

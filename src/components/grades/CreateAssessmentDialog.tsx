@@ -232,31 +232,39 @@ export function CreateAssessmentDialog({ open, onOpenChange, assessment }: Creat
 
               <div className="space-y-2">
                 <Label htmlFor="total_marks">Total Marks *</Label>
-                <Input
-                  id="total_marks"
-                  type="number"
-                  min="1"
-                  max="1000"
-                  value={formData.total_marks}
-                  onChange={(e) =>
-                    setFormData({ ...formData, total_marks: parseInt(e.target.value) })
-                  }
-                  required
-                />
+              <Input
+                id="total_marks"
+                type="number"
+                min="1"
+                max="1000"
+                value={formData.total_marks}
+                onChange={(e) => {
+                  const value = parseInt(e.target.value) || 0;
+                  setFormData({ 
+                    ...formData, 
+                    total_marks: Math.min(Math.max(value, 1), 1000) 
+                  });
+                }}
+                required
+              />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="passing_marks">Passing Marks</Label>
-                <Input
-                  id="passing_marks"
-                  type="number"
-                  min="0"
-                  max={formData.total_marks}
-                  value={formData.passing_marks}
-                  onChange={(e) =>
-                    setFormData({ ...formData, passing_marks: parseInt(e.target.value) })
-                  }
-                />
+              <Input
+                id="passing_marks"
+                type="number"
+                min="0"
+                max={formData.total_marks}
+                value={formData.passing_marks}
+                onChange={(e) => {
+                  const value = parseInt(e.target.value) || 0;
+                  setFormData({ 
+                    ...formData, 
+                    passing_marks: Math.min(Math.max(value, 0), formData.total_marks) 
+                  });
+                }}
+              />
               </div>
             </div>
           </div>

@@ -1,6 +1,8 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Loader2 } from "lucide-react";
+import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
+import { SetupWizard } from "@/components/auth/SetupWizard";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -8,7 +10,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
-  const { user, isLoading, hasRole } = useAuth();
+  const { user, profile, isLoading, hasRole } = useAuth();
 
   if (isLoading) {
     return (
@@ -20,6 +22,16 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
 
   if (!user) {
     return <Navigate to="/auth" replace />;
+  }
+
+  // Check email verification
+  if (!user.email_confirmed_at) {
+    return <EmailVerificationGate />;
+  }
+
+  // Check if profile setup is complete
+  if (!profile?.tenant_id || !profile?.school_id) {
+    return <SetupWizard />;
   }
 
   if (requiredRole && !hasRole(requiredRole)) {

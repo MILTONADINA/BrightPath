@@ -21,6 +21,7 @@ interface CreateDepartmentDialogProps {
 
 export function CreateDepartmentDialog({ open, onOpenChange, department }: CreateDepartmentDialogProps) {
   const createMutation = useCreateDepartment();
+  const { profile } = require("@/contexts/AuthContext").useAuth();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -44,7 +45,13 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!profile?.school_id) {
+      console.error("No school_id found");
+      return;
+    }
+
     await createMutation.mutateAsync({
+      school_id: profile.school_id,
       name: formData.name,
       description: formData.description || undefined,
     });

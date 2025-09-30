@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, GraduationCap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { PasswordInput } from "@/components/auth/PasswordInput";
 
 const COUNTRIES = [
   { code: "KE", name: "Kenya", currency: "KES" },
@@ -227,18 +228,14 @@ export default function Auth() {
                     required
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-password">Password</Label>
-                  <Input
-                    id="signup-password"
-                    type="password"
-                    placeholder="Min. 8 characters"
-                    value={signupPassword}
-                    onChange={(e) => setSignupPassword(e.target.value)}
-                    required
-                    minLength={8}
-                  />
-                </div>
+                <PasswordInput
+                  id="signup-password"
+                  value={signupPassword}
+                  onChange={setSignupPassword}
+                  label="Password"
+                  placeholder="Create a strong password"
+                  required
+                />
                 <Button type="submit" className="w-full" disabled={isLoading} variant="accent">
                   {isLoading ? (
                     <>

@@ -5,7 +5,9 @@ import { SchoolSettings } from "@/components/settings/SchoolSettings";
 import { UserSettings } from "@/components/settings/UserSettings";
 import { NotificationSettings } from "@/components/settings/NotificationSettings";
 import { SecuritySettings } from "@/components/settings/SecuritySettings";
-import { Settings, User, Bell, Shield, Building2 } from "lucide-react";
+import { ValidationSettings } from "@/components/settings/ValidationSettings";
+import { Settings, User, Bell, Shield, Building2, CheckCircle } from "lucide-react";
+import { ProtectedFeature } from "@/lib/rbac";
 
 const SettingsPage = () => {
   return (
@@ -74,6 +76,9 @@ const SettingsPage = () => {
             <TabsTrigger value="user">User Profile</TabsTrigger>
             <TabsTrigger value="notifications">Notifications</TabsTrigger>
             <TabsTrigger value="security">Security</TabsTrigger>
+            <ProtectedFeature permission="manage_system_settings">
+              <TabsTrigger value="validation">Validation Rules</TabsTrigger>
+            </ProtectedFeature>
           </TabsList>
 
           <TabsContent value="school">
@@ -91,6 +96,12 @@ const SettingsPage = () => {
           <TabsContent value="security">
             <SecuritySettings />
           </TabsContent>
+
+          <ProtectedFeature permission="manage_system_settings">
+            <TabsContent value="validation">
+              <ValidationSettings />
+            </TabsContent>
+          </ProtectedFeature>
         </Tabs>
       </div>
     </DashboardLayout>

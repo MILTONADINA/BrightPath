@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { useNotifications, useMarkNotificationRead, useMarkAllNotificationsRead, useDeleteNotification, getNotificationIcon, getNotificationColor } from "@/hooks/useNotifications";
+import { useNotifications, useMarkNotificationAsRead, useMarkAllNotificationsAsRead, useDeleteNotification } from "@/hooks/useNotifications";
 import { formatDistanceToNow } from "date-fns";
 import { Bell, Check, Trash2, Filter, RefreshCw } from "lucide-react";
 import {
@@ -19,17 +19,17 @@ import {
 export function NotificationCenter() {
   const [filter, setFilter] = useState<string>("all");
   const { data: notifications, isLoading, refetch } = useNotifications(100);
-  const markAsRead = useMarkNotificationRead();
-  const markAllAsRead = useMarkAllNotificationsRead();
+  const markAsRead = useMarkNotificationAsRead();
+  const markAllAsRead = useMarkAllNotificationsAsRead();
   const deleteNotification = useDeleteNotification();
 
   const filteredNotifications = notifications?.filter((notification) => {
     if (filter === "all") return true;
-    if (filter === "unread") return !notification.read;
-    return notification.type === filter;
+    if (filter === "unread") return notification.status === "pending";
+    return notification.channel === filter;
   }) || [];
 
-  const unreadCount = notifications?.filter(n => !n.read).length || 0;
+  const unreadCount = notifications?.filter(n => n.status === "pending").length || 0;
 
   const getInitials = (name: string) => {
     return name
@@ -123,25 +123,24 @@ export function NotificationCenter() {
               {filteredNotifications.map((notification, index) => (
                 <div key={notification.id}>
                   <div className={`flex items-start gap-3 p-3 rounded-lg transition-colors ${
-                    !notification.read ? "bg-blue-50 border-l-4 border-blue-500" : "hover:bg-gray-50"
+                    notification.status === "pending" ? "bg-blue-50 border-l-4 border-blue-500" : "hover:bg-gray-50"
                   }`}>
                     <div className="flex-shrink-0">
                       <Avatar className="h-8 w-8">
-                        <AvatarImage src={notification.profiles?.avatar_url || ""} />
                         <AvatarFallback className="text-xs">
-                          {getInitials(notification.profiles?.full_name || "N/A")}
+                          {notification.channel[0].toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         <span className="text-lg">
-                          {getNotificationIcon(notification.type)}
+                          {notification.channel === "email" ? "📧" : notification.channel === "sms" ? "📱" : "🔔"}
                         </span>
-                        <span className={`text-sm font-medium ${getNotificationColor(notification.type)}`}>
-                          {notification.title}
+                        <span className="text-sm font-medium">
+                          {notification.subject || "Notification"}
                         </span>
-                        {!notification.read && (
+                        {notification.status === "pending" && (
                           <Badge variant="secondary" className="text-xs">
                             New
                           </Badge>
@@ -151,7 +150,7 @@ export function NotificationCenter() {
                         </Badge>
                       </div>
                       <p className="text-sm text-muted-foreground mb-2">
-                        {notification.message}
+                        {notification.body}
                       </p>
                       {notification.metadata && (
                         <div className="text-xs text-muted-foreground">
@@ -164,7 +163,7 @@ export function NotificationCenter() {
                       )}
                     </div>
                     <div className="flex items-center gap-1">
-                      {!notification.read && (
+                      {notification.status === "pending" && (
                         <Button
                           variant="ghost"
                           size="icon"

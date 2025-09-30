@@ -111,13 +111,13 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
       if (staff) {
         await updateMutation.mutateAsync({
           id: staff.id,
-          staffData,
-          profileData,
+          staff: staffData,
+          profile: profileData,
         });
       } else {
         await createMutation.mutateAsync({
-          staffData,
-          profileData,
+          staff: staffData,
+          profile: profileData,
         });
       }
       onOpenChange(false);

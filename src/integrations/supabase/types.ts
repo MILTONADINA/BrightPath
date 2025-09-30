@@ -1333,6 +1333,20 @@ export type Database = {
         }
         Returns: boolean
       }
+      initialize_tenant_for_signup: {
+        Args: {
+          p_country_code: string
+          p_currency: string
+          p_email: string
+          p_full_name: string
+          p_school_name: string
+          p_school_type: string
+        }
+        Returns: {
+          school_id: string
+          tenant_id: string
+        }[]
+      }
     }
     Enums: {
       app_role:

@@ -26,8 +26,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export function StaffDirectoryTab() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<string>("");
-  const [departmentFilter, setDepartmentFilter] = useState<string>("");
+  const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [departmentFilter, setDepartmentFilter] = useState<string>("all");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingStaff, setEditingStaff] = useState<any>(null);
 
@@ -39,7 +39,7 @@ export function StaffDirectoryTab() {
     const matchesSearch = searchQuery === "" || 
       member.profiles?.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       member.employee_number.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesDepartment = departmentFilter === "" || member.department === departmentFilter;
+    const matchesDepartment = departmentFilter === "all" || member.department === departmentFilter;
     return matchesSearch && matchesDepartment;
   });
 
@@ -112,7 +112,7 @@ export function StaffDirectoryTab() {
                 <SelectValue placeholder="All Roles" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Roles</SelectItem>
+                <SelectItem value="all">All Roles</SelectItem>
                 <SelectItem value="teacher">Teachers</SelectItem>
                 <SelectItem value="admin">Admin</SelectItem>
                 <SelectItem value="principal">Principal</SelectItem>
@@ -124,7 +124,7 @@ export function StaffDirectoryTab() {
                 <SelectValue placeholder="All Departments" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Departments</SelectItem>
+                <SelectItem value="all">All Departments</SelectItem>
                 {departments?.map((dept: any) => (
                   <SelectItem key={dept.id} value={dept.id}>
                     {dept.name}

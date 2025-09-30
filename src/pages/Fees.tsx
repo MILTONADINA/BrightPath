@@ -1,13 +1,32 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useFeeStats } from "@/hooks/useFees";
 import { FeeProfilesTab } from "@/components/fees/FeeProfilesTab";
 import { InvoicesTab } from "@/components/fees/InvoicesTab";
 import { PaymentsTab } from "@/components/fees/PaymentsTab";
+import { ProtectedFeature, usePermission } from "@/lib/rbac";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 
 const Fees = () => {
   const { data: stats } = useFeeStats();
+  const canManageFees = usePermission("manage_fee_profiles");
+  const canViewFees = usePermission("view_financial_data");
+  const canViewOwnFees = usePermission("view_own_fees");
+
+  if (!canManageFees && !canViewFees && !canViewOwnFees) {
+    return (
+      <DashboardLayout>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            You don't have permission to access fee management.
+          </AlertDescription>
+        </Alert>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
@@ -70,26 +89,59 @@ const Fees = () => {
         {/* Tabs */}
         <Tabs defaultValue="invoices" className="space-y-6">
           <TabsList>
-            <TabsTrigger value="invoices">Invoices</TabsTrigger>
-            <TabsTrigger value="payments">Payments</TabsTrigger>
-            <TabsTrigger value="fee-profiles">Fee Profiles</TabsTrigger>
+            <ProtectedFeature permission="view_financial_data">
+              <TabsTrigger value="invoices">Invoices</TabsTrigger>
+            </ProtectedFeature>
+            <ProtectedFeature permission="view_financial_data">
+              <TabsTrigger value="payments">Payments</TabsTrigger>
+            </ProtectedFeature>
+            <ProtectedFeature permission="manage_fee_profiles">
+              <TabsTrigger value="fee-profiles">Fee Profiles</TabsTrigger>
+            </ProtectedFeature>
+            <ProtectedFeature permission="view_own_fees">
+              <TabsTrigger value="my-fees">My Fees</TabsTrigger>
+            </ProtectedFeature>
           </TabsList>
 
-          <TabsContent value="invoices">
-            <InvoicesTab />
-          </TabsContent>
+          <ProtectedFeature permission="view_financial_data">
+            <TabsContent value="invoices">
+              <InvoicesTab />
+            </TabsContent>
+          </ProtectedFeature>
 
-          <TabsContent value="payments">
-            <PaymentsTab />
-          </TabsContent>
+          <ProtectedFeature permission="view_financial_data">
+            <TabsContent value="payments">
+              <PaymentsTab />
+            </TabsContent>
+          </ProtectedFeature>
 
-          <TabsContent value="fee-profiles">
-            <FeeProfilesTab />
-          </TabsContent>
+          <ProtectedFeature permission="manage_fee_profiles">
+            <TabsContent value="fee-profiles">
+              <FeeProfilesTab />
+            </TabsContent>
+          </ProtectedFeature>
+
+          <ProtectedFeature permission="view_own_fees">
+            <TabsContent value="my-fees">
+              <StudentFeesView />
+            </TabsContent>
+          </ProtectedFeature>
         </Tabs>
       </div>
     </DashboardLayout>
   );
 };
+
+// Student fees view component
+function StudentFeesView() {
+  // TODO: Implement student fees view
+  return (
+    <div className="text-center py-12">
+      <p className="text-muted-foreground">
+        Student fees view coming soon
+      </p>
+    </div>
+  );
+}
 
 export default Fees;

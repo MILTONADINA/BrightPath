@@ -1357,6 +1357,7 @@ export type Database = {
         | "teacher"
         | "student"
         | "parent"
+        | "owner"
       assessment_status:
         | "draft"
         | "published"
@@ -1516,6 +1517,7 @@ export const Constants = {
         "teacher",
         "student",
         "parent",
+        "owner",
       ],
       assessment_status: [
         "draft",

@@ -7,7 +7,16 @@ import { toast } from "sonner";
 type Notification = Database["public"]["Tables"]["notifications"]["Row"];
 type NotificationInsert = Database["public"]["Tables"]["notifications"]["Insert"];
 
-export interface NotificationWithDetails extends Notification {
+export interface NotificationWithDetails {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  read: boolean;
+  created_at: string;
+  tenant_id: string;
+  recipient_id: string;
+  metadata?: any;
   profiles: {
     full_name: string;
     avatar_url: string | null;
@@ -31,19 +40,24 @@ export function useNotifications(limit: number = 50) {
 
       const { data, error } = await supabase
         .from("notifications")
-        .select(`
-          *,
-          profiles!notifications_created_by_fkey(
-            full_name,
-            avatar_url
-          )
-        `)
-        .eq("user_id", profile.id)
+        .select("*")
+        .eq("recipient_id", profile.id)
         .order("created_at", { ascending: false })
         .limit(limit);
 
       if (error) throw error;
-      return data as unknown as NotificationWithDetails[];
+      
+      return (data || []).map(n => ({
+        id: n.id,
+        type: n.channel,
+        title: n.subject || 'Notification',
+        message: n.body,
+        read: n.status === 'sent',
+        created_at: n.created_at,
+        tenant_id: n.tenant_id,
+        recipient_id: n.recipient_id,
+        profiles: null
+      }));
     },
     enabled: !!profile?.id,
   });

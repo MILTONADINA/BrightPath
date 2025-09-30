@@ -46,7 +46,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
     day_of_week: "monday",
     start_time: "",
     end_time: "",
-    room_number: "",
+    room: "",
   });
 
   useEffect(() => {
@@ -68,7 +68,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
         day_of_week: "monday",
         start_time: "",
         end_time: "",
-        room_number: "",
+        room: "",
       });
     }
   }, [slot, open]);
@@ -89,9 +89,10 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
 
     const submitData = {
       ...formData,
+      day_of_week: parseInt(formData.day_of_week),
       course_id: formData.course_id || null,
       teacher_id: formData.teacher_id || null,
-      room_number: formData.room_number || null,
+      room: formData.room || null,
     };
 
     try {
@@ -215,13 +216,13 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="room_number">Room Number (Optional)</Label>
+                <Label htmlFor="room">Room Number (Optional)</Label>
                 <Input
-                  id="room_number"
+                  id="room"
                   placeholder="e.g., Lab 1, Room 204"
-                  value={formData.room_number}
+                  value={formData.room}
                   onChange={(e) =>
-                    setFormData({ ...formData, room_number: e.target.value })
+                    setFormData({ ...formData, room: e.target.value })
                   }
                 />
               </div>

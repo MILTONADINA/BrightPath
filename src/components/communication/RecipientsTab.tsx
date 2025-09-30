@@ -107,7 +107,7 @@ export function RecipientsTab() {
       case "parent":
         return "secondary";
       case "staff":
-        return "success";
+        return "default";
       default:
         return "outline";
     }

@@ -86,7 +86,7 @@ export function TemplatesTab() {
       case "email":
         return "secondary";
       case "whatsapp":
-        return "success";
+        return "default";
       default:
         return "outline";
     }
@@ -145,7 +145,7 @@ export function TemplatesTab() {
                   rows={4}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Use variables like {`{student_name}`, `{amount}`, `{date}`} for dynamic content
+                  Use variables like student_name, amount, date for dynamic content
                 </p>
               </div>
               

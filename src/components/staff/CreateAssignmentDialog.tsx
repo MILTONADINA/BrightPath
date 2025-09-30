@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,54 +17,72 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useCreateTeacherAssignment } from "@/hooks/useStaff";
-import { useStaffByRole } from "@/hooks/useStaff";
-import { useClassSections, useCourses } from "@/hooks/useAcademicData";
+import { useCreateTeacherAssignment, useStaff } from "@/hooks/useStaff";
+import { useCourses } from "@/hooks/useAcademicData";
+import { useClassSections } from "@/hooks/useAcademicData";
+import { Loader2 } from "lucide-react";
 
 interface CreateAssignmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  assignment?: any;
 }
 
-export function CreateAssignmentDialog({ open, onOpenChange }: CreateAssignmentDialogProps) {
+export function CreateAssignmentDialog({
+  open,
+  onOpenChange,
+  assignment,
+}: CreateAssignmentDialogProps) {
   const createMutation = useCreateTeacherAssignment();
-  const { data: teachers } = useStaffByRole("teacher");
-  const { data: classSections } = useClassSections();
+  const { data: staff } = useStaff();
   const { data: courses } = useCourses();
+  const { data: classSections } = useClassSections();
 
   const [formData, setFormData] = useState({
     staff_id: "",
     course_id: "",
     class_section_id: "",
-    is_primary: true,
+    is_primary: false,
   });
+
+  useEffect(() => {
+    if (assignment) {
+      setFormData({
+        staff_id: assignment.staff_id || "",
+        course_id: assignment.course_id || "",
+        class_section_id: assignment.class_section_id || "",
+        is_primary: assignment.is_primary || false,
+      });
+    } else if (!open) {
+      setFormData({
+        staff_id: "",
+        course_id: "",
+        class_section_id: "",
+        is_primary: false,
+      });
+    }
+  }, [assignment, open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    await createMutation.mutateAsync({
-      staff_id: formData.staff_id,
-      course_id: formData.course_id,
-      class_section_id: formData.class_section_id,
-      is_primary: formData.is_primary,
-    });
-
-    onOpenChange(false);
-    setFormData({
-      staff_id: "",
-      course_id: "",
-      class_section_id: "",
-      is_primary: true,
-    });
+    
+    try {
+      await createMutation.mutateAsync(formData);
+      onOpenChange(false);
+    } catch (error) {
+      console.error("Failed to create assignment:", error);
+    }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Assign Teacher to Course</DialogTitle>
+          <DialogTitle>
+            {assignment ? "Edit Assignment" : "Create Teacher Assignment"}
+          </DialogTitle>
           <DialogDescription>
-            Assign a teacher to teach a specific course in a class
+            Assign a teacher to a course and class section
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
@@ -80,9 +98,9 @@ export function CreateAssignmentDialog({ open, onOpenChange }: CreateAssignmentD
                   <SelectValue placeholder="Select teacher" />
                 </SelectTrigger>
                 <SelectContent>
-                  {teachers?.map((teacher: any) => (
-                    <SelectItem key={teacher.id} value={teacher.id}>
-                      {teacher.profiles?.full_name}
+                  {staff?.map((s: any) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.profiles?.full_name || "N/A"}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -110,14 +128,14 @@ export function CreateAssignmentDialog({ open, onOpenChange }: CreateAssignmentD
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="class_section_id">Class *</Label>
+              <Label htmlFor="class_section_id">Class Section *</Label>
               <Select
                 value={formData.class_section_id}
                 onValueChange={(value) => setFormData({ ...formData, class_section_id: value })}
                 required
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select class" />
+                  <SelectValue placeholder="Select class section" />
                 </SelectTrigger>
                 <SelectContent>
                   {classSections?.map((section: any) => (
@@ -137,17 +155,24 @@ export function CreateAssignmentDialog({ open, onOpenChange }: CreateAssignmentD
                   setFormData({ ...formData, is_primary: checked as boolean })
                 }
               />
-              <Label htmlFor="is_primary" className="cursor-pointer">
-                Primary teacher for this course
+              <Label htmlFor="is_primary" className="text-sm font-normal">
+                Primary Teacher (Main instructor for this course)
               </Label>
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Assigning..." : "Assign Teacher"}
+              {createMutation.isPending && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {assignment ? "Update" : "Create"}
             </Button>
           </DialogFooter>
         </form>

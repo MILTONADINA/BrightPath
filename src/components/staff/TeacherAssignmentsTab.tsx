@@ -18,16 +18,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useTeacherAssignments, useDeleteTeacherAssignment } from "@/hooks/useStaff";
-import { useStaffByRole } from "@/hooks/useStaff";
+import { useTeacherAssignments, useDeleteTeacherAssignment, useStaff } from "@/hooks/useStaff";
 import { CreateAssignmentDialog } from "./CreateAssignmentDialog";
 
 export function TeacherAssignmentsTab() {
   const [teacherFilter, setTeacherFilter] = useState<string>("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
-  const { data: assignments, isLoading } = useTeacherAssignments(teacherFilter);
-  const { data: teachers } = useStaffByRole("teacher");
+  const { data: assignments, isLoading } = useTeacherAssignments();
+  const { data: teachers } = useStaff();
   const deleteMutation = useDeleteTeacherAssignment();
 
   const handleDelete = async (id: string) => {

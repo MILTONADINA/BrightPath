@@ -35,6 +35,7 @@ export interface AttendanceRecordWithDetails extends AttendanceRecord {
       full_name: string;
     } | null;
   } | null;
+  remarks?: string | null;
 }
 
 // ============================================================================
@@ -61,12 +62,10 @@ export function useAttendanceSessions(
           *,
           class_sections!inner(
             name,
-            school_id,
             programs(name)
           ),
           courses(name, code)
-        `)
-        .eq("class_sections.school_id", profile.school_id);
+        `);
 
       if (classSectionId) {
         query = query.eq("class_section_id", classSectionId);

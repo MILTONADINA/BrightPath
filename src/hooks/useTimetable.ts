@@ -66,7 +66,7 @@ export function useTimetableSlots(
       }
 
       if (dayOfWeek) {
-        query = query.eq("day_of_week", dayOfWeek);
+        query = query.eq("day_of_week", parseInt(dayOfWeek));
       }
 
       const { data, error } = await query.order("day_of_week").order("start_time");
@@ -338,11 +338,11 @@ async function checkSlotConflicts(
   }
 
   // Check room conflicts if room is specified
-  if (slot.room_number) {
+  if (slot.room) {
     let roomQuery = supabase
       .from("timetable_slots")
       .select("*, class_sections(name)")
-      .eq("room_number", slot.room_number)
+      .eq("room", slot.room)
       .eq("day_of_week", slot.day_of_week!)
       .or(`and(start_time.lte.${slot.start_time},end_time.gt.${slot.start_time}),and(start_time.lt.${slot.end_time},end_time.gte.${slot.end_time}),and(start_time.gte.${slot.start_time},end_time.lte.${slot.end_time})`);
 
@@ -354,7 +354,7 @@ async function checkSlotConflicts(
 
     if (roomConflicts && roomConflicts.length > 0) {
       conflicts.push(
-        `Room ${slot.room_number} is already occupied by ${roomConflicts[0].class_sections?.name}`
+        `Room ${slot.room} is already occupied by ${roomConflicts[0].class_sections?.name}`
       );
     }
   }
@@ -389,17 +389,19 @@ export function useAvailableSlots(
       ];
 
       // Get existing slots for class and teacher on this day
+      const dayNum = typeof dayOfWeek === 'string' ? parseInt(dayOfWeek) : dayOfWeek;
+      
       const { data: classSlots } = await supabase
         .from("timetable_slots")
         .select("start_time, end_time")
         .eq("class_section_id", classSectionId)
-        .eq("day_of_week", dayOfWeek);
+        .eq("day_of_week", dayNum);
 
       const { data: teacherSlots } = await supabase
         .from("timetable_slots")
         .select("start_time, end_time")
         .eq("teacher_id", teacherId)
-        .eq("day_of_week", dayOfWeek);
+        .eq("day_of_week", dayNum);
 
       // Filter out occupied periods
       const availablePeriods = periods.filter((period) => {

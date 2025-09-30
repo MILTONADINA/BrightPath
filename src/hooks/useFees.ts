@@ -181,7 +181,7 @@ export function useInvoices(studentId?: string, status?: string) {
       }
 
       if (status) {
-        query = query.eq("status", status);
+        query = query.eq("status", status as "draft" | "pending" | "paid" | "overdue" | "cancelled");
       }
 
       const { data, error } = await query.order("created_at", { ascending: false });

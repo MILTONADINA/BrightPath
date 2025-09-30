@@ -31,9 +31,17 @@ export function StaffDirectoryTab() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingStaff, setEditingStaff] = useState<any>(null);
 
-  const { data: staff, isLoading } = useStaff(departmentFilter, roleFilter, searchQuery);
+  const { data: allStaff, isLoading } = useStaff();
   const { data: departments } = useDepartments();
   const deleteMutation = useDeleteStaff();
+
+  const staff = allStaff?.filter((member) => {
+    const matchesSearch = searchQuery === "" || 
+      member.profiles?.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      member.employee_number.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesDepartment = departmentFilter === "" || member.department === departmentFilter;
+    return matchesSearch && matchesDepartment;
+  });
 
   const handleEdit = (staff: any) => {
     setEditingStaff(staff);
@@ -159,7 +167,6 @@ export function StaffDirectoryTab() {
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar className="h-10 w-10">
-                          <AvatarImage src={member.profiles?.avatar_url || ""} />
                           <AvatarFallback>
                             {getInitials(member.profiles?.full_name || "N/A")}
                           </AvatarFallback>
@@ -194,7 +201,7 @@ export function StaffDirectoryTab() {
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">
-                        {member._count?.courses || 0} courses
+                        {member._count?.timetable_slots || 0} classes
                       </Badge>
                     </TableCell>
                     <TableCell>

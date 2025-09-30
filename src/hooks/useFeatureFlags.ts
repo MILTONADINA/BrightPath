@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Database } from "@/integrations/supabase/types";
+import React from "react";
 
 type TenantTier = Database["public"]["Enums"]["tenant_tier"];
 type FeatureFlag = Database["public"]["Tables"]["feature_flags"]["Row"];
@@ -180,5 +181,5 @@ export function FeatureGate({
 
   if (isLoading) return null;
   
-  return hasFeature(feature) ? <>{children}</> : <>{fallback}</>;
+  return hasFeature(feature) ? children : fallback;
 }

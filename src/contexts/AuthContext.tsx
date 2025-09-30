@@ -81,10 +81,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .from("profiles")
         .select("*")
         .eq("id", userId)
-        .single();
+        .maybeSingle();
 
-      if (profileError) throw profileError;
-      setProfile(profileData);
+      if (profileError) {
+        console.error("Error fetching profile:", profileError);
+        setProfile(null);
+      } else {
+        setProfile(profileData);
+      }
 
       // Fetch roles
       const { data: rolesData, error: rolesError } = await supabase
@@ -92,10 +96,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .select("role")
         .eq("user_id", userId);
 
-      if (rolesError) throw rolesError;
-      setRoles(rolesData || []);
+      if (rolesError) {
+        console.error("Error fetching roles:", rolesError);
+        setRoles([]);
+      } else {
+        setRoles(rolesData || []);
+      }
     } catch (error) {
       console.error("Error fetching user data:", error);
+      setProfile(null);
+      setRoles([]);
     } finally {
       setIsLoading(false);
     }

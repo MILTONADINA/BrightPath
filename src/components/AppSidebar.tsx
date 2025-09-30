@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Home,
   Users,
@@ -45,13 +46,10 @@ export function AppSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { state, toggleSidebar } = useSidebar();
+  const { signOut, profile } = useAuth();
   const collapsed = state === "collapsed";
 
   const isActive = (url: string) => location.pathname === url;
-
-  const handleLogout = () => {
-    navigate("/");
-  };
 
   return (
     <Sidebar collapsible="icon" className="border-r">
@@ -94,10 +92,16 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="border-t p-4">
+        {profile && !collapsed && (
+          <div className="px-2 py-2 mb-2 text-sm border-b">
+            <p className="font-medium truncate">{profile.full_name}</p>
+            <p className="text-xs text-muted-foreground truncate">{profile.email}</p>
+          </div>
+        )}
         <Button
           variant="ghost"
-          className="w-full justify-start"
-          onClick={handleLogout}
+          className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10"
+          onClick={signOut}
         >
           <LogOut className="h-4 w-4" />
           {!collapsed && <span className="ml-2">Logout</span>}

@@ -122,11 +122,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
       });
 
-      if (authError) return { error: authError };
-      if (!authData.user) return { error: new Error("User creation failed") };
+      // If already registered, try logging in to proceed with setup
+      if (authError) {
+        const msg = (authError as any)?.message?.toLowerCase() || "";
+        if (msg.includes("already") || (authError as any)?.status === 422) {
+          const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
+          if (loginErr) return { error: authError };
+        } else {
+          return { error: authError };
+        }
+      }
 
-      // Initialize tenant, school, profile, and admin role atomically via RPC (bypasses RLS)
-      const { data: initData, error: initError } = await supabase.rpc('initialize_tenant_for_signup', {
+      // Ensure we have a session before initializing (RPC requires auth)
+      const getOrCreateSession = async () => {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) {
+          const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
+          if (loginErr) return { session: null as Session | null, error: loginErr };
+          const { data: data2 } = await supabase.auth.getSession();
+          return { session: data2.session, error: null };
+        }
+        return { session: data.session, error: null };
+      };
+
+      const { session: activeSession, error: sessionError } = await getOrCreateSession();
+      if (sessionError || !activeSession) {
+        return { error: sessionError || new Error("Failed to create session after signup") };
+      }
+
+      // Initialize tenant, school, profile, admin role (idempotent)
+      const { error: initError } = await supabase.rpc('initialize_tenant_for_signup', {
         p_school_name: tenantData.schoolName,
         p_country_code: tenantData.countryCode,
         p_currency: tenantData.currency,
@@ -135,7 +160,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         p_email: email,
       });
 
-      if (initError) throw initError;
+      if (initError) return { error: initError };
 
       return { error: null };
     } catch (error) {

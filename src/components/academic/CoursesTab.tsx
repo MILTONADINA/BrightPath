@@ -1,0 +1,267 @@
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Plus, Pencil, Trash2, BookOpen } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  useCourses,
+  useCreateCourse,
+  useUpdateCourse,
+  useDeleteCourse,
+} from "@/hooks/useAcademicData";
+import { usePrograms } from "@/hooks/useAcademicData";
+
+export function CoursesTab() {
+  const { data: courses, isLoading } = useCourses();
+  const { data: programs } = usePrograms();
+  const createMutation = useCreateCourse();
+  const updateMutation = useUpdateCourse();
+  const deleteMutation = useDeleteCourse();
+
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingCourse, setEditingCourse] = useState<any>(null);
+  const [formData, setFormData] = useState({
+    program_id: "",
+    code: "",
+    name: "",
+    credits: 4,
+  });
+
+  const handleCreate = () => {
+    setEditingCourse(null);
+    setFormData({
+      program_id: "",
+      code: "",
+      name: "",
+      credits: 4,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleEdit = (course: any) => {
+    setEditingCourse(course);
+    setFormData({
+      program_id: course.program_id,
+      code: course.code,
+      name: course.name,
+      credits: course.credits || 4,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (editingCourse) {
+      await updateMutation.mutateAsync({
+        id: editingCourse.id,
+        data: formData,
+      });
+    } else {
+      await createMutation.mutateAsync(formData);
+    }
+
+    setIsDialogOpen(false);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (confirm("Are you sure you want to delete this course? This will affect assessments and timetables.")) {
+      await deleteMutation.mutateAsync(id);
+    }
+  };
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Courses / Subjects</CardTitle>
+            </div>
+            <Button onClick={handleCreate} disabled={!programs || programs.length === 0}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Course
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {!programs || programs.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <BookOpen className="h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold mb-2">No Programs</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Please create a program first before adding courses
+              </p>
+            </div>
+          ) : !courses || courses.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <BookOpen className="h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold mb-2">No Courses</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Create your first course (e.g., Mathematics, English, Biology)
+              </p>
+              <Button onClick={handleCreate}>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Course
+              </Button>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Program</TableHead>
+                  <TableHead>Credits</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {courses.map((course: any) => (
+                  <TableRow key={course.id}>
+                    <TableCell className="font-medium">{course.code}</TableCell>
+                    <TableCell>{course.name}</TableCell>
+                    <TableCell>{course.programs?.name || "N/A"}</TableCell>
+                    <TableCell>{course.credits || "N/A"}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEdit(course)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(course.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Create/Edit Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {editingCourse ? "Edit Course" : "Add Course"}
+            </DialogTitle>
+            <DialogDescription>
+              {editingCourse
+                ? "Update the course details"
+                : "Create a new course/subject for a program"}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit}>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="program_id">Program *</Label>
+                <Select
+                  value={formData.program_id}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, program_id: value })
+                  }
+                  required
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select program" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {programs?.map((program) => (
+                      <SelectItem key={program.id} value={program.id}>
+                        {program.name} ({program.level})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="code">Course Code *</Label>
+                <Input
+                  id="code"
+                  placeholder="e.g., MAT101, ENG201"
+                  value={formData.code}
+                  onChange={(e) =>
+                    setFormData({ ...formData, code: e.target.value.toUpperCase() })
+                  }
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="name">Course Name *</Label>
+                <Input
+                  id="name"
+                  placeholder="e.g., Mathematics, English Language, Biology"
+                  value={formData.name}
+                  onChange={(e) =>
+                    setFormData({ ...formData, name: e.target.value })
+                  }
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="credits">Credits / Hours</Label>
+                <Input
+                  id="credits"
+                  type="number"
+                  min="1"
+                  max="20"
+                  value={formData.credits}
+                  onChange={(e) =>
+                    setFormData({ ...formData, credits: parseInt(e.target.value) })
+                  }
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+                {editingCourse ? "Update" : "Create"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

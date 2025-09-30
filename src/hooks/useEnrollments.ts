@@ -1,0 +1,391 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Database } from "@/integrations/supabase/types";
+import { toast } from "sonner";
+
+type Enrollment = Database["public"]["Tables"]["enrollments"]["Row"];
+type EnrollmentInsert = Database["public"]["Tables"]["enrollments"]["Insert"];
+
+export interface EnrollmentWithDetails extends Enrollment {
+  class_sections: {
+    id: string;
+    name: string;
+    programs: {
+      name: string;
+      level: string;
+    } | null;
+  } | null;
+  academic_years: {
+    name: string;
+    is_current: boolean;
+  } | null;
+  students: {
+    admission_number: string;
+    profiles: {
+      full_name: string;
+    } | null;
+  } | null;
+}
+
+// ============================================================================
+// ENROLLMENTS QUERIES
+// ============================================================================
+
+/**
+ * Get all enrollments for a student
+ */
+export function useStudentEnrollments(studentId: string) {
+  return useQuery({
+    queryKey: ["enrollments", "student", studentId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("enrollments")
+        .select(`
+          *,
+          class_sections(
+            id,
+            name,
+            programs(name, level)
+          ),
+          academic_years(name, is_current)
+        `)
+        .eq("student_id", studentId)
+        .order("enrollment_date", { ascending: false });
+
+      if (error) throw error;
+      return data as unknown as EnrollmentWithDetails[];
+    },
+    enabled: !!studentId,
+  });
+}
+
+/**
+ * Get all enrollments for a class section
+ */
+export function useClassEnrollments(classSectionId: string) {
+  return useQuery({
+    queryKey: ["enrollments", "class", classSectionId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("enrollments")
+        .select(`
+          *,
+          students(
+            admission_number,
+            profiles(full_name)
+          ),
+          academic_years(name, is_current)
+        `)
+        .eq("class_section_id", classSectionId)
+        .eq("status", "active")
+        .order("enrollment_date", { ascending: true });
+
+      if (error) throw error;
+      return data as unknown as EnrollmentWithDetails[];
+    },
+    enabled: !!classSectionId,
+  });
+}
+
+/**
+ * Get enrollment statistics for a class section
+ */
+export function useClassEnrollmentStats(classSectionId: string) {
+  return useQuery({
+    queryKey: ["enrollment_stats", classSectionId],
+    queryFn: async () => {
+      // Get class capacity
+      const { data: classData, error: classError } = await supabase
+        .from("class_sections")
+        .select("capacity")
+        .eq("id", classSectionId)
+        .single();
+
+      if (classError) throw classError;
+
+      // Count active enrollments
+      const { count, error: countError } = await supabase
+        .from("enrollments")
+        .select("id", { count: "exact", head: true })
+        .eq("class_section_id", classSectionId)
+        .eq("status", "active");
+
+      if (countError) throw countError;
+
+      const enrolled = count || 0;
+      const capacity = classData?.capacity || 0;
+      const available = capacity - enrolled;
+      const percentFull = capacity > 0 ? (enrolled / capacity) * 100 : 0;
+
+      return {
+        enrolled,
+        capacity,
+        available,
+        percentFull,
+      };
+    },
+    enabled: !!classSectionId,
+  });
+}
+
+// ============================================================================
+// ENROLLMENT MUTATIONS
+// ============================================================================
+
+/**
+ * Enroll a student in a class section
+ */
+export function useCreateEnrollment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: EnrollmentInsert) => {
+      // Check if student is already enrolled in this class for this academic year
+      const { data: existing, error: checkError } = await supabase
+        .from("enrollments")
+        .select("id")
+        .eq("student_id", data.student_id)
+        .eq("class_section_id", data.class_section_id)
+        .eq("academic_year_id", data.academic_year_id)
+        .eq("status", "active")
+        .maybeSingle();
+
+      if (checkError) throw checkError;
+
+      if (existing) {
+        throw new Error("Student is already enrolled in this class for this academic year");
+      }
+
+      // Check class capacity
+      const { data: stats } = await supabase
+        .from("class_sections")
+        .select("capacity")
+        .eq("id", data.class_section_id)
+        .single();
+
+      if (stats?.capacity) {
+        const { count } = await supabase
+          .from("enrollments")
+          .select("id", { count: "exact", head: true })
+          .eq("class_section_id", data.class_section_id)
+          .eq("status", "active");
+
+        if (count && count >= stats.capacity) {
+          throw new Error("Class is at full capacity");
+        }
+      }
+
+      // Create enrollment
+      const { data: result, error } = await supabase
+        .from("enrollments")
+        .insert(data)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      queryClient.invalidateQueries({ queryKey: ["students"] });
+      queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+      toast.success("Student enrolled successfully");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to enroll student: ${error.message}`);
+    },
+  });
+}
+
+/**
+ * Update enrollment status
+ */
+export function useUpdateEnrollment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Partial<Enrollment>;
+    }) => {
+      const { data: result, error } = await supabase
+        .from("enrollments")
+        .update(data)
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      queryClient.invalidateQueries({ queryKey: ["students"] });
+      queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+      toast.success("Enrollment updated successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to update enrollment: ${error.message}`);
+    },
+  });
+}
+
+/**
+ * Transfer student to another class
+ */
+export function useTransferStudent() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      enrollmentId,
+      newClassSectionId,
+    }: {
+      enrollmentId: string;
+      newClassSectionId: string;
+    }) => {
+      // Complete old enrollment
+      const { error: completeError } = await supabase
+        .from("enrollments")
+        .update({ status: "completed" })
+        .eq("id", enrollmentId);
+
+      if (completeError) throw completeError;
+
+      // Get old enrollment details
+      const { data: oldEnrollment, error: fetchError } = await supabase
+        .from("enrollments")
+        .select("student_id, academic_year_id")
+        .eq("id", enrollmentId)
+        .single();
+
+      if (fetchError) throw fetchError;
+
+      // Create new enrollment
+      const { data: newEnrollment, error: createError } = await supabase
+        .from("enrollments")
+        .insert({
+          student_id: oldEnrollment.student_id,
+          class_section_id: newClassSectionId,
+          academic_year_id: oldEnrollment.academic_year_id,
+          enrollment_date: new Date().toISOString().split("T")[0],
+          status: "active",
+        })
+        .select()
+        .single();
+
+      if (createError) throw createError;
+      return newEnrollment;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      queryClient.invalidateQueries({ queryKey: ["students"] });
+      queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+      toast.success("Student transferred successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to transfer student: ${error.message}`);
+    },
+  });
+}
+
+/**
+ * Withdraw student from class
+ */
+export function useWithdrawEnrollment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (enrollmentId: string) => {
+      const { error } = await supabase
+        .from("enrollments")
+        .update({ status: "withdrawn" })
+        .eq("id", enrollmentId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      queryClient.invalidateQueries({ queryKey: ["students"] });
+      queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+      toast.success("Student withdrawn from class");
+    },
+    onError: (error) => {
+      toast.error(`Failed to withdraw student: ${error.message}`);
+    },
+  });
+}
+
+/**
+ * Delete enrollment
+ */
+export function useDeleteEnrollment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("enrollments")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      queryClient.invalidateQueries({ queryKey: ["students"] });
+      queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+      toast.success("Enrollment deleted successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to delete enrollment: ${error.message}`);
+    },
+  });
+}
+
+/**
+ * Bulk enroll students
+ */
+export function useBulkEnroll() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      studentIds,
+      classSectionId,
+      academicYearId,
+    }: {
+      studentIds: string[];
+      classSectionId: string;
+      academicYearId: string;
+    }) => {
+      const enrollments = studentIds.map((studentId) => ({
+        student_id: studentId,
+        class_section_id: classSectionId,
+        academic_year_id: academicYearId,
+        enrollment_date: new Date().toISOString().split("T")[0],
+        status: "active" as const,
+      }));
+
+      const { data, error } = await supabase
+        .from("enrollments")
+        .insert(enrollments)
+        .select();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      queryClient.invalidateQueries({ queryKey: ["students"] });
+      queryClient.invalidateQueries({ queryKey: ["enrollment_stats"] });
+      toast.success(`${data.length} students enrolled successfully`);
+    },
+    onError: (error) => {
+      toast.error(`Failed to enroll students: ${error.message}`);
+    },
+  });
+}

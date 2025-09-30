@@ -1,0 +1,162 @@
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useClassSections } from "@/hooks/useAcademicData";
+import { useClassTimetable, DAYS_OF_WEEK } from "@/hooks/useTimetable";
+import { Calendar, Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+export function ClassTimetableTab() {
+  const [selectedClass, setSelectedClass] = useState<string>("");
+
+  const { data: classSections } = useClassSections();
+  const { data: timetable, isLoading } = useClassTimetable(selectedClass);
+
+  // Group slots by day
+  const slotsByDay = timetable?.reduce((acc, slot) => {
+    if (!acc[slot.day_of_week]) {
+      acc[slot.day_of_week] = [];
+    }
+    acc[slot.day_of_week].push(slot);
+    return acc;
+  }, {} as Record<string, typeof timetable>);
+
+  // Get unique time slots
+  const timeSlots = Array.from(
+    new Set(timetable?.map((s) => `${s.start_time}-${s.end_time}`))
+  ).sort();
+
+  return (
+    <div className="space-y-6">
+      {/* Class Selector */}
+      <Card>
+        <CardHeader>
+          <CardTitle>View Class Timetable</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="class-select">Select Class</Label>
+              <Select value={selectedClass} onValueChange={setSelectedClass}>
+                <SelectTrigger id="class-select" className="w-full md:w-[400px]">
+                  <SelectValue placeholder="Choose a class" />
+                </SelectTrigger>
+                <SelectContent>
+                  {classSections?.map((section: any) => (
+                    <SelectItem key={section.id} value={section.id}>
+                      {section.name} {section.programs?.name && `(${section.programs.name})`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <Button variant="outline">
+              <Clock className="mr-2 h-4 w-4" />
+              Print Timetable
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Timetable Grid */}
+      {selectedClass && (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              Weekly Schedule - {classSections?.find((c: any) => c.id === selectedClass)?.name}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <div>Loading timetable...</div>
+            ) : !timetable || timetable.length === 0 ? (
+              <div className="text-center py-12 border-2 border-dashed rounded-lg">
+                <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <p className="text-muted-foreground">
+                  No timetable set for this class. Add slots in the "Manage Slots" tab.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr>
+                      <th className="border p-2 bg-muted font-medium text-left min-w-[120px]">
+                        Time
+                      </th>
+                      {DAYS_OF_WEEK.map((day) => (
+                        <th key={day.value} className="border p-2 bg-muted font-medium">
+                          {day.label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {timeSlots.map((timeSlot) => {
+                      const [start, end] = timeSlot.split("-");
+                      return (
+                        <tr key={timeSlot}>
+                          <td className="border p-2 text-sm text-muted-foreground font-medium">
+                            {start} - {end}
+                          </td>
+                          {DAYS_OF_WEEK.map((day) => {
+                            const slot = slotsByDay?.[day.value]?.find(
+                              (s) => s.start_time === start && s.end_time === end
+                            );
+
+                            return (
+                              <td key={day.value} className="border p-2">
+                                {slot ? (
+                                  <div className="space-y-1">
+                                    <div className="font-medium text-sm">
+                                      {slot.courses?.name || "N/A"}
+                                    </div>
+                                    <div className="text-xs text-muted-foreground">
+                                      {slot.profiles?.full_name || "No teacher"}
+                                    </div>
+                                    {slot.room_number && (
+                                      <div className="text-xs text-muted-foreground">
+                                        Room: {slot.room_number}
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <div className="text-center text-muted-foreground text-sm">
+                                    -
+                                  </div>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {!selectedClass && (
+        <Card>
+          <CardContent className="py-12 text-center">
+            <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground">
+              Select a class to view its weekly timetable
+            </p>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

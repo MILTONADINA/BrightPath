@@ -1,0 +1,171 @@
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useTeacherTimetable, DAYS_OF_WEEK } from "@/hooks/useTimetable";
+import { Calendar, Clock, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
+
+export function TeacherTimetableTab() {
+  const { profile } = useAuth();
+  const [selectedTeacher, setSelectedTeacher] = useState<string>(profile?.id || "");
+
+  const { data: timetable, isLoading } = useTeacherTimetable(selectedTeacher);
+
+  // For now, show current user's timetable (in a real system, admins can view all teachers)
+  // TODO: Add teacher selector for admins
+
+  // Group slots by day
+  const slotsByDay = timetable?.reduce((acc, slot) => {
+    if (!acc[slot.day_of_week]) {
+      acc[slot.day_of_week] = [];
+    }
+    acc[slot.day_of_week].push(slot);
+    return acc;
+  }, {} as Record<string, typeof timetable>);
+
+  // Get unique time slots
+  const timeSlots = Array.from(
+    new Set(timetable?.map((s) => `${s.start_time}-${s.end_time}`))
+  ).sort();
+
+  return (
+    <div className="space-y-6">
+      {/* Teacher Info */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <User className="h-5 w-5" />
+            My Teaching Schedule
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Teacher</p>
+              <p className="font-medium">{profile?.full_name}</p>
+            </div>
+
+            <Button variant="outline">
+              <Clock className="mr-2 h-4 w-4" />
+              Print Schedule
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Teacher Timetable Grid */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Weekly Schedule</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div>Loading schedule...</div>
+          ) : !timetable || timetable.length === 0 ? (
+            <div className="text-center py-12 border-2 border-dashed rounded-lg">
+              <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground">
+                No teaching schedule assigned yet.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr>
+                    <th className="border p-2 bg-muted font-medium text-left min-w-[120px]">
+                      Time
+                    </th>
+                    {DAYS_OF_WEEK.map((day) => (
+                      <th key={day.value} className="border p-2 bg-muted font-medium">
+                        {day.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {timeSlots.map((timeSlot) => {
+                    const [start, end] = timeSlot.split("-");
+                    return (
+                      <tr key={timeSlot}>
+                        <td className="border p-2 text-sm text-muted-foreground font-medium">
+                          {start} - {end}
+                        </td>
+                        {DAYS_OF_WEEK.map((day) => {
+                          const slot = slotsByDay?.[day.value]?.find(
+                            (s) => s.start_time === start && s.end_time === end
+                          );
+
+                          return (
+                            <td key={day.value} className="border p-2">
+                              {slot ? (
+                                <div className="space-y-1">
+                                  <div className="font-medium text-sm">
+                                    {slot.courses?.name || "N/A"}
+                                  </div>
+                                  <div className="text-xs text-muted-foreground">
+                                    {slot.class_sections?.name}
+                                  </div>
+                                  {slot.room_number && (
+                                    <div className="text-xs text-muted-foreground">
+                                      Room: {slot.room_number}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="text-center text-muted-foreground text-sm">
+                                  Free
+                                </div>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Weekly Summary */}
+      {timetable && timetable.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Summary</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid md:grid-cols-3 gap-4">
+              <div>
+                <p className="text-sm text-muted-foreground">Total Periods</p>
+                <p className="text-2xl font-bold">{timetable.length}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Classes</p>
+                <p className="text-2xl font-bold">
+                  {new Set(timetable.map((s) => s.class_section_id)).size}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Subjects</p>
+                <p className="text-2xl font-bold">
+                  {new Set(timetable.map((s) => s.course_id)).size}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

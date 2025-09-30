@@ -1,0 +1,234 @@
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useClassSections } from "@/hooks/useAcademicData";
+import { useClassAttendanceStats } from "@/hooks/useAttendance";
+import { useClassEnrollments } from "@/hooks/useEnrollments";
+import { useStudentAttendanceStats } from "@/hooks/useAttendance";
+import { Progress } from "@/components/ui/progress";
+import { FileText, Download } from "lucide-react";
+
+export function AttendanceReportsTab() {
+  const [selectedClass, setSelectedClass] = useState<string>("");
+  const [startDate, setStartDate] = useState<string>("");
+  const [endDate, setEndDate] = useState<string>("");
+
+  const { data: classSections } = useClassSections();
+  const { data: classStats } = useClassAttendanceStats(selectedClass);
+  const { data: enrollments } = useClassEnrollments(selectedClass);
+
+  return (
+    <div className="space-y-6">
+      {/* Filters */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Generate Report</CardTitle>
+          <CardDescription>
+            Select filters to view attendance reports
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="class-report">Class *</Label>
+              <Select value={selectedClass} onValueChange={setSelectedClass}>
+                <SelectTrigger id="class-report">
+                  <SelectValue placeholder="Select class" />
+                </SelectTrigger>
+                <SelectContent>
+                  {classSections?.map((section: any) => (
+                    <SelectItem key={section.id} value={section.id}>
+                      {section.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="start-date">Start Date</Label>
+              <input
+                id="start-date"
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="end-date">End Date</Label>
+              <input
+                id="end-date"
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              />
+            </div>
+          </div>
+
+          <Button variant="outline">
+            <Download className="mr-2 h-4 w-4" />
+            Export to Excel
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Class Statistics */}
+      {selectedClass && classStats && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Class Summary</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid md:grid-cols-4 gap-4">
+              <div>
+                <p className="text-sm text-muted-foreground">Total Sessions</p>
+                <p className="text-2xl font-bold">{classStats.totalSessions}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Present</p>
+                <p className="text-2xl font-bold text-success">{classStats.present}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Absent</p>
+                <p className="text-2xl font-bold text-destructive">{classStats.absent}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Attendance Rate</p>
+                <p className="text-2xl font-bold">{classStats.attendanceRate.toFixed(1)}%</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Student-wise Report */}
+      {selectedClass && enrollments && enrollments.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Student Attendance Report</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>#</TableHead>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Admission No.</TableHead>
+                  <TableHead>Present</TableHead>
+                  <TableHead>Absent</TableHead>
+                  <TableHead>Late</TableHead>
+                  <TableHead>Rate</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {enrollments.map((enrollment, index) => (
+                  <StudentAttendanceRow
+                    key={enrollment.student_id}
+                    index={index + 1}
+                    studentId={enrollment.student_id}
+                    studentName={enrollment.students?.profiles?.full_name || "N/A"}
+                    admissionNumber={enrollment.students?.admission_number || "N/A"}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+
+      {!selectedClass && (
+        <Card>
+          <CardContent className="py-12 text-center">
+            <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground">
+              Select a class to view attendance reports
+            </p>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+// Helper component for student row
+function StudentAttendanceRow({
+  index,
+  studentId,
+  studentName,
+  admissionNumber,
+}: {
+  index: number;
+  studentId: string;
+  studentName: string;
+  admissionNumber: string;
+}) {
+  const { data: stats } = useStudentAttendanceStats(studentId);
+
+  if (!stats) {
+    return (
+      <TableRow>
+        <TableCell>{index}</TableCell>
+        <TableCell>{studentName}</TableCell>
+        <TableCell>{admissionNumber}</TableCell>
+        <TableCell colSpan={5}>Loading...</TableCell>
+      </TableRow>
+    );
+  }
+
+  const getStatusColor = (rate: number) => {
+    if (rate >= 90) return "text-success";
+    if (rate >= 75) return "text-warning";
+    return "text-destructive";
+  };
+
+  const getStatusLabel = (rate: number) => {
+    if (rate >= 90) return "Excellent";
+    if (rate >= 75) return "Good";
+    if (rate >= 60) return "Fair";
+    return "Poor";
+  };
+
+  return (
+    <TableRow>
+      <TableCell>{index}</TableCell>
+      <TableCell className="font-medium">{studentName}</TableCell>
+      <TableCell>{admissionNumber}</TableCell>
+      <TableCell className="text-success">{stats.present}</TableCell>
+      <TableCell className="text-destructive">{stats.absent}</TableCell>
+      <TableCell className="text-warning">{stats.late}</TableCell>
+      <TableCell>
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Progress value={stats.attendanceRate} className="w-20" />
+            <span className="text-sm font-medium">{stats.attendanceRate.toFixed(1)}%</span>
+          </div>
+        </div>
+      </TableCell>
+      <TableCell>
+        <span className={`text-sm font-medium ${getStatusColor(stats.attendanceRate)}`}>
+          {getStatusLabel(stats.attendanceRate)}
+        </span>
+      </TableCell>
+    </TableRow>
+  );
+}

@@ -1,0 +1,118 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
+
+async function sendEmailViaResend(to: string, subject: string, html: string) {
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${RESEND_API_KEY}`,
+    },
+    body: JSON.stringify({
+      from: "SchoolHub <notifications@schoolhub.app>",
+      to: [to],
+      subject,
+      html,
+    }),
+  });
+
+  return await response.json();
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    );
+
+    const { recipientId, templateName, variables } = await req.json();
+
+    // Fetch recipient profile
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("email, full_name, tenant_id")
+      .eq("id", recipientId)
+      .single();
+
+    if (profileError || !profile) {
+      throw new Error("Recipient not found");
+    }
+
+    // Fetch template if provided
+    let subject = "";
+    let body = "";
+    
+    if (templateName) {
+      const { data: template } = await supabase
+        .from("notification_templates")
+        .select("subject, body")
+        .eq("tenant_id", profile.tenant_id)
+        .eq("name", templateName)
+        .eq("channel", "email")
+        .single();
+
+      if (template) {
+        subject = template.subject || "Notification from SchoolHub";
+        body = template.body;
+        
+        // Replace variables
+        if (variables) {
+          Object.keys(variables).forEach((key) => {
+            subject = subject.replace(new RegExp(`{{${key}}}`, "g"), variables[key]);
+            body = body.replace(new RegExp(`{{${key}}}`, "g"), variables[key]);
+          });
+        }
+      }
+    } else {
+      subject = variables?.subject || "Notification from SchoolHub";
+      body = variables?.body || "";
+    }
+
+    if (!body) {
+      throw new Error("No email body provided");
+    }
+
+    // Send email
+    const emailResponse = await sendEmailViaResend(profile.email, subject, body);
+
+    // Log notification
+    const status = emailResponse.error ? "failed" : "sent";
+    
+    await supabase.from("notifications").insert({
+      tenant_id: profile.tenant_id,
+      recipient_id: recipientId,
+      channel: "email",
+      subject,
+      body,
+      status,
+      error: emailResponse.error?.message,
+      metadata: emailResponse,
+    });
+
+    console.log(`Email sent to ${profile.email}: ${status}`);
+
+    return new Response(
+      JSON.stringify({ success: !emailResponse.error, result: emailResponse }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  } catch (error) {
+    console.error("Error sending email:", error);
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    return new Response(
+      JSON.stringify({ error: errorMessage }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+});

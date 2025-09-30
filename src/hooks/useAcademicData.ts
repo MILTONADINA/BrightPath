@@ -1,0 +1,483 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { Database } from "@/integrations/supabase/types";
+import { toast } from "sonner";
+
+type AcademicYear = Database["public"]["Tables"]["academic_years"]["Row"];
+type AcademicYearInsert = Database["public"]["Tables"]["academic_years"]["Insert"];
+type Term = Database["public"]["Tables"]["terms"]["Row"];
+type TermInsert = Database["public"]["Tables"]["terms"]["Insert"];
+type Program = Database["public"]["Tables"]["programs"]["Row"];
+type ProgramInsert = Database["public"]["Tables"]["programs"]["Insert"];
+type ClassSection = Database["public"]["Tables"]["class_sections"]["Row"];
+type ClassSectionInsert = Database["public"]["Tables"]["class_sections"]["Insert"];
+type Course = Database["public"]["Tables"]["courses"]["Row"];
+type CourseInsert = Database["public"]["Tables"]["courses"]["Insert"];
+
+// ============================================================================
+// ACADEMIC YEARS
+// ============================================================================
+
+export function useAcademicYears() {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["academic_years", profile?.school_id],
+    queryFn: async () => {
+      if (!profile?.school_id) return [];
+
+      const { data, error } = await supabase
+        .from("academic_years")
+        .select("*")
+        .eq("school_id", profile.school_id)
+        .order("start_date", { ascending: false });
+
+      if (error) throw error;
+      return data as AcademicYear[];
+    },
+    enabled: !!profile?.school_id,
+  });
+}
+
+export function useCreateAcademicYear() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (data: Omit<AcademicYearInsert, "tenant_id" | "school_id">) => {
+      if (!profile?.tenant_id || !profile?.school_id) {
+        throw new Error("Missing tenant or school information");
+      }
+
+      const { data: result, error } = await supabase
+        .from("academic_years")
+        .insert({
+          ...data,
+          tenant_id: profile.tenant_id,
+          school_id: profile.school_id,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["academic_years"] });
+      toast.success("Academic year created successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to create academic year: ${error.message}`);
+    },
+  });
+}
+
+export function useUpdateAcademicYear() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<AcademicYear> }) => {
+      const { data: result, error } = await supabase
+        .from("academic_years")
+        .update(data)
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["academic_years"] });
+      toast.success("Academic year updated successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to update academic year: ${error.message}`);
+    },
+  });
+}
+
+export function useDeleteAcademicYear() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("academic_years")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["academic_years"] });
+      toast.success("Academic year deleted successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to delete academic year: ${error.message}`);
+    },
+  });
+}
+
+// ============================================================================
+// TERMS
+// ============================================================================
+
+export function useTerms(academicYearId?: string) {
+  return useQuery({
+    queryKey: ["terms", academicYearId],
+    queryFn: async () => {
+      let query = supabase.from("terms").select("*");
+
+      if (academicYearId) {
+        query = query.eq("academic_year_id", academicYearId);
+      }
+
+      const { data, error } = await query.order("term_number", { ascending: true });
+
+      if (error) throw error;
+      return data as Term[];
+    },
+  });
+}
+
+export function useCreateTerm() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: TermInsert) => {
+      const { data: result, error } = await supabase
+        .from("terms")
+        .insert(data)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["terms"] });
+      toast.success("Term created successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to create term: ${error.message}`);
+    },
+  });
+}
+
+export function useUpdateTerm() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<Term> }) => {
+      const { data: result, error } = await supabase
+        .from("terms")
+        .update(data)
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["terms"] });
+      toast.success("Term updated successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to update term: ${error.message}`);
+    },
+  });
+}
+
+export function useDeleteTerm() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("terms").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["terms"] });
+      toast.success("Term deleted successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to delete term: ${error.message}`);
+    },
+  });
+}
+
+// ============================================================================
+// PROGRAMS
+// ============================================================================
+
+export function usePrograms() {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["programs", profile?.school_id],
+    queryFn: async () => {
+      if (!profile?.school_id) return [];
+
+      const { data, error } = await supabase
+        .from("programs")
+        .select("*")
+        .eq("school_id", profile.school_id)
+        .order("name", { ascending: true });
+
+      if (error) throw error;
+      return data as Program[];
+    },
+    enabled: !!profile?.school_id,
+  });
+}
+
+export function useCreateProgram() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (data: Omit<ProgramInsert, "school_id">) => {
+      if (!profile?.school_id) throw new Error("Missing school information");
+
+      const { data: result, error } = await supabase
+        .from("programs")
+        .insert({ ...data, school_id: profile.school_id })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["programs"] });
+      toast.success("Program created successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to create program: ${error.message}`);
+    },
+  });
+}
+
+export function useUpdateProgram() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<Program> }) => {
+      const { data: result, error } = await supabase
+        .from("programs")
+        .update(data)
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["programs"] });
+      toast.success("Program updated successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to update program: ${error.message}`);
+    },
+  });
+}
+
+export function useDeleteProgram() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("programs").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["programs"] });
+      toast.success("Program deleted successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to delete program: ${error.message}`);
+    },
+  });
+}
+
+// ============================================================================
+// CLASS SECTIONS
+// ============================================================================
+
+export function useClassSections(programId?: string) {
+  return useQuery({
+    queryKey: ["class_sections", programId],
+    queryFn: async () => {
+      let query = supabase.from("class_sections").select("*, programs(name)");
+
+      if (programId) {
+        query = query.eq("program_id", programId);
+      }
+
+      const { data, error } = await query.order("name", { ascending: true });
+
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useCreateClassSection() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: ClassSectionInsert) => {
+      const { data: result, error } = await supabase
+        .from("class_sections")
+        .insert(data)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["class_sections"] });
+      toast.success("Class section created successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to create class section: ${error.message}`);
+    },
+  });
+}
+
+export function useUpdateClassSection() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<ClassSection> }) => {
+      const { data: result, error } = await supabase
+        .from("class_sections")
+        .update(data)
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["class_sections"] });
+      toast.success("Class section updated successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to update class section: ${error.message}`);
+    },
+  });
+}
+
+export function useDeleteClassSection() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("class_sections").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["class_sections"] });
+      toast.success("Class section deleted successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to delete class section: ${error.message}`);
+    },
+  });
+}
+
+// ============================================================================
+// COURSES
+// ============================================================================
+
+export function useCourses(programId?: string) {
+  return useQuery({
+    queryKey: ["courses", programId],
+    queryFn: async () => {
+      let query = supabase.from("courses").select("*, programs(name)");
+
+      if (programId) {
+        query = query.eq("program_id", programId);
+      }
+
+      const { data, error } = await query.order("name", { ascending: true });
+
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useCreateCourse() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: CourseInsert) => {
+      const { data: result, error } = await supabase
+        .from("courses")
+        .insert(data)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["courses"] });
+      toast.success("Course created successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to create course: ${error.message}`);
+    },
+  });
+}
+
+export function useUpdateCourse() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<Course> }) => {
+      const { data: result, error } = await supabase
+        .from("courses")
+        .update(data)
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["courses"] });
+      toast.success("Course updated successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to update course: ${error.message}`);
+    },
+  });
+}
+
+export function useDeleteCourse() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("courses").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["courses"] });
+      toast.success("Course deleted successfully");
+    },
+    onError: (error) => {
+      toast.error(`Failed to delete course: ${error.message}`);
+    },
+  });
+}

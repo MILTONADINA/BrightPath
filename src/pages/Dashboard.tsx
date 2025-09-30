@@ -9,15 +9,46 @@ import {
   Calendar,
   FileText,
   BarChart3,
-  Clock
+  Clock,
+  Loader2
 } from "lucide-react";
+import { useDashboardStats } from "@/hooks/useDashboardStats";
+import { useAuth } from "@/contexts/AuthContext";
+import { ActivityFeed } from "@/components/dashboard/ActivityFeed";
 
 const Dashboard = () => {
+  const { profile } = useAuth();
+  const { data: dashboardStats, isLoading } = useDashboardStats();
+
   const stats = [
-    { label: "Total Students", value: "1,234", change: "+12%", icon: Users, color: "text-primary" },
-    { label: "Active Courses", value: "45", change: "+3", icon: BookOpen, color: "text-accent" },
-    { label: "Pending Fees", value: "KES 450K", change: "-8%", icon: CreditCard, color: "text-destructive" },
-    { label: "Avg. Attendance", value: "94%", change: "+2%", icon: TrendingUp, color: "text-success" },
+    { 
+      label: "Total Students", 
+      value: isLoading ? "..." : dashboardStats?.totalStudents.toString() || "0", 
+      change: "+12%", 
+      icon: Users, 
+      color: "text-primary" 
+    },
+    { 
+      label: "Active Courses", 
+      value: isLoading ? "..." : dashboardStats?.activeCourses.toString() || "0", 
+      change: "+3", 
+      icon: BookOpen, 
+      color: "text-accent" 
+    },
+    { 
+      label: "Pending Fees", 
+      value: isLoading ? "..." : `KES ${(dashboardStats?.pendingFees || 0).toLocaleString()}`, 
+      change: "-8%", 
+      icon: CreditCard, 
+      color: "text-destructive" 
+    },
+    { 
+      label: "Avg. Attendance", 
+      value: isLoading ? "..." : `${dashboardStats?.attendancePercentage || 0}%`, 
+      change: "+2%", 
+      icon: TrendingUp, 
+      color: "text-success" 
+    },
   ];
 
   const quickActions = [
@@ -45,8 +76,8 @@ const Dashboard = () => {
       <div className="space-y-6">
         {/* Welcome Section */}
         <div>
-          <h1 className="text-3xl font-bold">Welcome back, Principal</h1>
-          <p className="text-muted-foreground">Here's what's happening at Green Valley Academy today</p>
+          <h1 className="text-3xl font-bold">Welcome back{profile?.full_name ? `, ${profile.full_name}` : ""}</h1>
+          <p className="text-muted-foreground">Here's what's happening at your school today</p>
         </div>
 
         {/* Stats Grid */}
@@ -122,32 +153,8 @@ const Dashboard = () => {
           </Card>
         </div>
 
-        {/* Recent Activity */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Activity</CardTitle>
-            <CardDescription>Latest updates from your school</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {recentActivity.map((item, index) => (
-                <div
-                  key={index}
-                  className="flex items-start gap-3 border-b pb-4 last:border-0 last:pb-0"
-                >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-                    <item.icon className="h-5 w-5" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-medium">{item.action}</p>
-                    <p className="text-sm text-muted-foreground">{item.detail}</p>
-                  </div>
-                  <span className="text-xs text-muted-foreground">{item.time}</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        {/* Activity Feed */}
+        <ActivityFeed />
 
         {/* Demo Banner */}
         <div className="rounded-lg border-2 border-dashed border-accent/50 bg-accent/10 p-6 text-center">

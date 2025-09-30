@@ -1,0 +1,155 @@
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useAttendanceSessions, useDeleteAttendanceSession } from "@/hooks/useAttendance";
+import { useClassSections } from "@/hooks/useAcademicData";
+import { format } from "date-fns";
+import { Trash2, Calendar, Eye } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+
+export function AttendanceSessionsTab() {
+  const [classFilter, setClassFilter] = useState<string>("");
+  const { data: sessions, isLoading } = useAttendanceSessions(classFilter);
+  const { data: classSections } = useClassSections();
+  const deleteMutation = useDeleteAttendanceSession();
+  const navigate = useNavigate();
+
+  const handleDelete = async (id: string) => {
+    if (confirm("Are you sure you want to delete this attendance session?")) {
+      await deleteMutation.mutateAsync(id);
+    }
+  };
+
+  const getTypeColor = (type: string) => {
+    switch (type) {
+      case "daily":
+        return "default";
+      case "lesson":
+        return "secondary";
+      case "event":
+        return "outline";
+      default:
+        return "secondary";
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <CardTitle>Attendance Sessions</CardTitle>
+          <Select value={classFilter} onValueChange={setClassFilter}>
+            <SelectTrigger className="w-[200px]">
+              <SelectValue placeholder="All Classes" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All Classes</SelectItem>
+              {classSections?.map((section: any) => (
+                <SelectItem key={section.id} value={section.id}>
+                  {section.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <div>Loading...</div>
+        ) : !sessions || sessions.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <Calendar className="h-12 w-12 text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold mb-2">No Attendance Sessions</h3>
+            <p className="text-sm text-muted-foreground">
+              Mark attendance to create sessions
+            </p>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date</TableHead>
+                <TableHead>Class</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Present</TableHead>
+                <TableHead>Absent</TableHead>
+                <TableHead>Late</TableHead>
+                <TableHead>Rate</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {sessions.map((session) => {
+                const total = session._count?.records || 0;
+                const present = session._count?.present || 0;
+                const rate = total > 0 ? (present / total) * 100 : 0;
+
+                return (
+                  <TableRow key={session.id}>
+                    <TableCell className="font-medium">
+                      {format(new Date(session.date), "MMM d, yyyy")}
+                    </TableCell>
+                    <TableCell>{session.class_sections?.name}</TableCell>
+                    <TableCell>
+                      <Badge variant={getTypeColor(session.session_type)}>
+                        {session.session_type}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-success">
+                      {session._count?.present || 0}
+                    </TableCell>
+                    <TableCell className="text-destructive">
+                      {session._count?.absent || 0}
+                    </TableCell>
+                    <TableCell className="text-warning">
+                      {session._count?.late || 0}
+                    </TableCell>
+                    <TableCell>{rate.toFixed(1)}%</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() =>
+                            navigate(
+                              `/attendance/mark/${session.class_section_id}?date=${session.date}&type=${session.session_type}`
+                            )
+                          }
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(session.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

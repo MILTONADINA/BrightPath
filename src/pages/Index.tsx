@@ -105,10 +105,10 @@ const Index = () => {
               <a href="#about" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                 About
               </a>
-              <Button variant="outline" onClick={() => navigate("/login")}>
+              <Button variant="outline" onClick={() => navigate("/auth")}>
                 Sign In
               </Button>
-              <Button variant="accent" onClick={() => navigate("/register")}>
+              <Button variant="accent" onClick={() => navigate("/auth")}>
                 Get Started
               </Button>
             </div>
@@ -130,10 +130,10 @@ const Index = () => {
               <a href="#features" className="text-sm font-medium">Features</a>
               <a href="#pricing" className="text-sm font-medium">Pricing</a>
               <a href="#about" className="text-sm font-medium">About</a>
-              <Button variant="outline" className="w-full" onClick={() => navigate("/login")}>
+              <Button variant="outline" className="w-full" onClick={() => navigate("/auth")}>
                 Sign In
               </Button>
-              <Button variant="accent" className="w-full" onClick={() => navigate("/register")}>
+              <Button variant="accent" className="w-full" onClick={() => navigate("/auth")}>
                 Get Started
               </Button>
             </div>
@@ -165,7 +165,7 @@ const Index = () => {
                 size="lg" 
                 variant="accent" 
                 className="w-full sm:w-auto"
-                onClick={() => navigate("/register")}
+                onClick={() => navigate("/auth")}
               >
                 Start Free Trial
                 <ArrowRight className="ml-2 h-5 w-5" />
@@ -174,7 +174,7 @@ const Index = () => {
                 size="lg" 
                 variant="outline" 
                 className="w-full sm:w-auto"
-                onClick={() => navigate("/demo")}
+                onClick={() => navigate("/auth")}
               >
                 Watch Demo
               </Button>
@@ -255,7 +255,7 @@ const Index = () => {
                 <Button 
                   variant={tier.popular ? "accent" : "outline"} 
                   className="w-full"
-                  onClick={() => navigate("/register")}
+                  onClick={() => navigate("/auth")}
                 >
                   {tier.cta}
                 </Button>
@@ -278,7 +278,7 @@ const Index = () => {
             size="lg" 
             variant="secondary"
             className="shadow-lg hover:shadow-xl"
-            onClick={() => navigate("/register")}
+            onClick={() => navigate("/auth")}
           >
             Get Started Free
             <ArrowRight className="ml-2 h-5 w-5" />
@@ -306,23 +306,23 @@ const Index = () => {
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><a href="#features" className="hover:text-foreground">Features</a></li>
                 <li><a href="#pricing" className="hover:text-foreground">Pricing</a></li>
-                <li><a href="/demo" className="hover:text-foreground">Demo</a></li>
+                <li><a href="#features" className="hover:text-foreground">Demo</a></li>
               </ul>
             </div>
             <div>
               <h4 className="mb-4 font-semibold">Company</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><a href="#about" className="hover:text-foreground">About</a></li>
-                <li><a href="/contact" className="hover:text-foreground">Contact</a></li>
-                <li><a href="/careers" className="hover:text-foreground">Careers</a></li>
+                <li><a href="#about" className="hover:text-foreground">Contact</a></li>
+                <li><a href="#about" className="hover:text-foreground">Careers</a></li>
               </ul>
             </div>
             <div>
               <h4 className="mb-4 font-semibold">Legal</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="/privacy" className="hover:text-foreground">Privacy</a></li>
-                <li><a href="/terms" className="hover:text-foreground">Terms</a></li>
-                <li><a href="/security" className="hover:text-foreground">Security</a></li>
+                <li><a href="#about" className="hover:text-foreground">Privacy</a></li>
+                <li><a href="#about" className="hover:text-foreground">Terms</a></li>
+                <li><a href="#about" className="hover:text-foreground">Security</a></li>
               </ul>
             </div>
           </div>

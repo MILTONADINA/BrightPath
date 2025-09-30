@@ -1,0 +1,278 @@
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { useCreateAssessment, useUpdateAssessment } from "@/hooks/useGrades";
+import { useClassSections, useTerms, useCourses } from "@/hooks/useAcademicData";
+
+interface CreateAssessmentDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  assessment?: any;
+}
+
+export function CreateAssessmentDialog({ open, onOpenChange, assessment }: CreateAssessmentDialogProps) {
+  const createMutation = useCreateAssessment();
+  const updateMutation = useUpdateAssessment();
+  const { data: classSections } = useClassSections();
+  const { data: terms } = useTerms();
+  const { data: courses } = useCourses();
+
+  const [formData, setFormData] = useState({
+    class_section_id: "",
+    course_id: "",
+    term_id: "",
+    name: "",
+    assessment_type: "exam",
+    date: "",
+    total_marks: 100,
+    passing_marks: 40,
+  });
+
+  useEffect(() => {
+    if (assessment) {
+      setFormData({
+        class_section_id: assessment.class_section_id,
+        course_id: assessment.course_id || "",
+        term_id: assessment.term_id,
+        name: assessment.name,
+        assessment_type: assessment.assessment_type,
+        date: assessment.date || "",
+        total_marks: assessment.total_marks || 100,
+        passing_marks: assessment.passing_marks || 40,
+      });
+    } else {
+      // Reset form when opening for new assessment
+      setFormData({
+        class_section_id: "",
+        course_id: "",
+        term_id: "",
+        name: "",
+        assessment_type: "exam",
+        date: "",
+        total_marks: 100,
+        passing_marks: 40,
+      });
+    }
+  }, [assessment, open]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const submitData = {
+      ...formData,
+      course_id: formData.course_id || null,
+      date: formData.date || null,
+      status: "draft" as const,
+    };
+
+    if (assessment) {
+      await updateMutation.mutateAsync({
+        id: assessment.id,
+        data: submitData,
+      });
+    } else {
+      await createMutation.mutateAsync(submitData);
+    }
+
+    onOpenChange(false);
+  };
+
+  // Get current term
+  const currentTerm = terms?.find((t) => t.is_current);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>
+            {assessment ? "Edit Assessment" : "Create Assessment"}
+          </DialogTitle>
+          <DialogDescription>
+            {assessment
+              ? "Update the assessment details"
+              : "Create a new exam, test, or assignment"}
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit}>
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="class_section_id">Class Section *</Label>
+                <Select
+                  value={formData.class_section_id}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, class_section_id: value })
+                  }
+                  required
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select class" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {classSections?.map((section: any) => (
+                      <SelectItem key={section.id} value={section.id}>
+                        {section.name} {section.programs?.name && `(${section.programs.name})`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="course_id">Course (Optional)</Label>
+                <Select
+                  value={formData.course_id}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, course_id: value })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select course" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">None</SelectItem>
+                    {courses?.map((course: any) => (
+                      <SelectItem key={course.id} value={course.id}>
+                        {course.code} - {course.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="term_id">Term *</Label>
+                <Select
+                  value={formData.term_id}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, term_id: value })
+                  }
+                  required
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={currentTerm?.name || "Select term"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {terms?.map((term) => (
+                      <SelectItem key={term.id} value={term.id}>
+                        {term.name} {term.is_current && "(Current)"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="assessment_type">Type *</Label>
+                <Select
+                  value={formData.assessment_type}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, assessment_type: value })
+                  }
+                  required
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="exam">Exam</SelectItem>
+                    <SelectItem value="test">Test</SelectItem>
+                    <SelectItem value="assignment">Assignment</SelectItem>
+                    <SelectItem value="project">Project</SelectItem>
+                    <SelectItem value="practical">Practical</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="name">Assessment Name *</Label>
+              <Input
+                id="name"
+                placeholder="e.g., Mathematics Mid-Term Exam, Biology CAT 1"
+                value={formData.name}
+                onChange={(e) =>
+                  setFormData({ ...formData, name: e.target.value })
+                }
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="date">Date</Label>
+                <Input
+                  id="date"
+                  type="date"
+                  value={formData.date}
+                  onChange={(e) =>
+                    setFormData({ ...formData, date: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="total_marks">Total Marks *</Label>
+                <Input
+                  id="total_marks"
+                  type="number"
+                  min="1"
+                  max="1000"
+                  value={formData.total_marks}
+                  onChange={(e) =>
+                    setFormData({ ...formData, total_marks: parseInt(e.target.value) })
+                  }
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="passing_marks">Passing Marks</Label>
+                <Input
+                  id="passing_marks"
+                  type="number"
+                  min="0"
+                  max={formData.total_marks}
+                  value={formData.passing_marks}
+                  onChange={(e) =>
+                    setFormData({ ...formData, passing_marks: parseInt(e.target.value) })
+                  }
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={createMutation.isPending || updateMutation.isPending}
+            >
+              {assessment ? "Update" : "Create"} Assessment
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

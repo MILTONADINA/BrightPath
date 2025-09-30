@@ -11,7 +11,18 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Students from "./pages/Students";
 import Grades from "./pages/Grades";
+import GradeEntry from "./pages/GradeEntry";
 import Fees from "./pages/Fees";
+import InvoiceDetail from "./pages/InvoiceDetail";
+import Attendance from "./pages/Attendance";
+import MarkAttendance from "./pages/MarkAttendance";
+import Timetable from "./pages/Timetable";
+import Staff from "./pages/Staff";
+import Communication from "./pages/Communication";
+import Analytics from "./pages/Analytics";
+import ParentPortal from "./pages/ParentPortal";
+import Settings from "./pages/Settings";
+import AcademicSetup from "./pages/AcademicSetup";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -51,10 +62,98 @@ const App = () => (
               }
             />
             <Route
+              path="/grades/enter/:assessmentId"
+              element={
+                <ProtectedRoute>
+                  <GradeEntry />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/fees"
               element={
                 <ProtectedRoute>
                   <Fees />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/fees/invoice/:invoiceId"
+              element={
+                <ProtectedRoute>
+                  <InvoiceDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/attendance"
+              element={
+                <ProtectedRoute>
+                  <Attendance />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/attendance/mark/:classId"
+              element={
+                <ProtectedRoute>
+                  <MarkAttendance />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/timetable"
+              element={
+                <ProtectedRoute>
+                  <Timetable />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/staff"
+              element={
+                <ProtectedRoute>
+                  <Staff />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/communication"
+              element={
+                <ProtectedRoute>
+                  <Communication />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/analytics"
+              element={
+                <ProtectedRoute>
+                  <Analytics />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/parent-portal"
+              element={
+                <ProtectedRoute>
+                  <ParentPortal />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <Settings />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/academic-setup"
+              element={
+                <ProtectedRoute>
+                  <AcademicSetup />
                 </ProtectedRoute>
               }
             />

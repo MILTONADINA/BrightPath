@@ -1,0 +1,144 @@
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Plus, BookOpen, User, Trash2 } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useTeacherAssignments, useDeleteTeacherAssignment } from "@/hooks/useStaff";
+import { useStaffByRole } from "@/hooks/useStaff";
+import { CreateAssignmentDialog } from "./CreateAssignmentDialog";
+
+export function TeacherAssignmentsTab() {
+  const [teacherFilter, setTeacherFilter] = useState<string>("");
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+
+  const { data: assignments, isLoading } = useTeacherAssignments(teacherFilter);
+  const { data: teachers } = useStaffByRole("teacher");
+  const deleteMutation = useDeleteTeacherAssignment();
+
+  const handleDelete = async (id: string) => {
+    if (confirm("Are you sure you want to remove this teacher assignment?")) {
+      await deleteMutation.mutateAsync(id);
+    }
+  };
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>Teacher Course Assignments</CardTitle>
+            <Button onClick={() => setIsCreateDialogOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Assign Teacher
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Filter */}
+          <div className="flex gap-4">
+            <Select value={teacherFilter} onValueChange={setTeacherFilter}>
+              <SelectTrigger className="w-[300px]">
+                <SelectValue placeholder="All Teachers" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Teachers</SelectItem>
+                {teachers?.map((teacher: any) => (
+                  <SelectItem key={teacher.id} value={teacher.id}>
+                    {teacher.profiles?.full_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Assignments Table */}
+          {isLoading ? (
+            <div>Loading assignments...</div>
+          ) : !assignments || assignments.length === 0 ? (
+            <div className="text-center py-12 border-2 border-dashed rounded-lg">
+              <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground mb-4">
+                No teacher assignments found. Assign teachers to courses to get started.
+              </p>
+              <Button onClick={() => setIsCreateDialogOpen(true)}>
+                <Plus className="mr-2 h-4 w-4" />
+                Assign Teacher
+              </Button>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Teacher</TableHead>
+                  <TableHead>Course</TableHead>
+                  <TableHead>Class</TableHead>
+                  <TableHead>Primary</TableHead>
+                  <TableHead>Assigned</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {assignments.map((assignment) => (
+                  <TableRow key={assignment.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <User className="h-4 w-4 text-muted-foreground" />
+                        {assignment.staff?.profiles?.full_name || "N/A"}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div>
+                        <p className="font-medium">{assignment.courses?.name || "N/A"}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {assignment.courses?.code || "N/A"}
+                        </p>
+                      </div>
+                    </TableCell>
+                    <TableCell>{assignment.class_sections?.name || "N/A"}</TableCell>
+                    <TableCell>
+                      <Badge variant={assignment.is_primary ? "default" : "outline"}>
+                        {assignment.is_primary ? "Primary" : "Secondary"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {new Date(assignment.created_at).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDelete(assignment.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <CreateAssignmentDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+      />
+    </>
+  );
+}

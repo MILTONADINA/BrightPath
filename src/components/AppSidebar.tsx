@@ -13,7 +13,9 @@ import {
   LogOut,
   GraduationCap,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  UserCheck,
+  MessageSquare
 } from "lucide-react";
 import {
   Sidebar,
@@ -36,9 +38,13 @@ const menuItems = [
   { title: "Students", url: "/students", icon: Users },
   { title: "Grades & Exams", url: "/grades", icon: BookOpen },
   { title: "Fee Management", url: "/fees", icon: CreditCard },
+  { title: "Attendance", url: "/attendance", icon: UserCheck },
   { title: "Staff", url: "/staff", icon: UserCog },
   { title: "Timetable", url: "/timetable", icon: Calendar },
+  { title: "Communication", url: "/communication", icon: MessageSquare },
   { title: "Analytics", url: "/analytics", icon: BarChart3 },
+  { title: "Parent Portal", url: "/parent-portal", icon: UserCheck },
+  { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap },
   { title: "Settings", url: "/settings", icon: Settings },
 ];
 

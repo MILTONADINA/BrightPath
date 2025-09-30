@@ -12,71 +12,41 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Search, Plus, Download, Filter, MoreVertical } from "lucide-react";
+import { Search, Plus, Download, Filter, MoreVertical, Loader2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { useStudents, useStudentStats, useUpdateStudentStatus } from "@/hooks/useStudents";
+import { AddStudentDialog } from "@/components/students/AddStudentDialog";
+import { EnrollStudentDialog } from "@/components/students/EnrollStudentDialog";
 
 const Students = () => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [enrollDialogState, setEnrollDialogState] = useState<{
+    open: boolean;
+    studentId: string;
+    studentName: string;
+  }>({ open: false, studentId: "", studentName: "" });
 
-  // Demo data
-  const students = [
-    {
-      id: "STU001",
-      name: "Sarah Mwangi",
-      class: "Grade 8A",
-      status: "Active",
-      guardian: "Jane Mwangi",
-      phone: "+254 712 345 678",
-      balance: "KES 0"
-    },
-    {
-      id: "STU002",
-      name: "John Ochieng",
-      class: "Form 4B",
-      status: "Active",
-      guardian: "Peter Ochieng",
-      phone: "+254 723 456 789",
-      balance: "KES 15,000"
-    },
-    {
-      id: "STU003",
-      name: "Mary Kamau",
-      class: "Grade 9C",
-      status: "Active",
-      guardian: "Grace Kamau",
-      phone: "+254 734 567 890",
-      balance: "KES 0"
-    },
-    {
-      id: "STU004",
-      name: "David Njoroge",
-      class: "Form 3A",
-      status: "Suspended",
-      guardian: "James Njoroge",
-      phone: "+254 745 678 901",
-      balance: "KES 22,500"
-    },
-    {
-      id: "STU005",
-      name: "Faith Wanjiru",
-      class: "Grade 10B",
-      status: "Active",
-      guardian: "Ruth Wanjiru",
-      phone: "+254 756 789 012",
-      balance: "KES 0"
-    },
-  ];
+  // Fetch real data from database
+  const { data: students, isLoading, error } = useStudents(searchQuery);
+  const { data: stats } = useStudentStats();
+  const updateStatusMutation = useUpdateStudentStatus();
 
-  const stats = [
-    { label: "Total Students", value: "1,234", color: "text-primary" },
-    { label: "Active", value: "1,189", color: "text-success" },
-    { label: "Suspended", value: "12", color: "text-destructive" },
-    { label: "New This Term", value: "45", color: "text-accent" },
+  const handleStatusChange = async (studentId: string, newStatus: "active" | "suspended" | "graduated" | "withdrawn") => {
+    await updateStatusMutation.mutateAsync({ studentId, status: newStatus });
+  };
+
+  const statsData = [
+    { label: "Total Students", value: stats?.total || 0, color: "text-primary" },
+    { label: "Active", value: stats?.active || 0, color: "text-success" },
+    { label: "Suspended", value: stats?.suspended || 0, color: "text-destructive" },
+    { label: "New This Term", value: stats?.newThisTerm || 0, color: "text-accent" },
   ];
 
   return (
@@ -95,7 +65,7 @@ const Students = () => {
               <Download className="mr-2 h-4 w-4" />
               Export
             </Button>
-            <Button variant="accent">
+            <Button variant="accent" onClick={() => setIsAddDialogOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
               Add Student
             </Button>
@@ -104,7 +74,7 @@ const Students = () => {
 
         {/* Stats */}
         <div className="grid gap-4 md:grid-cols-4">
-          {stats.map((stat, index) => (
+          {statsData.map((stat, index) => (
             <Card key={index}>
               <CardHeader className="pb-2">
                 <CardDescription>{stat.label}</CardDescription>
@@ -123,7 +93,7 @@ const Students = () => {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Search students by name, ID, or class..."
+                  placeholder="Search students by name, ID, or guardian..."
                   className="pl-10"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -137,74 +107,121 @@ const Students = () => {
           </CardHeader>
 
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Student ID</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Class</TableHead>
-                  <TableHead>Guardian</TableHead>
-                  <TableHead>Contact</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Fee Balance</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {students.map((student) => (
-                  <TableRow key={student.id} className="hover:bg-muted/50">
-                    <TableCell className="font-medium">{student.id}</TableCell>
-                    <TableCell>{student.name}</TableCell>
-                    <TableCell>{student.class}</TableCell>
-                    <TableCell>{student.guardian}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {student.phone}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          student.status === "Active" ? "default" : "destructive"
-                        }
-                      >
-                        {student.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <span
-                        className={
-                          student.balance === "KES 0"
-                            ? "text-success"
-                            : "text-destructive font-medium"
-                        }
-                      >
-                        {student.balance}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem>View Details</DropdownMenuItem>
-                          <DropdownMenuItem>Edit Info</DropdownMenuItem>
-                          <DropdownMenuItem>View Grades</DropdownMenuItem>
-                          <DropdownMenuItem>Fee History</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive">
-                            Suspend
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+            {isLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : error ? (
+              <div className="text-center py-8">
+                <p className="text-destructive">Error loading students: {error.message}</p>
+              </div>
+            ) : !students || students.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">No students found.</p>
+                <Button variant="link" onClick={() => setIsAddDialogOpen(true)}>
+                  Add your first student
+                </Button>
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student ID</TableHead>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Class</TableHead>
+                    <TableHead>Guardian</TableHead>
+                    <TableHead>Contact</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {students.map((student) => (
+                    <TableRow key={student.id} className="hover:bg-muted/50">
+                      <TableCell className="font-medium">{student.admission_number}</TableCell>
+                      <TableCell>{student.profiles.full_name}</TableCell>
+                      <TableCell>
+                        {student.enrollments && student.enrollments.length > 0
+                          ? student.enrollments[0].class_sections?.name || "Not Enrolled"
+                          : "Not Enrolled"}
+                      </TableCell>
+                      <TableCell>{student.guardian_name || "N/A"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {student.guardian_phone || "N/A"}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            student.status === "active"
+                              ? "default"
+                              : student.status === "suspended"
+                              ? "destructive"
+                              : "secondary"
+                          }
+                        >
+                          {student.status.charAt(0).toUpperCase() + student.status.slice(1)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem>View Details</DropdownMenuItem>
+                            <DropdownMenuItem>Edit Info</DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setEnrollDialogState({
+                                  open: true,
+                                  studentId: student.id,
+                                  studentName: student.profiles.full_name,
+                                })
+                              }
+                            >
+                              Enroll in Class
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>View Grades</DropdownMenuItem>
+                            <DropdownMenuItem>Fee History</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            {student.status === "active" ? (
+                              <DropdownMenuItem
+                                className="text-destructive"
+                                onClick={() => handleStatusChange(student.id, "suspended")}
+                              >
+                                Suspend
+                              </DropdownMenuItem>
+                            ) : (
+                              <DropdownMenuItem
+                                onClick={() => handleStatusChange(student.id, "active")}
+                              >
+                                Activate
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </CardContent>
         </Card>
       </div>
+
+      {/* Add Student Dialog */}
+      <AddStudentDialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen} />
+
+      {/* Enroll Student Dialog */}
+      <EnrollStudentDialog
+        open={enrollDialogState.open}
+        onOpenChange={(open) => setEnrollDialogState({ ...enrollDialogState, open })}
+        studentId={enrollDialogState.studentId}
+        studentName={enrollDialogState.studentName}
+      />
     </DashboardLayout>
   );
 };

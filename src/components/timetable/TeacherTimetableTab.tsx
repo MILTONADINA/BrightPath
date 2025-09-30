@@ -114,9 +114,9 @@ export function TeacherTimetableTab() {
                                   <div className="text-xs text-muted-foreground">
                                     {slot.class_sections?.name}
                                   </div>
-                                  {slot.room_number && (
+                                  {slot.room && (
                                     <div className="text-xs text-muted-foreground">
-                                      Room: {slot.room_number}
+                                      Room: {slot.room}
                                     </div>
                                   )}
                                 </div>

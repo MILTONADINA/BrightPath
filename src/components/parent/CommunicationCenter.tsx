@@ -79,7 +79,7 @@ export function CommunicationCenter() {
       case "delivered":
         return "default";
       case "read":
-        return "success";
+        return "default";
       default:
         return "outline";
     }

@@ -149,7 +149,7 @@ export function ManageSlotsTab() {
                       {slot.courses ? `${slot.courses.code} - ${slot.courses.name}` : "N/A"}
                     </TableCell>
                     <TableCell>{slot.profiles?.full_name || "No teacher"}</TableCell>
-                    <TableCell>{slot.room_number || "-"}</TableCell>
+                    <TableCell>{slot.room || "-"}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
                         <Button

@@ -122,9 +122,9 @@ export function ClassTimetableTab() {
                                     <div className="text-xs text-muted-foreground">
                                       {slot.profiles?.full_name || "No teacher"}
                                     </div>
-                                    {slot.room_number && (
+                                    {slot.room && (
                                       <div className="text-xs text-muted-foreground">
-                                        Room: {slot.room_number}
+                                        Room: {slot.room}
                                       </div>
                                     )}
                                   </div>

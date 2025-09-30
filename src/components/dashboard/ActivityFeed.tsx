@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { useActivityFeed, getActivityIcon, getActivityColor, formatActivityDescription } from "@/hooks/useActivityFeed";
+import { useActivities, getActivityIcon, getActivityColor, formatActivityDescription } from "@/hooks/useActivityFeed";
 import { formatDistanceToNow } from "date-fns";
 import { RefreshCw, Activity, Filter } from "lucide-react";
 import {
@@ -18,7 +18,7 @@ import {
 
 export function ActivityFeed() {
   const [filter, setFilter] = useState<string>("all");
-  const { data: activities, isLoading, refetch } = useActivityFeed(50);
+  const { data: activities, isLoading, refetch } = useActivities(50);
 
   const filteredActivities = activities?.filter((activity) => {
     if (filter === "all") return true;

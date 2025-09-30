@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
-// Note: Activities table doesn't exist yet - returning mock data
 export interface ActivityWithDetails {
   id: string;
   type: string;
-  description: string;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
   metadata: any;
   created_at: string;
   profiles: {
@@ -15,7 +17,7 @@ export interface ActivityWithDetails {
 }
 
 /**
- * Get recent activities (placeholder - returns empty until activities table is created)
+ * Get recent activities
  */
 export function useActivities(limit: number = 20) {
   const { profile } = useAuth();
@@ -23,35 +25,83 @@ export function useActivities(limit: number = 20) {
   return useQuery({
     queryKey: ["activities", profile?.tenant_id, limit],
     queryFn: async () => {
-      // TODO: Implement when activities table is created
-      return [] as ActivityWithDetails[];
+      if (!profile?.tenant_id) return [];
+
+      const { data, error } = await (supabase as any)
+        .from("activities")
+        .select(`
+          id,
+          action,
+          entity_type,
+          entity_id,
+          metadata,
+          created_at,
+          profiles:user_id (
+            full_name,
+            avatar_url
+          )
+        `)
+        .eq("tenant_id", profile.tenant_id)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+      if (error) throw error;
+      
+      return (data || []).map((activity: any) => ({
+        ...activity,
+        type: activity.action
+      })) as ActivityWithDetails[];
     },
     enabled: !!profile?.tenant_id,
   });
 }
 
 /**
- * Get activities by type (placeholder)
+ * Get activities by type
  */
 export function useActivitiesByType(type: string, limit: number = 20) {
+  const { profile } = useAuth();
+  
   return useQuery({
     queryKey: ["activities_by_type", type, limit],
     queryFn: async () => {
-      return [] as ActivityWithDetails[];
+      if (!profile?.tenant_id) return [];
+
+      const { data, error } = await (supabase as any)
+        .from("activities")
+        .select(`
+          id,
+          action,
+          entity_type,
+          entity_id,
+          metadata,
+          created_at,
+          profiles:user_id (
+            full_name,
+            avatar_url
+          )
+        `)
+        .eq("tenant_id", profile.tenant_id)
+        .eq("action", type)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+      if (error) throw error;
+      
+      return (data || []).map((activity: any) => ({
+        ...activity,
+        type: activity.action
+      })) as ActivityWithDetails[];
     },
+    enabled: !!profile?.tenant_id,
   });
 }
 
 /**
- * Get recent activities (placeholder)
+ * Get recent activities
  */
 export function useRecentActivities() {
-  return useQuery({
-    queryKey: ["recent_activities"],
-    queryFn: async () => {
-      return [] as ActivityWithDetails[];
-    },
-  });
+  return useActivities(20);
 }
 
 /**
@@ -59,13 +109,15 @@ export function useRecentActivities() {
  */
 export function getActivityIcon(type: string): string {
   const iconMap: Record<string, string> = {
-    student_enrolled: "user-plus",
-    grade_submitted: "file-text",
-    payment_received: "dollar-sign",
-    attendance_marked: "check-circle",
-    exam_scheduled: "calendar",
+    student_enrolled: "👨‍🎓",
+    grades_recorded: "📝",
+    grade_submitted: "📝",
+    payment_received: "💰",
+    attendance_marked: "✓",
+    timetable_slot_created: "📅",
+    staff_added: "👤",
   };
-  return iconMap[type] || "activity";
+  return iconMap[type] || "📌";
 }
 
 /**
@@ -74,10 +126,12 @@ export function getActivityIcon(type: string): string {
 export function getActivityColor(type: string): string {
   const colorMap: Record<string, string> = {
     student_enrolled: "text-green-600",
+    grades_recorded: "text-blue-600",
     grade_submitted: "text-blue-600",
     payment_received: "text-emerald-600",
     attendance_marked: "text-purple-600",
-    exam_scheduled: "text-orange-600",
+    timetable_slot_created: "text-orange-600",
+    staff_added: "text-cyan-600",
   };
   return colorMap[type] || "text-gray-600";
 }
@@ -86,5 +140,8 @@ export function getActivityColor(type: string): string {
  * Format activity description (helper)
  */
 export function formatActivityDescription(activity: ActivityWithDetails): string {
-  return activity.description;
+  const actor = activity.profiles?.full_name || "Someone";
+  const action = activity.action.replace(/_/g, " ");
+  
+  return `${actor} ${action}`;
 }

@@ -44,7 +44,7 @@ export function CreateCommunicationDialog({
   const [formData, setFormData] = useState({
     type: "sms",
     subject: "",
-    content: "",
+    body: "",
     recipients: {
       students: [] as string[],
       parents: [] as string[],
@@ -59,7 +59,7 @@ export function CreateCommunicationDialog({
       setFormData({
         type: communication.type || "sms",
         subject: communication.subject || "",
-        content: communication.content || "",
+        body: communication.body || "",
         recipients: {
           students: [],
           parents: [],
@@ -70,7 +70,7 @@ export function CreateCommunicationDialog({
       setFormData({
         type: "sms",
         subject: "",
-        content: "",
+        body: "",
         recipients: {
           students: [],
           parents: [],
@@ -93,8 +93,7 @@ export function CreateCommunicationDialog({
       const result = await createMutation.mutateAsync({
         type: formData.type,
         subject: formData.subject,
-        content: formData.content,
-        status: "draft",
+        body: formData.body,
       });
 
       // Add recipients
@@ -190,7 +189,7 @@ export function CreateCommunicationDialog({
             </div>
             <div>
               <Label>Content</Label>
-              <div className="mt-1 p-2 bg-gray-50 rounded whitespace-pre-wrap">{communication.content}</div>
+              <div className="mt-1 p-2 bg-gray-50 rounded whitespace-pre-wrap">{communication.body}</div>
             </div>
           </div>
         ) : (
@@ -228,12 +227,12 @@ export function CreateCommunicationDialog({
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="content">Message Content *</Label>
+                      <Label htmlFor="body">Message Content *</Label>
                       <Textarea
-                        id="content"
+                        id="body"
                         placeholder="Enter your message content..."
-                        value={formData.content}
-                        onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                        value={formData.body}
+                        onChange={(e) => setFormData({ ...formData, body: e.target.value })}
                         rows={6}
                         required
                       />

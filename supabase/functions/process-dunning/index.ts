@@ -1,9 +1,21 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+interface DunningConfig {
+  days_7: { channels: string[]; priority: string };
+  days_14: { channels: string[]; priority: string };
+  days_30: { channels: string[]; priority: string };
+}
+
+const DEFAULT_DUNNING_CONFIG: DunningConfig = {
+  days_7: { channels: ["email"], priority: "normal" },
+  days_14: { channels: ["email", "sms"], priority: "high" },
+  days_30: { channels: ["email", "sms"], priority: "urgent" },
 };
 
 serve(async (req) => {
@@ -17,114 +29,110 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const { daysOverdue = 7, sendReminders = true } = await req.json().catch(() => ({}));
+    console.log("Starting dunning process...");
 
-    console.log(`Processing dunning for invoices ${daysOverdue}+ days overdue`);
+    const { data: tenants } = await supabase
+      .from("tenants")
+      .select("id")
+      .eq("communication_sandbox_mode", false);
 
-    // Get overdue invoices
-    const { data: overdueInvoices, error: fetchError } = await supabase
-      .rpc('get_overdue_invoices', { days_overdue: daysOverdue });
-
-    if (fetchError) {
-      console.error("Error fetching overdue invoices:", fetchError);
-      throw fetchError;
+    if (!tenants || tenants.length === 0) {
+      console.log("No tenants with sandbox mode disabled");
+      return new Response(
+        JSON.stringify({ message: "No tenants to process" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
-    console.log(`Found ${overdueInvoices?.length || 0} overdue invoices`);
+    const tenantIds = tenants.map(t => t.id);
+    const processed = { days_7: 0, days_14: 0, days_30: 0 };
 
-    const results = [];
+    for (const [stage, days] of [["days_7", 7], ["days_14", 14], ["days_30", 30]]) {
+      const { data: overdueInvoices, error } = await supabase.rpc(
+        "get_overdue_invoices",
+        { days_overdue: days }
+      );
 
-    for (const invoice of overdueInvoices || []) {
-      try {
-        // Check if we should send reminder (not sent in last 3 days)
-        const { data: invoiceData } = await supabase
-          .from('invoices')
-          .select('last_reminder_sent_at, reminder_count')
-          .eq('id', invoice.invoice_id)
-          .single();
+      if (error) {
+        console.error(`Error fetching ${stage} invoices:`, error);
+        continue;
+      }
 
-        const shouldSend = !invoiceData?.last_reminder_sent_at || 
-          (new Date().getTime() - new Date(invoiceData.last_reminder_sent_at).getTime()) > 3 * 24 * 60 * 60 * 1000;
+      if (!overdueInvoices || overdueInvoices.length === 0) {
+        console.log(`No invoices for ${stage}`);
+        continue;
+      }
 
-        if (!shouldSend) {
-          console.log(`Skipping invoice ${invoice.invoice_id} - reminder sent recently`);
-          continue;
+      const filteredInvoices = overdueInvoices.filter(inv => 
+        tenantIds.includes(inv.tenant_id)
+      );
+
+      console.log(`Processing ${filteredInvoices.length} invoices for ${stage}`);
+
+      const config = DEFAULT_DUNNING_CONFIG[stage as keyof DunningConfig];
+
+      for (const invoice of filteredInvoices) {
+        if (invoice.last_reminder_sent_at) {
+          const lastSent = new Date(invoice.last_reminder_sent_at);
+          const hoursSinceLastReminder = (Date.now() - lastSent.getTime()) / (1000 * 60 * 60);
+          
+          if (hoursSinceLastReminder < 24) {
+            console.log(`Skipping invoice ${invoice.invoice_id} - reminder sent recently`);
+            continue;
+          }
         }
 
-        if (sendReminders) {
-          // Send SMS if guardian has phone
-          if (invoice.guardian_phone) {
-            const message = `Dear Parent, this is a reminder that invoice #${invoice.invoice_id.substring(0, 8)} for ${invoice.student_name} is overdue by ${invoice.days_past_due} days. Balance: ${invoice.balance}. Please settle to avoid penalties. - SchoolHub`;
-            
-            await supabase.functions.invoke('send-sms', {
-              body: {
-                recipientId: invoice.student_id,
-                variables: { message }
-              }
-            });
-          }
-
-          // Send email if guardian has email
-          if (invoice.guardian_email) {
-            await supabase.functions.invoke('send-email', {
-              body: {
-                recipientId: invoice.student_id,
-                templateName: 'invoice_overdue_reminder',
-                variables: {
-                  student_name: invoice.student_name,
-                  invoice_id: invoice.invoice_id.substring(0, 8),
-                  days_past_due: invoice.days_past_due,
-                  balance: invoice.balance
-                }
-              }
-            });
-          }
-
-          // Update reminder tracking
-          await supabase
-            .from('invoices')
-            .update({
-              last_reminder_sent_at: new Date().toISOString(),
-              reminder_count: (invoiceData?.reminder_count || 0) + 1
-            })
-            .eq('id', invoice.invoice_id);
-
-          console.log(`Sent reminder for invoice ${invoice.invoice_id}`);
+        for (const channel of config.channels) {
+          const body = `Payment reminder: Invoice #${invoice.invoice_id} is ${invoice.days_past_due} days overdue. Amount due: ${invoice.balance}. Please settle your account.`;
+          
+          await supabase.from("notifications").insert({
+            tenant_id: invoice.tenant_id,
+            recipient_id: invoice.student_id,
+            channel,
+            subject: `Payment Overdue - ${invoice.days_past_due} Days`,
+            body,
+            priority: config.priority,
+            metadata: {
+              invoice_id: invoice.invoice_id,
+              amount: invoice.balance,
+              days_overdue: invoice.days_past_due,
+              dunning_stage: stage,
+            },
+          });
         }
 
-        results.push({
-          invoice_id: invoice.invoice_id,
-          student_name: invoice.student_name,
-          days_past_due: invoice.days_past_due,
-          balance: invoice.balance,
-          reminder_sent: sendReminders
-        });
+        await supabase
+          .from("invoices")
+          .update({
+            reminder_count: (invoice.reminder_count || 0) + 1,
+            last_reminder_sent_at: new Date().toISOString(),
+          })
+          .eq("id", invoice.invoice_id);
 
-      } catch (error) {
-        console.error(`Error processing invoice ${invoice.invoice_id}:`, error);
-        const errorMessage = error instanceof Error ? error.message : "Unknown error";
-        results.push({
-          invoice_id: invoice.invoice_id,
-          error: errorMessage
-        });
+        processed[stage as keyof typeof processed]++;
       }
     }
+
+    console.log("Dunning process complete:", processed);
 
     return new Response(
       JSON.stringify({
         success: true,
-        processed: results.length,
-        results
+        processed,
+        message: "Dunning process completed successfully",
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
-
   } catch (error) {
-    console.error("Error in dunning processor:", error);
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    console.error("Error in dunning process:", error);
     return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({
+        error: error instanceof Error ? error.message : "Unknown error",
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
     );
   }
 });

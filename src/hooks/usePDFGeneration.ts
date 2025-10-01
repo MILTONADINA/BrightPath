@@ -1,4 +1,5 @@
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 interface PDFOptions {
   filename: string;
@@ -15,13 +16,35 @@ export function usePDFGeneration() {
       description: "Your PDF report is being prepared...",
     });
 
-    // In a real implementation, this would call a backend service
-    setTimeout(() => {
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-report-card', {
+        body: { studentId, termId }
+      });
+
+      if (error) throw error;
+
+      // Create blob from HTML and trigger download
+      const blob = new Blob([data], { type: 'text/html' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `report-card-${studentId}-${termId}.html`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
       toast({
         title: "Report Generated",
-        description: "Your PDF has been downloaded successfully",
+        description: "Your report card has been downloaded successfully",
       });
-    }, 2000);
+    } catch (error) {
+      toast({
+        title: "Generation Failed",
+        description: error instanceof Error ? error.message : "Failed to generate report",
+        variant: "destructive",
+      });
+    }
   };
 
   const generateInvoice = async (invoiceId: string) => {

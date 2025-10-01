@@ -2,47 +2,25 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { TrendingUp, TrendingDown, Minus, Award } from "lucide-react";
+import { useClassComparison } from "@/hooks/useAdvancedAnalytics";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
 export function ClassComparisonCard() {
-  // Mock data comparing different classes
-  const classComparison = [
-    {
-      class: "Form 4 East",
-      averageScore: 82.5,
-      attendance: 94,
-      behavior: 92,
-      trend: "up",
-      change: 5.2,
-      rank: 1,
-    },
-    {
-      class: "Form 4 West",
-      averageScore: 78.3,
-      attendance: 91,
-      behavior: 88,
-      trend: "up",
-      change: 2.8,
-      rank: 2,
-    },
-    {
-      class: "Form 3 East",
-      averageScore: 75.8,
-      attendance: 89,
-      behavior: 90,
-      trend: "down",
-      change: -1.5,
-      rank: 3,
-    },
-    {
-      class: "Form 3 West",
-      averageScore: 72.4,
-      attendance: 87,
-      behavior: 85,
-      trend: "neutral",
-      change: 0.3,
-      rank: 4,
-    },
-  ];
+  const { data: classComparison, isLoading } = useClassComparison();
+
+  if (isLoading) return <LoadingSpinner />;
+  if (!classComparison || classComparison.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Class Comparison</CardTitle>
+          <CardDescription>No class data available</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  const topClasses = classComparison.slice(0, 5);
 
   const getTrendIcon = (trend: string) => {
     switch (trend) {
@@ -75,7 +53,7 @@ export function ClassComparisonCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        {classComparison.map((cls, index) => (
+        {topClasses.map((cls, index) => (
           <div key={index} className="space-y-3 pb-4 border-b last:border-0">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">

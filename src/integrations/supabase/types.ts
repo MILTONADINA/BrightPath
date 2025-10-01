@@ -95,6 +95,67 @@ export type Database = {
         }
         Relationships: []
       }
+      assessment_coverage: {
+        Row: {
+          completed_assessments: number
+          coverage_percentage: number | null
+          created_at: string
+          department_id: string
+          id: string
+          planned_assessments: number
+          subject_code: string
+          tenant_id: string
+          term_id: string
+          updated_at: string
+        }
+        Insert: {
+          completed_assessments?: number
+          coverage_percentage?: number | null
+          created_at?: string
+          department_id: string
+          id?: string
+          planned_assessments?: number
+          subject_code: string
+          tenant_id: string
+          term_id: string
+          updated_at?: string
+        }
+        Update: {
+          completed_assessments?: number
+          coverage_percentage?: number | null
+          created_at?: string
+          department_id?: string
+          id?: string
+          planned_assessments?: number
+          subject_code?: string
+          tenant_id?: string
+          term_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_coverage_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_coverage_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_coverage_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assessments: {
         Row: {
           assessment_type: string
@@ -119,6 +180,7 @@ export type Database = {
           term_id: string
           total_marks: number | null
           updated_at: string
+          workflow_status: string | null
         }
         Insert: {
           assessment_type: string
@@ -143,6 +205,7 @@ export type Database = {
           term_id: string
           total_marks?: number | null
           updated_at?: string
+          workflow_status?: string | null
         }
         Update: {
           assessment_type?: string
@@ -167,6 +230,7 @@ export type Database = {
           term_id?: string
           total_marks?: number | null
           updated_at?: string
+          workflow_status?: string | null
         }
         Relationships: [
           {
@@ -812,6 +876,57 @@ export type Database = {
           },
         ]
       }
+      mean_score_cache: {
+        Row: {
+          computed_at: string
+          created_at: string
+          id: string
+          mean_value: number
+          scope: string
+          scope_id: string
+          subject_code: string | null
+          tenant_id: string
+          term_id: string
+        }
+        Insert: {
+          computed_at?: string
+          created_at?: string
+          id?: string
+          mean_value: number
+          scope: string
+          scope_id: string
+          subject_code?: string | null
+          tenant_id: string
+          term_id: string
+        }
+        Update: {
+          computed_at?: string
+          created_at?: string
+          id?: string
+          mean_value?: number
+          scope?: string
+          scope_id?: string
+          subject_code?: string | null
+          tenant_id?: string
+          term_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mean_score_cache_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mean_score_cache_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_templates: {
         Row: {
           body: string
@@ -920,6 +1035,62 @@ export type Database = {
           },
         ]
       }
+      offline_sync_queue: {
+        Row: {
+          attempts: number
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          error_message: string | null
+          id: string
+          max_attempts: number
+          operation_type: string
+          payload: Json
+          processed_at: string | null
+          status: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          error_message?: string | null
+          id?: string
+          max_attempts?: number
+          operation_type: string
+          payload: Json
+          processed_at?: string | null
+          status?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          error_message?: string | null
+          id?: string
+          max_attempts?: number
+          operation_type?: string
+          payload?: Json
+          processed_at?: string | null
+          status?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offline_sync_queue_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       otp_codes: {
         Row: {
           code: string
@@ -996,46 +1167,55 @@ export type Database = {
           amount: number
           created_at: string
           id: string
+          idempotency_key: string | null
           invoice_id: string
           metadata: Json | null
           method: Database["public"]["Enums"]["payment_method"]
           paid_at: string | null
           payment_reference: string
           phone_number: string | null
+          processed_at: string | null
           provider: string | null
           status: Database["public"]["Enums"]["payment_status"]
           transaction_ref: string | null
           updated_at: string
+          webhook_signature: string | null
         }
         Insert: {
           amount: number
           created_at?: string
           id?: string
+          idempotency_key?: string | null
           invoice_id: string
           metadata?: Json | null
           method: Database["public"]["Enums"]["payment_method"]
           paid_at?: string | null
           payment_reference: string
           phone_number?: string | null
+          processed_at?: string | null
           provider?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
           transaction_ref?: string | null
           updated_at?: string
+          webhook_signature?: string | null
         }
         Update: {
           amount?: number
           created_at?: string
           id?: string
+          idempotency_key?: string | null
           invoice_id?: string
           metadata?: Json | null
           method?: Database["public"]["Enums"]["payment_method"]
           paid_at?: string | null
           payment_reference?: string
           phone_number?: string | null
+          processed_at?: string | null
           provider?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
           transaction_ref?: string | null
           updated_at?: string
+          webhook_signature?: string | null
         }
         Relationships: [
           {
@@ -1418,11 +1598,14 @@ export type Database = {
         Row: {
           active: boolean | null
           billing_cycle: Database["public"]["Enums"]["billing_cycle"]
+          communication_sandbox_mode: boolean | null
           country_code: string
           created_at: string
           currency: string
           id: string
           name: string
+          sandbox_approved_at: string | null
+          sandbox_approved_by: string | null
           subdomain: string | null
           tier: Database["public"]["Enums"]["tenant_tier"]
           trial_ends_at: string | null
@@ -1431,11 +1614,14 @@ export type Database = {
         Insert: {
           active?: boolean | null
           billing_cycle?: Database["public"]["Enums"]["billing_cycle"]
+          communication_sandbox_mode?: boolean | null
           country_code: string
           created_at?: string
           currency?: string
           id?: string
           name: string
+          sandbox_approved_at?: string | null
+          sandbox_approved_by?: string | null
           subdomain?: string | null
           tier?: Database["public"]["Enums"]["tenant_tier"]
           trial_ends_at?: string | null
@@ -1444,11 +1630,14 @@ export type Database = {
         Update: {
           active?: boolean | null
           billing_cycle?: Database["public"]["Enums"]["billing_cycle"]
+          communication_sandbox_mode?: boolean | null
           country_code?: string
           created_at?: string
           currency?: string
           id?: string
           name?: string
+          sandbox_approved_at?: string | null
+          sandbox_approved_by?: string | null
           subdomain?: string | null
           tier?: Database["public"]["Enums"]["tenant_tier"]
           trial_ends_at?: string | null
@@ -1597,11 +1786,62 @@ export type Database = {
           },
         ]
       }
+      user_sessions: {
+        Row: {
+          created_at: string
+          device_info: Json | null
+          expires_at: string
+          id: string
+          ip_address: string | null
+          last_activity: string
+          revoked_at: string | null
+          tenant_id: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          device_info?: Json | null
+          expires_at?: string
+          id?: string
+          ip_address?: string | null
+          last_activity?: string
+          revoked_at?: string | null
+          tenant_id: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_info?: Json | null
+          expires_at?: string
+          id?: string
+          ip_address?: string | null
+          last_activity?: string
+          revoked_at?: string | null
+          tenant_id?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_sessions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      compute_mean_scores: {
+        Args: { p_term_id: string }
+        Returns: undefined
+      }
       create_student_with_profile: {
         Args: {
           p_admission_date: string

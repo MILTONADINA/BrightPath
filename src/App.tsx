@@ -21,6 +21,7 @@ import Staff from "./pages/Staff";
 import Communication from "./pages/Communication";
 import Analytics from "./pages/Analytics";
 import ParentPortal from "./pages/ParentPortal";
+import ParentDashboard from "./pages/ParentDashboard";
 import TenantManagement from "./pages/TenantManagement";
 import VendorDashboard from "./pages/VendorDashboard";
 import Settings from "./pages/Settings";
@@ -133,6 +134,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <Analytics />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/parent-dashboard"
+              element={
+                <ProtectedRoute>
+                  <ParentDashboard />
                 </ProtectedRoute>
               }
             />

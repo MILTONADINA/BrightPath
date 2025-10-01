@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Pencil, Trash2, FileText, CheckCircle2, Eye } from "lucide-react";
+import { Plus, Pencil, Trash2, FileText, CheckCircle2, Eye, XCircle } from "lucide-react";
 import { ProtectedFeature, usePermission, useAnyPermission } from "@/lib/rbac";
 import {
   Table,
@@ -31,11 +31,16 @@ import { useTerms } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
 import { CreateAssessmentDialog } from "./CreateAssessmentDialog";
 import { useNavigate } from "react-router-dom";
+import { useVerifyAsHOD, useVerifyAsExamOfficer, useReleaseGrades, useRejectAssessment } from "@/hooks/useGradeVerification";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Textarea } from "@/components/ui/textarea";
 
 export function AssessmentsTab() {
   const [selectedTerm, setSelectedTerm] = useState<string>("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingAssessment, setEditingAssessment] = useState<any>(null);
+  const [rejectDialog, setRejectDialog] = useState<{ open: boolean; assessmentId: string | null }>({ open: false, assessmentId: null });
+  const [rejectReason, setRejectReason] = useState("");
 
   const { data: terms } = useTerms();
   const { data: assessments, isLoading } = useAssessments(undefined, selectedTerm);
@@ -46,6 +51,14 @@ export function AssessmentsTab() {
   const canManageAssessments = usePermission("manage_assessments");
   const canCreateAssessments = usePermission("create_assessments");
   const canVerifyGrades = useAnyPermission(["verify_grades_hod", "verify_grades_exam", "release_grades"]);
+  const canVerifyAsHOD = usePermission("verify_grades_hod");
+  const canVerifyAsExam = usePermission("verify_grades_exam");
+  const canRelease = usePermission("release_grades");
+
+  const verifyHODMutation = useVerifyAsHOD();
+  const verifyExamMutation = useVerifyAsExamOfficer();
+  const releaseMutation = useReleaseGrades();
+  const rejectMutation = useRejectAssessment();
 
   const handleDelete = async (id: string) => {
     if (confirm("Are you sure you want to delete this assessment? All grades will be deleted.")) {
@@ -60,6 +73,18 @@ export function AssessmentsTab() {
   const handleEdit = (assessment: any) => {
     setEditingAssessment(assessment);
     setIsCreateDialogOpen(true);
+  };
+
+  const handleReject = (assessmentId: string) => {
+    setRejectDialog({ open: true, assessmentId });
+  };
+
+  const confirmReject = () => {
+    if (rejectDialog.assessmentId && rejectReason.trim()) {
+      rejectMutation.mutate({ assessmentId: rejectDialog.assessmentId, reason: rejectReason });
+      setRejectDialog({ open: false, assessmentId: null });
+      setRejectReason("");
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -186,16 +211,35 @@ export function AssessmentsTab() {
                               </DropdownMenuItem>
                             </>
                           )}
-                          {canVerifyGrades && (
+                          {canVerifyAsHOD && assessment.status === "submitted" && (
                             <>
-                              <DropdownMenuItem onClick={() => handleStatusChange(assessment.id, "verified")}>
+                              <DropdownMenuItem onClick={() => verifyHODMutation.mutate(assessment.id)}>
                                 <CheckCircle2 className="mr-2 h-4 w-4" />
-                                Verify
+                                Verify (HOD)
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleStatusChange(assessment.id, "released")}>
-                                Release to Students
+                              <DropdownMenuItem onClick={() => handleReject(assessment.id)}>
+                                <XCircle className="mr-2 h-4 w-4" />
+                                Reject
                               </DropdownMenuItem>
                             </>
+                          )}
+                          {canVerifyAsExam && assessment.status === "verified" && (
+                            <>
+                              <DropdownMenuItem onClick={() => verifyExamMutation.mutate(assessment.id)}>
+                                <CheckCircle2 className="mr-2 h-4 w-4" />
+                                Verify (Exam)
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleReject(assessment.id)}>
+                                <XCircle className="mr-2 h-4 w-4" />
+                                Reject
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                          {canRelease && assessment.status === "verified" && (
+                            <DropdownMenuItem onClick={() => releaseMutation.mutate(assessment.id)}>
+                              <CheckCircle2 className="mr-2 h-4 w-4" />
+                              Release Grades
+                            </DropdownMenuItem>
                           )}
                           {canManageAssessments && (
                             <>
@@ -228,6 +272,29 @@ export function AssessmentsTab() {
         }}
         assessment={editingAssessment}
       />
+
+      <AlertDialog open={rejectDialog.open} onOpenChange={(open) => setRejectDialog({ open, assessmentId: null })}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reject Assessment</AlertDialogTitle>
+            <AlertDialogDescription>
+              Provide a reason for rejecting this assessment. It will be returned to the teacher for revision.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <Textarea
+            placeholder="Enter rejection reason..."
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            className="min-h-[100px]"
+          />
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmReject} disabled={!rejectReason.trim()}>
+              Reject
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

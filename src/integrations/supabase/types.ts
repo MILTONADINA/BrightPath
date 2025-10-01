@@ -70,9 +70,18 @@ export type Database = {
           created_at: string
           created_by: string | null
           date: string | null
+          exam_comments: string | null
+          exam_verified_at: string | null
+          exam_verified_by: string | null
+          hod_comments: string | null
+          hod_verified_at: string | null
+          hod_verified_by: string | null
           id: string
           name: string
           passing_marks: number | null
+          release_comments: string | null
+          released_at: string | null
+          released_by: string | null
           status: Database["public"]["Enums"]["assessment_status"]
           term_id: string
           total_marks: number | null
@@ -85,9 +94,18 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           date?: string | null
+          exam_comments?: string | null
+          exam_verified_at?: string | null
+          exam_verified_by?: string | null
+          hod_comments?: string | null
+          hod_verified_at?: string | null
+          hod_verified_by?: string | null
           id?: string
           name: string
           passing_marks?: number | null
+          release_comments?: string | null
+          released_at?: string | null
+          released_by?: string | null
           status?: Database["public"]["Enums"]["assessment_status"]
           term_id: string
           total_marks?: number | null
@@ -100,9 +118,18 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           date?: string | null
+          exam_comments?: string | null
+          exam_verified_at?: string | null
+          exam_verified_by?: string | null
+          hod_comments?: string | null
+          hod_verified_at?: string | null
+          hod_verified_by?: string | null
           id?: string
           name?: string
           passing_marks?: number | null
+          release_comments?: string | null
+          released_at?: string | null
+          released_by?: string | null
           status?: Database["public"]["Enums"]["assessment_status"]
           term_id?: string
           total_marks?: number | null
@@ -280,6 +307,7 @@ export type Database = {
           code: string
           created_at: string
           credits: number | null
+          department_id: string | null
           id: string
           name: string
           program_id: string
@@ -288,6 +316,7 @@ export type Database = {
           code: string
           created_at?: string
           credits?: number | null
+          department_id?: string | null
           id?: string
           name: string
           program_id: string
@@ -296,16 +325,72 @@ export type Database = {
           code?: string
           created_at?: string
           credits?: number | null
+          department_id?: string | null
           id?: string
           name?: string
           program_id?: string
         }
         Relationships: [
           {
+            foreignKeyName: "courses_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "courses_program_id_fkey"
             columns: ["program_id"]
             isOneToOne: false
             referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      departments: {
+        Row: {
+          code: string
+          created_at: string
+          description: string | null
+          hod_id: string | null
+          id: string
+          name: string
+          school_id: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          description?: string | null
+          hod_id?: string | null
+          id?: string
+          name: string
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          description?: string | null
+          hod_id?: string | null
+          id?: string
+          name?: string
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "departments_hod_id_fkey"
+            columns: ["hod_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "departments_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
             referencedColumns: ["id"]
           },
         ]
@@ -628,8 +713,10 @@ export type Database = {
           due_date: string | null
           id: string
           invoice_number: string
+          last_reminder_sent_at: string | null
           notes: string | null
           paid_amount: number | null
+          reminder_count: number | null
           status: Database["public"]["Enums"]["invoice_status"]
           student_id: string
           term_id: string
@@ -642,8 +729,10 @@ export type Database = {
           due_date?: string | null
           id?: string
           invoice_number: string
+          last_reminder_sent_at?: string | null
           notes?: string | null
           paid_amount?: number | null
+          reminder_count?: number | null
           status?: Database["public"]["Enums"]["invoice_status"]
           student_id: string
           term_id: string
@@ -656,8 +745,10 @@ export type Database = {
           due_date?: string | null
           id?: string
           invoice_number?: string
+          last_reminder_sent_at?: string | null
           notes?: string | null
           paid_amount?: number | null
+          reminder_count?: number | null
           status?: Database["public"]["Enums"]["invoice_status"]
           student_id?: string
           term_id?: string
@@ -792,6 +883,77 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      otp_codes: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string
+          id: string
+          parent_id: string
+          used: boolean
+          verification_method: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          parent_id: string
+          used?: boolean
+          verification_method: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          parent_id?: string
+          used?: boolean
+          verification_method?: string
+        }
+        Relationships: []
+      }
+      parent_verifications: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          parent_id: string
+          student_id: string
+          verification_method: string
+          verified_at: string | null
+          verified_ip: string | null
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          parent_id: string
+          student_id: string
+          verification_method: string
+          verified_at?: string | null
+          verified_ip?: string | null
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          parent_id?: string
+          student_id?: string
+          verification_method?: string
+          verified_at?: string | null
+          verified_ip?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parent_verifications_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
             referencedColumns: ["id"]
           },
         ]
@@ -1084,6 +1246,7 @@ export type Database = {
         Row: {
           created_at: string
           department: string | null
+          department_id: string | null
           employee_number: string
           hire_date: string | null
           id: string
@@ -1094,6 +1257,7 @@ export type Database = {
         Insert: {
           created_at?: string
           department?: string | null
+          department_id?: string | null
           employee_number: string
           hire_date?: string | null
           id?: string
@@ -1104,6 +1268,7 @@ export type Database = {
         Update: {
           created_at?: string
           department?: string | null
+          department_id?: string | null
           employee_number?: string
           hire_date?: string | null
           id?: string
@@ -1112,6 +1277,13 @@ export type Database = {
           specialization?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "staff_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "staff_profile_id_fkey"
             columns: ["profile_id"]
@@ -1417,6 +1589,22 @@ export type Database = {
           student_id: string
         }[]
       }
+      get_overdue_invoices: {
+        Args: { days_overdue?: number }
+        Returns: {
+          balance: number
+          days_past_due: number
+          due_date: string
+          guardian_email: string
+          guardian_phone: string
+          invoice_id: string
+          paid_amount: number
+          student_id: string
+          student_name: string
+          tenant_id: string
+          total_amount: number
+        }[]
+      }
       get_user_tenant: {
         Args: { _user_id: string }
         Returns: string
@@ -1461,6 +1649,8 @@ export type Database = {
         | "submitted"
         | "verified"
         | "released"
+        | "hod_verified"
+        | "exam_verified"
       billing_cycle: "weekly" | "monthly" | "yearly"
       invoice_status: "draft" | "pending" | "paid" | "overdue" | "cancelled"
       payment_method:
@@ -1625,6 +1815,8 @@ export const Constants = {
         "submitted",
         "verified",
         "released",
+        "hod_verified",
+        "exam_verified",
       ],
       billing_cycle: ["weekly", "monthly", "yearly"],
       invoice_status: ["draft", "pending", "paid", "overdue", "cancelled"],

@@ -852,6 +852,53 @@ export type Database = {
           },
         ]
       }
+      principal_transfer_requests: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          new_email: string
+          reason: string | null
+          requested_by: string
+          status: Database["public"]["Enums"]["transfer_status"]
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          new_email: string
+          reason?: string | null
+          requested_by: string
+          status?: Database["public"]["Enums"]["transfer_status"]
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          new_email?: string
+          reason?: string | null
+          requested_by?: string
+          status?: Database["public"]["Enums"]["transfer_status"]
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "principal_transfer_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           address: string | null
@@ -1406,6 +1453,8 @@ export type Database = {
         | "student"
         | "parent"
         | "owner"
+        | "vendor"
+        | "hod"
       assessment_status:
         | "draft"
         | "published"
@@ -1430,6 +1479,7 @@ export type Database = {
         | "platinum"
         | "diamond"
         | "custom"
+      transfer_status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1566,6 +1616,8 @@ export const Constants = {
         "student",
         "parent",
         "owner",
+        "vendor",
+        "hod",
       ],
       assessment_status: [
         "draft",
@@ -1587,6 +1639,7 @@ export const Constants = {
       payment_status: ["pending", "completed", "failed", "refunded"],
       student_status: ["active", "suspended", "graduated", "withdrawn"],
       tenant_tier: ["free", "silver", "gold", "platinum", "diamond", "custom"],
+      transfer_status: ["PENDING", "APPROVED", "REJECTED", "CANCELLED"],
     },
   },
 } as const

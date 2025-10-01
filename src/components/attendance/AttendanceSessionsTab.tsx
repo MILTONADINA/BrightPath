@@ -59,7 +59,7 @@ export function AttendanceSessionsTab() {
               <SelectValue placeholder="All Classes" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Classes</SelectItem>
+              <SelectItem value="all">All Classes</SelectItem>
               {classSections?.map((section: any) => (
                 <SelectItem key={section.id} value={section.id}>
                   {section.name}

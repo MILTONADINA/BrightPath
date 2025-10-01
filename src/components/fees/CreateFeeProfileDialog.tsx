@@ -152,7 +152,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
                   <SelectValue placeholder="All classes" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Classes</SelectItem>
+                  <SelectItem value="all">All Classes</SelectItem>
                   {classSections?.map((section: any) => (
                     <SelectItem key={section.id} value={section.id}>
                       {section.name}
@@ -174,7 +174,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
                   <SelectValue placeholder="All terms" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Terms</SelectItem>
+                  <SelectItem value="all">All Terms</SelectItem>
                   {terms?.map((term) => (
                     <SelectItem key={term.id} value={term.id}>
                       {term.name}

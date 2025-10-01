@@ -439,13 +439,29 @@ export function useSchoolAttendanceStats(date?: string) {
       if (!profile?.school_id) return null;
 
       // Get today's sessions
+      // Get class sections for this school first
+      const { data: classSections } = await supabase
+        .from("class_sections")
+        .select("id, programs!inner(school_id)")
+        .eq("programs.school_id", profile.school_id);
+
+      if (!classSections || classSections.length === 0) {
+        return {
+          totalSessions: 0,
+          totalStudents: 0,
+          present: 0,
+          absent: 0,
+          late: 0,
+          attendanceRate: 0,
+        };
+      }
+
+      const classSectionIds = classSections.map(cs => cs.id);
+
       let sessionsQuery = supabase
         .from("attendance_sessions")
-        .select(`
-          id,
-          class_sections!inner(school_id)
-        `)
-        .eq("class_sections.school_id", profile.school_id);
+        .select("id")
+        .in("class_section_id", classSectionIds);
 
       if (date) {
         sessionsQuery = sessionsQuery.eq("date", date);

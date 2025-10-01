@@ -1,0 +1,73 @@
+import { Card, CardContent } from "@/components/ui/card";
+import { LucideIcon } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+
+interface QuickStatsProps {
+  stats: Array<{
+    label: string;
+    value: string | number;
+    icon: LucideIcon;
+    trend?: {
+      value: number;
+      isPositive: boolean;
+    };
+    color?: string;
+  }>;
+  isLoading?: boolean;
+}
+
+export function QuickStats({ stats, isLoading }: QuickStatsProps) {
+  if (isLoading) {
+    return (
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {[1, 2, 3, 4].map((i) => (
+          <Card key={i}>
+            <CardContent className="p-6">
+              <Skeleton className="h-20 w-full" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      {stats.map((stat, index) => {
+        const Icon = stat.icon;
+        return (
+          <Card key={index} className="hover:shadow-md transition-shadow">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">{stat.label}</p>
+                  <p className="text-2xl font-bold">{stat.value}</p>
+                  {stat.trend && (
+                    <p
+                      className={cn(
+                        "text-xs font-medium",
+                        stat.trend.isPositive ? "text-green-600" : "text-red-600"
+                      )}
+                    >
+                      {stat.trend.isPositive ? "+" : ""}
+                      {stat.trend.value}%
+                    </p>
+                  )}
+                </div>
+                <div
+                  className={cn(
+                    "p-3 rounded-full",
+                    stat.color || "bg-primary/10"
+                  )}
+                >
+                  <Icon className={cn("h-6 w-6", stat.color || "text-primary")} />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}

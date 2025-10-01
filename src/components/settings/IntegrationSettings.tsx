@@ -1,0 +1,127 @@
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Plug, Check, X, Settings } from "lucide-react";
+
+interface Integration {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  enabled: boolean;
+  configured: boolean;
+  category: string;
+}
+
+export function IntegrationSettings() {
+  const integrations: Integration[] = [
+    {
+      id: "mpesa",
+      name: "M-Pesa",
+      description: "Accept mobile money payments from parents",
+      icon: "💳",
+      enabled: true,
+      configured: true,
+      category: "Payments",
+    },
+    {
+      id: "africas_talking",
+      name: "Africa's Talking",
+      description: "Send SMS and voice notifications",
+      icon: "📱",
+      enabled: false,
+      configured: false,
+      category: "Communication",
+    },
+    {
+      id: "whatsapp",
+      name: "WhatsApp Business",
+      description: "Send WhatsApp messages to parents",
+      icon: "💬",
+      enabled: false,
+      configured: false,
+      category: "Communication",
+    },
+    {
+      id: "google_classroom",
+      name: "Google Classroom",
+      description: "Sync with Google Classroom",
+      icon: "🎓",
+      enabled: false,
+      configured: false,
+      category: "Education",
+    },
+    {
+      id: "zoom",
+      name: "Zoom",
+      description: "Schedule and manage virtual classes",
+      icon: "🎥",
+      enabled: false,
+      configured: false,
+      category: "Education",
+    },
+  ];
+
+  const categories = Array.from(new Set(integrations.map((i) => i.category)));
+
+  return (
+    <div className="space-y-6">
+      {categories.map((category) => (
+        <div key={category} className="space-y-4">
+          <h3 className="text-lg font-semibold">{category}</h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            {integrations
+              .filter((i) => i.category === category)
+              .map((integration) => (
+                <Card key={integration.id}>
+                  <CardHeader>
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="text-3xl">{integration.icon}</div>
+                        <div>
+                          <CardTitle className="text-base">{integration.name}</CardTitle>
+                          <CardDescription className="text-sm">
+                            {integration.description}
+                          </CardDescription>
+                        </div>
+                      </div>
+                      <Badge
+                        variant={integration.configured ? "default" : "secondary"}
+                      >
+                        {integration.configured ? (
+                          <Check className="h-3 w-3 mr-1" />
+                        ) : (
+                          <X className="h-3 w-3 mr-1" />
+                        )}
+                        {integration.configured ? "Active" : "Inactive"}
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor={`${integration.id}-toggle`}>Enable Integration</Label>
+                      <Switch
+                        id={`${integration.id}-toggle`}
+                        checked={integration.enabled}
+                        disabled={!integration.configured}
+                      />
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                    >
+                      <Settings className="mr-2 h-4 w-4" />
+                      Configure
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

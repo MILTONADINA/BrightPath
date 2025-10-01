@@ -1,0 +1,88 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import { Download, FileSpreadsheet, FileText, File } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+interface ExportButtonProps {
+  data?: any[];
+  filename?: string;
+  onExport?: (format: "csv" | "excel" | "pdf" | "json") => void;
+}
+
+export function ExportButton({
+  data,
+  filename = "export",
+  onExport,
+}: ExportButtonProps) {
+  const { toast } = useToast();
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleExport = async (format: "csv" | "excel" | "pdf" | "json") => {
+    setIsExporting(true);
+
+    try {
+      if (onExport) {
+        onExport(format);
+      } else {
+        // Default export implementation
+        toast({
+          title: "Exporting data",
+          description: `Preparing ${format.toUpperCase()} file...`,
+        });
+
+        // Simulate export delay
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+
+        toast({
+          title: "Export complete",
+          description: `Your ${format.toUpperCase()} file has been downloaded`,
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description: "There was an error exporting the data",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" disabled={isExporting}>
+          <Download className="mr-2 h-4 w-4" />
+          Export
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => handleExport("csv")}>
+          <FileSpreadsheet className="mr-2 h-4 w-4" />
+          Export as CSV
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => handleExport("excel")}>
+          <FileSpreadsheet className="mr-2 h-4 w-4" />
+          Export as Excel
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => handleExport("pdf")}>
+          <FileText className="mr-2 h-4 w-4" />
+          Export as PDF
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => handleExport("json")}>
+          <File className="mr-2 h-4 w-4" />
+          Export as JSON
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

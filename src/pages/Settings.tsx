@@ -12,6 +12,7 @@ import { AuditLog } from "@/components/settings/AuditLog";
 import { NotificationChannels } from "@/components/settings/NotificationChannels";
 import { DataPrivacy } from "@/components/settings/DataPrivacy";
 import { CommunicationSandboxToggle } from "@/components/settings/CommunicationSandboxToggle";
+import { DataSettings } from "@/components/settings/DataSettings";
 import { Settings, User, Bell, Shield, Building2, CheckCircle, UserCog, Database, FileText, Lock } from "lucide-react";
 import { ProtectedFeature } from "@/lib/rbac";
 
@@ -86,6 +87,9 @@ const SettingsPage = () => {
             <TabsTrigger value="audit">Audit Log</TabsTrigger>
             <TabsTrigger value="channels">Notification Channels</TabsTrigger>
             <TabsTrigger value="privacy">Data Privacy</TabsTrigger>
+            <ProtectedFeature permission="manage_system_settings">
+              <TabsTrigger value="data">Data</TabsTrigger>
+            </ProtectedFeature>
             <ProtectedFeature permission="request_principal_transfer">
               <TabsTrigger value="ownership">Ownership</TabsTrigger>
             </ProtectedFeature>
@@ -128,6 +132,12 @@ const SettingsPage = () => {
           <TabsContent value="privacy">
             <DataPrivacy />
           </TabsContent>
+
+          <ProtectedFeature permission="manage_system_settings">
+            <TabsContent value="data">
+              <DataSettings />
+            </TabsContent>
+          </ProtectedFeature>
 
           <ProtectedFeature permission="request_principal_transfer">
             <TabsContent value="ownership">

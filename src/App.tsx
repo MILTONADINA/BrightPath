@@ -6,22 +6,25 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { RouteLoadingOverlay } from "@/components/RouteLoadingOverlay";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 
-// Lazy load heavy pages for faster navigation
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const Students = lazy(() => import("./pages/Students"));
-const Grades = lazy(() => import("./pages/Grades"));
+// Import frequently used pages directly for instant loading
+import Dashboard from "./pages/Dashboard";
+import Students from "./pages/Students";
+import Grades from "./pages/Grades";
+import Fees from "./pages/Fees";
+import Attendance from "./pages/Attendance";
+import Staff from "./pages/Staff";
+import Settings from "./pages/Settings";
+import AcademicSetup from "./pages/AcademicSetup";
+import Timetable from "./pages/Timetable";
+
+// Lazy load less frequently accessed pages
 const GradeEntry = lazy(() => import("./pages/GradeEntry"));
-const Fees = lazy(() => import("./pages/Fees"));
 const InvoiceDetail = lazy(() => import("./pages/InvoiceDetail"));
-const Attendance = lazy(() => import("./pages/Attendance"));
 const MarkAttendance = lazy(() => import("./pages/MarkAttendance"));
-const Timetable = lazy(() => import("./pages/Timetable"));
-const Staff = lazy(() => import("./pages/Staff"));
 const Communication = lazy(() => import("./pages/Communication"));
 const Analytics = lazy(() => import("./pages/Analytics"));
 const ParentPortal = lazy(() => import("./pages/ParentPortal"));
@@ -30,8 +33,6 @@ const TenantManagement = lazy(() => import("./pages/TenantManagement"));
 const VendorDashboard = lazy(() => import("./pages/VendorDashboard"));
 const StudentGrades = lazy(() => import("./pages/StudentGrades"));
 const StudentFees = lazy(() => import("./pages/StudentFees"));
-const Settings = lazy(() => import("./pages/Settings"));
-const AcademicSetup = lazy(() => import("./pages/AcademicSetup"));
 const Reports = lazy(() => import("./pages/Reports"));
 const Library = lazy(() => import("./pages/Library"));
 const Integrations = lazy(() => import("./pages/Integrations"));
@@ -47,8 +48,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <BrowserRouter>
-        <RouteLoadingOverlay />
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AuthProvider>
           <Suspense fallback={<LoadingSpinner size="lg" text="Loading..." className="min-h-screen" />}>
             <Routes>

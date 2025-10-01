@@ -24,6 +24,8 @@ import ParentPortal from "./pages/ParentPortal";
 import ParentDashboard from "./pages/ParentDashboard";
 import TenantManagement from "./pages/TenantManagement";
 import VendorDashboard from "./pages/VendorDashboard";
+import StudentGrades from "./pages/StudentGrades";
+import StudentFees from "./pages/StudentFees";
 import Settings from "./pages/Settings";
 import AcademicSetup from "./pages/AcademicSetup";
 import Reports from "./pages/Reports";
@@ -235,6 +237,22 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <Calendar />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/student/grades"
+              element={
+                <ProtectedRoute>
+                  <StudentGrades />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/student/fees"
+              element={
+                <ProtectedRoute>
+                  <StudentFees />
                 </ProtectedRoute>
               }
             />

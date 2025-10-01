@@ -174,9 +174,14 @@ const Index = () => {
                 size="lg" 
                 variant="outline" 
                 className="w-full sm:w-auto"
-                onClick={() => navigate("/auth")}
+                onClick={() => {
+                  const demoSection = document.getElementById('features');
+                  if (demoSection) {
+                    demoSection.scrollIntoView({ behavior: 'smooth' });
+                  }
+                }}
               >
-                Watch Demo
+                See Features
               </Button>
             </div>
             <p className="mt-4 text-sm text-muted-foreground">

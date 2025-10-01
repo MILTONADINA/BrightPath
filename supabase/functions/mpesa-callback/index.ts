@@ -1,10 +1,18 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createHmac } from "https://deno.land/std@0.168.0/node/crypto.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-webhook-signature",
 };
+
+function verifyWebhookSignature(payload: string, signature: string, secret: string): boolean {
+  const hmac = createHmac("sha256", secret);
+  hmac.update(payload);
+  const computedSignature = hmac.digest("hex");
+  return computedSignature === signature;
+}
 
 interface MPesaCallback {
   Body: {
@@ -29,12 +37,25 @@ serve(async (req) => {
   }
 
   try {
+    // Verify webhook signature
+    const signature = req.headers.get("x-webhook-signature");
+    const webhookSecret = Deno.env.get("MPESA_WEBHOOK_SECRET") ?? "";
+    const rawBody = await req.text();
+    
+    if (webhookSecret && signature && !verifyWebhookSignature(rawBody, signature, webhookSecret)) {
+      console.error("Invalid webhook signature");
+      return new Response(
+        JSON.stringify({ error: "Invalid signature" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const callback: MPesaCallback = await req.json();
+    const callback: MPesaCallback = JSON.parse(rawBody);
     const { stkCallback } = callback.Body;
 
     console.log("M-Pesa callback received:", stkCallback);
@@ -73,13 +94,15 @@ serve(async (req) => {
       );
     }
 
-    // Update payment status
+    // Update payment status with webhook signature and processing timestamp
     const { error: updateError } = await supabase
       .from("payments")
       .update({
         status: isSuccess ? "completed" : "failed",
         transaction_ref: mpesaReceiptNumber,
         paid_at: isSuccess ? new Date().toISOString() : null,
+        processed_at: new Date().toISOString(),
+        webhook_signature: signature || null,
         metadata: {
           ...payment.metadata,
           ResultDesc: stkCallback.ResultDesc,

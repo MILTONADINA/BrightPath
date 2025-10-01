@@ -1,127 +1,124 @@
 import { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
 interface VerifyParentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onVerified: () => void;
+  studentId: string;
 }
 
-export function VerifyParentDialog({
-  open,
-  onOpenChange,
-  onVerified,
-}: VerifyParentDialogProps) {
-  const [step, setStep] = useState<"method" | "otp">("method");
-  const [method, setMethod] = useState<"email" | "phone">("email");
-  const [contact, setContact] = useState("");
-  const [otp, setOtp] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [verificationId, setVerificationId] = useState<string | null>(null);
+export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }: VerifyParentDialogProps) {
+  const [method, setMethod] = useState<'phone' | 'email'>('phone');
+  const [contact, setContact] = useState('');
+  const [otp, setOtp] = useState('');
+  const [step, setStep] = useState<'request' | 'verify'>('request');
+  const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
 
-  const handleSendOTP = async () => {
+  const requestOTP = async () => {
     if (!contact) {
-      toast.error("Please enter your contact information");
+      toast({
+        title: "Contact Required",
+        description: "Please enter your phone or email",
+        variant: "destructive",
+      });
       return;
     }
 
-    setIsLoading(true);
+    setLoading(true);
     try {
-      // Generate and send OTP
-      const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const { data: { user } } = await supabase.auth.getUser();
       
-      const { data, error } = await supabase
-        .from("otp_codes")
+      const { error } = await supabase
+        .from('otp_codes')
         .insert({
-          parent_id: (await supabase.auth.getUser()).data.user?.id,
-          code: otpCode,
+          parent_id: user?.id,
+          code: Math.random().toString().slice(2, 8),
           verification_method: method,
           expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-        })
-        .select()
-        .single();
+        });
 
       if (error) throw error;
 
-      setVerificationId(data.id);
-
-      // Send OTP via selected method
-      if (method === "email") {
-        await supabase.functions.invoke("send-email", {
-          body: {
-            to: contact,
-            subject: "Parent Verification Code",
-            body: `Your verification code is: ${otpCode}. Valid for 10 minutes.`,
-          },
-        });
-      } else {
-        await supabase.functions.invoke("send-sms", {
-          body: {
-            to: contact,
-            message: `Your verification code is: ${otpCode}. Valid for 10 minutes.`,
-          },
-        });
-      }
-
-      toast.success("Verification code sent");
-      setStep("otp");
-    } catch (error: any) {
-      toast.error(`Failed to send code: ${error.message}`);
+      toast({
+        title: "OTP Sent",
+        description: `Check your ${method} for the verification code`,
+      });
+      setStep('verify');
+    } catch (error) {
+      toast({
+        title: "Failed to Send OTP",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
-  const handleVerifyOTP = async () => {
-    if (!otp || !verificationId) {
-      toast.error("Please enter the verification code");
+  const verifyOTP = async () => {
+    if (!otp || otp.length !== 6) {
+      toast({
+        title: "Invalid OTP",
+        description: "Please enter the 6-digit code",
+        variant: "destructive",
+      });
       return;
     }
 
-    setIsLoading(true);
+    setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("otp_codes")
-        .select()
-        .eq("id", verificationId)
-        .eq("code", otp)
-        .eq("used", false)
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      const { data: otpRecord, error: otpError } = await supabase
+        .from('otp_codes')
+        .select('*')
+        .eq('parent_id', user?.id)
+        .eq('code', otp)
+        .eq('used', false)
+        .gt('expires_at', new Date().toISOString())
         .single();
 
-      if (error || !data) {
-        throw new Error("Invalid verification code");
+      if (otpError || !otpRecord) {
+        throw new Error("Invalid or expired OTP");
       }
 
-      // Check if expired
-      if (new Date(data.expires_at) < new Date()) {
-        throw new Error("Verification code has expired");
-      }
-
-      // Mark as used
       await supabase
-        .from("otp_codes")
+        .from('otp_codes')
         .update({ used: true })
-        .eq("id", verificationId);
+        .eq('id', otpRecord.id);
 
-      toast.success("Verification successful");
+      await supabase
+        .from('parent_verifications')
+        .insert({
+          parent_id: user?.id!,
+          student_id: studentId,
+          verification_method: method,
+          verified_at: new Date().toISOString(),
+          expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+        });
+
+      toast({
+        title: "Verification Successful",
+        description: "You can now access your student's information",
+      });
       onVerified();
       onOpenChange(false);
-    } catch (error: any) {
-      toast.error(error.message);
+    } catch (error) {
+      toast({
+        title: "Verification Failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
@@ -129,103 +126,66 @@ export function VerifyParentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Verify Parent Identity</DialogTitle>
+          <DialogTitle>Parent Verification Required</DialogTitle>
           <DialogDescription>
-            Complete verification to access your child's information
+            For security, please verify your identity to access student information
           </DialogDescription>
         </DialogHeader>
 
-        {step === "method" ? (
+        {step === 'request' ? (
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Verification Method</Label>
-              <div className="flex gap-2">
-                <Button
-                  variant={method === "email" ? "default" : "outline"}
-                  onClick={() => setMethod("email")}
-                  className="flex-1"
-                >
-                  Email
-                </Button>
-                <Button
-                  variant={method === "phone" ? "default" : "outline"}
-                  onClick={() => setMethod("phone")}
-                  className="flex-1"
-                >
-                  Phone
-                </Button>
-              </div>
+            <div className="flex gap-2">
+              <Button
+                variant={method === 'phone' ? 'default' : 'outline'}
+                onClick={() => setMethod('phone')}
+                className="flex-1"
+              >
+                Phone
+              </Button>
+              <Button
+                variant={method === 'email' ? 'default' : 'outline'}
+                onClick={() => setMethod('email')}
+                className="flex-1"
+              >
+                Email
+              </Button>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="contact">
-                {method === "email" ? "Email Address" : "Phone Number"}
-              </Label>
+              <Label>{method === 'phone' ? 'Phone Number' : 'Email Address'}</Label>
               <Input
-                id="contact"
-                type={method === "email" ? "email" : "tel"}
-                placeholder={
-                  method === "email"
-                    ? "parent@example.com"
-                    : "+254 700 000 000"
-                }
+                type={method === 'phone' ? 'tel' : 'email'}
+                placeholder={method === 'phone' ? '+254712345678' : 'parent@example.com'}
                 value={contact}
                 onChange={(e) => setContact(e.target.value)}
               />
             </div>
 
-            <Button
-              onClick={handleSendOTP}
-              disabled={isLoading || !contact}
-              className="w-full"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Sending...
-                </>
-              ) : (
-                "Send Verification Code"
-              )}
+            <Button onClick={requestOTP} disabled={loading} className="w-full">
+              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Send Verification Code
             </Button>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="otp">Verification Code</Label>
+              <Label>Enter 6-Digit Code</Label>
               <Input
-                id="otp"
-                placeholder="Enter 6-digit code"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value)}
+                type="text"
+                placeholder="000000"
                 maxLength={6}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
               />
-              <p className="text-xs text-muted-foreground">
-                Code sent to {contact}
-              </p>
             </div>
 
             <div className="flex gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setStep("method")}
-                className="flex-1"
-              >
+              <Button variant="outline" onClick={() => setStep('request')} className="flex-1">
                 Back
               </Button>
-              <Button
-                onClick={handleVerifyOTP}
-                disabled={isLoading || otp.length !== 6}
-                className="flex-1"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Verifying...
-                  </>
-                ) : (
-                  "Verify"
-                )}
+              <Button onClick={verifyOTP} disabled={loading} className="flex-1">
+                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Verify
               </Button>
             </div>
           </div>

@@ -262,27 +262,53 @@ serve(async (req) => {
 
       if (existingStudent) continue;
 
-      const { data: studentProfile } = await supabase
-        .from('profiles')
-        .insert({
-          id: crypto.randomUUID(),
-          tenant_id,
-          school_id,
-          full_name: `Demo Student ${i}`,
-          email: `student${i}@demo.school`,
-          phone: `+254700000${i.toString().padStart(3, '0')}`,
-          date_of_birth: `${2000 + ((i % 9) + 1)}-${((i % 12) + 1).toString().padStart(2, '0')}-15`,
-          gender: i % 2 === 0 ? 'male' : 'female',
-        })
-        .select()
-        .single();
+      const profileEmail = `student${i}@demo.school`;
 
-      if (!studentProfile) continue;
+      // Find or create profile (idempotent)
+      let studentProfileId: string | null = null;
+      const { data: existingStudentProfile, error: existingStudentProfileError } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('email', profileEmail)
+        .maybeSingle();
+
+      if (existingStudentProfileError) {
+        console.error('Error checking existing student profile:', existingStudentProfileError);
+      }
+
+      if (existingStudentProfile) {
+        studentProfileId = existingStudentProfile.id;
+      } else {
+        const { data: newStudentProfile, error: profileInsertError } = await supabase
+          .from('profiles')
+          .insert({
+            id: crypto.randomUUID(),
+            tenant_id,
+            school_id,
+            full_name: `Demo Student ${i}`,
+            email: profileEmail,
+            phone: `+254700000${i.toString().padStart(3, '0')}`,
+            date_of_birth: `${2000 + ((i % 9) + 1)}-${((i % 12) + 1).toString().padStart(2, '0')}-15`,
+            gender: i % 2 === 0 ? 'male' : 'female',
+          })
+          .select('id')
+          .single();
+
+        if (profileInsertError || !newStudentProfile) {
+          console.error('Profile insert failed for student', i, profileInsertError?.message);
+          continue; // Skip to next student if profile cannot be created/reused
+        }
+
+        studentProfileId = newStudentProfile.id;
+      }
+
+
+      if (!studentProfileId) continue;
 
       await supabase
         .from('students')
         .insert({
-          profile_id: studentProfile.id,
+          profile_id: studentProfileId,
           admission_number: admNo,
           admission_date: '2024-09-01',
           status: 'active',
@@ -298,7 +324,7 @@ serve(async (req) => {
         await supabase
           .from('enrollments')
           .insert({
-            student_id: studentProfile.id,
+            student_id: studentProfileId,
             class_section_id: classSections[classIdx].id,
             academic_year_id: academicYear.id,
             enrollment_date: '2024-09-01',

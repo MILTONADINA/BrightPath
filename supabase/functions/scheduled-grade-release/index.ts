@@ -68,8 +68,9 @@ serve(async (req) => {
 
       // Send notifications to parents
       for (const enrollment of enrollments || []) {
+        const student: any = enrollment.students;
         const { error: notifError } = await supabase.from("notifications").insert({
-          recipient_id: enrollment.students.profile_id,
+          recipient_id: student?.profile_id,
           subject: "Grades Released",
           body: `Grades for ${assessment.name} have been released. Please check the parent portal.`,
           channel: "email",
@@ -94,8 +95,9 @@ serve(async (req) => {
     );
   } catch (error) {
     console.error("Error in scheduled grade release:", error);
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return new Response(
-      JSON.stringify({ success: false, error: error.message }),
+      JSON.stringify({ success: false, error: errorMessage }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

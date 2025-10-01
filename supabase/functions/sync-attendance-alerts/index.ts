@@ -87,9 +87,10 @@ serve(async (req) => {
           .single();
 
         if (student) {
+          const profile: any = student.profiles;
           alerts.push({
             student_id: studentId,
-            student_name: student.profiles.full_name,
+            student_name: profile?.full_name || 'Unknown',
             alert_type: "low_attendance",
             severity: attendanceRate < 60 ? "high" : "medium",
             attendance_rate: attendanceRate.toFixed(2),
@@ -123,9 +124,10 @@ serve(async (req) => {
           .single();
 
         if (student) {
+          const profile: any = student.profiles;
           alerts.push({
             student_id: studentId,
-            student_name: student.profiles.full_name,
+            student_name: profile?.full_name || 'Unknown',
             alert_type: "consecutive_absences",
             severity: "high",
             consecutive_absences: stats.consecutiveAbsences,

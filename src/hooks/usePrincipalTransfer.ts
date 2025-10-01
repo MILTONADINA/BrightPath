@@ -1,0 +1,184 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+export type TransferStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+
+export interface PrincipalTransferRequest {
+  id: string;
+  tenant_id: string;
+  requested_by: string;
+  new_email: string;
+  reason: string | null;
+  status: TransferStatus;
+  decided_by: string | null;
+  decided_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// Hook for admins to view their tenant's request
+export function useCurrentTransferRequest() {
+  return useQuery({
+    queryKey: ["principal-transfer-current"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("principal_transfer_requests")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data as PrincipalTransferRequest | null;
+    },
+  });
+}
+
+// Hook for vendors to view all pending requests
+export function usePendingTransferRequests() {
+  return useQuery({
+    queryKey: ["principal-transfer-pending"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("principal_transfer_requests")
+        .select(`
+          *,
+          tenant:tenants(name, id),
+          requester:profiles!principal_transfer_requests_requested_by_fkey(full_name, email)
+        `)
+        .eq("status", "PENDING")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+// Hook to create a new transfer request
+export function useCreateTransferRequest() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: { newEmail: string; reason?: string }) => {
+      // Get current user's tenant
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", (await supabase.auth.getUser()).data.user?.id)
+        .single();
+
+      if (!profile?.tenant_id) throw new Error("Tenant not found");
+
+      const { data: result, error } = await supabase
+        .from("principal_transfer_requests")
+        .insert({
+          tenant_id: profile.tenant_id,
+          requested_by: (await supabase.auth.getUser()).data.user!.id,
+          new_email: data.newEmail,
+          reason: data.reason || null,
+          status: "PENDING",
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["principal-transfer-current"] });
+      toast({
+        title: "Request Submitted",
+        description: "Principal transfer request has been sent to vendor for approval.",
+      });
+    },
+    onError: (error: any) => {
+      const message = error.message.includes("uniq_pending_principal_request")
+        ? "You already have a pending principal transfer request"
+        : error.message;
+      
+      toast({
+        title: "Error",
+        description: message,
+        variant: "destructive",
+      });
+    },
+  });
+}
+
+// Hook to cancel a pending request
+export function useCancelTransferRequest() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (requestId: string) => {
+      const { error } = await supabase
+        .from("principal_transfer_requests")
+        .update({ status: "CANCELLED" })
+        .eq("id", requestId)
+        .eq("status", "PENDING");
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["principal-transfer-current"] });
+      toast({
+        title: "Request Cancelled",
+        description: "Principal transfer request has been cancelled.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+}
+
+// Hook for vendors to approve/reject requests
+export function useDecideTransferRequest() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: {
+      requestId: string;
+      decision: "APPROVED" | "REJECTED";
+      retirePrevious?: boolean;
+    }) => {
+      // Call edge function to handle the complex approval logic
+      const { data: result, error } = await supabase.functions.invoke(
+        "handle-principal-transfer",
+        {
+          body: {
+            requestId: data.requestId,
+            decision: data.decision,
+            retirePrevious: data.retirePrevious || false,
+          },
+        }
+      );
+
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["principal-transfer-pending"] });
+      toast({
+        title: variables.decision === "APPROVED" ? "Request Approved" : "Request Rejected",
+        description: `Principal transfer request has been ${variables.decision.toLowerCase()}.`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+}

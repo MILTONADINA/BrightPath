@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Pencil, Trash2, FileText, CheckCircle2, Eye } from "lucide-react";
-import { ProtectedFeature, usePermission } from "@/lib/rbac";
+import { ProtectedFeature, usePermission, useAnyPermission } from "@/lib/rbac";
 import {
   Table,
   TableBody,
@@ -45,7 +45,7 @@ export function AssessmentsTab() {
   
   const canManageAssessments = usePermission("manage_assessments");
   const canCreateAssessments = usePermission("create_assessments");
-  const canVerifyGrades = usePermission("verify_grades");
+  const canVerifyGrades = useAnyPermission(["verify_grades_hod", "verify_grades_exam", "release_grades"]);
 
   const handleDelete = async (id: string) => {
     if (confirm("Are you sure you want to delete this assessment? All grades will be deleted.")) {

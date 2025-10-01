@@ -6,28 +6,36 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Africa's Talking credentials (store in secrets)
+// Africa's Talking credentials
 const AT_API_KEY = Deno.env.get("AFRICAS_TALKING_API_KEY");
 const AT_USERNAME = Deno.env.get("AFRICAS_TALKING_USERNAME");
 const AT_SENDER_ID = Deno.env.get("AFRICAS_TALKING_SENDER_ID") || "SchoolHub";
 
 async function sendSMSViaAfricasTalking(to: string, message: string): Promise<any> {
+  if (!AT_API_KEY || !AT_USERNAME) {
+    throw new Error("Africa's Talking credentials not configured");
+  }
+
+  console.log(`Sending SMS to ${to} via Africa's Talking`);
+
   const response = await fetch("https://api.africastalking.com/version1/messaging", {
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
-      "apiKey": AT_API_KEY!,
+      "apiKey": AT_API_KEY,
       "Accept": "application/json",
     },
     body: new URLSearchParams({
-      username: AT_USERNAME!,
+      username: AT_USERNAME,
       to: to,
       message: message,
       from: AT_SENDER_ID,
     }),
   });
 
-  return await response.json();
+  const result = await response.json();
+  console.log("Africa's Talking response:", result);
+  return result;
 }
 
 serve(async (req) => {

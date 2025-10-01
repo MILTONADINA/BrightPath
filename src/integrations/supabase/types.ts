@@ -876,6 +876,143 @@ export type Database = {
           },
         ]
       }
+      library_books: {
+        Row: {
+          author: string
+          available_copies: number
+          category: string
+          cover_url: string | null
+          created_at: string
+          description: string | null
+          id: string
+          isbn: string | null
+          location: string | null
+          publication_year: number | null
+          publisher: string | null
+          school_id: string
+          tenant_id: string
+          title: string
+          total_copies: number
+          updated_at: string
+        }
+        Insert: {
+          author: string
+          available_copies?: number
+          category: string
+          cover_url?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          isbn?: string | null
+          location?: string | null
+          publication_year?: number | null
+          publisher?: string | null
+          school_id: string
+          tenant_id: string
+          title: string
+          total_copies?: number
+          updated_at?: string
+        }
+        Update: {
+          author?: string
+          available_copies?: number
+          category?: string
+          cover_url?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          isbn?: string | null
+          location?: string | null
+          publication_year?: number | null
+          publisher?: string | null
+          school_id?: string
+          tenant_id?: string
+          title?: string
+          total_copies?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      library_transactions: {
+        Row: {
+          book_id: string
+          created_at: string
+          due_date: string
+          fine_amount: number | null
+          id: string
+          issue_date: string
+          issued_by: string | null
+          notes: string | null
+          return_date: string | null
+          returned_by: string | null
+          status: string
+          student_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          book_id: string
+          created_at?: string
+          due_date: string
+          fine_amount?: number | null
+          id?: string
+          issue_date?: string
+          issued_by?: string | null
+          notes?: string | null
+          return_date?: string | null
+          returned_by?: string | null
+          status?: string
+          student_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          book_id?: string
+          created_at?: string
+          due_date?: string
+          fine_amount?: number | null
+          id?: string
+          issue_date?: string
+          issued_by?: string | null
+          notes?: string | null
+          return_date?: string | null
+          returned_by?: string | null
+          status?: string
+          student_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_transactions_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "library_books"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_transactions_issued_by_fkey"
+            columns: ["issued_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_transactions_returned_by_fkey"
+            columns: ["returned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_transactions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mean_score_cache: {
         Row: {
           computed_at: string

@@ -129,7 +129,6 @@ serve(async (req) => {
             code: dept.code, 
             name: dept.name, 
             school_id, 
-            tenant_id,
             description: `${dept.name} Department`
           })
           .select()

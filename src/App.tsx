@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -7,35 +7,38 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { RouteLoadingOverlay } from "@/components/RouteLoadingOverlay";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
-import Dashboard from "./pages/Dashboard";
-import Students from "./pages/Students";
-import Grades from "./pages/Grades";
-import GradeEntry from "./pages/GradeEntry";
-import Fees from "./pages/Fees";
-import InvoiceDetail from "./pages/InvoiceDetail";
-import Attendance from "./pages/Attendance";
-import MarkAttendance from "./pages/MarkAttendance";
-import Timetable from "./pages/Timetable";
-import Staff from "./pages/Staff";
-import Communication from "./pages/Communication";
-import Analytics from "./pages/Analytics";
-import ParentPortal from "./pages/ParentPortal";
-import ParentDashboard from "./pages/ParentDashboard";
-import TenantManagement from "./pages/TenantManagement";
-import VendorDashboard from "./pages/VendorDashboard";
-import StudentGrades from "./pages/StudentGrades";
-import StudentFees from "./pages/StudentFees";
-import Settings from "./pages/Settings";
-import AcademicSetup from "./pages/AcademicSetup";
-import Reports from "./pages/Reports";
-import Library from "./pages/Library";
-import Integrations from "./pages/Integrations";
-import TeacherDashboard from "./pages/TeacherDashboard";
-import HODDashboard from "./pages/HODDashboard";
-import Calendar from "./pages/Calendar";
-import NotFound from "./pages/NotFound";
+
+// Lazy load heavy pages for faster navigation
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Students = lazy(() => import("./pages/Students"));
+const Grades = lazy(() => import("./pages/Grades"));
+const GradeEntry = lazy(() => import("./pages/GradeEntry"));
+const Fees = lazy(() => import("./pages/Fees"));
+const InvoiceDetail = lazy(() => import("./pages/InvoiceDetail"));
+const Attendance = lazy(() => import("./pages/Attendance"));
+const MarkAttendance = lazy(() => import("./pages/MarkAttendance"));
+const Timetable = lazy(() => import("./pages/Timetable"));
+const Staff = lazy(() => import("./pages/Staff"));
+const Communication = lazy(() => import("./pages/Communication"));
+const Analytics = lazy(() => import("./pages/Analytics"));
+const ParentPortal = lazy(() => import("./pages/ParentPortal"));
+const ParentDashboard = lazy(() => import("./pages/ParentDashboard"));
+const TenantManagement = lazy(() => import("./pages/TenantManagement"));
+const VendorDashboard = lazy(() => import("./pages/VendorDashboard"));
+const StudentGrades = lazy(() => import("./pages/StudentGrades"));
+const StudentFees = lazy(() => import("./pages/StudentFees"));
+const Settings = lazy(() => import("./pages/Settings"));
+const AcademicSetup = lazy(() => import("./pages/AcademicSetup"));
+const Reports = lazy(() => import("./pages/Reports"));
+const Library = lazy(() => import("./pages/Library"));
+const Integrations = lazy(() => import("./pages/Integrations"));
+const TeacherDashboard = lazy(() => import("./pages/TeacherDashboard"));
+const HODDashboard = lazy(() => import("./pages/HODDashboard"));
+const Calendar = lazy(() => import("./pages/Calendar"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
 
@@ -47,7 +50,8 @@ const App = () => (
       <BrowserRouter>
         <RouteLoadingOverlay />
         <AuthProvider>
-          <Routes>
+          <Suspense fallback={<LoadingSpinner size="lg" text="Loading..." className="min-h-screen" />}>
+            <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route
@@ -259,7 +263,8 @@ const App = () => (
               }
             />
             <Route path="*" element={<NotFound />} />
-          </Routes>
+            </Routes>
+          </Suspense>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

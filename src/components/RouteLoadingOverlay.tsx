@@ -10,10 +10,10 @@ export function RouteLoadingOverlay() {
     // Show loading overlay when route changes
     setIsLoading(true);
     
-    // Hide after a short delay to allow page to load
+    // Hide after a shorter delay since we have lazy loading
     const timer = setTimeout(() => {
       setIsLoading(false);
-    }, 300);
+    }, 100);
 
     return () => clearTimeout(timer);
   }, [location.pathname]);

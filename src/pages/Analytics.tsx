@@ -6,6 +6,9 @@ import { StudentAnalytics } from "@/components/analytics/StudentAnalytics";
 import { AcademicAnalytics } from "@/components/analytics/AcademicAnalytics";
 import { FinancialAnalytics } from "@/components/analytics/FinancialAnalytics";
 import { AttendanceAnalytics } from "@/components/analytics/AttendanceAnalytics";
+import { AttendanceAlertsCard } from "@/components/analytics/AttendanceAlertsCard";
+import { PerformanceTrendsCard } from "@/components/analytics/PerformanceTrendsCard";
+import { FeeCollectionCard } from "@/components/analytics/FeeCollectionCard";
 import { BarChart3, TrendingUp, Users, BookOpen, CreditCard, Calendar } from "lucide-react";
 
 const Analytics = () => {
@@ -78,16 +81,21 @@ const Analytics = () => {
             <TabsTrigger value="attendance">Attendance</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview">
+          <TabsContent value="overview" className="space-y-4">
             <AnalyticsOverview />
+            <div className="grid gap-4 md:grid-cols-2">
+              <AttendanceAlertsCard />
+              <FeeCollectionCard />
+            </div>
           </TabsContent>
 
           <TabsContent value="students">
             <StudentAnalytics />
           </TabsContent>
 
-          <TabsContent value="academic">
+          <TabsContent value="academic" className="space-y-4">
             <AcademicAnalytics />
+            <PerformanceTrendsCard />
           </TabsContent>
 
           <TabsContent value="financial">

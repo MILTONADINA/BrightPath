@@ -1,24 +1,18 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { 
-  Users, 
-  BookOpen, 
-  CreditCard, 
-  TrendingUp,
-  Calendar,
-  FileText,
-  BarChart3,
-  Clock,
-  Loader2
-} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
+import { QuickActions } from "@/components/dashboard/QuickActions";
+import { RecentActivityCard } from "@/components/dashboard/RecentActivityCard";
+import { useRealtimeNotifications } from "@/hooks/useRealtimeNotifications";
 import { useAuth } from "@/contexts/AuthContext";
-import { ActivityFeed } from "@/components/dashboard/ActivityFeed";
+import { Users, BookOpen, DollarSign, TrendingUp } from "lucide-react";
 
 const Dashboard = () => {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const { data: dashboardStats, isLoading } = useDashboardStats();
+  
+  // Enable real-time notifications
+  useRealtimeNotifications(user?.id);
 
   const stats = [
     { 
@@ -39,7 +33,7 @@ const Dashboard = () => {
       label: "Pending Fees", 
       value: isLoading ? "..." : `KES ${(dashboardStats?.pendingFees || 0).toLocaleString()}`, 
       change: "-8%", 
-      icon: CreditCard, 
+      icon: DollarSign, 
       color: "text-destructive" 
     },
     { 
@@ -49,26 +43,6 @@ const Dashboard = () => {
       icon: TrendingUp, 
       color: "text-success" 
     },
-  ];
-
-  const quickActions = [
-    { label: "Add Student", icon: Users, action: "/students" },
-    { label: "Record Grades", icon: FileText, action: "/grades" },
-    { label: "Generate Report", icon: BarChart3, action: "/analytics" },
-    { label: "View Timetable", icon: Calendar, action: "/timetable" },
-  ];
-
-  const recentActivity = [
-    { action: "New enrollment", detail: "Sarah Mwangi joined Grade 8A", time: "5 min ago", icon: Users },
-    { action: "Fee payment", detail: "KES 15,000 received from John Ochieng", time: "15 min ago", icon: CreditCard },
-    { action: "Grade submitted", detail: "Math exam grades for Form 4B", time: "1 hour ago", icon: FileText },
-    { action: "Attendance marked", detail: "Morning session completed", time: "2 hours ago", icon: Clock },
-  ];
-
-  const upcomingEvents = [
-    { title: "Parent-Teacher Meeting", date: "Feb 10, 2025", time: "2:00 PM" },
-    { title: "Mid-Term Exams Begin", date: "Feb 15, 2025", time: "8:00 AM" },
-    { title: "Sports Day", date: "Feb 20, 2025", time: "9:00 AM" },
   ];
 
   return (
@@ -103,64 +77,16 @@ const Dashboard = () => {
           ))}
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {/* Quick Actions */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
-              <CardDescription>Common tasks for efficient management</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-3 md:grid-cols-2">
-                {quickActions.map((action, index) => (
-                  <Button
-                    key={index}
-                    variant="outline"
-                    className="h-auto flex-col gap-2 p-4"
-                    onClick={() => window.location.href = action.action}
-                  >
-                    <action.icon className="h-6 w-6" />
-                    <span className="text-sm">{action.label}</span>
-                  </Button>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+          <div className="lg:col-span-2">
+            <QuickActions />
+          </div>
 
-          {/* Upcoming Events */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Upcoming Events</CardTitle>
-              <CardDescription>Important dates and schedules</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {upcomingEvents.map((event, index) => (
-                  <div key={index} className="flex items-start gap-3 border-b pb-3 last:border-0 last:pb-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                      <Calendar className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-medium">{event.title}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {event.date} at {event.time}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Activity Feed */}
-        <ActivityFeed />
-
-        {/* Demo Banner */}
-        <div className="rounded-lg border-2 border-dashed border-accent/50 bg-accent/10 p-6 text-center">
-          <p className="text-sm font-medium text-accent">
-            🎉 Demo Mode Active - Explore SchoolHub's powerful features
-          </p>
+          {/* Recent Activity */}
+          <div className="lg:col-span-1">
+            <RecentActivityCard />
+          </div>
         </div>
       </div>
     </DashboardLayout>

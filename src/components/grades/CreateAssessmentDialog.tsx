@@ -147,7 +147,7 @@ export function CreateAssessmentDialog({ open, onOpenChange, assessment }: Creat
                     <SelectValue placeholder="Select course" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">None</SelectItem>
+                    <SelectItem value="none">None</SelectItem>
                     {courses?.map((course: any) => (
                       <SelectItem key={course.id} value={course.id}>
                         {course.code} - {course.name}

@@ -55,7 +55,7 @@ export function TeacherAssignmentsTab() {
                 <SelectValue placeholder="All Teachers" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Teachers</SelectItem>
+                <SelectItem value="all">All Teachers</SelectItem>
                 {teachers?.map((teacher: any) => (
                   <SelectItem key={teacher.id} value={teacher.id}>
                     {teacher.profiles?.full_name}

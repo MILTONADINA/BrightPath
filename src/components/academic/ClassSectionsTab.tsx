@@ -254,7 +254,7 @@ export function ClassSectionsTab() {
                     <SelectValue placeholder="Select academic year (optional)" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">None</SelectItem>
+                    <SelectItem value="none">None</SelectItem>
                     {academicYears?.map((year) => (
                       <SelectItem key={year.id} value={year.id}>
                         {year.name}

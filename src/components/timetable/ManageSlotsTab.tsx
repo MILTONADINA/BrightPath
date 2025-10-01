@@ -82,7 +82,7 @@ export function ManageSlotsTab() {
                 <SelectValue placeholder="All Classes" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Classes</SelectItem>
+                <SelectItem value="all">All Classes</SelectItem>
                 {classSections?.map((section: any) => (
                   <SelectItem key={section.id} value={section.id}>
                     {section.name}
@@ -96,7 +96,7 @@ export function ManageSlotsTab() {
                 <SelectValue placeholder="All Days" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Days</SelectItem>
+                <SelectItem value="all">All Days</SelectItem>
                 {DAYS_OF_WEEK.map((day) => (
                   <SelectItem key={day.value} value={day.value}>
                     {day.label}

@@ -118,7 +118,7 @@ export function AssessmentsTab() {
                   <SelectValue placeholder="All Terms" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Terms</SelectItem>
+                  <SelectItem value="all">All Terms</SelectItem>
                   {terms?.map((term) => (
                     <SelectItem key={term.id} value={term.id}>
                       {term.name} {term.is_current ? "(Current)" : ""}

@@ -319,8 +319,8 @@ serve(async (req) => {
 
       if (!studentProfileId) continue;
 
-      // Create student record
-      const { error: studentError } = await supabase
+      // Create student record and capture ID
+      const { data: newStudent, error: studentError } = await supabase
         .from('students')
         .insert({
           profile_id: studentProfileId,
@@ -331,20 +331,22 @@ serve(async (req) => {
           guardian_phone: `+254700000${i.toString().padStart(3, '0')}`,
           guardian_email: `guardian${i}@demo.school`,
           guardian_relationship: i % 3 === 0 ? 'Father' : i % 3 === 1 ? 'Mother' : 'Guardian',
-        });
+        })
+        .select('id')
+        .single();
 
-      if (studentError) {
-        console.error(`Student record creation failed for ${admNo}:`, studentError.message);
+      if (studentError || !newStudent) {
+        console.error(`Student record creation failed for ${admNo}:`, studentError?.message);
         continue;
       }
 
-      // Enroll student
+      // Enroll student (use the student.id, not profile_id)
       if (classSections.length > 0) {
-        const classIdx = i % classSections.length;
+        const classIdx = (i - 1) % classSections.length;
         await supabase
           .from('enrollments')
           .insert({
-            student_id: studentProfileId,
+            student_id: newStudent.id,
             class_section_id: classSections[classIdx].id,
             academic_year_id: academicYear.id,
             enrollment_date: '2024-09-01',
@@ -485,11 +487,32 @@ serve(async (req) => {
       .select('id, profile_id')
       .like('admission_number', 'STU2024%');
 
-    const teachers = allStaff?.filter(s => 
-      staffRoles.find(sr => sr.role === 'teacher' && 
-        allStaff.find(st => st.id === s.id && st.department_id === s.department_id)
-      )
-    ) || [];
+    const teachers = allStaff?.filter(s => s.department_id) || [];
+
+    // Ensure enrollments exist for all students (idempotent)
+    if (allStudents && classSections.length > 0) {
+      for (let idx = 0; idx < allStudents.length; idx++) {
+        const stu = allStudents[idx];
+        const { data: hasEnroll } = await supabase
+          .from('enrollments')
+          .select('id')
+          .eq('student_id', stu.id)
+          .eq('academic_year_id', academicYear.id)
+          .maybeSingle();
+        if (!hasEnroll) {
+          const classIdx = idx % classSections.length;
+          await supabase
+            .from('enrollments')
+            .insert({
+              student_id: stu.id,
+              class_section_id: classSections[classIdx].id,
+              academic_year_id: academicYear.id,
+              enrollment_date: '2024-09-01',
+              status: 'active',
+            });
+        }
+      }
+    }
 
     // 10. Timetable Slots
     let timetableCount = 0;
@@ -877,6 +900,23 @@ serve(async (req) => {
     }
     summary.invoices = invoiceCount;
     summary.payments = paymentCount;
+
+    // Compute totals for summary (not just newly created)
+    const getCount = async (table: string) => {
+      const { count } = await supabase.from(table).select('id', { count: 'exact', head: true });
+      return count || 0;
+    };
+
+    summary.students = await getCount('students');
+    summary.staff = await getCount('staff');
+    summary.enrollments = await getCount('enrollments');
+    summary.assessments = await getCount('assessments');
+    summary.grades = await getCount('grades');
+    summary.attendance_sessions = await getCount('attendance_sessions');
+    summary.attendance_records = await getCount('attendance_records');
+    summary.fee_profiles = await getCount('fee_profiles');
+    summary.invoices = await getCount('invoices');
+    summary.payments = await getCount('payments');
 
     console.log('Demo data seeded successfully:', summary);
 

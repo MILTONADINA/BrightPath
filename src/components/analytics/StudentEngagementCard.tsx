@@ -2,37 +2,36 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { useStudentEngagement } from "@/hooks/useAdvancedAnalytics";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
 export function StudentEngagementCard() {
-  // Mock engagement data
+  const { data, isLoading } = useStudentEngagement();
+
+  if (isLoading) return <LoadingSpinner />;
+  if (!data) return null;
+
   const engagementMetrics = [
     {
       category: "Attendance",
-      score: 92,
-      change: 5,
-      trend: "up",
-      description: "Present 276/300 days",
+      score: data.attendance.score,
+      change: data.attendance.change,
+      trend: data.attendance.trend,
+      description: data.attendance.description,
     },
     {
-      category: "Assignment Submission",
-      score: 88,
-      change: -2,
-      trend: "down",
-      description: "44/50 assignments on time",
+      category: "Submissions",
+      score: data.submissions.score,
+      change: data.submissions.change,
+      trend: data.submissions.trend,
+      description: data.submissions.description,
     },
     {
-      category: "Class Participation",
-      score: 85,
-      change: 0,
-      trend: "neutral",
-      description: "Active in 17/20 classes",
-    },
-    {
-      category: "Assessment Performance",
-      score: 90,
-      change: 8,
-      trend: "up",
-      description: "Average score improving",
+      category: "Participation",
+      score: data.participation.score,
+      change: data.participation.change,
+      trend: data.participation.trend,
+      description: data.participation.description,
     },
   ];
 

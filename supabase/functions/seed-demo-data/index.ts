@@ -702,6 +702,182 @@ serve(async (req) => {
     summary.attendance_sessions = attendanceSessionCount;
     summary.attendance_records = attendanceRecordCount;
 
+    // 13. Fee Profiles
+    let feeProfileCount = 0;
+    
+    if (allTerms && classSections.length > 0) {
+      for (const term of allTerms) {
+        for (const classSection of classSections) {
+          // Tuition fee
+          const { data: existingTuition } = await supabase
+            .from('fee_profiles')
+            .select('id')
+            .eq('class_section_id', classSection.id)
+            .eq('term_id', term.id)
+            .eq('name', `${classSection.name} - Tuition Fee`)
+            .maybeSingle();
+          
+          if (!existingTuition) {
+            await supabase
+              .from('fee_profiles')
+              .insert({
+                tenant_id,
+                school_id,
+                name: `${classSection.name} - Tuition Fee`,
+                description: `Term tuition fee for ${classSection.name}`,
+                amount: 25000,
+                class_section_id: classSection.id,
+                term_id: term.id,
+                is_mandatory: true,
+              });
+            feeProfileCount++;
+          }
+          
+          // Activity fee
+          const { data: existingActivity } = await supabase
+            .from('fee_profiles')
+            .select('id')
+            .eq('class_section_id', classSection.id)
+            .eq('term_id', term.id)
+            .eq('name', `${classSection.name} - Activity Fee`)
+            .maybeSingle();
+          
+          if (!existingActivity) {
+            await supabase
+              .from('fee_profiles')
+              .insert({
+                tenant_id,
+                school_id,
+                name: `${classSection.name} - Activity Fee`,
+                description: `Co-curricular activities and sports`,
+                amount: 5000,
+                class_section_id: classSection.id,
+                term_id: term.id,
+                is_mandatory: false,
+              });
+            feeProfileCount++;
+          }
+        }
+      }
+    }
+    summary.fee_profiles = feeProfileCount;
+
+    // 14. Invoices and Payments
+    let invoiceCount = 0;
+    let paymentCount = 0;
+    
+    if (currentTerm && allStudents) {
+      // Get all fee profiles for current term
+      const { data: currentTermFees } = await supabase
+        .from('fee_profiles')
+        .select('*')
+        .eq('term_id', currentTerm.id);
+      
+      for (const student of allStudents) {
+        // Get student's class enrollment
+        const { data: enrollment } = await supabase
+          .from('enrollments')
+          .select('class_section_id')
+          .eq('student_id', student.id)
+          .eq('academic_year_id', academicYear.id)
+          .maybeSingle();
+        
+        if (!enrollment) continue;
+        
+        // Check if invoice exists
+        const { data: existingInvoice } = await supabase
+          .from('invoices')
+          .select('id')
+          .eq('student_id', student.id)
+          .eq('term_id', currentTerm.id)
+          .maybeSingle();
+        
+        if (existingInvoice) continue;
+        
+        // Get applicable fees for this class
+        const applicableFees = currentTermFees?.filter(
+          f => f.class_section_id === enrollment.class_section_id
+        ) || [];
+        
+        if (applicableFees.length === 0) continue;
+        
+        const totalAmount = applicableFees.reduce((sum, f) => sum + f.amount, 0);
+        
+        // Random payment status: 50% paid, 30% partial, 20% unpaid
+        const paymentRand = Math.random();
+        let paidAmount = 0;
+        let invoiceStatus = 'pending';
+        
+        if (paymentRand > 0.8) {
+          paidAmount = totalAmount; // Fully paid
+          invoiceStatus = 'paid';
+        } else if (paymentRand > 0.5) {
+          paidAmount = Math.floor(totalAmount * (0.3 + Math.random() * 0.4)); // 30-70% paid
+          invoiceStatus = 'partial';
+        }
+        
+        // Create invoice
+        const invoiceNumber = `INV-${(1000 + invoiceCount).toString().padStart(5, '0')}`;
+        const dueDate = new Date('2024-11-30').toISOString().split('T')[0];
+        
+        const { data: newInvoice } = await supabase
+          .from('invoices')
+          .insert({
+            student_id: student.id,
+            term_id: currentTerm.id,
+            invoice_number: invoiceNumber,
+            total_amount: totalAmount,
+            paid_amount: paidAmount,
+            status: invoiceStatus,
+            due_date: dueDate,
+            notes: 'Term fee invoice',
+          })
+          .select('id')
+          .single();
+        
+        if (newInvoice) {
+          invoiceCount++;
+          
+          // Create invoice items
+          for (const fee of applicableFees) {
+            await supabase
+              .from('invoice_items')
+              .insert({
+                invoice_id: newInvoice.id,
+                fee_profile_id: fee.id,
+                description: fee.name,
+                amount: fee.amount,
+              });
+          }
+          
+          // Create payment if partially or fully paid
+          if (paidAmount > 0) {
+            const paymentMethod = Math.random() > 0.5 ? 'mpesa' : 'cash';
+            const paymentRef = `PAY-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+            const txnRef = `TXN-${Math.random().toString(36).substr(2, 12).toUpperCase()}`;
+            const paidAt = new Date(Date.now() - Math.random() * 20 * 24 * 60 * 60 * 1000).toISOString();
+            
+            await supabase
+              .from('payments')
+              .insert({
+                invoice_id: newInvoice.id,
+                amount: paidAmount,
+                method: paymentMethod,
+                status: 'completed',
+                payment_reference: paymentRef,
+                transaction_ref: txnRef,
+                paid_at: paidAt,
+                processed_at: paidAt,
+                phone_number: paymentMethod === 'mpesa' ? `+254700000${Math.floor(Math.random() * 999).toString().padStart(3, '0')}` : null,
+              });
+            paymentCount++;
+          }
+        }
+      }
+    }
+    summary.invoices = invoiceCount;
+    summary.payments = paymentCount;
+
     console.log('Demo data seeded successfully:', summary);
 
     return new Response(

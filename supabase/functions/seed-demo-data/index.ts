@@ -102,27 +102,43 @@ serve(async (req) => {
     const currentTerm = allTerms?.find(t => t.is_current);
 
     // 3. Departments
-    const deptCodes = ['MATH', 'SCI', 'ENG', 'HIST'];
-    const deptNames = ['Mathematics', 'Science', 'English', 'History'];
+    const deptData = [
+      { code: 'MATH', name: 'Mathematics' },
+      { code: 'SCI', name: 'Science' },
+      { code: 'ENG', name: 'English' },
+      { code: 'HIST', name: 'History' },
+      { code: 'PE', name: 'Physical Education' },
+      { code: 'ART', name: 'Arts & Music' },
+    ];
     const departments = [];
     
-    for (let i = 0; i < deptCodes.length; i++) {
+    for (const dept of deptData) {
       const { data: existing } = await supabase
         .from('departments')
         .select('*')
         .eq('school_id', school_id)
-        .eq('code', deptCodes[i])
+        .eq('code', dept.code)
         .maybeSingle();
       
       if (existing) {
         departments.push(existing);
       } else {
-        const { data: newDept } = await supabase
+        const { data: newDept, error: deptError } = await supabase
           .from('departments')
-          .insert({ code: deptCodes[i], name: deptNames[i], school_id, tenant_id })
+          .insert({ 
+            code: dept.code, 
+            name: dept.name, 
+            school_id, 
+            tenant_id,
+            description: `${dept.name} Department`
+          })
           .select()
           .single();
-        if (newDept) departments.push(newDept);
+        if (deptError) {
+          console.error(`Error creating department ${dept.code}:`, deptError);
+        } else if (newDept) {
+          departments.push(newDept);
+        }
       }
     }
     summary.departments = departments.length;
@@ -234,9 +250,9 @@ serve(async (req) => {
     }
     summary.courses = courses.length;
 
-    // 7. Demo Students
+    // 7. Demo Students (50 students)
     let studentCount = 0;
-    for (let i = 1; i <= 20; i++) {
+    for (let i = 1; i <= 50; i++) {
       const admNo = `STU2024${i.toString().padStart(3, '0')}`;
       
       const { data: existingStudent } = await supabase
@@ -255,7 +271,7 @@ serve(async (req) => {
           full_name: `Demo Student ${i}`,
           email: `student${i}@demo.school`,
           phone: `+254700000${i.toString().padStart(3, '0')}`,
-          date_of_birth: `200${(i % 9) + 1}-0${(i % 12) + 1}-15`,
+          date_of_birth: `200${(i % 9) + 1}-0${((i % 12) + 1).toString().padStart(2, '0')}-15`,
           gender: i % 2 === 0 ? 'male' : 'female',
         })
         .select()
@@ -273,7 +289,7 @@ serve(async (req) => {
           guardian_name: `Guardian ${i}`,
           guardian_phone: `+254700000${i.toString().padStart(3, '0')}`,
           guardian_email: `guardian${i}@demo.school`,
-          guardian_relationship: 'Parent',
+          guardian_relationship: i % 3 === 0 ? 'Father' : i % 3 === 1 ? 'Mother' : 'Guardian',
         });
 
       // Enroll student
@@ -294,15 +310,33 @@ serve(async (req) => {
     }
     summary.students = studentCount;
 
-    // 8. Demo Staff
+    // 8. Demo Staff (15 staff members including principal, teachers, etc.)
     let staffCount = 0;
-    for (let i = 1; i <= 5; i++) {
-      const empNo = `STAFF2024${i.toString().padStart(3, '0')}`;
+    const staffRoles = [
+      { name: 'Principal', role: 'principal', dept_idx: null, empNo: 'STAFF2024001' },
+      { name: 'Vice Principal', role: 'admin', dept_idx: null, empNo: 'STAFF2024002' },
+      { name: 'Finance Officer', role: 'finance', dept_idx: null, empNo: 'STAFF2024003' },
+      { name: 'Exam Officer', role: 'exam_officer', dept_idx: null, empNo: 'STAFF2024004' },
+      { name: 'Math Teacher 1', role: 'teacher', dept_idx: 0, empNo: 'STAFF2024005' },
+      { name: 'Math Teacher 2', role: 'teacher', dept_idx: 0, empNo: 'STAFF2024006' },
+      { name: 'Science Teacher 1', role: 'teacher', dept_idx: 1, empNo: 'STAFF2024007' },
+      { name: 'Science Teacher 2', role: 'teacher', dept_idx: 1, empNo: 'STAFF2024008' },
+      { name: 'English Teacher', role: 'teacher', dept_idx: 2, empNo: 'STAFF2024009' },
+      { name: 'History Teacher', role: 'teacher', dept_idx: 3, empNo: 'STAFF2024010' },
+      { name: 'PE Teacher', role: 'teacher', dept_idx: 4, empNo: 'STAFF2024011' },
+      { name: 'Arts Teacher', role: 'teacher', dept_idx: 5, empNo: 'STAFF2024012' },
+      { name: 'Librarian', role: 'admin', dept_idx: null, empNo: 'STAFF2024013' },
+      { name: 'IT Support', role: 'admin', dept_idx: null, empNo: 'STAFF2024014' },
+      { name: 'School Nurse', role: 'admin', dept_idx: null, empNo: 'STAFF2024015' },
+    ];
+    
+    for (let i = 0; i < staffRoles.length; i++) {
+      const staff = staffRoles[i];
       
       const { data: existingStaff } = await supabase
         .from('staff')
         .select('id')
-        .eq('employee_number', empNo)
+        .eq('employee_number', staff.empNo)
         .maybeSingle();
 
       if (existingStaff) continue;
@@ -312,9 +346,9 @@ serve(async (req) => {
         .insert({
           tenant_id,
           school_id,
-          full_name: `Teacher ${i}`,
-          email: `teacher${i}@demo.school`,
-          phone: `+254710000${i.toString().padStart(3, '0')}`,
+          full_name: staff.name,
+          email: `${staff.empNo.toLowerCase()}@demo.school`,
+          phone: `+254710000${(i + 1).toString().padStart(3, '0')}`,
           gender: i % 2 === 0 ? 'male' : 'female',
         })
         .select()
@@ -322,16 +356,28 @@ serve(async (req) => {
 
       if (!staffProfile) continue;
 
-      const dept = departments.length > 0 ? departments[i % departments.length] : null;
+      const dept = staff.dept_idx !== null && departments.length > staff.dept_idx 
+        ? departments[staff.dept_idx] 
+        : null;
+
       await supabase
         .from('staff')
         .insert({
           profile_id: staffProfile.id,
-          employee_number: empNo,
+          employee_number: staff.empNo,
           hire_date: '2024-01-01',
           department_id: dept ? dept.id : null,
           qualification: 'Bachelor of Education',
-          specialization: dept ? deptNames[i % deptNames.length] : 'General',
+          specialization: dept ? dept.name : 'Administration',
+        });
+
+      // Assign roles
+      await supabase
+        .from('user_roles')
+        .insert({
+          user_id: staffProfile.id,
+          role: staff.role,
+          school_id: school_id,
         });
 
       staffCount++;

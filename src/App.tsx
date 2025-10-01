@@ -25,6 +25,7 @@ import TenantManagement from "./pages/TenantManagement";
 import VendorDashboard from "./pages/VendorDashboard";
 import Settings from "./pages/Settings";
 import AcademicSetup from "./pages/AcademicSetup";
+import Reports from "./pages/Reports";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -172,6 +173,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <AcademicSetup />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/reports"
+              element={
+                <ProtectedRoute>
+                  <Reports />
                 </ProtectedRoute>
               }
             />

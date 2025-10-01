@@ -44,6 +44,7 @@ const menuItems = [
   { title: "Timetable", url: "/timetable", icon: Calendar, roles: ["admin", "teacher", "student"] },
   { title: "Communication", url: "/communication", icon: MessageSquare, roles: ["admin", "teacher"] },
   { title: "Analytics", url: "/analytics", icon: BarChart3, roles: ["admin", "principal"] },
+  { title: "Reports", url: "/reports", icon: Settings, roles: ["admin", "principal", "teacher"] },
   { title: "Vendor Dashboard", url: "/vendor", icon: Building, roles: ["vendor"] },
   { title: "Tenant Management", url: "/tenants", icon: Building, roles: ["owner"] },
   { title: "Parent Portal", url: "/parent-portal", icon: UserCheck, roles: ["parent"] },

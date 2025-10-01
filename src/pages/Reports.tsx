@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TermReportCard } from "@/components/reports/TermReportCard";
+import { BulkReportGenerator } from "@/components/reports/BulkReportGenerator";
 import { FileText, Download, Filter } from "lucide-react";
 
 const Reports = () => {
@@ -34,6 +35,7 @@ const Reports = () => {
           <TabsList>
             <TabsTrigger value="student">Student Reports</TabsTrigger>
             <TabsTrigger value="class">Class Reports</TabsTrigger>
+            <TabsTrigger value="bulk">Bulk Reports</TabsTrigger>
             <TabsTrigger value="financial">Financial Reports</TabsTrigger>
             <TabsTrigger value="attendance">Attendance Reports</TabsTrigger>
           </TabsList>
@@ -102,6 +104,10 @@ const Reports = () => {
                 </p>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="bulk">
+            <BulkReportGenerator />
           </TabsContent>
 
           <TabsContent value="financial">

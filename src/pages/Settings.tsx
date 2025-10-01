@@ -9,7 +9,9 @@ import { ValidationSettings } from "@/components/settings/ValidationSettings";
 import { PrincipalTransferSection } from "@/components/settings/PrincipalTransferSection";
 import { BackupSettings } from "@/components/settings/BackupSettings";
 import { AuditLog } from "@/components/settings/AuditLog";
-import { Settings, User, Bell, Shield, Building2, CheckCircle, UserCog, Database, FileText } from "lucide-react";
+import { NotificationChannels } from "@/components/settings/NotificationChannels";
+import { DataPrivacy } from "@/components/settings/DataPrivacy";
+import { Settings, User, Bell, Shield, Building2, CheckCircle, UserCog, Database, FileText, Lock } from "lucide-react";
 import { ProtectedFeature } from "@/lib/rbac";
 
 const SettingsPage = () => {
@@ -81,6 +83,8 @@ const SettingsPage = () => {
             <TabsTrigger value="security">Security</TabsTrigger>
             <TabsTrigger value="backup">Backup & Restore</TabsTrigger>
             <TabsTrigger value="audit">Audit Log</TabsTrigger>
+            <TabsTrigger value="channels">Notification Channels</TabsTrigger>
+            <TabsTrigger value="privacy">Data Privacy</TabsTrigger>
             <ProtectedFeature permission="request_principal_transfer">
               <TabsTrigger value="ownership">Ownership</TabsTrigger>
             </ProtectedFeature>
@@ -111,6 +115,14 @@ const SettingsPage = () => {
 
           <TabsContent value="audit">
             <AuditLog />
+          </TabsContent>
+
+          <TabsContent value="channels">
+            <NotificationChannels />
+          </TabsContent>
+
+          <TabsContent value="privacy">
+            <DataPrivacy />
           </TabsContent>
 
           <ProtectedFeature permission="request_principal_transfer">

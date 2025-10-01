@@ -209,7 +209,7 @@ export function useStaffStats() {
         .from("staff")
         .select(`
           department,
-          profiles!inner(school_id)
+          profiles!inner(id, school_id)
         `)
         .eq("profiles.school_id", profile.school_id);
 

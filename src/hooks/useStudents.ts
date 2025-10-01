@@ -295,7 +295,7 @@ export function useStudentStats() {
       // Get total count
       const { count: totalCount, error: totalError } = await supabase
         .from("students")
-        .select("id", { count: "exact", head: true })
+        .select("id, profiles!inner(id)", { count: "exact", head: true })
         .eq("profiles.school_id", profile.school_id);
 
       if (totalError) throw totalError;
@@ -303,7 +303,7 @@ export function useStudentStats() {
       // Get active count
       const { count: activeCount, error: activeError } = await supabase
         .from("students")
-        .select("id", { count: "exact", head: true })
+        .select("id, profiles!inner(id)", { count: "exact", head: true })
         .eq("profiles.school_id", profile.school_id)
         .eq("status", "active");
 
@@ -312,7 +312,7 @@ export function useStudentStats() {
       // Get suspended count
       const { count: suspendedCount, error: suspendedError } = await supabase
         .from("students")
-        .select("id", { count: "exact", head: true })
+        .select("id, profiles!inner(id)", { count: "exact", head: true })
         .eq("profiles.school_id", profile.school_id)
         .eq("status", "suspended");
 
@@ -324,7 +324,7 @@ export function useStudentStats() {
 
       const { count: newCount, error: newError } = await supabase
         .from("students")
-        .select("id", { count: "exact", head: true })
+        .select("id, profiles!inner(id)", { count: "exact", head: true })
         .eq("profiles.school_id", profile.school_id)
         .gte("admission_date", threeMonthsAgo.toISOString());
 

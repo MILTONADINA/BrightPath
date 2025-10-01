@@ -49,13 +49,12 @@ export function useTimetableSlots(
           *,
           class_sections!inner(
             name,
-            school_id,
-            programs(name)
+            programs!inner(school_id, name)
           ),
           courses(name, code),
           profiles(full_name, email)
         `)
-        .eq("class_sections.school_id", profile.school_id);
+        .eq("class_sections.programs.school_id", profile.school_id);
 
       if (classSectionId) {
         query = query.eq("class_section_id", classSectionId);

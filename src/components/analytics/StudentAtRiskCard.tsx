@@ -3,51 +3,28 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { AlertTriangle, TrendingDown, Calendar, BookOpen } from "lucide-react";
+import { useStudentsAtRisk } from "@/hooks/useAdvancedAnalytics";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
 export function StudentAtRiskCard() {
-  // Mock data - students at risk of failing or dropping out
-  const atRiskStudents = [
-    {
-      id: "1",
-      name: "David Otieno",
-      admissionNumber: "2024/015",
-      class: "Form 3 West",
-      riskScore: 85,
-      riskLevel: "high",
-      reasons: [
-        { type: "attendance", score: 65, description: "Poor attendance - 65%" },
-        { type: "grades", score: 55, description: "Declining grades" },
-        { type: "behavior", score: 70, description: "3 behavioral incidents" },
-      ],
-      lastUpdated: "2024-01-15",
-    },
-    {
-      id: "2",
-      name: "Grace Njeri",
-      admissionNumber: "2024/032",
-      class: "Form 2 East",
-      riskScore: 72,
-      riskLevel: "medium",
-      reasons: [
-        { type: "attendance", score: 78, description: "Attendance dropping" },
-        { type: "grades", score: 62, description: "Below average performance" },
-      ],
-      lastUpdated: "2024-01-14",
-    },
-    {
-      id: "3",
-      name: "James Wafula",
-      admissionNumber: "2024/048",
-      class: "Form 1 West",
-      riskScore: 68,
-      riskLevel: "medium",
-      reasons: [
-        { type: "fees", score: 45, description: "Outstanding fees" },
-        { type: "behavior", score: 60, description: "Recent disciplinary issues" },
-      ],
-      lastUpdated: "2024-01-13",
-    },
-  ];
+  const { data: atRiskStudents, isLoading } = useStudentsAtRisk();
+
+  if (isLoading) return <LoadingSpinner />;
+  if (!atRiskStudents || atRiskStudents.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5 text-warning" />
+            Students at Risk
+          </CardTitle>
+          <CardDescription>No students currently at risk</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  const topAtRisk = atRiskStudents.slice(0, 5);
 
   const getRiskColor = (level: string) => {
     switch (level) {
@@ -59,21 +36,6 @@ export function StudentAtRiskCard() {
         return "outline";
       default:
         return "default";
-    }
-  };
-
-  const getRiskIcon = (type: string) => {
-    switch (type) {
-      case "attendance":
-        return <Calendar className="h-4 w-4" />;
-      case "grades":
-        return <TrendingDown className="h-4 w-4" />;
-      case "behavior":
-        return <AlertTriangle className="h-4 w-4" />;
-      case "fees":
-        return <BookOpen className="h-4 w-4" />;
-      default:
-        return <AlertTriangle className="h-4 w-4" />;
     }
   };
 
@@ -96,7 +58,7 @@ export function StudentAtRiskCard() {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {atRiskStudents.map((student) => (
+        {topAtRisk.map((student) => (
           <div key={student.id} className="border rounded-lg p-4 space-y-3">
             <div className="flex items-start justify-between">
               <div>
@@ -124,21 +86,17 @@ export function StudentAtRiskCard() {
                 {student.reasons.map((reason, index) => (
                   <div
                     key={index}
-                    className="flex items-center gap-2 text-sm text-muted-foreground"
+                    className="text-sm text-muted-foreground"
                   >
-                    {getRiskIcon(reason.type)}
-                    <span>{reason.description}</span>
+                    • {reason}
                   </div>
                 ))}
               </div>
             </div>
 
             <div className="flex items-center justify-between pt-2 border-t">
-              <p className="text-xs text-muted-foreground">
-                Last updated: {student.lastUpdated}
-              </p>
               <Button size="sm" variant="outline">
-                Create Intervention Plan
+                View Details
               </Button>
             </div>
           </div>

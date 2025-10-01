@@ -5,13 +5,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function PerformanceTrendsCard() {
-  // Using mock data for performance trends overview
-  const data = [
-    { courseName: "Mathematics", average: 85, dates: ["2025-01", "2025-02", "2025-03"], scores: [82, 85, 87], courseId: "math", trend: "improving" as const },
-    { courseName: "English", average: 78, dates: ["2025-01", "2025-02", "2025-03"], scores: [80, 78, 76], courseId: "eng", trend: "declining" as const },
-  ];
-  const isLoading = false;
-  const error = null;
+  const { data, isLoading, error } = usePerformanceTrends();
 
   if (isLoading) return <LoadingSpinner />;
   if (error) {

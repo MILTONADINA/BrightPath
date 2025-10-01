@@ -12,7 +12,11 @@ import {
 } from "@/components/ui/table";
 import { CreditCard, Download, AlertCircle, CheckCircle } from "lucide-react";
 
-export function FeeStatus() {
+interface FeeStatusProps {
+  studentId: string;
+}
+
+export function FeeStatus({ studentId }: FeeStatusProps) {
   // Mock data for demonstration
   const feeSummary = {
     totalFees: 150000,

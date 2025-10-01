@@ -1,6 +1,4 @@
-import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -13,8 +11,11 @@ import {
 } from "@/components/ui/table";
 import { Calendar, Clock, TrendingUp, AlertCircle } from "lucide-react";
 
-export function AttendanceHistory() {
-  const [selectedStudent, setSelectedStudent] = useState<string>("");
+interface AttendanceHistoryProps {
+  studentId: string;
+}
+
+export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
 
   // Mock data for demonstration
   const mockStudents = [
@@ -96,41 +97,7 @@ export function AttendanceHistory() {
 
   return (
     <div className="space-y-6">
-      {/* Student Selector */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Select Student</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-2">
-            {mockStudents.map((student) => (
-              <Card
-                key={student.id}
-                className={`cursor-pointer transition-colors ${
-                  selectedStudent === student.id ? "ring-2 ring-primary" : "hover:bg-muted"
-                }`}
-                onClick={() => setSelectedStudent(student.id)}
-              >
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Calendar className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="font-medium">{student.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {student.class} • {student.admissionNumber}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {selectedStudent && (
+      {studentId && (
         <>
           {/* Attendance Summary */}
           <div className="grid gap-4 md:grid-cols-4">

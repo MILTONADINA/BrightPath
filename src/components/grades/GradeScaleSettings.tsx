@@ -1,0 +1,171 @@
+import { useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Plus, Trash2, Save } from "lucide-react";
+import { toast } from "sonner";
+
+export function GradeScaleSettings() {
+  const [gradeScale, setGradeScale] = useState([
+    { grade: "A", minScore: 80, maxScore: 100, points: 12, description: "Excellent" },
+    { grade: "A-", minScore: 75, maxScore: 79, points: 11, description: "Very Good" },
+    { grade: "B+", minScore: 70, maxScore: 74, points: 10, description: "Good" },
+    { grade: "B", minScore: 65, maxScore: 69, points: 9, description: "Above Average" },
+    { grade: "B-", minScore: 60, maxScore: 64, points: 8, description: "Average" },
+    { grade: "C+", minScore: 55, maxScore: 59, points: 7, description: "Below Average" },
+    { grade: "C", minScore: 50, maxScore: 54, points: 6, description: "Fair" },
+    { grade: "C-", minScore: 45, maxScore: 49, points: 5, description: "Pass" },
+    { grade: "D+", minScore: 40, maxScore: 44, points: 4, description: "Weak Pass" },
+    { grade: "D", minScore: 35, maxScore: 39, points: 3, description: "Poor" },
+    { grade: "D-", minScore: 30, maxScore: 34, points: 2, description: "Very Poor" },
+    { grade: "E", minScore: 0, maxScore: 29, points: 1, description: "Fail" },
+  ]);
+
+  const addGrade = () => {
+    setGradeScale([
+      ...gradeScale,
+      { grade: "", minScore: 0, maxScore: 0, points: 0, description: "" },
+    ]);
+  };
+
+  const removeGrade = (index: number) => {
+    setGradeScale(gradeScale.filter((_, i) => i !== index));
+  };
+
+  const updateGrade = (index: number, field: string, value: any) => {
+    const updated = [...gradeScale];
+    updated[index] = { ...updated[index], [field]: value };
+    setGradeScale(updated);
+  };
+
+  const handleSave = () => {
+    // TODO: Implement save to database
+    toast.success("Grade scale saved successfully");
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Grading Scale Configuration</CardTitle>
+            <CardDescription>
+              Configure the grading scale used for assessments
+            </CardDescription>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={addGrade}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Grade
+            </Button>
+            <Button onClick={handleSave}>
+              <Save className="h-4 w-4 mr-2" />
+              Save Changes
+            </Button>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Grade</TableHead>
+              <TableHead>Min Score (%)</TableHead>
+              <TableHead>Max Score (%)</TableHead>
+              <TableHead>Points</TableHead>
+              <TableHead>Description</TableHead>
+              <TableHead className="w-[100px]">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {gradeScale.map((item, index) => (
+              <TableRow key={index}>
+                <TableCell>
+                  <Input
+                    value={item.grade}
+                    onChange={(e) => updateGrade(index, "grade", e.target.value)}
+                    className="w-20"
+                  />
+                </TableCell>
+                <TableCell>
+                  <Input
+                    type="number"
+                    value={item.minScore}
+                    onChange={(e) =>
+                      updateGrade(index, "minScore", Number(e.target.value))
+                    }
+                    className="w-24"
+                  />
+                </TableCell>
+                <TableCell>
+                  <Input
+                    type="number"
+                    value={item.maxScore}
+                    onChange={(e) =>
+                      updateGrade(index, "maxScore", Number(e.target.value))
+                    }
+                    className="w-24"
+                  />
+                </TableCell>
+                <TableCell>
+                  <Input
+                    type="number"
+                    value={item.points}
+                    onChange={(e) =>
+                      updateGrade(index, "points", Number(e.target.value))
+                    }
+                    className="w-20"
+                  />
+                </TableCell>
+                <TableCell>
+                  <Input
+                    value={item.description}
+                    onChange={(e) =>
+                      updateGrade(index, "description", e.target.value)
+                    }
+                  />
+                </TableCell>
+                <TableCell>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => removeGrade(index)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+
+        <div className="mt-6 p-4 bg-muted rounded-lg">
+          <h4 className="font-medium mb-2">Preview</h4>
+          <div className="grid grid-cols-4 gap-2">
+            {gradeScale.map((item, index) => (
+              <div
+                key={index}
+                className="p-2 bg-background rounded text-center border"
+              >
+                <div className="font-bold">{item.grade}</div>
+                <div className="text-xs text-muted-foreground">
+                  {item.minScore}-{item.maxScore}%
+                </div>
+                <div className="text-xs">{item.points} pts</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

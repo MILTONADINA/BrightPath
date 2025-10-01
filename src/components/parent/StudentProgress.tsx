@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,14 +10,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useStudents } from "@/hooks/useStudents";
 import { useStudentGrades } from "@/hooks/useGrades";
 import { BookOpen, TrendingUp, Award, Download } from "lucide-react";
 
-export function StudentProgress() {
-  const [selectedStudent, setSelectedStudent] = useState<string>("");
-  const { data: students } = useStudents();
-  const { data: grades } = useStudentGrades(selectedStudent);
+interface StudentProgressProps {
+  studentId: string;
+}
+
+export function StudentProgress({ studentId }: StudentProgressProps) {
+  const { data: grades } = useStudentGrades(studentId);
 
   // Mock data for demonstration
   const mockStudents = [
@@ -70,41 +70,7 @@ export function StudentProgress() {
 
   return (
     <div className="space-y-6">
-      {/* Student Selector */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Select Student</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-2">
-            {mockStudents.map((student) => (
-              <Card
-                key={student.id}
-                className={`cursor-pointer transition-colors ${
-                  selectedStudent === student.id ? "ring-2 ring-primary" : "hover:bg-muted"
-                }`}
-                onClick={() => setSelectedStudent(student.id)}
-              >
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <BookOpen className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="font-medium">{student.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {student.class} • {student.admissionNumber}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {selectedStudent && (
+      {studentId && (
         <>
           {/* Overall Performance */}
           <Card>

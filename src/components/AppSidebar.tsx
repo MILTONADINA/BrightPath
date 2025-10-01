@@ -47,7 +47,8 @@ const menuItems = [
   { title: "Reports", url: "/reports", icon: Settings, roles: ["admin", "principal", "teacher"] },
   { title: "Vendor Dashboard", url: "/vendor", icon: Building, roles: ["vendor"] },
   { title: "Tenant Management", url: "/tenants", icon: Building, roles: ["owner"] },
-  { title: "Parent Portal", url: "/parent-portal", icon: UserCheck, roles: ["parent"] },
+  { title: "Parent Dashboard", url: "/parent-dashboard", icon: Home, roles: ["parent"] },
+  { title: "Student Details", url: "/parent-portal", icon: UserCheck, roles: ["parent"] },
   { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap, roles: ["admin", "principal"] },
   { title: "Settings", url: "/settings", icon: Settings, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "owner", "vendor"] },
 ];

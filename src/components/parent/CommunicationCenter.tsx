@@ -2,20 +2,14 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { MessageSquare, Send, Phone, Mail, MessageCircle, Clock, CheckCircle } from "lucide-react";
 
-export function CommunicationCenter() {
-  const [selectedStudent, setSelectedStudent] = useState<string>("");
+interface CommunicationCenterProps {
+  studentId: string;
+}
+
+export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
   const [newMessage, setNewMessage] = useState("");
 
   // Mock data for demonstration
@@ -108,41 +102,7 @@ export function CommunicationCenter() {
 
   return (
     <div className="space-y-6">
-      {/* Student Selector */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Select Student</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-2">
-            {mockStudents.map((student) => (
-              <Card
-                key={student.id}
-                className={`cursor-pointer transition-colors ${
-                  selectedStudent === student.id ? "ring-2 ring-primary" : "hover:bg-muted"
-                }`}
-                onClick={() => setSelectedStudent(student.id)}
-              >
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <MessageSquare className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="font-medium">{student.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {student.class} • {student.admissionNumber}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {selectedStudent && (
+      {studentId && (
         <>
           {/* Quick Stats */}
           <div className="grid gap-4 md:grid-cols-3">

@@ -1,0 +1,212 @@
+import { useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Plus, Calendar, CreditCard, CheckCircle, Clock } from "lucide-react";
+import { CreatePaymentPlanDialog } from "./CreatePaymentPlanDialog";
+
+export function PaymentPlansTab() {
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+
+  // Mock data
+  const paymentPlans = [
+    {
+      id: "1",
+      studentName: "John Kamau",
+      admissionNumber: "2024/001",
+      totalAmount: 150000,
+      paidAmount: 80000,
+      installments: [
+        { amount: 50000, dueDate: "2024-01-15", status: "paid", paidDate: "2024-01-10" },
+        { amount: 50000, dueDate: "2024-04-15", status: "paid", paidDate: "2024-04-12" },
+        { amount: 50000, dueDate: "2024-07-15", status: "pending", paidDate: null },
+      ],
+      status: "active",
+    },
+    {
+      id: "2",
+      studentName: "Sarah Wanjiku",
+      admissionNumber: "2024/002",
+      totalAmount: 180000,
+      paidAmount: 120000,
+      installments: [
+        { amount: 60000, dueDate: "2024-01-15", status: "paid", paidDate: "2024-01-12" },
+        { amount: 60000, dueDate: "2024-04-15", status: "paid", paidDate: "2024-04-10" },
+        { amount: 60000, dueDate: "2024-07-15", status: "pending", paidDate: null },
+      ],
+      status: "active",
+    },
+  ];
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "paid":
+        return "default";
+      case "pending":
+        return "secondary";
+      case "overdue":
+        return "destructive";
+      default:
+        return "outline";
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "paid":
+        return <CheckCircle className="h-4 w-4 text-success" />;
+      case "pending":
+        return <Clock className="h-4 w-4 text-warning" />;
+      case "overdue":
+        return <Clock className="h-4 w-4 text-destructive" />;
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Payment Plans</h2>
+          <p className="text-muted-foreground">
+            Manage installment payment plans for students
+          </p>
+        </div>
+        <Button onClick={() => setCreateDialogOpen(true)}>
+          <Plus className="h-4 w-4 mr-2" />
+          Create Payment Plan
+        </Button>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Active Plans</p>
+                <p className="text-2xl font-bold mt-1">
+                  {paymentPlans.filter((p) => p.status === "active").length}
+                </p>
+              </div>
+              <Calendar className="h-8 w-8 text-primary" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Total Expected</p>
+                <p className="text-2xl font-bold mt-1">
+                  KES {paymentPlans.reduce((sum, p) => sum + p.totalAmount, 0).toLocaleString()}
+                </p>
+              </div>
+              <CreditCard className="h-8 w-8 text-success" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Total Collected</p>
+                <p className="text-2xl font-bold mt-1">
+                  KES {paymentPlans.reduce((sum, p) => sum + p.paidAmount, 0).toLocaleString()}
+                </p>
+              </div>
+              <CheckCircle className="h-8 w-8 text-success" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Payment Plans List */}
+      <Card>
+        <CardHeader>
+          <CardTitle>All Payment Plans</CardTitle>
+          <CardDescription>View and manage student payment plans</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-6">
+            {paymentPlans.map((plan) => (
+              <div key={plan.id} className="border rounded-lg p-4 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold">{plan.studentName}</h3>
+                    <p className="text-sm text-muted-foreground">
+                      {plan.admissionNumber} • {plan.installments.length} installments
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm text-muted-foreground">Progress</p>
+                    <p className="text-lg font-bold">
+                      {Math.round((plan.paidAmount / plan.totalAmount) * 100)}%
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      KES {plan.paidAmount.toLocaleString()} / {plan.totalAmount.toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Installment</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Due Date</TableHead>
+                      <TableHead>Paid Date</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {plan.installments.map((installment, index) => (
+                      <TableRow key={index}>
+                        <TableCell className="font-medium">Installment {index + 1}</TableCell>
+                        <TableCell>KES {installment.amount.toLocaleString()}</TableCell>
+                        <TableCell>{installment.dueDate}</TableCell>
+                        <TableCell>{installment.paidDate || "-"}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            {getStatusIcon(installment.status)}
+                            <Badge variant={getStatusColor(installment.status)}>
+                              {installment.status}
+                            </Badge>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {installment.status === "pending" && (
+                            <Button size="sm" variant="outline">
+                              Record Payment
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <CreatePaymentPlanDialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+      />
+    </div>
+  );
+}

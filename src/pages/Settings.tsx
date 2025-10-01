@@ -6,7 +6,8 @@ import { UserSettings } from "@/components/settings/UserSettings";
 import { NotificationSettings } from "@/components/settings/NotificationSettings";
 import { SecuritySettings } from "@/components/settings/SecuritySettings";
 import { ValidationSettings } from "@/components/settings/ValidationSettings";
-import { Settings, User, Bell, Shield, Building2, CheckCircle } from "lucide-react";
+import { PrincipalTransferSection } from "@/components/settings/PrincipalTransferSection";
+import { Settings, User, Bell, Shield, Building2, CheckCircle, UserCog } from "lucide-react";
 import { ProtectedFeature } from "@/lib/rbac";
 
 const SettingsPage = () => {
@@ -76,6 +77,9 @@ const SettingsPage = () => {
             <TabsTrigger value="user">User Profile</TabsTrigger>
             <TabsTrigger value="notifications">Notifications</TabsTrigger>
             <TabsTrigger value="security">Security</TabsTrigger>
+            <ProtectedFeature permission="request_principal_transfer">
+              <TabsTrigger value="ownership">Ownership</TabsTrigger>
+            </ProtectedFeature>
             <ProtectedFeature permission="manage_system_settings">
               <TabsTrigger value="validation">Validation Rules</TabsTrigger>
             </ProtectedFeature>
@@ -96,6 +100,12 @@ const SettingsPage = () => {
           <TabsContent value="security">
             <SecuritySettings />
           </TabsContent>
+
+          <ProtectedFeature permission="request_principal_transfer">
+            <TabsContent value="ownership">
+              <PrincipalTransferSection />
+            </TabsContent>
+          </ProtectedFeature>
 
           <ProtectedFeature permission="manage_system_settings">
             <TabsContent value="validation">

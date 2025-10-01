@@ -35,19 +35,20 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
 const menuItems = [
-  { title: "Dashboard", url: "/dashboard", icon: Home, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "owner"] },
+  { title: "Dashboard", url: "/dashboard", icon: Home, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "owner", "vendor"] },
   { title: "Students", url: "/students", icon: Users, roles: ["admin", "principal", "teacher"] },
-  { title: "Grades & Exams", url: "/grades", icon: BookOpen, roles: ["admin", "teacher", "exam_officer", "student"] },
+  { title: "Grades & Exams", url: "/grades", icon: BookOpen, roles: ["admin", "teacher", "exam_officer", "hod", "student"] },
   { title: "Fee Management", url: "/fees", icon: CreditCard, roles: ["admin", "finance", "student", "parent"] },
   { title: "Attendance", url: "/attendance", icon: UserCheck, roles: ["admin", "teacher", "student"] },
   { title: "Staff", url: "/staff", icon: UserCog, roles: ["admin", "principal"] },
   { title: "Timetable", url: "/timetable", icon: Calendar, roles: ["admin", "teacher", "student"] },
   { title: "Communication", url: "/communication", icon: MessageSquare, roles: ["admin", "teacher"] },
   { title: "Analytics", url: "/analytics", icon: BarChart3, roles: ["admin", "principal"] },
+  { title: "Vendor Dashboard", url: "/vendor", icon: Building, roles: ["vendor"] },
   { title: "Tenant Management", url: "/tenants", icon: Building, roles: ["owner"] },
   { title: "Parent Portal", url: "/parent-portal", icon: UserCheck, roles: ["parent"] },
   { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap, roles: ["admin", "principal"] },
-  { title: "Settings", url: "/settings", icon: Settings, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "owner"] },
+  { title: "Settings", url: "/settings", icon: Settings, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "owner", "vendor"] },
 ];
 
 export function AppSidebar() {

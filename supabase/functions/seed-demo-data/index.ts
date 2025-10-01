@@ -270,7 +270,7 @@ serve(async (req) => {
           full_name: `Demo Student ${i}`,
           email: `student${i}@demo.school`,
           phone: `+254700000${i.toString().padStart(3, '0')}`,
-          date_of_birth: `200${(i % 9) + 1}-0${((i % 12) + 1).toString().padStart(2, '0')}-15`,
+          date_of_birth: `${2000 + ((i % 9) + 1)}-${((i % 12) + 1).toString().padStart(2, '0')}-15`,
           gender: i % 2 === 0 ? 'male' : 'female',
         })
         .select()

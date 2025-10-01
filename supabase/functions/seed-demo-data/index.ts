@@ -474,6 +474,234 @@ serve(async (req) => {
     }
     summary.staff = staffCount;
 
+    // 9. Get staff and student IDs for linking
+    const { data: allStaff } = await supabase
+      .from('staff')
+      .select('id, profile_id, department_id')
+      .in('employee_number', staffRoles.map(s => s.empNo));
+
+    const { data: allStudents } = await supabase
+      .from('students')
+      .select('id, profile_id')
+      .like('admission_number', 'STU2024%');
+
+    const teachers = allStaff?.filter(s => 
+      staffRoles.find(sr => sr.role === 'teacher' && 
+        allStaff.find(st => st.id === s.id && st.department_id === s.department_id)
+      )
+    ) || [];
+
+    // 10. Timetable Slots
+    let timetableCount = 0;
+    if (currentTerm && teachers.length > 0) {
+      for (const classSection of classSections) {
+        // Get courses for this class's program
+        const classCourses = courses.filter(c => c.program_id === classSection.program_id);
+        
+        for (let day = 1; day <= 5; day++) { // Monday to Friday
+          for (let slot = 0; slot < Math.min(3, classCourses.length); slot++) {
+            const course = classCourses[slot % classCourses.length];
+            const teacher = teachers[slot % teachers.length];
+            
+            const startHour = 8 + (slot * 2);
+            
+            const { data: existing } = await supabase
+              .from('timetable_slots')
+              .select('id')
+              .eq('class_section_id', classSection.id)
+              .eq('term_id', currentTerm.id)
+              .eq('day_of_week', day)
+              .eq('course_id', course.id)
+              .maybeSingle();
+            
+            if (!existing) {
+              await supabase
+                .from('timetable_slots')
+                .insert({
+                  class_section_id: classSection.id,
+                  course_id: course.id,
+                  teacher_id: teacher?.profile_id,
+                  term_id: currentTerm.id,
+                  day_of_week: day,
+                  start_time: `${startHour.toString().padStart(2, '0')}:00`,
+                  end_time: `${(startHour + 1).toString().padStart(2, '0')}:30`,
+                  room: `Room ${Math.floor(Math.random() * 20) + 1}`,
+                });
+              timetableCount++;
+            }
+          }
+        }
+      }
+    }
+    summary.timetable_slots = timetableCount;
+
+    // 11. Assessments & Grades
+    let assessmentCount = 0;
+    let gradeCount = 0;
+    
+    if (currentTerm) {
+      for (const classSection of classSections) {
+        const classCourses = courses.filter(c => c.program_id === classSection.program_id);
+        
+        for (const course of classCourses) {
+          // Create 2 assessments per course (CAT and Exam)
+          const assessmentTypes = [
+            { name: 'CAT 1', type: 'cat', marks: 30, passing: 15, date: '2024-10-15' },
+            { name: 'End Term Exam', type: 'exam', marks: 70, passing: 35, date: '2024-12-05' }
+          ];
+          
+          for (const aType of assessmentTypes) {
+            const { data: existing } = await supabase
+              .from('assessments')
+              .select('id')
+              .eq('class_section_id', classSection.id)
+              .eq('course_id', course.id)
+              .eq('term_id', currentTerm.id)
+              .eq('name', aType.name)
+              .maybeSingle();
+            
+            let assessmentId = existing?.id;
+            
+            if (!existing) {
+              const { data: newAssessment } = await supabase
+                .from('assessments')
+                .insert({
+                  class_section_id: classSection.id,
+                  course_id: course.id,
+                  term_id: currentTerm.id,
+                  name: aType.name,
+                  assessment_type: aType.type,
+                  date: aType.date,
+                  total_marks: aType.marks,
+                  passing_marks: aType.passing,
+                  status: 'released',
+                })
+                .select('id')
+                .single();
+              
+              assessmentId = newAssessment?.id;
+              if (assessmentId) assessmentCount++;
+            }
+            
+            // Add grades for enrolled students
+            if (assessmentId && allStudents) {
+              const { data: enrolledStudents } = await supabase
+                .from('enrollments')
+                .select('student_id')
+                .eq('class_section_id', classSection.id)
+                .eq('academic_year_id', academicYear.id);
+              
+              for (const enrollment of enrolledStudents || []) {
+                const { data: existingGrade } = await supabase
+                  .from('grades')
+                  .select('id')
+                  .eq('assessment_id', assessmentId)
+                  .eq('student_id', enrollment.student_id)
+                  .maybeSingle();
+                
+                if (!existingGrade) {
+                  // Random score between 40-95% of total marks
+                  const minScore = aType.marks * 0.4;
+                  const maxScore = aType.marks * 0.95;
+                  const score = Math.floor(Math.random() * (maxScore - minScore) + minScore);
+                  const grade = score >= aType.marks * 0.8 ? 'A' : 
+                               score >= aType.marks * 0.7 ? 'B' : 
+                               score >= aType.marks * 0.6 ? 'C' : 
+                               score >= aType.marks * 0.5 ? 'D' : 'E';
+                  
+                  await supabase
+                    .from('grades')
+                    .insert({
+                      assessment_id: assessmentId,
+                      student_id: enrollment.student_id,
+                      score: score,
+                      grade: grade,
+                      remarks: score >= aType.passing ? 'Good performance' : 'Needs improvement',
+                    });
+                  gradeCount++;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    summary.assessments = assessmentCount;
+    summary.grades = gradeCount;
+
+    // 12. Attendance Sessions & Records
+    let attendanceSessionCount = 0;
+    let attendanceRecordCount = 0;
+    
+    if (allStudents) {
+      // Create attendance for past 10 school days
+      for (let dayOffset = 10; dayOffset > 0; dayOffset--) {
+        const attendanceDate = new Date('2024-11-01');
+        attendanceDate.setDate(attendanceDate.getDate() - dayOffset);
+        const dateStr = attendanceDate.toISOString().split('T')[0];
+        
+        for (const classSection of classSections) {
+          const { data: existingSession } = await supabase
+            .from('attendance_sessions')
+            .select('id')
+            .eq('class_section_id', classSection.id)
+            .eq('date', dateStr)
+            .maybeSingle();
+          
+          let sessionId = existingSession?.id;
+          
+          if (!existingSession) {
+            const { data: newSession } = await supabase
+              .from('attendance_sessions')
+              .insert({
+                class_section_id: classSection.id,
+                date: dateStr,
+                session_type: 'morning',
+              })
+              .select('id')
+              .single();
+            
+            sessionId = newSession?.id;
+            if (sessionId) attendanceSessionCount++;
+          }
+          
+          if (sessionId) {
+            const { data: enrolledStudents } = await supabase
+              .from('enrollments')
+              .select('student_id')
+              .eq('class_section_id', classSection.id)
+              .eq('academic_year_id', academicYear.id);
+            
+            for (const enrollment of enrolledStudents || []) {
+              const { data: existingRecord } = await supabase
+                .from('attendance_records')
+                .select('id')
+                .eq('session_id', sessionId)
+                .eq('student_id', enrollment.student_id)
+                .maybeSingle();
+              
+              if (!existingRecord) {
+                // 90% present, 5% absent, 5% late
+                const rand = Math.random();
+                const status = rand < 0.9 ? 'present' : rand < 0.95 ? 'absent' : 'late';
+                
+                await supabase
+                  .from('attendance_records')
+                  .insert({
+                    session_id: sessionId,
+                    student_id: enrollment.student_id,
+                    status: status,
+                  });
+                attendanceRecordCount++;
+              }
+            }
+          }
+        }
+      }
+    }
+    summary.attendance_sessions = attendanceSessionCount;
+    summary.attendance_records = attendanceRecordCount;
+
     console.log('Demo data seeded successfully:', summary);
 
     return new Response(

@@ -13,8 +13,8 @@ export function useDashboardStats() {
       // Get total students count
       const { count: totalStudents, error: studentsError } = await supabase
         .from("students")
-        .select("profile_id!inner(school_id)", { count: "exact", head: true })
-        .eq("profile_id.school_id", profile.school_id)
+        .select("id, profiles!inner(school_id)", { count: "exact", head: true })
+        .eq("profiles.school_id", profile.school_id)
         .eq("status", "active");
 
       if (studentsError) console.error("Error fetching students:", studentsError);

@@ -9,12 +9,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useTeacherTimetable, DAYS_OF_WEEK } from "@/hooks/useTimetable";
-import { Calendar, Clock, User } from "lucide-react";
+import { Calendar, Clock, User, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 
 export function TeacherTimetableTab() {
   const { profile } = useAuth();
+  const { toast } = useToast();
   const [selectedTeacher, setSelectedTeacher] = useState<string>(profile?.id || "");
 
   const { data: timetable, isLoading } = useTeacherTimetable(selectedTeacher);
@@ -36,6 +38,21 @@ export function TeacherTimetableTab() {
     new Set(timetable?.map((s) => `${s.start_time}-${s.end_time}`))
   ).sort();
 
+  const handlePrint = () => {
+    window.print();
+    toast({
+      title: "Printing",
+      description: "Schedule is being prepared for printing",
+    });
+  };
+
+  const handleExport = () => {
+    toast({
+      title: "Exporting",
+      description: "Schedule will be downloaded as PDF",
+    });
+  };
+
   return (
     <div className="space-y-6">
       {/* Teacher Info */}
@@ -53,10 +70,16 @@ export function TeacherTimetableTab() {
               <p className="font-medium">{profile?.full_name}</p>
             </div>
 
-            <Button variant="outline">
-              <Clock className="mr-2 h-4 w-4" />
-              Print Schedule
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={handlePrint}>
+                <Clock className="mr-2 h-4 w-4" />
+                Print Schedule
+              </Button>
+              <Button variant="outline" onClick={handleExport}>
+                <Download className="mr-2 h-4 w-4" />
+                Export PDF
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>

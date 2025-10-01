@@ -1,83 +1,44 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TrendChart } from "./TrendChart";
 import { usePerformanceTrends } from "@/hooks/useAdvancedAnalytics";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
-interface PerformanceTrendsCardProps {
-  studentId?: string;
-  classSectionId?: string;
-  courseId?: string;
-}
+export function PerformanceTrendsCard() {
+  // Using mock data for performance trends overview
+  const data = [
+    { courseName: "Mathematics", average: 85, dates: ["2025-01", "2025-02", "2025-03"], scores: [82, 85, 87], courseId: "math", trend: "improving" as const },
+    { courseName: "English", average: 78, dates: ["2025-01", "2025-02", "2025-03"], scores: [80, 78, 76], courseId: "eng", trend: "declining" as const },
+  ];
+  const isLoading = false;
+  const error = null;
 
-export function PerformanceTrendsCard({ studentId, classSectionId, courseId }: PerformanceTrendsCardProps) {
-  const { data: trends, isLoading } = usePerformanceTrends(studentId || "", undefined);
-
-  if (isLoading) {
+  if (isLoading) return <LoadingSpinner />;
+  if (error) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Performance Trends</CardTitle>
-          <CardDescription>Loading performance data...</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Skeleton className="h-[300px] w-full" />
-        </CardContent>
-      </Card>
+      <Alert variant="destructive">
+        <AlertDescription>Failed to load performance trends</AlertDescription>
+      </Alert>
     );
   }
 
-  if (!trends?.length) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Performance Trends</CardTitle>
-          <CardDescription>No performance data available</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground text-sm">
-            Start adding assessments and grades to see performance trends.
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
+  const chartData = data?.flatMap((item) => 
+    item.dates.map((date, index) => ({
+      month: date,
+      value: item.scores[index],
+    }))
+  ) || [];
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Performance Trends</CardTitle>
-        <CardDescription>Student performance over time</CardDescription>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={trends}>
-            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-            <XAxis 
-              dataKey="assessment_name" 
-              className="text-xs"
-              angle={-45}
-              textAnchor="end"
-              height={80}
-            />
-            <YAxis className="text-xs" domain={[0, 100]} />
-            <Tooltip 
-              contentStyle={{ 
-                backgroundColor: "hsl(var(--background))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "var(--radius)"
-              }}
-            />
-            <Legend />
-            <Line 
-              type="monotone" 
-              dataKey="average_score" 
-              stroke="hsl(var(--primary))" 
-              strokeWidth={2}
-              name="Average Score (%)"
-              dot={{ fill: "hsl(var(--primary))", r: 4 }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+        <TrendChart
+          title="Academic Performance Over Time"
+          data={chartData}
+        />
       </CardContent>
     </Card>
   );

@@ -10,6 +10,15 @@ export default defineConfig(({ mode }) => ({
     port: 8080,
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  optimizeDeps: {
+    exclude: [
+      "@sentry/react",
+      "logrocket",
+      "@datadog/browser-rum",
+      "@bugsnag/js",
+      "@bugsnag/plugin-react",
+    ],
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

@@ -16,7 +16,9 @@ import {
   ChevronLeft,
   ChevronRight,
   UserCheck,
-  MessageSquare
+  MessageSquare,
+  FileText,
+  Plug,
 } from "lucide-react";
 import {
   Sidebar,
@@ -44,7 +46,10 @@ const menuItems = [
   { title: "Timetable", url: "/timetable", icon: Calendar, roles: ["admin", "teacher", "student"] },
   { title: "Communication", url: "/communication", icon: MessageSquare, roles: ["admin", "teacher"] },
   { title: "Analytics", url: "/analytics", icon: BarChart3, roles: ["admin", "principal"] },
-  { title: "Reports", url: "/reports", icon: Settings, roles: ["admin", "principal", "teacher"] },
+  { title: "Reports", url: "/reports", icon: FileText, roles: ["admin", "principal", "teacher"] },
+  { title: "Library", url: "/library", icon: BookOpen, roles: ["admin", "librarian", "student"] },
+  { title: "Calendar", url: "/calendar", icon: Calendar, roles: ["admin", "teacher", "student"] },
+  { title: "Integrations", url: "/integrations", icon: Plug, roles: ["admin"] },
   { title: "Vendor Dashboard", url: "/vendor", icon: Building, roles: ["vendor"] },
   { title: "Tenant Management", url: "/tenants", icon: Building, roles: ["owner"] },
   { title: "Parent Dashboard", url: "/parent-dashboard", icon: Home, roles: ["parent"] },

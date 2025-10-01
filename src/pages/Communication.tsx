@@ -5,6 +5,7 @@ import { useCommunications } from "@/hooks/useCommunication";
 import { CommunicationsTab } from "@/components/communication/CommunicationsTab";
 import { TemplatesTab } from "@/components/communication/TemplatesTab";
 import { RecipientsTab } from "@/components/communication/RecipientsTab";
+import { MessageTemplates } from "@/components/communication/MessageTemplates";
 import { MessageSquare, FileText, Users, Send } from "lucide-react";
 
 const Communication = () => {
@@ -85,9 +86,9 @@ const Communication = () => {
             <CommunicationsTab />
           </TabsContent>
 
-          <TabsContent value="templates">
-            <TemplatesTab />
-          </TabsContent>
+        <TabsContent value="templates">
+          <MessageTemplates />
+        </TabsContent>
 
           <TabsContent value="recipients">
             <RecipientsTab />

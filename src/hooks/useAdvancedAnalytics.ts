@@ -215,6 +215,9 @@ export function useFeeCollectionAnalytics(termId?: string) {
   });
 }
 
+// Alias for backwards compatibility
+export const useFeeCollection = useFeeCollectionAnalytics;
+
 export function useClassPerformanceComparison(academicYearId: string) {
   return useQuery({
     queryKey: ["class-performance-comparison", academicYearId],

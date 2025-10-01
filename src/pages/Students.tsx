@@ -23,6 +23,9 @@ import {
 import { useStudents, useStudentStats, useUpdateStudentStatus } from "@/hooks/useStudents";
 import { AddStudentDialog } from "@/components/students/AddStudentDialog";
 import { EnrollStudentDialog } from "@/components/students/EnrollStudentDialog";
+import { BulkEnrollDialog } from "@/components/students/BulkEnrollDialog";
+import { PromoteStudentsDialog } from "@/components/students/PromoteStudentsDialog";
+import { useExport } from "@/hooks/useExport";
 
 const Students = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -37,6 +40,7 @@ const Students = () => {
   const { data: students, isLoading, error } = useStudents(searchQuery);
   const { data: stats } = useStudentStats();
   const updateStatusMutation = useUpdateStudentStatus();
+  const { exportToCSV } = useExport();
 
   const handleStatusChange = async (studentId: string, newStatus: "active" | "suspended" | "graduated" | "withdrawn") => {
     await updateStatusMutation.mutateAsync({ studentId, status: newStatus });
@@ -61,7 +65,11 @@ const Students = () => {
             </p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline">
+            <Button
+              variant="outline"
+              onClick={() => exportToCSV(students || [], "students")}
+              disabled={!students?.length}
+            >
               <Download className="mr-2 h-4 w-4" />
               Export
             </Button>

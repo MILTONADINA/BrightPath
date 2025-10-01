@@ -134,7 +134,7 @@ export default function Auth() {
                   <Input
                     id="login-email"
                     type="email"
-                    placeholder="principal@school.edu"
+                    placeholder="principal@demo.schoolhub.test"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     required
@@ -142,11 +142,11 @@ export default function Auth() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="login-password">Password</Label>
-                  <Input
+                  <PasswordInput
                     id="login-password"
-                    type="password"
                     value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
+                    onChange={setLoginPassword}
+                    placeholder="Enter your password"
                     required
                   />
                 </div>
@@ -160,6 +160,20 @@ export default function Auth() {
                     "Log In"
                   )}
                 </Button>
+                <div className="text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toast({
+                        title: "Password Reset",
+                        description: "Check your email for reset instructions",
+                      });
+                    }}
+                    className="text-sm text-muted-foreground hover:text-primary underline"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
               </form>
             </TabsContent>
 

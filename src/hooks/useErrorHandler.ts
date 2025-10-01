@@ -1,0 +1,32 @@
+import { useCallback } from "react";
+import { ErrorHandler, AppError } from "@/lib/error-handler";
+import { useNavigate } from "react-router-dom";
+
+export function useErrorHandler() {
+  const navigate = useNavigate();
+
+  const handleError = useCallback(
+    (error: any, context?: string, customMessage?: string): AppError => {
+      const appError = ErrorHandler.handleAndNotify(error, context, customMessage);
+
+      // Handle auth errors by redirecting to login
+      if (ErrorHandler.isType(appError, "auth")) {
+        setTimeout(() => {
+          navigate("/auth");
+        }, 2000);
+      }
+
+      // Handle permission errors
+      if (ErrorHandler.isType(appError, "permission")) {
+        setTimeout(() => {
+          navigate("/dashboard");
+        }, 2000);
+      }
+
+      return appError;
+    },
+    [navigate]
+  );
+
+  return { handleError };
+}

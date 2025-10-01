@@ -6,9 +6,11 @@ import { QuickActions } from "@/components/dashboard/QuickActions";
 import { RecentActivityCard } from "@/components/dashboard/RecentActivityCard";
 import { AlertsWidget } from "@/components/dashboard/AlertsWidget";
 import { UpcomingEventsCard } from "@/components/dashboard/UpcomingEventsCard";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { QuickStats } from "@/components/shared/QuickStats";
 import { useRealtimeNotifications } from "@/hooks/useRealtimeNotifications";
 import { useAuth } from "@/contexts/AuthContext";
-import { Users, BookOpen, DollarSign, TrendingUp } from "lucide-react";
+import { Users, BookOpen, DollarSign, TrendingUp, Calendar } from "lucide-react";
 
 const Dashboard = () => {
   const { profile, user } = useAuth();

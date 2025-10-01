@@ -3,12 +3,14 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 
 interface TrendChartProps {
   title: string;
-  description: string;
+  description?: string;
   data: Array<{
-    date: string;
+    date?: string;
+    month?: string;
     value: number;
   }>;
   dataKey?: string;
+  xAxisKey?: string;
   color?: string;
 }
 
@@ -17,20 +19,22 @@ export function TrendChart({
   description, 
   data, 
   dataKey = "value",
+  xAxisKey,
   color = "hsl(var(--primary))"
 }: TrendChartProps) {
+  const xKey = xAxisKey || (data?.[0]?.date ? "date" : "month");
   return (
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+        {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={300}>
           <LineChart data={data}>
             <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
             <XAxis 
-              dataKey="date" 
+              dataKey={xKey}
               className="text-xs"
             />
             <YAxis className="text-xs" />

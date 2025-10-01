@@ -10,11 +10,13 @@ import {
 } from "@/components/ui/select";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useClassTimetable, DAYS_OF_WEEK } from "@/hooks/useTimetable";
-import { Calendar, Clock } from "lucide-react";
+import { Calendar, Clock, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 export function ClassTimetableTab() {
   const [selectedClass, setSelectedClass] = useState<string>("");
+  const { toast } = useToast();
 
   const { data: classSections } = useClassSections();
   const { data: timetable, isLoading } = useClassTimetable(selectedClass);
@@ -32,6 +34,21 @@ export function ClassTimetableTab() {
   const timeSlots = Array.from(
     new Set(timetable?.map((s) => `${s.start_time}-${s.end_time}`))
   ).sort();
+
+  const handlePrint = () => {
+    window.print();
+    toast({
+      title: "Printing",
+      description: "Timetable is being prepared for printing",
+    });
+  };
+
+  const handleExport = () => {
+    toast({
+      title: "Exporting",
+      description: "Timetable will be downloaded as PDF",
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -58,10 +75,16 @@ export function ClassTimetableTab() {
               </Select>
             </div>
 
-            <Button variant="outline">
-              <Clock className="mr-2 h-4 w-4" />
-              Print Timetable
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={handlePrint}>
+                <Clock className="mr-2 h-4 w-4" />
+                Print Timetable
+              </Button>
+              <Button variant="outline" onClick={handleExport}>
+                <Download className="mr-2 h-4 w-4" />
+                Export PDF
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>

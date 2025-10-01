@@ -1,18 +1,12 @@
 import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useInitiateMpesaPayment } from "@/hooks/useFees";
-import { Smartphone, AlertCircle } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Info, CheckCircle2, Loader2 } from "lucide-react";
+import { useInitiateMpesaPayment, usePaymentStatus } from "@/hooks/useMpesa";
+import { Badge } from "@/components/ui/badge";
 
 interface MpesaPaymentDialogProps {
   open: boolean;
@@ -21,125 +15,172 @@ interface MpesaPaymentDialogProps {
   balance: number;
 }
 
-export function MpesaPaymentDialog({
-  open,
-  onOpenChange,
-  invoice,
-  balance,
-}: MpesaPaymentDialogProps) {
-  const initiateMpesaMutation = useInitiateMpesaPayment();
-
+export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: MpesaPaymentDialogProps) {
   const [formData, setFormData] = useState({
-    phone_number: invoice?.students?.guardian_phone || "",
-    amount: balance,
+    phone_number: "",
+    amount: balance?.toString() || ""
   });
+  const [lastPaymentId, setLastPaymentId] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const initiateMpesaMutation = useInitiateMpesaPayment();
+  const { data: paymentStatus, isLoading: isCheckingStatus } = usePaymentStatus(lastPaymentId);
 
-    // Format phone number (remove spaces, add country code if needed)
-    let phoneNumber = formData.phone_number.replace(/\s/g, "");
-    if (phoneNumber.startsWith("0")) {
-      phoneNumber = "254" + phoneNumber.substring(1);
+  const handleSubmit = async () => {
+    // Format phone number to start with 254
+    let phone = formData.phone_number.replace(/\s/g, "");
+    if (phone.startsWith("0")) {
+      phone = "254" + phone.substring(1);
+    } else if (!phone.startsWith("254")) {
+      phone = "254" + phone;
     }
-    if (!phoneNumber.startsWith("254")) {
-      phoneNumber = "254" + phoneNumber;
-    }
 
-    await initiateMpesaMutation.mutateAsync({
+    const result = await initiateMpesaMutation.mutateAsync({
       invoiceId: invoice.id,
-      phoneNumber,
-      amount: formData.amount,
+      phoneNumber: phone,
+      amount: parseFloat(formData.amount),
     });
 
+    if (result?.payment_id) {
+      setLastPaymentId(result.payment_id);
+    } else {
+      onOpenChange(false);
+    }
+  };
+
+  const handleClose = () => {
+    setLastPaymentId(null);
+    setFormData({ phone_number: "", amount: balance?.toString() || "" });
     onOpenChange(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <Smartphone className="h-5 w-5" />
-            <DialogTitle>M-Pesa Payment (STK Push)</DialogTitle>
-          </div>
+          <DialogTitle>M-Pesa Payment</DialogTitle>
           <DialogDescription>
-            Send an M-Pesa payment request directly to the guardian's phone
+            {lastPaymentId ? (
+              "Waiting for payment confirmation..."
+            ) : (
+              "Pay your invoice using M-Pesa. You will receive an STK Push prompt on your phone."
+            )}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
-          <div className="space-y-4 py-4">
+
+        {lastPaymentId ? (
+          <div className="space-y-4">
             <Alert>
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>How it works</AlertTitle>
-              <AlertDescription className="text-xs">
-                1. Enter the phone number and amount
-                <br />
-                2. We send an STK Push prompt to the phone
-                <br />
-                3. The guardian enters their M-Pesa PIN
-                <br />
-                4. Payment is automatically recorded when successful
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <AlertDescription>
+                {isCheckingStatus ? (
+                  "Checking payment status..."
+                ) : paymentStatus?.status === "completed" ? (
+                  "Payment successful!"
+                ) : paymentStatus?.status === "failed" ? (
+                  "Payment failed. Please try again."
+                ) : (
+                  "Waiting for M-Pesa confirmation. Please complete the payment on your phone."
+                )}
               </AlertDescription>
             </Alert>
-
-            <div className="space-y-2">
-              <Label htmlFor="phone_number">M-Pesa Phone Number *</Label>
-              <Input
-                id="phone_number"
-                type="tel"
-                placeholder="0712345678 or 254712345678"
-                value={formData.phone_number}
-                onChange={(e) =>
-                  setFormData({ ...formData, phone_number: e.target.value })
-                }
-                required
-              />
-              <p className="text-xs text-muted-foreground">
-                Kenyan M-Pesa number (Safaricom)
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="amount">Amount (KES) *</Label>
-              <Input
-                id="amount"
-                type="number"
-                min="1"
-                max={balance}
-                step="0.01"
-                value={formData.amount}
-                onChange={(e) =>
-                  setFormData({ ...formData, amount: parseFloat(e.target.value) })
-                }
-                required
-              />
-              <p className="text-xs text-muted-foreground">
-                Balance due: KES {balance.toLocaleString()}
-              </p>
-            </div>
-
-            <Alert>
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription className="text-xs">
-                The guardian will receive a payment prompt on their phone. They have 60 seconds
-                to complete the transaction.
-              </AlertDescription>
-            </Alert>
+            
+            {paymentStatus && (
+              <div className="space-y-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">Status:</span>
+                  <Badge variant={
+                    paymentStatus.status === "completed" ? "default" :
+                    paymentStatus.status === "failed" ? "destructive" : "secondary"
+                  }>
+                    {paymentStatus.status}
+                  </Badge>
+                </div>
+                {paymentStatus.transaction_ref && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Transaction:</span>
+                    <span className="text-sm font-mono">{paymentStatus.transaction_ref}</span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={initiateMpesaMutation.isPending}
-              className="bg-green-600 hover:bg-green-700"
-            >
-              {initiateMpesaMutation.isPending ? "Sending..." : "Send M-Pesa Prompt"}
-            </Button>
-          </DialogFooter>
-        </form>
+        ) : (
+          <>
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertDescription>
+                Make sure your phone number is registered with M-Pesa. You will receive a prompt to enter your M-Pesa PIN.
+              </AlertDescription>
+            </Alert>
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="phone">Phone Number</Label>
+                <Input
+                  id="phone"
+                  placeholder="0712345678 or 254712345678"
+                  value={formData.phone_number}
+                  onChange={(e) => setFormData({ ...formData, phone_number: e.target.value })}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="amount">Amount (KES)</Label>
+                <Input
+                  id="amount"
+                  type="number"
+                  placeholder="0.00"
+                  value={formData.amount}
+                  onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        <DialogFooter>
+          {lastPaymentId ? (
+            <>
+              <Button 
+                variant="outline" 
+                onClick={handleClose}
+                disabled={isCheckingStatus}
+              >
+                Close
+              </Button>
+              {paymentStatus?.status === "completed" && (
+                <Button onClick={handleClose}>
+                  <CheckCircle2 className="mr-2 h-4 w-4" />
+                  Done
+                </Button>
+              )}
+              {paymentStatus?.status === "failed" && (
+                <Button onClick={() => setLastPaymentId(null)}>
+                  Try Again
+                </Button>
+              )}
+            </>
+          ) : (
+            <>
+              <Button variant="outline" onClick={handleClose}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleSubmit} 
+                disabled={initiateMpesaMutation.isPending}
+              >
+                {initiateMpesaMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Sending...
+                  </>
+                ) : (
+                  "Send M-Pesa Prompt"
+                )}
+              </Button>
+            </>
+          )}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

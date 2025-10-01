@@ -19,6 +19,8 @@ import { format } from "date-fns";
 import { RecordPaymentDialog } from "@/components/fees/RecordPaymentDialog";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 
+import { PaymentHistoryCard } from "@/components/fees/PaymentHistoryCard";
+
 const InvoiceDetail = () => {
   const { invoiceId } = useParams<{ invoiceId: string }>();
   const navigate = useNavigate();
@@ -210,49 +212,7 @@ const InvoiceDetail = () => {
             </Card>
 
             {/* Payment History */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Payment History</CardTitle>
-                <CardDescription>
-                  {payments?.length || 0} payment(s) made
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {!payments || payments.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">
-                    No payments recorded yet
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    {payments.map((payment: any) => (
-                      <div key={payment.id} className="border rounded-lg p-3 space-y-1">
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <p className="font-medium">KES {payment.amount.toLocaleString()}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {payment.method === "mpesa" ? "M-Pesa" : payment.method}
-                            </p>
-                          </div>
-                          <Badge
-                            variant={payment.status === "completed" ? "default" : "secondary"}
-                          >
-                            {payment.status}
-                          </Badge>
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {payment.payment_reference}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {payment.paid_at
-                            ? format(new Date(payment.paid_at), "MMM d, yyyy HH:mm")
-                            : format(new Date(payment.created_at), "MMM d, yyyy HH:mm")}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <PaymentHistoryCard invoiceId={invoice.id} />
           </div>
         </div>
       </div>

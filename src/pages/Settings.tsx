@@ -11,6 +11,7 @@ import { BackupSettings } from "@/components/settings/BackupSettings";
 import { AuditLog } from "@/components/settings/AuditLog";
 import { NotificationChannels } from "@/components/settings/NotificationChannels";
 import { DataPrivacy } from "@/components/settings/DataPrivacy";
+import { CommunicationSandboxToggle } from "@/components/settings/CommunicationSandboxToggle";
 import { Settings, User, Bell, Shield, Building2, CheckCircle, UserCog, Database, FileText, Lock } from "lucide-react";
 import { ProtectedFeature } from "@/lib/rbac";
 
@@ -102,7 +103,10 @@ const SettingsPage = () => {
           </TabsContent>
 
           <TabsContent value="notifications">
-            <NotificationSettings />
+            <div className="space-y-6">
+              <CommunicationSandboxToggle />
+              <NotificationSettings />
+            </div>
           </TabsContent>
 
           <TabsContent value="security">

@@ -30,6 +30,7 @@ import Reports from "./pages/Reports";
 import Library from "./pages/Library";
 import Integrations from "./pages/Integrations";
 import TeacherDashboard from "./pages/TeacherDashboard";
+import HODDashboard from "./pages/HODDashboard";
 import Calendar from "./pages/Calendar";
 import NotFound from "./pages/NotFound";
 
@@ -218,6 +219,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <TeacherDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/hod-dashboard"
+              element={
+                <ProtectedRoute>
+                  <HODDashboard />
                 </ProtectedRoute>
               }
             />

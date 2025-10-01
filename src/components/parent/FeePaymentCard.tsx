@@ -88,6 +88,7 @@ export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
           open={showPaymentDialog}
           onOpenChange={setShowPaymentDialog}
           invoice={invoices[0]}
+          balance={invoices[0].balance}
         />
       )}
     </>

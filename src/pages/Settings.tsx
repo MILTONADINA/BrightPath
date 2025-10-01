@@ -13,6 +13,8 @@ import { NotificationChannels } from "@/components/settings/NotificationChannels
 import { DataPrivacy } from "@/components/settings/DataPrivacy";
 import { CommunicationSandboxToggle } from "@/components/settings/CommunicationSandboxToggle";
 import { DataSettings } from "@/components/settings/DataSettings";
+import { MonitoringSettings } from "@/components/settings/MonitoringSettings";
+import { IntegrationSettings } from "@/components/settings/IntegrationSettings";
 import { Settings, User, Bell, Shield, Building2, CheckCircle, UserCog, Database, FileText, Lock } from "lucide-react";
 import { ProtectedFeature } from "@/lib/rbac";
 
@@ -83,6 +85,8 @@ const SettingsPage = () => {
             <TabsTrigger value="user">User Profile</TabsTrigger>
             <TabsTrigger value="notifications">Notifications</TabsTrigger>
             <TabsTrigger value="security">Security</TabsTrigger>
+            <TabsTrigger value="integrations">Integrations</TabsTrigger>
+            <TabsTrigger value="monitoring">Monitoring</TabsTrigger>
             <TabsTrigger value="backup">Backup & Restore</TabsTrigger>
             <TabsTrigger value="audit">Audit Log</TabsTrigger>
             <TabsTrigger value="channels">Notification Channels</TabsTrigger>
@@ -115,6 +119,14 @@ const SettingsPage = () => {
 
           <TabsContent value="security">
             <SecuritySettings />
+          </TabsContent>
+
+          <TabsContent value="integrations">
+            <IntegrationSettings />
+          </TabsContent>
+
+          <TabsContent value="monitoring">
+            <MonitoringSettings />
           </TabsContent>
 
           <TabsContent value="backup">

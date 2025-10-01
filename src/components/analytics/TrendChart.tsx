@@ -1,0 +1,57 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+
+interface TrendChartProps {
+  title: string;
+  description: string;
+  data: Array<{
+    date: string;
+    value: number;
+  }>;
+  dataKey?: string;
+  color?: string;
+}
+
+export function TrendChart({ 
+  title, 
+  description, 
+  data, 
+  dataKey = "value",
+  color = "hsl(var(--primary))"
+}: TrendChartProps) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ResponsiveContainer width="100%" height={300}>
+          <LineChart data={data}>
+            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+            <XAxis 
+              dataKey="date" 
+              className="text-xs"
+            />
+            <YAxis className="text-xs" />
+            <Tooltip 
+              contentStyle={{ 
+                backgroundColor: "hsl(var(--background))",
+                border: "1px solid hsl(var(--border))",
+                borderRadius: "var(--radius)"
+              }}
+            />
+            <Legend />
+            <Line 
+              type="monotone" 
+              dataKey={dataKey} 
+              stroke={color}
+              strokeWidth={2}
+              dot={{ fill: color, r: 4 }}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </CardContent>
+    </Card>
+  );
+}

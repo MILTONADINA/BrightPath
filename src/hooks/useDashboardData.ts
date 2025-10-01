@@ -1,0 +1,132 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+
+export function useDashboardOverview() {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["dashboard-overview", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return null;
+
+      // Parallel queries for efficiency
+      const [
+        studentsResult,
+        invoicesResult,
+        attendanceResult,
+        assessmentsResult,
+      ] = await Promise.all([
+        supabase.from("students").select("id, status", { count: "exact" }),
+        supabase.from("invoices").select("total_amount, paid_amount, status"),
+        supabase.from("attendance_records").select("status"),
+        supabase.from("assessments").select("status"),
+      ]);
+
+      const activeStudents = studentsResult.data?.filter(s => s.status === "active").length || 0;
+      const totalStudents = studentsResult.count || 0;
+
+      const totalInvoiced = invoicesResult.data?.reduce(
+        (sum, inv) => sum + Number(inv.total_amount), 
+        0
+      ) || 0;
+      
+      const totalCollected = invoicesResult.data?.reduce(
+        (sum, inv) => sum + Number(inv.paid_amount || 0), 
+        0
+      ) || 0;
+
+      const pendingInvoices = invoicesResult.data?.filter(
+        inv => inv.status === "pending"
+      ).length || 0;
+
+      const overdueInvoices = invoicesResult.data?.filter(
+        inv => inv.status === "overdue"
+      ).length || 0;
+
+      const totalAttendance = attendanceResult.data?.length || 0;
+      const presentCount = attendanceResult.data?.filter(
+        a => a.status === "present"
+      ).length || 0;
+      
+      const attendanceRate = totalAttendance > 0 
+        ? (presentCount / totalAttendance) * 100 
+        : 0;
+
+      const draftAssessments = assessmentsResult.data?.filter(
+        a => a.status === "draft"
+      ).length || 0;
+
+      const verifiedAssessments = assessmentsResult.data?.filter(
+        a => a.status === "verified"
+      ).length || 0;
+
+      return {
+        students: {
+          total: totalStudents,
+          active: activeStudents,
+        },
+        finances: {
+          totalInvoiced,
+          totalCollected,
+          outstanding: totalInvoiced - totalCollected,
+          collectionRate: totalInvoiced > 0 ? (totalCollected / totalInvoiced) * 100 : 0,
+          pendingInvoices,
+          overdueInvoices,
+        },
+        attendance: {
+          totalSessions: totalAttendance,
+          presentCount,
+          attendanceRate,
+        },
+        assessments: {
+          draft: draftAssessments,
+          verified: verifiedAssessments,
+          total: assessmentsResult.data?.length || 0,
+        },
+      };
+    },
+    enabled: !!profile?.tenant_id,
+    refetchInterval: 60000, // Refresh every minute
+  });
+}
+
+export function useRecentAlerts() {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["recent-alerts", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+
+      // Get overdue invoices
+      const { data: overdueInvoices } = await supabase
+        .from("invoices")
+        .select("id, student_id, due_date, total_amount")
+        .eq("status", "overdue")
+        .limit(5);
+
+      // Get low attendance students
+      const { data: lowAttendance } = await supabase
+        .from("attendance_records")
+        .select("student_id, status")
+        .limit(100);
+
+      const alerts = [];
+
+      // Add overdue invoice alerts
+      overdueInvoices?.forEach((invoice) => {
+        alerts.push({
+          id: `invoice-${invoice.id}`,
+          type: "overdue_invoice",
+          severity: "high",
+          message: `Invoice overdue: ${invoice.total_amount} KES`,
+          studentId: invoice.student_id,
+        });
+      });
+
+      return alerts.slice(0, 10);
+    },
+    enabled: !!profile?.tenant_id,
+  });
+}

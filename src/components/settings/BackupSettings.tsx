@@ -1,0 +1,179 @@
+import { useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Download, Upload, Database, Clock, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+
+export function BackupSettings() {
+  const [isExporting, setIsExporting] = useState(false);
+  const [backupFrequency, setBackupFrequency] = useState("weekly");
+
+  const handleExportData = async () => {
+    setIsExporting(true);
+    try {
+      // Export all tables
+      const tables = [
+        "students",
+        "staff",
+        "enrollments",
+        "grades",
+        "invoices",
+        "payments",
+        "attendance_records",
+        "timetable_slots",
+      ];
+
+      const exportData: Record<string, any> = {};
+
+      for (const table of tables) {
+        const { data, error } = await (supabase as any).from(table).select("*");
+        if (error) throw error;
+        exportData[table] = data;
+      }
+
+      // Create downloadable file
+      const dataStr = JSON.stringify(exportData, null, 2);
+      const dataBlob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(dataBlob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `school_backup_${new Date().toISOString().split("T")[0]}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      toast.success("Data exported successfully");
+    } catch (error: any) {
+      toast.error(`Export failed: ${error.message}`);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleSaveBackupSettings = async () => {
+    try {
+      const { error } = await supabase
+        .from("system_settings")
+        .upsert({
+          setting_key: "backup_frequency",
+          setting_value: { frequency: backupFrequency },
+          tenant_id: (await supabase.auth.getUser()).data.user?.id,
+        });
+
+      if (error) throw error;
+      toast.success("Backup settings saved");
+    } catch (error: any) {
+      toast.error(`Failed to save: ${error.message}`);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Data Backup</CardTitle>
+          <CardDescription>
+            Export and backup your school data regularly
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center gap-4">
+            <Database className="h-8 w-8 text-muted-foreground" />
+            <div className="flex-1">
+              <h4 className="font-semibold">Manual Backup</h4>
+              <p className="text-sm text-muted-foreground">
+                Export all school data to a JSON file
+              </p>
+            </div>
+            <Button
+              onClick={handleExportData}
+              disabled={isExporting}
+              variant="outline"
+            >
+              {isExporting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Exporting...
+                </>
+              ) : (
+                <>
+                  <Download className="mr-2 h-4 w-4" />
+                  Export Data
+                </>
+              )}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Automatic Backups</CardTitle>
+          <CardDescription>
+            Configure automatic backup schedule
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="backup-frequency">Backup Frequency</Label>
+            <Select value={backupFrequency} onValueChange={setBackupFrequency}>
+              <SelectTrigger id="backup-frequency">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="daily">Daily</SelectItem>
+                <SelectItem value="weekly">Weekly</SelectItem>
+                <SelectItem value="monthly">Monthly</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center gap-2 p-4 bg-muted rounded-lg">
+            <Clock className="h-5 w-5 text-muted-foreground" />
+            <div className="flex-1">
+              <p className="text-sm font-medium">Last Backup</p>
+              <p className="text-xs text-muted-foreground">Never</p>
+            </div>
+          </div>
+
+          <Button onClick={handleSaveBackupSettings}>Save Settings</Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Restore Data</CardTitle>
+          <CardDescription>
+            Import data from a previous backup
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-4">
+            <Upload className="h-8 w-8 text-muted-foreground" />
+            <div className="flex-1">
+              <h4 className="font-semibold">Import Backup</h4>
+              <p className="text-sm text-muted-foreground">
+                Restore data from a JSON backup file
+              </p>
+            </div>
+            <Button variant="outline" disabled>
+              <Upload className="mr-2 h-4 w-4" />
+              Import Data
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground mt-4">
+            ⚠️ Warning: Importing data will overwrite existing records
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

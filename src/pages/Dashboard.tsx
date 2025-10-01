@@ -1,8 +1,11 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
+import { useDashboardOverview } from "@/hooks/useDashboardData";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { RecentActivityCard } from "@/components/dashboard/RecentActivityCard";
+import { AlertsWidget } from "@/components/dashboard/AlertsWidget";
+import { UpcomingEventsCard } from "@/components/dashboard/UpcomingEventsCard";
 import { useRealtimeNotifications } from "@/hooks/useRealtimeNotifications";
 import { useAuth } from "@/contexts/AuthContext";
 import { Users, BookOpen, DollarSign, TrendingUp } from "lucide-react";
@@ -10,6 +13,7 @@ import { Users, BookOpen, DollarSign, TrendingUp } from "lucide-react";
 const Dashboard = () => {
   const { profile, user } = useAuth();
   const { data: dashboardStats, isLoading } = useDashboardStats();
+  const { data: overview } = useDashboardOverview();
   
   // Enable real-time notifications
   useRealtimeNotifications(user?.id);
@@ -83,8 +87,18 @@ const Dashboard = () => {
             <QuickActions />
           </div>
 
+          {/* Upcoming Events */}
+          <div>
+            <UpcomingEventsCard />
+          </div>
+
+          {/* Alerts */}
+          <div className="lg:col-span-2">
+            <AlertsWidget />
+          </div>
+
           {/* Recent Activity */}
-          <div className="lg:col-span-1">
+          <div>
             <RecentActivityCard />
           </div>
         </div>

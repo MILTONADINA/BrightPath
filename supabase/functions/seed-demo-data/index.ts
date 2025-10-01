@@ -38,102 +38,190 @@ serve(async (req) => {
 
     console.log(`Seeding demo data for tenant: ${tenant_id}, school: ${school_id}`);
 
-    // 1. Academic Years
-    const { data: academicYear, error: ayError } = await supabase
+    // 1. Academic Year - check if exists first
+    let academicYear;
+    const { data: existingAY } = await supabase
       .from('academic_years')
-      .upsert({
-        school_id,
-        tenant_id,
-        name: '2024-2025',
-        start_date: '2024-09-01',
-        end_date: '2025-08-31',
-        is_current: true,
-      }, { onConflict: 'school_id,name' })
-      .select()
-      .single();
+      .select('*')
+      .eq('school_id', school_id)
+      .eq('name', '2024-2025')
+      .maybeSingle();
 
-    if (ayError) throw ayError;
+    if (existingAY) {
+      academicYear = existingAY;
+    } else {
+      const { data: newAY, error: ayError } = await supabase
+        .from('academic_years')
+        .insert({
+          school_id,
+          tenant_id,
+          name: '2024-2025',
+          start_date: '2024-09-01',
+          end_date: '2025-08-31',
+          is_current: true,
+        })
+        .select()
+        .single();
+      
+      if (ayError) throw new Error(`Academic year error: ${ayError.message}`);
+      academicYear = newAY;
+    }
     summary.academic_years = 1;
 
     // 2. Terms
-    const terms = [
+    const termInserts = [];
+    for (const term of [
       { term_number: 1, name: 'Term 1', start_date: '2024-09-01', end_date: '2024-12-15', is_current: true },
       { term_number: 2, name: 'Term 2', start_date: '2025-01-06', end_date: '2025-04-15', is_current: false },
       { term_number: 3, name: 'Term 3', start_date: '2025-04-28', end_date: '2025-08-31', is_current: false },
-    ];
+    ]) {
+      const { data: existingTerm } = await supabase
+        .from('terms')
+        .select('id')
+        .eq('academic_year_id', academicYear.id)
+        .eq('term_number', term.term_number)
+        .maybeSingle();
+      
+      if (!existingTerm) {
+        termInserts.push({ ...term, academic_year_id: academicYear.id });
+      }
+    }
 
-    const { data: termData } = await supabase
+    let terms = [];
+    if (termInserts.length > 0) {
+      const { data: newTerms } = await supabase.from('terms').insert(termInserts).select();
+      terms = newTerms || [];
+    }
+    
+    const { data: allTerms } = await supabase
       .from('terms')
-      .upsert(
-        terms.map(t => ({ ...t, academic_year_id: academicYear.id })),
-        { onConflict: 'academic_year_id,term_number' }
-      )
-      .select();
-
-    summary.terms = termData?.length || 0;
-    const currentTerm = termData?.find(t => t.is_current);
+      .select('*')
+      .eq('academic_year_id', academicYear.id);
+    
+    summary.terms = allTerms?.length || 0;
+    const currentTerm = allTerms?.find(t => t.is_current);
 
     // 3. Departments
-    const departments = [
-      { code: 'MATH', name: 'Mathematics' },
-      { code: 'SCI', name: 'Science' },
-      { code: 'ENG', name: 'English' },
-      { code: 'HIST', name: 'History' },
-    ];
-
-    const { data: deptData } = await supabase
-      .from('departments')
-      .upsert(
-        departments.map(d => ({ ...d, school_id, tenant_id })),
-        { onConflict: 'school_id,code' }
-      )
-      .select();
-
-    summary.departments = deptData?.length || 0;
+    const deptCodes = ['MATH', 'SCI', 'ENG', 'HIST'];
+    const deptNames = ['Mathematics', 'Science', 'English', 'History'];
+    const departments = [];
+    
+    for (let i = 0; i < deptCodes.length; i++) {
+      const { data: existing } = await supabase
+        .from('departments')
+        .select('*')
+        .eq('school_id', school_id)
+        .eq('code', deptCodes[i])
+        .maybeSingle();
+      
+      if (existing) {
+        departments.push(existing);
+      } else {
+        const { data: newDept } = await supabase
+          .from('departments')
+          .insert({ code: deptCodes[i], name: deptNames[i], school_id, tenant_id })
+          .select()
+          .single();
+        if (newDept) departments.push(newDept);
+      }
+    }
+    summary.departments = departments.length;
 
     // 4. Programs
-    const programs = [
+    const programs = [];
+    for (const prog of [
       { name: 'Grade 9', level: 'secondary', duration_years: 1 },
       { name: 'Grade 10', level: 'secondary', duration_years: 1 },
-    ];
-
-    const { data: programData } = await supabase
-      .from('programs')
-      .upsert(
-        programs.map(p => ({ ...p, school_id })),
-        { onConflict: 'school_id,name' }
-      )
-      .select();
-
-    summary.programs = programData?.length || 0;
+    ]) {
+      const { data: existing } = await supabase
+        .from('programs')
+        .select('*')
+        .eq('school_id', school_id)
+        .eq('name', prog.name)
+        .maybeSingle();
+      
+      if (existing) {
+        programs.push(existing);
+      } else {
+        const { data: newProg } = await supabase
+          .from('programs')
+          .insert({ ...prog, school_id })
+          .select()
+          .single();
+        if (newProg) programs.push(newProg);
+      }
+    }
+    summary.programs = programs.length;
 
     // 5. Class Sections
-    const classSections = [
-      { name: 'Grade 9A', program_id: programData![0].id, academic_year_id: academicYear.id, capacity: 40 },
-      { name: 'Grade 9B', program_id: programData![0].id, academic_year_id: academicYear.id, capacity: 40 },
-      { name: 'Grade 10A', program_id: programData![1].id, academic_year_id: academicYear.id, capacity: 35 },
+    const classSections = [];
+    const classData = [
+      { name: 'Grade 9A', program_idx: 0, capacity: 40 },
+      { name: 'Grade 9B', program_idx: 0, capacity: 40 },
+      { name: 'Grade 10A', program_idx: 1, capacity: 35 },
     ];
 
-    const { data: classData } = await supabase
-      .from('class_sections')
-      .upsert(classSections, { onConflict: 'program_id,academic_year_id,name' })
-      .select();
-
-    summary.class_sections = classData?.length || 0;
+    for (const cls of classData) {
+      const { data: existing } = await supabase
+        .from('class_sections')
+        .select('*')
+        .eq('program_id', programs[cls.program_idx].id)
+        .eq('academic_year_id', academicYear.id)
+        .eq('name', cls.name)
+        .maybeSingle();
+      
+      if (existing) {
+        classSections.push(existing);
+      } else {
+        const { data: newClass } = await supabase
+          .from('class_sections')
+          .insert({
+            name: cls.name,
+            program_id: programs[cls.program_idx].id,
+            academic_year_id: academicYear.id,
+            capacity: cls.capacity
+          })
+          .select()
+          .single();
+        if (newClass) classSections.push(newClass);
+      }
+    }
+    summary.class_sections = classSections.length;
 
     // 6. Courses
-    const courses = [
-      { code: 'MATH101', name: 'Algebra I', program_id: programData![0].id, department_id: deptData![0].id, credits: 4 },
-      { code: 'SCI101', name: 'Biology', program_id: programData![0].id, department_id: deptData![1].id, credits: 4 },
-      { code: 'ENG101', name: 'English Literature', program_id: programData![0].id, department_id: deptData![2].id, credits: 3 },
+    const courses = [];
+    const courseData = [
+      { code: 'MATH101', name: 'Algebra I', program_idx: 0, dept_idx: 0, credits: 4 },
+      { code: 'SCI101', name: 'Biology', program_idx: 0, dept_idx: 1, credits: 4 },
+      { code: 'ENG101', name: 'English Literature', program_idx: 0, dept_idx: 2, credits: 3 },
     ];
 
-    const { data: courseData } = await supabase
-      .from('courses')
-      .upsert(courses, { onConflict: 'program_id,code' })
-      .select();
-
-    summary.courses = courseData?.length || 0;
+    for (const course of courseData) {
+      const { data: existing } = await supabase
+        .from('courses')
+        .select('*')
+        .eq('program_id', programs[course.program_idx].id)
+        .eq('code', course.code)
+        .maybeSingle();
+      
+      if (existing) {
+        courses.push(existing);
+      } else {
+        const { data: newCourse } = await supabase
+          .from('courses')
+          .insert({
+            code: course.code,
+            name: course.name,
+            program_id: programs[course.program_idx].id,
+            department_id: departments[course.dept_idx].id,
+            credits: course.credits
+          })
+          .select()
+          .single();
+        if (newCourse) courses.push(newCourse);
+      }
+    }
+    summary.courses = courses.length;
 
     // 7. Demo Students
     let studentCount = 0;
@@ -178,12 +266,12 @@ serve(async (req) => {
         });
 
       // Enroll student
-      const classIdx = i % classData!.length;
+      const classIdx = i % classSections.length;
       await supabase
         .from('enrollments')
         .insert({
           student_id: studentProfile.id,
-          class_section_id: classData![classIdx].id,
+          class_section_id: classSections[classIdx].id,
           academic_year_id: academicYear.id,
           enrollment_date: '2024-09-01',
           status: 'active',
@@ -227,9 +315,9 @@ serve(async (req) => {
           profile_id: staffProfile.id,
           employee_number: empNo,
           hire_date: '2024-01-01',
-          department_id: deptData![i % deptData!.length].id,
+          department_id: departments[i % departments.length].id,
           qualification: 'Bachelor of Education',
-          specialization: departments[i % departments.length].name,
+          specialization: deptNames[i % deptNames.length],
         });
 
       staffCount++;

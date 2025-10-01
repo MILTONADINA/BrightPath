@@ -265,6 +265,7 @@ serve(async (req) => {
       const { data: studentProfile } = await supabase
         .from('profiles')
         .insert({
+          id: crypto.randomUUID(),
           tenant_id,
           school_id,
           full_name: `Demo Student ${i}`,
@@ -343,6 +344,7 @@ serve(async (req) => {
       const { data: staffProfile } = await supabase
         .from('profiles')
         .insert({
+          id: crypto.randomUUID(),
           tenant_id,
           school_id,
           full_name: staff.name,

@@ -15,4 +15,16 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    rollupOptions: {
+      // Externalize optional monitoring packages
+      external: [
+        "@sentry/react",
+        "logrocket",
+        "@datadog/browser-rum",
+        "@bugsnag/js",
+        "@bugsnag/plugin-react",
+      ],
+    },
+  },
 }));

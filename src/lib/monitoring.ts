@@ -73,9 +73,10 @@ class MonitoringService {
    * Initialize Sentry
    */
   private async initializeSentry(config: MonitoringConfig) {
-    // Dynamic import to avoid loading if not used
+    // Dynamic import with variable to prevent Vite from analyzing
     try {
-      const Sentry = await import("@sentry/react" as any);
+      const moduleName = `@${"sentry"}/react`;
+      const Sentry = await import(/* @vite-ignore */ moduleName);
       Sentry.init({
         dsn: config.dsn,
         environment: config.environment || "production",
@@ -91,7 +92,8 @@ class MonitoringService {
    */
   private async initializeLogRocket(config: MonitoringConfig) {
     try {
-      const LogRocket = await import("logrocket" as any);
+      const moduleName = "logrocket";
+      const LogRocket = await import(/* @vite-ignore */ moduleName);
       if (config.dsn) {
         LogRocket.default.init(config.dsn);
       }
@@ -105,7 +107,8 @@ class MonitoringService {
    */
   private async initializeDatadog(config: MonitoringConfig) {
     try {
-      const { datadogRum } = await import("@datadog/browser-rum" as any);
+      const moduleName = `@${"datadog"}/browser-rum`;
+      const { datadogRum } = await import(/* @vite-ignore */ moduleName);
       datadogRum.init({
         applicationId: config.dsn?.split(":")[0] || "",
         clientToken: config.dsn?.split(":")[1] || "",
@@ -125,7 +128,8 @@ class MonitoringService {
    */
   private async initializeBugsnag(config: MonitoringConfig) {
     try {
-      const Bugsnag = await import("@bugsnag/js" as any);
+      const moduleName = `@${"bugsnag"}/js`;
+      const Bugsnag = await import(/* @vite-ignore */ moduleName);
       Bugsnag.default.start({
         apiKey: config.dsn || "",
         releaseStage: config.environment || "production",
@@ -166,7 +170,8 @@ class MonitoringService {
   }
 
   private captureSentryError(error: Error, context?: ErrorContext) {
-    import("@sentry/react" as any).then((Sentry) => {
+    const moduleName = `@${"sentry"}/react`;
+    import(/* @vite-ignore */ moduleName).then((Sentry) => {
       if (context?.user) {
         Sentry.setUser(context.user);
       }
@@ -181,7 +186,8 @@ class MonitoringService {
   }
 
   private captureLogRocketError(error: Error, context?: ErrorContext) {
-    import("logrocket" as any).then((LogRocket) => {
+    const moduleName = "logrocket";
+    import(/* @vite-ignore */ moduleName).then((LogRocket) => {
       if (context?.user) {
         LogRocket.default.identify(context.user.id, {
           name: context.user.name,
@@ -196,7 +202,8 @@ class MonitoringService {
   }
 
   private captureDatadogError(error: Error, context?: ErrorContext) {
-    import("@datadog/browser-rum" as any).then(({ datadogRum }) => {
+    const moduleName = `@${"datadog"}/browser-rum`;
+    import(/* @vite-ignore */ moduleName).then(({ datadogRum }) => {
       if (context?.user) {
         datadogRum.setUser({
           id: context.user.id,
@@ -212,7 +219,8 @@ class MonitoringService {
   }
 
   private captureBugsnagError(error: Error, context?: ErrorContext) {
-    import("@bugsnag/js" as any).then((Bugsnag) => {
+    const moduleName = `@${"bugsnag"}/js`;
+    import(/* @vite-ignore */ moduleName).then((Bugsnag) => {
       if (context?.user) {
         Bugsnag.default.setUser(context.user.id, context.user.email, context.user.name);
       }
@@ -238,11 +246,15 @@ class MonitoringService {
     try {
       switch (this.config.provider) {
         case "sentry":
-          import("@sentry/react" as any).then((Sentry) => Sentry.setUser(user || null)).catch(() => {});
+          {
+            const moduleName = `@${"sentry"}/react`;
+            import(/* @vite-ignore */ moduleName).then((Sentry) => Sentry.setUser(user || null)).catch(() => {});
+          }
           break;
         case "logrocket":
           if (user) {
-            import("logrocket" as any).then((LogRocket) =>
+            const moduleName = "logrocket";
+            import(/* @vite-ignore */ moduleName).then((LogRocket) =>
               LogRocket.default.identify(user.id, {
                 name: user.name,
                 email: user.email,
@@ -251,13 +263,17 @@ class MonitoringService {
           }
           break;
         case "datadog":
-          import("@datadog/browser-rum" as any).then(({ datadogRum }) =>
-            datadogRum.setUser(user || {})
-          ).catch(() => {});
+          {
+            const moduleName = `@${"datadog"}/browser-rum`;
+            import(/* @vite-ignore */ moduleName).then(({ datadogRum }) =>
+              datadogRum.setUser(user || {})
+            ).catch(() => {});
+          }
           break;
         case "bugsnag":
           if (user) {
-            import("@bugsnag/js" as any).then((Bugsnag) =>
+            const moduleName = `@${"bugsnag"}/js`;
+            import(/* @vite-ignore */ moduleName).then((Bugsnag) =>
               Bugsnag.default.setUser(user.id, user.email, user.name)
             ).catch(() => {});
           }
@@ -279,22 +295,31 @@ class MonitoringService {
     try {
       switch (this.config.provider) {
         case "sentry":
-          import("@sentry/react" as any).then((Sentry) =>
-            Sentry.captureMessage(name, {
-              level: "info",
-              extra: properties,
-            })
-          ).catch(() => {});
+          {
+            const moduleName = `@${"sentry"}/react`;
+            import(/* @vite-ignore */ moduleName).then((Sentry) =>
+              Sentry.captureMessage(name, {
+                level: "info",
+                extra: properties,
+              })
+            ).catch(() => {});
+          }
           break;
         case "logrocket":
-          import("logrocket" as any).then((LogRocket) =>
-            LogRocket.default.track(name, properties)
-          ).catch(() => {});
+          {
+            const moduleName = "logrocket";
+            import(/* @vite-ignore */ moduleName).then((LogRocket) =>
+              LogRocket.default.track(name, properties)
+            ).catch(() => {});
+          }
           break;
         case "datadog":
-          import("@datadog/browser-rum" as any).then(({ datadogRum }) =>
-            datadogRum.addAction(name, properties)
-          ).catch(() => {});
+          {
+            const moduleName = `@${"datadog"}/browser-rum`;
+            import(/* @vite-ignore */ moduleName).then(({ datadogRum }) =>
+              datadogRum.addAction(name, properties)
+            ).catch(() => {});
+          }
           break;
         case "bugsnag":
           console.log("Bugsnag event:", name, properties);

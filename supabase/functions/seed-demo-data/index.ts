@@ -162,10 +162,15 @@ serve(async (req) => {
     ];
 
     for (const cls of classData) {
+      const prog = programs[cls.program_idx];
+      if (!prog) {
+        console.warn('Missing program for class', cls);
+        continue;
+      }
       const { data: existing } = await supabase
         .from('class_sections')
         .select('*')
-        .eq('program_id', programs[cls.program_idx].id)
+        .eq('program_id', prog.id)
         .eq('academic_year_id', academicYear.id)
         .eq('name', cls.name)
         .maybeSingle();
@@ -177,7 +182,7 @@ serve(async (req) => {
           .from('class_sections')
           .insert({
             name: cls.name,
-            program_id: programs[cls.program_idx].id,
+            program_id: prog.id,
             academic_year_id: academicYear.id,
             capacity: cls.capacity
           })
@@ -197,10 +202,16 @@ serve(async (req) => {
     ];
 
     for (const course of courseData) {
+      const prog = programs[course.program_idx];
+      const dept = departments[course.dept_idx];
+      if (!prog || !dept) {
+        console.warn('Missing program or department for course', course);
+        continue;
+      }
       const { data: existing } = await supabase
         .from('courses')
         .select('*')
-        .eq('program_id', programs[course.program_idx].id)
+        .eq('program_id', prog.id)
         .eq('code', course.code)
         .maybeSingle();
       
@@ -212,8 +223,8 @@ serve(async (req) => {
           .insert({
             code: course.code,
             name: course.name,
-            program_id: programs[course.program_idx].id,
-            department_id: departments[course.dept_idx].id,
+            program_id: prog.id,
+            department_id: dept.id,
             credits: course.credits
           })
           .select()
@@ -266,16 +277,18 @@ serve(async (req) => {
         });
 
       // Enroll student
-      const classIdx = i % classSections.length;
-      await supabase
-        .from('enrollments')
-        .insert({
-          student_id: studentProfile.id,
-          class_section_id: classSections[classIdx].id,
-          academic_year_id: academicYear.id,
-          enrollment_date: '2024-09-01',
-          status: 'active',
-        });
+      if (classSections.length > 0) {
+        const classIdx = i % classSections.length;
+        await supabase
+          .from('enrollments')
+          .insert({
+            student_id: studentProfile.id,
+            class_section_id: classSections[classIdx].id,
+            academic_year_id: academicYear.id,
+            enrollment_date: '2024-09-01',
+            status: 'active',
+          });
+      }
 
       studentCount++;
     }
@@ -309,15 +322,16 @@ serve(async (req) => {
 
       if (!staffProfile) continue;
 
+      const dept = departments.length > 0 ? departments[i % departments.length] : null;
       await supabase
         .from('staff')
         .insert({
           profile_id: staffProfile.id,
           employee_number: empNo,
           hire_date: '2024-01-01',
-          department_id: departments[i % departments.length].id,
+          department_id: dept ? dept.id : null,
           qualification: 'Bachelor of Education',
-          specialization: deptNames[i % deptNames.length],
+          specialization: dept ? deptNames[i % deptNames.length] : 'General',
         });
 
       staffCount++;

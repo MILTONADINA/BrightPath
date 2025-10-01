@@ -249,7 +249,7 @@ serve(async (req) => {
     }
     summary.courses = courses.length;
 
-    // 7. Demo Students (50 students)
+    // 7. Demo Students (50 students) - Create real auth users
     let studentCount = 0;
     for (let i = 1; i <= 50; i++) {
       const admNo = `STU2024${i.toString().padStart(3, '0')}`;
@@ -263,26 +263,41 @@ serve(async (req) => {
       if (existingStudent) continue;
 
       const profileEmail = `student${i}@demo.school`;
+      const password = `Demo@${i}2024`;
 
-      // Find or create profile (idempotent)
+      // Find or create auth user + profile
       let studentProfileId: string | null = null;
-      const { data: existingStudentProfile, error: existingStudentProfileError } = await supabase
+      
+      // Check if profile exists
+      const { data: existingProfile } = await supabase
         .from('profiles')
         .select('id')
         .eq('email', profileEmail)
         .maybeSingle();
 
-      if (existingStudentProfileError) {
-        console.error('Error checking existing student profile:', existingStudentProfileError);
-      }
-
-      if (existingStudentProfile) {
-        studentProfileId = existingStudentProfile.id;
+      if (existingProfile) {
+        studentProfileId = existingProfile.id;
       } else {
-        const { data: newStudentProfile, error: profileInsertError } = await supabase
+        // Create auth user first
+        const { data: authUser, error: authError } = await supabase.auth.admin.createUser({
+          email: profileEmail,
+          password: password,
+          email_confirm: true,
+          user_metadata: {
+            full_name: `Demo Student ${i}`,
+          }
+        });
+
+        if (authError || !authUser.user) {
+          console.error(`Auth user creation failed for student ${i}:`, authError?.message);
+          continue;
+        }
+
+        // Create profile with auth user ID
+        const { data: newProfile, error: profileError } = await supabase
           .from('profiles')
           .insert({
-            id: crypto.randomUUID(),
+            id: authUser.user.id,
             tenant_id,
             school_id,
             full_name: `Demo Student ${i}`,
@@ -294,18 +309,18 @@ serve(async (req) => {
           .select('id')
           .single();
 
-        if (profileInsertError || !newStudentProfile) {
-          console.error('Profile insert failed for student', i, profileInsertError?.message);
-          continue; // Skip to next student if profile cannot be created/reused
+        if (profileError || !newProfile) {
+          console.error(`Profile creation failed for student ${i}:`, profileError?.message);
+          continue;
         }
 
-        studentProfileId = newStudentProfile.id;
+        studentProfileId = newProfile.id;
       }
-
 
       if (!studentProfileId) continue;
 
-      await supabase
+      // Create student record
+      const { error: studentError } = await supabase
         .from('students')
         .insert({
           profile_id: studentProfileId,
@@ -317,6 +332,11 @@ serve(async (req) => {
           guardian_email: `guardian${i}@demo.school`,
           guardian_relationship: i % 3 === 0 ? 'Father' : i % 3 === 1 ? 'Mother' : 'Guardian',
         });
+
+      if (studentError) {
+        console.error(`Student record creation failed for ${admNo}:`, studentError.message);
+        continue;
+      }
 
       // Enroll student
       if (classSections.length > 0) {
@@ -336,7 +356,7 @@ serve(async (req) => {
     }
     summary.students = studentCount;
 
-    // 8. Demo Staff (15 staff members including principal, teachers, etc.)
+    // 8. Demo Staff (15 staff members) - Create real auth users
     let staffCount = 0;
     const staffRoles = [
       { name: 'Principal', role: 'principal', dept_idx: null, empNo: 'STAFF2024001' },
@@ -358,6 +378,8 @@ serve(async (req) => {
     
     for (let i = 0; i < staffRoles.length; i++) {
       const staff = staffRoles[i];
+      const staffEmail = `${staff.empNo.toLowerCase()}@demo.school`;
+      const password = `Demo@Staff${i + 1}`;
       
       const { data: existingStaff } = await supabase
         .from('staff')
@@ -367,30 +389,66 @@ serve(async (req) => {
 
       if (existingStaff) continue;
 
-      const { data: staffProfile } = await supabase
+      // Check if profile exists
+      let staffProfileId: string | null = null;
+      const { data: existingProfile } = await supabase
         .from('profiles')
-        .insert({
-          id: crypto.randomUUID(),
-          tenant_id,
-          school_id,
-          full_name: staff.name,
-          email: `${staff.empNo.toLowerCase()}@demo.school`,
-          phone: `+254710000${(i + 1).toString().padStart(3, '0')}`,
-          gender: i % 2 === 0 ? 'male' : 'female',
-        })
-        .select()
-        .single();
+        .select('id')
+        .eq('email', staffEmail)
+        .maybeSingle();
 
-      if (!staffProfile) continue;
+      if (existingProfile) {
+        staffProfileId = existingProfile.id;
+      } else {
+        // Create auth user first
+        const { data: authUser, error: authError } = await supabase.auth.admin.createUser({
+          email: staffEmail,
+          password: password,
+          email_confirm: true,
+          user_metadata: {
+            full_name: staff.name,
+          }
+        });
+
+        if (authError || !authUser.user) {
+          console.error(`Auth user creation failed for staff ${staff.name}:`, authError?.message);
+          continue;
+        }
+
+        // Create profile with auth user ID
+        const { data: newProfile, error: profileError } = await supabase
+          .from('profiles')
+          .insert({
+            id: authUser.user.id,
+            tenant_id,
+            school_id,
+            full_name: staff.name,
+            email: staffEmail,
+            phone: `+254710000${(i + 1).toString().padStart(3, '0')}`,
+            gender: i % 2 === 0 ? 'male' : 'female',
+          })
+          .select('id')
+          .single();
+
+        if (profileError || !newProfile) {
+          console.error(`Profile creation failed for staff ${staff.name}:`, profileError?.message);
+          continue;
+        }
+
+        staffProfileId = newProfile.id;
+      }
+
+      if (!staffProfileId) continue;
 
       const dept = staff.dept_idx !== null && departments.length > staff.dept_idx 
         ? departments[staff.dept_idx] 
         : null;
 
-      await supabase
+      // Create staff record
+      const { error: staffError } = await supabase
         .from('staff')
         .insert({
-          profile_id: staffProfile.id,
+          profile_id: staffProfileId,
           employee_number: staff.empNo,
           hire_date: '2024-01-01',
           department_id: dept ? dept.id : null,
@@ -398,11 +456,16 @@ serve(async (req) => {
           specialization: dept ? dept.name : 'Administration',
         });
 
+      if (staffError) {
+        console.error(`Staff record creation failed for ${staff.name}:`, staffError.message);
+        continue;
+      }
+
       // Assign roles
       await supabase
         .from('user_roles')
         .insert({
-          user_id: staffProfile.id,
+          user_id: staffProfileId,
           role: staff.role,
           school_id: school_id,
         });

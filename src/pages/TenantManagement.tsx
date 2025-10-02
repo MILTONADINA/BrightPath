@@ -79,11 +79,15 @@ export default function TenantManagement() {
   const resetForm = () => {
     setFormData({
       name: "",
+      organization_id: "",
       country_code: "KE",
       currency: "KES",
       tier: "free",
       active: true,
       subdomain: "",
+      institution_level: "secondary",
+      region: "af-south-1",
+      custom_domain: null,
     });
     setSelectedTenant(null);
   };
@@ -92,11 +96,15 @@ export default function TenantManagement() {
     setSelectedTenant(tenant);
     setFormData({
       name: tenant.name,
+      organization_id: tenant.organization_id,
       country_code: tenant.country_code,
       currency: tenant.currency,
       tier: tenant.tier,
       active: tenant.active,
       subdomain: tenant.subdomain || "",
+      institution_level: tenant.institution_level,
+      region: tenant.region,
+      custom_domain: tenant.custom_domain,
     });
     setIsEditDialogOpen(true);
   };

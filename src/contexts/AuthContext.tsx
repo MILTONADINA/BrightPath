@@ -94,9 +94,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .select("role")
         .eq("user_id", userId);
 
+      console.log("Fetching roles for user:", userId);
+      console.log("Roles data:", rolesData);
+      console.log("Roles error:", rolesError);
+
       if (rolesError) {
+        console.error("Error fetching roles:", rolesError);
         setRoles([]);
       } else {
+        console.log("Setting roles to:", rolesData);
         setRoles(rolesData || []);
       }
     } catch (error) {

@@ -17,10 +17,14 @@ import { CommunicationSandboxToggle } from "@/components/settings/CommunicationS
 import { MonitoringSettings } from "@/components/settings/MonitoringSettings";
 import { IntegrationSettings } from "@/components/settings/IntegrationSettings";
 import { PlanSettings } from "@/components/settings/PlanSettings";
+import { CountrySettingsCard } from "@/components/settings/CountrySettingsCard";
 import { Settings, User, Bell, Shield, Building2, CheckCircle, UserCog, Database, FileText, Lock, Package } from "lucide-react";
 import { ProtectedFeature } from "@/lib/rbac";
+import { useAuth } from "@/contexts/AuthContext";
 
 const SettingsPage = () => {
+  const { profile } = useAuth();
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
@@ -110,7 +114,10 @@ const SettingsPage = () => {
           </TabsContent>
 
           <TabsContent value="school">
-            <SchoolSettings />
+            {profile?.tenant_id && <CountrySettingsCard tenantId={profile.tenant_id} />}
+            <div className="mt-4">
+              <SchoolSettings />
+            </div>
           </TabsContent>
 
           <TabsContent value="user">

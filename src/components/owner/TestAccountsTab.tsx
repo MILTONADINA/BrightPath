@@ -37,6 +37,10 @@ export function TestAccountsTab() {
 
   const runSeed = async (mode: 'full' | 'smoke') => {
     setIsLoading(true);
+    setSeedMode(mode);
+    
+    toast.info(`Starting ${mode} seed... This may take 1-2 minutes.`);
+    
     try {
       const { data, error } = await supabase.functions.invoke('seed-production-test-data', {
         body: { mode },
@@ -48,7 +52,7 @@ export function TestAccountsTab() {
       if (result.success && result.test_accounts) {
         setTestAccounts(result.test_accounts);
         setLastSeeded(new Date().toISOString());
-        toast.success(`${mode === 'full' ? 'Full' : 'Smoke'} seed completed successfully`);
+        toast.success(`✅ Created ${result.test_accounts.length} test accounts successfully!`);
       } else {
         throw new Error(result.error || 'Seed failed');
       }

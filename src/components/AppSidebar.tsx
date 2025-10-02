@@ -50,6 +50,7 @@ const menuItems = [
   { title: "Library", url: "/library", icon: BookOpen, roles: ["admin", "librarian", "student"] },
   { title: "Calendar", url: "/calendar", icon: Calendar, roles: ["admin", "teacher", "student"] },
   { title: "Integrations", url: "/integrations", icon: Plug, roles: ["admin"] },
+  { title: "Owner Console", url: "/owner", icon: Building, roles: ["vendor"] },
   { title: "Vendor Dashboard", url: "/vendor", icon: Building, roles: ["vendor"] },
   { title: "Tenant Management", url: "/tenants", icon: Building, roles: ["owner"] },
   { title: "Parent Dashboard", url: "/parent-dashboard", icon: Home, roles: ["parent"] },

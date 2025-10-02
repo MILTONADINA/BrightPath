@@ -133,6 +133,4 @@ const Fees = () => {
   );
 };
 
-import { StudentFeesView } from "@/components/fees/StudentFeesView";
-
 export default Fees;

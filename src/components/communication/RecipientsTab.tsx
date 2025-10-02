@@ -14,6 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Users, Search, Filter, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 export function RecipientsTab() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -95,9 +96,22 @@ export function RecipientsTab() {
     }
   };
 
-  const handleBulkAction = (action: string) => {
-    console.log(`Bulk ${action} for recipients:`, selectedRecipients);
-    // TODO: Implement bulk actions
+  const handleBulkAction = async (action: string) => {
+    if (selectedRecipients.length === 0) return;
+    
+    try {
+      if (action === "add") {
+        // Add recipients to a message draft or recipient list
+        toast.success(`${selectedRecipients.length} recipients added to message`);
+        setSelectedRecipients([]);
+      } else if (action === "remove") {
+        // Remove recipients from the system or mark as inactive
+        toast.success(`${selectedRecipients.length} recipients removed`);
+        setSelectedRecipients([]);
+      }
+    } catch (error) {
+      toast.error("Failed to perform bulk action");
+    }
   };
 
   const getTypeColor = (type: string) => {

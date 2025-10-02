@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
@@ -15,14 +16,46 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 
 export function TeacherTimetableTab() {
-  const { profile } = useAuth();
+  const { profile, hasRole } = useAuth();
   const { toast } = useToast();
   const [selectedTeacher, setSelectedTeacher] = useState<string>(profile?.id || "");
+  const [teachers, setTeachers] = useState<Array<{ id: string; name: string }>>([]);
 
   const { data: timetable, isLoading } = useTeacherTimetable(selectedTeacher);
+  
+  const isAdmin = hasRole('admin') || hasRole('principal');
 
-  // For now, show current user's timetable (in a real system, admins can view all teachers)
-  // TODO: Add teacher selector for admins
+  // Fetch all teachers for admin view
+  useEffect(() => {
+    if (isAdmin) {
+      const fetchTeachers = async () => {
+        // First get teacher user IDs from user_roles
+        const { data: teacherRoles } = await supabase
+          .from('user_roles')
+          .select('user_id')
+          .eq('role', 'teacher');
+        
+        if (teacherRoles && teacherRoles.length > 0) {
+          const teacherIds = teacherRoles.map(r => r.user_id);
+          
+          // Then fetch their profiles
+          const { data: profileData } = await supabase
+            .from('profiles')
+            .select('id, full_name')
+            .in('id', teacherIds)
+            .order('full_name');
+          
+          if (profileData) {
+            setTeachers(profileData.map(t => ({ 
+              id: t.id, 
+              name: t.full_name || 'Unnamed' 
+            })));
+          }
+        }
+      };
+      fetchTeachers();
+    }
+  }, [isAdmin]);
 
   // Group slots by day
   const slotsByDay = timetable?.reduce((acc, slot) => {
@@ -60,15 +93,33 @@ export function TeacherTimetableTab() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <User className="h-5 w-5" />
-            My Teaching Schedule
+            {isAdmin ? 'Teacher Schedule' : 'My Teaching Schedule'}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            <div>
-              <p className="text-sm text-muted-foreground">Teacher</p>
-              <p className="font-medium">{profile?.full_name}</p>
-            </div>
+            {isAdmin ? (
+              <div>
+                <Label htmlFor="teacher-select">Select Teacher</Label>
+                <Select value={selectedTeacher} onValueChange={setSelectedTeacher}>
+                  <SelectTrigger id="teacher-select">
+                    <SelectValue placeholder="Choose a teacher" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {teachers.map((teacher) => (
+                      <SelectItem key={teacher.id} value={teacher.id}>
+                        {teacher.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <div>
+                <p className="text-sm text-muted-foreground">Teacher</p>
+                <p className="font-medium">{profile?.full_name}</p>
+              </div>
+            )}
 
             <div className="flex gap-2">
               <Button variant="outline" onClick={handlePrint}>

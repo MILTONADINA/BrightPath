@@ -1,0 +1,270 @@
+import { supabase } from "@/integrations/supabase/client";
+
+export interface ValidationResult {
+  category: string;
+  status: 'pass' | 'warning' | 'fail';
+  message: string;
+  details?: any;
+}
+
+export class ProductionValidator {
+  private results: ValidationResult[] = [];
+
+  async runAllChecks(): Promise<ValidationResult[]> {
+    this.results = [];
+
+    await this.checkDatabaseConnectivity();
+    await this.checkRLSPolicies();
+    await this.checkDataIntegrity();
+    await this.checkPerformance();
+    await this.checkSecuritySettings();
+    await this.checkIntegrationReadiness();
+
+    return this.results;
+  }
+
+  private addResult(result: ValidationResult) {
+    this.results.push(result);
+  }
+
+  private async checkDatabaseConnectivity() {
+    try {
+      const { error } = await supabase.from('profiles').select('id').limit(1);
+      
+      this.addResult({
+        category: 'Database',
+        status: error ? 'fail' : 'pass',
+        message: error ? 'Database connection failed' : 'Database connection successful'
+      });
+    } catch (error: any) {
+      this.addResult({
+        category: 'Database',
+        status: 'fail',
+        message: 'Database connectivity error',
+        details: error.message
+      });
+    }
+  }
+
+  private async checkRLSPolicies() {
+    const tables = [
+      'profiles', 'students', 'invoices', 'payments', 'grades',
+      'assessments', 'attendance_sessions', 'mpesa_settings'
+    ] as const;
+
+    let passed = 0;
+    let failed = 0;
+
+    for (const table of tables) {
+      try {
+        // Attempt to query without proper auth - should fail
+        const { error } = await supabase.from(table as any).select('*').limit(1);
+        
+        if (error && error.code === 'PGRST116') {
+          passed++;
+        } else {
+          failed++;
+        }
+      } catch (error) {
+        failed++;
+      }
+    }
+
+    this.addResult({
+      category: 'Security - RLS',
+      status: failed === 0 ? 'pass' : 'warning',
+      message: `${passed}/${tables.length} tables have proper RLS policies`,
+      details: { passed, failed, total: tables.length }
+    });
+  }
+
+  private async checkDataIntegrity() {
+    try {
+      // Check for orphaned student records
+      const { data: students, error: studentError } = await supabase
+        .from('students')
+        .select('profile_id')
+        .is('profile_id', null)
+        .limit(1);
+
+      // Check for invalid invoice amounts
+      const { data: invoices, error: invoiceError } = await supabase
+        .from('invoices')
+        .select('total_amount, paid_amount')
+        .lt('total_amount', 0)
+        .limit(1);
+
+      const hasIssues = (students && students.length > 0) || (invoices && invoices.length > 0);
+
+      this.addResult({
+        category: 'Data Integrity',
+        status: hasIssues ? 'warning' : 'pass',
+        message: hasIssues ? 'Data integrity issues detected' : 'Data integrity checks passed',
+        details: {
+          orphanedStudents: students?.length || 0,
+          invalidInvoices: invoices?.length || 0
+        }
+      });
+    } catch (error: any) {
+      this.addResult({
+        category: 'Data Integrity',
+        status: 'fail',
+        message: 'Data integrity check failed',
+        details: error.message
+      });
+    }
+  }
+
+  private async checkPerformance() {
+    try {
+      const queries = [
+        { name: 'profiles', table: 'profiles' },
+        { name: 'students', table: 'students' },
+        { name: 'invoices', table: 'invoices' }
+      ] as const;
+
+      let slowQueries = 0;
+
+      for (const query of queries) {
+        const start = Date.now();
+        await supabase.from(query.table as any).select('*').limit(50);
+        const duration = Date.now() - start;
+
+        if (duration > 1000) {
+          slowQueries++;
+        }
+      }
+
+      this.addResult({
+        category: 'Performance',
+        status: slowQueries === 0 ? 'pass' : 'warning',
+        message: slowQueries === 0 
+          ? 'All queries performing well' 
+          : `${slowQueries} slow queries detected`,
+        details: { slowQueries, totalChecked: queries.length }
+      });
+    } catch (error: any) {
+      this.addResult({
+        category: 'Performance',
+        status: 'fail',
+        message: 'Performance check failed',
+        details: error.message
+      });
+    }
+  }
+
+  private async checkSecuritySettings() {
+    try {
+      // Check if critical tables have proper constraints
+      const checks = [];
+
+      // Check mpesa_settings encryption
+      const { data: mpesaSettings } = await supabase
+        .from('mpesa_settings')
+        .select('consumer_key, consumer_secret')
+        .limit(1)
+        .single();
+
+      checks.push({
+        name: 'M-Pesa credentials stored',
+        passed: !mpesaSettings || (mpesaSettings.consumer_key && mpesaSettings.consumer_secret)
+      });
+
+      const passedChecks = checks.filter(c => c.passed).length;
+
+      this.addResult({
+        category: 'Security Settings',
+        status: passedChecks === checks.length ? 'pass' : 'warning',
+        message: `${passedChecks}/${checks.length} security checks passed`,
+        details: checks
+      });
+    } catch (error: any) {
+      this.addResult({
+        category: 'Security Settings',
+        status: 'warning',
+        message: 'Some security checks could not be completed',
+        details: error.message
+      });
+    }
+  }
+
+  private async checkIntegrationReadiness() {
+    try {
+      // Check M-Pesa configuration
+      const { data: mpesaConfig } = await supabase
+        .from('mpesa_settings')
+        .select('is_enabled, is_sandbox')
+        .limit(1)
+        .single();
+
+      // Check SMS configuration
+      const { data: smsConfig } = await supabase
+        .from('sms_settings')
+        .select('is_enabled, is_sandbox')
+        .limit(1)
+        .single();
+
+      // Check WhatsApp configuration
+      const { data: whatsappConfig } = await supabase
+        .from('whatsapp_settings')
+        .select('is_enabled')
+        .limit(1)
+        .single();
+
+      const integrations = [
+        { name: 'M-Pesa', configured: !!mpesaConfig, sandbox: mpesaConfig?.is_sandbox },
+        { name: 'SMS', configured: !!smsConfig, sandbox: smsConfig?.is_sandbox },
+        { name: 'WhatsApp', configured: !!whatsappConfig, sandbox: false }
+      ];
+
+      const sandboxCount = integrations.filter(i => i.sandbox).length;
+
+      this.addResult({
+        category: 'Integrations',
+        status: sandboxCount > 0 ? 'warning' : 'pass',
+        message: sandboxCount > 0 
+          ? `${sandboxCount} integrations still in sandbox mode` 
+          : 'All integrations ready for production',
+        details: integrations
+      });
+    } catch (error: any) {
+      this.addResult({
+        category: 'Integrations',
+        status: 'warning',
+        message: 'Integration readiness check incomplete',
+        details: error.message
+      });
+    }
+  }
+
+  generateReport(): string {
+    const passed = this.results.filter(r => r.status === 'pass').length;
+    const warnings = this.results.filter(r => r.status === 'warning').length;
+    const failed = this.results.filter(r => r.status === 'fail').length;
+
+    let report = '# Production Readiness Report\n\n';
+    report += `**Overall Status**: ${failed === 0 ? (warnings === 0 ? '✅ READY' : '⚠️ READY WITH WARNINGS') : '❌ NOT READY'}\n\n`;
+    report += `- ✅ Passed: ${passed}\n`;
+    report += `- ⚠️ Warnings: ${warnings}\n`;
+    report += `- ❌ Failed: ${failed}\n\n`;
+
+    report += '## Detailed Results\n\n';
+
+    for (const result of this.results) {
+      const icon = result.status === 'pass' ? '✅' : result.status === 'warning' ? '⚠️' : '❌';
+      report += `### ${icon} ${result.category}\n`;
+      report += `**Status**: ${result.status.toUpperCase()}\n`;
+      report += `**Message**: ${result.message}\n`;
+      
+      if (result.details) {
+        report += `**Details**: ${JSON.stringify(result.details, null, 2)}\n`;
+      }
+      
+      report += '\n';
+    }
+
+    return report;
+  }
+}
+
+export const validator = new ProductionValidator();

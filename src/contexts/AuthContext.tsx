@@ -43,7 +43,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        console.log("Auth state changed:", event, session?.user?.id);
         setSession(session);
         setUser(session?.user ?? null);
 
@@ -84,7 +83,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .maybeSingle();
 
       if (profileError) {
-        console.error("Error fetching profile:", profileError);
         setProfile(null);
       } else {
         setProfile(profileData);
@@ -97,13 +95,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq("user_id", userId);
 
       if (rolesError) {
-        console.error("Error fetching roles:", rolesError);
         setRoles([]);
       } else {
         setRoles(rolesData || []);
       }
     } catch (error) {
-      console.error("Error fetching user data:", error);
       setProfile(null);
       setRoles([]);
     } finally {
@@ -164,7 +160,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       return { error: null };
     } catch (error) {
-      console.error("Error during signup:", error);
       return { error };
     }
   };

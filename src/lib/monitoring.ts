@@ -63,9 +63,8 @@ class MonitoringService {
       }
 
       this.initialized = true;
-      console.log(`Monitoring initialized: ${config.provider}`);
     } catch (error) {
-      console.error("Failed to initialize monitoring:", error);
+      // Monitoring initialization failed
     }
   }
 
@@ -83,7 +82,7 @@ class MonitoringService {
         tracesSampleRate: config.sampleRate || 0.1,
       });
     } catch (e) {
-      console.warn("Sentry not installed. Install with: npm install @sentry/react");
+      // Sentry not available
     }
   }
 
@@ -98,7 +97,7 @@ class MonitoringService {
         LogRocket.default.init(config.dsn);
       }
     } catch (e) {
-      console.warn("LogRocket not installed. Install with: npm install logrocket");
+      // LogRocket not available
     }
   }
 
@@ -119,7 +118,7 @@ class MonitoringService {
         sessionSampleRate: config.sampleRate ? config.sampleRate * 100 : 10,
       });
     } catch (e) {
-      console.warn("Datadog not installed. Install with: npm install @datadog/browser-rum");
+      // Datadog not available
     }
   }
 
@@ -135,7 +134,7 @@ class MonitoringService {
         releaseStage: config.environment || "production",
       });
     } catch (e) {
-      console.warn("Bugsnag not installed. Install with: npm install @bugsnag/js @bugsnag/plugin-react");
+      // Bugsnag not available
     }
   }
 
@@ -143,8 +142,6 @@ class MonitoringService {
    * Capture error
    */
   captureError(error: Error, context?: ErrorContext) {
-    console.error("Error captured:", error, context);
-
     if (!this.initialized || !this.config || this.config.provider === "none") {
       return;
     }
@@ -165,7 +162,7 @@ class MonitoringService {
           break;
       }
     } catch (e) {
-      console.error("Failed to capture error:", e);
+      // Failed to capture error
     }
   }
 
@@ -280,7 +277,7 @@ class MonitoringService {
           break;
       }
     } catch (e) {
-      console.error("Failed to set user:", e);
+      // Failed to set user
     }
   }
 
@@ -322,11 +319,11 @@ class MonitoringService {
           }
           break;
         case "bugsnag":
-          console.log("Bugsnag event:", name, properties);
+          // Bugsnag doesn't support custom events
           break;
       }
     } catch (e) {
-      console.error("Failed to track event:", e);
+      // Failed to track event
     }
   }
 }

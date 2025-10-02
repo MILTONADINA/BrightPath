@@ -69,8 +69,6 @@ export function useOfflineSync() {
   const syncQueue = async () => {
     if (queuedOperations.length === 0) return;
 
-    console.log(`Syncing ${queuedOperations.length} queued operations`);
-
     // In a real implementation, you would:
     // 1. Process each operation in order
     // 2. Handle conflicts (e.g., if data changed on server)
@@ -89,7 +87,6 @@ export function useOfflineSync() {
         description: "All changes have been synced",
       });
     } catch (error) {
-      console.error("Sync failed:", error);
       toast({
         title: "Sync failed",
         description: "Some changes couldn't be synced. Will retry later.",

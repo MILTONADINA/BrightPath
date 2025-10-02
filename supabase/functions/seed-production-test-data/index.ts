@@ -41,18 +41,29 @@ serve(async (req) => {
 
     // 1. CREATE ORGANIZATIONS
     for (const orgName of ['Organization A', 'Organization B']) {
-      const { data: org, error: orgError } = await supabase
+      // Check if exists first
+      let { data: org } = await supabase
         .from('organizations')
-        .upsert({
-          name: orgName,
-          currency: 'KES',
-          billing_contact_email: `billing@${orgName.toLowerCase().replace(' ', '')}.test`,
-          billing_contact_phone: '+254700000001',
-        }, { onConflict: 'name' })
         .select()
-        .single();
+        .eq('name', orgName)
+        .maybeSingle();
 
-      if (orgError) throw orgError;
+      if (!org) {
+        const { data: newOrg, error: orgError } = await supabase
+          .from('organizations')
+          .insert({
+            name: orgName,
+            currency: 'KES',
+            billing_contact_email: `billing@${orgName.toLowerCase().replace(' ', '')}.test`,
+            billing_contact_phone: '+254700000001',
+          })
+          .select()
+          .single();
+
+        if (orgError) throw orgError;
+        org = newOrg;
+      }
+
       results.organizations.push(org);
       console.log(`✅ Created ${orgName}`);
     }
@@ -69,71 +80,117 @@ serve(async (req) => {
       const org = results.organizations[schoolData.org_idx];
       
       // Create tenant
-      const { data: tenant, error: tenantError } = await supabase
+      let { data: tenant } = await supabase
         .from('tenants')
-        .upsert({
-          name: schoolData.name,
-          organization_id: org.id,
-          country_code: 'KE',
-          currency: 'KES',
-        }, { onConflict: 'name' })
         .select()
-        .single();
+        .eq('name', schoolData.name)
+        .maybeSingle();
 
-      if (tenantError) throw tenantError;
+      if (!tenant) {
+        const { data: newTenant, error: tenantError } = await supabase
+          .from('tenants')
+          .insert({
+            name: schoolData.name,
+            organization_id: org.id,
+            country_code: 'KE',
+            currency: 'KES',
+          })
+          .select()
+          .single();
+
+        if (tenantError) throw tenantError;
+        tenant = newTenant;
+      }
 
       // Create school
-      const { data: school, error: schoolError } = await supabase
+      let { data: school } = await supabase
         .from('schools')
-        .upsert({
-          tenant_id: tenant.id,
-          name: schoolData.name,
-          type: 'secondary',
-        }, { onConflict: 'name' })
         .select()
-        .single();
+        .eq('name', schoolData.name)
+        .eq('tenant_id', tenant.id)
+        .maybeSingle();
 
-      if (schoolError) throw schoolError;
+      if (!school) {
+        const { data: newSchool, error: schoolError } = await supabase
+          .from('schools')
+          .insert({
+            tenant_id: tenant.id,
+            name: schoolData.name,
+            type: 'secondary',
+          })
+          .select()
+          .single();
+
+        if (schoolError) throw schoolError;
+        school = newSchool;
+      }
       
       results.schools.push({ ...school, tenant_id: tenant.id, code: schoolData.code });
       console.log(`✅ Created ${schoolData.name}`);
 
       // 3. CREATE ACADEMIC STRUCTURE FOR EACH SCHOOL
-      const { data: academicYear } = await supabase
+      let { data: academicYear } = await supabase
         .from('academic_years')
-        .upsert({
-          school_id: school.id,
-          tenant_id: tenant.id,
-          name: '2024-2025',
-          start_date: '2024-09-01',
-          end_date: '2025-08-31',
-          is_current: true,
-        }, { onConflict: 'school_id,name' })
         .select()
-        .single();
+        .eq('school_id', school.id)
+        .eq('name', '2024-2025')
+        .maybeSingle();
+
+      if (!academicYear) {
+        const { data: newYear } = await supabase
+          .from('academic_years')
+          .insert({
+            school_id: school.id,
+            tenant_id: tenant.id,
+            name: '2024-2025',
+            start_date: '2024-09-01',
+            end_date: '2025-08-31',
+            is_current: true,
+          })
+          .select()
+          .single();
+        academicYear = newYear;
+      }
 
       // Create terms
-      const { data: terms } = await supabase
-        .from('terms')
-        .upsert([
-          {
-            academic_year_id: academicYear!.id,
-            term_number: 1,
-            name: 'Term 1',
-            start_date: '2024-09-01',
-            end_date: '2024-12-15',
-            is_current: true,
-          },
-          {
-            academic_year_id: academicYear!.id,
-            term_number: 2,
-            name: 'Term 2',
-            start_date: '2025-01-06',
-            end_date: '2025-04-15',
-            is_current: false,
-          },
-        ], { onConflict: 'academic_year_id,term_number' })
-        .select();
+      const termsData = [
+        {
+          academic_year_id: academicYear!.id,
+          term_number: 1,
+          name: 'Term 1',
+          start_date: '2024-09-01',
+          end_date: '2024-12-15',
+          is_current: true,
+        },
+        {
+          academic_year_id: academicYear!.id,
+          term_number: 2,
+          name: 'Term 2',
+          start_date: '2025-01-06',
+          end_date: '2025-04-15',
+          is_current: false,
+        },
+      ];
+
+      const terms = [];
+      for (const termData of termsData) {
+        let { data: term } = await supabase
+          .from('terms')
+          .select()
+          .eq('academic_year_id', termData.academic_year_id)
+          .eq('term_number', termData.term_number)
+          .maybeSingle();
+
+        if (!term) {
+          const { data: newTerm } = await supabase
+            .from('terms')
+            .insert(termData)
+            .select()
+            .single();
+          term = newTerm;
+        }
+        if (term) terms.push(term);
+      }
 
       // Create departments
       const deptData = [
@@ -143,90 +200,147 @@ serve(async (req) => {
         { code: 'HIST', name: 'History' },
       ];
 
-      const { data: departments } = await supabase
-        .from('departments')
-        .upsert(
-          deptData.map(d => ({
-            school_id: school.id,
-            code: d.code,
-            name: d.name,
-            description: `${d.name} Department`,
-          })),
-          { onConflict: 'school_id,code' }
-        )
-        .select();
+      const departments = [];
+      for (const d of deptData) {
+        let { data: dept } = await supabase
+          .from('departments')
+          .select()
+          .eq('school_id', school.id)
+          .eq('code', d.code)
+          .maybeSingle();
+
+        if (!dept) {
+          const { data: newDept } = await supabase
+            .from('departments')
+            .insert({
+              school_id: school.id,
+              code: d.code,
+              name: d.name,
+              description: `${d.name} Department`,
+            })
+            .select()
+            .single();
+          dept = newDept;
+        }
+        if (dept) departments.push(dept);
+      }
 
       // Create programs
-      const { data: programs } = await supabase
-        .from('programs')
-        .upsert([
-          {
-            school_id: school.id,
-            name: 'Grade 9',
-            level: 'secondary',
-            duration_years: 1,
-          },
-          {
-            school_id: school.id,
-            name: 'Grade 10',
-            level: 'secondary',
-            duration_years: 1,
-          },
-        ], { onConflict: 'school_id,name' })
-        .select();
+      const programsData = [
+        { name: 'Grade 9', level: 'secondary', duration_years: 1 },
+        { name: 'Grade 10', level: 'secondary', duration_years: 1 },
+      ];
+
+      const programs = [];
+      for (const pData of programsData) {
+        let { data: prog } = await supabase
+          .from('programs')
+          .select()
+          .eq('school_id', school.id)
+          .eq('name', pData.name)
+          .maybeSingle();
+
+        if (!prog) {
+          const { data: newProg } = await supabase
+            .from('programs')
+            .insert({
+              school_id: school.id,
+              ...pData,
+            })
+            .select()
+            .single();
+          prog = newProg;
+        }
+        if (prog) programs.push(prog);
+      }
 
       // Create class sections
-      const { data: classSections } = await supabase
-        .from('class_sections')
-        .upsert([
-          {
-            program_id: programs![0].id,
-            academic_year_id: academicYear!.id,
-            name: 'Grade 9A',
-            capacity: 40,
-          },
-          {
-            program_id: programs![0].id,
-            academic_year_id: academicYear!.id,
-            name: 'Grade 9B',
-            capacity: 40,
-          },
-          {
-            program_id: programs![1].id,
-            academic_year_id: academicYear!.id,
-            name: 'Grade 10A',
-            capacity: 35,
-          },
-        ], { onConflict: 'program_id,academic_year_id,name' })
-        .select();
+      const classSectionsData = [
+        {
+          program_id: programs[0].id,
+          academic_year_id: academicYear!.id,
+          name: 'Grade 9A',
+          capacity: 40,
+        },
+        {
+          program_id: programs[0].id,
+          academic_year_id: academicYear!.id,
+          name: 'Grade 9B',
+          capacity: 40,
+        },
+        {
+          program_id: programs[1].id,
+          academic_year_id: academicYear!.id,
+          name: 'Grade 10A',
+          capacity: 35,
+        },
+      ];
+
+      const classSections = [];
+      for (const csData of classSectionsData) {
+        let { data: cs } = await supabase
+          .from('class_sections')
+          .select()
+          .eq('program_id', csData.program_id)
+          .eq('academic_year_id', csData.academic_year_id)
+          .eq('name', csData.name)
+          .maybeSingle();
+
+        if (!cs) {
+          const { data: newCs } = await supabase
+            .from('class_sections')
+            .insert(csData)
+            .select()
+            .single();
+          cs = newCs;
+        }
+        if (cs) classSections.push(cs);
+      }
 
       // Create courses
-      const { data: courses } = await supabase
-        .from('courses')
-        .upsert([
-          {
-            program_id: programs![0].id,
-            department_id: departments![0].id,
-            code: 'MATH101',
-            name: 'Algebra I',
-            credits: 4,
-          },
-          {
-            program_id: programs![0].id,
-            department_id: departments![1].id,
-            code: 'SCI101',
-            name: 'Biology',
-            credits: 4,
-          },
-          {
-            program_id: programs![0].id,
-            department_id: departments![2].id,
-            code: 'ENG101',
-            name: 'English Literature',
-            credits: 3,
-          },
-        ], { onConflict: 'program_id,code' })
-        .select();
+      const coursesData = [
+        {
+          program_id: programs[0].id,
+          department_id: departments[0].id,
+          code: 'MATH101',
+          name: 'Algebra I',
+          credits: 4,
+        },
+        {
+          program_id: programs[0].id,
+          department_id: departments[1].id,
+          code: 'SCI101',
+          name: 'Biology',
+          credits: 4,
+        },
+        {
+          program_id: programs[0].id,
+          department_id: departments[2].id,
+          code: 'ENG101',
+          name: 'English Literature',
+          credits: 3,
+        },
+      ];
+
+      const courses = [];
+      for (const cData of coursesData) {
+        let { data: course } = await supabase
+          .from('courses')
+          .select()
+          .eq('program_id', cData.program_id)
+          .eq('code', cData.code)
+          .maybeSingle();
+
+        if (!course) {
+          const { data: newCourse } = await supabase
+            .from('courses')
+            .insert(cData)
+            .select()
+            .single();
+          course = newCourse;
+        }
+        if (course) courses.push(course);
+      }
 
       // 4. CREATE STAFF ACCOUNTS
       const staffRoles = [
@@ -261,38 +375,63 @@ serve(async (req) => {
         if (!userId) continue;
 
         // Create profile
-        await supabase
+        const { data: existingProfile } = await supabase
           .from('profiles')
-          .upsert({
-            id: userId,
-            tenant_id: tenant.id,
-            school_id: school.id,
-            full_name: `${staff.name} (${schoolData.code})`,
-            email,
-            phone: `+2547${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`,
-          }, { onConflict: 'id' });
+          .select('id')
+          .eq('id', userId)
+          .maybeSingle();
+
+        if (!existingProfile) {
+          await supabase
+            .from('profiles')
+            .insert({
+              id: userId,
+              tenant_id: tenant.id,
+              school_id: school.id,
+              full_name: `${staff.name} (${schoolData.code})`,
+              email,
+              phone: `+2547${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`,
+            });
+        }
 
         // Create staff record
-        const dept = staff.dept_idx !== undefined ? departments![staff.dept_idx] : null;
-        await supabase
+        const dept = staff.dept_idx !== undefined ? departments[staff.dept_idx] : null;
+        const { data: existingStaff } = await supabase
           .from('staff')
-          .upsert({
-            profile_id: userId,
-            employee_number: staff.empNo,
-            hire_date: '2024-01-01',
-            department_id: dept?.id,
-            qualification: 'Bachelor of Education',
-            specialization: dept?.name || 'Administration',
-          }, { onConflict: 'employee_number' });
+          .select('id')
+          .eq('employee_number', staff.empNo)
+          .maybeSingle();
+
+        if (!existingStaff) {
+          await supabase
+            .from('staff')
+            .insert({
+              profile_id: userId,
+              employee_number: staff.empNo,
+              hire_date: '2024-01-01',
+              department_id: dept?.id,
+              qualification: 'Bachelor of Education',
+              specialization: dept?.name || 'Administration',
+            });
+        }
 
         // Assign role
-        await supabase
+        const { data: existingRole } = await supabase
           .from('user_roles')
-          .upsert({
-            user_id: userId,
-            role: staff.role,
-            school_id: school.id,
-          }, { onConflict: 'user_id,role' });
+          .select('id')
+          .eq('user_id', userId)
+          .eq('role', staff.role)
+          .maybeSingle();
+
+        if (!existingRole) {
+          await supabase
+            .from('user_roles')
+            .insert({
+              user_id: userId,
+              role: staff.role,
+              school_id: school.id,
+            });
+        }
 
         // Set as HOD if applicable
         if (staff.is_hod && dept) {
@@ -346,18 +485,26 @@ serve(async (req) => {
         if (!userId) continue;
 
         // Create profile
-        await supabase
+        const { data: existingStudentProfile } = await supabase
           .from('profiles')
-          .upsert({
-            id: userId,
-            tenant_id: tenant.id,
-            school_id: school.id,
-            full_name: `Test Student ${i} (${schoolData.code})`,
-            email,
-            phone: `+2547${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`,
-            date_of_birth: `${2008 + (i % 4)}-${((i % 12) + 1).toString().padStart(2, '0')}-15`,
-            gender: i % 2 === 0 ? 'male' : 'female',
-          }, { onConflict: 'id' });
+          .select('id')
+          .eq('id', userId)
+          .maybeSingle();
+
+        if (!existingStudentProfile) {
+          await supabase
+            .from('profiles')
+            .insert({
+              id: userId,
+              tenant_id: tenant.id,
+              school_id: school.id,
+              full_name: `Test Student ${i} (${schoolData.code})`,
+              email,
+              phone: `+2547${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`,
+              date_of_birth: `${2008 + (i % 4)}-${((i % 12) + 1).toString().padStart(2, '0')}-15`,
+              gender: i % 2 === 0 ? 'male' : 'female',
+            });
+        }
 
         // Create student record
         const { data: newStudent } = await supabase
@@ -377,16 +524,25 @@ serve(async (req) => {
 
         if (newStudent) {
           // Enroll in class
-          const classIdx = (i - 1) % classSections!.length;
-          await supabase
+          const classIdx = (i - 1) % classSections.length;
+          const { data: existingEnrollment } = await supabase
             .from('enrollments')
-            .upsert({
-              student_id: newStudent.id,
-              class_section_id: classSections![classIdx].id,
-              academic_year_id: academicYear!.id,
-              enrollment_date: '2024-09-01',
-              status: 'active',
-            }, { onConflict: 'student_id,academic_year_id' });
+            .select('id')
+            .eq('student_id', newStudent.id)
+            .eq('academic_year_id', academicYear!.id)
+            .maybeSingle();
+
+          if (!existingEnrollment) {
+            await supabase
+              .from('enrollments')
+              .insert({
+                student_id: newStudent.id,
+                class_section_id: classSections[classIdx].id,
+                academic_year_id: academicYear!.id,
+                enrollment_date: '2024-09-01',
+                status: 'active',
+              });
+          }
 
           studentCreateCount++;
 
@@ -427,25 +583,42 @@ serve(async (req) => {
         if (!parentId) continue;
 
         // Create parent profile
-        await supabase
+        const { data: existingParentProfile } = await supabase
           .from('profiles')
-          .upsert({
-            id: parentId,
-            tenant_id: tenant.id,
-            school_id: school.id,
-            full_name: `Test Parent ${p} (${schoolData.code})`,
-            email: parentEmail,
-            phone: `+2547${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`,
-          }, { onConflict: 'id' });
+          .select('id')
+          .eq('id', parentId)
+          .maybeSingle();
+
+        if (!existingParentProfile) {
+          await supabase
+            .from('profiles')
+            .insert({
+              id: parentId,
+              tenant_id: tenant.id,
+              school_id: school.id,
+              full_name: `Test Parent ${p} (${schoolData.code})`,
+              email: parentEmail,
+              phone: `+2547${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`,
+            });
+        }
 
         // Assign parent role
-        await supabase
+        const { data: existingParentRole } = await supabase
           .from('user_roles')
-          .upsert({
-            user_id: parentId,
-            role: 'parent',
-            school_id: school.id,
-          }, { onConflict: 'user_id,role' });
+          .select('id')
+          .eq('user_id', parentId)
+          .eq('role', 'parent')
+          .maybeSingle();
+
+        if (!existingParentRole) {
+          await supabase
+            .from('user_roles')
+            .insert({
+              user_id: parentId,
+              role: 'parent',
+              school_id: school.id,
+            });
+        }
 
         results.test_accounts.push({
           school: schoolData.code,
@@ -476,32 +649,58 @@ serve(async (req) => {
       
       if (ownerId) {
         // Create owner profile (not tied to any school)
-        await supabase
+        const { data: existingOwnerProfile } = await supabase
           .from('profiles')
-          .upsert({
-            id: ownerId,
-            tenant_id: results.schools[0].tenant_id,
-            school_id: results.schools[0].id,
-            full_name: 'System Owner',
-            email: ownerEmail,
-          }, { onConflict: 'id' });
+          .select('id')
+          .eq('id', ownerId)
+          .maybeSingle();
+
+        if (!existingOwnerProfile) {
+          await supabase
+            .from('profiles')
+            .insert({
+              id: ownerId,
+              tenant_id: results.schools[0].tenant_id,
+              school_id: results.schools[0].id,
+              full_name: 'System Owner',
+              email: ownerEmail,
+            });
+        }
 
         // Assign vendor/owner role
-        await supabase
+        const { data: existingVendorRole } = await supabase
           .from('user_roles')
-          .upsert({
-            user_id: ownerId,
-            role: 'vendor',
-            school_id: null,
-          }, { onConflict: 'user_id,role' });
+          .select('id')
+          .eq('user_id', ownerId)
+          .eq('role', 'vendor')
+          .maybeSingle();
 
-        await supabase
+        if (!existingVendorRole) {
+          await supabase
+            .from('user_roles')
+            .insert({
+              user_id: ownerId,
+              role: 'vendor',
+              school_id: null,
+            });
+        }
+
+        const { data: existingOwnerRole } = await supabase
           .from('user_roles')
-          .upsert({
-            user_id: ownerId,
-            role: 'owner',
-            school_id: results.schools[0].id,
-          }, { onConflict: 'user_id,role' });
+          .select('id')
+          .eq('user_id', ownerId)
+          .eq('role', 'owner')
+          .maybeSingle();
+
+        if (!existingOwnerRole) {
+          await supabase
+            .from('user_roles')
+            .insert({
+              user_id: ownerId,
+              role: 'owner',
+              school_id: results.schools[0].id,
+            });
+        }
 
         results.test_accounts.push({
           school: 'VENDOR',

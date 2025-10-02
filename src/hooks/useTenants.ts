@@ -5,11 +5,15 @@ import { useToast } from "@/hooks/use-toast";
 export type Tenant = {
   id: string;
   name: string;
+  organization_id: string;
   country_code: string;
   currency: string;
   tier: "free" | "gold" | "silver" | "platinum" | "diamond" | "custom";
   active: boolean;
   subdomain: string | null;
+  institution_level: "primary" | "secondary" | "tvet" | "university";
+  region: string;
+  custom_domain: string | null;
   created_at: string;
   updated_at: string;
 };

@@ -95,6 +95,36 @@ export type Database = {
         }
         Relationships: []
       }
+      addon_catalog: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          key: string
+          name: string
+          price: number
+          unit: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          key: string
+          name: string
+          price: number
+          unit?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          key?: string
+          name?: string
+          price?: number
+          unit?: string | null
+        }
+        Relationships: []
+      }
       assessment_coverage: {
         Row: {
           completed_assessments: number
@@ -543,6 +573,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      feature_catalog: {
+        Row: {
+          base_price: number | null
+          created_at: string
+          dependencies: string[] | null
+          description: string | null
+          feature_type: Database["public"]["Enums"]["feature_type"]
+          id: string
+          key: string
+          name: string
+        }
+        Insert: {
+          base_price?: number | null
+          created_at?: string
+          dependencies?: string[] | null
+          description?: string | null
+          feature_type?: Database["public"]["Enums"]["feature_type"]
+          id?: string
+          key: string
+          name: string
+        }
+        Update: {
+          base_price?: number | null
+          created_at?: string
+          dependencies?: string[] | null
+          description?: string | null
+          feature_type?: Database["public"]["Enums"]["feature_type"]
+          id?: string
+          key?: string
+          name?: string
+        }
+        Relationships: []
       }
       feature_flags: {
         Row: {
@@ -1228,6 +1291,68 @@ export type Database = {
           },
         ]
       }
+      org_users: {
+        Row: {
+          created_at: string
+          id: string
+          organization_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["org_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_users_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          billing_contact_email: string | null
+          billing_contact_phone: string | null
+          created_at: string
+          currency: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          billing_contact_email?: string | null
+          billing_contact_phone?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          billing_contact_email?: string | null
+          billing_contact_phone?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       otp_codes: {
         Row: {
           code: string
@@ -1255,6 +1380,36 @@ export type Database = {
           parent_id?: string
           used?: boolean
           verification_method?: string
+        }
+        Relationships: []
+      }
+      parameter_catalog: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          key: string
+          name: string
+          pricing_tiers: Json | null
+          unit: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          key: string
+          name: string
+          pricing_tiers?: Json | null
+          unit?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          key?: string
+          name?: string
+          pricing_tiers?: Json | null
+          unit?: string | null
         }
         Relationships: []
       }
@@ -1363,6 +1518,172 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      plan_builder_catalog: {
+        Row: {
+          addon_keys: string[] | null
+          created_at: string
+          display_order: number
+          feature_keys: string[] | null
+          id: string
+          parameter_keys: string[] | null
+          section_name: string
+        }
+        Insert: {
+          addon_keys?: string[] | null
+          created_at?: string
+          display_order?: number
+          feature_keys?: string[] | null
+          id?: string
+          parameter_keys?: string[] | null
+          section_name: string
+        }
+        Update: {
+          addon_keys?: string[] | null
+          created_at?: string
+          display_order?: number
+          feature_keys?: string[] | null
+          id?: string
+          parameter_keys?: string[] | null
+          section_name?: string
+        }
+        Relationships: []
+      }
+      plan_instances: {
+        Row: {
+          annual_price: number | null
+          cadence: Database["public"]["Enums"]["billing_cadence"]
+          created_at: string
+          effective_date: string
+          end_date: string | null
+          id: string
+          monthly_price: number
+          organization_id: string
+          status: Database["public"]["Enums"]["subscription_status"]
+          template_id: string | null
+          template_snapshot: Json
+          tenant_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          annual_price?: number | null
+          cadence?: Database["public"]["Enums"]["billing_cadence"]
+          created_at?: string
+          effective_date?: string
+          end_date?: string | null
+          id?: string
+          monthly_price: number
+          organization_id: string
+          status?: Database["public"]["Enums"]["subscription_status"]
+          template_id?: string | null
+          template_snapshot: Json
+          tenant_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          annual_price?: number | null
+          cadence?: Database["public"]["Enums"]["billing_cadence"]
+          created_at?: string
+          effective_date?: string
+          end_date?: string | null
+          id?: string
+          monthly_price?: number
+          organization_id?: string
+          status?: Database["public"]["Enums"]["subscription_status"]
+          template_id?: string | null
+          template_snapshot?: Json
+          tenant_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_instances_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_instances_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "plan_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_instances_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plan_templates: {
+        Row: {
+          created_at: string
+          features: Json
+          id: string
+          name: string
+          parameters: Json
+          pricing: Json
+          status: Database["public"]["Enums"]["plan_status"]
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          features?: Json
+          id?: string
+          name: string
+          parameters?: Json
+          pricing?: Json
+          status?: Database["public"]["Enums"]["plan_status"]
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          features?: Json
+          id?: string
+          name?: string
+          parameters?: Json
+          pricing?: Json
+          status?: Database["public"]["Enums"]["plan_status"]
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      pricing_rules: {
+        Row: {
+          config: Json
+          created_at: string
+          effective_date: string
+          end_date: string | null
+          id: string
+          name: string
+          rule_type: Database["public"]["Enums"]["pricing_rule_type"]
+        }
+        Insert: {
+          config: Json
+          created_at?: string
+          effective_date?: string
+          end_date?: string | null
+          id?: string
+          name: string
+          rule_type: Database["public"]["Enums"]["pricing_rule_type"]
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          effective_date?: string
+          end_date?: string | null
+          id?: string
+          name?: string
+          rule_type?: Database["public"]["Enums"]["pricing_rule_type"]
+        }
+        Relationships: []
       }
       principal_transfer_requests: {
         Row: {
@@ -1696,6 +2017,110 @@ export type Database = {
           },
         ]
       }
+      subscription_invoices: {
+        Row: {
+          billing_period_end: string
+          billing_period_start: string
+          created_at: string
+          currency: string
+          due_date: string | null
+          id: string
+          invoice_number: string
+          organization_id: string
+          paid_at: string | null
+          status: string
+          total_amount: number
+          updated_at: string
+        }
+        Insert: {
+          billing_period_end: string
+          billing_period_start: string
+          created_at?: string
+          currency?: string
+          due_date?: string | null
+          id?: string
+          invoice_number: string
+          organization_id: string
+          paid_at?: string | null
+          status?: string
+          total_amount?: number
+          updated_at?: string
+        }
+        Update: {
+          billing_period_end?: string
+          billing_period_start?: string
+          created_at?: string
+          currency?: string
+          due_date?: string | null
+          id?: string
+          invoice_number?: string
+          organization_id?: string
+          paid_at?: string | null
+          status?: string
+          total_amount?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_invoices_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscription_line_items: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          description: string
+          id: string
+          invoice_id: string
+          quantity: number | null
+          tenant_id: string | null
+          unit_price: number
+        }
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          description: string
+          id?: string
+          invoice_id: string
+          quantity?: number | null
+          tenant_id?: string | null
+          unit_price: number
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          invoice_id?: string
+          quantity?: number | null
+          tenant_id?: string | null
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_line_items_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_line_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       system_settings: {
         Row: {
           created_at: string
@@ -1731,6 +2156,44 @@ export type Database = {
           },
         ]
       }
+      tenant_feature_overrides: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          feature_key: string
+          id: string
+          parameter_value: Json | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          feature_key: string
+          id?: string
+          parameter_value?: Json | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          feature_key?: string
+          id?: string
+          parameter_value?: Json | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_feature_overrides_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenants: {
         Row: {
           active: boolean | null
@@ -1739,8 +2202,14 @@ export type Database = {
           country_code: string
           created_at: string
           currency: string
+          custom_domain: string | null
           id: string
+          institution_level:
+            | Database["public"]["Enums"]["institution_level"]
+            | null
           name: string
+          organization_id: string
+          region: string | null
           sandbox_approved_at: string | null
           sandbox_approved_by: string | null
           subdomain: string | null
@@ -1755,8 +2224,14 @@ export type Database = {
           country_code: string
           created_at?: string
           currency?: string
+          custom_domain?: string | null
           id?: string
+          institution_level?:
+            | Database["public"]["Enums"]["institution_level"]
+            | null
           name: string
+          organization_id: string
+          region?: string | null
           sandbox_approved_at?: string | null
           sandbox_approved_by?: string | null
           subdomain?: string | null
@@ -1771,8 +2246,14 @@ export type Database = {
           country_code?: string
           created_at?: string
           currency?: string
+          custom_domain?: string | null
           id?: string
+          institution_level?:
+            | Database["public"]["Enums"]["institution_level"]
+            | null
           name?: string
+          organization_id?: string
+          region?: string | null
           sandbox_approved_at?: string | null
           sandbox_approved_by?: string | null
           subdomain?: string | null
@@ -1780,7 +2261,15 @@ export type Database = {
           trial_ends_at?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "tenants_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       terms: {
         Row: {
@@ -1887,6 +2376,152 @@ export type Database = {
             columns: ["term_id"]
             isOneToOne: false
             referencedRelation: "terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      upgrade_requests: {
+        Row: {
+          created_at: string
+          current_plan_id: string | null
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          reason: string | null
+          requested_by: string
+          requested_features: Json | null
+          requested_template_id: string | null
+          status: Database["public"]["Enums"]["request_status"]
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          current_plan_id?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          reason?: string | null
+          requested_by: string
+          requested_features?: Json | null
+          requested_template_id?: string | null
+          status?: Database["public"]["Enums"]["request_status"]
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          current_plan_id?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          reason?: string | null
+          requested_by?: string
+          requested_features?: Json | null
+          requested_template_id?: string | null
+          status?: Database["public"]["Enums"]["request_status"]
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "upgrade_requests_current_plan_id_fkey"
+            columns: ["current_plan_id"]
+            isOneToOne: false
+            referencedRelation: "plan_instances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "upgrade_requests_requested_template_id_fkey"
+            columns: ["requested_template_id"]
+            isOneToOne: false
+            referencedRelation: "plan_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "upgrade_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      usage_events: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+          metadata: Json | null
+          quantity: number
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_type: string
+          id?: string
+          metadata?: Json | null
+          quantity?: number
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          metadata?: Json | null
+          quantity?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usage_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      usage_snapshots_daily: {
+        Row: {
+          api_calls: number | null
+          created_at: string
+          id: string
+          seats_used: number | null
+          sms_sent: number | null
+          snapshot_date: string
+          storage_gb: number | null
+          tenant_id: string
+          whatsapp_sent: number | null
+        }
+        Insert: {
+          api_calls?: number | null
+          created_at?: string
+          id?: string
+          seats_used?: number | null
+          sms_sent?: number | null
+          snapshot_date: string
+          storage_gb?: number | null
+          tenant_id: string
+          whatsapp_sent?: number | null
+        }
+        Update: {
+          api_calls?: number | null
+          created_at?: string
+          id?: string
+          seats_used?: number | null
+          sms_sent?: number | null
+          snapshot_date?: string
+          storage_gb?: number | null
+          tenant_id?: string
+          whatsapp_sent?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usage_snapshots_daily_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -2061,8 +2696,12 @@ export type Database = {
         | "released"
         | "hod_verified"
         | "exam_verified"
+      billing_cadence: "monthly" | "annual"
       billing_cycle: "weekly" | "monthly" | "yearly"
+      feature_type: "capability" | "parameter" | "addon"
+      institution_level: "primary" | "secondary" | "tvet" | "university"
       invoice_status: "draft" | "pending" | "paid" | "overdue" | "cancelled"
+      org_role: "org_admin" | "org_billing"
       payment_method:
         | "mpesa"
         | "mtn_momo"
@@ -2071,7 +2710,15 @@ export type Database = {
         | "card"
         | "bank_transfer"
       payment_status: "pending" | "completed" | "failed" | "refunded"
+      plan_status: "active" | "archived" | "draft"
+      pricing_rule_type:
+        | "multi_school"
+        | "annual_prepay"
+        | "institution_multiplier"
+        | "custom"
+      request_status: "pending" | "approved" | "rejected" | "cancelled"
       student_status: "active" | "suspended" | "graduated" | "withdrawn"
+      subscription_status: "active" | "cancelled" | "suspended" | "trial"
       tenant_tier:
         | "free"
         | "silver"
@@ -2228,8 +2875,12 @@ export const Constants = {
         "hod_verified",
         "exam_verified",
       ],
+      billing_cadence: ["monthly", "annual"],
       billing_cycle: ["weekly", "monthly", "yearly"],
+      feature_type: ["capability", "parameter", "addon"],
+      institution_level: ["primary", "secondary", "tvet", "university"],
       invoice_status: ["draft", "pending", "paid", "overdue", "cancelled"],
+      org_role: ["org_admin", "org_billing"],
       payment_method: [
         "mpesa",
         "mtn_momo",
@@ -2239,7 +2890,16 @@ export const Constants = {
         "bank_transfer",
       ],
       payment_status: ["pending", "completed", "failed", "refunded"],
+      plan_status: ["active", "archived", "draft"],
+      pricing_rule_type: [
+        "multi_school",
+        "annual_prepay",
+        "institution_multiplier",
+        "custom",
+      ],
+      request_status: ["pending", "approved", "rejected", "cancelled"],
       student_status: ["active", "suspended", "graduated", "withdrawn"],
+      subscription_status: ["active", "cancelled", "suspended", "trial"],
       tenant_tier: ["free", "silver", "gold", "platinum", "diamond", "custom"],
       transfer_status: ["PENDING", "APPROVED", "REJECTED", "CANCELLED"],
     },

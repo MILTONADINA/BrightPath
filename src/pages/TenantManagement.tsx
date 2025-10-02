@@ -40,20 +40,17 @@ export default function TenantManagement() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null);
 
-  const [formData, setFormData] = useState<{
-    name: string;
-    country_code: string;
-    currency: string;
-    tier: "free" | "gold" | "silver" | "platinum" | "diamond" | "custom";
-    active: boolean;
-    subdomain: string;
-  }>({
+  const [formData, setFormData] = useState<Omit<Tenant, "id" | "created_at" | "updated_at">>({
     name: "",
+    organization_id: "",
     country_code: "KE",
     currency: "KES",
     tier: "free",
     active: true,
     subdomain: "",
+    institution_level: "secondary",
+    region: "af-south-1",
+    custom_domain: null,
   });
 
   const handleCreate = async () => {

@@ -8,6 +8,7 @@ import { SecuritySettings } from "@/components/settings/SecuritySettings";
 import { ValidationSettings } from "@/components/settings/ValidationSettings";
 import { SessionManagement } from "@/components/settings/SessionManagement";
 import { PrincipalTransferSection } from "@/components/settings/PrincipalTransferSection";
+import { GDPRTools } from "@/components/settings/GDPRTools";
 import { BackupSettings } from "@/components/settings/BackupSettings";
 import { AuditLog } from "@/components/settings/AuditLog";
 import { NotificationChannels } from "@/components/settings/NotificationChannels";
@@ -160,7 +161,10 @@ const SettingsPage = () => {
 
           <ProtectedFeature permission="manage_system_settings">
             <TabsContent value="data">
-              <DataSettings />
+              <div className="space-y-6">
+                <DataSettings />
+                <GDPRTools />
+              </div>
             </TabsContent>
           </ProtectedFeature>
 

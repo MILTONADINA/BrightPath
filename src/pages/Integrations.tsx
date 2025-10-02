@@ -1,6 +1,7 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { MpesaIntegrationCard } from "@/components/integrations/MpesaIntegrationCard";
 import { SMSIntegrationCard } from "@/components/integrations/SMSIntegrationCard";
+import { WhatsAppIntegrationCard } from "@/components/integrations/WhatsAppIntegrationCard";
 import { Settings } from "lucide-react";
 
 const Integrations = () => {
@@ -20,6 +21,7 @@ const Integrations = () => {
         <div className="grid gap-6 md:grid-cols-2">
           <MpesaIntegrationCard />
           <SMSIntegrationCard />
+          <WhatsAppIntegrationCard />
         </div>
       </div>
     </DashboardLayout>

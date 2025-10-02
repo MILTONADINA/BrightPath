@@ -2996,6 +2996,56 @@ export type Database = {
           },
         ]
       }
+      whatsapp_settings: {
+        Row: {
+          access_token: string | null
+          business_account_id: string | null
+          created_at: string
+          id: string
+          is_enabled: boolean
+          is_sandbox: boolean
+          phone_number_id: string | null
+          provider: string
+          tenant_id: string
+          updated_at: string
+          webhook_verify_token: string | null
+        }
+        Insert: {
+          access_token?: string | null
+          business_account_id?: string | null
+          created_at?: string
+          id?: string
+          is_enabled?: boolean
+          is_sandbox?: boolean
+          phone_number_id?: string | null
+          provider?: string
+          tenant_id: string
+          updated_at?: string
+          webhook_verify_token?: string | null
+        }
+        Update: {
+          access_token?: string | null
+          business_account_id?: string | null
+          created_at?: string
+          id?: string
+          is_enabled?: boolean
+          is_sandbox?: boolean
+          phone_number_id?: string | null
+          provider?: string
+          tenant_id?: string
+          updated_at?: string
+          webhook_verify_token?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

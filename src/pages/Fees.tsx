@@ -5,6 +5,7 @@ import { useFeeStats } from "@/hooks/useFees";
 import { FeeProfilesTab } from "@/components/fees/FeeProfilesTab";
 import { InvoicesTab } from "@/components/fees/InvoicesTab";
 import { PaymentsTab } from "@/components/fees/PaymentsTab";
+import { StudentFeesView } from "@/components/fees/StudentFeesView";
 import { ProtectedFeature, usePermission } from "@/lib/rbac";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
@@ -132,16 +133,6 @@ const Fees = () => {
   );
 };
 
-// Student fees view component
-function StudentFeesView() {
-  // TODO: Implement student fees view
-  return (
-    <div className="text-center py-12">
-      <p className="text-muted-foreground">
-        Student fees view coming soon
-      </p>
-    </div>
-  );
-}
+import { StudentFeesView } from "@/components/fees/StudentFeesView";
 
 export default Fees;

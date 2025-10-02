@@ -13,13 +13,24 @@ import { RevenueReportCard } from "./billing/RevenueReportCard";
 import { RevenueForecastCard } from "./billing/RevenueForecastCard";
 import { ChurnAnalyticsCard } from "./billing/ChurnAnalyticsCard";
 import { AutomationSettingsCard } from "./billing/AutomationSettingsCard";
+import { EmailTemplateManager } from "./billing/EmailTemplateManager";
+import { PaymentMethodsCard } from "./billing/PaymentMethodsCard";
+import { TaxConfigurationCard } from "./billing/TaxConfigurationCard";
+import { DiscountManagementCard } from "./billing/DiscountManagementCard";
+import { NotificationPreferencesCard } from "./billing/NotificationPreferencesCard";
+import { AuditLogCard } from "./billing/AuditLogCard";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { BulkInvoiceGenerationDialog } from "./billing/BulkInvoiceGenerationDialog";
+import { useBillingExport } from "@/hooks/useBillingExport";
+import { Download, FileStack } from "lucide-react";
 
 export function BillingTab() {
   const { invoices, payments, billingHistory, isLoading } = useSubscriptionBilling();
   const [showGenerateDialog, setShowGenerateDialog] = useState(false);
+  const [showBulkDialog, setShowBulkDialog] = useState(false);
   const [selectedTab, setSelectedTab] = useState("overview");
+  const { exportInvoices, exportPayments, exportBillingHistory } = useBillingExport();
 
   // Fetch plan instances for churn analytics
   const { data: planInstances } = useQuery({
@@ -48,10 +59,20 @@ export function BillingTab() {
             Comprehensive billing management and analytics
           </p>
         </div>
-        <Button onClick={() => setShowGenerateDialog(true)}>
-          <DollarSign className="mr-2 h-4 w-4" />
-          Generate Invoice
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => setShowGenerateDialog(true)}>
+            <DollarSign className="mr-2 h-4 w-4" />
+            Generate Invoice
+          </Button>
+          <Button variant="outline" onClick={() => setShowBulkDialog(true)}>
+            <FileStack className="mr-2 h-4 w-4" />
+            Bulk Generate
+          </Button>
+          <Button variant="outline" onClick={() => exportInvoices.mutate(invoices || [])}>
+            <Download className="mr-2 h-4 w-4" />
+            Export
+          </Button>
+        </div>
       </div>
 
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
@@ -90,16 +111,23 @@ export function BillingTab() {
           <ChurnAnalyticsCard planInstances={(planInstances as any) || []} />
         </TabsContent>
 
-        <TabsContent value="activity">
+        <TabsContent value="activity" className="space-y-6">
           <BillingHistoryCard history={(billingHistory as any) || []} />
+          <AuditLogCard />
         </TabsContent>
 
-        <TabsContent value="settings">
+        <TabsContent value="settings" className="space-y-6">
           <AutomationSettingsCard />
+          <PaymentMethodsCard />
+          <TaxConfigurationCard />
+          <DiscountManagementCard />
+          <NotificationPreferencesCard />
+          <EmailTemplateManager />
         </TabsContent>
       </Tabs>
 
       <GenerateInvoiceDialog open={showGenerateDialog} onOpenChange={setShowGenerateDialog} />
+      <BulkInvoiceGenerationDialog open={showBulkDialog} onOpenChange={setShowBulkDialog} />
     </div>
   );
 }

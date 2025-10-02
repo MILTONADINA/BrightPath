@@ -2,121 +2,124 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Africa's Talking credentials
-const AT_API_KEY = Deno.env.get("AFRICAS_TALKING_API_KEY");
-const AT_USERNAME = Deno.env.get("AFRICAS_TALKING_USERNAME");
-const AT_SENDER_ID = Deno.env.get("AFRICAS_TALKING_SENDER_ID") || "SchoolHub";
-
-async function sendSMSViaAfricasTalking(to: string, message: string): Promise<any> {
-  if (!AT_API_KEY || !AT_USERNAME) {
-    throw new Error("Africa's Talking credentials not configured");
-  }
-
-  console.log(`Sending SMS to ${to} via Africa's Talking`);
-
-  const response = await fetch("https://api.africastalking.com/version1/messaging", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      "apiKey": AT_API_KEY,
-      "Accept": "application/json",
-    },
-    body: new URLSearchParams({
-      username: AT_USERNAME,
-      to: to,
-      message: message,
-      from: AT_SENDER_ID,
-    }),
-  });
-
-  const result = await response.json();
-  console.log("Africa's Talking response:", result);
-  return result;
+interface SendSMSRequest {
+  tenant_id: string;
+  to: string | string[];
+  message: string;
+  notification_id?: string;
 }
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
+  if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
     const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { recipientId, templateName, variables } = await req.json();
+    const { tenant_id, to, message, notification_id } = await req.json() as SendSMSRequest;
 
-    // Fetch recipient profile
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("phone, full_name, tenant_id")
-      .eq("id", recipientId)
+    console.log('Sending SMS for tenant:', tenant_id);
+
+    // Get tenant's SMS settings
+    const { data: settings, error: settingsError } = await supabase
+      .from('sms_settings')
+      .select('*')
+      .eq('tenant_id', tenant_id)
+      .eq('is_enabled', true)
       .single();
 
-    if (profileError || !profile || !profile.phone) {
-      throw new Error("Recipient not found or missing phone number");
+    if (settingsError || !settings) {
+      console.error('SMS settings not configured:', settingsError);
+      throw new Error('SMS integration not configured or not enabled for this tenant');
     }
 
-    // Fetch template if provided
-    let message = "";
-    if (templateName) {
-      const { data: template } = await supabase
-        .from("notification_templates")
-        .select("body")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("name", templateName)
-        .eq("channel", "sms")
-        .single();
-
-      if (template) {
-        message = template.body;
-        // Replace variables
-        if (variables) {
-          Object.keys(variables).forEach((key) => {
-            message = message.replace(new RegExp(`{{${key}}}`, "g"), variables[key]);
-          });
-        }
-      }
-    } else if (variables?.message) {
-      message = variables.message;
+    if (!settings.api_key || !settings.username) {
+      throw new Error('SMS credentials not configured');
     }
 
-    if (!message) {
-      throw new Error("No message content provided");
-    }
+    // Format phone numbers
+    const recipients = Array.isArray(to) ? to : [to];
+    const formattedRecipients = recipients.map(phone => {
+      // Remove any non-digit characters
+      const cleaned = phone.replace(/\D/g, '');
+      // Add country code if not present (assuming Kenya +254)
+      return cleaned.startsWith('254') ? `+${cleaned}` : `+254${cleaned}`;
+    }).join(',');
 
-    // Send SMS
-    const result = await sendSMSViaAfricasTalking(profile.phone, message);
+    console.log('Formatted recipients:', formattedRecipients);
 
-    // Log notification
-    const status = result.SMSMessageData?.Recipients?.[0]?.status === "Success" ? "sent" : "failed";
-    
-    await supabase.from("notifications").insert({
-      tenant_id: profile.tenant_id,
-      recipient_id: recipientId,
-      channel: "sms",
-      body: message,
-      status,
-      metadata: result,
+    // Call Africa's Talking API
+    const apiUrl = settings.is_sandbox 
+      ? 'https://api.sandbox.africastalking.com/version1/messaging'
+      : 'https://api.africastalking.com/version1/messaging';
+
+    const response = await fetch(apiUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'apiKey': settings.api_key,
+        'Accept': 'application/json',
+      },
+      body: new URLSearchParams({
+        username: settings.username,
+        to: formattedRecipients,
+        message: message,
+        from: settings.sender_id || '',
+      }),
     });
 
-    console.log(`SMS sent to ${profile.phone}: ${status}`);
+    const result = await response.json();
+    console.log('Africa\'s Talking response:', result);
+
+    if (!response.ok) {
+      throw new Error(`SMS API error: ${JSON.stringify(result)}`);
+    }
+
+    // Update notification status if notification_id provided
+    if (notification_id) {
+      await supabase
+        .from('notifications')
+        .update({
+          status: 'sent',
+          sent_at: new Date().toISOString(),
+          metadata: result,
+        })
+        .eq('id', notification_id);
+    }
 
     return new Response(
-      JSON.stringify({ success: status === "sent", result }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({
+        success: true,
+        result: result,
+        recipients: formattedRecipients,
+      }),
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
+      }
     );
+
   } catch (error) {
-    console.error("Error sending SMS:", error);
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    console.error('SMS sending error:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+    
     return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({
+        success: false,
+        error: errorMessage,
+      }),
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500,
+      }
     );
   }
 });

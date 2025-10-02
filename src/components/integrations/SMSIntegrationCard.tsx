@@ -1,27 +1,95 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { MessageSquare, CheckCircle, XCircle, Send } from "lucide-react";
+import { MessageSquare, CheckCircle, AlertCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function SMSIntegrationCard() {
-  const [isEnabled, setIsEnabled] = useState(false);
-  const [isConnected, setIsConnected] = useState(false);
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const [formData, setFormData] = useState({
+    username: "",
+    api_key: "",
+    sender_id: "",
+    is_sandbox: true,
+  });
 
-  const handleSendTestSMS = () => {
-    toast.success("Test SMS sent successfully");
+  // Fetch existing settings
+  const { data: settings, isLoading } = useQuery({
+    queryKey: ["sms-settings", profile?.tenant_id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("sms_settings")
+        .select("*")
+        .eq("tenant_id", profile?.tenant_id)
+        .maybeSingle();
+      
+      if (error && error.code !== "PGRST116") throw error;
+      return data;
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  useEffect(() => {
+    if (settings) {
+      setFormData({
+        username: settings.username || "",
+        api_key: settings.api_key || "",
+        sender_id: settings.sender_id || "",
+        is_sandbox: settings.is_sandbox ?? true,
+      });
+    }
+  }, [settings]);
+
+  // Save settings mutation
+  const saveMutation = useMutation({
+    mutationFn: async (data: typeof formData & { is_enabled: boolean }) => {
+      const payload = {
+        tenant_id: profile?.tenant_id,
+        provider: "africas_talking",
+        ...data,
+        callback_url: `${window.location.origin}/api/sms-callback`,
+      };
+
+      if (settings?.id) {
+        const { error } = await supabase
+          .from("sms_settings")
+          .update(payload)
+          .eq("id", settings.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("sms_settings")
+          .insert(payload);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["sms-settings"] });
+      toast.success("SMS settings saved successfully");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to save settings: ${error.message}`);
+    },
+  });
+
+  const handleToggle = async (enabled: boolean) => {
+    await saveMutation.mutateAsync({ ...formData, is_enabled: enabled });
   };
+
+  const handleSave = () => {
+    saveMutation.mutate({ ...formData, is_enabled: settings?.is_enabled ?? false });
+  };
+
+  const isConfigured = formData.username && formData.api_key && formData.sender_id;
 
   return (
     <Card>
@@ -33,103 +101,121 @@ export function SMSIntegrationCard() {
             </div>
             <div>
               <CardTitle>SMS Integration</CardTitle>
-              <CardDescription>Send SMS notifications to parents and staff</CardDescription>
+              <CardDescription>
+                Send SMS notifications to parents and staff
+              </CardDescription>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {isConnected ? (
+            {isConfigured ? (
               <Badge variant="default" className="gap-1">
                 <CheckCircle className="h-3 w-3" />
-                Connected
+                Configured
               </Badge>
             ) : (
               <Badge variant="secondary" className="gap-1">
-                <XCircle className="h-3 w-3" />
-                Not Connected
+                <AlertCircle className="h-3 w-3" />
+                Not Configured
               </Badge>
             )}
-            <Switch checked={isEnabled} onCheckedChange={setIsEnabled} />
+            <Switch 
+              checked={settings?.is_enabled ?? false} 
+              onCheckedChange={handleToggle}
+              disabled={!isConfigured || saveMutation.isPending}
+            />
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {isEnabled && (
+        {isLoading ? (
+          <div className="text-center py-8">
+            <RefreshCw className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
+          </div>
+        ) : (
           <>
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                Configure your Africa's Talking SMS credentials. Get them from{" "}
+                <a 
+                  href="https://account.africastalking.com/" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  Africa's Talking Dashboard
+                </a>.
+              </AlertDescription>
+            </Alert>
+
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="provider">SMS Provider</Label>
-                <Select>
-                  <SelectTrigger id="provider">
-                    <SelectValue placeholder="Select provider" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="africas_talking">Africa's Talking</SelectItem>
-                    <SelectItem value="twilio">Twilio</SelectItem>
-                    <SelectItem value="clickatell">Clickatell</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="apiKey">API Key</Label>
-                <Input id="apiKey" type="password" placeholder="Enter API key" />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="senderId">Sender ID</Label>
-                <Input id="senderId" placeholder="e.g., SCHOOL" maxLength={11} />
-                <p className="text-xs text-muted-foreground">
-                  Maximum 11 characters, alphanumeric
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="testPhone">Test Phone Number</Label>
+                <Label htmlFor="username">Username *</Label>
                 <Input
-                  id="testPhone"
-                  type="tel"
-                  placeholder="+254712345678"
+                  id="username"
+                  placeholder="Enter your Africa's Talking username"
+                  value={formData.username}
+                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                 />
               </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="apiKey">API Key *</Label>
+                <Input
+                  id="apiKey"
+                  type="password"
+                  placeholder="Enter your API key"
+                  value={formData.api_key}
+                  onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="senderId">Sender ID *</Label>
+                <Input 
+                  id="senderId" 
+                  placeholder="e.g., MYSCHOOL" 
+                  value={formData.sender_id}
+                  onChange={(e) => setFormData({ ...formData, sender_id: e.target.value })}
+                />
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="sandbox"
+                  checked={formData.is_sandbox}
+                  onCheckedChange={(checked) => setFormData({ ...formData, is_sandbox: checked })}
+                />
+                <Label htmlFor="sandbox">Use Sandbox (Test Mode)</Label>
+              </div>
             </div>
 
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={handleSendTestSMS}
-              >
-                <Send className="h-4 w-4 mr-2" />
-                Send Test SMS
-              </Button>
-              <Button className="flex-1">Save Configuration</Button>
-            </div>
+            <Button 
+              className="w-full" 
+              onClick={handleSave}
+              disabled={saveMutation.isPending || !isConfigured}
+            >
+              {saveMutation.isPending ? (
+                <>
+                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save Configuration"
+              )}
+            </Button>
 
             <div className="rounded-lg bg-muted p-4 text-sm">
               <p className="font-medium mb-2">Features:</p>
               <ul className="space-y-1 text-muted-foreground">
                 <li>• Bulk SMS sending</li>
-                <li>• Scheduled messages</li>
-                <li>• Delivery reports</li>
-                <li>• Template management</li>
-                <li>• Cost tracking</li>
+                <li>• Real-time delivery reports</li>
+                <li>• Automatic notifications</li>
+                <li>• Parent & staff messaging</li>
+                <li>• Payment confirmations</li>
               </ul>
             </div>
-
-            <div className="rounded-lg bg-muted p-4 text-sm">
-              <p className="font-medium mb-2">SMS Balance:</p>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Available credits</span>
-                <span className="font-bold">1,250 SMS</span>
-              </div>
-            </div>
           </>
-        )}
-
-        {!isEnabled && (
-          <div className="text-center py-8 text-muted-foreground">
-            <p>Enable SMS integration to configure messaging settings</p>
-          </div>
         )}
       </CardContent>
     </Card>

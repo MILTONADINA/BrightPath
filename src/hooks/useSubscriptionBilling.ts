@@ -1,0 +1,177 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+
+export function useSubscriptionBilling() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  // Fetch invoices
+  const { data: invoices, isLoading: invoicesLoading } = useQuery({
+    queryKey: ["subscription-invoices", profile?.tenant_id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("subscription_invoices")
+        .select("*")
+        .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return data as any[];
+    },
+    enabled: !!profile?.tenant_id || !!profile?.id,
+  });
+
+  // Fetch payments
+  const { data: payments, isLoading: paymentsLoading } = useQuery({
+    queryKey: ["subscription-payments", profile?.tenant_id],
+    queryFn: async () => {
+      const invoiceIds = invoices?.map((inv: any) => inv.id) || [];
+      if (invoiceIds.length === 0) return [];
+
+      // @ts-ignore - New table not in types yet
+      const { data, error } = await supabase.from("subscription_payments").select("*").in("subscription_invoice_id", invoiceIds).order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return data as any[];
+    },
+    enabled: !!invoices && invoices.length > 0,
+  });
+
+  // Fetch billing history
+  const { data: billingHistory } = useQuery({
+    queryKey: ["billing-history", profile?.tenant_id],
+    queryFn: async () => {
+      // @ts-ignore - New table not in types yet
+      const { data, error } = await supabase.from("billing_history").select("*").eq("tenant_id", profile?.tenant_id!).order("created_at", { ascending: false }).limit(100);
+
+      if (error) throw error;
+      return data as any[];
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  // Generate invoice mutation
+  const generateInvoice = useMutation({
+    mutationFn: async ({
+      planInstanceId,
+      billingPeriodStart,
+      billingPeriodEnd,
+    }: {
+      planInstanceId: string;
+      billingPeriodStart: string;
+      billingPeriodEnd: string;
+    }) => {
+      const { data, error } = await supabase.functions.invoke(
+        "generate-subscription-invoice",
+        {
+          body: {
+            planInstanceId,
+            billingPeriodStart,
+            billingPeriodEnd,
+          },
+        }
+      );
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      toast.success("Invoice generated successfully");
+      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to generate invoice: ${error.message}`);
+    },
+  });
+
+  // Record payment mutation
+  const recordPayment = useMutation({
+    mutationFn: async ({
+      invoiceId,
+      amount,
+      paymentMethod,
+      paymentReference,
+      transactionRef,
+      phoneNumber,
+    }: {
+      invoiceId: string;
+      amount: number;
+      paymentMethod: string;
+      paymentReference: string;
+      transactionRef?: string;
+      phoneNumber?: string;
+    }) => {
+      // @ts-ignore - New table not in types yet
+      const { data, error } = await supabase.from("subscription_payments").insert({
+        subscription_invoice_id: invoiceId,
+        amount,
+        payment_method: paymentMethod as any,
+        payment_reference: paymentReference,
+        transaction_ref: transactionRef,
+        phone_number: phoneNumber,
+        status: "completed",
+        paid_at: new Date().toISOString(),
+      } as any).select().single();
+
+      if (error) throw error;
+
+      // Update invoice paid amount
+      const invoice = invoices?.find((inv: any) => inv.id === invoiceId);
+      if (invoice) {
+        const newPaidAmount = ((invoice as any).paid_amount || 0) + amount;
+        const status =
+          newPaidAmount >= (invoice as any).total_amount ? "paid" : "pending";
+
+        await supabase
+          .from("subscription_invoices")
+          .update({
+            paid_amount: newPaidAmount,
+            status,
+            paid_at: status === "paid" ? new Date().toISOString() : null,
+          } as any)
+          .eq("id", invoiceId);
+      }
+
+      return data;
+    },
+    onSuccess: () => {
+      toast.success("Payment recorded successfully");
+      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["subscription-payments"] });
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to record payment: ${error.message}`);
+    },
+  });
+
+  // Cancel invoice mutation
+  const cancelInvoice = useMutation({
+    mutationFn: async (invoiceId: string) => {
+      const { error } = await supabase
+        .from("subscription_invoices")
+        .update({ status: "cancelled" })
+        .eq("id", invoiceId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Invoice cancelled");
+      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to cancel invoice: ${error.message}`);
+    },
+  });
+
+  return {
+    invoices,
+    payments,
+    billingHistory,
+    isLoading: invoicesLoading || paymentsLoading,
+    generateInvoice,
+    recordPayment,
+    cancelInvoice,
+  };
+}

@@ -1,0 +1,88 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { Clock, FileText, DollarSign, AlertCircle, CheckCircle } from "lucide-react";
+import { format } from "date-fns";
+
+type BillingHistory = any;
+
+export function BillingHistoryCard({ history }: { history: BillingHistory[] }) {
+  const getEventIcon = (eventType: string) => {
+    switch (eventType) {
+      case "invoice_generated":
+        return <FileText className="h-4 w-4 text-blue-600" />;
+      case "payment_received":
+        return <DollarSign className="h-4 w-4 text-green-600" />;
+      case "reminder_sent":
+        return <AlertCircle className="h-4 w-4 text-orange-600" />;
+      case "invoice_paid":
+        return <CheckCircle className="h-4 w-4 text-green-600" />;
+      case "invoice_overdue":
+        return <AlertCircle className="h-4 w-4 text-red-600" />;
+      default:
+        return <Clock className="h-4 w-4 text-muted-foreground" />;
+    }
+  };
+
+  const getEventBadgeVariant = (eventType: string) => {
+    switch (eventType) {
+      case "invoice_paid":
+      case "payment_received":
+        return "default";
+      case "invoice_overdue":
+        return "destructive";
+      case "reminder_sent":
+        return "secondary";
+      default:
+        return "outline";
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Billing Activity</CardTitle>
+            <CardDescription>Recent billing events and actions</CardDescription>
+          </div>
+          <Clock className="h-5 w-5 text-muted-foreground" />
+        </div>
+      </CardHeader>
+
+      <CardContent>
+        <ScrollArea className="h-[400px] pr-4">
+          <div className="space-y-4">
+            {history.length === 0 ? (
+              <div className="text-center text-muted-foreground py-8">
+                No billing activity found
+              </div>
+            ) : (
+              history.map((item) => (
+                <div key={item.id} className="flex gap-3 pb-4 border-b last:border-0">
+                  <div className="mt-1">{getEventIcon(item.event_type)}</div>
+                  <div className="flex-1 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <div className="font-medium">{item.description}</div>
+                      <Badge variant={getEventBadgeVariant(item.event_type) as any}>
+                        {item.event_type.replace(/_/g, " ")}
+                      </Badge>
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {format(new Date(item.created_at), "MMM dd, yyyy 'at' h:mm a")}
+                    </div>
+                    {item.metadata && (
+                      <div className="text-xs text-muted-foreground font-mono bg-muted p-2 rounded mt-2">
+                        {JSON.stringify(item.metadata, null, 2)}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </ScrollArea>
+      </CardContent>
+    </Card>
+  );
+}

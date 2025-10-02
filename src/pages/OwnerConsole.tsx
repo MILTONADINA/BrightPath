@@ -1,0 +1,120 @@
+import { useState } from "react";
+import { DashboardLayout } from "@/components/DashboardLayout";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Building2, FileText, DollarSign, Activity, Settings, Users } from "lucide-react";
+import { OrganizationsTab } from "@/components/owner/OrganizationsTab";
+import { PlanTemplatesTab } from "@/components/owner/PlanTemplatesTab";
+import { BillingTab } from "@/components/owner/BillingTab";
+import { UsageTab } from "@/components/owner/UsageTab";
+import { RequestsTab } from "@/components/owner/RequestsTab";
+
+export default function OwnerConsole() {
+  const [activeTab, setActiveTab] = useState("organizations");
+
+  return (
+    <DashboardLayout>
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold">Owner Console</h1>
+          <p className="text-muted-foreground">
+            Manage organizations, plans, billing, and customer requests
+          </p>
+        </div>
+
+        {/* Quick Stats */}
+        <div className="grid gap-4 md:grid-cols-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Organizations</CardTitle>
+              <Building2 className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">24</div>
+              <p className="text-xs text-muted-foreground">+3 this month</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Active Plans</CardTitle>
+              <FileText className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">18</div>
+              <p className="text-xs text-muted-foreground">5 templates available</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Monthly Revenue</CardTitle>
+              <DollarSign className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">KES 1.2M</div>
+              <p className="text-xs text-muted-foreground">+12% from last month</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Pending Requests</CardTitle>
+              <Activity className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">7</div>
+              <p className="text-xs text-muted-foreground">Require attention</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Main Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="organizations">
+              <Building2 className="h-4 w-4 mr-2" />
+              Organizations
+            </TabsTrigger>
+            <TabsTrigger value="plans">
+              <FileText className="h-4 w-4 mr-2" />
+              Plans
+            </TabsTrigger>
+            <TabsTrigger value="billing">
+              <DollarSign className="h-4 w-4 mr-2" />
+              Billing
+            </TabsTrigger>
+            <TabsTrigger value="usage">
+              <Activity className="h-4 w-4 mr-2" />
+              Usage
+            </TabsTrigger>
+            <TabsTrigger value="requests">
+              <Users className="h-4 w-4 mr-2" />
+              Requests
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="organizations" className="space-y-4">
+            <OrganizationsTab />
+          </TabsContent>
+
+          <TabsContent value="plans" className="space-y-4">
+            <PlanTemplatesTab />
+          </TabsContent>
+
+          <TabsContent value="billing" className="space-y-4">
+            <BillingTab />
+          </TabsContent>
+
+          <TabsContent value="usage" className="space-y-4">
+            <UsageTab />
+          </TabsContent>
+
+          <TabsContent value="requests" className="space-y-4">
+            <RequestsTab />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </DashboardLayout>
+  );
+}

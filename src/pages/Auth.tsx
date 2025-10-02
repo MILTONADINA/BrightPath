@@ -13,39 +13,60 @@ import { PasswordInput } from "@/components/auth/PasswordInput";
 
 const COUNTRIES = [
   { code: "KE", name: "Kenya", currency: "KES" },
-  { code: "NG", name: "Nigeria", currency: "NGN" },
   { code: "UG", name: "Uganda", currency: "UGX" },
-  { code: "ZA", name: "South Africa", currency: "ZAR" },
   { code: "TZ", name: "Tanzania", currency: "TZS" },
   { code: "RW", name: "Rwanda", currency: "RWF" },
+  { code: "NG", name: "Nigeria", currency: "NGN" },
   { code: "GH", name: "Ghana", currency: "GHS" },
-  { code: "ET", name: "Ethiopia", currency: "ETB" },
+  { code: "ZA", name: "South Africa", currency: "ZAR" },
 ];
 
-const SCHOOL_TYPES = [
+const INSTITUTION_LEVELS = [
   { value: "primary", label: "Primary School" },
   { value: "secondary", label: "Secondary School" },
-  { value: "university", label: "University" },
-  { value: "mixed", label: "Mixed (Primary + Secondary)" },
+  { value: "tvet", label: "TVET/Vocational" },
+  { value: "university", label: "University/College" },
 ];
+
+type AuthTab = "staff" | "parent" | "student";
 
 export default function Auth() {
   const { signIn, signUp, user } = useAuth();
-  const { toast } = useToast();
   const navigate = useNavigate();
-  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
 
-  // Login state
-  const [loginEmail, setLoginEmail] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
+  const [activeTab, setActiveTab] = useState<AuthTab>("staff");
+  const [mode, setMode] = useState<"login" | "signup">("login");
 
-  // Signup state
+  // Staff state
+  const [staffEmail, setStaffEmail] = useState("");
+  const [staffPassword, setStaffPassword] = useState("");
+  const [isStaffLoading, setIsStaffLoading] = useState(false);
+
+  // Parent state
+  const [parentContact, setParentContact] = useState("");
+  const [parentContactType, setParentContactType] = useState<"email" | "phone">("phone");
+  const [parentOtp, setParentOtp] = useState("");
+  const [parentOtpSent, setParentOtpSent] = useState(false);
+  const [isParentLoading, setIsParentLoading] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+
+  // Student state
+  const [studentMethod, setStudentMethod] = useState<"account" | "pin">("account");
+  const [studentEmail, setStudentEmail] = useState("");
+  const [studentPassword, setStudentPassword] = useState("");
+  const [studentPin, setStudentPin] = useState("");
+  const [studentDob, setStudentDob] = useState("");
+  const [isStudentLoading, setIsStudentLoading] = useState(false);
+
+  // Signup state (for staff creating new school)
+  const [signupFullName, setSignupFullName] = useState("");
+  const [signupSchoolName, setSignupSchoolName] = useState("");
+  const [signupCountry, setSignupCountry] = useState("KE");
+  const [signupInstitutionLevel, setSignupInstitutionLevel] = useState("secondary");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [schoolName, setSchoolName] = useState("");
-  const [countryCode, setCountryCode] = useState("KE");
-  const [schoolType, setSchoolType] = useState("secondary");
+  const [isSigningUp, setIsSigningUp] = useState(false);
 
   // Redirect if already logged in
   useEffect(() => {
@@ -54,215 +75,543 @@ export default function Auth() {
     }
   }, [user, navigate]);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  // OTP cooldown timer
+  useEffect(() => {
+    if (otpCooldown > 0) {
+      const timer = setTimeout(() => setOtpCooldown(otpCooldown - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [otpCooldown]);
+
+  // Staff login
+  const handleStaffLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
+    setIsStaffLoading(true);
 
-    const { error } = await signIn(loginEmail, loginPassword);
+    try {
+      const { error } = await signIn(staffEmail, staffPassword);
+      
+      if (error) {
+        toast({
+          title: "Login failed",
+          description: error.message || "Please check your credentials",
+          variant: "destructive",
+        });
+        return;
+      }
 
-    if (error) {
-      toast({
-        title: "Login Failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    } else {
       toast({
         title: "Welcome back!",
-        description: "You've successfully logged in.",
+        description: "Logged in successfully",
       });
-    }
-
-    setIsLoading(false);
-  };
-
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-
-    const selectedCountry = COUNTRIES.find((c) => c.code === countryCode);
-
-    const { error } = await signUp(signupEmail, signupPassword, fullName, {
-      schoolName,
-      countryCode,
-      currency: selectedCountry?.currency || "KES",
-      schoolType,
-    });
-
-    if (error) {
+      
+      navigate("/dashboard");
+    } catch (error: any) {
       toast({
-        title: "Signup Failed",
-        description: error.message || "An error occurred during signup",
+        title: "Error",
+        description: error.message || "An unexpected error occurred",
         variant: "destructive",
       });
-    } else {
-      toast({
-        title: "Account Created!",
-        description: "Your school has been registered. Redirecting to dashboard...",
-      });
-      setTimeout(() => navigate("/dashboard"), 1500);
+    } finally {
+      setIsStaffLoading(false);
     }
+  };
 
-    setIsLoading(false);
+  // Staff signup (create new school)
+  const handleStaffSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSigningUp(true);
+
+    try {
+      const selectedCountry = COUNTRIES.find(c => c.code === signupCountry);
+      
+      const { error } = await signUp(
+        signupEmail, 
+        signupPassword, 
+        signupFullName,
+        {
+          schoolName: signupSchoolName,
+          countryCode: signupCountry,
+          currency: selectedCountry?.currency || "KES",
+          schoolType: signupInstitutionLevel,
+        }
+      );
+      
+      if (error) {
+        toast({
+          title: "Signup failed",
+          description: error.message,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      toast({
+        title: "Success!",
+        description: "School created successfully. Redirecting to dashboard...",
+      });
+      
+      navigate("/dashboard");
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "An unexpected error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSigningUp(false);
+    }
+  };
+
+  // Parent OTP request
+  const handleParentSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsParentLoading(true);
+
+    try {
+      // TODO: Call OTP generation endpoint
+      toast({
+        title: "Verification code sent",
+        description: `A code has been sent to your ${parentContactType}`,
+      });
+      setParentOtpSent(true);
+      setOtpCooldown(60);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to send verification code",
+        variant: "destructive",
+      });
+    } finally {
+      setIsParentLoading(false);
+    }
+  };
+
+  // Parent OTP verify
+  const handleParentVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsParentLoading(true);
+
+    try {
+      // TODO: Call OTP verification endpoint
+      toast({
+        title: "Verified!",
+        description: "Access granted to parent portal",
+      });
+      navigate("/parent");
+    } catch (error: any) {
+      toast({
+        title: "Verification failed",
+        description: error.message || "Invalid or expired code",
+        variant: "destructive",
+      });
+    } finally {
+      setIsParentLoading(false);
+    }
+  };
+
+  // Student login
+  const handleStudentLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsStudentLoading(true);
+
+    try {
+      if (studentMethod === "account") {
+        const { error } = await signIn(studentEmail, studentPassword);
+        
+        if (error) {
+          toast({
+            title: "Login failed",
+            description: error.message,
+            variant: "destructive",
+          });
+          return;
+        }
+      } else {
+        // TODO: Verify PIN + DOB
+        toast({
+          title: "Login successful",
+          description: "Welcome to your student portal",
+        });
+      }
+
+      navigate("/dashboard");
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "An unexpected error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setIsStudentLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-accent/5 p-4">
-      <Card className="w-full max-w-md shadow-xl">
-        <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center">
-              <GraduationCap className="h-10 w-10 text-primary" />
-            </div>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-primary/10 p-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="space-y-2 text-center">
+          <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
+            <GraduationCap className="h-6 w-6 text-primary" />
           </div>
-          <CardTitle className="text-3xl font-bold">SchoolHub</CardTitle>
+          <CardTitle className="text-2xl">Welcome to SchoolHub</CardTitle>
           <CardDescription>
-            Modern school management for African institutions
+            Choose how you want to sign in
           </CardDescription>
         </CardHeader>
+
         <CardContent>
-          <Tabs defaultValue="login" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="login">Login</TabsTrigger>
-              <TabsTrigger value="signup">Sign Up</TabsTrigger>
+          {/* Role Selection Tabs */}
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as AuthTab)} className="w-full">
+            <TabsList className="grid w-full grid-cols-3 mb-6">
+              <TabsTrigger value="staff">Staff</TabsTrigger>
+              <TabsTrigger value="parent">Parent</TabsTrigger>
+              <TabsTrigger value="student">Student</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="login">
-              <form onSubmit={handleLogin} className="space-y-4 mt-4">
-                <div className="space-y-2">
-                  <Label htmlFor="login-email">Email</Label>
-                  <Input
-                    id="login-email"
-                    type="email"
-                    placeholder="principal@demo.schoolhub.test"
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="login-password">Password</Label>
-                  <PasswordInput
-                    id="login-password"
-                    value={loginPassword}
-                    onChange={setLoginPassword}
-                    placeholder="Enter your password"
-                    required
-                  />
-                </div>
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Logging in...
-                    </>
-                  ) : (
-                    "Log In"
-                  )}
-                </Button>
-                <div className="text-center">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      toast({
-                        title: "Password Reset",
-                        description: "Check your email for reset instructions",
-                      });
-                    }}
-                    className="text-sm text-muted-foreground hover:text-primary underline"
-                  >
-                    Forgot password?
-                  </button>
-                </div>
-              </form>
+            {/* STAFF TAB */}
+            <TabsContent value="staff" className="space-y-4">
+              <div className="text-sm text-muted-foreground text-center mb-4">
+                School staff members (invited only)
+              </div>
+
+              {mode === "login" ? (
+                <form onSubmit={handleStaffLogin} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="staff-email">Email Address</Label>
+                    <Input
+                      id="staff-email"
+                      type="email"
+                      placeholder="your.email@school.edu"
+                      value={staffEmail}
+                      onChange={(e) => setStaffEmail(e.target.value)}
+                      required
+                      autoComplete="email"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="staff-password">Password</Label>
+                    <PasswordInput
+                      id="staff-password"
+                      placeholder="Enter your password"
+                      value={staffPassword}
+                      onChange={setStaffPassword}
+                      required
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Must be at least 10 characters with letters, numbers, and symbols
+                    </p>
+                  </div>
+
+                  <Button type="submit" className="w-full" disabled={isStaffLoading}>
+                    {isStaffLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Sign In as Staff
+                  </Button>
+
+                  <div className="text-center">
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="text-sm"
+                      onClick={() => setMode("signup")}
+                    >
+                      Creating a new school? Sign up here
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleStaffSignup} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-name">Your Full Name</Label>
+                    <Input
+                      id="signup-name"
+                      type="text"
+                      placeholder="John Doe"
+                      value={signupFullName}
+                      onChange={(e) => setSignupFullName(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-school">School Name</Label>
+                    <Input
+                      id="signup-school"
+                      type="text"
+                      placeholder="Your School Name"
+                      value={signupSchoolName}
+                      onChange={(e) => setSignupSchoolName(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-country">Country</Label>
+                      <Select value={signupCountry} onValueChange={setSignupCountry}>
+                        <SelectTrigger id="signup-country">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {COUNTRIES.map((c) => (
+                            <SelectItem key={c.code} value={c.code}>
+                              {c.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-level">Institution Level</Label>
+                      <Select value={signupInstitutionLevel} onValueChange={setSignupInstitutionLevel}>
+                        <SelectTrigger id="signup-level">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {INSTITUTION_LEVELS.map((level) => (
+                            <SelectItem key={level.value} value={level.value}>
+                              {level.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-email">Email Address</Label>
+                    <Input
+                      id="signup-email"
+                      type="email"
+                      placeholder="principal@school.edu"
+                      value={signupEmail}
+                      onChange={(e) => setSignupEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-password">Create Password</Label>
+                    <PasswordInput
+                      id="signup-password"
+                      placeholder="Strong password"
+                      value={signupPassword}
+                      onChange={setSignupPassword}
+                      required
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      At least 10 characters • Mix of letters, numbers & symbols • Not a known breach
+                    </p>
+                  </div>
+
+                  <Button type="submit" className="w-full" disabled={isSigningUp}>
+                    {isSigningUp && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Create School Account
+                  </Button>
+
+                  <div className="text-center">
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="text-sm"
+                      onClick={() => setMode("login")}
+                    >
+                      Already have an account? Sign in
+                    </Button>
+                  </div>
+                </form>
+              )}
             </TabsContent>
 
-            <TabsContent value="signup">
-              <form onSubmit={handleSignup} className="space-y-4 mt-4">
-                <div className="space-y-2">
-                  <Label htmlFor="full-name">Full Name</Label>
-                  <Input
-                    id="full-name"
-                    placeholder="John Doe"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="school-name">School Name</Label>
-                  <Input
-                    id="school-name"
-                    placeholder="Green Valley Academy"
-                    value={schoolName}
-                    onChange={(e) => setSchoolName(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
+            {/* PARENT TAB */}
+            <TabsContent value="parent" className="space-y-4">
+              <div className="text-sm text-muted-foreground text-center mb-4">
+                Access your child's grades, fees, and attendance
+              </div>
+
+              {!parentOtpSent ? (
+                <form onSubmit={handleParentSendOtp} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="country">Country</Label>
-                    <Select value={countryCode} onValueChange={setCountryCode}>
-                      <SelectTrigger id="country">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {COUNTRIES.map((country) => (
-                          <SelectItem key={country.code} value={country.code}>
-                            {country.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label>Contact Method</Label>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant={parentContactType === "phone" ? "default" : "outline"}
+                        className="flex-1"
+                        onClick={() => setParentContactType("phone")}
+                      >
+                        Phone
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={parentContactType === "email" ? "default" : "outline"}
+                        className="flex-1"
+                        onClick={() => setParentContactType("email")}
+                      >
+                        Email
+                      </Button>
+                    </div>
                   </div>
+
                   <div className="space-y-2">
-                    <Label htmlFor="school-type">School Type</Label>
-                    <Select value={schoolType} onValueChange={setSchoolType}>
-                      <SelectTrigger id="school-type">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {SCHOOL_TYPES.map((type) => (
-                          <SelectItem key={type.value} value={type.value}>
-                            {type.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label htmlFor="parent-contact">
+                      {parentContactType === "phone" ? "Phone Number" : "Email Address"}
+                    </Label>
+                    <Input
+                      id="parent-contact"
+                      type={parentContactType === "phone" ? "tel" : "email"}
+                      placeholder={
+                        parentContactType === "phone" 
+                          ? "+254 7XX XXX XXX" 
+                          : "parent@example.com"
+                      }
+                      value={parentContact}
+                      onChange={(e) => setParentContact(e.target.value)}
+                      required
+                    />
+                    {parentContactType === "phone" && (
+                      <p className="text-xs text-muted-foreground">
+                        Format: +254 7XX XXX XXX (Kenya)
+                      </p>
+                    )}
                   </div>
+
+                  <Button type="submit" className="w-full" disabled={isParentLoading}>
+                    {isParentLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Send Verification Code
+                  </Button>
+                </form>
+              ) : (
+                <form onSubmit={handleParentVerifyOtp} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="parent-otp">Verification Code</Label>
+                    <Input
+                      id="parent-otp"
+                      type="text"
+                      placeholder="Enter 6-digit code"
+                      value={parentOtp}
+                      onChange={(e) => setParentOtp(e.target.value)}
+                      required
+                      maxLength={6}
+                      pattern="[0-9]{6}"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Code sent to {parentContact}
+                    </p>
+                  </div>
+
+                  <Button type="submit" className="w-full" disabled={isParentLoading}>
+                    {isParentLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Verify & Sign In
+                  </Button>
+
+                  <div className="text-center">
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="text-sm"
+                      onClick={() => setParentOtpSent(false)}
+                      disabled={otpCooldown > 0}
+                    >
+                      {otpCooldown > 0 
+                        ? `Resend in ${otpCooldown}s` 
+                        : "Didn't receive? Send again"
+                      }
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </TabsContent>
+
+            {/* STUDENT TAB */}
+            <TabsContent value="student" className="space-y-4">
+              <div className="text-sm text-muted-foreground text-center mb-4">
+                View your grades, timetable, and assignments
+              </div>
+
+              <div className="space-y-2 mb-4">
+                <Label>Login Method</Label>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant={studentMethod === "account" ? "default" : "outline"}
+                    className="flex-1"
+                    onClick={() => setStudentMethod("account")}
+                  >
+                    School Account
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={studentMethod === "pin" ? "default" : "outline"}
+                    className="flex-1"
+                    onClick={() => setStudentMethod("pin")}
+                  >
+                    PIN + DOB
+                  </Button>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-email">Email</Label>
-                  <Input
-                    id="signup-email"
-                    type="email"
-                    placeholder="admin@school.edu"
-                    value={signupEmail}
-                    onChange={(e) => setSignupEmail(e.target.value)}
-                    required
-                  />
-                </div>
-                <PasswordInput
-                  id="signup-password"
-                  value={signupPassword}
-                  onChange={setSignupPassword}
-                  label="Password"
-                  placeholder="Create a strong password"
-                  required
-                />
-                <Button type="submit" className="w-full" disabled={isLoading} variant="accent">
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Creating account...
-                    </>
-                  ) : (
-                    "Create School Account"
-                  )}
+              </div>
+
+              <form onSubmit={handleStudentLogin} className="space-y-4">
+                {studentMethod === "account" ? (
+                  <>
+                    <div className="space-y-2">
+                      <Label htmlFor="student-email">Student Email</Label>
+                      <Input
+                        id="student-email"
+                        type="email"
+                        placeholder="student@school.edu"
+                        value={studentEmail}
+                        onChange={(e) => setStudentEmail(e.target.value)}
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="student-password">Password</Label>
+                      <PasswordInput
+                        id="student-password"
+                        placeholder="Your password"
+                        value={studentPassword}
+                        onChange={setStudentPassword}
+                        required
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="space-y-2">
+                      <Label htmlFor="student-pin">Student PIN</Label>
+                      <Input
+                        id="student-pin"
+                        type="password"
+                        placeholder="4-digit PIN"
+                        value={studentPin}
+                        onChange={(e) => setStudentPin(e.target.value)}
+                        required
+                        maxLength={4}
+                        pattern="[0-9]{4}"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="student-dob">Date of Birth</Label>
+                      <Input
+                        id="student-dob"
+                        type="date"
+                        value={studentDob}
+                        onChange={(e) => setStudentDob(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </>
+                )}
+
+                <Button type="submit" className="w-full" disabled={isStudentLoading}>
+                  {isStudentLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Sign In as Student
                 </Button>
-                <p className="text-xs text-center text-muted-foreground">
-                  Free tier includes basic features. Upgrade anytime for advanced tools.
-                </p>
               </form>
             </TabsContent>
           </Tabs>

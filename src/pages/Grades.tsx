@@ -77,6 +77,4 @@ const Grades = () => {
   );
 };
 
-import { StudentGradesView } from "@/components/grades/StudentGradesView";
-
 export default Grades;

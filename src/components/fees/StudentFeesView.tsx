@@ -237,6 +237,7 @@ export function StudentFeesView() {
       {selectedInvoice && (
         <RecordPaymentDialog
           invoice={selectedInvoice}
+          balance={selectedInvoice.total_amount - (selectedInvoice.paid_amount || 0)}
           open={!!selectedInvoice}
           onOpenChange={(open) => !open && setSelectedInvoice(null)}
         />

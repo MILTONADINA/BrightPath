@@ -2244,6 +2244,56 @@ export type Database = {
         }
         Relationships: []
       }
+      sms_settings: {
+        Row: {
+          api_key: string | null
+          callback_url: string | null
+          created_at: string
+          id: string
+          is_enabled: boolean
+          is_sandbox: boolean
+          provider: string
+          sender_id: string | null
+          tenant_id: string
+          updated_at: string
+          username: string | null
+        }
+        Insert: {
+          api_key?: string | null
+          callback_url?: string | null
+          created_at?: string
+          id?: string
+          is_enabled?: boolean
+          is_sandbox?: boolean
+          provider?: string
+          sender_id?: string | null
+          tenant_id: string
+          updated_at?: string
+          username?: string | null
+        }
+        Update: {
+          api_key?: string | null
+          callback_url?: string | null
+          created_at?: string
+          id?: string
+          is_enabled?: boolean
+          is_sandbox?: boolean
+          provider?: string
+          sender_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+          username?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sms_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff: {
         Row: {
           created_at: string

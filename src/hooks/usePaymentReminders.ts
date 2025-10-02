@@ -31,17 +31,44 @@ export function usePaymentReminders() {
       invoiceId,
       scheduledDate,
       method,
+      reminderType = "before_due",
+      daysOffset = 3,
     }: {
       invoiceId: string;
       scheduledDate: string;
       method: string;
+      reminderType?: string;
+      daysOffset?: number;
     }) => {
-      // TODO: Create reminder_schedule table in migration first
-      toast.info("Reminder scheduling coming soon");
-      return { success: true };
+      // Get tenant_id from the invoice
+      const { data: invoice } = await supabase
+        .from("invoices")
+        .select("term_id, terms(tenant_id)")
+        .eq("id", invoiceId)
+        .single();
+
+      if (!invoice) throw new Error("Invoice not found");
+
+      const { data, error } = await supabase
+        .from("reminder_schedule")
+        .insert({
+          tenant_id: (invoice.terms as any)?.tenant_id,
+          invoice_id: invoiceId,
+          scheduled_date: scheduledDate,
+          reminder_type: reminderType,
+          days_offset: daysOffset,
+          method: method,
+          status: "pending",
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
     },
     onSuccess: () => {
       toast.success("Reminder scheduled successfully");
+      queryClient.invalidateQueries({ queryKey: ["reminder-schedule"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to schedule reminder: ${error.message}`);
@@ -50,12 +77,17 @@ export function usePaymentReminders() {
 
   const cancelReminder = useMutation({
     mutationFn: async (reminderId: string) => {
-      // TODO: Create reminder_schedule table in migration first
-      toast.info("Reminder cancellation coming soon");
+      const { error } = await supabase
+        .from("reminder_schedule")
+        .update({ status: "cancelled" })
+        .eq("id", reminderId);
+
+      if (error) throw error;
       return { success: true };
     },
     onSuccess: () => {
       toast.success("Reminder cancelled");
+      queryClient.invalidateQueries({ queryKey: ["reminder-schedule"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to cancel reminder: ${error.message}`);

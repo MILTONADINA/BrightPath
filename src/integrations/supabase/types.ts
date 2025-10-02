@@ -1217,6 +1217,59 @@ export type Database = {
           },
         ]
       }
+      mpesa_settings: {
+        Row: {
+          callback_url: string | null
+          consumer_key: string | null
+          consumer_secret: string | null
+          created_at: string
+          id: string
+          is_enabled: boolean
+          is_sandbox: boolean
+          passkey: string | null
+          provider: string
+          shortcode: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          callback_url?: string | null
+          consumer_key?: string | null
+          consumer_secret?: string | null
+          created_at?: string
+          id?: string
+          is_enabled?: boolean
+          is_sandbox?: boolean
+          passkey?: string | null
+          provider?: string
+          shortcode?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          callback_url?: string | null
+          consumer_key?: string | null
+          consumer_secret?: string | null
+          created_at?: string
+          id?: string
+          is_enabled?: boolean
+          is_sandbox?: boolean
+          passkey?: string | null
+          provider?: string
+          shortcode?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mpesa_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_preferences: {
         Row: {
           announcement_notifications: boolean | null

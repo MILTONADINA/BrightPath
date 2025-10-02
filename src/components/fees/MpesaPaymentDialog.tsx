@@ -34,16 +34,22 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
       phone = "254" + phone;
     }
 
-    const result = await initiateMpesaMutation.mutateAsync({
-      invoiceId: invoice.id,
-      phoneNumber: phone,
-      amount: parseFloat(formData.amount),
-    });
+    try {
+      const result = await initiateMpesaMutation.mutateAsync({
+        invoiceId: invoice.id,
+        phoneNumber: phone,
+        amount: parseFloat(formData.amount),
+      });
 
-    if (result?.payment_id) {
-      setLastPaymentId(result.payment_id);
-    } else {
-      onOpenChange(false);
+      if (result?.paymentId) {
+        setLastPaymentId(result.paymentId);
+      } else if (result?.success === false) {
+        // Error already shown by mutation
+        return;
+      }
+    } catch (error) {
+      // Error handled by mutation
+      console.error("Payment initiation error:", error);
     }
   };
 

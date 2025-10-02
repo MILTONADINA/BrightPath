@@ -2,17 +2,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FileText, Download, Eye, DollarSign } from "lucide-react";
+import { FileText, Download, Eye, DollarSign, Smartphone } from "lucide-react";
 import { format } from "date-fns";
 import { useState } from "react";
 import { InvoiceDetailDialog } from "./InvoiceDetailDialog";
 import { RecordPaymentDialog } from "./RecordPaymentDialog";
+import { MpesaSubscriptionPaymentDialog } from "./MpesaSubscriptionPaymentDialog";
+import { usePDFInvoiceGeneration } from "@/hooks/usePDFInvoiceGeneration";
 
 type Invoice = any;
 
 export function InvoiceListCard({ invoices }: { invoices: Invoice[] }) {
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [paymentDialogInvoice, setPaymentDialogInvoice] = useState<Invoice | null>(null);
+  const [mpesaDialogInvoice, setMpesaDialogInvoice] = useState<Invoice | null>(null);
+  const { generatePDF } = usePDFInvoiceGeneration();
 
   const getStatusBadge = (status: string) => {
     const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -80,19 +84,37 @@ export function InvoiceListCard({ invoices }: { invoices: Invoice[] }) {
                             variant="ghost"
                             size="sm"
                             onClick={() => setSelectedInvoice(invoice)}
+                            title="View Details"
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
                           {invoice.status === "pending" && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setPaymentDialogInvoice(invoice)}
-                            >
-                              <DollarSign className="h-4 w-4" />
-                            </Button>
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setPaymentDialogInvoice(invoice)}
+                                title="Record Payment"
+                              >
+                                <DollarSign className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setMpesaDialogInvoice(invoice)}
+                                title="Pay with M-Pesa"
+                              >
+                                <Smartphone className="h-4 w-4" />
+                              </Button>
+                            </>
                           )}
-                          <Button variant="ghost" size="sm">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => generatePDF.mutate(invoice.id)}
+                            disabled={generatePDF.isPending}
+                            title="Download PDF"
+                          >
                             <Download className="h-4 w-4" />
                           </Button>
                         </div>
@@ -119,6 +141,14 @@ export function InvoiceListCard({ invoices }: { invoices: Invoice[] }) {
           invoice={paymentDialogInvoice}
           open={!!paymentDialogInvoice}
           onOpenChange={(open) => !open && setPaymentDialogInvoice(null)}
+        />
+      )}
+
+      {mpesaDialogInvoice && (
+        <MpesaSubscriptionPaymentDialog
+          invoice={mpesaDialogInvoice}
+          open={!!mpesaDialogInvoice}
+          onOpenChange={(open) => !open && setMpesaDialogInvoice(null)}
         />
       )}
     </>

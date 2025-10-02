@@ -132,6 +132,29 @@ export function useSubscriptionBilling() {
             paid_at: status === "paid" ? new Date().toISOString() : null,
           } as any)
           .eq("id", invoiceId);
+
+        // Send payment receipt email if invoice is fully paid
+        if (status === "paid") {
+          try {
+            await supabase.functions.invoke('send-email', {
+              body: {
+                to: 'billing@example.com', // Get from org
+                template: 'payment-received',
+                data: {
+                  organizationName: 'Organization', // Get from org
+                  invoiceNumber: (invoice as any).invoice_number,
+                  paymentAmount: amount,
+                  paymentMethod,
+                  paymentReference,
+                  currency: 'KES',
+                  remainingBalance: 0,
+                },
+              },
+            })
+          } catch (emailError) {
+            console.error('Failed to send receipt email:', emailError)
+          }
+        }
       }
 
       return data;

@@ -143,6 +143,35 @@ Deno.serve(async (req) => {
 
     console.log(`Invoice ${invoiceNumber} generated successfully`);
 
+    // Fetch organization for email
+    const { data: org } = await supabase
+      .from('organizations')
+      .select('*')
+      .eq('id', plan.organization_id)
+      .single();
+
+    // Send invoice notification email
+    if (org?.billing_contact_email) {
+      try {
+        await supabase.functions.invoke('send-email', {
+          body: {
+            to: org.billing_contact_email,
+            template: 'subscription-invoice',
+            data: {
+              organizationName: org.name,
+              invoiceNumber: invoiceNumber,
+              totalAmount: totalAmount,
+              dueDate: dueDate.toISOString().split('T')[0],
+              invoiceUrl: `${Deno.env.get('SUPABASE_URL')}/invoices/${invoice.id}`,
+              currency: org.currency || 'KES',
+            },
+          },
+        });
+      } catch (emailError) {
+        console.error('Failed to send invoice notification:', emailError);
+      }
+    }
+
     return new Response(
       JSON.stringify({ success: true, invoice }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

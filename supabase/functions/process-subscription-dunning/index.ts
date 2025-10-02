@@ -82,19 +82,19 @@ Deno.serve(async (req) => {
         const org = invoice.organizations as any;
         
         if (org.billing_contact_email) {
-          // Send email reminder
+          // Send email reminder with proper template
           await supabase.functions.invoke('send-email', {
             body: {
               to: org.billing_contact_email,
-              subject: `Payment Reminder: Invoice ${invoice.invoice_number}`,
-              template: 'subscription-invoice-reminder',
-              variables: {
-                organization_name: org.name,
-                invoice_number: invoice.invoice_number,
-                total_amount: invoice.total_amount,
-                due_date: invoice.due_date,
-                days_past_due: daysPastDue,
-                reminder_type: reminderType,
+              template: 'invoice-reminder',
+              data: {
+                organizationName: org.name,
+                invoiceNumber: invoice.invoice_number,
+                totalAmount: invoice.total_amount - (invoice.paid_amount || 0),
+                dueDate: invoice.due_date,
+                daysPastDue: daysPastDue,
+                invoiceUrl: `${Deno.env.get('SUPABASE_URL')}/invoices/${invoice.id}`,
+                currency: 'KES',
               },
             },
           });

@@ -10,11 +10,28 @@ import { PaymentHistoryCard } from "./billing/PaymentHistoryCard";
 import { BillingHistoryCard } from "./billing/BillingHistoryCard";
 import { DunningManagementCard } from "./billing/DunningManagementCard";
 import { RevenueReportCard } from "./billing/RevenueReportCard";
+import { RevenueForecastCard } from "./billing/RevenueForecastCard";
+import { ChurnAnalyticsCard } from "./billing/ChurnAnalyticsCard";
+import { AutomationSettingsCard } from "./billing/AutomationSettingsCard";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 export function BillingTab() {
   const { invoices, payments, billingHistory, isLoading } = useSubscriptionBilling();
   const [showGenerateDialog, setShowGenerateDialog] = useState(false);
   const [selectedTab, setSelectedTab] = useState("overview");
+
+  // Fetch plan instances for churn analytics
+  const { data: planInstances } = useQuery({
+    queryKey: ["plan-instances-for-churn"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("plan_instances")
+        .select("*");
+      if (error) throw error;
+      return data as any[];
+    },
+  });
 
   const overdueInvoices = invoices?.filter((inv: any) => inv.status === "overdue") || [];
 
@@ -45,6 +62,7 @@ export function BillingTab() {
           <TabsTrigger value="dunning">Dunning</TabsTrigger>
           <TabsTrigger value="reports">Reports</TabsTrigger>
           <TabsTrigger value="activity">Activity</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
@@ -66,12 +84,18 @@ export function BillingTab() {
           <DunningManagementCard overdueInvoices={overdueInvoices} />
         </TabsContent>
 
-        <TabsContent value="reports">
+        <TabsContent value="reports" className="space-y-6">
           <RevenueReportCard invoices={(invoices as any) || []} />
+          <RevenueForecastCard invoices={(invoices as any) || []} />
+          <ChurnAnalyticsCard planInstances={(planInstances as any) || []} />
         </TabsContent>
 
         <TabsContent value="activity">
           <BillingHistoryCard history={(billingHistory as any) || []} />
+        </TabsContent>
+
+        <TabsContent value="settings">
+          <AutomationSettingsCard />
         </TabsContent>
       </Tabs>
 

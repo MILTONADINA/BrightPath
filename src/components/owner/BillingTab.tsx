@@ -88,9 +88,7 @@ export function BillingTab() {
 
         <TabsContent value="overview" className="space-y-6">
           <BillingAnalyticsCard invoices={(invoices as any) || []} />
-          {overdueInvoices.length > 0 && (
-            <DunningManagementCard overdueInvoices={overdueInvoices} />
-          )}
+          <ChurnAnalyticsCard planInstances={(planInstances as any) || []} />
         </TabsContent>
 
         <TabsContent value="invoices">
@@ -101,8 +99,9 @@ export function BillingTab() {
           <PaymentHistoryCard payments={(payments as any) || []} />
         </TabsContent>
 
-        <TabsContent value="dunning">
-          <DunningManagementCard overdueInvoices={overdueInvoices} />
+        <TabsContent value="dunning" className="space-y-6">
+          <DunningManagementCard />
+          <AutomationSettingsCard />
         </TabsContent>
 
         <TabsContent value="reports" className="space-y-6">

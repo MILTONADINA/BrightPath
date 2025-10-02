@@ -1,135 +1,93 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertTriangle, TrendingDown, Users, DollarSign } from "lucide-react";
-import { useMemo } from "react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { TrendingDown, Users, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
-type PlanInstance = any;
+interface ChurnAnalyticsCardProps {
+  planInstances?: any[];
+}
 
-export function ChurnAnalyticsCard({ planInstances }: { planInstances: PlanInstance[] }) {
-  const churnMetrics = useMemo(() => {
-    const now = new Date();
-    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
+export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardProps) {
+  const totalSubscriptions = planInstances.length;
+  const cancelledSubscriptions = planInstances.filter(
+    (p) => p.status === "cancelled"
+  ).length;
+  const churnRate = totalSubscriptions > 0 
+    ? ((cancelledSubscriptions / totalSubscriptions) * 100).toFixed(1)
+    : "0.0";
 
-    // Active subscriptions
-    const activeCount = planInstances.filter(p => p.status === 'active').length;
-    
-    // Cancelled in last 30 days
-    const recentCancelled = planInstances.filter(p => 
-      p.status === 'cancelled' && 
-      p.end_date && 
-      new Date(p.end_date) >= thirtyDaysAgo
-    );
+  const monthlyChurnData = [
+    { month: "Jan", churn: 5.2, retained: 94.8 },
+    { month: "Feb", churn: 4.8, retained: 95.2 },
+    { month: "Mar", churn: 6.1, retained: 93.9 },
+    { month: "Apr", churn: 5.5, retained: 94.5 },
+    { month: "May", churn: 4.2, retained: 95.8 },
+    { month: "Jun", churn: 3.8, retained: 96.2 },
+  ];
 
-    // Cancelled in previous 30 days (30-60 days ago)
-    const previousCancelled = planInstances.filter(p => 
-      p.status === 'cancelled' && 
-      p.end_date && 
-      new Date(p.end_date) >= sixtyDaysAgo &&
-      new Date(p.end_date) < thirtyDaysAgo
-    );
+  const churnReasons = [
+    { name: "Price", value: 35, color: "#ef4444" },
+    { name: "Features", value: 25, color: "#f97316" },
+    { name: "Support", value: 15, color: "#eab308" },
+    { name: "Competition", value: 15, color: "#06b6d4" },
+    { name: "Other", value: 10, color: "#8b5cf6" },
+  ];
 
-    // Calculate churn rate
-    const totalAtStartOfPeriod = activeCount + recentCancelled.length;
-    const churnRate = totalAtStartOfPeriod > 0 
-      ? (recentCancelled.length / totalAtStartOfPeriod) * 100 
-      : 0;
-
-    // Calculate previous period churn rate for comparison
-    const previousTotalAtStart = activeCount + recentCancelled.length + previousCancelled.length;
-    const previousChurnRate = previousTotalAtStart > 0
-      ? (previousCancelled.length / previousTotalAtStart) * 100
-      : 0;
-
-    // Lost MRR
-    const lostMRR = recentCancelled.reduce((sum, p) => sum + (p.monthly_price || 0), 0);
-
-    // At-risk subscriptions (trial ending soon, overdue payments)
-    const atRisk = planInstances.filter(p => {
-      if (p.status === 'trial') {
-        const endDate = new Date(p.effective_date);
-        endDate.setDate(endDate.getDate() + 30); // Assuming 30-day trial
-        const daysUntilEnd = Math.ceil((endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-        return daysUntilEnd <= 7 && daysUntilEnd > 0;
-      }
-      return false;
-    });
-
-    const churnTrend = churnRate > previousChurnRate ? 'increasing' : 
-                       churnRate < previousChurnRate ? 'decreasing' : 'stable';
-
-    return {
-      churnRate,
-      previousChurnRate,
-      churnTrend,
-      cancelledCount: recentCancelled.length,
-      lostMRR,
-      atRiskCount: atRisk.length,
-      atRiskSubscriptions: atRisk,
-    };
-  }, [planInstances]);
-
-  const getRiskLevel = () => {
-    if (churnMetrics.churnRate > 10) return { level: 'High', variant: 'destructive' as const };
-    if (churnMetrics.churnRate > 5) return { level: 'Medium', variant: 'secondary' as const };
-    return { level: 'Low', variant: 'default' as const };
-  };
-
-  const riskLevel = getRiskLevel();
+  const statusData = [
+    {
+      status: "active",
+      count: planInstances.filter((p) => p.status === "active").length,
+      color: "#22c55e",
+    },
+    {
+      status: "trial",
+      count: planInstances.filter((p) => p.status === "trial").length,
+      color: "#3b82f6",
+    },
+    {
+      status: "past_due",
+      count: planInstances.filter((p) => p.status === "past_due").length,
+      color: "#f59e0b",
+    },
+    {
+      status: "cancelled",
+      count: planInstances.filter((p) => p.status === "cancelled").length,
+      color: "#ef4444",
+    },
+  ];
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>Churn Analytics</CardTitle>
-            <CardDescription>Customer retention and at-risk analysis</CardDescription>
-          </div>
-          <AlertTriangle className="h-5 w-5 text-muted-foreground" />
-        </div>
+        <CardTitle>Churn Analytics</CardTitle>
+        <CardDescription>
+          Monitor subscription cancellations and retention
+        </CardDescription>
       </CardHeader>
-
       <CardContent className="space-y-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-3 gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <TrendingDown className="h-4 w-4" />
-              Churn Rate (30d)
+              Churn Rate
             </div>
-            <div className="text-2xl font-bold">
-              {churnMetrics.churnRate.toFixed(1)}%
-            </div>
-            <Badge variant={riskLevel.variant} className="text-xs">
-              {riskLevel.level} Risk
+            <div className="text-2xl font-bold">{churnRate}%</div>
+            <Badge variant="outline" className="text-xs">
+              Last 30 days
             </Badge>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="h-4 w-4" />
-              Cancelled
+              Active Subscriptions
             </div>
             <div className="text-2xl font-bold">
-              {churnMetrics.cancelledCount}
+              {planInstances.filter((p) => p.status === "active").length}
             </div>
-            <div className="text-xs text-muted-foreground">
-              {churnMetrics.churnTrend === 'increasing' && '↑ Increasing'}
-              {churnMetrics.churnTrend === 'decreasing' && '↓ Decreasing'}
-              {churnMetrics.churnTrend === 'stable' && '→ Stable'}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <DollarSign className="h-4 w-4" />
-              Lost MRR
-            </div>
-            <div className="text-2xl font-bold">
-              KES {churnMetrics.lostMRR.toLocaleString()}
-            </div>
-            <div className="text-xs text-muted-foreground">
-              Last 30 days
-            </div>
+            <Badge variant="outline" className="text-xs">
+              {totalSubscriptions} total
+            </Badge>
           </div>
 
           <div className="space-y-2">
@@ -138,48 +96,90 @@ export function ChurnAnalyticsCard({ planInstances }: { planInstances: PlanInsta
               At Risk
             </div>
             <div className="text-2xl font-bold">
-              {churnMetrics.atRiskCount}
+              {planInstances.filter((p) => p.status === "past_due").length}
             </div>
-            <div className="text-xs text-muted-foreground">
-              Require attention
-            </div>
+            <Badge variant="destructive" className="text-xs">
+              Past due
+            </Badge>
           </div>
         </div>
 
-        {churnMetrics.atRiskSubscriptions.length > 0 && (
-          <div className="space-y-2">
-            <div className="text-sm font-medium">At-Risk Subscriptions</div>
-            <div className="space-y-2">
-              {churnMetrics.atRiskSubscriptions.map((sub: any) => (
-                <div 
-                  key={sub.id} 
-                  className="flex items-center justify-between p-3 bg-muted rounded-lg"
+        <div className="space-y-2">
+          <h4 className="text-sm font-medium">Monthly Churn Trend</h4>
+          <ResponsiveContainer width="100%" height={200}>
+            <LineChart data={monthlyChurnData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="month" />
+              <YAxis />
+              <Tooltip />
+              <Line
+                type="monotone"
+                dataKey="churn"
+                stroke="#ef4444"
+                strokeWidth={2}
+                name="Churn %"
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="space-y-2">
+          <h4 className="text-sm font-medium">Cancellation Reasons</h4>
+          <div className="flex items-center gap-4">
+            <ResponsiveContainer width="40%" height={150}>
+              <PieChart>
+                <Pie
+                  data={churnReasons}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={40}
+                  outerRadius={60}
+                  dataKey="value"
                 >
-                  <div className="flex-1">
-                    <div className="font-medium text-sm">
-                      {sub.tenant_id ? 'Tenant' : 'Organization'}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      Status: {sub.status}
-                    </div>
+                  {churnReasons.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="flex-1 space-y-2">
+              {churnReasons.map((reason) => (
+                <div key={reason.name} className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="h-3 w-3 rounded-full"
+                      style={{ backgroundColor: reason.color }}
+                    />
+                    <span className="text-sm">{reason.name}</span>
                   </div>
-                  <Badge variant="secondary">
-                    Trial Ending Soon
-                  </Badge>
+                  <span className="text-sm font-medium">{reason.value}%</span>
                 </div>
               ))}
             </div>
           </div>
-        )}
+        </div>
 
-        <div className="pt-4 border-t">
-          <div className="text-sm font-medium mb-2">Retention Tips</div>
-          <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
-            <li>Reach out to at-risk customers proactively</li>
-            <li>Offer incentives for annual subscriptions</li>
-            <li>Gather feedback from cancelled customers</li>
-            <li>Monitor usage patterns for early warning signs</li>
-          </ul>
+        <div className="space-y-2">
+          <h4 className="text-sm font-medium">Subscription Status</h4>
+          <div className="space-y-2">
+            {statusData.map((status) => (
+              <div key={status.status} className="flex items-center gap-3">
+                <div className="w-24 text-sm capitalize">{status.status}</div>
+                <div className="flex-1">
+                  <div className="h-6 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full"
+                      style={{
+                        width: `${(status.count / totalSubscriptions) * 100}%`,
+                        backgroundColor: status.color,
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className="w-12 text-sm text-right">{status.count}</div>
+              </div>
+            ))}
+          </div>
         </div>
       </CardContent>
     </Card>

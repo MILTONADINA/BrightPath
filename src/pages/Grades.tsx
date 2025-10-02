@@ -2,6 +2,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AssessmentsTab } from "@/components/grades/AssessmentsTab";
 import { GradeEntryTab } from "@/components/grades/GradeEntryTab";
+import { StudentGradesView } from "@/components/grades/StudentGradesView";
 import { ProtectedFeature } from "@/lib/rbac";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
@@ -76,16 +77,6 @@ const Grades = () => {
   );
 };
 
-// Student grades view component
-function StudentGradesView() {
-  // TODO: Implement student grades view
-  return (
-    <div className="text-center py-12">
-      <p className="text-muted-foreground">
-        Student grades view coming soon
-      </p>
-    </div>
-  );
-}
+import { StudentGradesView } from "@/components/grades/StudentGradesView";
 
 export default Grades;

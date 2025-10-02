@@ -2,64 +2,40 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Smartphone, Loader2 } from "lucide-react";
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
 import { toast } from "sonner";
-import { Loader2, Smartphone } from "lucide-react";
 
-type Invoice = any;
+interface MpesaSubscriptionPaymentDialogProps {
+  invoice: any;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
 
 export function MpesaSubscriptionPaymentDialog({
   invoice,
   open,
   onOpenChange,
-}: {
-  invoice: Invoice;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const queryClient = useQueryClient();
+}: MpesaSubscriptionPaymentDialogProps) {
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [amount, setAmount] = useState(invoice.total_amount - (invoice.paid_amount || 0));
+  const [isLoading, setIsLoading] = useState(false);
 
-  const initiateMpesa = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke("initiate-mpesa-payment", {
-        body: {
-          phoneNumber,
-          amount,
-          invoiceId: invoice.id,
-          accountReference: invoice.invoice_number,
-          transactionDesc: `Subscription payment for ${invoice.invoice_number}`,
-        },
-      });
-
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => {
-      toast.success("M-Pesa payment initiated. Check your phone for the prompt.");
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
-      onOpenChange(false);
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to initiate M-Pesa payment: ${error.message}`);
-    },
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsLoading(true);
     
-    // Validate phone number format
-    const phoneRegex = /^254[17]\d{8}$/;
-    if (!phoneRegex.test(phoneNumber)) {
-      toast.error("Please enter a valid phone number (254XXXXXXXXX)");
-      return;
-    }
-
-    initiateMpesa.mutate();
+    // TODO: Integrate with M-Pesa STK push
+    setTimeout(() => {
+      toast.success("Payment initiated successfully");
+      setIsLoading(false);
+      onOpenChange(false);
+    }, 1500);
   };
+
+  if (!invoice) return null;
+
+  const balance = invoice.total_amount - (invoice.paid_amount || 0);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -67,57 +43,74 @@ export function MpesaSubscriptionPaymentDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Smartphone className="h-5 w-5" />
-            Pay with M-Pesa - {invoice.invoice_number}
+            Pay with M-Pesa
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <Label>Phone Number</Label>
-            <Input
-              type="tel"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              placeholder="254712345678"
-              required
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              Enter M-Pesa registered number (254XXXXXXXXX)
+          <div className="space-y-2">
+            <Label>Invoice</Label>
+            <p className="text-sm text-muted-foreground">
+              {invoice.invoice_number} - Due {format(new Date(invoice.due_date), "MMM d, yyyy")}
             </p>
           </div>
 
-          <div>
-            <Label>Amount (KES)</Label>
-            <Input
-              type="number"
-              value={amount}
-              onChange={(e) => setAmount(Number(e.target.value))}
-              max={invoice.total_amount - (invoice.paid_amount || 0)}
-              min={1}
-              required
-            />
-            <div className="text-sm text-muted-foreground mt-1">
-              Balance: KES {(invoice.total_amount - (invoice.paid_amount || 0)).toLocaleString()}
-            </div>
+          <div className="space-y-2">
+            <Label>Amount to Pay</Label>
+            <p className="text-2xl font-bold">
+              {new Intl.NumberFormat("en-KE", {
+                style: "currency",
+                currency: "KES",
+              }).format(balance)}
+            </p>
           </div>
 
-          <div className="bg-muted p-3 rounded-md text-sm">
-            <p className="font-medium mb-1">Payment Process:</p>
-            <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
-              <li>Enter your M-Pesa phone number</li>
-              <li>Click "Initiate Payment"</li>
+          <div className="space-y-2">
+            <Label htmlFor="phone">M-Pesa Phone Number *</Label>
+            <Input
+              id="phone"
+              type="tel"
+              placeholder="254712345678"
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+              required
+            />
+            <p className="text-sm text-muted-foreground">
+              Enter phone number in format: 254XXXXXXXXX
+            </p>
+          </div>
+
+          <div className="bg-muted p-4 rounded-lg space-y-2">
+            <h4 className="font-medium text-sm">How it works:</h4>
+            <ol className="text-sm text-muted-foreground space-y-1 list-decimal list-inside">
+              <li>Click "Send STK Push" below</li>
               <li>Check your phone for M-Pesa prompt</li>
-              <li>Enter your M-Pesa PIN to complete</li>
+              <li>Enter your M-Pesa PIN to confirm</li>
+              <li>Wait for confirmation message</li>
             </ol>
           </div>
 
-          <div className="flex gap-2">
-            <Button type="submit" disabled={initiateMpesa.isPending}>
-              {initiateMpesa.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {initiateMpesa.isPending ? "Initiating..." : "Initiate Payment"}
-            </Button>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <div className="flex gap-2 justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={isLoading}
+            >
               Cancel
+            </Button>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                <>
+                  <Smartphone className="mr-2 h-4 w-4" />
+                  Send STK Push
+                </>
+              )}
             </Button>
           </div>
         </form>

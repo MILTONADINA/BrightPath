@@ -42,10 +42,23 @@ export function SetupWizard() {
 
     setIsLoading(true);
     try {
+      // Get country preset data
+      const { data: countryPreset, error: countryError } = await supabase
+        .from('country_presets')
+        .select('*')
+        .eq('id', selectedCountry)
+        .single();
+
+      if (countryError) throw countryError;
+
+      // Extract currency from preset
+      const currency = (countryPreset.currency as any)?.code || 'KES';
+
+      // Initialize tenant and school
       const { data, error } = await supabase.rpc("initialize_tenant_for_signup", {
         p_school_name: formData.schoolName,
         p_country_code: selectedCountry,
-        p_currency: formData.currency,
+        p_currency: currency,
         p_school_type: formData.schoolType,
         p_full_name: formData.fullName,
         p_email: user.email || "",
@@ -53,7 +66,52 @@ export function SetupWizard() {
 
       if (error) throw error;
 
-      toast.success("Setup complete! Welcome to your school management system.");
+      // Apply country-specific settings
+      const result = Array.isArray(data) ? data[0] : data;
+      if (result?.school_id && result?.tenant_id) {
+        // 1. Create grade scale from country preset
+        const gradeScales = (countryPreset.education as any)?.gradeScales || [];
+        if (gradeScales.length > 0) {
+          await Promise.all(
+            gradeScales.map((scale: any) =>
+              supabase.from('grade_scale_settings').insert({
+                tenant_id: result.tenant_id,
+                school_id: result.school_id,
+                grade: scale.grade,
+                min_score: scale.min,
+                max_score: scale.max,
+                points: scale.points,
+                description: `${scale.grade} grade`,
+                is_active: true
+              })
+            )
+          );
+        }
+
+        // 2. Create academic year based on country calendar
+        const calendar = (countryPreset.education as any)?.defaultCalendar;
+        if (calendar) {
+          const currentYear = new Date().getFullYear();
+          await supabase
+            .from('academic_years')
+            .insert({
+              tenant_id: result.tenant_id,
+              school_id: result.school_id,
+              name: `${currentYear}/${currentYear + 1}`,
+              start_date: `${currentYear}-${calendar.start}`,
+              end_date: `${currentYear + 1}-${calendar.end}`,
+              is_current: true
+            });
+        }
+
+        // 3. Update tenant with country preset reference
+        await supabase
+          .from('tenants')
+          .update({ country_preset_id: selectedCountry } as any)
+          .eq('id', result.tenant_id);
+      }
+
+      toast.success("Setup complete! Your school is configured with country-specific settings.");
       navigate("/dashboard");
       window.location.reload();
     } catch (error: any) {

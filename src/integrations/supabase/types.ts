@@ -2478,6 +2478,7 @@ export type Database = {
           billing_cycle: Database["public"]["Enums"]["billing_cycle"]
           communication_sandbox_mode: boolean | null
           country_code: string
+          country_preset_id: string | null
           created_at: string
           currency: string
           custom_domain: string | null
@@ -2500,6 +2501,7 @@ export type Database = {
           billing_cycle?: Database["public"]["Enums"]["billing_cycle"]
           communication_sandbox_mode?: boolean | null
           country_code: string
+          country_preset_id?: string | null
           created_at?: string
           currency?: string
           custom_domain?: string | null
@@ -2522,6 +2524,7 @@ export type Database = {
           billing_cycle?: Database["public"]["Enums"]["billing_cycle"]
           communication_sandbox_mode?: boolean | null
           country_code?: string
+          country_preset_id?: string | null
           created_at?: string
           currency?: string
           custom_domain?: string | null
@@ -2540,6 +2543,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tenants_country_preset_id_fkey"
+            columns: ["country_preset_id"]
+            isOneToOne: false
+            referencedRelation: "country_presets"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tenants_organization_id_fkey"
             columns: ["organization_id"]

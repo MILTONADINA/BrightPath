@@ -4,7 +4,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, FileText, Edit, Archive, Copy } from "lucide-react";
+import { Plus, FileText, Edit, Archive, Copy, Sparkles } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -13,8 +20,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { CustomPlanBuilder } from "./CustomPlanBuilder";
 
 export function PlanTemplatesTab() {
+  const [isBuilderOpen, setIsBuilderOpen] = useState(false);
   const { data: templates, isLoading } = useQuery({
     queryKey: ["plan-templates"],
     queryFn: async () => {
@@ -42,19 +51,20 @@ export function PlanTemplatesTab() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>Plan Templates</CardTitle>
-            <CardDescription>Manage subscription plan templates and pricing</CardDescription>
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Plan Templates</CardTitle>
+              <CardDescription>Manage subscription plan templates and pricing</CardDescription>
+            </div>
+            <Button onClick={() => setIsBuilderOpen(true)}>
+              <Sparkles className="mr-2 h-4 w-4" />
+              Custom Plan Builder
+            </Button>
           </div>
-          <Button>
-            <Plus className="mr-2 h-4 w-4" />
-            Create Template
-          </Button>
-        </div>
-      </CardHeader>
+        </CardHeader>
 
       <CardContent>
         <Table>
@@ -110,5 +120,19 @@ export function PlanTemplatesTab() {
         </Table>
       </CardContent>
     </Card>
+
+    {/* Custom Plan Builder Dialog */}
+    <Dialog open={isBuilderOpen} onOpenChange={setIsBuilderOpen}>
+      <DialogContent className="max-w-7xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Custom Plan Builder</DialogTitle>
+          <DialogDescription>
+            Create a fully custom plan by selecting features, parameters, and add-ons
+          </DialogDescription>
+        </DialogHeader>
+        <CustomPlanBuilder />
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

@@ -1,11 +1,13 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Smartphone, Loader2 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Smartphone, Loader2, Info } from "lucide-react";
 import { useState } from "react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 interface MpesaSubscriptionPaymentDialogProps {
   invoice: any;
@@ -25,12 +27,36 @@ export function MpesaSubscriptionPaymentDialog({
     e.preventDefault();
     setIsLoading(true);
     
-    // TODO: Integrate with M-Pesa STK push
-    setTimeout(() => {
-      toast.success("Payment initiated successfully");
+    try {
+      // Format phone number
+      let phone = phoneNumber.replace(/\s/g, "");
+      if (phone.startsWith("0")) {
+        phone = "254" + phone.substring(1);
+      } else if (!phone.startsWith("254")) {
+        phone = "254" + phone;
+      }
+
+      const { data, error } = await supabase.functions.invoke('initiate-mpesa-payment', {
+        body: {
+          invoiceId: invoice.id,
+          phoneNumber: phone,
+          amount: balance,
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.success) {
+        toast.success("M-Pesa prompt sent! Check your phone.");
+        setTimeout(() => onOpenChange(false), 2000);
+      } else {
+        throw new Error(data?.error || "Failed to initiate payment");
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Payment failed");
+    } finally {
       setIsLoading(false);
-      onOpenChange(false);
-    }, 1500);
+    }
   };
 
   if (!invoice) return null;
@@ -45,9 +71,18 @@ export function MpesaSubscriptionPaymentDialog({
             <Smartphone className="h-5 w-5" />
             Pay with M-Pesa
           </DialogTitle>
+          <DialogDescription>
+            You will receive an STK Push prompt on your phone
+          </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <Alert>
+            <Info className="h-4 w-4" />
+            <AlertDescription>
+              Make sure your phone is registered with M-Pesa and ready to receive the payment prompt.
+            </AlertDescription>
+          </Alert>
           <div className="space-y-2">
             <Label>Invoice</Label>
             <p className="text-sm text-muted-foreground">

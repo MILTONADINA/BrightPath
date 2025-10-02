@@ -30,14 +30,15 @@ export function useInitiateMpesaPayment() {
       queryClient.invalidateQueries({ queryKey: ["payments"] });
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       
-      if (data.success) {
-        toast.success("M-Pesa prompt sent! Please check your phone.");
-      } else {
-        toast.error(data.message || "Failed to initiate payment");
+      if (data?.success) {
+        toast.success(data.message || "M-Pesa prompt sent! Please check your phone.");
+      } else if (data?.error) {
+        toast.error(data.error);
       }
     },
-    onError: (error: Error) => {
-      toast.error(`Payment failed: ${error.message}`);
+    onError: (error: any) => {
+      const message = error?.message || "Payment failed. Please try again.";
+      toast.error(message);
     },
   });
 }

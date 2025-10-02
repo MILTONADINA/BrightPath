@@ -1,15 +1,20 @@
+import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, DollarSign, Receipt, CreditCard } from "lucide-react";
+import { AlertCircle, DollarSign, Receipt, CreditCard, Smartphone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/formatters";
+import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 
 export default function StudentFees() {
   const { profile } = useAuth();
+  const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
+  const [mpesaDialogOpen, setMpesaDialogOpen] = useState(false);
 
   const { data: studentData, isLoading: studentLoading } = useQuery({
     queryKey: ["student-profile", profile?.id],
@@ -220,6 +225,22 @@ export default function StudentFees() {
                         ))}
                       </div>
                     )}
+
+                    {/* Payment Actions */}
+                    {balance > 0 && (
+                      <div className="border-t pt-3">
+                        <Button
+                          className="w-full"
+                          onClick={() => {
+                            setSelectedInvoice(invoice);
+                            setMpesaDialogOpen(true);
+                          }}
+                        >
+                          <Smartphone className="mr-2 h-4 w-4" />
+                          Pay with M-Pesa
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -227,6 +248,16 @@ export default function StudentFees() {
           )}
         </CardContent>
       </Card>
+
+      {/* M-Pesa Payment Dialog */}
+      {selectedInvoice && (
+        <MpesaPaymentDialog
+          open={mpesaDialogOpen}
+          onOpenChange={setMpesaDialogOpen}
+          invoice={selectedInvoice}
+          balance={Number(selectedInvoice.total_amount) - Number(selectedInvoice.paid_amount || 0)}
+        />
+      )}
     </div>
   );
 }

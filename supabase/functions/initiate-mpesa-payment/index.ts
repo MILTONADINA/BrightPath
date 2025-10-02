@@ -41,6 +41,17 @@ serve(async (req) => {
 
     const { invoiceId, phoneNumber } = await req.json();
 
+    // Check if M-Pesa is configured
+    if (!MPESA_CONSUMER_KEY || !MPESA_CONSUMER_SECRET || !MPESA_SHORTCODE || !MPESA_PASSKEY) {
+      return new Response(
+        JSON.stringify({ 
+          success: false,
+          error: "M-Pesa integration not configured. Please add your API credentials in Settings > Integrations.",
+        }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Fetch invoice
     const { data: invoice, error: invoiceError } = await supabase
       .from("invoices")

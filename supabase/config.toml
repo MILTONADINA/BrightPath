@@ -23,3 +23,6 @@ verify_jwt = true
 
 [functions.seed-demo-data]
 verify_jwt = true
+
+[functions.seed-production-test-data]
+verify_jwt = true

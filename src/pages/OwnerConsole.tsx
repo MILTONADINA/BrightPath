@@ -10,6 +10,7 @@ import { SubscriptionBillingTab } from "@/components/owner/SubscriptionBillingTa
 import { UsageTab } from "@/components/owner/UsageTab";
 import { RequestsTab } from "@/components/owner/RequestsTab";
 import { UsageOverageManager } from "@/components/owner/billing/UsageOverageManager";
+import { TestAccountsTab } from "@/components/owner/TestAccountsTab";
 
 export default function OwnerConsole() {
   const [activeTab, setActiveTab] = useState("organizations");
@@ -73,7 +74,7 @@ export default function OwnerConsole() {
 
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-6">
+          <TabsList className="grid w-full grid-cols-7">
             <TabsTrigger value="organizations">
               <Building2 className="h-4 w-4 mr-2" />
               Organizations
@@ -97,6 +98,10 @@ export default function OwnerConsole() {
             <TabsTrigger value="requests">
               <Users className="h-4 w-4 mr-2" />
               Requests
+            </TabsTrigger>
+            <TabsTrigger value="test-accounts">
+              <Settings className="h-4 w-4 mr-2" />
+              Test Accounts
             </TabsTrigger>
           </TabsList>
 
@@ -123,6 +128,10 @@ export default function OwnerConsole() {
 
           <TabsContent value="requests" className="space-y-4">
             <RequestsTab />
+          </TabsContent>
+
+          <TabsContent value="test-accounts" className="space-y-4">
+            <TestAccountsTab />
           </TabsContent>
         </Tabs>
       </div>

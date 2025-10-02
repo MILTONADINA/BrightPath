@@ -195,14 +195,14 @@ const App = () => (
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="/owner"
-              element={
-                <ProtectedRoute requiredRole="vendor">
-                  <OwnerConsole />
-                </ProtectedRoute>
-              }
-            />
+          <Route
+            path="/owner"
+            element={
+              <ProtectedRoute requiredRole="owner">
+                <OwnerConsole />
+              </ProtectedRoute>
+            }
+          />
             <Route
               path="/settings"
               element={

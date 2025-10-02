@@ -6,6 +6,7 @@ import { Building2, FileText, DollarSign, Activity, Settings, Users } from "luci
 import { OrganizationsTab } from "@/components/owner/OrganizationsTab";
 import { PlanTemplatesTab } from "@/components/owner/PlanTemplatesTab";
 import { BillingTab } from "@/components/owner/BillingTab";
+import { SubscriptionBillingTab } from "@/components/owner/SubscriptionBillingTab";
 import { UsageTab } from "@/components/owner/UsageTab";
 import { RequestsTab } from "@/components/owner/RequestsTab";
 
@@ -71,7 +72,7 @@ export default function OwnerConsole() {
 
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-6">
             <TabsTrigger value="organizations">
               <Building2 className="h-4 w-4 mr-2" />
               Organizations
@@ -83,6 +84,10 @@ export default function OwnerConsole() {
             <TabsTrigger value="billing">
               <DollarSign className="h-4 w-4 mr-2" />
               Billing
+            </TabsTrigger>
+            <TabsTrigger value="subscriptions">
+              <DollarSign className="h-4 w-4 mr-2" />
+              Subscriptions
             </TabsTrigger>
             <TabsTrigger value="usage">
               <Activity className="h-4 w-4 mr-2" />
@@ -104,6 +109,10 @@ export default function OwnerConsole() {
 
           <TabsContent value="billing" className="space-y-4">
             <BillingTab />
+          </TabsContent>
+
+          <TabsContent value="subscriptions" className="space-y-4">
+            <SubscriptionBillingTab />
           </TabsContent>
 
           <TabsContent value="usage" className="space-y-4">

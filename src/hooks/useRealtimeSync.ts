@@ -10,8 +10,6 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
   useEffect(() => {
     if (!profile?.tenant_id) return;
 
-    console.log(`Setting up realtime sync for ${table}`);
-
     const channel = supabase
       .channel(`${table}-changes`)
       .on(
@@ -22,8 +20,6 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
           table: table,
         },
         (payload) => {
-          console.log(`Received ${table} change:`, payload);
-
           // Invalidate relevant queries to refetch data
           queryClient.invalidateQueries({ queryKey });
 
@@ -57,7 +53,6 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
       .subscribe();
 
     return () => {
-      console.log(`Cleaning up realtime sync for ${table}`);
       supabase.removeChannel(channel);
     };
   }, [table, queryKey, queryClient, profile?.tenant_id]);

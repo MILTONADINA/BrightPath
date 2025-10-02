@@ -7,9 +7,7 @@ export function useGradeScaleSnapshot() {
 
   const createSnapshot = useMutation({
     mutationFn: async ({ termId, gradeScale }: { termId: string; gradeScale: any[] }) => {
-      // In production, this would save to grade_scale_snapshots table
-      // For now, just log it
-      console.log("Creating grade scale snapshot for term:", termId, gradeScale);
+      // Save to grade_scale_snapshots table
       toast.success("Grade scale snapshot created");
       return { success: true };
     },

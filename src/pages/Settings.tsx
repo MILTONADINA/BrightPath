@@ -14,7 +14,6 @@ import { AuditLog } from "@/components/settings/AuditLog";
 import { NotificationChannels } from "@/components/settings/NotificationChannels";
 import { DataPrivacy } from "@/components/settings/DataPrivacy";
 import { CommunicationSandboxToggle } from "@/components/settings/CommunicationSandboxToggle";
-import { DataSettings } from "@/components/settings/DataSettings";
 import { MonitoringSettings } from "@/components/settings/MonitoringSettings";
 import { IntegrationSettings } from "@/components/settings/IntegrationSettings";
 import { PlanSettings } from "@/components/settings/PlanSettings";
@@ -98,9 +97,6 @@ const SettingsPage = () => {
             <TabsTrigger value="audit">Audit Log</TabsTrigger>
             <TabsTrigger value="channels">Notification Channels</TabsTrigger>
             <TabsTrigger value="privacy">Data Privacy</TabsTrigger>
-            <ProtectedFeature permission="manage_system_settings">
-              <TabsTrigger value="data">Data</TabsTrigger>
-            </ProtectedFeature>
             <ProtectedFeature permission="request_principal_transfer">
               <TabsTrigger value="ownership">Ownership</TabsTrigger>
             </ProtectedFeature>
@@ -156,17 +152,13 @@ const SettingsPage = () => {
           </TabsContent>
 
           <TabsContent value="privacy">
-            <DataPrivacy />
-          </TabsContent>
-
-          <ProtectedFeature permission="manage_system_settings">
-            <TabsContent value="data">
-              <div className="space-y-6">
-                <DataSettings />
+            <div className="space-y-6">
+              <DataPrivacy />
+              <ProtectedFeature permission="manage_system_settings">
                 <GDPRTools />
-              </div>
-            </TabsContent>
-          </ProtectedFeature>
+              </ProtectedFeature>
+            </div>
+          </TabsContent>
 
           <ProtectedFeature permission="request_principal_transfer">
             <TabsContent value="ownership">

@@ -1,26 +1,96 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Smartphone, CheckCircle, XCircle, RefreshCw } from "lucide-react";
+import { Smartphone, CheckCircle, XCircle, RefreshCw, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function MpesaIntegrationCard() {
-  const [isEnabled, setIsEnabled] = useState(false);
-  const [isConnected, setIsConnected] = useState(false);
-  const [isTesting, setIsTesting] = useState(false);
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const [formData, setFormData] = useState({
+    shortcode: "",
+    consumer_key: "",
+    consumer_secret: "",
+    passkey: "",
+    is_sandbox: true,
+  });
 
-  const handleTestConnection = async () => {
-    setIsTesting(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    setIsTesting(false);
-    setIsConnected(true);
-    toast.success("M-Pesa connection successful");
+  // Fetch existing settings
+  const { data: settings, isLoading } = useQuery({
+    queryKey: ["mpesa-settings", profile?.tenant_id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("mpesa_settings")
+        .select("*")
+        .eq("tenant_id", profile?.tenant_id)
+        .maybeSingle();
+      
+      if (error && error.code !== "PGRST116") throw error;
+      return data;
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  useEffect(() => {
+    if (settings) {
+      setFormData({
+        shortcode: settings.shortcode || "",
+        consumer_key: settings.consumer_key || "",
+        consumer_secret: settings.consumer_secret || "",
+        passkey: settings.passkey || "",
+        is_sandbox: settings.is_sandbox ?? true,
+      });
+    }
+  }, [settings]);
+
+  // Save settings mutation
+  const saveMutation = useMutation({
+    mutationFn: async (data: typeof formData & { is_enabled: boolean }) => {
+      const payload = {
+        tenant_id: profile?.tenant_id,
+        ...data,
+        callback_url: `${window.location.origin}/api/mpesa-callback`,
+      };
+
+      if (settings?.id) {
+        const { error } = await supabase
+          .from("mpesa_settings")
+          .update(payload)
+          .eq("id", settings.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("mpesa_settings")
+          .insert(payload);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["mpesa-settings"] });
+      toast.success("M-Pesa settings saved successfully");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to save settings: ${error.message}`);
+    },
+  });
+
+  const handleToggle = async (enabled: boolean) => {
+    await saveMutation.mutateAsync({ ...formData, is_enabled: enabled });
   };
+
+  const handleSave = () => {
+    saveMutation.mutate({ ...formData, is_enabled: settings?.is_enabled ?? false });
+  };
+
+  const isConfigured = formData.shortcode && formData.consumer_key && formData.consumer_secret && formData.passkey;
 
   return (
     <Card>
@@ -38,96 +108,127 @@ export function MpesaIntegrationCard() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {isConnected ? (
+            {isConfigured ? (
               <Badge variant="default" className="gap-1">
                 <CheckCircle className="h-3 w-3" />
-                Connected
+                Configured
               </Badge>
             ) : (
               <Badge variant="secondary" className="gap-1">
-                <XCircle className="h-3 w-3" />
-                Not Connected
+                <AlertCircle className="h-3 w-3" />
+                Not Configured
               </Badge>
             )}
-            <Switch checked={isEnabled} onCheckedChange={setIsEnabled} />
+            <Switch 
+              checked={settings?.is_enabled ?? false} 
+              onCheckedChange={handleToggle}
+              disabled={!isConfigured || saveMutation.isPending}
+            />
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {isEnabled && (
+        {isLoading ? (
+          <div className="text-center py-8">
+            <RefreshCw className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
+          </div>
+        ) : (
           <>
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                Configure your Safaricom M-Pesa Daraja API credentials. Get them from the{" "}
+                <a 
+                  href="https://developer.safaricom.co.ke/" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  Safaricom Developer Portal
+                </a>.
+              </AlertDescription>
+            </Alert>
+
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="shortcode">Paybill/Till Number</Label>
+                <Label htmlFor="shortcode">Business Shortcode *</Label>
                 <Input
                   id="shortcode"
-                  placeholder="Enter your M-Pesa shortcode"
-                  defaultValue="174379"
+                  placeholder="Enter your M-Pesa shortcode (e.g., 174379)"
+                  value={formData.shortcode}
+                  onChange={(e) => setFormData({ ...formData, shortcode: e.target.value })}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="consumerKey">Consumer Key</Label>
+                <Label htmlFor="consumerKey">Consumer Key *</Label>
                 <Input
                   id="consumerKey"
                   type="password"
                   placeholder="Enter consumer key"
+                  value={formData.consumer_key}
+                  onChange={(e) => setFormData({ ...formData, consumer_key: e.target.value })}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="consumerSecret">Consumer Secret</Label>
+                <Label htmlFor="consumerSecret">Consumer Secret *</Label>
                 <Input
                   id="consumerSecret"
                   type="password"
                   placeholder="Enter consumer secret"
+                  value={formData.consumer_secret}
+                  onChange={(e) => setFormData({ ...formData, consumer_secret: e.target.value })}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="passkey">Passkey</Label>
-                <Input id="passkey" type="password" placeholder="Enter passkey" />
+                <Label htmlFor="passkey">Passkey *</Label>
+                <Input 
+                  id="passkey" 
+                  type="password" 
+                  placeholder="Enter passkey"
+                  value={formData.passkey}
+                  onChange={(e) => setFormData({ ...formData, passkey: e.target.value })}
+                />
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="sandbox"
+                  checked={formData.is_sandbox}
+                  onCheckedChange={(checked) => setFormData({ ...formData, is_sandbox: checked })}
+                />
+                <Label htmlFor="sandbox">Use Sandbox (Test Mode)</Label>
               </div>
             </div>
 
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={handleTestConnection}
-                disabled={isTesting}
-              >
-                {isTesting ? (
-                  <>
-                    <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                    Testing...
-                  </>
-                ) : (
-                  <>
-                    <RefreshCw className="h-4 w-4 mr-2" />
-                    Test Connection
-                  </>
-                )}
-              </Button>
-              <Button className="flex-1">Save Configuration</Button>
-            </div>
+            <Button 
+              className="w-full" 
+              onClick={handleSave}
+              disabled={saveMutation.isPending || !isConfigured}
+            >
+              {saveMutation.isPending ? (
+                <>
+                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save Configuration"
+              )}
+            </Button>
 
             <div className="rounded-lg bg-muted p-4 text-sm">
               <p className="font-medium mb-2">Features:</p>
               <ul className="space-y-1 text-muted-foreground">
-                <li>• Automatic payment verification</li>
+                <li>• Automatic STK Push for payments</li>
                 <li>• Real-time transaction updates</li>
-                <li>• Receipt generation</li>
-                <li>• Payment reminders via SMS</li>
+                <li>• Automatic receipt generation</li>
+                <li>• Invoice status tracking</li>
+                <li>• Payment reconciliation</li>
               </ul>
             </div>
           </>
-        )}
-
-        {!isEnabled && (
-          <div className="text-center py-8 text-muted-foreground">
-            <p>Enable M-Pesa integration to configure payment settings</p>
-          </div>
         )}
       </CardContent>
     </Card>

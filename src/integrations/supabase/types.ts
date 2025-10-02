@@ -429,6 +429,39 @@ export type Database = {
           },
         ]
       }
+      country_presets: {
+        Row: {
+          created_at: string
+          currency: Json
+          education: Json
+          formats: Json
+          id: string
+          messaging: Json
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          currency: Json
+          education: Json
+          formats: Json
+          id: string
+          messaging: Json
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: Json
+          education?: Json
+          formats?: Json
+          id?: string
+          messaging?: Json
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       courses: {
         Row: {
           code: string

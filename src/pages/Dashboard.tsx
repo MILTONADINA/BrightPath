@@ -11,6 +11,7 @@ import { QuickStats } from "@/components/shared/QuickStats";
 import { useRealtimeNotifications } from "@/hooks/useRealtimeNotifications";
 import { useAuth } from "@/contexts/AuthContext";
 import { Users, BookOpen, DollarSign, TrendingUp, Calendar } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const Dashboard = () => {
   const { profile, user } = useAuth();
@@ -55,28 +56,42 @@ const Dashboard = () => {
     <DashboardLayout>
       <div className="space-y-6">
         {/* Welcome Section */}
-        <div>
-          <h1 className="text-3xl font-bold">Welcome back{profile?.full_name ? `, ${profile.full_name}` : ""}</h1>
-          <p className="text-muted-foreground">Here's what's happening at your school today</p>
+        <div className="animate-fade-in">
+          <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            Welcome back{profile?.full_name ? `, ${profile.full_name}` : ""}
+          </h1>
+          <p className="text-muted-foreground mt-1">Here's what's happening at your school today</p>
         </div>
 
-        {/* Stats Grid */}
+        {/* Stats Grid with Staggered Animation */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {stats.map((stat, index) => (
-            <Card key={index} className="transition-all hover:shadow-md hover:-translate-y-0.5">
+            <Card 
+              key={index} 
+              className="group transition-all duration-300 hover:shadow-lg hover:-translate-y-1 animate-fade-in cursor-pointer"
+              style={{ animationDelay: `${index * 100}ms` }}
+            >
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
+                <CardTitle className="text-sm font-medium text-muted-foreground transition-colors group-hover:text-foreground">
                   {stat.label}
                 </CardTitle>
-                <stat.icon className={`h-4 w-4 ${stat.color}`} />
+                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/20">
+                  <stat.icon className={`h-5 w-5 ${stat.color} transition-transform duration-300 group-hover:scale-110`} />
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stat.value}</div>
-                <p className="text-xs text-muted-foreground">
-                  <span className={stat.change.startsWith("+") ? "text-success" : stat.change.startsWith("-") ? "text-destructive" : ""}>
+                <div className="text-2xl font-bold transition-colors">{stat.value}</div>
+                <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                  <span className={cn(
+                    "font-medium inline-flex items-center gap-0.5",
+                    stat.change.startsWith("+") ? "text-success" : stat.change.startsWith("-") ? "text-destructive" : ""
+                  )}>
+                    <span className="text-base leading-none">
+                      {stat.change.startsWith("+") ? "↑" : stat.change.startsWith("-") ? "↓" : ""}
+                    </span>
                     {stat.change}
-                  </span>{" "}
-                  from last month
+                  </span>
+                  <span>from last month</span>
                 </p>
               </CardContent>
             </Card>
@@ -85,22 +100,22 @@ const Dashboard = () => {
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {/* Quick Actions */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 animate-slide-up" style={{ animationDelay: "400ms" }}>
             <QuickActions />
           </div>
 
           {/* Upcoming Events */}
-          <div>
+          <div className="animate-slide-up" style={{ animationDelay: "500ms" }}>
             <UpcomingEventsCard />
           </div>
 
           {/* Alerts */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 animate-slide-up" style={{ animationDelay: "600ms" }}>
             <AlertsWidget />
           </div>
 
           {/* Recent Activity */}
-          <div>
+          <div className="animate-slide-up" style={{ animationDelay: "700ms" }}>
             <RecentActivityCard />
           </div>
         </div>

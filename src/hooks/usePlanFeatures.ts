@@ -1,0 +1,88 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+
+type PlanFeatures = {
+  features: Record<string, boolean>;
+  parameters: Record<string, number>;
+};
+
+export function usePlanFeatures() {
+  const { profile } = useAuth();
+
+  const { data: planInstance, isLoading } = useQuery({
+    queryKey: ["tenant-plan", profile?.tenant_id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("plan_instances")
+        .select("*")
+        .eq("tenant_id", profile?.tenant_id)
+        .eq("status", "active")
+        .maybeSingle();
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  // Fetch overrides
+  const { data: overrides } = useQuery({
+    queryKey: ["tenant-overrides", profile?.tenant_id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("tenant_feature_overrides")
+        .select("*")
+        .eq("tenant_id", profile?.tenant_id);
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  // Compute effective features
+  const getEffectiveFeatures = (): PlanFeatures => {
+    const snapshot = planInstance?.template_snapshot as any;
+    let features = snapshot?.features || {};
+    const parameters = snapshot?.parameters || {};
+
+    // Apply overrides
+    overrides?.forEach((override) => {
+      if (override.feature_key) {
+        features[override.feature_key] = override.enabled;
+        if (override.parameter_value) {
+          Object.assign(parameters, override.parameter_value);
+        }
+      }
+    });
+
+    return { features, parameters };
+  };
+
+  const effectiveConfig = getEffectiveFeatures();
+
+  const hasFeature = (featureKey: string): boolean => {
+    return effectiveConfig.features[featureKey] === true;
+  };
+
+  const getParameter = (paramKey: string): number => {
+    return effectiveConfig.parameters[paramKey] || 0;
+  };
+
+  const isWithinLimit = (paramKey: string, currentUsage: number): boolean => {
+    const limit = getParameter(paramKey);
+    if (!limit) return true; // No limit means unlimited
+    return currentUsage < limit;
+  };
+
+  return {
+    planInstance,
+    isLoading,
+    hasFeature,
+    getParameter,
+    isWithinLimit,
+    effectiveFeatures: effectiveConfig.features,
+    effectiveParameters: effectiveConfig.parameters,
+  };
+}

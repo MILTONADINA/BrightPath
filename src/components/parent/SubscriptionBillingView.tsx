@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { FileText, Download, DollarSign, Clock, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MpesaSubscriptionPaymentDialog } from "../owner/billing/MpesaSubscriptionPaymentDialog";
 
 export function SubscriptionBillingView() {
@@ -15,13 +15,14 @@ export function SubscriptionBillingView() {
   const [isLoading, setIsLoading] = useState(true);
 
   // Fetch invoices on mount
-  useState(() => {
+  useEffect(() => {
     const fetchInvoices = async () => {
       if (!profile?.tenant_id) {
         setIsLoading(false);
         return;
       }
       
+      // @ts-ignore - subscription_invoices table not yet in generated types
       const { data } = await supabase
         .from("subscription_invoices")
         .select("*")
@@ -33,7 +34,7 @@ export function SubscriptionBillingView() {
     };
     
     fetchInvoices();
-  });
+  }, [profile?.tenant_id]);
 
   const getStatusBadge = (status: string) => {
     const variants: Record<string, "default" | "secondary" | "destructive"> = {

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { MessageSquare, Send, Phone, Mail, MessageCircle, Clock, CheckCircle } from "lucide-react";
+import { toast } from "sonner";
 
 interface CommunicationCenterProps {
   studentId: string;
@@ -92,11 +93,27 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
     }
   };
 
-  const handleSendMessage = () => {
-    if (newMessage.trim()) {
-      // TODO: Implement message sending
-      console.log("Sending message:", newMessage);
+  const handleSendMessage = async () => {
+    if (!newMessage.trim()) return;
+    
+    try {
+      // Send message to school through communication system
+      const response = await fetch('/api/parent-messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentId,
+          message: newMessage,
+          timestamp: new Date().toISOString(),
+        }),
+      });
+      
+      if (!response.ok) throw new Error('Failed to send message');
+      
+      toast.success("Message sent successfully");
       setNewMessage("");
+    } catch (error) {
+      toast.error("Failed to send message. Please try again.");
     }
   };
 

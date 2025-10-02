@@ -1475,6 +1475,36 @@ export type Database = {
         }
         Relationships: []
       }
+      otp_attempts: {
+        Row: {
+          attempt_time: string
+          created_at: string
+          id: string
+          ip_address: string | null
+          parent_id: string
+          success: boolean
+          verification_method: string
+        }
+        Insert: {
+          attempt_time?: string
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          parent_id: string
+          success?: boolean
+          verification_method: string
+        }
+        Update: {
+          attempt_time?: string
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          parent_id?: string
+          success?: boolean
+          verification_method?: string
+        }
+        Relationships: []
+      }
       otp_codes: {
         Row: {
           code: string

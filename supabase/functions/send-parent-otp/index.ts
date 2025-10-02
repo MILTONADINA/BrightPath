@@ -19,6 +19,30 @@ Deno.serve(async (req) => {
 
     console.log('Generating OTP for parent:', { parentId, method, contact })
 
+    // Check rate limiting (60-second cooldown)
+    const { data: recentOtp } = await supabase
+      .from('otp_codes')
+      .select('created_at')
+      .eq('parent_id', parentId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+
+    if (recentOtp) {
+      const timeSinceLastOtp = Date.now() - new Date(recentOtp.created_at).getTime()
+      if (timeSinceLastOtp < 60000) { // 60 seconds
+        const remainingSeconds = Math.ceil((60000 - timeSinceLastOtp) / 1000)
+        console.log('Rate limit hit, cooldown remaining:', remainingSeconds)
+        return new Response(
+          JSON.stringify({ 
+            error: 'Please wait before requesting another code', 
+            cooldownRemaining: remainingSeconds 
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 429 }
+        )
+      }
+    }
+
     // Generate 6-digit OTP
     const code = Math.floor(100000 + Math.random() * 900000).toString()
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000) // 15 minutes
@@ -40,16 +64,29 @@ Deno.serve(async (req) => {
     // Send OTP via selected method
     if (method === 'email') {
       try {
+        // Create HTML email directly
+        const htmlBody = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #2563eb; margin-bottom: 20px;">Your Verification Code</h1>
+            <p style="font-size: 16px; color: #374151; margin-bottom: 20px;">Your SchoolHub parent portal verification code is:</p>
+            <div style="background: #f3f4f6; padding: 24px; text-align: center; border-radius: 8px; margin: 24px 0;">
+              <div style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #1f2937;">${code}</div>
+            </div>
+            <p style="font-size: 14px; color: #6b7280; margin-top: 20px;">This code will expire in <strong>15 minutes</strong>.</p>
+            <p style="font-size: 14px; color: #9ca3af; margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb;">
+              If you didn't request this code, please ignore this email.
+            </p>
+          </div>
+        `
+
         await supabase.functions.invoke('send-email', {
           body: {
-            to: contact,
-            subject: 'Your Parent Portal Verification Code',
-            template: 'parent-otp',
-            data: {
-              code,
-              expiresIn: '15 minutes',
-            },
-          },
+            recipientId: parentId,
+            variables: {
+              subject: 'Your Parent Portal Verification Code',
+              body: htmlBody
+            }
+          }
         })
       } catch (emailError) {
         console.error('Failed to send email:', emailError)

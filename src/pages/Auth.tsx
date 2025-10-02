@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, GraduationCap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { supabase } from "@/integrations/supabase/client";
 
 const COUNTRIES = [
   { code: "KE", name: "Kenya", currency: "KES" },
@@ -169,7 +170,56 @@ export default function Auth() {
     setIsParentLoading(true);
 
     try {
-      // TODO: Call OTP generation endpoint
+      // First, ensure parent has an auth account (anonymous signup approach)
+      let parentUserId = user?.id;
+      
+      if (!parentUserId) {
+        // Create anonymous account for parent
+        const randomPassword = Math.random().toString(36).slice(-16) + Math.random().toString(36).slice(-16);
+        const parentEmail = parentContactType === 'email' ? parentContact : `parent_${Date.now()}@temp.schoolhub.app`;
+        
+        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+          email: parentEmail,
+          password: randomPassword,
+          options: {
+            data: {
+              full_name: 'Parent User',
+              is_parent: true,
+            }
+          }
+        });
+
+        if (signUpError) throw signUpError;
+        parentUserId = signUpData.user?.id;
+        
+        if (!parentUserId) throw new Error('Failed to create parent account');
+      }
+
+      // Now send OTP
+      const { data, error } = await supabase.functions.invoke('send-parent-otp', {
+        body: { 
+          parentId: parentUserId,
+          method: parentContactType, 
+          contact: parentContact 
+        }
+      });
+
+      if (error) throw error;
+      
+      if (data?.error) {
+        if (data.cooldownRemaining) {
+          toast({
+            title: "Please wait",
+            description: `You can request a new code in ${data.cooldownRemaining} seconds`,
+            variant: "destructive",
+          });
+          setOtpCooldown(data.cooldownRemaining);
+        } else {
+          throw new Error(data.error);
+        }
+        return;
+      }
+
       toast({
         title: "Verification code sent",
         description: `A code has been sent to your ${parentContactType}`,
@@ -193,7 +243,36 @@ export default function Auth() {
     setIsParentLoading(true);
 
     try {
-      // TODO: Call OTP verification endpoint
+      const parentUserId = user?.id;
+      if (!parentUserId) throw new Error('No parent account found');
+
+      const { data, error } = await supabase.functions.invoke('verify-parent-otp', {
+        body: { 
+          parentId: parentUserId,
+          code: parentOtp, 
+          method: parentContactType 
+        }
+      });
+
+      if (error) throw error;
+      
+      if (data?.error) {
+        if (data.lockedUntil) {
+          toast({
+            title: "Account temporarily locked",
+            description: "Too many failed attempts. Please try again in 15 minutes.",
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "Verification failed",
+            description: data.error,
+            variant: "destructive",
+          });
+        }
+        return;
+      }
+
       toast({
         title: "Verified!",
         description: "Access granted to parent portal",

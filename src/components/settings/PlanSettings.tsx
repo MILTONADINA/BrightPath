@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useUsageTracking } from "@/hooks/useUsageTracking";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,7 @@ import { UpgradeRequestDialog } from "./UpgradeRequestDialog";
 export function PlanSettings() {
   const { profile } = useAuth();
   const [isUpgradeDialogOpen, setIsUpgradeDialogOpen] = useState(false);
+  const { currentUsage: usage } = useUsageTracking();
 
   // Fetch current plan instance
   const { data: planInstance, isLoading: planLoading } = useQuery({
@@ -34,26 +36,6 @@ export function PlanSettings() {
         .eq("tenant_id", profile?.tenant_id)
         .eq("status", "active")
         .single();
-
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
-  // Fetch usage snapshot
-  const { data: usage } = useQuery({
-    queryKey: ["usage-snapshot", profile?.tenant_id],
-    queryFn: async () => {
-      const today = new Date().toISOString().split("T")[0];
-      const { data, error } = await supabase
-        .from("usage_snapshots_daily")
-        .select("*")
-        .eq("tenant_id", profile?.tenant_id)
-        .lte("snapshot_date", today)
-        .order("snapshot_date", { ascending: false })
-        .limit(1)
-        .maybeSingle();
 
       if (error) throw error;
       return data;
@@ -205,11 +187,11 @@ export function PlanSettings() {
                   <HardDrive className="h-4 w-4 text-muted-foreground" />
                   <span>Storage</span>
                 </div>
-                <span className={getUsageColor(getUsagePercentage(usage?.storage_gb || 0, parameters.storage_gb))}>
-                  {usage?.storage_gb || 0} GB / {parameters.storage_gb} GB
+                <span className={getUsageColor(getUsagePercentage(((usage as any)?.storage_used_mb || 0) / 1024, parameters.storage_gb))}>
+                  {(((usage as any)?.storage_used_mb || 0) / 1024).toFixed(2)} GB / {parameters.storage_gb} GB
                 </span>
               </div>
-              <Progress value={getUsagePercentage(usage?.storage_gb || 0, parameters.storage_gb)} />
+              <Progress value={getUsagePercentage(((usage as any)?.storage_used_mb || 0) / 1024, parameters.storage_gb)} />
             </div>
           )}
 

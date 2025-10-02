@@ -1,52 +1,47 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Input } from "@/components/ui/input";
-import { FileText, User, Calendar, Search } from "lucide-react";
+import { FileText, Filter } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
-import { format } from "date-fns";
 
-const SAMPLE_AUDIT_LOGS = [
-  {
-    id: "1",
-    action: "invoice_generated",
-    user: "System",
-    details: "Generated invoice SUB-2025-001 for Organization ABC",
-    timestamp: new Date().toISOString(),
-    metadata: { invoiceId: "inv-123", amount: 15000 },
-  },
-  {
-    id: "2",
-    action: "payment_recorded",
-    user: "admin@school.com",
-    details: "Recorded M-Pesa payment of KES 15,000",
-    timestamp: new Date(Date.now() - 3600000).toISOString(),
-    metadata: { paymentId: "pay-456", method: "mpesa" },
-  },
-  {
-    id: "3",
-    action: "invoice_cancelled",
-    user: "admin@school.com",
-    details: "Cancelled invoice SUB-2025-002",
-    timestamp: new Date(Date.now() - 7200000).toISOString(),
-    metadata: { invoiceId: "inv-789" },
-  },
-];
+type AuditLog = {
+  id: string;
+  created_at: string;
+  event_type: string;
+  entity_type: string;
+  entity_id?: string;
+  description: string;
+  user_id?: string;
+};
 
-export function AuditLogCard() {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [logs] = useState(SAMPLE_AUDIT_LOGS);
+export function AuditLogCard({ logs }: { logs: AuditLog[] }) {
+  const [eventFilter, setEventFilter] = useState<string>("all");
+  const [entityFilter, setEntityFilter] = useState<string>("all");
 
-  const filteredLogs = logs.filter(log =>
-    log.details.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    log.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    log.action.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredLogs = logs.filter((log) => {
+    if (eventFilter !== "all" && log.event_type !== eventFilter) return false;
+    if (entityFilter !== "all" && log.entity_type !== entityFilter) return false;
+    return true;
+  });
 
-  const getActionColor = (action: string) => {
-    if (action.includes("generated") || action.includes("recorded")) return "default";
-    if (action.includes("cancelled") || action.includes("failed")) return "destructive";
-    return "secondary";
+  const eventTypes = Array.from(new Set(logs.map((log) => log.event_type)));
+  const entityTypes = Array.from(new Set(logs.map((log) => log.entity_type)));
+
+  const getEventBadgeVariant = (eventType: string): "default" | "secondary" | "destructive" | "outline" => {
+    switch (eventType) {
+      case "created":
+        return "default";
+      case "updated":
+        return "secondary";
+      case "deleted":
+        return "destructive";
+      case "payment_received":
+        return "default";
+      default:
+        return "outline";
+    }
   };
 
   return (
@@ -55,56 +50,101 @@ export function AuditLogCard() {
         <div className="flex items-center justify-between">
           <div>
             <CardTitle>Audit Log</CardTitle>
-            <CardDescription>Track all billing activities and changes</CardDescription>
+            <CardDescription>Track all billing-related activities</CardDescription>
           </div>
           <FileText className="h-5 w-5 text-muted-foreground" />
         </div>
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search audit logs..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-9"
-          />
+        <div className="flex gap-4">
+          <div className="flex-1">
+            <Select value={eventFilter} onValueChange={setEventFilter}>
+              <SelectTrigger>
+                <Filter className="mr-2 h-4 w-4" />
+                <SelectValue placeholder="Event Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Events</SelectItem>
+                {eventTypes.map((type) => (
+                  <SelectItem key={type} value={type}>
+                    {type}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex-1">
+            <Select value={entityFilter} onValueChange={setEntityFilter}>
+              <SelectTrigger>
+                <Filter className="mr-2 h-4 w-4" />
+                <SelectValue placeholder="Entity Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Entities</SelectItem>
+                {entityTypes.map((type) => (
+                  <SelectItem key={type} value={type}>
+                    {type}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Button
+            variant="outline"
+            onClick={() => {
+              setEventFilter("all");
+              setEntityFilter("all");
+            }}
+          >
+            Clear Filters
+          </Button>
         </div>
 
-        <ScrollArea className="h-[400px]">
-          <div className="space-y-3">
-            {filteredLogs.map((log) => (
-              <div key={log.id} className="p-4 border rounded-lg space-y-2">
-                <div className="flex items-center justify-between">
-                  <Badge variant={getActionColor(log.action) as any}>
-                    {log.action.replace(/_/g, " ").toUpperCase()}
-                  </Badge>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Calendar className="h-3 w-3" />
-                    {format(new Date(log.timestamp), "MMM dd, yyyy 'at' h:mm a")}
-                  </div>
-                </div>
+        <div className="border rounded-lg">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Timestamp</TableHead>
+                <TableHead>Event</TableHead>
+                <TableHead>Entity</TableHead>
+                <TableHead>Description</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredLogs.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                    No audit logs found
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredLogs.map((log) => (
+                  <TableRow key={log.id}>
+                    <TableCell className="text-sm">
+                      {new Date(log.created_at).toLocaleString()}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={getEventBadgeVariant(log.event_type)}>
+                        {log.event_type}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{log.entity_type}</Badge>
+                    </TableCell>
+                    <TableCell className="max-w-md truncate">{log.description}</TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
 
-                <div className="text-sm">{log.details}</div>
-
-                <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <User className="h-3 w-3" />
-                    {log.user}
-                  </div>
-                  {log.metadata && (
-                    <div className="font-mono">
-                      {Object.entries(log.metadata)
-                        .map(([key, value]) => `${key}: ${value}`)
-                        .join(", ")}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </ScrollArea>
+        <div className="text-sm text-muted-foreground">
+          Showing {filteredLogs.length} of {logs.length} entries
+        </div>
       </CardContent>
     </Card>
   );

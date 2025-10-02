@@ -76,12 +76,27 @@ export function usePlanFeatures() {
     return currentUsage < limit;
   };
 
+  const canPerformAction = (paramKey: string, currentUsage: number): { allowed: boolean; reason?: string } => {
+    const limit = getParameter(paramKey);
+    if (!limit) return { allowed: true };
+    
+    if (currentUsage >= limit) {
+      return { 
+        allowed: false, 
+        reason: `You've reached your ${paramKey.replace(/_/g, ' ')} limit of ${limit}. Please upgrade your plan.` 
+      };
+    }
+    
+    return { allowed: true };
+  };
+
   return {
     planInstance,
     isLoading,
     hasFeature,
     getParameter,
     isWithinLimit,
+    canPerformAction,
     effectiveFeatures: effectiveConfig.features,
     effectiveParameters: effectiveConfig.parameters,
   };

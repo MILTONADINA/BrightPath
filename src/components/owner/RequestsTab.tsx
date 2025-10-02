@@ -1,9 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Users, CheckCircle, XCircle } from "lucide-react";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -14,6 +15,8 @@ import {
 } from "@/components/ui/table";
 
 export function RequestsTab() {
+  const queryClient = useQueryClient();
+
   const { data: requests, isLoading } = useQuery({
     queryKey: ["upgrade-requests"],
     queryFn: async () => {
@@ -29,6 +32,28 @@ export function RequestsTab() {
       if (error) throw error;
       return data;
     },
+  });
+
+  const handleRequestMutation = useMutation({
+    mutationFn: async ({ requestId, action }: { requestId: string; action: 'approve' | 'reject' }) => {
+      const { error } = await supabase
+        .from('upgrade_requests')
+        .update({ 
+          status: action === 'approve' ? 'approved' : 'rejected',
+          reviewed_at: new Date().toISOString(),
+          reviewed_by: (await supabase.auth.getUser()).data.user?.id
+        })
+        .eq('id', requestId);
+
+      if (error) throw error;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['upgrade-requests'] });
+      toast.success(`Request ${variables.action === 'approve' ? 'approved' : 'rejected'} successfully`);
+    },
+    onError: (error) => {
+      toast.error(`Failed to process request: ${error.message}`);
+    }
   });
 
   const getStatusBadge = (status: string) => {
@@ -87,10 +112,22 @@ export function RequestsTab() {
                   <TableCell>
                     {request.status === "pending" && (
                       <div className="flex items-center gap-1">
-                        <Button variant="ghost" size="sm" className="text-green-600">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="text-green-600"
+                          onClick={() => handleRequestMutation.mutate({ requestId: request.id, action: 'approve' })}
+                          disabled={handleRequestMutation.isPending}
+                        >
                           <CheckCircle className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="sm" className="text-red-600">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="text-red-600"
+                          onClick={() => handleRequestMutation.mutate({ requestId: request.id, action: 'reject' })}
+                          disabled={handleRequestMutation.isPending}
+                        >
                           <XCircle className="h-4 w-4" />
                         </Button>
                       </div>

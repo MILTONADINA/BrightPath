@@ -19,6 +19,37 @@ Deno.serve(async (req) => {
 
     console.log('Verifying OTP for parent:', { parentId, code, method })
 
+    // Check for lockout (5 failed attempts in 15 minutes)
+    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000)
+    const { data: recentAttempts } = await supabase
+      .from('otp_attempts')
+      .select('success')
+      .eq('parent_id', parentId)
+      .eq('verification_method', method)
+      .gte('attempt_time', fifteenMinutesAgo.toISOString())
+
+    const failedAttempts = recentAttempts?.filter(a => !a.success).length || 0
+
+    if (failedAttempts >= 5) {
+      // Log this locked attempt
+      await supabase.from('otp_attempts').insert({
+        parent_id: parentId,
+        verification_method: method,
+        success: false,
+        ip_address: req.headers.get('x-forwarded-for') || 'unknown'
+      })
+
+      console.log('Account locked due to too many failed attempts')
+      const lockedUntil = new Date(Date.now() + 15 * 60 * 1000).toISOString()
+      return new Response(
+        JSON.stringify({ 
+          error: 'Too many failed attempts. Please try again in 15 minutes or contact support.',
+          lockedUntil
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 429 }
+      )
+    }
+
     // Find valid OTP
     const { data: otpRecord, error: otpError } = await supabase
       .from('otp_codes')
@@ -34,12 +65,34 @@ Deno.serve(async (req) => {
 
     if (otpError) {
       console.error('OTP lookup error:', otpError)
+      // Log failed attempt
+      await supabase.from('otp_attempts').insert({
+        parent_id: parentId,
+        verification_method: method,
+        success: false,
+        ip_address: req.headers.get('x-forwarded-for') || 'unknown'
+      })
       throw otpError
     }
 
     if (!otpRecord) {
+      // Log failed attempt
+      await supabase.from('otp_attempts').insert({
+        parent_id: parentId,
+        verification_method: method,
+        success: false,
+        ip_address: req.headers.get('x-forwarded-for') || 'unknown'
+      })
       throw new Error('Invalid or expired verification code')
     }
+
+    // Log successful attempt
+    await supabase.from('otp_attempts').insert({
+      parent_id: parentId,
+      verification_method: method,
+      success: true,
+      ip_address: req.headers.get('x-forwarded-for') || 'unknown'
+    })
 
     // Mark OTP as used
     await supabase

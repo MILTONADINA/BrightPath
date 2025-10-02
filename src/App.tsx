@@ -31,6 +31,7 @@ const ParentPortal = lazy(() => import("./pages/ParentPortal"));
 const ParentDashboard = lazy(() => import("./pages/ParentDashboard"));
 const TenantManagement = lazy(() => import("./pages/TenantManagement"));
 const VendorDashboard = lazy(() => import("./pages/VendorDashboard"));
+const OwnerConsole = lazy(() => import("./pages/OwnerConsole"));
 const StudentGrades = lazy(() => import("./pages/StudentGrades"));
 const StudentFees = lazy(() => import("./pages/StudentFees"));
 const Reports = lazy(() => import("./pages/Reports"));
@@ -189,6 +190,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <VendorDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/owner"
+              element={
+                <ProtectedRoute requiredRole="vendor">
+                  <OwnerConsole />
                 </ProtectedRoute>
               }
             />

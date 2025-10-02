@@ -9,6 +9,7 @@ import { BillingTab } from "@/components/owner/BillingTab";
 import { SubscriptionBillingTab } from "@/components/owner/SubscriptionBillingTab";
 import { UsageTab } from "@/components/owner/UsageTab";
 import { RequestsTab } from "@/components/owner/RequestsTab";
+import { UsageOverageManager } from "@/components/owner/billing/UsageOverageManager";
 
 export default function OwnerConsole() {
   const [activeTab, setActiveTab] = useState("organizations");
@@ -117,6 +118,7 @@ export default function OwnerConsole() {
 
           <TabsContent value="usage" className="space-y-4">
             <UsageTab />
+            <UsageOverageManager />
           </TabsContent>
 
           <TabsContent value="requests" className="space-y-4">

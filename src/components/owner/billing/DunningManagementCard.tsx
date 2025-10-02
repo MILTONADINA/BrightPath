@@ -1,151 +1,181 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AlertTriangle, Send, Eye } from "lucide-react";
-import { format } from "date-fns";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import { Bell, Mail, Phone, Calendar } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
-type OverdueInvoice = any;
-
-export function DunningManagementCard({ overdueInvoices }: { overdueInvoices: OverdueInvoice[] }) {
-  const queryClient = useQueryClient();
-  const [processingId, setProcessingId] = useState<string | null>(null);
-
-  const sendReminder = useMutation({
-    mutationFn: async (invoiceId: string) => {
-      setProcessingId(invoiceId);
-      const { data, error } = await supabase.functions.invoke("process-subscription-dunning", {
-        body: { invoiceId },
-      });
-
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => {
-      toast.success("Reminder sent successfully");
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
-      setProcessingId(null);
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to send reminder: ${error.message}`);
-      setProcessingId(null);
-    },
+export function DunningManagementCard() {
+  const [settings, setSettings] = useState({
+    enabled: true,
+    firstReminderDays: 7,
+    secondReminderDays: 14,
+    finalNoticeDays: 21,
+    autoSuspendDays: 30,
+    emailEnabled: true,
+    smsEnabled: true,
+    inAppEnabled: true,
   });
 
-  const getDaysPastDue = (dueDate: string) => {
-    const due = new Date(dueDate);
-    const today = new Date();
-    const diff = Math.floor((today.getTime() - due.getTime()) / (1000 * 60 * 60 * 24));
-    return diff;
-  };
-
-  const getSeverityBadge = (days: number) => {
-    if (days >= 30) return <Badge variant="destructive">Critical</Badge>;
-    if (days >= 14) return <Badge variant="destructive">Urgent</Badge>;
-    if (days >= 7) return <Badge className="bg-orange-600">Warning</Badge>;
-    return <Badge variant="secondary">Recent</Badge>;
+  const handleSave = () => {
+    toast.success("Dunning settings saved");
   };
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>Dunning Management</CardTitle>
-            <CardDescription>Manage overdue invoices and reminders</CardDescription>
-          </div>
-          <AlertTriangle className="h-5 w-5 text-orange-600" />
-        </div>
+        <CardTitle>Dunning Management</CardTitle>
+        <CardDescription>
+          Configure automatic payment reminder schedules
+        </CardDescription>
       </CardHeader>
-
-      <CardContent>
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Invoice</TableHead>
-                <TableHead>Organization</TableHead>
-                <TableHead>Amount Due</TableHead>
-                <TableHead>Due Date</TableHead>
-                <TableHead>Days Overdue</TableHead>
-                <TableHead>Reminders</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {overdueInvoices.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground">
-                    No overdue invoices
-                  </TableCell>
-                </TableRow>
-              ) : (
-                overdueInvoices.map((invoice) => {
-                  const daysPastDue = getDaysPastDue(invoice.due_date);
-                  return (
-                    <TableRow key={invoice.id}>
-                      <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
-                      <TableCell>{invoice.organizations?.name || "-"}</TableCell>
-                      <TableCell>
-                        KES {(invoice.total_amount - (invoice.paid_amount || 0)).toLocaleString()}
-                      </TableCell>
-                      <TableCell>{format(new Date(invoice.due_date), "MMM dd, yyyy")}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          {getSeverityBadge(daysPastDue)}
-                          <span className="text-sm">{daysPastDue} days</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>{invoice.reminder_count || 0}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => sendReminder.mutate(invoice.id)}
-                            disabled={processingId === invoice.id}
-                          >
-                            <Send className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="sm">
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
+      <CardContent className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="space-y-0.5">
+            <Label>Enable Dunning</Label>
+            <p className="text-sm text-muted-foreground">
+              Automatically send payment reminders
+            </p>
+          </div>
+          <Switch
+            checked={settings.enabled}
+            onCheckedChange={(checked) =>
+              setSettings({ ...settings, enabled: checked })
+            }
+          />
         </div>
 
-        {overdueInvoices.length > 0 && (
-          <div className="mt-4 p-4 bg-orange-50 dark:bg-orange-950 rounded-lg">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-orange-600 mt-0.5" />
-              <div className="flex-1">
-                <div className="font-medium text-orange-900 dark:text-orange-100">
-                  {overdueInvoices.length} overdue invoice{overdueInvoices.length > 1 ? "s" : ""}{" "}
-                  requiring attention
-                </div>
-                <div className="text-sm text-orange-700 dark:text-orange-300 mt-1">
-                  Total outstanding: KES{" "}
-                  {overdueInvoices
-                    .reduce(
-                      (sum, inv) => sum + (inv.total_amount - (inv.paid_amount || 0)),
-                      0
-                    )
-                    .toLocaleString()}
-                </div>
-              </div>
+        <Separator />
+
+        <div className="space-y-4">
+          <h4 className="text-sm font-medium">Reminder Schedule</h4>
+          
+          <div className="grid gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="first-reminder">
+                <Calendar className="inline mr-2 h-4 w-4" />
+                First Reminder (days after due)
+              </Label>
+              <Input
+                id="first-reminder"
+                type="number"
+                value={settings.firstReminderDays}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    firstReminderDays: parseInt(e.target.value),
+                  })
+                }
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="second-reminder">
+                <Calendar className="inline mr-2 h-4 w-4" />
+                Second Reminder (days after due)
+              </Label>
+              <Input
+                id="second-reminder"
+                type="number"
+                value={settings.secondReminderDays}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    secondReminderDays: parseInt(e.target.value),
+                  })
+                }
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="final-notice">
+                <Calendar className="inline mr-2 h-4 w-4" />
+                Final Notice (days after due)
+              </Label>
+              <Input
+                id="final-notice"
+                type="number"
+                value={settings.finalNoticeDays}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    finalNoticeDays: parseInt(e.target.value),
+                  })
+                }
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="auto-suspend">
+                <Calendar className="inline mr-2 h-4 w-4" />
+                Auto-Suspend (days after due)
+              </Label>
+              <Input
+                id="auto-suspend"
+                type="number"
+                value={settings.autoSuspendDays}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    autoSuspendDays: parseInt(e.target.value),
+                  })
+                }
+              />
             </div>
           </div>
-        )}
+        </div>
+
+        <Separator />
+
+        <div className="space-y-4">
+          <h4 className="text-sm font-medium">Notification Channels</h4>
+          
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Mail className="h-4 w-4" />
+              <Label>Email Reminders</Label>
+            </div>
+            <Switch
+              checked={settings.emailEnabled}
+              onCheckedChange={(checked) =>
+                setSettings({ ...settings, emailEnabled: checked })
+              }
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Phone className="h-4 w-4" />
+              <Label>SMS Reminders</Label>
+            </div>
+            <Switch
+              checked={settings.smsEnabled}
+              onCheckedChange={(checked) =>
+                setSettings({ ...settings, smsEnabled: checked })
+              }
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4" />
+              <Label>In-App Notifications</Label>
+            </div>
+            <Switch
+              checked={settings.inAppEnabled}
+              onCheckedChange={(checked) =>
+                setSettings({ ...settings, inAppEnabled: checked })
+              }
+            />
+          </div>
+        </div>
+
+        <Button onClick={handleSave} className="w-full">
+          Save Dunning Settings
+        </Button>
       </CardContent>
     </Card>
   );

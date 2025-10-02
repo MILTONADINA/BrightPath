@@ -15,7 +15,8 @@ import { CommunicationSandboxToggle } from "@/components/settings/CommunicationS
 import { DataSettings } from "@/components/settings/DataSettings";
 import { MonitoringSettings } from "@/components/settings/MonitoringSettings";
 import { IntegrationSettings } from "@/components/settings/IntegrationSettings";
-import { Settings, User, Bell, Shield, Building2, CheckCircle, UserCog, Database, FileText, Lock } from "lucide-react";
+import { PlanSettings } from "@/components/settings/PlanSettings";
+import { Settings, User, Bell, Shield, Building2, CheckCircle, UserCog, Database, FileText, Lock, Package } from "lucide-react";
 import { ProtectedFeature } from "@/lib/rbac";
 
 const SettingsPage = () => {
@@ -79,8 +80,12 @@ const SettingsPage = () => {
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="school" className="space-y-6">
+        <Tabs defaultValue="plan" className="space-y-6">
           <TabsList>
+            <TabsTrigger value="plan">
+              <Package className="mr-2 h-4 w-4" />
+              Plan & Usage
+            </TabsTrigger>
             <TabsTrigger value="school">School Settings</TabsTrigger>
             <TabsTrigger value="user">User Profile</TabsTrigger>
             <TabsTrigger value="notifications">Notifications</TabsTrigger>
@@ -101,6 +106,10 @@ const SettingsPage = () => {
               <TabsTrigger value="validation">Validation Rules</TabsTrigger>
             </ProtectedFeature>
           </TabsList>
+
+          <TabsContent value="plan">
+            <PlanSettings />
+          </TabsContent>
 
           <TabsContent value="school">
             <SchoolSettings />

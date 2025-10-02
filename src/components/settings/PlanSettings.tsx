@@ -1,0 +1,267 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
+import { 
+  Package, 
+  Calendar, 
+  Users, 
+  MessageSquare, 
+  HardDrive, 
+  Zap,
+  TrendingUp,
+  Check,
+  X
+} from "lucide-react";
+import { useState } from "react";
+import { UpgradeRequestDialog } from "./UpgradeRequestDialog";
+
+export function PlanSettings() {
+  const { profile } = useAuth();
+  const [isUpgradeDialogOpen, setIsUpgradeDialogOpen] = useState(false);
+
+  // Fetch current plan instance
+  const { data: planInstance, isLoading: planLoading } = useQuery({
+    queryKey: ["current-plan", profile?.tenant_id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("plan_instances")
+        .select("*, template:plan_templates(*)")
+        .eq("tenant_id", profile?.tenant_id)
+        .eq("status", "active")
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  // Fetch usage snapshot
+  const { data: usage } = useQuery({
+    queryKey: ["usage-snapshot", profile?.tenant_id],
+    queryFn: async () => {
+      const today = new Date().toISOString().split("T")[0];
+      const { data, error } = await supabase
+        .from("usage_snapshots_daily")
+        .select("*")
+        .eq("tenant_id", profile?.tenant_id)
+        .lte("snapshot_date", today)
+        .order("snapshot_date", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  if (planLoading) {
+    return <div>Loading plan information...</div>;
+  }
+
+  const features = (planInstance?.template_snapshot as any)?.features || {};
+  const parameters = (planInstance?.template_snapshot as any)?.parameters || {};
+
+  const getUsagePercentage = (used: number, limit: number) => {
+    if (!limit || limit === 0) return 0;
+    return Math.min((used / limit) * 100, 100);
+  };
+
+  const getUsageColor = (percentage: number) => {
+    if (percentage >= 90) return "text-red-600";
+    if (percentage >= 75) return "text-amber-600";
+    return "text-green-600";
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Current Plan Card */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Package className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <CardTitle>{planInstance?.template?.name || "Free Plan"}</CardTitle>
+                <CardDescription>Your current subscription plan</CardDescription>
+              </div>
+            </div>
+            <Button onClick={() => setIsUpgradeDialogOpen(true)}>
+              <TrendingUp className="mr-2 h-4 w-4" />
+              Request Upgrade
+            </Button>
+          </div>
+        </CardHeader>
+
+        <CardContent className="space-y-6">
+          {/* Plan Info */}
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="space-y-1">
+              <div className="text-sm text-muted-foreground">Status</div>
+              <Badge variant={planInstance?.status === "active" ? "default" : "secondary"}>
+                {planInstance?.status || "active"}
+              </Badge>
+            </div>
+            <div className="space-y-1">
+              <div className="text-sm text-muted-foreground">Billing Cycle</div>
+              <div className="font-medium capitalize">{planInstance?.cadence || "monthly"}</div>
+            </div>
+            <div className="space-y-1">
+              <div className="text-sm text-muted-foreground">Renewal Date</div>
+              <div className="font-medium flex items-center gap-1">
+                <Calendar className="h-4 w-4" />
+                {planInstance?.end_date 
+                  ? new Date(planInstance.end_date).toLocaleDateString()
+                  : "No end date"}
+              </div>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Pricing */}
+          <div className="space-y-2">
+            <div className="text-sm text-muted-foreground">Current Price</div>
+            <div className="text-3xl font-bold">
+              KES {Number(planInstance?.monthly_price || 0).toLocaleString()}
+              <span className="text-base font-normal text-muted-foreground">/month</span>
+            </div>
+            {planInstance?.cadence === "annual" && planInstance?.annual_price && (
+              <div className="text-sm text-green-600">
+                or KES {Number(planInstance.annual_price).toLocaleString()}/year (save 15%)
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Usage Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Usage & Limits</CardTitle>
+          <CardDescription>Monitor your resource consumption</CardDescription>
+        </CardHeader>
+
+        <CardContent className="space-y-6">
+          {/* Seats */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-sm">
+              <div className="flex items-center gap-2">
+                <Users className="h-4 w-4 text-muted-foreground" />
+                <span>Student Seats</span>
+              </div>
+              <span className={getUsageColor(getUsagePercentage(usage?.seats_used || 0, parameters.max_seats || 0))}>
+                {usage?.seats_used || 0} / {parameters.max_seats || 0}
+              </span>
+            </div>
+            <Progress value={getUsagePercentage(usage?.seats_used || 0, parameters.max_seats || 0)} />
+          </div>
+
+          {/* SMS */}
+          {parameters.sms_quota && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-muted-foreground" />
+                  <span>SMS Messages</span>
+                </div>
+                <span className={getUsageColor(getUsagePercentage(usage?.sms_sent || 0, parameters.sms_quota))}>
+                  {usage?.sms_sent || 0} / {parameters.sms_quota}
+                </span>
+              </div>
+              <Progress value={getUsagePercentage(usage?.sms_sent || 0, parameters.sms_quota)} />
+            </div>
+          )}
+
+          {/* WhatsApp */}
+          {parameters.whatsapp_quota && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-muted-foreground" />
+                  <span>WhatsApp Messages</span>
+                </div>
+                <span className={getUsageColor(getUsagePercentage(usage?.whatsapp_sent || 0, parameters.whatsapp_quota))}>
+                  {usage?.whatsapp_sent || 0} / {parameters.whatsapp_quota}
+                </span>
+              </div>
+              <Progress value={getUsagePercentage(usage?.whatsapp_sent || 0, parameters.whatsapp_quota)} />
+            </div>
+          )}
+
+          {/* Storage */}
+          {parameters.storage_gb && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <HardDrive className="h-4 w-4 text-muted-foreground" />
+                  <span>Storage</span>
+                </div>
+                <span className={getUsageColor(getUsagePercentage(usage?.storage_gb || 0, parameters.storage_gb))}>
+                  {usage?.storage_gb || 0} GB / {parameters.storage_gb} GB
+                </span>
+              </div>
+              <Progress value={getUsagePercentage(usage?.storage_gb || 0, parameters.storage_gb)} />
+            </div>
+          )}
+
+          {/* API Calls */}
+          {parameters.api_calls && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <Zap className="h-4 w-4 text-muted-foreground" />
+                  <span>API Calls</span>
+                </div>
+                <span className={getUsageColor(getUsagePercentage(usage?.api_calls || 0, parameters.api_calls))}>
+                  {usage?.api_calls || 0} / {parameters.api_calls?.toLocaleString()}
+                </span>
+              </div>
+              <Progress value={getUsagePercentage(usage?.api_calls || 0, parameters.api_calls)} />
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Features Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Plan Features</CardTitle>
+          <CardDescription>Enabled capabilities for your plan</CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          <div className="grid gap-4 md:grid-cols-2">
+            {Object.entries(features).map(([key, enabled]: [string, any]) => (
+              <div key={key} className="flex items-center gap-2">
+                {enabled ? (
+                  <Check className="h-4 w-4 text-green-600" />
+                ) : (
+                  <X className="h-4 w-4 text-muted-foreground" />
+                )}
+                <span className={enabled ? "text-foreground" : "text-muted-foreground"}>
+                  {key.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}
+                </span>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Upgrade Request Dialog */}
+      <UpgradeRequestDialog 
+        open={isUpgradeDialogOpen} 
+        onOpenChange={setIsUpgradeDialogOpen}
+        currentPlan={planInstance}
+      />
+    </div>
+  );
+}

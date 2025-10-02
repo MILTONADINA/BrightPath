@@ -1,10 +1,17 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { Activity, Users, MessageSquare, Phone, Database, TrendingUp } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { UsageMetricsCard } from "./usage/UsageMetricsCard";
+import { UsageHistoryChart } from "./usage/UsageHistoryChart";
+import { UsageAlertsCard } from "./usage/UsageAlertsCard";
+import { PageHeader } from "@/components/shared/PageHeader";
 
 export function UsageMonitoringTab() {
+  const { profile } = useAuth();
+  
   const { data: tenantUsage, isLoading } = useQuery({
     queryKey: ["tenant-usage-overview"],
     queryFn: async () => {
@@ -50,8 +57,29 @@ export function UsageMonitoringTab() {
     { seats: 0, staff: 0, sms: 0, whatsapp: 0 }
   );
 
+  if (!profile?.tenant_id) {
+    return (
+      <div className="p-8 text-center text-muted-foreground">
+        No organization found
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      <PageHeader
+        title="Usage Monitoring"
+        description="Track your organization's usage against plan limits"
+      />
+
+      {/* Enhanced Metrics */}
+      <div className="grid gap-6 md:grid-cols-2">
+        <UsageMetricsCard organizationId={profile.tenant_id} />
+        <UsageAlertsCard organizationId={profile.tenant_id} />
+      </div>
+
+      <UsageHistoryChart organizationId={profile.tenant_id} />
+
       {/* Overview Stats */}
       <div className="grid gap-4 md:grid-cols-4">
         <Card>

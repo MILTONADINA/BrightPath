@@ -750,6 +750,63 @@ export type Database = {
           },
         ]
       }
+      grade_scale_settings: {
+        Row: {
+          created_at: string
+          description: string | null
+          grade: string
+          id: string
+          is_active: boolean | null
+          max_score: number
+          min_score: number
+          points: number
+          school_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          grade: string
+          id?: string
+          is_active?: boolean | null
+          max_score: number
+          min_score: number
+          points: number
+          school_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          grade?: string
+          id?: string
+          is_active?: boolean | null
+          max_score?: number
+          min_score?: number
+          points?: number
+          school_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grade_scale_settings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grade_scale_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       grades: {
         Row: {
           assessment_id: string
@@ -1123,6 +1180,71 @@ export type Database = {
             columns: ["term_id"]
             isOneToOne: false
             referencedRelation: "terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_preferences: {
+        Row: {
+          announcement_notifications: boolean | null
+          attendance_notifications: boolean | null
+          created_at: string
+          email_enabled: boolean | null
+          fee_notifications: boolean | null
+          grades_notifications: boolean | null
+          id: string
+          push_enabled: boolean | null
+          quiet_hours_enabled: boolean | null
+          quiet_hours_end: string | null
+          quiet_hours_start: string | null
+          sms_enabled: boolean | null
+          tenant_id: string
+          updated_at: string
+          user_id: string
+          whatsapp_enabled: boolean | null
+        }
+        Insert: {
+          announcement_notifications?: boolean | null
+          attendance_notifications?: boolean | null
+          created_at?: string
+          email_enabled?: boolean | null
+          fee_notifications?: boolean | null
+          grades_notifications?: boolean | null
+          id?: string
+          push_enabled?: boolean | null
+          quiet_hours_enabled?: boolean | null
+          quiet_hours_end?: string | null
+          quiet_hours_start?: string | null
+          sms_enabled?: boolean | null
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+          whatsapp_enabled?: boolean | null
+        }
+        Update: {
+          announcement_notifications?: boolean | null
+          attendance_notifications?: boolean | null
+          created_at?: string
+          email_enabled?: boolean | null
+          fee_notifications?: boolean | null
+          grades_notifications?: boolean | null
+          id?: string
+          push_enabled?: boolean | null
+          quiet_hours_enabled?: boolean | null
+          quiet_hours_end?: string | null
+          quiet_hours_start?: string | null
+          sms_enabled?: boolean | null
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+          whatsapp_enabled?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -1866,6 +1988,66 @@ export type Database = {
           },
         ]
       }
+      reminder_schedule: {
+        Row: {
+          created_at: string
+          days_offset: number
+          error_message: string | null
+          id: string
+          invoice_id: string
+          method: string
+          reminder_type: string
+          scheduled_date: string
+          sent_at: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          days_offset: number
+          error_message?: string | null
+          id?: string
+          invoice_id: string
+          method: string
+          reminder_type: string
+          scheduled_date: string
+          sent_at?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          days_offset?: number
+          error_message?: string | null
+          id?: string
+          invoice_id?: string
+          method?: string
+          reminder_type?: string
+          scheduled_date?: string
+          sent_at?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminder_schedule_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reminder_schedule_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       schools: {
         Row: {
           address: string | null
@@ -1912,6 +2094,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      security_settings: {
+        Row: {
+          created_at: string
+          id: string
+          login_notifications: boolean | null
+          security_questions: Json | null
+          session_timeout: number | null
+          two_factor_enabled: boolean | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          login_notifications?: boolean | null
+          security_questions?: Json | null
+          session_timeout?: number | null
+          two_factor_enabled?: boolean | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          login_notifications?: boolean | null
+          security_questions?: Json | null
+          session_timeout?: number | null
+          two_factor_enabled?: boolean | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       staff: {
         Row: {

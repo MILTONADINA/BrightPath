@@ -1,5 +1,6 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { VendorDashboard as VendorDashboardComponent } from "@/components/vendor/VendorDashboard";
+import { VendorTransferRequests } from "@/components/vendor/VendorTransferRequests";
 
 const VendorDashboard = () => {
   return (
@@ -12,6 +13,7 @@ const VendorDashboard = () => {
           </p>
         </div>
 
+        <VendorTransferRequests />
         <VendorDashboardComponent />
       </div>
     </DashboardLayout>

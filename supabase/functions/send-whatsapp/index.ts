@@ -2,152 +2,140 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-/**
- * WhatsApp Integration Structure
- * 
- * To enable WhatsApp messaging:
- * 1. Sign up for Meta WhatsApp Business API: https://business.whatsapp.com/
- * 2. Get your credentials:
- *    - WHATSAPP_PHONE_NUMBER_ID
- *    - WHATSAPP_ACCESS_TOKEN
- *    - WHATSAPP_BUSINESS_ACCOUNT_ID (optional)
- * 3. Add these as Lovable Cloud secrets
- * 4. This function will automatically use them
- * 
- * For testing without credentials, messages are logged but not sent.
- */
-
-const WHATSAPP_ACCESS_TOKEN = Deno.env.get("WHATSAPP_ACCESS_TOKEN");
-const WHATSAPP_PHONE_NUMBER_ID = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
-
-async function sendWhatsAppMessage(to: string, message: string): Promise<any> {
-  if (!WHATSAPP_ACCESS_TOKEN || !WHATSAPP_PHONE_NUMBER_ID) {
-    console.log("WhatsApp credentials not configured. Message would be sent to:", to);
-    console.log("Message:", message);
-    return { status: "simulated", message: "WhatsApp not configured" };
-  }
-
-  const response = await fetch(
-    `https://graph.facebook.com/v18.0/${WHATSAPP_PHONE_NUMBER_ID}/messages`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${WHATSAPP_ACCESS_TOKEN}`,
-      },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        to: to,
-        type: "text",
-        text: {
-          body: message,
-        },
-      }),
-    }
-  );
-
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`WhatsApp API error: ${error}`);
-  }
-
-  return await response.json();
+interface SendWhatsAppRequest {
+  tenant_id: string;
+  to: string | string[];
+  message: string;
+  notification_id?: string;
+  media_url?: string;
 }
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
+  if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
     const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { recipientId, templateName, variables } = await req.json();
+    const { tenant_id, to, message, notification_id, media_url } = await req.json() as SendWhatsAppRequest;
 
-    // Fetch recipient profile
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("phone, full_name, tenant_id")
-      .eq("id", recipientId)
+    console.log('Sending WhatsApp message for tenant:', tenant_id);
+
+    // Get tenant's WhatsApp settings
+    const { data: settings, error: settingsError } = await supabase
+      .from('whatsapp_settings')
+      .select('*')
+      .eq('tenant_id', tenant_id)
+      .eq('is_enabled', true)
       .single();
 
-    if (profileError || !profile || !profile.phone) {
-      throw new Error("Recipient not found or missing phone number");
+    if (settingsError || !settings) {
+      console.error('WhatsApp settings not configured:', settingsError);
+      throw new Error('WhatsApp integration not configured or not enabled for this tenant');
     }
 
-    // Fetch template if provided
-    let message = "";
-    if (templateName) {
-      const { data: template } = await supabase
-        .from("notification_templates")
-        .select("body")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("name", templateName)
-        .eq("channel", "whatsapp")
-        .single();
+    if (!settings.access_token || !settings.phone_number_id) {
+      throw new Error('WhatsApp credentials not configured');
+    }
 
-      if (template) {
-        message = template.body;
-        // Replace variables
-        if (variables) {
-          Object.keys(variables).forEach((key) => {
-            message = message.replace(new RegExp(`{{${key}}}`, "g"), variables[key]);
-          });
-        }
+    // Format phone numbers
+    const recipients = Array.isArray(to) ? to : [to];
+    const results = [];
+
+    for (const phone of recipients) {
+      // Remove any non-digit characters and + sign for WhatsApp API
+      const formattedPhone = phone.replace(/\D/g, '');
+      
+      console.log('Sending to:', formattedPhone);
+
+      // Prepare message payload
+      const messagePayload: any = {
+        messaging_product: 'whatsapp',
+        to: formattedPhone,
+        type: media_url ? 'image' : 'text',
+      };
+
+      if (media_url) {
+        messagePayload.image = {
+          link: media_url,
+          caption: message,
+        };
+      } else {
+        messagePayload.text = {
+          body: message,
+        };
       }
-    } else if (variables?.message) {
-      message = variables.message;
+
+      // Call WhatsApp Business API
+      const apiUrl = `https://graph.facebook.com/v18.0/${settings.phone_number_id}/messages`;
+
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${settings.access_token}`,
+        },
+        body: JSON.stringify(messagePayload),
+      });
+
+      const result = await response.json();
+      console.log('WhatsApp API response:', result);
+
+      if (!response.ok) {
+        throw new Error(`WhatsApp API error: ${JSON.stringify(result)}`);
+      }
+
+      results.push({
+        phone: formattedPhone,
+        result: result,
+      });
     }
 
-    if (!message) {
-      throw new Error("No message content provided");
+    // Update notification status if notification_id provided
+    if (notification_id) {
+      await supabase
+        .from('notifications')
+        .update({
+          status: 'sent',
+          sent_at: new Date().toISOString(),
+          metadata: results,
+        })
+        .eq('id', notification_id);
     }
-
-    // Format phone number (remove + and spaces)
-    const formattedPhone = profile.phone.replace(/\+/g, "").replace(/\s/g, "");
-
-    // Send WhatsApp message
-    const result = await sendWhatsAppMessage(formattedPhone, message);
-
-    // Log notification
-    const status = result.status === "simulated" ? "pending" : (result.messages ? "sent" : "failed");
-    
-    await supabase.from("notifications").insert({
-      tenant_id: profile.tenant_id,
-      recipient_id: recipientId,
-      channel: "whatsapp",
-      body: message,
-      status,
-      sent_at: result.status === "simulated" ? null : new Date().toISOString(),
-      error: result.error?.message,
-      metadata: result,
-    });
-
-    console.log(`WhatsApp to ${profile.phone}: ${status}`);
 
     return new Response(
-      JSON.stringify({ 
-        success: status === "sent" || status === "pending", 
-        message: result.status === "simulated" 
-          ? "WhatsApp not configured - message logged"
-          : "Message sent successfully",
-        result 
+      JSON.stringify({
+        success: true,
+        results: results,
+        count: results.length,
       }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
+      }
     );
+
   } catch (error) {
-    console.error("Error sending WhatsApp:", error);
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    console.error('WhatsApp sending error:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+    
     return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({
+        success: false,
+        error: errorMessage,
+      }),
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500,
+      }
     );
   }
 });

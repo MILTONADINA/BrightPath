@@ -9,18 +9,32 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import { CountrySelectionStep } from "@/components/onboarding/CountrySelectionStep";
+import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
 
 export function SetupWizard() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const [step, setStep] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedCountry, setSelectedCountry] = useState("");
+  const [selectedPlan, setSelectedPlan] = useState("");
   const [formData, setFormData] = useState({
     schoolName: "",
-    countryCode: "KE",
     currency: "KES",
     schoolType: "secondary",
     fullName: "",
   });
+
+  const handleCountrySelect = (countryId: string) => {
+    setSelectedCountry(countryId);
+    setStep(1);
+  };
+
+  const handlePlanSelect = (planId: string) => {
+    setSelectedPlan(planId);
+    setStep(2);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,7 +44,7 @@ export function SetupWizard() {
     try {
       const { data, error } = await supabase.rpc("initialize_tenant_for_signup", {
         p_school_name: formData.schoolName,
-        p_country_code: formData.countryCode,
+        p_country_code: selectedCountry,
         p_currency: formData.currency,
         p_school_type: formData.schoolType,
         p_full_name: formData.fullName,
@@ -41,7 +55,7 @@ export function SetupWizard() {
 
       toast.success("Setup complete! Welcome to your school management system.");
       navigate("/dashboard");
-      window.location.reload(); // Refresh to load new profile data
+      window.location.reload();
     } catch (error: any) {
       console.error("Setup error:", error);
       toast.error(error.message || "Failed to complete setup");
@@ -52,106 +66,45 @@ export function SetupWizard() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <Card className="w-full max-w-lg">
+      <Card className="w-full max-w-6xl">
         <CardHeader>
           <CardTitle>Complete Your Setup</CardTitle>
           <CardDescription>
-            Welcome! Let's set up your school management system.
+            Step {step + 1} of 3 - {step === 0 ? "Country" : step === 1 ? "Plan" : "School Details"}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <Label htmlFor="fullName">Your Full Name</Label>
-              <Input
-                id="fullName"
-                value={formData.fullName}
-                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                required
-                placeholder="John Doe"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="schoolName">School Name</Label>
-              <Input
-                id="schoolName"
-                value={formData.schoolName}
-                onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })}
-                required
-                placeholder="St. Mary's Secondary School"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="schoolType">School Type</Label>
-              <Select
-                value={formData.schoolType}
-                onValueChange={(value) => setFormData({ ...formData, schoolType: value })}
-              >
-                <SelectTrigger id="schoolType">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="primary">Primary School</SelectItem>
-                  <SelectItem value="secondary">Secondary School</SelectItem>
-                  <SelectItem value="university">University/College</SelectItem>
-                  <SelectItem value="vocational">Vocational/Technical</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
+          {step === 0 && <CountrySelectionStep onNext={handleCountrySelect} />}
+          {step === 1 && <PlanSelectionStep onNext={handlePlanSelect} onBack={() => setStep(0)} />}
+          {step === 2 && (
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <Label htmlFor="countryCode">Country</Label>
-                <Select
-                  value={formData.countryCode}
-                  onValueChange={(value) => setFormData({ ...formData, countryCode: value })}
-                >
-                  <SelectTrigger id="countryCode">
-                    <SelectValue />
-                  </SelectTrigger>
+                <Label htmlFor="fullName">Your Full Name</Label>
+                <Input id="fullName" value={formData.fullName} onChange={(e) => setFormData({ ...formData, fullName: e.target.value })} required />
+              </div>
+              <div>
+                <Label htmlFor="schoolName">School Name</Label>
+                <Input id="schoolName" value={formData.schoolName} onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })} required />
+              </div>
+              <div>
+                <Label htmlFor="schoolType">School Type</Label>
+                <Select value={formData.schoolType} onValueChange={(value) => setFormData({ ...formData, schoolType: value })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="KE">Kenya</SelectItem>
-                    <SelectItem value="UG">Uganda</SelectItem>
-                    <SelectItem value="TZ">Tanzania</SelectItem>
-                    <SelectItem value="RW">Rwanda</SelectItem>
-                    <SelectItem value="NG">Nigeria</SelectItem>
+                    <SelectItem value="primary">Primary School</SelectItem>
+                    <SelectItem value="secondary">Secondary School</SelectItem>
+                    <SelectItem value="university">University</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-
-              <div>
-                <Label htmlFor="currency">Currency</Label>
-                <Select
-                  value={formData.currency}
-                  onValueChange={(value) => setFormData({ ...formData, currency: value })}
-                >
-                  <SelectTrigger id="currency">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="KES">KES (Kenyan Shilling)</SelectItem>
-                    <SelectItem value="UGX">UGX (Ugandan Shilling)</SelectItem>
-                    <SelectItem value="TZS">TZS (Tanzanian Shilling)</SelectItem>
-                    <SelectItem value="RWF">RWF (Rwandan Franc)</SelectItem>
-                    <SelectItem value="NGN">NGN (Nigerian Naira)</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="flex gap-4">
+                <Button type="button" variant="outline" onClick={() => setStep(1)}>Back</Button>
+                <Button type="submit" disabled={isLoading} className="flex-1">
+                  {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Setting up...</> : "Complete Setup"}
+                </Button>
               </div>
-            </div>
-
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Setting up...
-                </>
-              ) : (
-                "Complete Setup"
-              )}
-            </Button>
-          </form>
+            </form>
+          )}
         </CardContent>
       </Card>
     </div>

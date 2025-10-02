@@ -11,8 +11,6 @@ export function registerServiceWorker() {
           scope: "/",
         });
 
-        console.log("Service Worker registered:", registration.scope);
-
         // Check for updates
         registration.addEventListener("updatefound", () => {
           const newWorker = registration.installing;
@@ -36,17 +34,12 @@ export function registerServiceWorker() {
           }
         });
 
-        // Register for background sync
-        if ("sync" in registration) {
-          console.log("Background Sync supported");
-        }
-
         // Request notification permission
         if ("Notification" in window && Notification.permission === "default") {
           await Notification.requestPermission();
         }
       } catch (error) {
-        console.error("Service Worker registration failed:", error);
+        // Service Worker registration failed
       }
     });
   }
@@ -86,8 +79,7 @@ export function setupInstallPrompt() {
     installButton.addEventListener("click", async () => {
       if (deferredPrompt) {
         deferredPrompt.prompt();
-        const { outcome } = await deferredPrompt.userChoice;
-        console.log(`User ${outcome} the install prompt`);
+        await deferredPrompt.userChoice;
         deferredPrompt = null;
 
         // Hide banner
@@ -101,7 +93,6 @@ export function setupInstallPrompt() {
 
   // Track installation
   window.addEventListener("appinstalled", () => {
-    console.log("PWA installed successfully");
     deferredPrompt = null;
   });
 }
@@ -111,7 +102,6 @@ export function setupInstallPrompt() {
  */
 export async function requestNotificationPermission(): Promise<boolean> {
   if (!("Notification" in window)) {
-    console.log("Notifications not supported");
     return false;
   }
 
@@ -159,12 +149,10 @@ export function setupOnlineStatusListeners(
   onOffline?: () => void
 ) {
   window.addEventListener("online", () => {
-    console.log("App is online");
     onOnline?.();
   });
 
   window.addEventListener("offline", () => {
-    console.log("App is offline");
     onOffline?.();
   });
 }

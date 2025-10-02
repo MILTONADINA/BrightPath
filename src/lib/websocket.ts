@@ -1,109 +1,59 @@
 /**
- * WebSocket connection manager for real-time features
+ * WebSocket client for real-time communication
  */
-
-type MessageHandler = (data: any) => void;
-
-export class WebSocketManager {
+export class WebSocketClient {
   private ws: WebSocket | null = null;
   private url: string;
   private reconnectAttempts = 0;
   private maxReconnectAttempts = 5;
-  private reconnectDelay = 1000;
-  private messageHandlers: Map<string, MessageHandler[]> = new Map();
-  private isConnecting = false;
+  private listeners: Set<(data: any) => void> = new Set();
 
   constructor(url: string) {
     this.url = url;
   }
 
   connect() {
-    if (this.isConnecting || this.ws?.readyState === WebSocket.OPEN) {
-      return;
-    }
-
-    this.isConnecting = true;
-    console.log("Connecting to WebSocket:", this.url);
-
+    if (this.ws?.readyState === WebSocket.OPEN) return;
+    
     try {
       this.ws = new WebSocket(this.url);
 
       this.ws.onopen = () => {
-        console.log("WebSocket connected");
-        this.isConnecting = false;
         this.reconnectAttempts = 0;
+        this.listeners.forEach((callback) => callback({ type: "connected" }));
       };
 
       this.ws.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
-          const handlers = this.messageHandlers.get(data.type) || [];
-          handlers.forEach((handler) => handler(data));
-
-          // Also trigger handlers for '*' (all messages)
-          const allHandlers = this.messageHandlers.get("*") || [];
-          allHandlers.forEach((handler) => handler(data));
-        } catch (error) {
-          console.error("Error parsing WebSocket message:", error);
+          this.listeners.forEach((callback) => callback(data));
+        } catch {
+          // Invalid message format
         }
       };
 
-      this.ws.onerror = (error) => {
-        console.error("WebSocket error:", error);
-        this.isConnecting = false;
+      this.ws.onerror = () => {
+        // WebSocket error occurred
       };
 
       this.ws.onclose = () => {
-        console.log("WebSocket disconnected");
-        this.isConnecting = false;
+        this.listeners.forEach((callback) => callback({ type: "disconnected" }));
         this.attemptReconnect();
       };
-    } catch (error) {
-      console.error("Error creating WebSocket:", error);
-      this.isConnecting = false;
+    } catch {
       this.attemptReconnect();
     }
   }
 
   private attemptReconnect() {
     if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-      console.log("Max reconnection attempts reached");
       return;
     }
 
+    const delay = Math.min(1000 * 2 ** this.reconnectAttempts, 30000);
     this.reconnectAttempts++;
-    const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1);
-
-    console.log(`Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
-
-    setTimeout(() => {
-      this.connect();
-    }, delay);
-  }
-
-  send(data: any) {
-    if (this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(data));
-    } else {
-      console.warn("WebSocket is not connected");
-    }
-  }
-
-  on(type: string, handler: MessageHandler) {
-    if (!this.messageHandlers.has(type)) {
-      this.messageHandlers.set(type, []);
-    }
-    this.messageHandlers.get(type)!.push(handler);
-  }
-
-  off(type: string, handler: MessageHandler) {
-    const handlers = this.messageHandlers.get(type);
-    if (handlers) {
-      const index = handlers.indexOf(handler);
-      if (index > -1) {
-        handlers.splice(index, 1);
-      }
-    }
+    
+    setTimeout(() => this.connect(), delay);
   }
 
   disconnect() {
@@ -111,11 +61,17 @@ export class WebSocketManager {
       this.ws.close();
       this.ws = null;
     }
-    this.messageHandlers.clear();
     this.reconnectAttempts = 0;
   }
 
-  isConnected() {
-    return this.ws?.readyState === WebSocket.OPEN;
+  send(data: any) {
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(data));
+    }
+  }
+
+  onMessage(callback: (data: any) => void) {
+    this.listeners.add(callback);
+    return () => this.listeners.delete(callback);
   }
 }

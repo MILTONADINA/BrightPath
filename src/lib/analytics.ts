@@ -24,7 +24,6 @@ export class Analytics {
     };
 
     this.events.push(event);
-    console.log("[Analytics]", event);
 
     // In production, send to analytics service
     // Example: Google Analytics, Mixpanel, etc.
@@ -103,7 +102,6 @@ export class PerformanceMonitor {
   static end(label: string) {
     const start = this.marks.get(label);
     if (!start) {
-      console.warn(`No start mark found for ${label}`);
       return;
     }
 

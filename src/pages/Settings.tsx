@@ -6,6 +6,7 @@ import { UserSettings } from "@/components/settings/UserSettings";
 import { NotificationSettings } from "@/components/settings/NotificationSettings";
 import { SecuritySettings } from "@/components/settings/SecuritySettings";
 import { ValidationSettings } from "@/components/settings/ValidationSettings";
+import { SessionManagement } from "@/components/settings/SessionManagement";
 import { PrincipalTransferSection } from "@/components/settings/PrincipalTransferSection";
 import { BackupSettings } from "@/components/settings/BackupSettings";
 import { AuditLog } from "@/components/settings/AuditLog";
@@ -127,7 +128,10 @@ const SettingsPage = () => {
           </TabsContent>
 
           <TabsContent value="security">
-            <SecuritySettings />
+            <div className="space-y-6">
+              <SecuritySettings />
+              <SessionManagement />
+            </div>
           </TabsContent>
 
           <TabsContent value="integrations">

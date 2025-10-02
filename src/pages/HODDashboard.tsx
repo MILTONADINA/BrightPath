@@ -1,8 +1,9 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { HODDashboard } from "@/components/hod/HODDashboard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { HODDashboard } from "@/components/hod/HODDashboard";
+import { DepartmentAnalytics } from "@/components/hod/DepartmentAnalytics";
 import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
-import { BookOpen, TrendingUp, Users } from "lucide-react";
+import { BookOpen, TrendingUp, Users, BarChart3 } from "lucide-react";
 
 const HODDashboardPage = () => {
   // Mock data - in production, fetch from user's department
@@ -28,6 +29,10 @@ const HODDashboardPage = () => {
               <TrendingUp className="h-4 w-4 mr-2" />
               Overview
             </TabsTrigger>
+            <TabsTrigger value="analytics">
+              <BarChart3 className="h-4 w-4 mr-2" />
+              Analytics
+            </TabsTrigger>
             <TabsTrigger value="verification">
               <Users className="h-4 w-4 mr-2" />
               Grade Verification
@@ -36,6 +41,10 @@ const HODDashboardPage = () => {
 
           <TabsContent value="overview">
             <HODDashboard departmentId={departmentId} termId={termId} />
+          </TabsContent>
+
+          <TabsContent value="analytics">
+            <DepartmentAnalytics />
           </TabsContent>
 
           <TabsContent value="verification">

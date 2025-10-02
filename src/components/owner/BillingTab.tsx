@@ -1,27 +1,81 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DollarSign } from "lucide-react";
+import { useState } from "react";
+import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
+import { BillingAnalyticsCard } from "./billing/BillingAnalyticsCard";
+import { InvoiceListCard } from "./billing/InvoiceListCard";
+import { GenerateInvoiceDialog } from "./billing/GenerateInvoiceDialog";
+import { PaymentHistoryCard } from "./billing/PaymentHistoryCard";
+import { BillingHistoryCard } from "./billing/BillingHistoryCard";
+import { DunningManagementCard } from "./billing/DunningManagementCard";
+import { RevenueReportCard } from "./billing/RevenueReportCard";
 
 export function BillingTab() {
-  return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>Subscription Billing</CardTitle>
-            <CardDescription>Manage invoices and payment tracking</CardDescription>
-          </div>
-          <DollarSign className="h-5 w-5 text-muted-foreground" />
-        </div>
-      </CardHeader>
+  const { invoices, payments, billingHistory, isLoading } = useSubscriptionBilling();
+  const [showGenerateDialog, setShowGenerateDialog] = useState(false);
+  const [selectedTab, setSelectedTab] = useState("overview");
 
-      <CardContent>
-        <div className="text-center py-12 text-muted-foreground">
-          <DollarSign className="h-12 w-12 mx-auto mb-4 opacity-50" />
-          <p className="text-lg mb-2">Billing module coming soon</p>
-          <p className="text-sm">Invoice generation, payment tracking, and revenue reports</p>
+  const overdueInvoices = invoices?.filter((inv: any) => inv.status === "overdue") || [];
+
+  if (isLoading) {
+    return <div className="p-8 text-center">Loading billing data...</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-lg font-medium">Subscription Billing</h3>
+          <p className="text-sm text-muted-foreground">
+            Comprehensive billing management and analytics
+          </p>
         </div>
-      </CardContent>
-    </Card>
+        <Button onClick={() => setShowGenerateDialog(true)}>
+          <DollarSign className="mr-2 h-4 w-4" />
+          Generate Invoice
+        </Button>
+      </div>
+
+      <Tabs value={selectedTab} onValueChange={setSelectedTab}>
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="invoices">Invoices</TabsTrigger>
+          <TabsTrigger value="payments">Payments</TabsTrigger>
+          <TabsTrigger value="dunning">Dunning</TabsTrigger>
+          <TabsTrigger value="reports">Reports</TabsTrigger>
+          <TabsTrigger value="activity">Activity</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-6">
+          <BillingAnalyticsCard invoices={(invoices as any) || []} />
+          {overdueInvoices.length > 0 && (
+            <DunningManagementCard overdueInvoices={overdueInvoices} />
+          )}
+        </TabsContent>
+
+        <TabsContent value="invoices">
+          <InvoiceListCard invoices={(invoices as any) || []} />
+        </TabsContent>
+
+        <TabsContent value="payments">
+          <PaymentHistoryCard payments={(payments as any) || []} />
+        </TabsContent>
+
+        <TabsContent value="dunning">
+          <DunningManagementCard overdueInvoices={overdueInvoices} />
+        </TabsContent>
+
+        <TabsContent value="reports">
+          <RevenueReportCard invoices={(invoices as any) || []} />
+        </TabsContent>
+
+        <TabsContent value="activity">
+          <BillingHistoryCard history={(billingHistory as any) || []} />
+        </TabsContent>
+      </Tabs>
+
+      <GenerateInvoiceDialog open={showGenerateDialog} onOpenChange={setShowGenerateDialog} />
+    </div>
   );
 }

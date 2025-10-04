@@ -1,6 +1,6 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { VendorDashboard as VendorDashboardComponent } from "@/components/vendor/VendorDashboard";
-import { VendorTransferRequests } from "@/components/vendor/VendorTransferRequests";
+import { VendorDashboard as VendorDashboardComponent } from "@/components/vendors/VendorDashboard";
+import { VendorTransferRequests } from "@/components/vendors/VendorTransferRequests";
 
 const VendorDashboard = () => {
   return (

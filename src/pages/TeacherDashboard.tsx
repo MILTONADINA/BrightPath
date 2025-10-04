@@ -1,5 +1,5 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { TeacherDashboardView } from "@/components/teacher/TeacherDashboardView";
+import { TeacherDashboardView } from "@/components/teachers/TeacherDashboardView";
 
 const TeacherDashboard = () => {
   return (

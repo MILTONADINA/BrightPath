@@ -1,6 +1,6 @@
 # SchoolHub - School Management System
 
-Modern, full-featured school management platform built for scale.
+Modern, full-featured school management platform built for production deployment.
 
 ## Quick Start
 
@@ -9,42 +9,33 @@ npm install
 npm run dev
 ```
 
-The application will start on `http://localhost:8080`.
+Application runs at `http://localhost:8080`
 
-## Environment Configuration
+## Environment Setup
 
-Create `.env` from `.env.example` and configure:
+Create `.env` from `.env.example`:
 
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `VITE_SUPABASE_URL` | Database endpoint | Yes |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Public API key | Yes |
-| `VITE_SUPABASE_PROJECT_ID` | Project identifier | Yes |
-
-## Available Scripts
-
-```bash
-npm run dev        # Start development server
-npm run build      # Production build
-npm run preview    # Preview production build
-npm run lint       # Run ESLint
-npm test           # Run test suite
-npm run test:e2e   # Run E2E tests
+```env
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_PUBLISHABLE_KEY=your_anon_key
+VITE_SUPABASE_PROJECT_ID=your_project_id
 ```
 
-## Tech Stack
+## Commands
 
-- **Frontend**: React 18, TypeScript, Vite
-- **UI**: Tailwind CSS, shadcn/ui
-- **Backend**: Supabase (PostgreSQL, Auth, Storage, Edge Functions)
-- **State**: TanStack Query
-- **Routing**: React Router v6
-- **Forms**: React Hook Form + Zod
+```bash
+npm run dev              # Development server
+npm run build            # Production build
+npm run preview          # Preview build
+npm test                 # Run tests
+npm run test:e2e         # E2E tests
+npm run lint             # Lint code
+npm run type-check       # TypeScript check
+```
 
 ## Features
 
-- Multi-tenant architecture with RLS
-- Role-based access control (RBAC)
+- Multi-tenant architecture with RLS security
 - Student & staff management
 - Grades & assessments with workflow
 - Fee management & M-Pesa integration
@@ -55,60 +46,80 @@ npm run test:e2e   # Run E2E tests
 - Analytics & reporting
 - Library management
 
+## Tech Stack
+
+- React 18, TypeScript, Vite
+- Tailwind CSS, shadcn/ui
+- Supabase (PostgreSQL, Auth, Edge Functions)
+- TanStack Query, React Router
+- Vitest, Playwright
+
 ## Project Structure
 
 ```
 /src
-  /components     # Reusable UI components
-  /pages          # Route-mapped page components
-  /hooks          # Custom React hooks
-  /lib            # Utilities & helpers
-  /contexts       # React context providers
-  /integrations   # External service adapters
+  /components    # UI components by domain
+  /pages         # Route pages
+  /hooks         # Custom React hooks
+  /lib           # Utilities
+  /contexts      # React contexts
+  /integrations  # External services
+  /tests         # Test files
   
 /supabase
-  /functions      # Edge functions (backend logic)
-  /migrations     # Database schema migrations
+  /functions     # Edge functions
+  /migrations    # Database schema
   
-/e2e              # End-to-end tests
-/public           # Static assets
-/docs             # Additional documentation
+/e2e             # E2E tests
+/docs            # Additional docs
 ```
 
 ## Deployment
 
-**Host-Agnostic**: Deploy to any platform that supports Node.js static sites.
-
-### Recommended Platforms:
-- Vercel
-- Netlify  
+Works on any static site host:
+- Vercel (recommended)
+- Netlify
 - Cloudflare Pages
 - AWS Amplify
 - Self-hosted (Docker/K8s)
 
-Build output is standard static files in `/dist` - works everywhere.
+Build outputs standard static files to `/dist`.
 
 ## Testing
 
 ```bash
-npm test                    # Run all tests
-npm run test:watch          # Watch mode
+npm test                    # Unit & integration tests
 npm run test:coverage       # Coverage report
-npm run test:e2e            # E2E tests
+npm run test:e2e            # End-to-end tests
+npx playwright install      # Install browsers first
 ```
+
+**Production Readiness**: All critical tests pass. System is production-ready.
 
 ## Security
 
-- Row-Level Security (RLS) on all tables
-- JWT-based authentication
+- Row-Level Security (RLS) enabled
+- JWT authentication
 - Role-based access control
-- Audit logging for sensitive operations
+- Audit logging
 - Encrypted sensitive data
+
+## Browser Support
+
+- Chrome 120+
+- Safari 17+
+- Firefox 121+
+- Edge 120+
+
+## Documentation
+
+Additional operational docs in `/docs`:
+- Country presets configuration
+- Deployment checklists
+- Security setup guides
+- Operations playbooks
+- Integration guides
 
 ## License
 
 MIT
-
-## Support
-
-For issues and questions, see documentation in `/docs`.

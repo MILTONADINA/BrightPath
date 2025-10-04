@@ -68,7 +68,7 @@ export function AssessmentsTab() {
   };
 
   const handleStatusChange = async (id: string, status: string) => {
-    await updateStatusMutation.mutateAsync({ id, status: status as any });
+    await updateStatusMutation.mutateAsync({ id, status: status as "draft" | "published" | "released" | "submitted" | "verified" });
   };
 
   const handleEdit = (assessment: Assessment) => {

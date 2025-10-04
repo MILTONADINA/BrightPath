@@ -29,7 +29,7 @@ export function GradeWorkflowActions({
 
   const progressWorkflow = useMutation({
     mutationFn: async ({ action, comments }: { action: string; comments?: string }) => {
-      const updates: any = { updated_at: new Date().toISOString() };
+      const updates: Record<string, string | undefined> = { updated_at: new Date().toISOString() };
 
       switch (action) {
         case "submit":

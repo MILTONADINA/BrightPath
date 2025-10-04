@@ -2,17 +2,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
 import { Smartphone, Building2, CreditCard, Wallet } from "lucide-react";
 import { CHART_COLORS } from "@/lib/chart-colors";
+import { Payment } from "@/types/common";
 
 interface PaymentMethodStatsProps {
-  payments?: any[];
+  payments?: Payment[];
 }
 
 export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
   // Group payments by method
-  const methodStats = payments.reduce((acc: any, payment: any) => {
-    const method = payment.payment_method || "unknown";
+  const methodStats = payments.reduce((acc: Record<string, number>, payment: Payment) => {
+    const method = payment.method || "unknown";
     acc[method] = (acc[method] || 0) + (payment.amount || 0);
-    return {};
+    return acc;
   }, {});
 
   const chartData = Object.entries(methodStats).map(([method, amount]) => ({
@@ -22,7 +23,7 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
 
   const COLORS = CHART_COLORS;
 
-  const methodIcons: any = {
+  const methodIcons: Record<string, React.ComponentType<{ className?: string }>> = {
     mpesa: Smartphone,
     bank_transfer: Building2,
     card: CreditCard,

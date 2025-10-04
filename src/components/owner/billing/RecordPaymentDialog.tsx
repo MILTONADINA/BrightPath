@@ -7,9 +7,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { format } from "date-fns";
+import { BillingInvoice } from "@/types/common";
 
 interface RecordPaymentDialogProps {
-  invoice: any;
+  invoice: BillingInvoice;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }

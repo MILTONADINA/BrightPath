@@ -55,7 +55,7 @@ export function CommunicationSandboxToggle() {
       if (profileError) throw profileError;
       if (!profile) throw new Error('Profile not found');
 
-      const updates: any = {
+      const updates: Record<string, boolean | string> = {
         communication_sandbox_mode: enabled,
       };
 

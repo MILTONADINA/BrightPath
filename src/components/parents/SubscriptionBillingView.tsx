@@ -12,11 +12,12 @@ import { MpesaSubscriptionPaymentDialog } from "../owner/billing/MpesaSubscripti
 import { SubscriptionInvoiceList } from "./SubscriptionInvoiceList";
 import { SubscriptionPlanCard } from "./SubscriptionPlanCard";
 import { PaymentMethodManager } from "./PaymentMethodManager";
+import { BillingInvoice, Invoice } from "@/types/common";
 
 export function SubscriptionBillingView() {
   const { profile } = useAuth();
-  const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
-  const [invoices, setInvoices] = useState<any[]>([]);
+  const [selectedInvoice, setSelectedInvoice] = useState<BillingInvoice | null>(null);
+  const [invoices, setInvoices] = useState<BillingInvoice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Fetch plan instance
@@ -77,7 +78,11 @@ export function SubscriptionBillingView() {
         .order("created_at", { ascending: false })
         .limit(100);
 
-      setInvoices(data || []);
+      setInvoices((data || []).map(inv => ({
+        ...inv,
+        billing_period_start: inv.created_at,
+        billing_period_end: inv.due_date
+      })));
       setIsLoading(false);
     };
     
@@ -113,11 +118,11 @@ export function SubscriptionBillingView() {
             }} 
           />
         )}
-        <SubscriptionInvoiceList invoices={(invoices || []).slice(0, 5)} />
+        <SubscriptionInvoiceList invoices={(invoices || []).slice(0, 5) as unknown as Invoice[]} />
       </TabsContent>
 
       <TabsContent value="invoices">
-        <SubscriptionInvoiceList invoices={invoices || []} />
+        <SubscriptionInvoiceList invoices={(invoices || []) as unknown as Invoice[]} />
       </TabsContent>
 
       <TabsContent value="payments">

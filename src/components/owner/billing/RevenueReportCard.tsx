@@ -2,10 +2,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { TrendingUp, DollarSign, Target, Clock } from "lucide-react";
+import { BillingInvoice } from "@/types/common";
 
-type Invoice = any;
-
-export function RevenueReportCard({ invoices }: { invoices: Invoice[] }) {
+export function RevenueReportCard({ invoices }: { invoices: BillingInvoice[] }) {
   // Monthly Revenue Trend (last 12 months)
   const monthlyRevenue = invoices
     .filter((inv) => inv.status === "paid")

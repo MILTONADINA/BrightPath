@@ -10,7 +10,7 @@ export interface Invoice {
   term_id: string;
   total_amount: number;
   paid_amount: number;
-  status: 'pending' | 'partial' | 'paid' | 'overdue';
+  status: 'pending' | 'partial' | 'paid' | 'overdue' | 'draft' | 'cancelled';
   due_date: string | null;
   created_at: string;
   updated_at: string;
@@ -30,7 +30,7 @@ export interface Assessment {
   date: string | null;
   total_marks: number | null;
   passing_marks: number | null;
-  status: 'draft' | 'published' | 'locked' | 'submitted' | 'verified' | 'hod_verified' | 'exam_verified' | 'released';
+  status: 'draft' | 'published' | 'locked' | 'submitted' | 'verified' | 'hod_verified' | 'exam_verified' | 'released' | 'locked_for_release';
   workflow_status: string | null;
   created_by: string | null;
   created_at: string;
@@ -87,7 +87,7 @@ export interface Payment {
   amount: number;
   method: 'cash' | 'mpesa' | 'bank_transfer' | 'card' | 'airtel_money' | 'mtn_momo';
   payment_reference: string;
-  status: 'pending' | 'completed' | 'failed' | 'cancelled';
+  status: 'pending' | 'completed' | 'failed' | 'cancelled' | 'refunded';
   provider: string | null;
   transaction_ref: string | null;
   phone_number: string | null;
@@ -98,6 +98,7 @@ export interface Payment {
   updated_at: string;
   idempotency_key: string | null;
   webhook_signature: string | null;
+  payment_method?: string;
 }
 
 export interface ClassSection {
@@ -265,11 +266,27 @@ export interface LibraryTransaction {
 
 export interface BillingInvoice {
   id: string;
+  invoice_number: string;
   status: string;
   total_amount: number;
   paid_amount: number;
   billing_period_start: string;
+  billing_period_end: string;
+  due_date: string;
+  paid_at?: string;
+  issued_at?: string;
   created_at: string;
+  base_amount?: number;
+  usage_charges?: number;
+  addon_charges?: number;
+  discount_amount?: number;
+  tax_amount?: number;
+  subtotal?: number;
+  notes?: string;
+  tenant_name?: string;
+  plan_name?: string;
+  tenant_id?: string;
+  organization_id?: string;
 }
 
 export interface BillingHistoryItem {
@@ -287,4 +304,54 @@ export interface BillingNotification {
   message: string;
   timestamp: Date;
   priority: string;
+}
+
+export interface InstallmentData {
+  amount: string;
+  dueDate: Date | undefined;
+}
+
+export interface PaymentWithInvoice extends Payment {
+  payment_method?: string;
+  invoices?: {
+    invoice_number: string;
+    students?: {
+      profiles?: {
+        full_name: string;
+      };
+    };
+  };
+}
+
+export interface SubjectPerformance {
+  subject: string;
+  average: string;
+  scores: number[];
+}
+
+export interface TermReport {
+  student: {
+    name: string;
+    class: string;
+    admissionNumber: string;
+  };
+  attendance: {
+    total: number;
+    present: number;
+    rate: string;
+  };
+  academics: {
+    overallAverage: string;
+    totalAssessments: number;
+    subjectPerformance: SubjectPerformance[];
+  };
+  generatedAt: string;
+}
+
+export interface FilterState {
+  search: string;
+  status: string;
+  dateRange: string;
+  amountMin: string;
+  amountMax: string;
 }

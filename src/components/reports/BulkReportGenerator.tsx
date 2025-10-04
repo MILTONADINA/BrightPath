@@ -13,6 +13,7 @@ import { useClassSections, useTerms } from "@/hooks/useAcademicData";
 import { usePDFGeneration } from "@/hooks/usePDFGeneration";
 import { FileText, Download, Loader2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ClassSection, AcademicYear } from "@/types/common";
 
 export function BulkReportGenerator() {
   const [selectedClass, setSelectedClass] = useState<string>("");
@@ -54,7 +55,7 @@ export function BulkReportGenerator() {
                 <SelectValue placeholder="Choose a class" />
               </SelectTrigger>
               <SelectContent>
-                {classes?.map((cls: any) => (
+                {classes?.map((cls: ClassSection) => (
                   <SelectItem key={cls.id} value={cls.id}>
                     {cls.name}
                   </SelectItem>
@@ -70,7 +71,7 @@ export function BulkReportGenerator() {
                 <SelectValue placeholder="Choose a term" />
               </SelectTrigger>
               <SelectContent>
-                {terms?.map((term: any) => (
+                {terms?.map((term) => (
                   <SelectItem key={term.id} value={term.id}>
                     {term.name}
                   </SelectItem>

@@ -120,7 +120,6 @@ export function BillingTab() {
 
         <TabsContent value="activity" className="space-y-6">
           <BillingHistoryCard history={billingHistory || []} />
-          <AuditLogCard logs={billingHistory || []} />
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6">

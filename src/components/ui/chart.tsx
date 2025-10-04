@@ -83,7 +83,9 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
         if (color && typeof color === 'string') {
           // Sanitize color value - reject unsafe formats
           if (!isSafeColor(color)) {
-            console.warn(`Unsafe color value rejected for ${key}:`, color);
+            if (import.meta.env.DEV) {
+              console.warn(`Unsafe color value rejected for ${key}:`, color);
+            }
             return;
           }
           root.style.setProperty(`--color-${prefix}${key}`, color);

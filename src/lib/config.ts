@@ -86,6 +86,11 @@ const configSchema = z.object({
 
   // Payment Configuration
   payment: z.object({
+    tax: z.object({
+      enabled: z.boolean().default(true),
+      defaultRate: z.number().min(0).max(100).default(16),
+      type: z.enum(['vat', 'gst', 'sales_tax']).default('vat'),
+    }).default({}),
     mpesa: z.object({
       enabled: z.boolean().default(false),
       sandboxMode: z.boolean().default(true),

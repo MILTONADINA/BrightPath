@@ -85,7 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .maybeSingle();
 
       if (profileError) {
-        console.error('Failed to fetch user profile:', profileError);
+        const { prodConsole } = await import('@/lib/production-logger');
+        prodConsole.error('Failed to fetch user profile:', profileError);
         setProfile(null);
       } else {
         setProfile(profileData);
@@ -98,13 +99,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq("user_id", userId);
 
       if (rolesError) {
-        console.error('Failed to fetch user roles:', rolesError);
+        const { prodConsole } = await import('@/lib/production-logger');
+        prodConsole.error('Failed to fetch user roles:', rolesError);
         setRoles([]);
       } else {
         setRoles(rolesData || []);
       }
     } catch (error) {
-      console.error('Error fetching user data:', error);
+      const { prodConsole } = await import('@/lib/production-logger');
+      prodConsole.error('Error fetching user data:', error);
       setProfile(null);
       setRoles([]);
     } finally {

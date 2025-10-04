@@ -88,7 +88,7 @@ export function useDashboardOverview() {
       };
     },
     enabled: !!profile?.tenant_id,
-    refetchInterval: 60000, // Refresh every minute
+    refetchInterval: getConfig().polling.dashboardRefetchMs,
   });
 }
 

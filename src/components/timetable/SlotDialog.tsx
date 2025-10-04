@@ -48,6 +48,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
     start_time: "",
     end_time: "",
     room: "",
+    term_id: "",
   });
 
   useEffect(() => {
@@ -60,6 +61,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
         start_time: slot.start_time,
         end_time: slot.end_time,
         room: slot.room || "",
+        term_id: slot.term_id || "",
       });
     } else {
       setFormData({
@@ -70,6 +72,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
         start_time: "",
         end_time: "",
         room: "",
+        term_id: "",
       });
     }
   }, [slot, open]);
@@ -103,7 +106,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
           data: submitData,
         });
       } else {
-        await createMutation.mutateAsync(submitData as any);
+        await createMutation.mutateAsync(submitData);
       }
       onOpenChange(false);
     } catch (error: any) {

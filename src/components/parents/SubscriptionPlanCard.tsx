@@ -14,8 +14,8 @@ type PlanInstance = {
   end_date: string | null;
   template_snapshot: {
     name: string;
-    features: Record<string, any>;
-    parameters: Record<string, any>;
+    features: Record<string, string | number | boolean>;
+    parameters: Record<string, string | number | { limit?: string | number }>;
   };
 };
 
@@ -108,7 +108,9 @@ export function SubscriptionPlanCard({ plan }: { plan: PlanInstance }) {
                   <TrendingUp className="h-4 w-4 text-muted-foreground" />
                   <span>{key.replace(/_/g, " ")}</span>
                   <Badge variant="secondary" className="ml-auto">
-                    {typeof value === "object" && value !== null ? (value as any).limit || "Unlimited" : value}
+                    {typeof value === "object" && value !== null && 'limit' in value 
+                      ? value.limit || "Unlimited" 
+                      : String(value)}
                   </Badge>
                 </div>
               ))}

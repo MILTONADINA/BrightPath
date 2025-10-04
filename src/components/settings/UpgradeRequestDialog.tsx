@@ -23,6 +23,18 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 
+interface PlanTemplate {
+  id: string;
+  name: string;
+  status: string;
+  pricing: {
+    base_monthly?: number;
+    [key: string]: unknown;
+  };
+  features: unknown;
+  parameters: unknown;
+}
+
 type UpgradeRequestDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -51,7 +63,11 @@ export function UpgradeRequestDialog({
         .order("name");
 
       if (error) throw error;
-      return data;
+      
+      return (data || []).map(template => ({
+        ...template,
+        pricing: typeof template.pricing === 'string' ? JSON.parse(template.pricing) : template.pricing
+      })) as PlanTemplate[];
     },
   });
 
@@ -115,9 +131,9 @@ export function UpgradeRequestDialog({
                 {templates?.map((template) => (
                   <SelectItem key={template.id} value={template.id}>
                     {template.name}
-                    {(template.pricing as any)?.base_monthly && (
+                    {template.pricing?.base_monthly && (
                       <span className="text-muted-foreground ml-2">
-                        - KES {Number((template.pricing as any).base_monthly).toLocaleString()}/mo
+                        - KES {Number(template.pricing.base_monthly).toLocaleString()}/mo
                       </span>
                     )}
                   </SelectItem>

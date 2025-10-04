@@ -33,6 +33,14 @@ export function BillingTab() {
   const { exportInvoices, exportPayments, exportBillingHistory } = useBillingExport();
 
   // Fetch plan instances for churn analytics
+  interface PlanInstance {
+    id: string;
+    status: string;
+    tenant_id: string;
+    organization_id: string;
+    [key: string]: unknown;
+  }
+  
   const { data: planInstances } = useQuery({
     queryKey: ["plan-instances-for-churn"],
     queryFn: async () => {
@@ -40,7 +48,7 @@ export function BillingTab() {
         .from("plan_instances")
         .select("*");
       if (error) throw error;
-      return data as any[];
+      return (data || []) as PlanInstance[];
     },
   });
 

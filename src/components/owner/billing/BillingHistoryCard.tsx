@@ -3,10 +3,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Clock, FileText, DollarSign, AlertCircle, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
+import { BillingHistoryItem } from "@/types/common";
 
-type BillingHistory = any;
-
-export function BillingHistoryCard({ history }: { history: BillingHistory[] }) {
+export function BillingHistoryCard({ history }: { history: BillingHistoryItem[] }) {
   const getEventIcon = (eventType: string) => {
     switch (eventType) {
       case "invoice_generated":

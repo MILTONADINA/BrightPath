@@ -3,9 +3,10 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { TrendingDown, Users, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { getChartColor } from "@/lib/chart-colors";
+import { PlanInstance } from "@/types/common";
 
 interface ChurnAnalyticsCardProps {
-  planInstances?: any[];
+  planInstances?: PlanInstance[];
 }
 
 export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardProps) {

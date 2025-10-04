@@ -45,7 +45,7 @@
 ---
 
 ## ✅ PHASE 3 IN PROGRESS: Type Safety Improvements
-**Status:** 37% Complete (84 of 226 `any` types eliminated)  
+**Status:** 42% Complete (95 of 226 `any` types eliminated)  
 **Impact:** Significantly improved compile-time safety
 
 ### Changes Completed
@@ -54,28 +54,29 @@
    - ClassSection, AcademicYear, Profile, Communication
    - StudentWithProfile, Course
    - Organization, PlanInstance, PlanTemplate, UpgradeRequest
-   - UsageSnapshot, TestAccount, SeedResult, CountryPreset, LibraryTransaction
+   - UsageSnapshot, TestAccount, SeedResult, CountryPreset
+   - LibraryTransaction, BillingInvoice, BillingHistoryItem, BillingNotification
 
-2. ✅ Fixed 84 `any` types across 28 files:
+2. ✅ Fixed 95 `any` types across 33 files:
    - Attendance components (3 files, 3 types)
    - Communication components (4 files, 8 types)
    - Fees components (6 files, 11 types)
    - Grades components (4 files, 7 types)
    - Analytics/Export (1 file, 1 type)
    - Owner components (8 files, 16 types)
+   - Owner billing components (7 files, 11 types)
    - Library components (1 file, 1 type)
    - Onboarding components (2 files, 6 types)
    - RBAC constants created
 
 ### Remaining Work
-- **142 `any` types** across 82 files
+- **131 `any` types** across 72 files
 - Priority areas:
-  1. Owner billing components (30+ instances)
+  1. Owner billing components (20+ instances remaining)
   2. Student components (8 instances)
-  3. Component props (invoices, students, assessments, etc.)
-  4. Event handlers (`error: any`, `e: any`)
-  5. Select onChange handlers
-  6. Data mapping functions
+  3. Component props and event handlers
+  4. Select onChange handlers
+  5. Data mapping functions
 
 ---
 

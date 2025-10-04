@@ -13,7 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, CheckCircle2, Calculator, FileUp } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle2, Calculator, FileUp, Download } from "lucide-react";
 import {
   useAssessment,
   useAssessmentGrades,
@@ -24,6 +24,8 @@ import {
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { Textarea } from "@/components/ui/textarea";
 import { GradeImportDialog } from "@/components/grades/GradeImportDialog";
+import { exportAssessmentGrades } from "@/lib/exportUtils";
+import { toast } from "sonner";
 
 const GradeEntry = () => {
   const { assessmentId } = useParams<{ assessmentId: string }>();
@@ -148,6 +150,19 @@ const GradeEntry = () => {
     setGrades(newGrades);
   };
 
+  const handleExport = () => {
+    try {
+      if (!existingGrades || existingGrades.length === 0) {
+        toast.error("No grades to export");
+        return;
+      }
+      exportAssessmentGrades(existingGrades, assessment, stats);
+      toast.success("Grades exported successfully");
+    } catch (error) {
+      toast.error("Failed to export grades");
+    }
+  };
+
   const students = enrollments?.map(e => ({
     id: e.student_id,
     name: e.students?.profiles?.full_name || "N/A",
@@ -187,6 +202,14 @@ const GradeEntry = () => {
             </div>
           </div>
           <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={handleExport}
+              disabled={!existingGrades || existingGrades.length === 0}
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Export
+            </Button>
             <Button 
               variant="outline" 
               onClick={() => setImportDialogOpen(true)}

@@ -45,11 +45,22 @@ export function useStudents(searchQuery?: string) {
     queryFn: async () => {
       if (!profile?.school_id) return [];
 
-      // Build the query with joins
+      // Build the query with joins and limit
       let query = supabase
         .from("students")
         .select(`
-          *,
+          id,
+          profile_id,
+          admission_number,
+          admission_date,
+          status,
+          guardian_name,
+          guardian_phone,
+          guardian_email,
+          guardian_relationship,
+          medical_info,
+          created_at,
+          updated_at,
           profiles!inner(
             id,
             full_name,
@@ -65,7 +76,8 @@ export function useStudents(searchQuery?: string) {
           )
         `)
         .eq("profiles.school_id", profile.school_id)
-        .order("admission_number", { ascending: true });
+        .order("admission_number", { ascending: true })
+        .limit(1000);
 
       // Add search filter if provided
       if (searchQuery && searchQuery.trim()) {

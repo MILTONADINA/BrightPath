@@ -3,10 +3,9 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { TrendingUp, TrendingDown, DollarSign, FileText, AlertTriangle } from "lucide-react";
 import { getChartColor } from "@/lib/chart-colors";
 import { countWhere, countByPredicates } from "@/lib/array-utils";
+import { BillingInvoice } from "@/types/common";
 
-type Invoice = any;
-
-export function BillingAnalyticsCard({ invoices }: { invoices: Invoice[] }) {
+export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] }) {
   // Calculate metrics
   const totalRevenue = invoices.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0);
   const totalOutstanding = invoices

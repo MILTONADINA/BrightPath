@@ -262,3 +262,29 @@ export interface LibraryTransaction {
     title: string;
   };
 }
+
+export interface BillingInvoice {
+  id: string;
+  status: string;
+  total_amount: number;
+  paid_amount: number;
+  billing_period_start: string;
+  created_at: string;
+}
+
+export interface BillingHistoryItem {
+  id: string;
+  event_type: string;
+  description: string;
+  created_at: string;
+  metadata: unknown;
+}
+
+export interface BillingNotification {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  timestamp: Date;
+  priority: string;
+}

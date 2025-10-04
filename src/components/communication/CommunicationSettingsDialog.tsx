@@ -21,6 +21,8 @@ import {
 } from "@/hooks/useCommunicationPermissions";
 import { Loader2, Shield, Users } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 interface CommunicationSettingsDialogProps {
   open: boolean;
@@ -35,6 +37,32 @@ export function CommunicationSettingsDialog({
   const { data: permissions } = useCommunicationPermissions();
   const updateSettings = useUpdateCommunicationSettings();
   const updatePermission = useUpdateCommunicationPermission();
+  const { profile } = useAuth();
+  
+  const [institutionLevel, setInstitutionLevel] = useState<string>("");
+
+  useEffect(() => {
+    const fetchInstitutionLevel = async () => {
+      if (!profile?.tenant_id) return;
+      
+      const { data } = await supabase
+        .from("tenants")
+        .select("institution_level")
+        .eq("id", profile.tenant_id)
+        .single();
+      
+      if (data?.institution_level) {
+        setInstitutionLevel(data.institution_level);
+      }
+    };
+    
+    fetchInstitutionLevel();
+  }, [profile?.tenant_id]);
+
+  // Determine if institution has traditional class structure
+  const hasClassTeachers = ["primary", "secondary", "high_school"].includes(institutionLevel);
+  const hasParents = ["primary", "secondary", "high_school"].includes(institutionLevel);
+  const isUniversity = ["university", "college"].includes(institutionLevel);
 
   const [formData, setFormData] = useState({
     allow_teacher_to_parents: true,
@@ -114,63 +142,108 @@ export function CommunicationSettingsDialog({
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold">Direct Communication</h3>
                   
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <Label>Class teachers can message parents</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Allow class teachers to message all parents in their assigned class
-                      </p>
+                  {hasClassTeachers && (
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label>Class teachers can message parents</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Allow class teachers to message all parents in their assigned class
+                        </p>
+                      </div>
+                      <Switch
+                        checked={formData.allow_class_teacher_to_parents}
+                        onCheckedChange={(checked) =>
+                          setFormData({ ...formData, allow_class_teacher_to_parents: checked })
+                        }
+                      />
                     </div>
-                    <Switch
-                      checked={formData.allow_class_teacher_to_parents}
-                      onCheckedChange={(checked) =>
-                        setFormData({ ...formData, allow_class_teacher_to_parents: checked })
-                      }
-                    />
-                  </div>
+                  )}
 
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <Label>Parents can message class teacher</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Allow parents to message their child's class teacher
-                      </p>
+                  {hasParents && (
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label>Parents can message class teacher</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Allow parents to message their child's class teacher
+                        </p>
+                      </div>
+                      <Switch
+                        checked={formData.allow_parents_to_class_teacher}
+                        onCheckedChange={(checked) =>
+                          setFormData({ ...formData, allow_parents_to_class_teacher: checked })
+                        }
+                      />
                     </div>
-                    <Switch
-                      checked={formData.allow_parents_to_class_teacher}
-                      onCheckedChange={(checked) =>
-                        setFormData({ ...formData, allow_parents_to_class_teacher: checked })
-                      }
-                    />
-                  </div>
+                  )}
 
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <Label>Parents can message other parents</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Allow parents to message other parents (usually disabled)
-                      </p>
+                  {isUniversity && (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-0.5">
+                          <Label>Lecturers can message students</Label>
+                          <p className="text-sm text-muted-foreground">
+                            Allow lecturers to directly message students in their courses
+                          </p>
+                        </div>
+                        <Switch
+                          checked={formData.allow_teacher_to_parents}
+                          onCheckedChange={(checked) =>
+                            setFormData({ ...formData, allow_teacher_to_parents: checked })
+                          }
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-0.5">
+                          <Label>Students can message lecturers</Label>
+                          <p className="text-sm text-muted-foreground">
+                            Allow students to message their course lecturers
+                          </p>
+                        </div>
+                        <Switch
+                          checked={formData.allow_parents_to_teachers}
+                          onCheckedChange={(checked) =>
+                            setFormData({ ...formData, allow_parents_to_teachers: checked })
+                          }
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {hasParents && (
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label>Parents can message other parents</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Allow parents to message other parents (usually disabled)
+                        </p>
+                      </div>
+                      <Switch
+                        checked={formData.allow_parent_to_parent}
+                        onCheckedChange={(checked) =>
+                          setFormData({ ...formData, allow_parent_to_parent: checked })
+                        }
+                      />
                     </div>
-                    <Switch
-                      checked={formData.allow_parent_to_parent}
-                      onCheckedChange={(checked) =>
-                        setFormData({ ...formData, allow_parent_to_parent: checked })
-                      }
-                    />
-                  </div>
+                  )}
                 </div>
 
                 <Separator />
 
                 {/* Student Communication */}
                 <div className="space-y-4">
-                  <h3 className="text-lg font-semibold">Student Communication</h3>
+                  <h3 className="text-lg font-semibold">
+                    {isUniversity ? "Student Communication" : "Student Communication"}
+                  </h3>
                   
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
                       <Label>Allow student messaging</Label>
                       <p className="text-sm text-muted-foreground">
-                        Enable students to send messages (varies by institution level)
+                        {isUniversity 
+                          ? "Enable students to send messages to faculty and peers"
+                          : "Enable students to send messages (varies by institution level)"
+                        }
                       </p>
                     </div>
                     <Switch
@@ -186,13 +259,18 @@ export function CommunicationSettingsDialog({
 
                 {/* Department Communication */}
                 <div className="space-y-4">
-                  <h3 className="text-lg font-semibold">Department Communication</h3>
+                  <h3 className="text-lg font-semibold">
+                    {isUniversity ? "Faculty Communication" : "Department Communication"}
+                  </h3>
                   
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
                       <Label>Cross-department communication</Label>
                       <p className="text-sm text-muted-foreground">
-                        Allow teachers to message teachers from other departments
+                        {isUniversity
+                          ? "Allow faculty to message faculty from other departments"
+                          : "Allow teachers to message teachers from other departments"
+                        }
                       </p>
                     </div>
                     <Switch
@@ -205,9 +283,14 @@ export function CommunicationSettingsDialog({
 
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
-                      <Label>HOD can broadcast to department</Label>
+                      <Label>
+                        {isUniversity ? "Dean can broadcast to department" : "HOD can broadcast to department"}
+                      </Label>
                       <p className="text-sm text-muted-foreground">
-                        Allow HODs to send bulk messages to their department
+                        {isUniversity
+                          ? "Allow deans to send bulk messages to their department"
+                          : "Allow HODs to send bulk messages to their department"
+                        }
                       </p>
                     </div>
                     <Switch

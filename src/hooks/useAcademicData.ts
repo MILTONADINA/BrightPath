@@ -29,9 +29,19 @@ export function useAcademicYears() {
 
       const { data, error } = await supabase
         .from("academic_years")
-        .select("*")
+        .select(`
+          id,
+          tenant_id,
+          school_id,
+          name,
+          start_date,
+          end_date,
+          is_current,
+          created_at
+        `)
         .eq("school_id", profile.school_id)
-        .order("start_date", { ascending: false });
+        .order("start_date", { ascending: false })
+        .limit(100);
 
       if (error) throw error;
       return data as AcademicYear[];
@@ -57,7 +67,16 @@ export function useCreateAcademicYear() {
           tenant_id: profile.tenant_id,
           school_id: profile.school_id,
         })
-        .select()
+        .select(`
+          id,
+          tenant_id,
+          school_id,
+          name,
+          start_date,
+          end_date,
+          is_current,
+          created_at
+        `)
         .single();
 
       if (error) throw error;
@@ -82,7 +101,16 @@ export function useUpdateAcademicYear() {
         .from("academic_years")
         .update(data)
         .eq("id", id)
-        .select()
+        .select(`
+          id,
+          tenant_id,
+          school_id,
+          name,
+          start_date,
+          end_date,
+          is_current,
+          created_at
+        `)
         .single();
 
       if (error) throw error;
@@ -161,7 +189,16 @@ export function useCreateTerm() {
       const { data: result, error } = await supabase
         .from("terms")
         .insert(data)
-        .select()
+        .select(`
+          id,
+          name,
+          start_date,
+          end_date,
+          academic_year_id,
+          term_number,
+          is_current,
+          created_at
+        `)
         .single();
 
       if (error) throw error;
@@ -186,7 +223,16 @@ export function useUpdateTerm() {
         .from("terms")
         .update(data)
         .eq("id", id)
-        .select()
+        .select(`
+          id,
+          name,
+          start_date,
+          end_date,
+          academic_year_id,
+          term_number,
+          is_current,
+          created_at
+        `)
         .single();
 
       if (error) throw error;

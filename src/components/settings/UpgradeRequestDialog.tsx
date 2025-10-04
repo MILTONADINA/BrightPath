@@ -38,7 +38,7 @@ interface PlanTemplate {
 type UpgradeRequestDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  currentPlan: any;
+  currentPlan: PlanInstance | null;
 };
 
 export function UpgradeRequestDialog({
@@ -99,7 +99,7 @@ export function UpgradeRequestDialog({
       setSelectedTemplate("");
       setReason("");
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
         description: error.message,
@@ -138,7 +138,7 @@ export function UpgradeRequestDialog({
                     {template.name}
                     {typeof template.pricing === 'object' && template.pricing !== null && 'base_monthly' in template.pricing && (
                       <span className="text-muted-foreground ml-2">
-                        - KES {Number((template.pricing as any).base_monthly).toLocaleString()}/mo
+                        - KES {Number((template.pricing as Record<string, unknown>).base_monthly).toLocaleString()}/mo
                       </span>
                     )}
                   </SelectItem>

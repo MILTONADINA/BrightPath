@@ -60,8 +60,8 @@ export function PlanSettings() {
 
   type TemplateSnapshot = {
     name?: string;
-    features?: Record<string, any>;
-    parameters?: Record<string, any>;
+    features?: Record<string, unknown>;
+    parameters?: Record<string, unknown>;
   };
 
   const templateSnapshot = planInstance?.template_snapshot as TemplateSnapshot | null;
@@ -240,7 +240,7 @@ export function PlanSettings() {
 
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2">
-            {Object.entries(features).map(([key, enabled]: [string, any]) => (
+            {Object.entries(features).map(([key, enabled]) => (
               <div key={key} className="flex items-center gap-2">
                 {enabled ? (
                   <Check className="h-4 w-4 text-green-600" />

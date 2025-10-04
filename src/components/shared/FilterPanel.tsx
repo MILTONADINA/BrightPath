@@ -22,7 +22,7 @@ interface FilterPanelProps {
     sortBy?: string;
     sortOrder?: "asc" | "desc";
   };
-  onFilterChange: (key: string, value: any) => void;
+  onFilterChange: (key: string, value: unknown) => void;
   onReset: () => void;
   statusOptions?: { value: string; label: string }[];
   sortOptions?: { value: string; label: string }[];

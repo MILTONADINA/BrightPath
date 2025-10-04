@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Mail, RefreshCw } from "lucide-react";
+import { getErrorMessage } from "@/lib/error-utils";
 
 export function EmailVerificationGate() {
   const { user } = useAuth();
@@ -32,11 +33,11 @@ export function EmailVerificationGate() {
 
       toast.success("Verification email sent! Please check your inbox.");
       setCountdown(60); // 60 second cooldown
-    } catch (error: any) {
+    } catch (error: unknown) {
       import('@/lib/production-logger').then(({ prodConsole }) => {
         prodConsole.error('Resend verification email failed:', error);
       });
-      toast.error(error.message || "Failed to resend verification email");
+      toast.error(getErrorMessage(error) || "Failed to resend verification email");
     } finally {
       setIsResending(false);
     }

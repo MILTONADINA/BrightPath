@@ -1,9 +1,6 @@
-/**
- * Centralized error handling utilities
- */
-
 import { toast } from "sonner";
 import { logger } from "./logger";
+import { getErrorMessage, getErrorCode, getErrorDetails, isError, hasCode } from "./error-utils";
 
 export type ErrorType =
   | "network"
@@ -17,7 +14,7 @@ export type ErrorType =
 export interface AppError {
   type: ErrorType;
   message: string;
-  details?: any;
+  details?: Record<string, unknown>;
   timestamp: Date;
 }
 
@@ -25,21 +22,24 @@ export class ErrorHandler {
   /**
    * Handle and categorize errors
    */
-  static async handle(error: any, context?: string): Promise<AppError> {
+  static async handle(error: unknown, context?: string): Promise<AppError> {
     const appError: AppError = {
       type: "unknown",
       message: "An unexpected error occurred",
       timestamp: new Date(),
     };
 
+    const errorMessage = getErrorMessage(error);
+
     // Network errors
-    if (error.message?.includes("fetch") || error.message?.includes("network")) {
+    if (errorMessage.includes("fetch") || errorMessage.includes("network")) {
       appError.type = "network";
       appError.message = "Network connection error. Please check your internet connection.";
     }
     // Supabase errors
-    else if (error.code) {
-      switch (error.code) {
+    else if (hasCode(error)) {
+      const code = getErrorCode(error);
+      switch (code) {
         case "PGRST116":
           appError.type = "not_found";
           appError.message = "The requested resource was not found";
@@ -58,20 +58,20 @@ export class ErrorHandler {
           break;
         default:
           appError.type = "server";
-          appError.message = error.message || "A server error occurred";
+          appError.message = errorMessage || "A server error occurred";
       }
     }
     // Authentication errors
-    else if (error.message?.includes("auth") || error.message?.includes("token")) {
+    else if (errorMessage.includes("auth") || errorMessage.includes("token")) {
       appError.type = "auth";
       appError.message = "Authentication error. Please sign in again.";
     }
     // Generic errors
-    else if (error.message) {
-      appError.message = error.message;
+    else {
+      appError.message = errorMessage;
     }
 
-    appError.details = error;
+    appError.details = getErrorDetails(error);
 
     // Log error using production-safe logger
     const { prodConsole } = await import('./production-logger');
@@ -92,7 +92,7 @@ export class ErrorHandler {
   /**
    * Handle error and show notification
    */
-  static async handleAndNotify(error: any, context?: string, customMessage?: string): Promise<AppError> {
+  static async handleAndNotify(error: unknown, context?: string, customMessage?: string): Promise<AppError> {
     const appError = await this.handle(error, context);
     this.notify(appError, customMessage);
     return appError;
@@ -114,7 +114,7 @@ export async function retryOperation<T>(
   maxRetries: number = 3,
   baseDelay: number = 1000
 ): Promise<T> {
-  let lastError: any;
+  let lastError: unknown;
 
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {

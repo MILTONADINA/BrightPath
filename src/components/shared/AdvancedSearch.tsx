@@ -16,9 +16,10 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { SearchFilters } from "@/types/common";
 
 interface AdvancedSearchProps {
-  onSearch: (query: string, filters: any) => void;
+  onSearch: (query: string, filters: SearchFilters) => void;
   categories?: string[];
   placeholder?: string;
 }
@@ -29,7 +30,7 @@ export function AdvancedSearch({
   placeholder = "Search across all records...",
 }: AdvancedSearchProps) {
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<any>({
+  const [filters, setFilters] = useState<SearchFilters>({
     category: "All",
     status: "all",
     dateRange: "all",

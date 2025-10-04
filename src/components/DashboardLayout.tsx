@@ -10,6 +10,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { NotificationsPanel } from "@/components/NotificationsPanel";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -17,6 +21,26 @@ interface DashboardLayoutProps {
 
 export function DashboardLayout({ children }: DashboardLayoutProps) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const { profile } = useAuth();
+
+  // Count unread notifications
+  const { data: unreadCount } = useQuery({
+    queryKey: ["unread-notifications", profile?.id],
+    queryFn: async () => {
+      if (!profile?.id) return 0;
+
+      const { count, error } = await supabase
+        .from("notifications")
+        .select("*", { count: "exact", head: true })
+        .eq("recipient_id", profile.id)
+        .eq("status", "pending");
+
+      if (error) return 0;
+      return count || 0;
+    },
+    enabled: !!profile?.id,
+    refetchInterval: 30000, // Refetch every 30 seconds
+  });
 
   return (
     <SidebarProvider>
@@ -35,7 +59,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 onClick={() => setNotificationsOpen(true)}
               >
                 <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
-                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive animate-pulse" />
+                {unreadCount && unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
               </Button>
             </div>
           </header>
@@ -55,11 +83,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           <SheetHeader>
             <SheetTitle className="text-lg sm:text-xl">Notifications</SheetTitle>
             <SheetDescription className="text-sm">
-              Stay updated with your latest notifications
+              Stay updated with your latest messages and communications
             </SheetDescription>
           </SheetHeader>
-          <div className="mt-6 space-y-4 overflow-y-auto max-h-[calc(100vh-120px)]">
-            <p className="text-sm text-muted-foreground">No new notifications</p>
+          <div className="mt-6">
+            <NotificationsPanel />
           </div>
         </SheetContent>
       </Sheet>

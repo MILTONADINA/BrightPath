@@ -2209,6 +2209,33 @@ export type Database = {
           },
         ]
       }
+      rate_limit_log: {
+        Row: {
+          created_at: string
+          id: string
+          ip_address: string | null
+          operation_key: string
+          tenant_id: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          operation_key: string
+          tenant_id: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          operation_key?: string
+          tenant_id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       receipts: {
         Row: {
           id: string
@@ -3448,6 +3475,10 @@ export type Database = {
           school_id: string
           tenant_id: string
         }[]
+      }
+      record_payment_atomic: {
+        Args: { p_amount: number; p_invoice_id: string; p_payment_id: string }
+        Returns: Json
       }
       verify_student_pin: {
         Args: {

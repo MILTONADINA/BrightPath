@@ -69,9 +69,10 @@ export function useFeatureFlags() {
           created_at
         `)
         .eq("id", profile.tenant_id)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Tenant subscription not found");
       return data;
     },
     enabled: !!profile?.tenant_id,

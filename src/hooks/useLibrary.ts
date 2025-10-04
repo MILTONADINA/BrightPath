@@ -89,9 +89,10 @@ export function useAddBook() {
           tenant_id: profile?.tenant_id,
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Failed to add book");
       return data;
     },
     onSuccess: () => {
@@ -115,9 +116,10 @@ export function useUpdateBook() {
         .update(updates)
         .eq("id", id)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Book not found");
       return data;
     },
     onSuccess: () => {
@@ -201,7 +203,7 @@ export function useIssueBook() {
         .from("library_books")
         .select("available_copies")
         .eq("id", bookId)
-        .single();
+        .maybeSingle();
 
       if (fetchError) throw fetchError;
       if (!book || book.available_copies <= 0) {
@@ -221,9 +223,10 @@ export function useIssueBook() {
           status: "issued",
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (insertError) throw insertError;
+      if (!data) throw new Error("Failed to create transaction");
 
       // Update available copies
       const { error: updateError } = await supabase
@@ -266,7 +269,7 @@ export function useReturnBook() {
         .from("library_transactions")
         .select("book_id, status")
         .eq("id", transactionId)
-        .single();
+        .maybeSingle();
 
       if (fetchError) throw fetchError;
       if (!transaction || transaction.status !== "issued") {
@@ -292,7 +295,7 @@ export function useReturnBook() {
         .from("library_books")
         .select("available_copies")
         .eq("id", transaction.book_id)
-        .single();
+        .maybeSingle();
 
       if (book) {
         await supabase

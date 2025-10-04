@@ -129,9 +129,10 @@ export function useStudent(studentId: string) {
           )
         `)
         .eq("id", studentId)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Student not found");
       return data;
     },
     enabled: !!studentId,

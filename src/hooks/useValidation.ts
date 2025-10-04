@@ -46,9 +46,10 @@ export function useValidationRules() {
         .from("system_settings")
         .select("setting_value")
         .eq("setting_key", "validation_rules")
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) return {} as ValidationRules;
       return data.setting_value as ValidationRules;
     },
   });
@@ -60,7 +61,7 @@ export function useUpdateValidationRules() {
       .from("profiles")
       .select("tenant_id")
       .eq("id", (await supabase.auth.getUser()).data.user?.id)
-      .single();
+      .maybeSingle();
 
     if (!profile?.tenant_id) throw new Error("Tenant not found");
 

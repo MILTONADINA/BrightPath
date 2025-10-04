@@ -20,9 +20,10 @@ export function useVerifyAsHOD() {
         .eq("id", assessmentId)
         .eq("status", "submitted")
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Assessment not found or already verified");
       return data;
     },
     onSuccess: () => {
@@ -53,9 +54,10 @@ export function useVerifyAsExamOfficer() {
         .eq("id", assessmentId)
         .eq("status", "verified")
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Assessment not found or not in verified status");
       return data;
     },
     onSuccess: () => {
@@ -86,9 +88,10 @@ export function useReleaseGrades() {
         .eq("id", assessmentId)
         .eq("status", "verified")
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Assessment not found or not verified");
       return data;
     },
     onSuccess: () => {
@@ -114,9 +117,10 @@ export function useRejectAssessment() {
         })
         .eq("id", assessmentId)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Assessment not found");
       return data;
     },
     onSuccess: () => {

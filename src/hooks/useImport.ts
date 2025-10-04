@@ -55,7 +55,7 @@ export function useImport() {
             .from("profiles")
             .select("tenant_id, school_id")
             .eq("id", userData.user.id)
-            .single();
+            .maybeSingle();
 
           if (!profile) throw new Error("Profile not found");
 

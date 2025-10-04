@@ -56,9 +56,10 @@ export function useTenants() {
         .from("tenants")
         .insert([newTenant])
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Failed to create tenant");
       return data;
     },
     onSuccess: () => {
@@ -85,9 +86,10 @@ export function useTenants() {
         .update(updates)
         .eq("id", id)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Tenant not found");
       return data;
     },
     onSuccess: () => {

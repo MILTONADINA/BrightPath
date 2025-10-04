@@ -65,26 +65,27 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
     return null;
   }
 
-  return (
-    <style
-      dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
-          .map(
-            ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
-${colorConfig
-  .map(([key, itemConfig]) => {
-    const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
-    return color ? `  --color-${key}: ${color};` : null;
-  })
-  .join("\n")}
-}
-`,
-          )
-          .join("\n"),
-      }}
-    />
-  );
+  // SECURITY FIX: Use programmatic style injection instead of dangerouslySetInnerHTML
+  // to prevent XSS attacks via malicious color values in config
+  React.useEffect(() => {
+    const root = document.documentElement;
+    
+    Object.entries(THEMES).forEach(([theme, prefix]) => {
+      colorConfig.forEach(([key, itemConfig]) => {
+        const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
+        if (color && typeof color === 'string') {
+          // Sanitize color value - only allow safe CSS color formats
+          const sanitizedColor = color.replace(/[^a-zA-Z0-9#(),.\s%-]/g, '');
+          const cssVarName = `--color-${key}`;
+          
+          // Apply style directly to avoid innerHTML injection
+          root.style.setProperty(cssVarName, sanitizedColor);
+        }
+      });
+    });
+  }, [id, config]);
+
+  return null;
 };
 
 const ChartTooltip = RechartsPrimitive.Tooltip;

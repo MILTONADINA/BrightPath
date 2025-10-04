@@ -20,7 +20,11 @@ class SecureStorageImpl {
     if (this.keyPromise) return this.keyPromise;
 
     this.keyPromise = (async () => {
-      const keyMaterial = import.meta.env.VITE_STORAGE_ENCRYPTION_KEY || 'default-dev-key-change-in-production';
+      const keyMaterial = import.meta.env.VITE_STORAGE_ENCRYPTION_KEY;
+      
+      if (!keyMaterial || keyMaterial === 'default-dev-key-change-in-production') {
+        throw new Error('CRITICAL SECURITY: VITE_STORAGE_ENCRYPTION_KEY must be set to a secure random value. Generate one with: openssl rand -base64 32');
+      }
       
       // Derive a key from the key material
       const encoder = new TextEncoder();

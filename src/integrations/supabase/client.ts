@@ -8,9 +8,35 @@ const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
+// Create encrypted storage adapter for auth tokens
+// Note: This uses async storage, but Supabase expects sync storage
+// We'll use a wrapper that handles the async operations
+const createEncryptedStorage = () => {
+  let cache: Record<string, string> = {};
+  
+  return {
+    getItem: (key: string): string | null => {
+      return cache[key] || null;
+    },
+    setItem: (key: string, value: string): void => {
+      cache[key] = value;
+      // Encrypt and persist asynchronously
+      import('@/lib/secure-storage').then(({ secureStorage }) => {
+        secureStorage.setItem(key, value).catch(console.error);
+      });
+    },
+    removeItem: (key: string): void => {
+      delete cache[key];
+      import('@/lib/secure-storage').then(({ secureStorage }) => {
+        secureStorage.removeItem(key).catch(console.error);
+      });
+    },
+  };
+};
+
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
-    storage: localStorage,
+    storage: createEncryptedStorage(),
     persistSession: true,
     autoRefreshToken: true,
   }

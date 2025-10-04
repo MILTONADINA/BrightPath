@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useDepartments, useCreateDepartment } from "@/hooks/useStaff";
-import { CreateDepartmentDialog } from "./CreateDepartmentDialog";
+import { CreateDepartmentDialog } from "./DepartmentDialog";
 
 export function DepartmentsTab() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);

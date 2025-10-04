@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Plus, Calendar, CreditCard, CheckCircle, Clock } from "lucide-react";
-import { CreatePaymentPlanDialog } from "./CreatePaymentPlanDialog";
+import { CreatePaymentPlanDialog } from "./PaymentPlanDialog";
 
 export function PaymentPlansTab() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);

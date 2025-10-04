@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Plus, Search, BookOpen, Users, Calendar, AlertCircle, Loader2 } from "lucide-react";
-import { AddBookDialog } from "./AddBookDialog";
+import { AddBookDialog } from "./BookDialog";
 import { IssueBookDialog } from "./IssueBookDialog";
 import { useLibraryBooks, useLibraryTransactions } from "@/hooks/useLibrary";
 import { format } from "date-fns";

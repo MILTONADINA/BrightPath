@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useCommunications, useSendCommunication, getCommunicationIcon, getCommunicationColor, getStatusColor } from "@/hooks/useCommunication";
-import { CreateCommunicationDialog } from "./CreateCommunicationDialog";
+import { CreateCommunicationDialog } from "./CommunicationDialog";
 import { formatDistanceToNow } from "date-fns";
 
 export function CommunicationsTab() {

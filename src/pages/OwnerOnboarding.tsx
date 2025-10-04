@@ -4,6 +4,10 @@ import { OrgBasicsStep } from "@/components/onboarding/steps/OrgBasicsStep";
 import { BrandingStep } from "@/components/onboarding/steps/BrandingStep";
 import { IntegrationsStep } from "@/components/onboarding/steps/IntegrationsStep";
 import { DataImportStep } from "@/components/onboarding/steps/DataImportStep";
+import { RolesInvitesStep } from "@/components/onboarding/steps/RolesInvitesStep";
+import { PoliciesDefaultsStep } from "@/components/onboarding/steps/PoliciesDefaultsStep";
+import { TemplatesStep } from "@/components/onboarding/steps/TemplatesStep";
+import { OnboardingSuccessStep } from "@/components/onboarding/steps/OnboardingSuccessStep";
 import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -64,6 +68,12 @@ const configuredSteps = OWNER_ONBOARDING_STEPS.map((step) => {
       return { ...step, component: IntegrationsStep };
     case "import":
       return { ...step, component: DataImportStep };
+    case "roles":
+      return { ...step, component: RolesInvitesStep };
+    case "policies":
+      return { ...step, component: PoliciesDefaultsStep };
+    case "templates":
+      return { ...step, component: TemplatesStep };
     case "billing":
       return { ...step, component: PlanStepAdapter };
     default:
@@ -71,11 +81,23 @@ const configuredSteps = OWNER_ONBOARDING_STEPS.map((step) => {
   }
 });
 
+// Add success step at the end
+const allSteps = [
+  ...configuredSteps,
+  {
+    id: "success",
+    name: "Complete",
+    description: "You're all set!",
+    skippable: false,
+    component: OnboardingSuccessStep,
+  },
+];
+
 export default function OwnerOnboarding() {
   return (
     <OnboardingFlow
       persona="owner"
-      steps={configuredSteps}
+      steps={allSteps}
       completionRoute="/owner"
     />
   );

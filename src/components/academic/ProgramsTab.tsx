@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { usePrograms, useCreateProgram, useUpdateProgram, useDeleteProgram } from "@/hooks/useAcademicData";
+import { Program, ProgramFormData } from "@/types/database";
 
 export function ProgramsTab() {
   const { data: programs, isLoading } = usePrograms();
@@ -29,8 +30,8 @@ export function ProgramsTab() {
   const deleteMutation = useDeleteProgram();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingProgram, setEditingProgram] = useState<any>(null);
-  const [formData, setFormData] = useState({
+  const [editingProgram, setEditingProgram] = useState<Program | null>(null);
+  const [formData, setFormData] = useState<ProgramFormData>({
     name: "",
     level: "",
     duration_years: 1,
@@ -46,7 +47,7 @@ export function ProgramsTab() {
     setIsDialogOpen(true);
   };
 
-  const handleEdit = (program: any) => {
+  const handleEdit = (program: Program) => {
     setEditingProgram(program);
     setFormData({
       name: program.name,

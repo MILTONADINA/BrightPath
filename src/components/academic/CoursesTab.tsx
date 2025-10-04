@@ -34,6 +34,7 @@ import {
   useDeleteCourse,
 } from "@/hooks/useAcademicData";
 import { usePrograms } from "@/hooks/useAcademicData";
+import { CourseWithRelations, CourseFormData } from "@/types/database";
 
 export function CoursesTab() {
   const { data: courses, isLoading } = useCourses();
@@ -43,8 +44,8 @@ export function CoursesTab() {
   const deleteMutation = useDeleteCourse();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingCourse, setEditingCourse] = useState<any>(null);
-  const [formData, setFormData] = useState({
+  const [editingCourse, setEditingCourse] = useState<CourseWithRelations | null>(null);
+  const [formData, setFormData] = useState<CourseFormData>({
     program_id: "",
     code: "",
     name: "",
@@ -62,7 +63,7 @@ export function CoursesTab() {
     setIsDialogOpen(true);
   };
 
-  const handleEdit = (course: any) => {
+  const handleEdit = (course: CourseWithRelations) => {
     setEditingCourse(course);
     setFormData({
       program_id: course.program_id,
@@ -145,7 +146,7 @@ export function CoursesTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {courses.map((course: any) => (
+                {courses.map((course: CourseWithRelations) => (
                   <TableRow key={course.id}>
                     <TableCell className="font-medium">{course.code}</TableCell>
                     <TableCell>{course.name}</TableCell>

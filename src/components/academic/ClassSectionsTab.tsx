@@ -35,6 +35,7 @@ import {
 } from "@/hooks/useAcademicData";
 import { usePrograms, useAcademicYears } from "@/hooks/useAcademicData";
 import type { ClassSection } from "@/types/common";
+import { ClassSectionWithProgram } from "@/types/database";
 
 export function ClassSectionsTab() {
   const { data: classSections, isLoading } = useClassSections();
@@ -151,7 +152,7 @@ export function ClassSectionsTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {classSections.map((section: any) => (
+                {classSections.map((section: ClassSectionWithProgram) => (
                   <TableRow key={section.id}>
                     <TableCell className="font-medium">{section.name}</TableCell>
                     <TableCell>{section.programs?.name || "N/A"}</TableCell>

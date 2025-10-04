@@ -206,9 +206,10 @@ export function useSubscriptionBilling() {
             paid_at: new Date().toISOString(),
           })
           .select()
-          .single();
+          .maybeSingle();
 
         if (error) throw error;
+        if (!data) throw new Error("Failed to record payment");
 
         // Atomic update to prevent race conditions with concurrent payments
         const newPaidAmount = (invoice.paid_amount || 0) + amount;

@@ -122,9 +122,10 @@ export function useAssessment(assessmentId: string) {
           terms(name, term_number, is_current)
         `)
         .eq("id", assessmentId)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Assessment not found");
       return data;
     },
     enabled: !!assessmentId,
@@ -207,9 +208,10 @@ export function useCreateAssessment() {
           created_by: profile?.id,
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Failed to create assessment");
       return result;
     },
     onSuccess: () => {
@@ -235,9 +237,10 @@ export function useUpdateAssessment() {
         .update(data)
         .eq("id", id)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Assessment not found");
       return result;
     },
     onSuccess: () => {
@@ -333,9 +336,10 @@ export function useUpsertGrade() {
           onConflict: "assessment_id,student_id",
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Failed to save grade");
       return result;
     },
     onSuccess: () => {
@@ -495,7 +499,7 @@ export function useAssessmentStats(assessmentId: string) {
         .from("assessments")
         .select("passing_marks, total_marks")
         .eq("id", assessmentId)
-        .single();
+        .maybeSingle();
 
       const passingScore = assessment?.passing_marks || (assessment?.total_marks || 100) * 0.4;
       const passed = scores.filter((s) => s >= passingScore).length;

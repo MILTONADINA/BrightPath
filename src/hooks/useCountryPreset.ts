@@ -60,9 +60,15 @@ export function useCountryPreset(tenantId?: string) {
           updated_at
         `)
         .eq('id', typedTenant.country_preset_id)
-        .single();
+        .maybeSingle();
 
       if (presetError) throw presetError;
+      if (!presetData) {
+        import('@/lib/production-logger').then(({ prodConsole }) => {
+          prodConsole.warn('Country preset not found for tenant');
+        });
+        return;
+      }
       setPreset(presetData);
     } catch (error: any) {
       import('@/lib/production-logger').then(({ prodConsole }) => {

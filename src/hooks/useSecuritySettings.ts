@@ -111,9 +111,10 @@ export function useSecuritySettings() {
           onConflict: 'user_id,tenant_id'
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Failed to update security settings");
       return data;
     },
     onSuccess: () => {

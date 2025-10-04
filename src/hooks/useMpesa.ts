@@ -71,9 +71,10 @@ export function usePaymentStatus(paymentId: string | null) {
           processed_at
         `)
         .eq("id", paymentId)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Payment not found");
       return data;
     },
     enabled: !!paymentId,

@@ -79,7 +79,7 @@ export function useCreateTransferRequest() {
         .from("profiles")
         .select("tenant_id")
         .eq("id", (await supabase.auth.getUser()).data.user?.id)
-        .single();
+        .maybeSingle();
 
       if (!profile?.tenant_id) throw new Error("Tenant not found");
 
@@ -93,9 +93,10 @@ export function useCreateTransferRequest() {
           status: "PENDING",
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Failed to create transfer request");
       return result;
     },
     onSuccess: () => {

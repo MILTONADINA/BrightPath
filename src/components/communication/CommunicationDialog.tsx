@@ -19,9 +19,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useCreateCommunication, useStudentsForCommunication, useParentsForCommunication, useStaffForCommunication, useAddCommunicationRecipients } from "@/hooks/useCommunication";
+import { useCreateCommunication, useStudentsForCommunication, useParentsForCommunication, useStaffForCommunication, useAddCommunicationRecipients, CommunicationWithDetails } from "@/hooks/useCommunication";
 import { Loader2, Send, Users, Mail, MessageSquare } from "lucide-react";
-import { Communication, Student, Profile } from "@/types/common";
+import type { Student, Profile } from "@/types/database";
 
 interface StudentWithProfile extends Student {
   profiles: Profile | null;
@@ -41,7 +41,7 @@ interface StaffWithProfile {
 interface CreateCommunicationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  communication?: Communication;
+  communication?: CommunicationWithDetails;
   isViewOnly?: boolean;
 }
 
@@ -73,9 +73,9 @@ export function CreateCommunicationDialog({
   useEffect(() => {
     if (communication) {
       setFormData({
-        type: communication.channel || "sms",
+        type: communication.type || "sms",
         subject: communication.subject || "",
-        body: communication.message || "",
+        body: communication.body || "",
         recipients: {
           students: [],
           parents: [],

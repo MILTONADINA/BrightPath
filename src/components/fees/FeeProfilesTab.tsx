@@ -13,7 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useFeeProfiles, useDeleteFeeProfile } from "@/hooks/useFees";
 import { CreateFeeProfileDialog } from "./FeeProfileDialog";
-import { FeeProfile } from "@/types/common";
+import type { FeeProfile } from "@/types/database";
 
 export function FeeProfilesTab() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -76,10 +76,10 @@ export function FeeProfilesTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {feeProfiles.map((profile: any) => (
+                {feeProfiles.map((profile: FeeProfile) => (
                   <TableRow key={profile.id}>
                     <TableCell className="font-medium">{profile.name}</TableCell>
-                    <TableCell>KES {profile.amount.toLocaleString()}</TableCell>
+                    <TableCell>KES {Number(profile.amount).toLocaleString()}</TableCell>
                     <TableCell>All Classes</TableCell>
                     <TableCell>All Terms</TableCell>
                     <TableCell>

@@ -24,7 +24,7 @@ import { Label } from "@/components/ui/label";
 import { useAcademicYears, useCreateAcademicYear, useUpdateAcademicYear, useDeleteAcademicYear } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
-import type { AcademicYear } from "@/types/common";
+import type { AcademicYear } from "@/types/database";
 
 export function AcademicYearsTab() {
   const { data: academicYears, isLoading } = useAcademicYears();
@@ -139,7 +139,7 @@ export function AcademicYearsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleEdit(year as any)}
+                          onClick={() => handleEdit(year)}
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>

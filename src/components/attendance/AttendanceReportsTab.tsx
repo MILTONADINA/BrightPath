@@ -23,7 +23,7 @@ import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { useStudentAttendanceStats } from "@/hooks/useAttendance";
 import { Progress } from "@/components/ui/progress";
 import { FileText, Download } from "lucide-react";
-import { ClassSection } from "@/types/common";
+import type { ClassSectionWithProgram } from "@/types/database";
 
 export function AttendanceReportsTab() {
   const [selectedClass, setSelectedClass] = useState<string>("");
@@ -53,7 +53,7 @@ export function AttendanceReportsTab() {
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {classSections?.map((section: any) => (
+                  {classSections?.map((section: ClassSectionWithProgram) => (
                     <SelectItem key={section.id} value={section.id}>
                       {section.name}
                     </SelectItem>

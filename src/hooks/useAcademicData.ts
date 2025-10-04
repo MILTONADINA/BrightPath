@@ -77,9 +77,10 @@ export function useCreateAcademicYear() {
           is_current,
           created_at
         `)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Failed to create academic year");
       return result;
     },
     onSuccess: () => {
@@ -111,9 +112,10 @@ export function useUpdateAcademicYear() {
           is_current,
           created_at
         `)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Academic year not found");
       return result;
     },
     onSuccess: () => {
@@ -199,9 +201,10 @@ export function useCreateTerm() {
           is_current,
           created_at
         `)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Failed to create term");
       return result;
     },
     onSuccess: () => {
@@ -233,9 +236,10 @@ export function useUpdateTerm() {
           is_current,
           created_at
         `)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Term not found");
       return result;
     },
     onSuccess: () => {
@@ -311,9 +315,10 @@ export function useCreateProgram() {
         .from("programs")
         .insert({ ...data, school_id: profile.school_id })
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Failed to create program");
       return result;
     },
     onSuccess: () => {
@@ -336,9 +341,10 @@ export function useUpdateProgram() {
         .update(data)
         .eq("id", id)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Program not found");
       return result;
     },
     onSuccess: () => {
@@ -400,9 +406,10 @@ export function useCreateClassSection() {
         .from("class_sections")
         .insert(data)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Failed to create class section");
       return result;
     },
     onSuccess: () => {
@@ -425,9 +432,10 @@ export function useUpdateClassSection() {
         .update(data)
         .eq("id", id)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Class section not found");
       return result;
     },
     onSuccess: () => {
@@ -489,9 +497,10 @@ export function useCreateCourse() {
         .from("courses")
         .insert(data)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Failed to create course");
       return result;
     },
     onSuccess: () => {
@@ -514,9 +523,10 @@ export function useUpdateCourse() {
         .update(data)
         .eq("id", id)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Course not found");
       return result;
     },
     onSuccess: () => {

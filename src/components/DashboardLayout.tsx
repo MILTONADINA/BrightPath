@@ -24,24 +24,24 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         <AppSidebar />
         <div className="flex flex-1 flex-col">
           {/* Header */}
-          <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b bg-background/80 backdrop-blur-lg px-4">
-            <SidebarTrigger className="h-8 w-8" />
+          <header className="sticky top-0 z-40 flex h-12 sm:h-14 md:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-lg px-2 sm:px-4">
+            <SidebarTrigger className="h-7 w-7 sm:h-8 sm:w-8" />
             <div className="flex items-center gap-2">
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className="relative"
+                className="relative h-8 w-8 sm:h-10 sm:w-10"
                 onClick={() => setNotificationsOpen(true)}
               >
-                <Bell className="h-5 w-5" />
-                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive" />
+                <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
+                <span className="absolute right-0.5 top-0.5 sm:right-1 sm:top-1 h-2 w-2 rounded-full bg-destructive" />
               </Button>
             </div>
           </header>
 
           {/* Main Content */}
-          <main className="flex-1 overflow-auto bg-muted/30 p-3 sm:p-4 md:p-6">
-            <div className="mx-auto max-w-7xl">
+          <main className="flex-1 overflow-auto bg-muted/30 p-2 sm:p-3 md:p-4 lg:p-6">
+            <div className="mx-auto w-full max-w-[100%] sm:max-w-[95%] md:max-w-6xl lg:max-w-7xl">
               {children}
             </div>
           </main>

@@ -12,6 +12,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getExternalLink } from "@/lib/external-links";
+import { smsConfigSchema } from "@/lib/integration-validation";
+import { getConfig } from "@/lib/config";
+import { z } from 'zod';
 
 export function SMSIntegrationCard() {
   const { profile } = useAuth();
@@ -29,7 +32,19 @@ export function SMSIntegrationCard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("sms_settings")
-        .select("*")
+        .select(`
+          id,
+          tenant_id,
+          provider,
+          username,
+          api_key,
+          sender_id,
+          callback_url,
+          is_sandbox,
+          is_enabled,
+          created_at,
+          updated_at
+        `)
         .eq("tenant_id", profile?.tenant_id)
         .maybeSingle();
       
@@ -53,11 +68,12 @@ export function SMSIntegrationCard() {
   // Save settings mutation
   const saveMutation = useMutation({
     mutationFn: async (data: typeof formData & { is_enabled: boolean }) => {
+      const config = getConfig();
       const payload = {
         tenant_id: profile?.tenant_id,
         provider: "africas_talking",
         ...data,
-        callback_url: `${window.location.origin}/api/sms-callback`,
+        callback_url: `${window.location.origin}${config.integrations.sms.callbackPath}`,
       };
 
       if (settings?.id) {
@@ -87,7 +103,16 @@ export function SMSIntegrationCard() {
   };
 
   const handleSave = () => {
-    saveMutation.mutate({ ...formData, is_enabled: settings?.is_enabled ?? false });
+    try {
+      smsConfigSchema.parse(formData);
+      saveMutation.mutate({ ...formData, is_enabled: settings?.is_enabled ?? false });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        toast.error(error.errors[0].message);
+      } else {
+        toast.error("Invalid configuration");
+      }
+    }
   };
 
   const isConfigured = formData.username && formData.api_key && formData.sender_id;

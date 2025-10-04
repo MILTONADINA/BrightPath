@@ -59,7 +59,15 @@ export function useFeatureFlags() {
 
       const { data, error } = await supabase
         .from("tenants")
-        .select("*")
+        .select(`
+          id,
+          name,
+          tier,
+          active,
+          trial_ends_at,
+          billing_cycle,
+          created_at
+        `)
         .eq("id", profile.tenant_id)
         .single();
 
@@ -75,7 +83,14 @@ export function useFeatureFlags() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("feature_flags")
-        .select("*");
+        .select(`
+          id,
+          name,
+          description,
+          tier_required,
+          created_at
+        `)
+        .limit(100);
 
       if (error) throw error;
       return data;

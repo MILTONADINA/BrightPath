@@ -12,6 +12,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getExternalLink } from "@/lib/external-links";
+import { mpesaConfigSchema } from "@/lib/integration-validation";
+import { getConfig } from "@/lib/config";
+import { z } from 'zod';
 
 export function MpesaIntegrationCard() {
   const { profile } = useAuth();
@@ -30,7 +33,20 @@ export function MpesaIntegrationCard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("mpesa_settings")
-        .select("*")
+        .select(`
+          id,
+          tenant_id,
+          shortcode,
+          consumer_key,
+          consumer_secret,
+          passkey,
+          callback_url,
+          provider,
+          is_sandbox,
+          is_enabled,
+          created_at,
+          updated_at
+        `)
         .eq("tenant_id", profile?.tenant_id)
         .maybeSingle();
       
@@ -55,10 +71,11 @@ export function MpesaIntegrationCard() {
   // Save settings mutation
   const saveMutation = useMutation({
     mutationFn: async (data: typeof formData & { is_enabled: boolean }) => {
+      const config = getConfig();
       const payload = {
         tenant_id: profile?.tenant_id,
         ...data,
-        callback_url: `${window.location.origin}/api/mpesa-callback`,
+        callback_url: `${window.location.origin}${config.integrations.mpesa.callbackPath}`,
       };
 
       if (settings?.id) {
@@ -88,7 +105,16 @@ export function MpesaIntegrationCard() {
   };
 
   const handleSave = () => {
-    saveMutation.mutate({ ...formData, is_enabled: settings?.is_enabled ?? false });
+    try {
+      mpesaConfigSchema.parse(formData);
+      saveMutation.mutate({ ...formData, is_enabled: settings?.is_enabled ?? false });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        toast.error(error.errors[0].message);
+      } else {
+        toast.error("Invalid configuration");
+      }
+    }
   };
 
   const isConfigured = formData.shortcode && formData.consumer_key && formData.consumer_secret && formData.passkey;

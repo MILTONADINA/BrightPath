@@ -81,7 +81,14 @@ export function useRecentActivities() {
       // Get recent notifications
       const { data: notifications, error } = await supabase
         .from("notifications")
-        .select("*")
+        .select(`
+          id,
+          subject,
+          body,
+          status,
+          channel,
+          created_at
+        `)
         .eq("tenant_id", profile.tenant_id)
         .order("created_at", { ascending: false })
         .limit(5);

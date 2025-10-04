@@ -16,9 +16,25 @@ export function useSubscriptionBilling() {
       try {
         const { data, error } = await supabase
           .from("subscription_invoices")
-          .select("*")
+          .select(`
+            id,
+            tenant_id,
+            organization_id,
+            plan_instance_id,
+            invoice_number,
+            billing_period_start,
+            billing_period_end,
+            total_amount,
+            paid_amount,
+            status,
+            due_date,
+            paid_at,
+            created_at,
+            updated_at
+          `)
           .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
-          .order("created_at", { ascending: false });
+          .order("created_at", { ascending: false })
+          .limit(100);
 
         if (error) {
           prodConsole.warn("Subscription invoices not available:", error);
@@ -43,9 +59,22 @@ export function useSubscriptionBilling() {
       try {
         const { data, error } = await supabase
           .from("subscription_payments")
-          .select("*")
+          .select(`
+            id,
+            subscription_invoice_id,
+            amount,
+            payment_method,
+            payment_reference,
+            transaction_ref,
+            phone_number,
+            status,
+            paid_at,
+            created_at,
+            updated_at
+          `)
           .in("subscription_invoice_id", invoiceIds)
-          .order("created_at", { ascending: false });
+          .order("created_at", { ascending: false })
+          .limit(200);
 
         if (error) {
           prodConsole.warn("Subscription payments not available:", error);
@@ -67,7 +96,17 @@ export function useSubscriptionBilling() {
       try {
         const { data, error } = await supabase
           .from("billing_history")
-          .select("*")
+          .select(`
+            id,
+            tenant_id,
+            organization_id,
+            event_type,
+            entity_type,
+            entity_id,
+            description,
+            metadata,
+            created_at
+          `)
           .eq("tenant_id", profile?.tenant_id!)
           .order("created_at", { ascending: false })
           .limit(100);

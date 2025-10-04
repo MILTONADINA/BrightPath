@@ -1,0 +1,230 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { Analytics } from "@/lib/analytics";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2, Mail, MessageSquare, Phone, CheckCircle2 } from "lucide-react";
+import type { OnboardingStepProps } from "@/types/onboarding";
+
+const activationSchema = z.object({
+  identifier: z.string().min(1, "Email or phone is required"),
+  otp: z.string().length(6, "OTP must be 6 digits"),
+});
+
+type ActivationForm = z.infer<typeof activationSchema>;
+
+export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
+  const [isSendingOTP, setIsSendingOTP] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [verificationMethod, setVerificationMethod] = useState<"email" | "sms" | "whatsapp">("email");
+  const { toast } = useToast();
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<ActivationForm>({
+    resolver: zodResolver(activationSchema),
+    defaultValues: {
+      otp: "",
+    },
+  });
+
+  const identifier = watch("identifier");
+  const otp = watch("otp");
+
+  const isEmail = identifier?.includes("@");
+  const isPhone = /^\+?[1-9]\d{1,14}$/.test(identifier?.replace(/\s/g, "") || "");
+
+  const sendOTP = async () => {
+    if (!identifier) {
+      toast({
+        title: "Error",
+        description: "Please enter your email or phone number",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSendingOTP(true);
+    try {
+      // Simulate OTP sending
+      await new Promise<void>((resolve) => setTimeout(resolve, 1500));
+
+      setOtpSent(true);
+      toast({
+        title: "OTP Sent",
+        description: `Verification code sent to ${identifier}`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to send OTP",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSendingOTP(false);
+    }
+  };
+
+  const onSubmit = async (data: ActivationForm) => {
+    setIsVerifying(true);
+    try {
+      // Simulate OTP verification
+      await new Promise<void>((resolve) => setTimeout(resolve, 1500));
+
+      const success = data.otp === "123456"; // Demo: accept 123456
+
+      if (success) {
+        await Analytics.trackOnboardingStepCompleted(
+          "activation",
+          Date.now(),
+          0,
+          correlationId
+        );
+
+        toast({
+          title: "Verified",
+          description: "Account activated successfully",
+        });
+
+        onNext();
+      } else {
+        toast({
+          title: "Invalid Code",
+          description: "The verification code you entered is incorrect",
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Verification failed",
+        variant: "destructive",
+      });
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  return (
+    <Card className="max-w-md mx-auto">
+      <CardHeader>
+        <CardTitle>Verify Your Account</CardTitle>
+        <CardDescription>
+          Enter your email or phone number to receive a verification code
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <div className="space-y-2">
+            <Label htmlFor="identifier">Email or Phone Number *</Label>
+            <Input
+              id="identifier"
+              {...register("identifier")}
+              placeholder="you@example.com or +254700000000"
+              disabled={otpSent}
+              aria-invalid={!!errors.identifier}
+            />
+            {errors.identifier && (
+              <p className="text-sm text-destructive">{errors.identifier.message}</p>
+            )}
+            {identifier && (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                {isEmail && (
+                  <>
+                    <Mail className="h-4 w-4" />
+                    <span>Will send via email</span>
+                  </>
+                )}
+                {isPhone && (
+                  <>
+                    <Phone className="h-4 w-4" />
+                    <span>Will send via SMS</span>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          {!otpSent && (
+            <Button
+              type="button"
+              onClick={sendOTP}
+              disabled={isSendingOTP || !identifier}
+              className="w-full"
+            >
+              {isSendingOTP && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Send Verification Code
+            </Button>
+          )}
+
+          {otpSent && (
+            <>
+              <Alert>
+                <CheckCircle2 className="h-4 w-4" />
+                <AlertDescription>
+                  Verification code sent to {identifier}. Enter the 6-digit code below.
+                </AlertDescription>
+              </Alert>
+
+              <div className="space-y-2">
+                <Label htmlFor="otp">Verification Code *</Label>
+                <div className="flex justify-center">
+                  <InputOTP
+                    maxLength={6}
+                    value={otp}
+                    onChange={(value) => setValue("otp", value)}
+                  >
+                    <InputOTPGroup>
+                      <InputOTPSlot index={0} />
+                      <InputOTPSlot index={1} />
+                      <InputOTPSlot index={2} />
+                      <InputOTPSlot index={3} />
+                      <InputOTPSlot index={4} />
+                      <InputOTPSlot index={5} />
+                    </InputOTPGroup>
+                  </InputOTP>
+                </div>
+                {errors.otp && (
+                  <p className="text-sm text-destructive text-center">{errors.otp.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Button type="submit" disabled={isVerifying || otp.length !== 6} className="w-full">
+                  {isVerifying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Verify & Continue
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={sendOTP}
+                  disabled={isSendingOTP}
+                  className="w-full"
+                >
+                  Resend Code
+                </Button>
+              </div>
+            </>
+          )}
+
+          <p className="text-xs text-center text-muted-foreground">
+            Demo: Use code <strong>123456</strong> to verify
+          </p>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

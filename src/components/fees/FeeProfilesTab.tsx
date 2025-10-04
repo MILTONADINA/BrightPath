@@ -76,7 +76,7 @@ export function FeeProfilesTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {feeProfiles.map((profile: FeeProfile) => (
+                {feeProfiles.map((profile: any) => (
                   <TableRow key={profile.id}>
                     <TableCell className="font-medium">{profile.name}</TableCell>
                     <TableCell>KES {profile.amount.toLocaleString()}</TableCell>

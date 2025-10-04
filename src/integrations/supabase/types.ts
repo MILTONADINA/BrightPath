@@ -570,8 +570,10 @@ export type Database = {
       }
       communication_settings: {
         Row: {
+          allow_class_teacher_to_parents: boolean | null
           allow_cross_department_communication: boolean | null
           allow_parent_to_parent: boolean | null
+          allow_parents_to_class_teacher: boolean | null
           allow_parents_to_teachers: boolean | null
           allow_student_messaging: boolean | null
           allow_teacher_to_parents: boolean | null
@@ -586,8 +588,10 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          allow_class_teacher_to_parents?: boolean | null
           allow_cross_department_communication?: boolean | null
           allow_parent_to_parent?: boolean | null
+          allow_parents_to_class_teacher?: boolean | null
           allow_parents_to_teachers?: boolean | null
           allow_student_messaging?: boolean | null
           allow_teacher_to_parents?: boolean | null
@@ -602,8 +606,10 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          allow_class_teacher_to_parents?: boolean | null
           allow_cross_department_communication?: boolean | null
           allow_parent_to_parent?: boolean | null
+          allow_parents_to_class_teacher?: boolean | null
           allow_parents_to_teachers?: boolean | null
           allow_student_messaging?: boolean | null
           allow_teacher_to_parents?: boolean | null

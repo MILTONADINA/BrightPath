@@ -38,7 +38,9 @@ export function CommunicationSettingsDialog({
 
   const [formData, setFormData] = useState({
     allow_teacher_to_parents: true,
+    allow_class_teacher_to_parents: true,
     allow_parents_to_teachers: true,
+    allow_parents_to_class_teacher: true,
     require_principal_approval: false,
     allow_parent_to_parent: false,
     allow_student_messaging: false,
@@ -53,7 +55,9 @@ export function CommunicationSettingsDialog({
     if (settings) {
       setFormData({
         allow_teacher_to_parents: settings.allow_teacher_to_parents ?? true,
+        allow_class_teacher_to_parents: settings.allow_class_teacher_to_parents ?? true,
         allow_parents_to_teachers: settings.allow_parents_to_teachers ?? true,
+        allow_parents_to_class_teacher: settings.allow_parents_to_class_teacher ?? true,
         require_principal_approval: settings.require_principal_approval ?? false,
         allow_parent_to_parent: settings.allow_parent_to_parent ?? false,
         allow_student_messaging: settings.allow_student_messaging ?? false,
@@ -112,9 +116,24 @@ export function CommunicationSettingsDialog({
                   
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
-                      <Label>Teachers can message parents</Label>
+                      <Label>Class teachers can message parents</Label>
                       <p className="text-sm text-muted-foreground">
-                        Allow teachers to directly message parents of their students
+                        Allow class teachers to message all parents in their assigned class
+                      </p>
+                    </div>
+                    <Switch
+                      checked={formData.allow_class_teacher_to_parents}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, allow_class_teacher_to_parents: checked })
+                      }
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label>Subject teachers can message parents</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Allow subject teachers to message parents of students they teach
                       </p>
                     </div>
                     <Switch
@@ -127,9 +146,24 @@ export function CommunicationSettingsDialog({
 
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
-                      <Label>Parents can message teachers</Label>
+                      <Label>Parents can message class teacher</Label>
                       <p className="text-sm text-muted-foreground">
-                        Allow parents to directly message their child's teachers
+                        Allow parents to message their child's class teacher
+                      </p>
+                    </div>
+                    <Switch
+                      checked={formData.allow_parents_to_class_teacher}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, allow_parents_to_class_teacher: checked })
+                      }
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label>Parents can message subject teachers</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Allow parents to message their child's subject teachers
                       </p>
                     </div>
                     <Switch

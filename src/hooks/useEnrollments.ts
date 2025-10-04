@@ -99,7 +99,7 @@ export function useClassEnrollmentStats(classSectionId: string) {
         .from("class_sections")
         .select("capacity")
         .eq("id", classSectionId)
-        .single();
+        .maybeSingle();
 
       if (classError) throw classError;
 
@@ -161,7 +161,7 @@ export function useCreateEnrollment() {
         .from("class_sections")
         .select("capacity")
         .eq("id", data.class_section_id)
-        .single();
+        .maybeSingle();
 
       if (stats?.capacity) {
         const { count } = await supabase
@@ -216,9 +216,10 @@ export function useUpdateEnrollment() {
         .update(data)
         .eq("id", id)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Enrollment not found");
       return result;
     },
     onSuccess: () => {
@@ -260,9 +261,10 @@ export function useTransferStudent() {
         .from("enrollments")
         .select("student_id, academic_year_id")
         .eq("id", enrollmentId)
-        .single();
+        .maybeSingle();
 
       if (fetchError) throw fetchError;
+      if (!oldEnrollment) throw new Error("Original enrollment not found");
 
       // Create new enrollment
       const { data: newEnrollment, error: createError } = await supabase

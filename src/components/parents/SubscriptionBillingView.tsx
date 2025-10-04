@@ -118,11 +118,11 @@ export function SubscriptionBillingView() {
             }} 
           />
         )}
-        <SubscriptionInvoiceList invoices={(invoices || []).slice(0, 5) as unknown as Invoice[]} />
+        <SubscriptionInvoiceList invoices={(invoices || []).slice(0, 5) as any} />
       </TabsContent>
 
       <TabsContent value="invoices">
-        <SubscriptionInvoiceList invoices={(invoices || []) as unknown as Invoice[]} />
+        <SubscriptionInvoiceList invoices={(invoices || []) as any} />
       </TabsContent>
 
       <TabsContent value="payments">

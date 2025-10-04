@@ -24,7 +24,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { BulkInvoiceGenerationDialog } from "./billing/BulkInvoiceGenerationDialog";
 import { useBillingExport } from "@/hooks/useBillingExport";
 import { Download, FileStack } from "lucide-react";
-import { BillingHistoryItem } from "@/types/common";
+import { BillingHistoryItem, Payment } from "@/types/common";
 
 export function BillingTab() {
   const { invoices, payments, billingHistory, isLoading } = useSubscriptionBilling();

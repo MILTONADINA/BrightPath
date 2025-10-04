@@ -7,6 +7,7 @@ import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useBillingExport } from "@/hooks/useBillingExport";
+import { Payment } from "@/types/common";
 
 // Analytics & Overview
 import { BillingAnalyticsCard } from "./billing/BillingAnalyticsCard";

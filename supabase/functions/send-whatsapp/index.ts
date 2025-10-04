@@ -82,7 +82,7 @@ serve(async (req) => {
           'Authorization': `Bearer ${settings.access_token}`,
         },
         body: JSON.stringify(messagePayload),
-      }, edgeConfig.timeout.default);
+      }, edgeConfig.timeouts.default);
 
       const result = await response.json();
 

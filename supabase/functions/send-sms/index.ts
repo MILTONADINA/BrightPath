@@ -70,7 +70,7 @@ serve(async (req) => {
         message: message,
         from: settings.sender_id || '',
       }),
-    }, edgeConfig.timeout.default);
+    }, edgeConfig.timeouts.default);
 
     const result = await response.json();
 

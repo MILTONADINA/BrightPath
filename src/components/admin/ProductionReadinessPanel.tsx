@@ -3,11 +3,38 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { validator, ValidationResult } from "@/lib/productionValidation";
-import { Loader2, CheckCircle2, AlertTriangle, XCircle, Play, Download } from "lucide-react";
+import { Loader2, CheckCircle2, AlertTriangle, XCircle, Play, Download, Settings, Rocket } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { DeploymentReadinessPanel } from "./DeploymentReadinessPanel";
 
 export function ProductionReadinessPanel() {
+  return (
+    <Tabs defaultValue="overview" className="space-y-6">
+      <TabsList>
+        <TabsTrigger value="overview">
+          <Settings className="h-4 w-4 mr-2" />
+          Quick Check
+        </TabsTrigger>
+        <TabsTrigger value="deployment">
+          <Rocket className="h-4 w-4 mr-2" />
+          Deployment Testing
+        </TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="overview">
+        <QuickValidationPanel />
+      </TabsContent>
+
+      <TabsContent value="deployment">
+        <DeploymentReadinessPanel />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function QuickValidationPanel() {
   const [results, setResults] = useState<ValidationResult[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const { toast } = useToast();
@@ -178,6 +205,11 @@ export function ProductionReadinessPanel() {
                 <li>Query performance</li>
                 <li>Security settings</li>
                 <li>Integration configuration</li>
+                <li>Authentication setup</li>
+                <li>Environment configuration</li>
+                <li>Error handling</li>
+                <li>Accessibility</li>
+                <li>Responsive design</li>
               </ul>
             </AlertDescription>
           </Alert>

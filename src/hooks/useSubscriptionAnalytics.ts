@@ -21,7 +21,6 @@ export function useSubscriptionAnalytics() {
 
       const results = await Promise.all(
         months.map(async (month) => {
-          // @ts-ignore
           const { data, error } = await supabase
             .from("subscription_invoices")
             .select("total_amount")
@@ -73,7 +72,6 @@ export function useSubscriptionAnalytics() {
   const { data: avgInvoice } = useQuery({
     queryKey: ["subscription-avg-invoice", profile?.tenant_id],
     queryFn: async () => {
-      // @ts-ignore
       const { data, error } = await supabase
         .from("subscription_invoices")
         .select("total_amount")
@@ -94,7 +92,6 @@ export function useSubscriptionAnalytics() {
   const { data: collectionRate } = useQuery({
     queryKey: ["subscription-collection-rate", profile?.tenant_id],
     queryFn: async () => {
-      // @ts-ignore - subscription_invoices not in types yet
       const { data, error } = await supabase
         .from("subscription_invoices")
         .select("total_amount, paid_amount")
@@ -122,24 +119,22 @@ export function useSubscriptionAnalytics() {
   const { data: paymentMethods } = useQuery({
     queryKey: ["subscription-payment-methods", profile?.tenant_id],
     queryFn: async () => {
-      // @ts-ignore - subscription_payments not in types yet
       const { data, error } = await supabase
-        // @ts-ignore
-        .from("subscription_payments")
+        .from("subscription_payments" as any)
         .select("payment_method, amount")
         .or(`subscription_invoice_id.in.(select id from subscription_invoices where tenant_id=${profile?.tenant_id} or organization_id in (select organization_id from org_users where user_id=${profile?.id}))`);
 
       if (error) throw error;
 
-      const methodTotals = (data as any[] || []).reduce((acc: any, payment: any) => {
+      const methodTotals = (data as any[] || []).reduce((acc: Record<string, number>, payment: any) => {
         const method = payment.payment_method || "unknown";
         acc[method] = (acc[method] || 0) + (payment.amount || 0);
         return acc;
       }, {});
 
-      return Object.entries(methodTotals || {}).map(([method, amount]) => ({
+      return Object.entries(methodTotals).map(([method, amount]) => ({
         method,
-        amount: amount as number,
+        amount,
       }));
     },
     enabled: !!profile?.tenant_id || !!profile?.id,

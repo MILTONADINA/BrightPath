@@ -23,7 +23,7 @@ async function sendEmailViaResend(to: string, subject: string, html: string) {
       subject,
       html,
     }),
-  }, edgeConfig.timeout.default);
+  }, edgeConfig.timeouts.default);
 
   return await response.json();
 }

@@ -24,7 +24,7 @@ async function getMPesaAccessToken(): Promise<string> {
         Authorization: `Basic ${auth}`,
       },
     },
-    edgeConfig.timeout.default
+    edgeConfig.timeouts.default
   );
 
   const data = await response.json();

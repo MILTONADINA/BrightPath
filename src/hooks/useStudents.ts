@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Database } from "@/integrations/supabase/types";
 import { toast } from "sonner";
+import { prodConsole } from "@/lib/production-logger";
 
 type Student = Database["public"]["Tables"]["students"]["Row"];
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -76,7 +77,7 @@ export function useStudents(searchQuery?: string) {
       const { data, error } = await query;
 
       if (error) {
-        console.error("Error fetching students:", error);
+        prodConsole.error("Error fetching students:", error);
         throw error;
       }
 
@@ -151,7 +152,7 @@ export function useCreateStudent() {
       });
 
       if (error) {
-        console.error("Student creation error:", error);
+        prodConsole.error("Student creation error:", error);
         throw new Error(`Failed to create student: ${error.message}`);
       }
 

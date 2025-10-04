@@ -15,6 +15,7 @@ import { CreateDepartmentDialog } from "./DepartmentDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import { prodConsole } from "@/lib/production-logger";
 
 export function DepartmentsTab() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -101,7 +102,7 @@ export function DepartmentsTab() {
                                 toast.success("Department deleted successfully");
                                 queryClient.invalidateQueries({ queryKey: ["departments"] });
                               } catch (error) {
-                                console.error("Failed to delete department:", error);
+                                prodConsole.error("Failed to delete department:", error);
                                 toast.error("Failed to delete department. It may have related courses.");
                               }
                             }

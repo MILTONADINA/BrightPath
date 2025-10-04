@@ -21,6 +21,7 @@ import { useCreateTeacherAssignment, useStaff } from "@/hooks/useStaff";
 import { useCourses } from "@/hooks/useAcademicData";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { Loader2 } from "lucide-react";
+import { prodConsole } from "@/lib/production-logger";
 
 interface CreateAssignmentDialogProps {
   open: boolean;
@@ -70,7 +71,7 @@ export function CreateAssignmentDialog({
       await createMutation.mutateAsync(formData);
       onOpenChange(false);
     } catch (error) {
-      console.error("Failed to create assignment:", error);
+      prodConsole.error("Failed to create assignment:", error);
     }
   };
 

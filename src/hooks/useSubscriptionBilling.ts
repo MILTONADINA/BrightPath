@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { prodConsole } from "@/lib/production-logger";
 
 export function useSubscriptionBilling() {
   const { profile } = useAuth();
@@ -19,12 +20,12 @@ export function useSubscriptionBilling() {
           .order("created_at", { ascending: false });
 
         if (error) {
-          console.warn("Subscription invoices not available:", error);
+          prodConsole.warn("Subscription invoices not available:", error);
           return [];
         }
         return data as any[];
       } catch (err) {
-        console.warn("Subscription invoices query failed:", err);
+        prodConsole.warn("Subscription invoices query failed:", err);
         return [];
       }
     },
@@ -46,12 +47,12 @@ export function useSubscriptionBilling() {
           .order("created_at", { ascending: false });
 
         if (error) {
-          console.warn("Subscription payments not available:", error);
+          prodConsole.warn("Subscription payments not available:", error);
           return [];
         }
         return data as any[];
       } catch (err) {
-        console.warn("Subscription payments query failed:", err);
+        prodConsole.warn("Subscription payments query failed:", err);
         return [];
       }
     },
@@ -71,12 +72,12 @@ export function useSubscriptionBilling() {
           .limit(100);
 
         if (error) {
-          console.warn("Billing history not available:", error);
+          prodConsole.warn("Billing history not available:", error);
           return [];
         }
         return data as any[];
       } catch (err) {
-        console.warn("Billing history query failed:", err);
+        prodConsole.warn("Billing history query failed:", err);
         return [];
       }
     },
@@ -199,14 +200,14 @@ export function useSubscriptionBilling() {
                 });
               }
             } catch (emailError) {
-              console.error('Failed to send receipt email:', emailError);
+              prodConsole.error('Failed to send receipt email:', emailError);
             }
           }
         }
 
         return data;
       } catch (err) {
-        console.error('Payment recording failed:', err);
+        prodConsole.error('Payment recording failed:', err);
         throw err;
       }
     },

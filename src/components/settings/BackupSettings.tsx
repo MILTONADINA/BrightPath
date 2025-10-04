@@ -35,9 +35,30 @@ export function BackupSettings() {
       const exportData: Record<string, unknown[]> = {};
 
       for (const table of tables) {
-        const { data, error } = await supabase.from(table).select("*").limit(10000);
-        if (error) throw error;
-        exportData[table] = data || [];
+        // Fetch ALL rows without limit for complete backup - use batching to prevent memory issues
+        let allData: any[] = [];
+        let from = 0;
+        const batchSize = 1000;
+        let hasMore = true;
+        
+        while (hasMore) {
+          const { data, error } = await supabase
+            .from(table)
+            .select("*")
+            .range(from, from + batchSize - 1);
+          
+          if (error) throw error;
+          
+          if (!data || data.length === 0) {
+            hasMore = false;
+          } else {
+            allData = allData.concat(data);
+            from += batchSize;
+            hasMore = data.length === batchSize;
+          }
+        }
+        
+        exportData[table] = allData;
       }
 
       // Create downloadable file

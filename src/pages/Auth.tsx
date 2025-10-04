@@ -12,32 +12,60 @@ import { useNavigate } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
 import { getConfig } from "@/lib/config";
-
-const COUNTRIES = [
-  { code: "KE", name: "Kenya", currency: "KES" },
-  { code: "UG", name: "Uganda", currency: "UGX" },
-  { code: "TZ", name: "Tanzania", currency: "TZS" },
-  { code: "RW", name: "Rwanda", currency: "RWF" },
-  { code: "NG", name: "Nigeria", currency: "NGN" },
-  { code: "GH", name: "Ghana", currency: "GHS" },
-  { code: "ZA", name: "South Africa", currency: "ZAR" },
-];
-
-const INSTITUTION_LEVELS = [
-  { value: "primary", label: "Primary School" },
-  { value: "secondary", label: "Secondary School" },
-  { value: "tvet", label: "TVET/Vocational" },
-  { value: "university", label: "University/College" },
-];
-
+const COUNTRIES = [{
+  code: "KE",
+  name: "Kenya",
+  currency: "KES"
+}, {
+  code: "UG",
+  name: "Uganda",
+  currency: "UGX"
+}, {
+  code: "TZ",
+  name: "Tanzania",
+  currency: "TZS"
+}, {
+  code: "RW",
+  name: "Rwanda",
+  currency: "RWF"
+}, {
+  code: "NG",
+  name: "Nigeria",
+  currency: "NGN"
+}, {
+  code: "GH",
+  name: "Ghana",
+  currency: "GHS"
+}, {
+  code: "ZA",
+  name: "South Africa",
+  currency: "ZAR"
+}];
+const INSTITUTION_LEVELS = [{
+  value: "primary",
+  label: "Primary School"
+}, {
+  value: "secondary",
+  label: "Secondary School"
+}, {
+  value: "tvet",
+  label: "TVET/Vocational"
+}, {
+  value: "university",
+  label: "University/College"
+}];
 type AuthTab = "staff" | "parent" | "student";
-
 export default function Auth() {
-  const { signIn, signUp, user } = useAuth();
+  const {
+    signIn,
+    signUp,
+    user
+  } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
+  const {
+    toast
+  } = useToast();
   const config = getConfig();
-
   const [activeTab, setActiveTab] = useState<AuthTab>("staff");
   const [mode, setMode] = useState<"login" | "signup">("login");
 
@@ -90,31 +118,29 @@ export default function Auth() {
   const handleStaffLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsStaffLoading(true);
-
     try {
-      const { error } = await signIn(staffEmail, staffPassword);
-      
+      const {
+        error
+      } = await signIn(staffEmail, staffPassword);
       if (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
         toast({
           title: "Login failed",
           description: errorMessage || "Please check your credentials",
-          variant: "destructive",
+          variant: "destructive"
         });
         return;
       }
-
       toast({
         title: "Welcome back!",
-        description: "Logged in successfully",
+        description: "Logged in successfully"
       });
-      
       navigate("/dashboard");
     } catch (error: any) {
       toast({
         title: "Error",
         description: error.message || "An unexpected error occurred",
-        variant: "destructive",
+        variant: "destructive"
       });
     } finally {
       setIsStaffLoading(false);
@@ -125,30 +151,27 @@ export default function Auth() {
   const handleStaffSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSigningUp(true);
-
     try {
       // Validate inputs
       if (!signupFullName || signupFullName.trim().length < 2) {
         toast({
           title: "Validation Error",
           description: "Please enter your full name",
-          variant: "destructive",
+          variant: "destructive"
         });
         return;
       }
-
       if (!signupSchoolName || signupSchoolName.trim().length < 2) {
         toast({
           title: "Validation Error",
           description: "Please enter your school name",
-          variant: "destructive",
+          variant: "destructive"
         });
         return;
       }
 
       // Enforce strong password policy
       const passwordErrors: string[] = [];
-      
       if (signupPassword.length < 10) {
         passwordErrors.push('at least 10 characters');
       }
@@ -164,51 +187,42 @@ export default function Auth() {
       if (!/[!@#$%^&*(),.?":{}|<>]/.test(signupPassword)) {
         passwordErrors.push('one special character (!@#$%^&*...)');
       }
-      
       if (passwordErrors.length > 0) {
         toast({
           title: "Weak Password",
           description: `Password must contain ${passwordErrors.join(', ')}`,
-          variant: "destructive",
+          variant: "destructive"
         });
         return;
       }
-
       const selectedCountry = COUNTRIES.find(c => c.code === signupCountry);
-      
-      const { error } = await signUp(
-        signupEmail, 
-        signupPassword, 
-        signupFullName,
-        {
-          schoolName: signupSchoolName,
-          countryCode: signupCountry,
-          currency: selectedCountry?.currency || "KES",
-          schoolType: signupInstitutionLevel,
-        }
-      );
-      
+      const {
+        error
+      } = await signUp(signupEmail, signupPassword, signupFullName, {
+        schoolName: signupSchoolName,
+        countryCode: signupCountry,
+        currency: selectedCountry?.currency || "KES",
+        schoolType: signupInstitutionLevel
+      });
       if (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
         toast({
           title: "Signup failed",
           description: errorMessage,
-          variant: "destructive",
+          variant: "destructive"
         });
         return;
       }
-
       toast({
         title: "Success!",
-        description: "School created successfully. Redirecting to dashboard...",
+        description: "School created successfully. Redirecting to dashboard..."
       });
-      
       navigate("/dashboard");
     } catch (error: any) {
       toast({
         title: "Error",
         description: error.message || "An unexpected error occurred",
-        variant: "destructive",
+        variant: "destructive"
       });
     } finally {
       setIsSigningUp(false);
@@ -219,14 +233,13 @@ export default function Auth() {
   const handleParentSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsParentLoading(true);
-
     try {
       // Validate contact
       if (!parentContact || parentContact.trim().length === 0) {
         toast({
           title: "Validation Error",
           description: "Please enter your contact information",
-          variant: "destructive",
+          variant: "destructive"
         });
         return;
       }
@@ -238,7 +251,7 @@ export default function Auth() {
           toast({
             title: "Validation Error",
             description: "Please enter a valid email address",
-            variant: "destructive",
+            variant: "destructive"
           });
           return;
         }
@@ -248,7 +261,7 @@ export default function Auth() {
           toast({
             title: "Validation Error",
             description: "Please enter a valid phone number",
-            variant: "destructive",
+            variant: "destructive"
           });
           return;
         }
@@ -256,19 +269,16 @@ export default function Auth() {
 
       // First, ensure parent has an auth account (use email-based approach)
       let parentUserId = user?.id;
-      
       if (!parentUserId) {
         // Create proper parent account with actual contact
-        const randomPassword = crypto.getRandomValues(new Uint8Array(16)).reduce(
-          (acc, byte) => acc + byte.toString(16).padStart(2, '0'), ''
-        );
-        
+        const randomPassword = crypto.getRandomValues(new Uint8Array(16)).reduce((acc, byte) => acc + byte.toString(16).padStart(2, '0'), '');
+
         // Use actual email or generate verifiable one
-        const parentEmail = parentContactType === 'email' 
-          ? parentContact 
-          : `parent_${crypto.getRandomValues(new Uint8Array(8)).reduce((acc, byte) => acc + byte.toString(16), '')}@schoolhub.app`;
-        
-        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+        const parentEmail = parentContactType === 'email' ? parentContact : `parent_${crypto.getRandomValues(new Uint8Array(8)).reduce((acc, byte) => acc + byte.toString(16), '')}@schoolhub.app`;
+        const {
+          data: signUpData,
+          error: signUpError
+        } = await supabase.auth.signUp({
           email: parentEmail,
           password: randomPassword,
           options: {
@@ -276,34 +286,33 @@ export default function Auth() {
               full_name: 'Parent User',
               is_parent: true,
               contact_method: parentContactType,
-              contact_value: parentContact,
+              contact_value: parentContact
             }
           }
         });
-
         if (signUpError) throw signUpError;
         parentUserId = signUpData.user?.id;
-        
         if (!parentUserId) throw new Error('Failed to create parent account');
       }
 
       // Now send OTP
-      const { data, error } = await supabase.functions.invoke('send-parent-otp', {
-        body: { 
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke('send-parent-otp', {
+        body: {
           parentId: parentUserId,
-          method: parentContactType, 
-          contact: parentContact 
+          method: parentContactType,
+          contact: parentContact
         }
       });
-
       if (error) throw error;
-      
       if (data?.error) {
         if (data.cooldownRemaining) {
           toast({
             title: "Please wait",
             description: `You can request a new code in ${data.cooldownRemaining} seconds`,
-            variant: "destructive",
+            variant: "destructive"
           });
           setOtpCooldown(data.cooldownRemaining);
         } else {
@@ -311,10 +320,9 @@ export default function Auth() {
         }
         return;
       }
-
       toast({
         title: "Verification code sent",
-        description: `A code has been sent to your ${parentContactType}`,
+        description: `A code has been sent to your ${parentContactType}`
       });
       setParentOtpSent(true);
       setOtpCooldown(60);
@@ -322,7 +330,7 @@ export default function Auth() {
       toast({
         title: "Error",
         description: error.message || "Failed to send verification code",
-        variant: "destructive",
+        variant: "destructive"
       });
     } finally {
       setIsParentLoading(false);
@@ -333,48 +341,46 @@ export default function Auth() {
   const handleParentVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsParentLoading(true);
-
     try {
       const parentUserId = user?.id;
       if (!parentUserId) throw new Error('No parent account found');
-
-      const { data, error } = await supabase.functions.invoke('verify-parent-otp', {
-        body: { 
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke('verify-parent-otp', {
+        body: {
           parentId: parentUserId,
-          code: parentOtp, 
-          method: parentContactType 
+          code: parentOtp,
+          method: parentContactType
         }
       });
-
       if (error) throw error;
-      
       if (data?.error) {
         if (data.lockedUntil) {
           toast({
             title: "Account temporarily locked",
             description: "Too many failed attempts. Please try again in 15 minutes.",
-            variant: "destructive",
+            variant: "destructive"
           });
         } else {
           toast({
             title: "Verification failed",
             description: data.error,
-            variant: "destructive",
+            variant: "destructive"
           });
         }
         return;
       }
-
       toast({
         title: "Verified!",
-        description: "Access granted to parent portal",
+        description: "Access granted to parent portal"
       });
       navigate("/parent");
     } catch (error: any) {
       toast({
         title: "Verification failed",
         description: error.message || "Invalid or expired code",
-        variant: "destructive",
+        variant: "destructive"
       });
     } finally {
       setIsParentLoading(false);
@@ -385,7 +391,6 @@ export default function Auth() {
   const handleStudentLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsStudentLoading(true);
-
     try {
       if (studentMethod === "account") {
         // Validate email and password
@@ -393,19 +398,19 @@ export default function Auth() {
           toast({
             title: "Validation Error",
             description: "Please enter both email and password",
-            variant: "destructive",
+            variant: "destructive"
           });
           return;
         }
-
-        const { error } = await signIn(studentEmail, studentPassword);
-        
+        const {
+          error
+        } = await signIn(studentEmail, studentPassword);
         if (error) {
           const errorMessage = error instanceof Error ? error.message : String(error);
           toast({
             title: "Login failed",
             description: errorMessage,
-            variant: "destructive",
+            variant: "destructive"
           });
           return;
         }
@@ -415,32 +420,33 @@ export default function Auth() {
           toast({
             title: "Validation Error",
             description: "Please enter a valid 4-6 digit PIN",
-            variant: "destructive",
+            variant: "destructive"
           });
           return;
         }
-
         if (!studentDob || !/^\d{4}-\d{2}-\d{2}$/.test(studentDob)) {
           toast({
             title: "Validation Error",
             description: "Please enter your date of birth",
-            variant: "destructive",
+            variant: "destructive"
           });
           return;
         }
 
         // Verify PIN + DOB using database function
-        const { data, error } = await supabase.rpc('verify_student_pin', {
+        const {
+          data,
+          error
+        } = await supabase.rpc('verify_student_pin', {
           p_admission_number: studentPin,
           p_pin: studentPin,
           p_date_of_birth: studentDob
         });
-
         if (error) {
           toast({
             title: "Verification failed",
             description: "Unable to verify credentials",
-            variant: "destructive",
+            variant: "destructive"
           });
           return;
         }
@@ -453,55 +459,47 @@ export default function Auth() {
           attemptsRemaining?: number;
           lockedUntil?: string;
         }
-        
         const result: VerifyPinResult = typeof data === 'string' ? JSON.parse(data) : data;
-
         if (!result.success) {
           toast({
             title: "Verification failed",
             description: result.error || "Invalid PIN or date of birth",
-            variant: "destructive",
+            variant: "destructive"
           });
-          
           if (result.attemptsRemaining) {
             toast({
               title: "Warning",
               description: `${result.attemptsRemaining} attempts remaining`,
-              variant: "default",
+              variant: "default"
             });
           }
-          
           if (result.lockedUntil) {
             const lockMinutes = Math.ceil((new Date(result.lockedUntil).getTime() - Date.now()) / 60000);
             toast({
               title: "Account Locked",
               description: `Too many failed attempts. Try again in ${lockMinutes} minutes.`,
-              variant: "destructive",
+              variant: "destructive"
             });
           }
           return;
         }
-
         toast({
           title: "Login successful",
-          description: "Welcome to your student portal",
+          description: "Welcome to your student portal"
         });
       }
-
       navigate("/dashboard");
     } catch (error: any) {
       toast({
         title: "Error",
         description: error.message || "An unexpected error occurred",
-        variant: "destructive",
+        variant: "destructive"
       });
     } finally {
       setIsStudentLoading(false);
     }
   };
-
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-primary/10 p-4">
+  return <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-primary/10 p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-2 text-center">
           <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
@@ -515,7 +513,7 @@ export default function Auth() {
 
         <CardContent>
           {/* Role Selection Tabs */}
-          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as AuthTab)} className="w-full">
+          <Tabs value={activeTab} onValueChange={v => setActiveTab(v as AuthTab)} className="w-full">
             <TabsList className="grid w-full grid-cols-3 mb-6">
               <TabsTrigger value="staff">Staff</TabsTrigger>
               <TabsTrigger value="parent">Parent</TabsTrigger>
@@ -528,30 +526,15 @@ export default function Auth() {
                 School staff members (invited only)
               </div>
 
-              {mode === "login" ? (
-                <form onSubmit={handleStaffLogin} className="space-y-4">
+              {mode === "login" ? <form onSubmit={handleStaffLogin} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="staff-email">Email Address</Label>
-                    <Input
-                      id="staff-email"
-                      type="email"
-                      placeholder="your.email@school.edu"
-                      value={staffEmail}
-                      onChange={(e) => setStaffEmail(e.target.value)}
-                      required
-                      autoComplete="email"
-                    />
+                    <Input id="staff-email" type="email" placeholder="your.email@school.edu" value={staffEmail} onChange={e => setStaffEmail(e.target.value)} required autoComplete="email" />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="staff-password">Password</Label>
-                    <PasswordInput
-                      id="staff-password"
-                      placeholder="Enter your password"
-                      value={staffPassword}
-                      onChange={setStaffPassword}
-                      required
-                    />
+                    
+                    <PasswordInput id="staff-password" placeholder="Enter your password" value={staffPassword} onChange={setStaffPassword} required />
                     <p className="text-xs text-muted-foreground">
                       Must be at least 10 characters with letters, numbers, and symbols
                     </p>
@@ -563,40 +546,19 @@ export default function Auth() {
                   </Button>
 
                   <div className="text-center">
-                    <Button
-                      type="button"
-                      variant="link"
-                      className="text-sm"
-                      onClick={() => setMode("signup")}
-                    >
+                    <Button type="button" variant="link" className="text-sm" onClick={() => setMode("signup")}>
                       Creating a new school? Sign up here
                     </Button>
                   </div>
-                </form>
-              ) : (
-                <form onSubmit={handleStaffSignup} className="space-y-4">
+                </form> : <form onSubmit={handleStaffSignup} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="signup-name">Your Full Name</Label>
-                    <Input
-                      id="signup-name"
-                      type="text"
-                      placeholder="John Doe"
-                      value={signupFullName}
-                      onChange={(e) => setSignupFullName(e.target.value)}
-                      required
-                    />
+                    <Input id="signup-name" type="text" placeholder="John Doe" value={signupFullName} onChange={e => setSignupFullName(e.target.value)} required />
                   </div>
 
                   <div className="space-y-2">
                     <Label htmlFor="signup-school">School Name</Label>
-                    <Input
-                      id="signup-school"
-                      type="text"
-                      placeholder="Your School Name"
-                      value={signupSchoolName}
-                      onChange={(e) => setSignupSchoolName(e.target.value)}
-                      required
-                    />
+                    <Input id="signup-school" type="text" placeholder="Your School Name" value={signupSchoolName} onChange={e => setSignupSchoolName(e.target.value)} required />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
@@ -607,11 +569,9 @@ export default function Auth() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {COUNTRIES.map((c) => (
-                            <SelectItem key={c.code} value={c.code}>
+                          {COUNTRIES.map(c => <SelectItem key={c.code} value={c.code}>
                               {c.name}
-                            </SelectItem>
-                          ))}
+                            </SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
@@ -623,11 +583,9 @@ export default function Auth() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {INSTITUTION_LEVELS.map((level) => (
-                            <SelectItem key={level.value} value={level.value}>
+                          {INSTITUTION_LEVELS.map(level => <SelectItem key={level.value} value={level.value}>
                               {level.label}
-                            </SelectItem>
-                          ))}
+                            </SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
@@ -635,25 +593,12 @@ export default function Auth() {
 
                   <div className="space-y-2">
                     <Label htmlFor="signup-email">Email Address</Label>
-                    <Input
-                      id="signup-email"
-                      type="email"
-                      placeholder="principal@school.edu"
-                      value={signupEmail}
-                      onChange={(e) => setSignupEmail(e.target.value)}
-                      required
-                    />
+                    <Input id="signup-email" type="email" placeholder="principal@school.edu" value={signupEmail} onChange={e => setSignupEmail(e.target.value)} required />
                   </div>
 
                   <div className="space-y-2">
                     <Label htmlFor="signup-password">Create Password</Label>
-                    <PasswordInput
-                      id="signup-password"
-                      placeholder="Strong password"
-                      value={signupPassword}
-                      onChange={setSignupPassword}
-                      required
-                    />
+                    <PasswordInput id="signup-password" placeholder="Strong password" value={signupPassword} onChange={setSignupPassword} required />
                     <p className="text-xs text-muted-foreground">
                       At least 10 characters • Mix of letters, numbers & symbols • Not a known breach
                     </p>
@@ -665,17 +610,11 @@ export default function Auth() {
                   </Button>
 
                   <div className="text-center">
-                    <Button
-                      type="button"
-                      variant="link"
-                      className="text-sm"
-                      onClick={() => setMode("login")}
-                    >
+                    <Button type="button" variant="link" className="text-sm" onClick={() => setMode("login")}>
                       Already have an account? Sign in
                     </Button>
                   </div>
-                </form>
-              )}
+                </form>}
             </TabsContent>
 
             {/* PARENT TAB */}
@@ -684,25 +623,14 @@ export default function Auth() {
                 Access your child's grades, fees, and attendance
               </div>
 
-              {!parentOtpSent ? (
-                <form onSubmit={handleParentSendOtp} className="space-y-4">
+              {!parentOtpSent ? <form onSubmit={handleParentSendOtp} className="space-y-4">
                   <div className="space-y-2">
                     <Label>Contact Method</Label>
                     <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        variant={parentContactType === "phone" ? "default" : "outline"}
-                        className="flex-1"
-                        onClick={() => setParentContactType("phone")}
-                      >
+                      <Button type="button" variant={parentContactType === "phone" ? "default" : "outline"} className="flex-1" onClick={() => setParentContactType("phone")}>
                         Phone
                       </Button>
-                      <Button
-                        type="button"
-                        variant={parentContactType === "email" ? "default" : "outline"}
-                        className="flex-1"
-                        onClick={() => setParentContactType("email")}
-                      >
+                      <Button type="button" variant={parentContactType === "email" ? "default" : "outline"} className="flex-1" onClick={() => setParentContactType("email")}>
                         Email
                       </Button>
                     </div>
@@ -712,44 +640,20 @@ export default function Auth() {
                     <Label htmlFor="parent-contact">
                       {parentContactType === "phone" ? "Phone Number" : "Email Address"}
                     </Label>
-                    <Input
-                      id="parent-contact"
-                      type={parentContactType === "phone" ? "tel" : "email"}
-                      placeholder={
-                        parentContactType === "phone" 
-                          ? config.locale.phonePlaceholder
-                          : "parent@example.com"
-                      }
-                      value={parentContact}
-                      onChange={(e) => setParentContact(e.target.value)}
-                      required
-                    />
-                    {parentContactType === "phone" && (
-                      <p className="text-xs text-muted-foreground">
+                    <Input id="parent-contact" type={parentContactType === "phone" ? "tel" : "email"} placeholder={parentContactType === "phone" ? config.locale.phonePlaceholder : "parent@example.com"} value={parentContact} onChange={e => setParentContact(e.target.value)} required />
+                    {parentContactType === "phone" && <p className="text-xs text-muted-foreground">
                         Format: {config.locale.phonePlaceholder} ({config.locale.defaultCountryCode === '+254' ? 'Kenya' : 'Local'})
-                      </p>
-                    )}
+                      </p>}
                   </div>
 
                   <Button type="submit" className="w-full" disabled={isParentLoading}>
                     {isParentLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Send Verification Code
                   </Button>
-                </form>
-              ) : (
-                <form onSubmit={handleParentVerifyOtp} className="space-y-4">
+                </form> : <form onSubmit={handleParentVerifyOtp} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="parent-otp">Verification Code</Label>
-                    <Input
-                      id="parent-otp"
-                      type="text"
-                      placeholder="Enter 6-digit code"
-                      value={parentOtp}
-                      onChange={(e) => setParentOtp(e.target.value)}
-                      required
-                      maxLength={6}
-                      pattern="[0-9]{6}"
-                    />
+                    <Input id="parent-otp" type="text" placeholder="Enter 6-digit code" value={parentOtp} onChange={e => setParentOtp(e.target.value)} required maxLength={6} pattern="[0-9]{6}" />
                     <p className="text-xs text-muted-foreground">
                       Code sent to {parentContact}
                     </p>
@@ -761,21 +665,11 @@ export default function Auth() {
                   </Button>
 
                   <div className="text-center">
-                    <Button
-                      type="button"
-                      variant="link"
-                      className="text-sm"
-                      onClick={() => setParentOtpSent(false)}
-                      disabled={otpCooldown > 0}
-                    >
-                      {otpCooldown > 0 
-                        ? `Resend in ${otpCooldown}s` 
-                        : "Didn't receive? Send again"
-                      }
+                    <Button type="button" variant="link" className="text-sm" onClick={() => setParentOtpSent(false)} disabled={otpCooldown > 0}>
+                      {otpCooldown > 0 ? `Resend in ${otpCooldown}s` : "Didn't receive? Send again"}
                     </Button>
                   </div>
-                </form>
-              )}
+                </form>}
             </TabsContent>
 
             {/* STUDENT TAB */}
@@ -787,79 +681,37 @@ export default function Auth() {
               <div className="space-y-2 mb-4">
                 <Label>Login Method</Label>
                 <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant={studentMethod === "account" ? "default" : "outline"}
-                    className="flex-1"
-                    onClick={() => setStudentMethod("account")}
-                  >
+                  <Button type="button" variant={studentMethod === "account" ? "default" : "outline"} className="flex-1" onClick={() => setStudentMethod("account")}>
                     School Account
                   </Button>
-                  <Button
-                    type="button"
-                    variant={studentMethod === "pin" ? "default" : "outline"}
-                    className="flex-1"
-                    onClick={() => setStudentMethod("pin")}
-                  >
+                  <Button type="button" variant={studentMethod === "pin" ? "default" : "outline"} className="flex-1" onClick={() => setStudentMethod("pin")}>
                     PIN + DOB
                   </Button>
                 </div>
               </div>
 
               <form onSubmit={handleStudentLogin} className="space-y-4">
-                {studentMethod === "account" ? (
-                  <>
+                {studentMethod === "account" ? <>
                     <div className="space-y-2">
                       <Label htmlFor="student-email">Student Email</Label>
-                      <Input
-                        id="student-email"
-                        type="email"
-                        placeholder="student@school.edu"
-                        value={studentEmail}
-                        onChange={(e) => setStudentEmail(e.target.value)}
-                        required
-                      />
+                      <Input id="student-email" type="email" placeholder="student@school.edu" value={studentEmail} onChange={e => setStudentEmail(e.target.value)} required />
                     </div>
 
                     <div className="space-y-2">
                       <Label htmlFor="student-password">Password</Label>
-                      <PasswordInput
-                        id="student-password"
-                        placeholder="Your password"
-                        value={studentPassword}
-                        onChange={setStudentPassword}
-                        required
-                      />
+                      <PasswordInput id="student-password" placeholder="Your password" value={studentPassword} onChange={setStudentPassword} required />
                     </div>
-                  </>
-                ) : (
-                  <>
+                  </> : <>
                     <div className="space-y-2">
                       <Label htmlFor="student-pin">Student PIN</Label>
-                      <Input
-                        id="student-pin"
-                        type="password"
-                        placeholder="4-digit PIN"
-                        value={studentPin}
-                        onChange={(e) => setStudentPin(e.target.value)}
-                        required
-                        maxLength={4}
-                        pattern="[0-9]{4}"
-                      />
+                      <Input id="student-pin" type="password" placeholder="4-digit PIN" value={studentPin} onChange={e => setStudentPin(e.target.value)} required maxLength={4} pattern="[0-9]{4}" />
                     </div>
 
                     <div className="space-y-2">
                       <Label htmlFor="student-dob">Date of Birth</Label>
-                      <Input
-                        id="student-dob"
-                        type="date"
-                        value={studentDob}
-                        onChange={(e) => setStudentDob(e.target.value)}
-                        required
-                      />
+                      <Input id="student-dob" type="date" value={studentDob} onChange={e => setStudentDob(e.target.value)} required />
                     </div>
-                  </>
-                )}
+                  </>}
 
                 <Button type="submit" className="w-full" disabled={isStudentLoading}>
                   {isStudentLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -870,6 +722,5 @@ export default function Auth() {
           </Tabs>
         </CardContent>
       </Card>
-    </div>
-  );
+    </div>;
 }

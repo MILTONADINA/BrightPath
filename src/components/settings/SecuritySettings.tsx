@@ -1,38 +1,35 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Shield, Key, Smartphone, Eye, EyeOff, Save, AlertTriangle } from "lucide-react";
+import { Shield, Key, Smartphone, Eye, EyeOff, Save, AlertTriangle, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSecuritySettings } from "@/hooks/useSecuritySettings";
 
 export function SecuritySettings() {
   const { user, profile } = useAuth();
-  const [settings, setSettings] = useState({
-    // Password Settings
+  const { settings: dbSettings, isLoading, updateSettings } = useSecuritySettings();
+  
+  const [passwordSettings, setPasswordSettings] = useState({
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
-    
-    // Two-Factor Authentication
+  });
+
+  const [settings, setSettings] = useState({
     twoFactorEnabled: false,
-    twoFactorMethod: "sms",
-    
-    // Session Settings
-    sessionTimeout: 30, // minutes
+    twoFactorMethod: "sms" as 'sms' | 'email' | 'authenticator',
+    sessionTimeout: 30,
     autoLogout: true,
     rememberDevice: true,
-    
-    // Privacy Settings
-    profileVisibility: "school",
+    profileVisibility: "school" as 'private' | 'school' | 'public',
     dataSharing: false,
     analyticsTracking: true,
-    
-    // Security Alerts
     loginAlerts: true,
     passwordChangeAlerts: true,
     securityAlerts: true,
@@ -44,43 +41,66 @@ export function SecuritySettings() {
     confirm: false,
   });
 
+  // Load settings from database
+  useEffect(() => {
+    if (dbSettings) {
+      setSettings({
+        twoFactorEnabled: dbSettings.two_factor_enabled,
+        twoFactorMethod: (dbSettings.two_factor_method || 'sms') as 'sms' | 'email' | 'authenticator',
+        sessionTimeout: dbSettings.session_timeout_minutes,
+        autoLogout: dbSettings.auto_logout_enabled,
+        rememberDevice: dbSettings.remember_device_enabled,
+        profileVisibility: dbSettings.profile_visibility,
+        dataSharing: dbSettings.data_sharing_enabled,
+        analyticsTracking: dbSettings.analytics_tracking_enabled,
+        loginAlerts: dbSettings.login_alerts_enabled,
+        passwordChangeAlerts: dbSettings.password_change_alerts_enabled,
+        securityAlerts: dbSettings.security_alerts_enabled,
+      });
+    }
+  }, [dbSettings]);
+
   const handleSave = async () => {
     if (!user || !profile) {
       toast.error("User not authenticated");
       return;
     }
 
-    try {
-      // Note: Security settings typically stored in a separate table
-      // For now, just show success. Implement actual storage as needed.
-      toast.success("Security settings updated successfully");
-    } catch (error) {
-      console.error("Failed to save security settings:", error);
-      toast.error("Failed to save settings");
-    }
+    updateSettings.mutate({
+      two_factor_enabled: settings.twoFactorEnabled,
+      two_factor_method: settings.twoFactorMethod,
+      session_timeout_minutes: settings.sessionTimeout,
+      auto_logout_enabled: settings.autoLogout,
+      remember_device_enabled: settings.rememberDevice,
+      profile_visibility: settings.profileVisibility,
+      data_sharing_enabled: settings.dataSharing,
+      analytics_tracking_enabled: settings.analyticsTracking,
+      login_alerts_enabled: settings.loginAlerts,
+      password_change_alerts_enabled: settings.passwordChangeAlerts,
+      security_alerts_enabled: settings.securityAlerts,
+    });
   };
 
   const handlePasswordChange = async () => {
-    if (settings.newPassword !== settings.confirmPassword) {
+    if (passwordSettings.newPassword !== passwordSettings.confirmPassword) {
       toast.error("Passwords do not match!");
       return;
     }
 
-    if (settings.newPassword.length < 8) {
+    if (passwordSettings.newPassword.length < 8) {
       toast.error("Password must be at least 8 characters long");
       return;
     }
 
     try {
       const { error } = await supabase.auth.updateUser({
-        password: settings.newPassword
+        password: passwordSettings.newPassword
       });
 
       if (error) throw error;
 
       toast.success("Password changed successfully");
-      setSettings({
-        ...settings,
+      setPasswordSettings({
         currentPassword: "",
         newPassword: "",
         confirmPassword: "",
@@ -90,6 +110,14 @@ export function SecuritySettings() {
       toast.error("Failed to change password");
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -109,8 +137,8 @@ export function SecuritySettings() {
                 <Input
                   id="currentPassword"
                   type={showPasswords.current ? "text" : "password"}
-                  value={settings.currentPassword}
-                  onChange={(e) => setSettings({ ...settings, currentPassword: e.target.value })}
+                  value={passwordSettings.currentPassword}
+                  onChange={(e) => setPasswordSettings({ ...passwordSettings, currentPassword: e.target.value })}
                 />
                 <Button
                   type="button"
@@ -130,8 +158,8 @@ export function SecuritySettings() {
                 <Input
                   id="newPassword"
                   type={showPasswords.new ? "text" : "password"}
-                  value={settings.newPassword}
-                  onChange={(e) => setSettings({ ...settings, newPassword: e.target.value })}
+                  value={passwordSettings.newPassword}
+                  onChange={(e) => setPasswordSettings({ ...passwordSettings, newPassword: e.target.value })}
                 />
                 <Button
                   type="button"
@@ -151,8 +179,8 @@ export function SecuritySettings() {
                 <Input
                   id="confirmPassword"
                   type={showPasswords.confirm ? "text" : "password"}
-                  value={settings.confirmPassword}
-                  onChange={(e) => setSettings({ ...settings, confirmPassword: e.target.value })}
+                  value={passwordSettings.confirmPassword}
+                  onChange={(e) => setPasswordSettings({ ...passwordSettings, confirmPassword: e.target.value })}
                 />
                 <Button
                   type="button"
@@ -202,11 +230,11 @@ export function SecuritySettings() {
                 <Separator />
                 <div className="space-y-2">
                   <Label htmlFor="twoFactorMethod">2FA Method</Label>
-                  <Input
-                    id="twoFactorMethod"
-                    value={settings.twoFactorMethod}
-                    onChange={(e) => setSettings({ ...settings, twoFactorMethod: e.target.value })}
-                  />
+                <Input
+                  id="twoFactorMethod"
+                  value={settings.twoFactorMethod}
+                  onChange={(e) => setSettings({ ...settings, twoFactorMethod: e.target.value as 'sms' | 'email' | 'authenticator' })}
+                />
                 </div>
               </>
             )}
@@ -271,11 +299,11 @@ export function SecuritySettings() {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="profileVisibility">Profile Visibility</Label>
-              <Input
-                id="profileVisibility"
-                value={settings.profileVisibility}
-                onChange={(e) => setSettings({ ...settings, profileVisibility: e.target.value })}
-              />
+                <Input
+                  id="profileVisibility"
+                  value={settings.profileVisibility}
+                  onChange={(e) => setSettings({ ...settings, profileVisibility: e.target.value as 'private' | 'school' | 'public' })}
+                />
             </div>
             
             <div className="flex items-center justify-between">

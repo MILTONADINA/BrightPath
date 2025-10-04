@@ -24,9 +24,13 @@ import { useDepartments } from "@/hooks/useStaff";
 import { CreateStaffDialog } from "./StaffDialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-export function StaffDirectoryTab() {
+interface StaffDirectoryTabProps {
+  initialRoleFilter?: string;
+}
+
+export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryTabProps = {}) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [roleFilter, setRoleFilter] = useState<string>(initialRoleFilter);
   const [departmentFilter, setDepartmentFilter] = useState<string>("all");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingStaff, setEditingStaff] = useState<any>(null);
@@ -35,12 +39,32 @@ export function StaffDirectoryTab() {
   const { data: departments } = useDepartments();
   const deleteMutation = useDeleteStaff();
 
+  // Update local filter when prop changes
+  useState(() => {
+    setRoleFilter(initialRoleFilter);
+  });
+
   const staff = allStaff?.filter((member) => {
     const matchesSearch = searchQuery === "" || 
       member.profiles?.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       member.employee_number.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    // Map filter categories to department patterns
+    let matchesRole = true;
+    if (roleFilter !== "all") {
+      const dept = member.department?.toLowerCase() || "";
+      if (roleFilter === "teacher") {
+        matchesRole = dept.includes("teaching") || dept === "academic";
+      } else if (roleFilter === "admin") {
+        matchesRole = dept.includes("admin");
+      } else if (roleFilter === "support") {
+        // Support is everything that's not teaching or admin
+        matchesRole = !dept.includes("teaching") && dept !== "academic" && !dept.includes("admin");
+      }
+    }
+    
     const matchesDepartment = departmentFilter === "all" || member.department === departmentFilter;
-    return matchesSearch && matchesDepartment;
+    return matchesSearch && matchesRole && matchesDepartment;
   });
 
   const handleEdit = (staff: any) => {

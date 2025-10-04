@@ -103,7 +103,7 @@ export function CustomPlanBuilder() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("pricing_rules")
-        .select("*")
+        .select("id, rule_type, config, effective_date, end_date")
         .lte("effective_date", new Date().toISOString())
         .or("end_date.is.null,end_date.gte." + new Date().toISOString());
       if (error) throw error;

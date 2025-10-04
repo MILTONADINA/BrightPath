@@ -32,6 +32,7 @@ export function GDPRTools() {
       const exportData: Record<string, unknown[]> = {};
 
       for (const table of tables) {
+        // Intentional select("*") for GDPR data export - user has right to all their data
         const { data, error } = await supabase
           .from(table)
           .select("*")

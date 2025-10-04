@@ -8,7 +8,7 @@ type UsageMetric = {
   current: number;
   limit: number;
   unit: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
 };
 
 export function UsageMetricsCard({ organizationId }: { organizationId: string }) {

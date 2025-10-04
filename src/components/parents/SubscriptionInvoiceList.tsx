@@ -132,12 +132,12 @@ export function SubscriptionInvoiceList({ invoices }: { invoices: Invoice[] }) {
       {selectedInvoice && (
         <>
           <InvoiceDetailDialog
-            invoice={selectedInvoice}
+            invoice={selectedInvoice as unknown as BillingInvoice}
             open={showDetailDialog}
             onOpenChange={setShowDetailDialog}
           />
           <MpesaSubscriptionPaymentDialog
-            invoice={selectedInvoice}
+            invoice={selectedInvoice as unknown as BillingInvoice}
             open={showPaymentDialog}
             onOpenChange={setShowPaymentDialog}
           />

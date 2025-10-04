@@ -4,9 +4,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { X, Search } from "lucide-react";
 import { useState } from "react";
+import { FilterState } from "@/types/common";
 
 interface InvoiceFiltersProps {
-  onFilterChange: (filters: any) => void;
+  onFilterChange: (filters: FilterState) => void;
 }
 
 export function InvoiceFilters({ onFilterChange }: InvoiceFiltersProps) {

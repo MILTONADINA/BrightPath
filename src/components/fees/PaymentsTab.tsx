@@ -77,7 +77,7 @@ export function PaymentsTab() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {payments.map((payment: any) => (
+              {payments.map((payment) => (
                 <TableRow key={payment.id}>
                   <TableCell className="font-medium">
                     {payment.payment_reference}

@@ -6,12 +6,13 @@ import { Download, Mail, CreditCard } from "lucide-react";
 import { format } from "date-fns";
 import { usePDFInvoiceGeneration } from "@/hooks/usePDFInvoiceGeneration";
 import { toast } from "sonner";
+import { BillingInvoice, Organization } from "@/types/common";
 
 interface InvoiceDetailDialogProps {
-  invoice: any;
+  invoice: BillingInvoice;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onRecordPayment?: (invoice: any) => void;
+  onRecordPayment?: (invoice: BillingInvoice) => void;
 }
 
 export function InvoiceDetailDialog({

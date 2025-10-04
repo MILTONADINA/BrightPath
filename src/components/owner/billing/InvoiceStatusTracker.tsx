@@ -2,9 +2,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { FileText, Clock, DollarSign, CheckCircle, XCircle } from "lucide-react";
+import { BillingInvoice } from "@/types/common";
 
 interface InvoiceStatusTrackerProps {
-  invoices?: any[];
+  invoices?: BillingInvoice[];
 }
 
 export function InvoiceStatusTracker({ invoices = [] }: InvoiceStatusTrackerProps) {

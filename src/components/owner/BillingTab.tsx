@@ -120,7 +120,7 @@ export function BillingTab() {
         </TabsContent>
 
         <TabsContent value="payments">
-          <PaymentHistoryCard payments={payments || []} />
+          <PaymentHistoryCard payments={payments as unknown as Payment[] || []} />
         </TabsContent>
 
         <TabsContent value="dunning" className="space-y-6">

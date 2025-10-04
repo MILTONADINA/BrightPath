@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Download, Printer } from "lucide-react";
 import { useStudentReport } from "@/hooks/useStudentReport";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TermReport, SubjectPerformance } from "@/types/common";
 
 interface TermReportCardProps {
   studentId: string;
@@ -133,7 +134,7 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
           </div>
 
           <div className="space-y-3">
-            {report.academics.subjectPerformance.map((subject: any, index: number) => (
+            {report.academics.subjectPerformance.map((subject: SubjectPerformance, index: number) => (
               <div
                 key={index}
                 className="flex items-center justify-between p-3 border rounded-lg"

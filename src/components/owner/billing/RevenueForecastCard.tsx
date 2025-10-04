@@ -2,10 +2,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { TrendingUp, Calendar, DollarSign } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { useMemo } from "react";
+import { BillingInvoice } from "@/types/common";
 
-type Invoice = any;
-
-export function RevenueForecastCard({ invoices }: { invoices: Invoice[] }) {
+export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }) {
   const forecastData = useMemo(() => {
     const now = new Date();
     const months = [];
@@ -15,13 +14,13 @@ export function RevenueForecastCard({ invoices }: { invoices: Invoice[] }) {
       const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
       
-      const monthInvoices = invoices.filter((inv: Invoice) => {
+      const monthInvoices = invoices.filter((inv: BillingInvoice) => {
         const invDate = new Date(inv.created_at);
         return invDate.getFullYear() === date.getFullYear() && 
                invDate.getMonth() === date.getMonth();
       });
 
-      const actualRevenue = monthInvoices.reduce((sum: number, inv: Invoice) => 
+      const actualRevenue = monthInvoices.reduce((sum: number, inv: BillingInvoice) => 
         sum + (inv.paid_amount || 0), 0
       );
 

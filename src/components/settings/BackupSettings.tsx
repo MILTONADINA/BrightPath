@@ -36,7 +36,7 @@ export function BackupSettings() {
 
       for (const table of tables) {
         // Fetch ALL rows without limit for complete backup - use batching to prevent memory issues
-        let allData: any[] = [];
+        let allData: unknown[] = [];
         let from = 0;
         const batchSize = 1000;
         let hasMore = true;
@@ -72,8 +72,8 @@ export function BackupSettings() {
       URL.revokeObjectURL(url);
 
       toast.success("Data exported successfully");
-    } catch (error: any) {
-      toast.error(`Export failed: ${error.message}`);
+    } catch (error) {
+      toast.error(`Export failed: ${error instanceof Error ? error.message : "Unknown error"}`);
     } finally {
       setIsExporting(false);
     }
@@ -91,8 +91,8 @@ export function BackupSettings() {
 
       if (error) throw error;
       toast.success("Backup settings saved");
-    } catch (error: any) {
-      toast.error(`Failed to save: ${error.message}`);
+    } catch (error) {
+      toast.error(`Failed to save: ${error instanceof Error ? error.message : "Unknown error"}`);
     }
   };
 

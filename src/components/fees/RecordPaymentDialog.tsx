@@ -18,11 +18,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useRecordPayment } from "@/hooks/useFees";
+import { Invoice } from "@/types/common";
 
 interface RecordPaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  invoice: any;
+  invoice: Invoice;
   balance: number;
 }
 

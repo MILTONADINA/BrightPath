@@ -5,9 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { Check, Zap, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { PlanInstance } from "@/types/common";
 
 interface SubscriptionUpgradeDialogProps {
-  currentPlan: any;
+  currentPlan: PlanInstance;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -73,7 +74,7 @@ export function SubscriptionUpgradeDialog({
               <div>
                 <p className="text-sm text-muted-foreground">Current Plan</p>
                 <p className="text-lg font-semibold">
-                  {currentPlan?.template_snapshot?.name || "Basic Plan"}
+                  {(currentPlan?.template_snapshot as { name?: string })?.name || "Basic Plan"}
                 </p>
               </div>
               <p className="text-2xl font-bold">

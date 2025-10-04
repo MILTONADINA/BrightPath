@@ -7,11 +7,12 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Info, CheckCircle2, Loader2 } from "lucide-react";
 import { useInitiateMpesaPayment, usePaymentStatus } from "@/hooks/useMpesa";
 import { Badge } from "@/components/ui/badge";
+import { Invoice } from "@/types/common";
 
 interface MpesaPaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  invoice: any;
+  invoice: Invoice;
   balance: number;
 }
 

@@ -2,9 +2,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Users, Database, Zap, HardDrive, AlertTriangle } from "lucide-react";
+import { PlanInstance } from "@/types/common";
 
 interface UsageTrackingCardProps {
-  planInstance?: any;
+  planInstance?: PlanInstance;
 }
 
 export function UsageTrackingCard({ planInstance }: UsageTrackingCardProps) {

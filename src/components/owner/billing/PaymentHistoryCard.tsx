@@ -3,8 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { DollarSign, Check, X, Clock } from "lucide-react";
 import { format } from "date-fns";
-
-type Payment = any;
+import { Payment } from "@/types/common";
 
 export function PaymentHistoryCard({ payments }: { payments: Payment[] }) {
   const getStatusIcon = (status: string) => {

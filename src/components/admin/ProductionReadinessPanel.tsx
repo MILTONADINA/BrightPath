@@ -8,6 +8,7 @@ import { validator, ValidationResult } from "@/lib/productionValidation";
 import { Loader2, CheckCircle2, AlertTriangle, XCircle, Play, Download, Settings, Rocket } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { DeploymentReadinessPanel } from "./DeploymentReadinessPanel";
+import { getErrorMessage } from "@/lib/error-utils";
 
 export function ProductionReadinessPanel() {
   return (
@@ -54,10 +55,13 @@ function QuickValidationPanel() {
           : `${failed} critical issues need attention`,
         variant: failed === 0 ? "default" : "destructive"
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Validation failed:', error);
+      });
       toast({
         title: "Validation Failed",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive"
       });
     } finally {

@@ -90,9 +90,10 @@ export function useCreateCommunication() {
           created_by: profile.id,
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Failed to create communication");
       return result;
     },
     onSuccess: () => {

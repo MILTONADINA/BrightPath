@@ -128,9 +128,10 @@ export function useAttendanceSession(sessionId: string) {
           courses(name, code)
         `)
         .eq("id", sessionId)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Attendance session not found");
       return data;
     },
     enabled: !!sessionId,
@@ -153,9 +154,10 @@ export function useCreateAttendanceSession() {
           taken_by: profile?.id,
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Failed to create attendance session");
       return result;
     },
     onSuccess: () => {

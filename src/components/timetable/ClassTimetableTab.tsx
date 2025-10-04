@@ -10,19 +10,21 @@ import {
 } from "@/components/ui/select";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useClassTimetable, DAYS_OF_WEEK } from "@/hooks/useTimetable";
-import { Calendar, Clock, Download, FileSpreadsheet } from "lucide-react";
+import { Calendar, Clock, FileSpreadsheet, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { printTimetable, exportTimetableToExcel } from "@/lib/timetable-export";
 import { useAuth } from "@/contexts/AuthContext";
+import { TimetableGeneratorDialog } from "./TimetableGeneratorDialog";
 
 export function ClassTimetableTab() {
   const [selectedClass, setSelectedClass] = useState<string>("");
+  const [generatorOpen, setGeneratorOpen] = useState(false);
   const { toast } = useToast();
   const { profile } = useAuth();
 
   const { data: classSections } = useClassSections();
-  const { data: timetable, isLoading } = useClassTimetable(selectedClass);
+  const { data: timetable, isLoading, refetch } = useClassTimetable(selectedClass);
 
   // Group slots by day
   const slotsByDay = timetable?.reduce((acc, slot) => {
@@ -118,6 +120,13 @@ export function ClassTimetableTab() {
             </div>
 
             <div className="flex gap-2 flex-wrap">
+              <Button 
+                variant="default"
+                onClick={() => setGeneratorOpen(true)}
+              >
+                <Wand2 className="mr-2 h-4 w-4" />
+                Auto-Generate Timetable
+              </Button>
               <Button 
                 variant="outline" 
                 onClick={handlePrint}
@@ -230,6 +239,18 @@ export function ClassTimetableTab() {
           </CardContent>
         </Card>
       )}
+
+      <TimetableGeneratorDialog
+        open={generatorOpen}
+        onOpenChange={setGeneratorOpen}
+        onGenerated={() => {
+          refetch();
+          toast({
+            title: "Timetable generated",
+            description: "The timetable has been generated and saved successfully",
+          });
+        }}
+      />
     </div>
   );
 }

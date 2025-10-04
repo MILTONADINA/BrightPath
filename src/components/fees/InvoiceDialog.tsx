@@ -21,6 +21,7 @@ import { useCreateInvoice, useFeeProfiles } from "@/hooks/useFees";
 import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
 import { Plus, Trash2 } from "lucide-react";
+import { FeeProfile } from "@/types/common";
 
 interface CreateInvoiceDialogProps {
   open: boolean;
@@ -52,14 +53,14 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
     setItems(items.filter((_, i) => i !== index));
   };
 
-  const updateItem = (index: number, field: string, value: any) => {
+  const updateItem = (index: number, field: string, value: string | number) => {
     const newItems = [...items];
     newItems[index] = { ...newItems[index], [field]: value };
     setItems(newItems);
   };
 
   const applyFeeProfile = (index: number, profileId: string) => {
-    const profile = feeProfiles?.find((p: any) => p.id === profileId);
+    const profile = feeProfiles?.find((p: FeeProfile) => p.id === profileId);
     if (profile) {
       updateItem(index, "description", profile.name);
       updateItem(index, "amount", profile.amount);

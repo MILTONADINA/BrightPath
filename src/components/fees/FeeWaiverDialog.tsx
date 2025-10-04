@@ -21,6 +21,8 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { HandCoins, Save } from "lucide-react";
 
+type WaiverType = "partial" | "full";
+
 interface FeeWaiverDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -37,7 +39,7 @@ export function FeeWaiverDialog({
   totalAmount = 0,
 }: FeeWaiverDialogProps) {
   const { toast } = useToast();
-  const [waiverType, setWaiverType] = useState<"partial" | "full">("partial");
+  const [waiverType, setWaiverType] = useState<WaiverType>("partial");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
 
@@ -84,7 +86,7 @@ export function FeeWaiverDialog({
         <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="waiver-type">Waiver Type</Label>
-            <Select value={waiverType} onValueChange={(v: any) => setWaiverType(v)}>
+            <Select value={waiverType} onValueChange={(v) => setWaiverType(v as WaiverType)}>
               <SelectTrigger id="waiver-type">
                 <SelectValue />
               </SelectTrigger>

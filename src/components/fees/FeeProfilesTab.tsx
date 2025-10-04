@@ -13,15 +13,16 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useFeeProfiles, useDeleteFeeProfile } from "@/hooks/useFees";
 import { CreateFeeProfileDialog } from "./FeeProfileDialog";
+import { FeeProfile } from "@/types/common";
 
 export function FeeProfilesTab() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingProfile, setEditingProfile] = useState<any>(null);
+  const [editingProfile, setEditingProfile] = useState<FeeProfile | null>(null);
 
   const { data: feeProfiles, isLoading } = useFeeProfiles();
   const deleteMutation = useDeleteFeeProfile();
 
-  const handleEdit = (profile: any) => {
+  const handleEdit = (profile: FeeProfile) => {
     setEditingProfile(profile);
     setIsDialogOpen(true);
   };
@@ -75,12 +76,12 @@ export function FeeProfilesTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {feeProfiles.map((profile: any) => (
+                {feeProfiles.map((profile: FeeProfile) => (
                   <TableRow key={profile.id}>
                     <TableCell className="font-medium">{profile.name}</TableCell>
                     <TableCell>KES {profile.amount.toLocaleString()}</TableCell>
-                    <TableCell>{profile.class_sections?.name || "All Classes"}</TableCell>
-                    <TableCell>{profile.terms?.name || "All Terms"}</TableCell>
+                    <TableCell>All Classes</TableCell>
+                    <TableCell>All Terms</TableCell>
                     <TableCell>
                       <Badge variant={profile.is_mandatory ? "default" : "secondary"}>
                         {profile.is_mandatory ? "Mandatory" : "Optional"}

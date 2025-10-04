@@ -30,7 +30,7 @@ export interface Assessment {
   date: string | null;
   total_marks: number | null;
   passing_marks: number | null;
-  status: 'draft' | 'published' | 'locked';
+  status: 'draft' | 'published' | 'locked' | 'submitted' | 'verified' | 'hod_verified' | 'exam_verified' | 'released';
   workflow_status: string | null;
   created_by: string | null;
   created_at: string;
@@ -44,6 +44,15 @@ export interface Assessment {
   released_by: string | null;
   released_at: string | null;
   release_comments: string | null;
+  _count?: {
+    grades?: number;
+  };
+  class_sections?: {
+    name: string;
+  };
+  courses?: {
+    code: string;
+  };
 }
 
 export interface Student {
@@ -108,5 +117,45 @@ export interface AcademicYear {
   start_date: string;
   end_date: string;
   is_current: boolean;
+  created_at: string;
+}
+
+export interface Profile {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  tenant_id: string;
+}
+
+export interface Communication {
+  id: string;
+  type: 'sms' | 'email' | 'whatsapp';
+  subject: string | null;
+  body: string;
+  status: 'draft' | 'sending' | 'sent' | 'failed';
+  created_at: string;
+  created_by?: string | null;
+  sent_at?: string | null;
+  _count?: {
+    recipients?: number;
+    sent?: number;
+    failed?: number;
+    present?: number;
+    absent?: number;
+  };
+}
+
+export interface StudentWithProfile extends Student {
+  profiles: Profile | null;
+}
+
+export interface Course {
+  id: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  credits: number | null;
+  program_id: string;
   created_at: string;
 }

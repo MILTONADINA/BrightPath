@@ -55,6 +55,7 @@ export function MessageTemplates() {
   ]);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState<MessageTemplate | null>(null);
   const [newTemplate, setNewTemplate] = useState({
     name: "",
     subject: "",
@@ -65,20 +66,45 @@ export function MessageTemplates() {
   const handleCreateTemplate = () => {
     if (!newTemplate.name || !newTemplate.subject || !newTemplate.body) return;
 
-    const template: MessageTemplate = {
-      id: Date.now().toString(),
-      ...newTemplate,
-      variables: extractVariables(newTemplate.body),
-    };
+    if (editingTemplate) {
+      // Update existing template
+      setTemplates(templates.map(t => 
+        t.id === editingTemplate.id 
+          ? { ...editingTemplate, ...newTemplate, variables: extractVariables(newTemplate.body) }
+          : t
+      ));
+      toast({
+        title: "Template updated",
+        description: "Your message template has been updated",
+      });
+    } else {
+      // Create new template
+      const template: MessageTemplate = {
+        id: Date.now().toString(),
+        ...newTemplate,
+        variables: extractVariables(newTemplate.body),
+      };
+      setTemplates([...templates, template]);
+      toast({
+        title: "Template created",
+        description: "Your message template has been saved",
+      });
+    }
 
-    setTemplates([...templates, template]);
     setNewTemplate({ name: "", subject: "", body: "", category: "" });
+    setEditingTemplate(null);
     setIsCreateOpen(false);
+  };
 
-    toast({
-      title: "Template created",
-      description: "Your message template has been saved",
+  const handleEditTemplate = (template: MessageTemplate) => {
+    setEditingTemplate(template);
+    setNewTemplate({
+      name: template.name,
+      subject: template.subject,
+      body: template.body,
+      category: template.category,
     });
+    setIsCreateOpen(true);
   };
 
   const extractVariables = (text: string): string[] => {
@@ -113,7 +139,7 @@ export function MessageTemplates() {
           </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>Create Message Template</DialogTitle>
+              <DialogTitle>{editingTemplate ? "Edit" : "Create"} Message Template</DialogTitle>
               <DialogDescription>
                 Use {`{variable_name}`} for dynamic content
               </DialogDescription>
@@ -157,10 +183,16 @@ export function MessageTemplates() {
                 />
               </div>
               <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
+                <Button variant="outline" onClick={() => {
+                  setIsCreateOpen(false);
+                  setEditingTemplate(null);
+                  setNewTemplate({ name: "", subject: "", body: "", category: "" });
+                }}>
                   Cancel
                 </Button>
-                <Button onClick={handleCreateTemplate}>Create Template</Button>
+                <Button onClick={handleCreateTemplate}>
+                  {editingTemplate ? "Update" : "Create"} Template
+                </Button>
               </div>
             </div>
           </DialogContent>
@@ -181,7 +213,11 @@ export function MessageTemplates() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant="outline">{template.category}</Badge>
-                  <Button variant="ghost" size="icon">
+                  <Button 
+                    variant="ghost" 
+                    size="icon"
+                    onClick={() => handleEditTemplate(template)}
+                  >
                     <Edit className="h-4 w-4" />
                   </Button>
                   <Button

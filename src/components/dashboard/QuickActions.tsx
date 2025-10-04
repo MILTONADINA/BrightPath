@@ -1,85 +1,225 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { UserPlus, FileText, DollarSign, Calendar, BookOpen, Users } from "lucide-react";
+import { UserPlus, FileText, DollarSign, Calendar, BookOpen, Users, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "@/hooks/use-toast";
+import { useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 export function QuickActions() {
   const navigate = useNavigate();
+  const { hasRole } = useAuth();
+  const [attendanceDialogOpen, setAttendanceDialogOpen] = useState(false);
+  const [selectedClass, setSelectedClass] = useState<string>("");
+
+  // Fetch classes for attendance marking
+  const { data: classes } = useQuery({
+    queryKey: ["class-sections"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("class_sections")
+        .select("id, name")
+        .order("name");
+      
+      if (error) throw error;
+      return data;
+    },
+    enabled: hasRole("teacher") || hasRole("admin"),
+  });
+
+  const handleMarkAttendance = () => {
+    if (!classes || classes.length === 0) {
+      toast({
+        title: "No classes available",
+        description: "Please create classes first in Academic Setup",
+        variant: "destructive",
+      });
+      return;
+    }
+    setAttendanceDialogOpen(true);
+  };
+
+  const handleAttendanceSubmit = () => {
+    if (!selectedClass) {
+      toast({
+        title: "Select a class",
+        description: "Please select a class to mark attendance",
+        variant: "destructive",
+      });
+      return;
+    }
+    navigate(`/attendance/mark/${selectedClass}`);
+  };
+
+  const handleAddStudent = () => {
+    navigate("/students", { state: { openAddDialog: true } });
+  };
+
+  const handleEnterGrades = () => {
+    navigate("/grades");
+    toast({
+      title: "Select an assessment",
+      description: "Choose an assessment to enter grades",
+    });
+  };
+
+  const handleCreateInvoice = () => {
+    navigate("/fees", { state: { action: "create" } });
+  };
+
+  const handleRecordPayment = () => {
+    navigate("/fees", { state: { action: "payment" } });
+  };
 
   const actions = [
     {
       icon: UserPlus,
       label: "Add Student",
       description: "Register new student",
-      onClick: () => navigate("/students"),
+      onClick: handleAddStudent,
       color: "text-blue-500",
+      roles: ["admin", "principal"],
     },
     {
       icon: Calendar,
       label: "Mark Attendance",
       description: "Record today's attendance",
-      onClick: () => navigate("/attendance/mark"),
+      onClick: handleMarkAttendance,
       color: "text-green-500",
+      roles: ["teacher", "admin"],
     },
     {
       icon: FileText,
       label: "Create Invoice",
       description: "Generate fee invoice",
-      onClick: () => navigate("/fees"),
+      onClick: handleCreateInvoice,
       color: "text-yellow-500",
+      roles: ["finance", "admin"],
     },
     {
       icon: BookOpen,
       label: "Enter Grades",
       description: "Record student grades",
-      onClick: () => navigate("/grades"),
+      onClick: handleEnterGrades,
       color: "text-purple-500",
+      roles: ["teacher", "admin"],
     },
     {
       icon: DollarSign,
       label: "Record Payment",
       description: "Log fee payment",
-      onClick: () => navigate("/fees"),
+      onClick: handleRecordPayment,
       color: "text-emerald-500",
+      roles: ["finance", "admin"],
     },
     {
       icon: Users,
-      label: "View Reports",
-      description: "Access analytics",
+      label: "View Analytics",
+      description: "Access reports & insights",
       onClick: () => navigate("/analytics"),
       color: "text-orange-500",
+      roles: ["admin", "principal", "teacher"],
     },
   ];
 
+  // Filter actions based on user roles
+  const availableActions = actions.filter(action => 
+    action.roles.some(role => hasRole(role))
+  );
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Quick Actions</CardTitle>
-        <CardDescription>Common tasks and shortcuts</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {actions.map((action, index) => {
-            const Icon = action.icon;
-            return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>Quick Actions</CardTitle>
+          <CardDescription>Common tasks and shortcuts for your role</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {availableActions.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <p>No quick actions available for your role</p>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {availableActions.map((action, index) => {
+                const Icon = action.icon;
+                return (
+                  <Button
+                    key={index}
+                    variant="outline"
+                    className="group h-auto flex-col items-start gap-2 p-4 hover:border-primary/50 hover:bg-primary/5 transition-all"
+                    onClick={action.onClick}
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <Icon className={`h-5 w-5 ${action.color}`} />
+                      <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                    </div>
+                    <div className="text-left w-full">
+                      <p className="font-semibold text-sm">{action.label}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {action.description}
+                      </p>
+                    </div>
+                  </Button>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Attendance Class Selection Dialog */}
+      <Dialog open={attendanceDialogOpen} onOpenChange={setAttendanceDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Mark Attendance</DialogTitle>
+            <DialogDescription>
+              Select a class to mark attendance for today
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <Select value={selectedClass} onValueChange={setSelectedClass}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select a class" />
+              </SelectTrigger>
+              <SelectContent>
+                {classes?.map((cls) => (
+                  <SelectItem key={cls.id} value={cls.id}>
+                    {cls.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <div className="flex gap-2 justify-end">
               <Button
-                key={index}
                 variant="outline"
-                className="h-auto flex-col items-start gap-2 p-4"
-                onClick={action.onClick}
+                onClick={() => setAttendanceDialogOpen(false)}
               >
-                <Icon className={`h-5 w-5 ${action.color}`} />
-                <div className="text-left">
-                  <p className="font-semibold">{action.label}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {action.description}
-                  </p>
-                </div>
+                Cancel
               </Button>
-            );
-          })}
-        </div>
-      </CardContent>
-    </Card>
+              <Button onClick={handleAttendanceSubmit}>
+                Continue
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

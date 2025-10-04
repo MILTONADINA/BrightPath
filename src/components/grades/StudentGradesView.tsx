@@ -1,13 +1,16 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Trophy, TrendingUp, BookOpen } from "lucide-react";
+import { AlertCircle, Trophy, TrendingUp, BookOpen, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentStatsCard } from "./StudentStatsCard";
+import { exportStudentReport } from "@/lib/exportUtils";
+import { toast } from "sonner";
 
 export function StudentGradesView() {
   const { profile } = useAuth();
@@ -92,6 +95,20 @@ export function StudentGradesView() {
     return acc;
   }, {} as Record<string, typeof releasedGrades>);
 
+  const handleExport = () => {
+    try {
+      if (releasedGrades.length === 0) {
+        toast.error("No grades to export");
+        return;
+      }
+      const studentName = profile?.full_name || "Student";
+      exportStudentReport(studentName, releasedGrades);
+      toast.success("Report exported successfully");
+    } catch (error) {
+      toast.error("Failed to export report");
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Student Statistics */}
@@ -100,8 +117,20 @@ export function StudentGradesView() {
       {/* Grades by Term */}
       <Card>
         <CardHeader>
-          <CardTitle>Academic Results</CardTitle>
-          <CardDescription>Your released assessment results organized by term</CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Academic Results</CardTitle>
+              <CardDescription>Your released assessment results organized by term</CardDescription>
+            </div>
+            <Button
+              variant="outline"
+              onClick={handleExport}
+              disabled={releasedGrades.length === 0}
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Export Report
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           {releasedGrades.length === 0 ? (

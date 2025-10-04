@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, FileText, Eye, Trash2 } from "lucide-react";
+import { Plus, FileText, Eye, Trash2, Download } from "lucide-react";
+import { exportInvoices } from "@/lib/exportUtils";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -34,6 +36,19 @@ export function InvoicesTab() {
   const handleDelete = async (id: string) => {
     if (confirm("Are you sure you want to delete this invoice?")) {
       await deleteMutation.mutateAsync(id);
+    }
+  };
+
+  const handleExport = () => {
+    try {
+      if (!invoices || invoices.length === 0) {
+        toast.error("No invoices to export");
+        return;
+      }
+      exportInvoices(invoices);
+      toast.success(`Exported ${invoices.length} invoices`);
+    } catch (error) {
+      toast.error("Failed to export invoices");
     }
   };
 
@@ -71,6 +86,14 @@ export function InvoicesTab() {
                   <SelectItem value="cancelled">Cancelled</SelectItem>
                 </SelectContent>
               </Select>
+              <Button
+                variant="outline"
+                onClick={handleExport}
+                disabled={!invoices || invoices.length === 0}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Export
+              </Button>
               <Button onClick={() => setIsCreateDialogOpen(true)}>
                 <Plus className="mr-2 h-4 w-4" />
                 Create Invoice

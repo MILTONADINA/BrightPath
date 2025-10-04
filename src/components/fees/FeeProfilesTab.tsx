@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Pencil, Trash2, DollarSign } from "lucide-react";
+import { Plus, Pencil, Trash2, DollarSign, Download } from "lucide-react";
+import { exportFeeProfiles } from "@/lib/exportUtils";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -33,19 +35,42 @@ export function FeeProfilesTab() {
     }
   };
 
+  const handleExport = () => {
+    try {
+      if (!feeProfiles || feeProfiles.length === 0) {
+        toast.error("No fee profiles to export");
+        return;
+      }
+      exportFeeProfiles(feeProfiles);
+      toast.success(`Exported ${feeProfiles.length} fee profiles`);
+    } catch (error) {
+      toast.error("Failed to export fee profiles");
+    }
+  };
+
   return (
     <>
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>Fee Profiles</CardTitle>
-            <Button onClick={() => {
-              setEditingProfile(null);
-              setIsDialogOpen(true);
-            }}>
-              <Plus className="mr-2 h-4 w-4" />
-              Create Fee Profile
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={handleExport}
+                disabled={!feeProfiles || feeProfiles.length === 0}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Export
+              </Button>
+              <Button onClick={() => {
+                setEditingProfile(null);
+                setIsDialogOpen(true);
+              }}>
+                <Plus className="mr-2 h-4 w-4" />
+                Create Fee Profile
+              </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent>

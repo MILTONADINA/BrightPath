@@ -10,13 +10,16 @@ import {
 } from "@/components/ui/select";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useClassTimetable, DAYS_OF_WEEK } from "@/hooks/useTimetable";
-import { Calendar, Clock, Download } from "lucide-react";
+import { Calendar, Clock, Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { printTimetable, exportTimetableToExcel } from "@/lib/timetable-export";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function ClassTimetableTab() {
   const [selectedClass, setSelectedClass] = useState<string>("");
   const { toast } = useToast();
+  const { profile } = useAuth();
 
   const { data: classSections } = useClassSections();
   const { data: timetable, isLoading } = useClassTimetable(selectedClass);
@@ -36,18 +39,57 @@ export function ClassTimetableTab() {
   ).sort();
 
   const handlePrint = () => {
-    window.print();
-    toast({
-      title: "Printing",
-      description: "Timetable is being prepared for printing",
-    });
+    if (!timetable || timetable.length === 0) {
+      toast({
+        title: "No timetable data",
+        description: "Please add timetable slots before printing",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const className = classSections?.find((c: any) => c.id === selectedClass)?.name || "Class";
+    
+    try {
+      printTimetable(timetable, className, profile?.school_id ? "School Timetable" : undefined);
+      toast({
+        title: "Preparing to print",
+        description: "A new window will open with the printable timetable",
+      });
+    } catch (error) {
+      toast({
+        title: "Print failed",
+        description: error instanceof Error ? error.message : "Failed to open print window",
+        variant: "destructive",
+      });
+    }
   };
 
-  const handleExport = () => {
-    toast({
-      title: "Exporting",
-      description: "Timetable will be downloaded as PDF",
-    });
+  const handleExportExcel = () => {
+    if (!timetable || timetable.length === 0) {
+      toast({
+        title: "No timetable data",
+        description: "Please add timetable slots before exporting",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const className = classSections?.find((c: any) => c.id === selectedClass)?.name || "Class";
+    
+    try {
+      exportTimetableToExcel(timetable, className);
+      toast({
+        title: "Export successful",
+        description: "Timetable has been exported to Excel",
+      });
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description: error instanceof Error ? error.message : "Failed to export timetable",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -75,14 +117,22 @@ export function ClassTimetableTab() {
               </Select>
             </div>
 
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={handlePrint}>
+            <div className="flex gap-2 flex-wrap">
+              <Button 
+                variant="outline" 
+                onClick={handlePrint}
+                disabled={!selectedClass || !timetable || timetable.length === 0}
+              >
                 <Clock className="mr-2 h-4 w-4" />
                 Print Timetable
               </Button>
-              <Button variant="outline" onClick={handleExport}>
-                <Download className="mr-2 h-4 w-4" />
-                Export PDF
+              <Button 
+                variant="outline" 
+                onClick={handleExportExcel}
+                disabled={!selectedClass || !timetable || timetable.length === 0}
+              >
+                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                Export Excel
               </Button>
             </div>
           </div>

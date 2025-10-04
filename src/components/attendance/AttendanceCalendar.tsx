@@ -31,7 +31,7 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
 
       if (error) throw error;
 
-      return data.reduce((acc: any, record: any) => {
+      return data.reduce((acc: Record<string, string>, record: { attendance_sessions: { date: string }; status: string }) => {
         const date = record.attendance_sessions.date;
         acc[date] = record.status;
         return acc;

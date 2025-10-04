@@ -16,6 +16,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Clock, Calendar as CalendarIcon, Send } from "lucide-react";
 import { format } from "date-fns";
 
+type MessageChannel = "email" | "sms" | "whatsapp";
+
 export function MessageScheduler() {
   const { toast } = useToast();
   const [date, setDate] = useState<Date>();
@@ -23,7 +25,7 @@ export function MessageScheduler() {
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [recipients, setRecipients] = useState("");
-  const [channel, setChannel] = useState<"email" | "sms" | "whatsapp">("email");
+  const [channel, setChannel] = useState<MessageChannel>("email");
 
   const handleSchedule = () => {
     if (!date || !time || !subject || !message || !recipients) {
@@ -63,7 +65,7 @@ export function MessageScheduler() {
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="channel">Channel</Label>
-            <Select value={channel} onValueChange={(v: any) => setChannel(v)}>
+            <Select value={channel} onValueChange={(v) => setChannel(v as MessageChannel)}>
               <SelectTrigger id="channel">
                 <SelectValue />
               </SelectTrigger>

@@ -34,11 +34,12 @@ import { useNavigate } from "react-router-dom";
 import { useVerifyAsHOD, useVerifyAsExamOfficer, useReleaseGrades, useRejectAssessment } from "@/hooks/useGradeVerification";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { Assessment } from "@/types/common";
 
 export function AssessmentsTab() {
   const [selectedTerm, setSelectedTerm] = useState<string>("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [editingAssessment, setEditingAssessment] = useState<any>(null);
+  const [editingAssessment, setEditingAssessment] = useState<Assessment | null>(null);
   const [rejectDialog, setRejectDialog] = useState<{ open: boolean; assessmentId: string | null }>({ open: false, assessmentId: null });
   const [rejectReason, setRejectReason] = useState("");
 
@@ -66,11 +67,11 @@ export function AssessmentsTab() {
     }
   };
 
-  const handleStatusChange = async (id: string, status: any) => {
-    await updateStatusMutation.mutateAsync({ id, status });
+  const handleStatusChange = async (id: string, status: string) => {
+    await updateStatusMutation.mutateAsync({ id, status: status as any });
   };
 
-  const handleEdit = (assessment: any) => {
+  const handleEdit = (assessment: Assessment) => {
     setEditingAssessment(assessment);
     setIsCreateDialogOpen(true);
   };

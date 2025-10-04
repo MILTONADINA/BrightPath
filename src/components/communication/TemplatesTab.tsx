@@ -15,8 +15,17 @@ import {
 } from "@/components/ui/table";
 import { FileText, Plus, Edit, Trash2, Copy } from "lucide-react";
 
+interface MessageTemplate {
+  id: string;
+  name: string;
+  type: string;
+  content: string;
+  category: string;
+  created: string;
+}
+
 export function TemplatesTab() {
-  const [templates, setTemplates] = useState([
+  const [templates, setTemplates] = useState<MessageTemplate[]>([
     {
       id: "1",
       name: "Fee Reminder",
@@ -69,7 +78,7 @@ export function TemplatesTab() {
     setTemplates(templates.filter(t => t.id !== id));
   };
 
-  const handleCopyTemplate = (template: any) => {
+  const handleCopyTemplate = (template: MessageTemplate) => {
     setNewTemplate({
       name: `${template.name} (Copy)`,
       type: template.type,

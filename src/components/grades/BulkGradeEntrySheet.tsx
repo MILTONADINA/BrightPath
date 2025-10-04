@@ -16,9 +16,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Assessment } from "@/types/common";
 
 interface BulkGradeEntrySheetProps {
-  assessment: any;
+  assessment: Assessment;
 }
 
 interface GradeEntry {

@@ -21,11 +21,27 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCreateCommunication, useStudentsForCommunication, useParentsForCommunication, useStaffForCommunication, useAddCommunicationRecipients } from "@/hooks/useCommunication";
 import { Loader2, Send, Users, Mail, MessageSquare } from "lucide-react";
+import { Communication, Student, Profile } from "@/types/common";
+
+interface StudentWithProfile extends Student {
+  profiles: Profile | null;
+}
+
+interface ParentProfile {
+  guardian_name: string;
+  guardian_phone: string;
+  guardian_email: string;
+}
+
+interface StaffWithProfile {
+  id: string;
+  profiles: Profile | null;
+}
 
 interface CreateCommunicationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  communication?: any;
+  communication?: Communication;
   isViewOnly?: boolean;
 }
 
@@ -261,7 +277,7 @@ export function CreateCommunicationDialog({
                         Students ({formData.recipients.students.length} selected)
                       </Label>
                       <div className="max-h-32 overflow-y-auto border rounded p-2">
-                        {students?.map((student: any) => (
+                        {students?.map((student: StudentWithProfile) => (
                           <div key={student.id} className="flex items-center space-x-2 py-1">
                             <Checkbox
                               id={`student-${student.id}`}
@@ -285,16 +301,16 @@ export function CreateCommunicationDialog({
                         Parents ({formData.recipients.parents.length} selected)
                       </Label>
                       <div className="max-h-32 overflow-y-auto border rounded p-2">
-                        {parents?.map((parent: any) => (
-                          <div key={parent.id} className="flex items-center space-x-2 py-1">
+                        {parents?.map((parent: ParentProfile, index: number) => (
+                          <div key={`parent-${index}`} className="flex items-center space-x-2 py-1">
                             <Checkbox
-                              id={`parent-${parent.id}`}
-                              checked={formData.recipients.parents.includes(parent.id)}
+                              id={`parent-${index}`}
+                              checked={formData.recipients.parents.includes(parent.guardian_email)}
                               onCheckedChange={(checked) => 
-                                handleRecipientChange("parents", parent.id, checked as boolean)
+                                handleRecipientChange("parents", parent.guardian_email, checked as boolean)
                               }
                             />
-                            <Label htmlFor={`parent-${parent.id}`} className="text-sm">
+                            <Label htmlFor={`parent-${index}`} className="text-sm">
                               {parent.guardian_name} ({parent.guardian_phone})
                             </Label>
                           </div>
@@ -309,7 +325,7 @@ export function CreateCommunicationDialog({
                         Staff ({formData.recipients.staff.length} selected)
                       </Label>
                       <div className="max-h-32 overflow-y-auto border rounded p-2">
-                        {staff?.map((staffMember: any) => (
+                        {staff?.map((staffMember: StaffWithProfile) => (
                           <div key={staffMember.id} className="flex items-center space-x-2 py-1">
                             <Checkbox
                               id={`staff-${staffMember.id}`}

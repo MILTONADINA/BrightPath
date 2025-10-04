@@ -44,7 +44,7 @@ export function GradeScaleSettings() {
     setGradeScale(gradeScale.filter((_, i) => i !== index));
   };
 
-  const updateGrade = (index: number, field: string, value: any) => {
+  const updateGrade = (index: number, field: string, value: string | number) => {
     const updated = [...gradeScale];
     updated[index] = { ...updated[index], [field]: value };
     setGradeScale(updated);

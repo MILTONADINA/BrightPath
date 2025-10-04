@@ -11,11 +11,12 @@ import { useFeeProfiles } from "@/hooks/useFees";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { FileText, Loader2, Calendar } from "lucide-react";
+import { StudentWithProfile } from "@/types/common";
 
 interface BulkInvoiceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  students: any[];
+  students: StudentWithProfile[];
 }
 
 export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceDialogProps) {

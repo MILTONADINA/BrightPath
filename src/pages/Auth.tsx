@@ -11,6 +11,7 @@ import { Loader2, GraduationCap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
+import { getConfig } from "@/lib/config";
 
 const COUNTRIES = [
   { code: "KE", name: "Kenya", currency: "KES" },
@@ -35,6 +36,7 @@ export default function Auth() {
   const { signIn, signUp, user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const config = getConfig();
 
   const [activeTab, setActiveTab] = useState<AuthTab>("staff");
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -715,7 +717,7 @@ export default function Auth() {
                       type={parentContactType === "phone" ? "tel" : "email"}
                       placeholder={
                         parentContactType === "phone" 
-                          ? "+254 7XX XXX XXX" 
+                          ? config.locale.phonePlaceholder
                           : "parent@example.com"
                       }
                       value={parentContact}
@@ -724,7 +726,7 @@ export default function Auth() {
                     />
                     {parentContactType === "phone" && (
                       <p className="text-xs text-muted-foreground">
-                        Format: +254 7XX XXX XXX (Kenya)
+                        Format: {config.locale.phonePlaceholder} ({config.locale.defaultCountryCode === '+254' ? 'Kenya' : 'Local'})
                       </p>
                     )}
                   </div>

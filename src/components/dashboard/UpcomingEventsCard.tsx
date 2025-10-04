@@ -1,8 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Calendar, Clock } from "lucide-react";
+import { Calendar, Clock, MapPin, ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { format, isPast, isFuture, isToday } from "date-fns";
+import { format, isPast, isFuture, isToday, differenceInDays } from "date-fns";
+import { useNavigate } from "react-router-dom";
+import { cn } from "@/lib/utils";
 
 interface Event {
   id: string;
@@ -14,8 +16,10 @@ interface Event {
 }
 
 export function UpcomingEventsCard() {
+  const navigate = useNavigate();
+  
   // Mock data - replace with actual query
-  const events: Event[] = [
+  const allEvents: Event[] = [
     {
       id: "1",
       title: "Parent-Teacher Meeting",
@@ -41,6 +45,12 @@ export function UpcomingEventsCard() {
     },
   ];
 
+  // Sort events by date and filter to show only upcoming events
+  const events = allEvents
+    .filter(event => isFuture(event.date) || isToday(event.date))
+    .sort((a, b) => a.date.getTime() - b.date.getTime())
+    .slice(0, 3); // Show only 3 upcoming events
+
   const getEventBadge = (type: Event["type"]) => {
     const variants: Record<Event["type"], { variant: "default" | "secondary" | "destructive" | "outline"; label: string }> = {
       exam: { variant: "destructive", label: "Exam" },
@@ -53,6 +63,18 @@ export function UpcomingEventsCard() {
     return <Badge variant={config.variant}>{config.label}</Badge>;
   };
 
+  const getDaysUntil = (date: Date) => {
+    const days = differenceInDays(date, new Date());
+    if (days === 0) return "Today";
+    if (days === 1) return "Tomorrow";
+    return `in ${days} days`;
+  };
+
+  const handleEventClick = (eventId: string) => {
+    // Navigate to calendar with event highlighted
+    navigate(`/calendar?event=${eventId}`);
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -60,53 +82,81 @@ export function UpcomingEventsCard() {
         <CardDescription>Important dates and schedules</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
+        <div className="space-y-3">
           {events.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">
-              No upcoming events
-            </p>
-          ) : (
-            events.map((event) => (
-              <div
-                key={event.id}
-                className="flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors"
+            <div className="text-center py-8 space-y-2">
+              <Calendar className="h-12 w-12 mx-auto text-muted-foreground/50" />
+              <p className="text-sm text-muted-foreground">
+                No upcoming events
+              </p>
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => navigate("/calendar")}
               >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                  <Calendar className="h-6 w-6 text-primary" />
-                </div>
-                <div className="flex-1 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-semibold">{event.title}</h4>
-                    {getEventBadge(event.type)}
+                View Calendar
+              </Button>
+            </div>
+          ) : (
+            <>
+              {events.map((event) => (
+                <div
+                  key={event.id}
+                  onClick={() => handleEventClick(event.id)}
+                  className="group flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 hover:border-primary/50 transition-all cursor-pointer"
+                >
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-colors">
+                    <Calendar className="h-6 w-6 text-primary" />
                   </div>
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                      <Calendar className="h-3 w-3" />
-                      {format(event.date, "MMM dd, yyyy")}
+                  <div className="flex-1 space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="font-semibold text-sm group-hover:text-primary transition-colors">
+                        {event.title}
+                      </h4>
+                      {getEventBadge(event.type)}
                     </div>
-                    <div className="flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      {event.time}
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
+                      <div className="flex items-center gap-1">
+                        <Calendar className="h-3 w-3" />
+                        <span>{format(event.date, "MMM dd, yyyy")}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        <span>{event.time}</span>
+                      </div>
                     </div>
+                    {event.location && (
+                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <MapPin className="h-3 w-3" />
+                        <span>{event.location}</span>
+                      </div>
+                    )}
                   </div>
-                  {event.location && (
-                    <p className="text-xs text-muted-foreground">
-                      📍 {event.location}
-                    </p>
-                  )}
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <Badge 
+                      variant="outline" 
+                      className={cn(
+                        "text-xs",
+                        isToday(event.date) && "border-primary text-primary"
+                      )}
+                    >
+                      {getDaysUntil(event.date)}
+                    </Badge>
+                    <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                  </div>
                 </div>
-                {isToday(event.date) && (
-                  <Badge variant="outline" className="text-xs">
-                    Today
-                  </Badge>
-                )}
-              </div>
-            ))
+              ))}
+              
+              <Button 
+                variant="outline" 
+                className="w-full group"
+                onClick={() => navigate("/calendar")}
+              >
+                View All Events
+                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Button>
+            </>
           )}
-          
-          <Button variant="outline" className="w-full">
-            View All Events
-          </Button>
         </div>
       </CardContent>
     </Card>

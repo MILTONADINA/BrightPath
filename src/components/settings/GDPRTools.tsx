@@ -37,7 +37,9 @@ export function GDPRTools() {
           .limit(10000);
 
         if (error) {
-          console.error(`Error exporting ${table}:`, error);
+          import('@/lib/production-logger').then(({ prodConsole }) => {
+            prodConsole.error(`Error exporting ${table}:`, error);
+          });
           continue;
         }
 

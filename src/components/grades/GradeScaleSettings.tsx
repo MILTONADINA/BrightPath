@@ -82,7 +82,9 @@ export function GradeScaleSettings() {
       
       toast.success("Grade scale saved successfully");
     } catch (error) {
-      console.error("Failed to save grade scale:", error);
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Failed to save grade scale:', error);
+      });
       toast.error("Failed to save grade scale");
     }
   };

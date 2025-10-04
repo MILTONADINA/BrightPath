@@ -33,7 +33,9 @@ export function EmailVerificationGate() {
       toast.success("Verification email sent! Please check your inbox.");
       setCountdown(60); // 60 second cooldown
     } catch (error: any) {
-      console.error("Resend error:", error);
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Resend verification email failed:', error);
+      });
       toast.error(error.message || "Failed to resend verification email");
     } finally {
       setIsResending(false);

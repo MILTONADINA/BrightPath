@@ -43,7 +43,9 @@ export function useSessionManagement() {
           .order("last_active", { ascending: false });
 
         if (error) {
-          console.warn("Sessions table not available:", error);
+          import('@/lib/production-logger').then(({ prodConsole }) => {
+            prodConsole.warn('Sessions table not available:', error);
+          });
           return [];
         }
 
@@ -62,7 +64,9 @@ export function useSessionManagement() {
           location_city: s.location_city,
         })) as UserSession[];
       } catch (err) {
-        console.warn("Sessions query failed:", err);
+        import('@/lib/production-logger').then(({ prodConsole }) => {
+          prodConsole.warn('Sessions query failed:', err);
+        });
         return [];
       }
     },
@@ -88,7 +92,9 @@ export function useSessionManagement() {
 
         return result;
       } catch (err) {
-        console.warn("Session revocation not available:", err);
+        import('@/lib/production-logger').then(({ prodConsole }) => {
+          prodConsole.warn('Session revocation not available:', err);
+        });
         throw err;
       }
     },
@@ -118,7 +124,9 @@ export function useSessionManagement() {
 
         return result;
       } catch (err) {
-        console.warn("Bulk session revocation not available:", err);
+        import('@/lib/production-logger').then(({ prodConsole }) => {
+          prodConsole.warn('Bulk session revocation not available:', err);
+        });
         throw err;
       }
     },

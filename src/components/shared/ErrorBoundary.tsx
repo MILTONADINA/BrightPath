@@ -34,7 +34,9 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
+    import('@/lib/production-logger').then(({ prodConsole }) => {
+      prodConsole.error('ErrorBoundary caught an error:', error);
+    });
     
     this.setState({
       error,
@@ -49,10 +51,12 @@ export class ErrorBoundary extends Component<Props, State> {
 
   logErrorToService = (error: Error, errorInfo: ErrorInfo) => {
     // Integrate with error tracking service (e.g., Sentry)
-    console.error('Error logged to monitoring service:', {
-      error: error.toString(),
-      componentStack: errorInfo.componentStack,
-      timestamp: new Date().toISOString(),
+    import('@/lib/production-logger').then(({ prodConsole }) => {
+      prodConsole.error('Error logged to monitoring service:', {
+        error: error.toString(),
+        componentStack: errorInfo.componentStack,
+        timestamp: new Date().toISOString(),
+      });
     });
   };
 

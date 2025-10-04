@@ -965,6 +965,30 @@ export type Database = {
           },
         ]
       }
+      idempotency_keys: {
+        Row: {
+          created_at: string
+          expires_at: string
+          key: string
+          response_data: Json | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          key: string
+          response_data?: Json | null
+          status: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          key?: string
+          response_data?: Json | null
+          status?: string
+        }
+        Relationships: []
+      }
       invoice_items: {
         Row: {
           amount: number

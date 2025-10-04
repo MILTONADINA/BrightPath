@@ -49,7 +49,9 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
       }
     } catch (error) {
       // Error handled by mutation
-      console.error("Payment initiation error:", error);
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Payment initiation error:', error);
+      });
     }
   };
 

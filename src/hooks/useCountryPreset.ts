@@ -50,7 +50,9 @@ export function useCountryPreset(tenantId?: string) {
       if (presetError) throw presetError;
       setPreset(presetData);
     } catch (error: any) {
-      console.error("Error loading country preset:", error);
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Error loading country preset:', error);
+      });
       toast({
         title: "Error loading country settings",
         description: error.message,

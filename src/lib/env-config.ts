@@ -34,8 +34,10 @@ function validateEnv(): EnvConfig {
       MODE: import.meta.env.MODE,
     });
   } catch (error) {
-    console.error('Environment validation failed:', error);
-    throw new Error('Invalid environment configuration. Please check your environment variables.');
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Environment validation failed:', error);
+      });
+      throw new Error('Invalid environment configuration. Please check your environment variables.');
   }
 }
 

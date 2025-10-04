@@ -76,7 +76,9 @@ export function NotificationSettings() {
       
       toast.success("Notification settings saved successfully");
     } catch (error) {
-      console.error("Failed to save notification settings:", error);
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Failed to save notification settings:', error);
+      });
       toast.error("Failed to save settings");
     }
   };

@@ -48,6 +48,17 @@ All colors MUST be HSL.
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
     
+    /* Warning */
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+    
+    /* Chart colors for data visualization */
+    --chart-1: 239 84% 37%;
+    --chart-2: 142 76% 36%;
+    --chart-3: 25 95% 53%;
+    --chart-4: 262 83% 58%;
+    --chart-5: 199 89% 48%;
+    
     /* Borders and inputs */
     --border: 240 6% 90%;
     --input: 240 6% 90%;
@@ -115,6 +126,18 @@ All colors MUST be HSL.
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
     
+    /* Warning */
+    --warning: 38 92% 60%;
+    --warning-foreground: 0 0% 100%;
+    
+    /* Chart colors for data visualization */
+    --chart-1: 239 84% 62%;
+    --chart-2: 142 76% 46%;
+    --chart-3: 25 95% 58%;
+    --chart-4: 262 83% 68%;
+    --chart-5: 199 89% 58%;
+    
+    /* Borders and inputs */
     --border: 240 4% 16%;
     --input: 240 4% 16%;
     --ring: 239 84% 62%;

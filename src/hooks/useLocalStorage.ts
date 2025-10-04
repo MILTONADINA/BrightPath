@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { prodConsole } from "@/lib/production-logger";
 
 export function useLocalStorage<T>(key: string, initialValue: T) {
   // Get from localStorage or use initial value
@@ -7,7 +8,7 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
       const item = window.localStorage.getItem(key);
       return item ? JSON.parse(item) : initialValue;
     } catch (error) {
-      console.error(`Error reading localStorage key "${key}":`, error);
+      prodConsole.error(`Error reading localStorage key "${key}":`, error);
       return initialValue;
     }
   });
@@ -24,7 +25,7 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
       // Save to localStorage
       window.localStorage.setItem(key, JSON.stringify(valueToStore));
     } catch (error) {
-      console.error(`Error setting localStorage key "${key}":`, error);
+      prodConsole.error(`Error setting localStorage key "${key}":`, error);
     }
   };
 
@@ -37,7 +38,7 @@ export function useSessionStorage<T>(key: string, initialValue: T) {
       const item = window.sessionStorage.getItem(key);
       return item ? JSON.parse(item) : initialValue;
     } catch (error) {
-      console.error(`Error reading sessionStorage key "${key}":`, error);
+      prodConsole.error(`Error reading sessionStorage key "${key}":`, error);
       return initialValue;
     }
   });
@@ -49,7 +50,7 @@ export function useSessionStorage<T>(key: string, initialValue: T) {
       setStoredValue(valueToStore);
       window.sessionStorage.setItem(key, JSON.stringify(valueToStore));
     } catch (error) {
-      console.error(`Error setting sessionStorage key "${key}":`, error);
+      prodConsole.error(`Error setting sessionStorage key "${key}":`, error);
     }
   };
 

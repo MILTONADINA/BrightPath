@@ -28,7 +28,9 @@ export function MonitoringSettings() {
       sampleRate: parseFloat(sampleRate),
     };
 
-    console.log("Saving monitoring config:", config);
+    import('@/lib/production-logger').then(({ prodConsole }) => {
+      prodConsole.log('Saving monitoring config:', config);
+    });
     
     // In production, save to system_settings table
     toast.success("Monitoring settings saved. Please refresh the app for changes to take effect.");

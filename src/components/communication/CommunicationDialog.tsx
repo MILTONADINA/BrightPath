@@ -112,7 +112,9 @@ export function CreateCommunicationDialog({
 
       onOpenChange(false);
     } catch (error) {
-      console.error("Failed to create communication:", error);
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Failed to create communication:', error);
+      });
     }
   };
 

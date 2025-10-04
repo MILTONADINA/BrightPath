@@ -230,21 +230,80 @@ export function useStaffStats() {
 }
 
 export function useDepartments() {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["departments"],
-    queryFn: async () => [],
+    queryKey: ["departments", profile?.school_id],
+    queryFn: async () => {
+      if (!profile?.school_id) return [];
+
+      const { data, error } = await supabase
+        .from("departments")
+        .select("*")
+        .eq("school_id", profile.school_id)
+        .order("name");
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!profile?.school_id,
   });
 }
 
 export function useCreateDepartment() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
   return useMutation({
-    mutationFn: async (data: any) => data,
+    mutationFn: async (data: {
+      name: string;
+      code: string;
+      description?: string;
+      hod_id?: string;
+    }) => {
+      if (!profile?.school_id) throw new Error("School ID required");
+
+      const { data: department, error } = await supabase
+        .from("departments")
+        .insert({
+          ...data,
+          school_id: profile.school_id,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return department;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["departments"] });
+      toast.success("Department created");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to create department: ${error.message}`);
+    },
   });
 }
 
 export function useDeleteDepartment() {
+  const queryClient = useQueryClient();
+
   return useMutation({
-    mutationFn: async (id: string) => id,
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("departments")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["departments"] });
+      toast.success("Department deleted");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to delete department: ${error.message}`);
+    },
   });
 }
 

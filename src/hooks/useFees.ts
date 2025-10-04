@@ -13,6 +13,7 @@ type PaymentInsert = Database["public"]["Tables"]["payments"]["Insert"];
 
 export interface InvoiceWithDetails extends Invoice {
   students: {
+    id: string;
     admission_number: string;
     profiles: {
       full_name: string;
@@ -167,6 +168,7 @@ export function useInvoices(studentId?: string, status?: string) {
         .select(`
           *,
           students!inner(
+            id,
             admission_number,
             profiles!inner(full_name, email, school_id),
             guardian_name,
@@ -337,6 +339,7 @@ export function usePayments(invoiceId?: string) {
           invoices(
             invoice_number,
             students(
+              id,
               admission_number,
               profiles(full_name)
             )

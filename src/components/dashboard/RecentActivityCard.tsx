@@ -26,6 +26,9 @@ export function RecentActivityCard() {
     );
   }
 
+  const hasActivities = activities && activities.length > 0;
+  const activityCount = activities?.length || 0;
+
   return (
     <Card>
       <CardHeader>
@@ -33,14 +36,14 @@ export function RecentActivityCard() {
         <CardDescription>Latest actions in the system</CardDescription>
       </CardHeader>
       <CardContent>
-        <ScrollArea className="h-[400px]">
-          <div className="space-y-4">
-            {activities?.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-8">
-                No recent activity
-              </p>
-            ) : (
-              activities?.map((activity) => (
+        {!hasActivities ? (
+          <p className="text-sm text-muted-foreground text-center py-4">
+            No recent activity
+          </p>
+        ) : (
+          <ScrollArea className={activityCount > 5 ? "h-[400px]" : ""}>
+            <div className="space-y-4">
+              {activities?.map((activity) => (
                 <div
                   key={activity.id}
                   className="flex items-start gap-3 pb-3 border-b last:border-0"
@@ -60,10 +63,10 @@ export function RecentActivityCard() {
                     {activity.entity_type}
                   </Badge>
                 </div>
-              ))
-            )}
-          </div>
-        </ScrollArea>
+              ))}
+            </div>
+          </ScrollArea>
+        )}
       </CardContent>
     </Card>
   );

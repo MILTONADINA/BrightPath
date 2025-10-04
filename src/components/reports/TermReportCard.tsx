@@ -142,7 +142,7 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
                 <div className="flex-1">
                   <p className="font-medium">{subject.subject}</p>
                   <p className="text-sm text-muted-foreground">
-                    {(subject as any).scores?.length || 0} assessments
+                    {subject.total} assessments
                   </p>
                 </div>
                 <div className="text-right">

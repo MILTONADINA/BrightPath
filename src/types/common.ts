@@ -214,11 +214,17 @@ export interface PlanInstance {
 export interface PlanTemplate {
   id: string;
   name: string;
-  description: string | null;
-  tier: string;
-  pricing: unknown;
-  features: unknown;
-  parameters: unknown;
+  description?: string;
+  tier?: string;
+  status: 'active' | 'draft' | 'archived';
+  version: number;
+  pricing: {
+    monthly?: number;
+    annual?: number;
+    base_monthly?: number;
+  };
+  features: Record<string, unknown>;
+  parameters: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -289,7 +295,11 @@ export interface SeedResult {
 export interface CountryPreset {
   id: string;
   name: string;
-  currency: unknown;
+  currency: {
+    code: string;
+    symbol: string;
+    name: string;
+  };
   education: unknown;
   formats: unknown;
   messaging: unknown;
@@ -326,7 +336,7 @@ export interface BillingInvoice {
   paid_amount: number;
   status: string;
   due_date: string | null;
-  issued_at: string | null;
+  issued_at?: string | null;
   paid_at: string | null;
   created_at: string;
   updated_at: string;
@@ -338,6 +348,8 @@ export interface BillingInvoice {
   tax_amount?: number;
   subtotal?: number;
   notes?: string;
+  tenant_name?: string;
+  plan_name?: string;
 }
 
 export interface BillingHistoryItem {

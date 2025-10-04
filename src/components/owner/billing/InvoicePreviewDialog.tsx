@@ -68,7 +68,7 @@ export function InvoicePreviewDialog({
             <div>
               <h3 className="font-semibold mb-2">Bill To:</h3>
               <p className="text-sm">
-                {(invoice as any).tenant_name || "Client Name"}
+                {invoice.tenant_name || "Client Name"}
               </p>
             </div>
             <div>
@@ -110,7 +110,7 @@ export function InvoicePreviewDialog({
                   <td className="py-3">
                     <div>
                       <p className="font-medium">
-                        {(invoice as any).plan_name || "Subscription Plan"}
+                        {invoice.plan_name || "Subscription Plan"}
                       </p>
                       <p className="text-sm text-gray-600">Monthly subscription</p>
                     </div>

@@ -30,7 +30,7 @@ export function TestAccountsTab() {
 
       const result: SeedResult = data;
       if (result.success && result.test_accounts) {
-        setTestAccounts(result.test_accounts as any);
+        setTestAccounts(result.test_accounts as TestAccount[]);
         setLastSeeded(new Date().toISOString());
         toast.success(`✅ Created ${result.test_accounts.length} test accounts successfully!`);
       } else {

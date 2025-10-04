@@ -41,7 +41,7 @@ export function useCommunications(limit: number = 20) {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      const { data, error } = await (supabase as any)
+      const { data, error } = await (supabase as unknown as any)
         .from("communications")
         .select(`
           id,
@@ -79,7 +79,7 @@ export function useCreateCommunication() {
     }) => {
       if (!profile?.tenant_id) throw new Error("No tenant");
 
-      const { data: result, error } = await (supabase as any)
+      const { data: result, error } = await (supabase as unknown as any)
         .from("communications")
         .insert({
           tenant_id: profile.tenant_id,
@@ -108,7 +108,7 @@ export function useSendCommunication() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await (supabase as any)
+      const { error } = await (supabase as unknown as any)
         .from("communications")
         .update({ status: "sending", sent_at: new Date().toISOString() })
         .eq("id", id);
@@ -134,7 +134,7 @@ export function useAddCommunicationRecipients() {
         recipient_type: "student" | "parent" | "staff";
       }>;
     }) => {
-      const { error } = await (supabase as any)
+      const { error } = await (supabase as unknown as any)
         .from("communication_recipients")
         .insert(
           data.recipients.map(r => ({

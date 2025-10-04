@@ -23,7 +23,7 @@ export function useSubscriptionBilling() {
           prodConsole.warn("Subscription invoices not available:", error);
           return [];
         }
-        return data as any[];
+        return data;
       } catch (err) {
         prodConsole.warn("Subscription invoices query failed:", err);
         return [];
@@ -36,7 +36,7 @@ export function useSubscriptionBilling() {
   const { data: payments, isLoading: paymentsLoading } = useQuery({
     queryKey: ["subscription-payments", profile?.tenant_id],
     queryFn: async () => {
-      const invoiceIds = invoices?.map((inv: any) => inv.id) || [];
+      const invoiceIds = invoices?.map((inv) => inv.id) || [];
       if (invoiceIds.length === 0) return [];
 
       try {
@@ -141,13 +141,13 @@ export function useSubscriptionBilling() {
           .insert({
             subscription_invoice_id: invoiceId,
             amount,
-            payment_method: paymentMethod as any,
+            payment_method: paymentMethod,
             payment_reference: paymentReference,
             transaction_ref: transactionRef,
             phone_number: phoneNumber,
             status: "completed",
             paid_at: new Date().toISOString(),
-          } as any)
+          })
           .select()
           .single();
 
@@ -166,7 +166,7 @@ export function useSubscriptionBilling() {
               paid_amount: newPaidAmount,
               status,
               paid_at: status === "paid" ? new Date().toISOString() : null,
-            } as any)
+            })
             .eq("id", invoiceId);
 
           // Send payment receipt email if invoice is fully paid

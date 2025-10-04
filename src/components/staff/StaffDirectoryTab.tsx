@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/select";
 import { useStaff, useDeleteStaff } from "@/hooks/useStaff";
 import { useDepartments } from "@/hooks/useStaff";
-import { CreateStaffDialog } from "./CreateStaffDialog";
+import { CreateStaffDialog } from "./StaffDialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export function StaffDirectoryTab() {

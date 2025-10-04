@@ -29,7 +29,7 @@ import {
 import { useAssessments, useDeleteAssessment, useUpdateAssessmentStatus } from "@/hooks/useGrades";
 import { useTerms } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
-import { CreateAssessmentDialog } from "./CreateAssessmentDialog";
+import { CreateAssessmentDialog } from "./AssessmentDialog";
 import { useNavigate } from "react-router-dom";
 import { useVerifyAsHOD, useVerifyAsExamOfficer, useReleaseGrades, useRejectAssessment } from "@/hooks/useGradeVerification";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";

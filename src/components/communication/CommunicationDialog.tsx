@@ -48,13 +48,19 @@ interface CreateCommunicationDialogProps {
   onOpenChange: (open: boolean) => void;
   communication?: CommunicationWithDetails;
   isViewOnly?: boolean;
+  initialSubject?: string;
+  initialBody?: string;
+  initialRecipientType?: "students" | "parents" | "staff";
 }
 
 export function CreateCommunicationDialog({ 
   open, 
   onOpenChange, 
   communication, 
-  isViewOnly = false 
+  isViewOnly = false,
+  initialSubject,
+  initialBody,
+  initialRecipientType
 }: CreateCommunicationDialogProps) {
   const createMutation = useCreateCommunication();
   const addRecipientsMutation = useAddCommunicationRecipients();
@@ -106,8 +112,24 @@ export function CreateCommunicationDialog({
         },
       });
       setStep(1);
+    } else if (open && (initialSubject || initialBody)) {
+      // Pre-fill with initial values when opening
+      setFormData({
+        type: "sms",
+        subject: initialSubject || "",
+        body: initialBody || "",
+        recipients: {
+          students: [],
+          parents: [],
+          staff: [],
+        },
+      });
+      // Set the appropriate recipient tab if specified
+      if (initialRecipientType) {
+        setRecipientTab("individual");
+      }
     }
-  }, [communication, open]);
+  }, [communication, open, initialSubject, initialBody, initialRecipientType]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

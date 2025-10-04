@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { getConfig } from "@/lib/config";
 
 export interface NotificationWithDetails {
   id: string;
@@ -71,7 +72,7 @@ export function useUnreadNotificationsCount() {
       return count || 0;
     },
     enabled: !!profile?.id,
-    refetchInterval: 30000,
+    refetchInterval: getConfig().polling.notificationsRefetchMs,
   });
 }
 

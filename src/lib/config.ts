@@ -161,6 +161,12 @@ const configSchema = z.object({
     enablePerformanceTracking: z.boolean().default(true),
     sampleRate: z.number().min(0).max(1).default(0.1), // 10% sampling
   }).default({}),
+
+  // Polling Configuration
+  polling: z.object({
+    dashboardRefetchMs: z.number().positive().min(10000).default(60000), // 1 minute
+    notificationsRefetchMs: z.number().positive().min(5000).default(30000), // 30 seconds
+  }).default({}),
 });
 
 // Type inference from schema
@@ -204,6 +210,7 @@ export async function initializeConfig(customConfig?: Partial<AppConfig>): Promi
       security: { ...defaultConfig.security, ...customConfig?.security },
       ui: { ...defaultConfig.ui, ...customConfig?.ui },
       monitoring: { ...defaultConfig.monitoring, ...customConfig?.monitoring },
+      polling: { ...defaultConfig.polling, ...customConfig?.polling },
     };
 
     runtimeConfig = configSchema.parse(merged);

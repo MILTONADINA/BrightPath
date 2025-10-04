@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getExternalLink } from "@/lib/external-links";
 
 export function MpesaIntegrationCard() {
   const { profile } = useAuth();
@@ -139,7 +140,7 @@ export function MpesaIntegrationCard() {
               <AlertDescription>
                 Configure your Safaricom M-Pesa Daraja API credentials. Get them from the{" "}
                 <a 
-                  href="https://developer.safaricom.co.ke/" 
+                  href={getExternalLink('safaricom', 'developer')} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="underline"

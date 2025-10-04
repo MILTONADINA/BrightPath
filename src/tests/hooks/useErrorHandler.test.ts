@@ -20,14 +20,14 @@ vi.mock('sonner', () => ({
 }));
 
 describe('useErrorHandler', () => {
-  it('should handle errors correctly', () => {
+  it('should handle errors correctly', async () => {
     const navigate = vi.fn();
     (useNavigate as any).mockReturnValue(navigate);
 
     const { result } = renderHook(() => useErrorHandler());
     
     const error = new Error('Test error');
-    const appError = result.current.handleError(error, 'test-context');
+    const appError = await result.current.handleError(error, 'test-context');
 
     expect(appError).toBeDefined();
     expect(appError.message).toBeTruthy();
@@ -40,7 +40,7 @@ describe('useErrorHandler', () => {
     const { result } = renderHook(() => useErrorHandler());
     
     const authError = { message: 'auth error' };
-    result.current.handleError(authError, 'test-context');
+    await result.current.handleError(authError, 'test-context');
 
     await new Promise(resolve => setTimeout(resolve, 2100));
     expect(navigate).toHaveBeenCalledWith('/auth');
@@ -53,7 +53,7 @@ describe('useErrorHandler', () => {
     const { result } = renderHook(() => useErrorHandler());
     
     const permError = { code: '42501' };
-    result.current.handleError(permError, 'test-context');
+    await result.current.handleError(permError, 'test-context');
 
     await new Promise(resolve => setTimeout(resolve, 2100));
     expect(navigate).toHaveBeenCalledWith('/dashboard');

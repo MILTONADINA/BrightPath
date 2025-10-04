@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getExternalLink } from "@/lib/external-links";
 
 export function WhatsAppIntegrationCard() {
   const { profile } = useAuth();
@@ -139,7 +140,7 @@ export function WhatsAppIntegrationCard() {
               <AlertDescription>
                 Configure your WhatsApp Business API credentials. Get them from{" "}
                 <a 
-                  href="https://business.facebook.com/wa/manage/home/" 
+                  href={getExternalLink('whatsapp', 'business')} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="underline"

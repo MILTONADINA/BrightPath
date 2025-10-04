@@ -141,7 +141,7 @@ let runtimeConfig: AppConfig = { ...defaultConfig };
  * Initialize configuration with custom values
  * Should be called early in the application lifecycle
  */
-export function initializeConfig(customConfig?: Partial<AppConfig>): AppConfig {
+export async function initializeConfig(customConfig?: Partial<AppConfig>): Promise<AppConfig> {
   try {
     const merged = {
       ...defaultConfig,
@@ -172,7 +172,8 @@ export function initializeConfig(customConfig?: Partial<AppConfig>): AppConfig {
     runtimeConfig = configSchema.parse(merged);
     return runtimeConfig;
   } catch (error) {
-    console.error('Configuration validation failed:', error);
+    const { prodConsole } = await import('./production-logger');
+    prodConsole.error('Configuration validation failed:', error);
     throw new Error('Invalid configuration');
   }
 }
@@ -194,8 +195,8 @@ export function getConfigSection<K extends keyof AppConfig>(section: K): AppConf
 /**
  * Update configuration at runtime (use sparingly)
  */
-export function updateConfig(updates: Partial<AppConfig>): void {
-  runtimeConfig = initializeConfig(updates);
+export async function updateConfig(updates: Partial<AppConfig>): Promise<void> {
+  runtimeConfig = await initializeConfig(updates);
 }
 
 // Initialize with defaults

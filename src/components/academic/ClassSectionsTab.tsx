@@ -34,6 +34,7 @@ import {
   useDeleteClassSection,
 } from "@/hooks/useAcademicData";
 import { usePrograms, useAcademicYears } from "@/hooks/useAcademicData";
+import type { ClassSection } from "@/types/common";
 
 export function ClassSectionsTab() {
   const { data: classSections, isLoading } = useClassSections();
@@ -44,7 +45,7 @@ export function ClassSectionsTab() {
   const deleteMutation = useDeleteClassSection();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingSection, setEditingSection] = useState<any>(null);
+  const [editingSection, setEditingSection] = useState<ClassSection | null>(null);
   const [formData, setFormData] = useState({
     program_id: "",
     name: "",
@@ -63,7 +64,7 @@ export function ClassSectionsTab() {
     setIsDialogOpen(true);
   };
 
-  const handleEdit = (section: any) => {
+  const handleEdit = (section: ClassSection) => {
     setEditingSection(section);
     setFormData({
       program_id: section.program_id,

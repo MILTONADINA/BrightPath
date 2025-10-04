@@ -1,8 +1,6 @@
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { OWNER_ONBOARDING_STEPS } from "@/types/onboarding";
-
-// Temporarily use existing components until we build all the new ones
-import { CountrySelectionStep } from "@/components/onboarding/CountrySelectionStep";
+import { OrgBasicsStep } from "@/components/onboarding/steps/OrgBasicsStep";
 import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -32,10 +30,6 @@ function PlaceholderStep({ onNext, onSkip }: OnboardingStepProps) {
   );
 }
 
-// Adapt existing country selection to new interface
-function CountryStepAdapter({ onNext }: OnboardingStepProps) {
-  return <CountrySelectionStep onNext={() => onNext()} />;
-}
 
 // Adapt existing plan selection to new interface
 function PlanStepAdapter({ onNext, onSkip }: OnboardingStepProps) {
@@ -60,7 +54,7 @@ function PlanStepAdapter({ onNext, onSkip }: OnboardingStepProps) {
 const configuredSteps = OWNER_ONBOARDING_STEPS.map((step) => {
   switch (step.id) {
     case "org_basics":
-      return { ...step, component: CountryStepAdapter };
+      return { ...step, component: OrgBasicsStep };
     case "billing":
       return { ...step, component: PlanStepAdapter };
     default:

@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/error-utils";
 
 export interface LibraryBook {
   id: string;
@@ -99,8 +100,7 @@ export function useAddBook() {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast.success("Book added successfully");
     },
-    onError: (error) => {
-      const { getErrorMessage } = require('@/lib/error-types');
+    onError: (error: unknown) => {
       toast.error(getErrorMessage(error));
     },
   });
@@ -126,8 +126,7 @@ export function useUpdateBook() {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast.success("Book updated successfully");
     },
-    onError: (error) => {
-      const { getErrorMessage } = require('@/lib/error-types');
+    onError: (error: unknown) => {
       toast.error(getErrorMessage(error));
     },
   });
@@ -149,8 +148,7 @@ export function useDeleteBook() {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast.success("Book deleted successfully");
     },
-    onError: (error) => {
-      const { getErrorMessage } = require('@/lib/error-types');
+    onError: (error: unknown) => {
       toast.error(getErrorMessage(error));
     },
   });
@@ -243,8 +241,7 @@ export function useIssueBook() {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast.success("Book issued successfully");
     },
-    onError: (error) => {
-      const { getErrorMessage } = require('@/lib/error-types');
+    onError: (error: unknown) => {
       toast.error(getErrorMessage(error));
     },
   });
@@ -309,8 +306,7 @@ export function useReturnBook() {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast.success("Book returned successfully");
     },
-    onError: (error) => {
-      const { getErrorMessage } = require('@/lib/error-types');
+    onError: (error: unknown) => {
       toast.error(getErrorMessage(error));
     },
   });

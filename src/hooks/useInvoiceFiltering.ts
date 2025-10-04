@@ -1,7 +1,24 @@
 import { useMemo } from "react";
 import { startOfDay, startOfWeek, startOfMonth, startOfQuarter, startOfYear, isAfter } from "date-fns";
 
-export function useInvoiceFiltering(invoices: any[], filters: any) {
+interface InvoiceData {
+  invoice_number?: string;
+  tenant_name?: string;
+  notes?: string;
+  status: string;
+  created_at: string;
+  total_amount: number;
+}
+
+interface FilterOptions {
+  search?: string;
+  status?: string;
+  dateRange?: string;
+  amountMin?: string;
+  amountMax?: string;
+}
+
+export function useInvoiceFiltering(invoices: InvoiceData[], filters: FilterOptions) {
   return useMemo(() => {
     if (!invoices) return [];
 

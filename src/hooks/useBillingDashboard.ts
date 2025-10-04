@@ -49,7 +49,7 @@ export function useBillingDashboard() {
 
       const pendingAmount = typedInvoices
         .filter((inv) => inv.status === "pending" || inv.status === "overdue")
-        .reduce((sum, inv) => sum + ((inv.total_amount || 0) - ((inv as any).paid_amount || 0)), 0);
+        .reduce((sum, inv) => sum + ((inv.total_amount || 0) - (inv.paid_amount || 0)), 0);
 
       const overdueInvoices = typedInvoices.filter(
         (inv) => inv.status === "overdue"

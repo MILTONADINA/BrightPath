@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { TrendingDown, Users, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { getChartColor } from "@/lib/chart-colors";
 
 interface ChurnAnalyticsCardProps {
   planInstances?: any[];
@@ -26,33 +27,33 @@ export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardPro
   ];
 
   const churnReasons = [
-    { name: "Price", value: 35, color: "#ef4444" },
-    { name: "Features", value: 25, color: "#f97316" },
-    { name: "Support", value: 15, color: "#eab308" },
-    { name: "Competition", value: 15, color: "#06b6d4" },
-    { name: "Other", value: 10, color: "#8b5cf6" },
+    { name: "Price", value: 35, color: getChartColor('error') },
+    { name: "Features", value: 25, color: getChartColor('warning') },
+    { name: "Support", value: 15, color: getChartColor('tertiary') },
+    { name: "Competition", value: 15, color: getChartColor('info') },
+    { name: "Other", value: 10, color: getChartColor('neutral') },
   ];
 
   const statusData = [
     {
       status: "active",
       count: planInstances.filter((p) => p.status === "active").length,
-      color: "#22c55e",
+      color: getChartColor('success'),
     },
     {
       status: "trial",
       count: planInstances.filter((p) => p.status === "trial").length,
-      color: "#3b82f6",
+      color: getChartColor('info'),
     },
     {
       status: "past_due",
       count: planInstances.filter((p) => p.status === "past_due").length,
-      color: "#f59e0b",
+      color: getChartColor('warning'),
     },
     {
       status: "cancelled",
       count: planInstances.filter((p) => p.status === "cancelled").length,
-      color: "#ef4444",
+      color: getChartColor('error'),
     },
   ];
 
@@ -115,7 +116,7 @@ export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardPro
               <Line
                 type="monotone"
                 dataKey="churn"
-                stroke="#ef4444"
+                stroke={getChartColor('error')}
                 strokeWidth={2}
                 name="Churn %"
               />

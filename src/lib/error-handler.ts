@@ -25,7 +25,7 @@ export class ErrorHandler {
   /**
    * Handle and categorize errors
    */
-  static handle(error: any, context?: string): AppError {
+  static async handle(error: any, context?: string): Promise<AppError> {
     const appError: AppError = {
       type: "unknown",
       message: "An unexpected error occurred",
@@ -73,8 +73,9 @@ export class ErrorHandler {
 
     appError.details = error;
 
-    // Log error for debugging
-    console.error(`[${appError.type.toUpperCase()}] ${context || "Error"}:`, error);
+    // Log error using production-safe logger
+    const { prodConsole } = await import('./production-logger');
+    prodConsole.error(`[${appError.type.toUpperCase()}] ${context || "Error"}:`, error);
 
     return appError;
   }
@@ -91,8 +92,8 @@ export class ErrorHandler {
   /**
    * Handle error and show notification
    */
-  static handleAndNotify(error: any, context?: string, customMessage?: string) {
-    const appError = this.handle(error, context);
+  static async handleAndNotify(error: any, context?: string, customMessage?: string): Promise<AppError> {
+    const appError = await this.handle(error, context);
     this.notify(appError, customMessage);
     return appError;
   }
@@ -123,7 +124,8 @@ export async function retryOperation<T>(
       
       if (attempt < maxRetries - 1) {
         const delay = baseDelay * Math.pow(2, attempt);
-        logger.debug(`Retry attempt ${attempt + 1}/${maxRetries} after ${delay}ms`, { attempt, delay, maxRetries });
+        const { prodConsole } = await import('./production-logger');
+        prodConsole.debug(`Retry attempt ${attempt + 1}/${maxRetries} after ${delay}ms`);
         await new Promise((resolve) => setTimeout(resolve, delay));
       }
     }

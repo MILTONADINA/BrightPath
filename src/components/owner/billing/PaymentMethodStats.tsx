@@ -1,6 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
 import { Smartphone, Building2, CreditCard, Wallet } from "lucide-react";
+import { CHART_COLORS } from "@/lib/chart-colors";
 
 interface PaymentMethodStatsProps {
   payments?: any[];
@@ -19,13 +20,7 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
     value: amount as number,
   }));
 
-  const COLORS = {
-    mpesa: "#22c55e",
-    bank_transfer: "#3b82f6",
-    card: "#8b5cf6",
-    cash: "#f59e0b",
-    unknown: "#6b7280",
-  };
+  const COLORS = CHART_COLORS;
 
   const methodIcons: any = {
     mpesa: Smartphone,

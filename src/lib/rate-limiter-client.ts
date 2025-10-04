@@ -88,17 +88,17 @@ class ClientRateLimiter {
   /**
    * Reset rate limit for a specific key
    */
-  reset(key: string): void {
+  async reset(key: string): Promise<void> {
     const storageKey = `${this.storageKey}${key}`;
-    secureStorage.removeItem(storageKey);
+    await secureStorage.removeItem(storageKey);
   }
 
   /**
    * Clear all rate limits (only clears rate limit keys)
    */
-  clearAll(): void {
+  async clearAll(): Promise<void> {
     // Only clear rate limit keys, not all storage
-    secureStorage.clear(this.storageKey);
+    await secureStorage.clear(this.storageKey);
   }
 }
 

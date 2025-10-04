@@ -35,7 +35,8 @@ class MonitoringService {
    */
   async initialize(config: MonitoringConfig) {
     if (this.initialized) {
-      console.warn("Monitoring already initialized");
+      const { prodConsole } = await import('./production-logger');
+      prodConsole.warn("Monitoring already initialized");
       return;
     }
 

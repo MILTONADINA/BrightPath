@@ -7,8 +7,8 @@ export function useErrorHandler() {
   const navigate = useNavigate();
 
   const handleError = useCallback(
-    (error: any, context?: string, customMessage?: string): AppError => {
-      const appError = ErrorHandler.handleAndNotify(error, context, customMessage);
+    async (error: any, context?: string, customMessage?: string): Promise<AppError> => {
+      const appError = await ErrorHandler.handleAndNotify(error, context, customMessage);
 
       // Log error securely
       logger.error('Application error', error, {

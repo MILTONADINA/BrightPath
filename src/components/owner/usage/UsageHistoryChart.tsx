@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { getChartColor } from "@/lib/chart-colors";
 
 export function UsageHistoryChart({ organizationId }: { organizationId: string }) {
   // Mock data - would come from actual usage snapshots
@@ -48,7 +49,7 @@ export function UsageHistoryChart({ organizationId }: { organizationId: string }
               yAxisId="right"
               type="monotone"
               dataKey="storage"
-              stroke="#22c55e"
+              stroke={getChartColor('success')}
               strokeWidth={2}
               name="Storage (GB)"
             />

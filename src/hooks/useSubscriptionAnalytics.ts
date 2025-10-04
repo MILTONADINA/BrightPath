@@ -101,12 +101,12 @@ export function useSubscriptionAnalytics() {
 
       if (!data || data.length === 0) return 100;
 
-      const totalInvoiced = (data as any[]).reduce(
-        (sum: number, inv: any) => sum + (inv.total_amount || 0),
+      const totalInvoiced = data.reduce(
+        (sum, inv) => sum + (inv.total_amount || 0),
         0
       );
-      const totalCollected = (data as any[]).reduce(
-        (sum: number, inv: any) => sum + (inv.paid_amount || 0),
+      const totalCollected = data.reduce(
+        (sum, inv) => sum + (inv.paid_amount || 0),
         0
       );
 
@@ -120,13 +120,13 @@ export function useSubscriptionAnalytics() {
     queryKey: ["subscription-payment-methods", profile?.tenant_id],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("subscription_payments" as any)
+        .from("subscription_payments")
         .select("payment_method, amount")
         .or(`subscription_invoice_id.in.(select id from subscription_invoices where tenant_id=${profile?.tenant_id} or organization_id in (select organization_id from org_users where user_id=${profile?.id}))`);
 
       if (error) throw error;
 
-      const methodTotals = (data as any[] || []).reduce((acc: Record<string, number>, payment: any) => {
+      const methodTotals = (data || []).reduce((acc: Record<string, number>, payment) => {
         const method = payment.payment_method || "unknown";
         acc[method] = (acc[method] || 0) + (payment.amount || 0);
         return acc;

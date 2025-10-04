@@ -20,7 +20,17 @@ export function usePlanFeatures() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("plan_instances")
-        .select("*")
+        .select(`
+          id,
+          tenant_id,
+          organization_id,
+          status,
+          starts_at,
+          expires_at,
+          auto_renew,
+          created_at,
+          updated_at
+        `)
         .eq("tenant_id", profile?.tenant_id)
         .eq("status", "active")
         .maybeSingle();
@@ -37,8 +47,17 @@ export function usePlanFeatures() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("tenant_feature_overrides")
-        .select("*")
-        .eq("tenant_id", profile?.tenant_id);
+        .select(`
+          id,
+          tenant_id,
+          feature_key,
+          enabled,
+          parameter_value,
+          created_at,
+          updated_at
+        `)
+        .eq("tenant_id", profile?.tenant_id)
+        .limit(100);
 
       if (error) throw error;
       return data;
@@ -48,9 +67,9 @@ export function usePlanFeatures() {
 
   // Compute effective features
   const getEffectiveFeatures = (): PlanFeatures => {
-    const snapshot = planInstance?.template_snapshot as TemplateSnapshot | undefined;
-    let features = snapshot?.features || {};
-    const parameters = snapshot?.parameters || {};
+    // Default empty features if no plan instance
+    let features: Record<string, boolean> = {};
+    const parameters: Record<string, number> = {};
 
     // Apply overrides
     overrides?.forEach((override) => {

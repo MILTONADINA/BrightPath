@@ -182,7 +182,17 @@ export function useUpdateTimetableSlot() {
         // Get current slot data
         const { data: currentSlot } = await supabase
           .from("timetable_slots")
-          .select("*")
+          .select(`
+            id,
+            class_section_id,
+            course_id,
+            teacher_id,
+            room,
+            day_of_week,
+            start_time,
+            end_time,
+            created_at
+          `)
           .eq("id", id)
           .single();
 

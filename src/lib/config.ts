@@ -128,7 +128,20 @@ const configSchema = z.object({
     defaultCurrency: z.string().length(3).default('KES'),
     supportedCurrencies: z.array(z.string()).default(['KES', 'USD', 'GBP', 'EUR']),
   }).default({}),
-  
+
+  // Integration Configuration
+  integrations: z.object({
+    mpesa: z.object({
+      callbackPath: z.string().default('/api/mpesa-callback'),
+    }).default({}),
+    sms: z.object({
+      callbackPath: z.string().default('/api/sms-callback'),
+    }).default({}),
+    whatsapp: z.object({
+      callbackPath: z.string().default('/api/whatsapp-callback'),
+    }).default({}),
+  }).default({}),
+
   // Database Configuration
   database: z.object({
     queryLimit: z.number().int().positive().default(1000),

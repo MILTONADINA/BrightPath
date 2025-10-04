@@ -28,7 +28,20 @@ export function useNotifications(limit: number = 20) {
 
       const { data, error } = await supabase
         .from("notifications")
-        .select("*")
+        .select(`
+          id,
+          recipient_id,
+          tenant_id,
+          subject,
+          body,
+          channel,
+          status,
+          sent_at,
+          error,
+          template_id,
+          metadata,
+          created_at
+        `)
         .eq("recipient_id", profile.id)
         .order("created_at", { ascending: false })
         .limit(limit);

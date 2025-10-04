@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getExternalLink } from "@/lib/external-links";
 
 export function SMSIntegrationCard() {
   const { profile } = useAuth();
@@ -138,7 +139,7 @@ export function SMSIntegrationCard() {
               <AlertDescription>
                 Configure your Africa's Talking SMS credentials. Get them from{" "}
                 <a 
-                  href="https://account.africastalking.com/" 
+                  href={getExternalLink('africastalking', 'dashboard')} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="underline"

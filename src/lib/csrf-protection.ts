@@ -79,6 +79,6 @@ function timingSafeEqual(a: string, b: string): boolean {
 /**
  * Clear CSRF token (call on logout)
  */
-export function clearCSRFToken(): void {
-  secureStorage.removeItem(CSRF_TOKEN_KEY);
+export async function clearCSRFToken(): Promise<void> {
+  await secureStorage.removeItem(CSRF_TOKEN_KEY);
 }

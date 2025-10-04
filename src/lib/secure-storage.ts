@@ -65,7 +65,8 @@ class SecureStorageImpl {
       // Convert to base64
       return btoa(String.fromCharCode(...combined));
     } catch (error) {
-      console.error('Encryption failed:', error);
+      const { prodConsole } = await import('./production-logger');
+      prodConsole.error('Encryption failed:', error);
       throw new Error('Failed to encrypt data');
     }
   }
@@ -94,7 +95,8 @@ class SecureStorageImpl {
       const decoder = new TextDecoder();
       return decoder.decode(decryptedBuffer);
     } catch (error) {
-      console.error('Decryption failed:', error);
+      const { prodConsole } = await import('./production-logger');
+      prodConsole.error('Decryption failed:', error);
       return '';
     }
   }
@@ -120,7 +122,8 @@ export const secureStorage = {
       const encrypted = await storageImpl.encrypt(JSON.stringify(storageData));
       localStorage.setItem(key, encrypted);
     } catch (error) {
-      console.error('Secure storage write failed:', error);
+      const { prodConsole } = await import('./production-logger');
+      prodConsole.error('Secure storage write failed:', error);
     }
   },
 
@@ -147,7 +150,8 @@ export const secureStorage = {
 
       return storageData.value as T;
     } catch (error) {
-      console.error('Secure storage read failed:', error);
+      const { prodConsole } = await import('./production-logger');
+      prodConsole.error('Secure storage read failed:', error);
       return null;
     }
   },
@@ -156,11 +160,12 @@ export const secureStorage = {
    * Remove item from storage
    * @param key Storage key
    */
-  removeItem(key: string): void {
+  async removeItem(key: string): Promise<void> {
     try {
       localStorage.removeItem(key);
     } catch (error) {
-      console.error('Secure storage removal failed:', error);
+      const { prodConsole } = await import('./production-logger');
+      prodConsole.error('Secure storage removal failed:', error);
     }
   },
 
@@ -168,7 +173,7 @@ export const secureStorage = {
    * Clear all items from storage (only clears app-prefixed keys)
    * @param prefix Optional prefix to clear specific keys (default: 'rate_limit_')
    */
-  clear(prefix?: string): void {
+  async clear(prefix?: string): Promise<void> {
     try {
       if (prefix) {
         // Only clear keys with the specified prefix
@@ -184,7 +189,8 @@ export const secureStorage = {
         localStorage.clear();
       }
     } catch (error) {
-      console.error('Secure storage clear failed:', error);
+      const { prodConsole } = await import('./production-logger');
+      prodConsole.error('Secure storage clear failed:', error);
     }
   },
 

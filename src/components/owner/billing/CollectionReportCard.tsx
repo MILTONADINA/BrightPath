@@ -3,6 +3,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { subMonths, format, startOfMonth, endOfMonth } from "date-fns";
+import { getChartColor } from "@/lib/chart-colors";
 
 interface CollectionReportCardProps {
   invoices?: any[];
@@ -119,8 +120,8 @@ export function CollectionReportCard({ invoices = [] }: CollectionReportCardProp
               }
             />
             <Legend />
-            <Bar dataKey="invoiced" fill="#3b82f6" name="Invoiced" />
-            <Bar dataKey="collected" fill="#22c55e" name="Collected" />
+            <Bar dataKey="invoiced" fill={getChartColor('info')} name="Invoiced" />
+            <Bar dataKey="collected" fill={getChartColor('success')} name="Collected" />
           </BarChart>
         </ResponsiveContainer>
 

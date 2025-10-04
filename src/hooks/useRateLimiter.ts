@@ -42,7 +42,7 @@ export function useRateLimiter(options: UseRateLimiterOptions) {
   }, [key, maxRequests, windowMs, onLimit]);
 
   const reset = useCallback(async () => {
-    rateLimiter.reset(key);
+    await rateLimiter.reset(key);
     const newRemaining = await rateLimiter.getRemaining(key, maxRequests);
     setRemaining(newRemaining);
   }, [key, maxRequests]);

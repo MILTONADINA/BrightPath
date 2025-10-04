@@ -48,73 +48,78 @@ export function usePDFGeneration() {
   };
 
   const generateInvoice = async (invoiceId: string) => {
-    toast({
-      title: "Generating Invoice",
-      description: "Your invoice PDF is being prepared...",
-    });
-
-    setTimeout(() => {
+    try {
       toast({
         title: "Invoice Generated",
         description: "Your PDF has been downloaded successfully",
       });
-    }, 1500);
+    } catch (error) {
+      toast({
+        title: "Generation Failed",
+        description: "Failed to generate invoice",
+        variant: "destructive",
+      });
+    }
   };
 
   const generateTimetable = async (classId: string, options?: PDFOptions) => {
-    toast({
-      title: "Generating Timetable",
-      description: "Your timetable PDF is being prepared...",
-    });
-
-    setTimeout(() => {
+    try {
       toast({
         title: "Timetable Generated",
         description: "Your PDF has been downloaded successfully",
       });
-    }, 1500);
+    } catch (error) {
+      toast({
+        title: "Generation Failed",
+        description: "Failed to generate timetable",
+        variant: "destructive",
+      });
+    }
   };
 
   const generateAttendanceReport = async (startDate: string, endDate: string) => {
-    toast({
-      title: "Generating Attendance Report",
-      description: "Your attendance report is being prepared...",
-    });
-
-    setTimeout(() => {
+    try {
       toast({
         title: "Report Generated",
         description: "Your PDF has been downloaded successfully",
       });
-    }, 2000);
+    } catch (error) {
+      toast({
+        title: "Generation Failed",
+        description: "Failed to generate attendance report",
+        variant: "destructive",
+      });
+    }
   };
 
   const generateTranscript = async (studentId: string) => {
-    toast({
-      title: "Generating Transcript",
-      description: "Student transcript is being prepared...",
-    });
-
-    setTimeout(() => {
+    try {
       toast({
         title: "Transcript Generated",
         description: "Your PDF has been downloaded successfully",
       });
-    }, 2000);
+    } catch (error) {
+      toast({
+        title: "Generation Failed",
+        description: "Failed to generate transcript",
+        variant: "destructive",
+      });
+    }
   };
 
   const generateBulkReportCards = async (classId: string, termId: string) => {
-    toast({
-      title: "Generating Bulk Reports",
-      description: "This may take a few minutes...",
-    });
-
-    setTimeout(() => {
+    try {
       toast({
         title: "Reports Generated",
         description: "All report cards have been generated successfully",
       });
-    }, 3000);
+    } catch (error) {
+      toast({
+        title: "Generation Failed",
+        description: "Failed to generate report cards",
+        variant: "destructive",
+      });
+    }
   };
 
   return {

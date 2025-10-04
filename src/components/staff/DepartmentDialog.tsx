@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateDepartment } from "@/hooks/useStaff";
 import { prodConsole } from "@/lib/production-logger";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface CreateDepartmentDialogProps {
   open: boolean;
@@ -22,7 +23,7 @@ interface CreateDepartmentDialogProps {
 
 export function CreateDepartmentDialog({ open, onOpenChange, department }: CreateDepartmentDialogProps) {
   const createMutation = useCreateDepartment();
-  const { profile } = require("@/contexts/AuthContext").useAuth();
+  const { profile } = useAuth();
 
   const [formData, setFormData] = useState({
     name: "",

@@ -20,35 +20,58 @@ export function lazyLoadImage(img: HTMLImageElement) {
   return () => observer.disconnect();
 }
 
-// Debounce function for search inputs
+// Debounce function for search inputs - returns cleanup function
 export function debounce<T extends (...args: any[]) => any>(
   func: T,
   wait: number
-): (...args: Parameters<T>) => void {
-  let timeout: NodeJS.Timeout;
-  return function executedFunction(...args: Parameters<T>) {
-    const later = () => {
-      clearTimeout(timeout);
+): { execute: (...args: Parameters<T>) => void; cancel: () => void } {
+  let timeout: ReturnType<typeof setTimeout> | null = null;
+  
+  const execute = (...args: Parameters<T>) => {
+    if (timeout) clearTimeout(timeout);
+    timeout = setTimeout(() => {
       func(...args);
-    };
-    clearTimeout(timeout);
-    timeout = setTimeout(later, wait);
+    }, wait);
   };
+
+  const cancel = () => {
+    if (timeout) {
+      clearTimeout(timeout);
+      timeout = null;
+    }
+  };
+
+  return { execute, cancel };
 }
 
-// Throttle function for scroll events
+// Throttle function for scroll events - returns cleanup function
 export function throttle<T extends (...args: any[]) => any>(
   func: T,
   limit: number
-): (...args: Parameters<T>) => void {
-  let inThrottle: boolean;
-  return function executedFunction(...args: Parameters<T>) {
+): { execute: (...args: Parameters<T>) => void; cancel: () => void } {
+  let inThrottle: boolean = false;
+  let timeout: ReturnType<typeof setTimeout> | null = null;
+  
+  const execute = (...args: Parameters<T>) => {
     if (!inThrottle) {
       func(...args);
       inThrottle = true;
-      setTimeout(() => (inThrottle = false), limit);
+      timeout = setTimeout(() => {
+        inThrottle = false;
+        timeout = null;
+      }, limit);
     }
   };
+
+  const cancel = () => {
+    if (timeout) {
+      clearTimeout(timeout);
+      timeout = null;
+    }
+    inThrottle = false;
+  };
+
+  return { execute, cancel };
 }
 
 // Memoization helper
@@ -107,26 +130,13 @@ export function preloadCriticalResources(urls: string[]) {
   });
 }
 
-// Local storage with expiry
-export function setWithExpiry(key: string, value: any, ttl: number) {
-  const now = new Date();
-  const item = {
-    value: value,
-    expiry: now.getTime() + ttl,
-  };
-  localStorage.setItem(key, JSON.stringify(item));
+// Utility: Set/get with expiry using secure storage
+export async function setWithExpiry(key: string, value: any, ttlMs: number) {
+  const { secureStorage } = await import('./secure-storage');
+  await secureStorage.setItem(key, value, ttlMs / 60000); // Convert ms to minutes
 }
 
-export function getWithExpiry(key: string) {
-  const itemStr = localStorage.getItem(key);
-  if (!itemStr) {
-    return null;
-  }
-  const item = JSON.parse(itemStr);
-  const now = new Date();
-  if (now.getTime() > item.expiry) {
-    localStorage.removeItem(key);
-    return null;
-  }
-  return item.value;
+export async function getWithExpiry(key: string) {
+  const { secureStorage } = await import('./secure-storage');
+  return await secureStorage.getItem(key);
 }

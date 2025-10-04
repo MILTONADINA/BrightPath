@@ -16,18 +16,14 @@ export function useErrorHandler() {
         errorType: appError.type,
       });
 
-      // Handle auth errors by redirecting to login
+      // Handle auth errors by redirecting to login immediately
       if (ErrorHandler.isType(appError, "auth")) {
-        setTimeout(() => {
-          navigate("/auth");
-        }, 2000);
+        navigate("/auth");
       }
 
-      // Handle permission errors
+      // Handle permission errors immediately
       if (ErrorHandler.isType(appError, "permission")) {
-        setTimeout(() => {
-          navigate("/dashboard");
-        }, 2000);
+        navigate("/dashboard");
       }
 
       return appError;

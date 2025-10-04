@@ -8,7 +8,7 @@ interface CacheEntry<T> {
 
 class Cache {
   private cache: Map<string, CacheEntry<any>> = new Map();
-  private cleanupInterval: NodeJS.Timeout | null = null;
+  private cleanupInterval: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
     // Run cleanup every 5 minutes
@@ -70,12 +70,18 @@ class Cache {
   destroy() {
     if (this.cleanupInterval) {
       clearInterval(this.cleanupInterval);
+      this.cleanupInterval = null;
     }
     this.clear();
   }
 }
 
 export const cache = new Cache();
+
+// Cleanup on module unload (HMR, tests)
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => cache.destroy());
+}
 
 // Helper function to create cache keys
 export function createCacheKey(...parts: (string | number)[]): string {

@@ -47,8 +47,15 @@ export function PlanSettings() {
     return <div>Loading plan information...</div>;
   }
 
-  const features = (planInstance?.template_snapshot as any)?.features || {};
-  const parameters = (planInstance?.template_snapshot as any)?.parameters || {};
+  type TemplateSnapshot = {
+    name?: string;
+    features?: Record<string, any>;
+    parameters?: Record<string, any>;
+  };
+
+  const templateSnapshot = planInstance?.template_snapshot as TemplateSnapshot | null;
+  const features = templateSnapshot?.features || {};
+  const parameters = templateSnapshot?.parameters || {};
 
   const getUsagePercentage = (used: number, limit: number) => {
     if (!limit || limit === 0) return 0;

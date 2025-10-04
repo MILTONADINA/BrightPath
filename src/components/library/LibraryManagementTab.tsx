@@ -263,7 +263,7 @@ export function LibraryManagementTab() {
                   </TableCell>
                 </TableRow>
               ) : (
-                recentTransactions.map((transaction: any) => {
+                recentTransactions.map((transaction) => {
                   const isOverdue = transaction.status === 'issued' && 
                     new Date(transaction.due_date) < new Date();
                   const status = isOverdue ? 'overdue' : transaction.status;

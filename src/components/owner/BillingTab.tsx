@@ -67,7 +67,7 @@ export function BillingTab() {
     },
   });
 
-  const overdueInvoices = invoices?.filter((inv: any) => inv.status === "overdue") || [];
+  const overdueInvoices = invoices?.filter((inv) => inv.status === "overdue") || [];
 
   if (isLoading) {
     return <div className="p-8 text-center">Loading billing data...</div>;

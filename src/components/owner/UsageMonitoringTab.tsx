@@ -8,6 +8,7 @@ import { UsageMetricsCard } from "./usage/UsageMetricsCard";
 import { UsageHistoryChart } from "./usage/UsageHistoryChart";
 import { UsageAlertsCard } from "./usage/UsageAlertsCard";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { UsageSnapshot } from "@/types/common";
 
 export function UsageMonitoringTab() {
   const { profile } = useAuth();
@@ -29,8 +30,8 @@ export function UsageMonitoringTab() {
       if (error) throw error;
 
       // Group by tenant and get latest
-      const tenantMap = new Map();
-      data?.forEach((snapshot: any) => {
+      const tenantMap = new Map<string, typeof data[0]>();
+      data?.forEach((snapshot) => {
         if (!tenantMap.has(snapshot.tenant_id)) {
           tenantMap.set(snapshot.tenant_id, snapshot);
         }
@@ -50,7 +51,7 @@ export function UsageMonitoringTab() {
   const totalStats = tenantUsage?.reduce(
     (acc, t) => ({
       seats: acc.seats + (t.seats_used || 0),
-      staff: acc.staff + (t.staff_count || 0),
+      staff: acc.staff + (('staff_count' in t ? t.staff_count : 0) as number),
       sms: acc.sms + (t.sms_sent || 0),
       whatsapp: acc.whatsapp + (t.whatsapp_sent || 0),
     }),
@@ -135,7 +136,7 @@ export function UsageMonitoringTab() {
         </CardHeader>
         <CardContent>
           <div className="space-y-6">
-            {tenantUsage?.map((tenant: any) => (
+            {tenantUsage?.map((tenant) => (
               <div key={tenant.tenant_id} className="space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="font-medium">{tenant.tenants?.name || 'Unknown Tenant'}</div>
@@ -154,9 +155,9 @@ export function UsageMonitoringTab() {
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-sm">
                       <span>Staff</span>
-                      <span className="font-medium">{tenant.staff_count}</span>
+                      <span className="font-medium">{('staff_count' in tenant ? tenant.staff_count : 0) as number}</span>
                     </div>
-                    <Progress value={(tenant.staff_count / 100) * 100} className="h-2" />
+                    <Progress value={(('staff_count' in tenant ? tenant.staff_count : 0) as number / 100) * 100} className="h-2" />
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-sm">

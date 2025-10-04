@@ -6,12 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-
-interface CountryPreset {
-  id: string;
-  name: string;
-  currency: any;
-}
+import { CountryPreset } from "@/types/common";
 
 interface CountrySelectionStepProps {
   onNext: (countryId: string) => void;
@@ -49,12 +44,12 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
         .order('name');
 
       if (error) throw error;
-      setCountries(data || []);
-      setFilteredCountries(data || []);
-    } catch (error: any) {
+      setCountries((data || []) as CountryPreset[]);
+      setFilteredCountries((data || []) as CountryPreset[]);
+    } catch (error) {
       toast({
         title: "Error loading countries",
-        description: error.message,
+        description: error instanceof Error ? error.message : "Failed to load countries",
         variant: "destructive",
       });
     } finally {
@@ -135,9 +130,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
               <CardContent>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <span>Currency:</span>
-                  <span className="font-medium">
-                    {country.currency.code} ({country.currency.symbol})
-                  </span>
+                  <span className="font-medium">{(country.currency as any)?.code} ({(country.currency as any)?.symbol})</span>
                 </div>
               </CardContent>
             </Card>

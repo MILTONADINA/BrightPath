@@ -37,10 +37,21 @@ export function useSessionManagement() {
       try {
         const { data, error } = await supabase
           .from("user_sessions" as any)
-          .select("*")
+          .select(`
+            id,
+            user_id,
+            tenant_id,
+            session_token,
+            device_info,
+            ip_address,
+            last_active,
+            created_at,
+            revoked_at
+          `)
           .eq("user_id", user.id)
           .is("revoked_at", null)
-          .order("last_active", { ascending: false });
+          .order("last_active", { ascending: false })
+          .limit(50);
 
         if (error) {
           import('@/lib/production-logger').then(({ prodConsole }) => {

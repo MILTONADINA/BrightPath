@@ -27,7 +27,16 @@ const ParentPortal = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("parent_verifications")
-        .select("*")
+        .select(`
+          id,
+          parent_id,
+          student_id,
+          verification_method,
+          verified_at,
+          verified_ip,
+          expires_at,
+          created_at
+        `)
         .eq("parent_id", profile?.id!)
         .not("verified_at", "is", null)
         .maybeSingle();

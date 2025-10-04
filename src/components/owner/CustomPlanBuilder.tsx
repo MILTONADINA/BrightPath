@@ -39,8 +39,18 @@ export function CustomPlanBuilder() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("feature_catalog")
-        .select("*")
-        .order("name");
+        .select(`
+          id,
+          key,
+          name,
+          description,
+          feature_type,
+          base_price,
+          dependencies,
+          created_at
+        `)
+        .order("name")
+        .limit(200);
       if (error) throw error;
       return data;
     },
@@ -51,8 +61,17 @@ export function CustomPlanBuilder() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("parameter_catalog")
-        .select("*")
-        .order("name");
+        .select(`
+          id,
+          key,
+          name,
+          description,
+          unit,
+          pricing_tiers,
+          created_at
+        `)
+        .order("name")
+        .limit(100);
       if (error) throw error;
       return data;
     },
@@ -63,8 +82,17 @@ export function CustomPlanBuilder() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("addon_catalog")
-        .select("*")
-        .order("name");
+        .select(`
+          id,
+          key,
+          name,
+          description,
+          price,
+          unit,
+          created_at
+        `)
+        .order("name")
+        .limit(100);
       if (error) throw error;
       return data;
     },

@@ -30,7 +30,22 @@ export function useBillingDashboard() {
       while (hasMore) {
         const { data: invoices, error } = await supabase
           .from("subscription_invoices")
-          .select("*")
+          .select(`
+            id,
+            tenant_id,
+            organization_id,
+            plan_instance_id,
+            invoice_number,
+            billing_period_start,
+            billing_period_end,
+            total_amount,
+            paid_amount,
+            status,
+            due_date,
+            paid_at,
+            created_at,
+            updated_at
+          `)
           .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
           .range(from, from + pageSize - 1)
           .order("created_at", { ascending: false });
@@ -90,7 +105,15 @@ export function useBillingDashboard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("subscription_invoices")
-        .select("*")
+        .select(`
+          id,
+          invoice_number,
+          total_amount,
+          paid_amount,
+          status,
+          due_date,
+          created_at
+        `)
         .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
         .order("created_at", { ascending: false })
         .range(0, 9); // Get 10 records
@@ -109,7 +132,15 @@ export function useBillingDashboard() {
 
       const { data, error } = await supabase
         .from("subscription_invoices")
-        .select("*")
+        .select(`
+          id,
+          invoice_number,
+          total_amount,
+          paid_amount,
+          status,
+          due_date,
+          created_at
+        `)
         .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
         .eq("status", "pending")
         .lte("due_date", sevenDaysFromNow.toISOString())

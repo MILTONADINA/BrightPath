@@ -25,7 +25,21 @@ export function SubscriptionBillingView() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("plan_instances")
-        .select("*")
+        .select(`
+          id,
+          tenant_id,
+          organization_id,
+          template_id,
+          template_snapshot,
+          status,
+          effective_date,
+          end_date,
+          cadence,
+          monthly_price,
+          annual_price,
+          created_at,
+          updated_at
+        `)
         .eq("tenant_id", profile?.tenant_id!)
         .order("created_at", { ascending: false })
         .limit(1)
@@ -48,9 +62,20 @@ export function SubscriptionBillingView() {
       // @ts-ignore - subscription_invoices table not yet in generated types
       const { data } = await supabase
         .from("subscription_invoices")
-        .select("*")
+        .select(`
+          id,
+          tenant_id,
+          organization_id,
+          invoice_number,
+          total_amount,
+          paid_amount,
+          status,
+          due_date,
+          created_at
+        `)
         .eq("tenant_id", profile.tenant_id)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(100);
 
       setInvoices(data || []);
       setIsLoading(false);

@@ -54,8 +54,23 @@ export function SubscriptionBillingTab() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("plan_instances")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .select(`
+          id,
+          tenant_id,
+          organization_id,
+          template_id,
+          template_snapshot,
+          status,
+          effective_date,
+          end_date,
+          cadence,
+          monthly_price,
+          annual_price,
+          created_at,
+          updated_at
+        `)
+        .order("created_at", { ascending: false })
+        .limit(100);
 
       if (error) throw error;
       return data;

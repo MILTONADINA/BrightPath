@@ -32,7 +32,16 @@ export function useOrganizationBillingContact(organizationId?: string) {
       try {
         const { data, error } = await supabase
           .from("organization_billing_contacts" as any)
-          .select("*")
+          .select(`
+            id,
+            organization_id,
+            tenant_id,
+            billing_email,
+            billing_contact_name,
+            billing_phone,
+            created_at,
+            updated_at
+          `)
           .or(`organization_id.eq.${organizationId || ''},tenant_id.eq.${profile?.tenant_id || ''}`)
           .maybeSingle();
 

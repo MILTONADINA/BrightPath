@@ -25,16 +25,26 @@ export function usePricingTiers() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("pricing_tiers")
-        .select("*")
+        .select(`
+          id,
+          name,
+          display_name,
+          price_monthly,
+          price_annual,
+          features,
+          max_students,
+          currency,
+          is_active,
+          display_order,
+          created_at,
+          updated_at
+        `)
         .eq("is_active", true)
-        .order("display_order", { ascending: true });
+        .order("display_order", { ascending: true })
+        .limit(20);
 
       if (error) throw error;
-      
-      return (data || []).map(tier => ({
-        ...tier,
-        features: Array.isArray(tier.features) ? tier.features : []
-      })) as PricingTier[];
+      return data || [];
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
   });

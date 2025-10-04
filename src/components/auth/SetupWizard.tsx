@@ -45,7 +45,14 @@ export function SetupWizard() {
       // Get country preset data
       const { data: countryPreset, error: countryError } = await supabase
         .from('country_presets')
-        .select('*')
+        .select(`
+          id,
+          name,
+          currency,
+          education,
+          formats,
+          messaging
+        `)
         .eq('id', selectedCountry)
         .single();
 

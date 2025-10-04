@@ -20,21 +20,23 @@ export function CommunicationSandboxToggle() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('tenant_id')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
 
+      if (profileError) throw profileError;
       if (!profile) throw new Error('Profile not found');
 
       const { data, error } = await supabase
         .from('tenants')
         .select('communication_sandbox_mode, sandbox_approved_by, sandbox_approved_at')
         .eq('id', profile.tenant_id)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error('Tenant configuration not found');
       return data;
     },
   });
@@ -44,12 +46,13 @@ export function CommunicationSandboxToggle() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('tenant_id')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
 
+      if (profileError) throw profileError;
       if (!profile) throw new Error('Profile not found');
 
       const updates: any = {

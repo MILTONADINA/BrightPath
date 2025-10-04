@@ -36,9 +36,12 @@ export function UsageOverageManager() {
         .from("plan_instances")
         .select("*, plan_templates!template_id(*)")
         .eq("tenant_id", profile?.tenant_id)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) {
+        throw new Error('No active plan found for this tenant. Please contact support.');
+      }
       return data as PlanInstance;
     },
     enabled: !!profile?.tenant_id,
@@ -49,13 +52,14 @@ export function UsageOverageManager() {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
       
       // Get plan limits
-      const { data: planInstance } = await supabase
+      const { data: planInstance, error: planError } = await supabase
         .from("plan_instances")
         .select("template_snapshot, tenant_id")
         .eq("tenant_id", profile.tenant_id)
-        .single();
+        .maybeSingle();
 
-      if (!planInstance) throw new Error("No active plan");
+      if (planError) throw planError;
+      if (!planInstance) throw new Error("No active plan found for overage calculation");
 
       // Parse template snapshot
       interface TemplateSnapshot { parameters?: Record<string, number> }

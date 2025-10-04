@@ -55,9 +55,12 @@ export function SetupWizard() {
           messaging
         `)
         .eq('id', selectedCountry)
-        .single();
+        .maybeSingle();
 
       if (countryError) throw countryError;
+      if (!countryPreset) {
+        throw new Error('Selected country configuration not found. Please try again or contact support.');
+      }
 
       // Extract currency from preset
       interface CurrencyInfo { code: string; symbol?: string; name?: string; }

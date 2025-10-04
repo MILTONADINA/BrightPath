@@ -92,10 +92,11 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
         .eq('code', otp)
         .eq('used', false)
         .gt('expires_at', new Date().toISOString())
-        .single();
+        .maybeSingle();
 
-      if (otpError || !otpRecord) {
-        throw new Error("Invalid or expired OTP");
+      if (otpError) throw otpError;
+      if (!otpRecord) {
+        throw new Error("Invalid or expired OTP. Please request a new code.");
       }
 
       await supabase

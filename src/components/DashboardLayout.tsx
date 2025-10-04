@@ -22,42 +22,43 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     <SidebarProvider>
       <div className="flex min-h-screen w-full">
         <AppSidebar />
-        <div className="flex flex-1 flex-col">
-          {/* Header */}
-          <header className="sticky top-0 z-40 flex h-12 sm:h-14 md:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-lg px-2 sm:px-4">
-            <SidebarTrigger className="h-7 w-7 sm:h-8 sm:w-8" />
-            <div className="flex items-center gap-2">
+        <div className="flex flex-1 flex-col min-w-0">
+          {/* Header - Fully responsive with safe touch targets */}
+          <header className="sticky top-0 z-40 flex h-14 sm:h-16 items-center justify-between border-b bg-background/95 backdrop-blur-lg px-3 sm:px-4 md:px-6 gap-3">
+            <SidebarTrigger className="h-9 w-9 sm:h-10 sm:w-10 touch-manipulation" />
+            
+            <div className="flex items-center gap-2 sm:gap-3">
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className="relative h-8 w-8 sm:h-10 sm:w-10"
+                className="relative h-9 w-9 sm:h-10 sm:w-10 touch-manipulation"
                 onClick={() => setNotificationsOpen(true)}
               >
                 <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
-                <span className="absolute right-0.5 top-0.5 sm:right-1 sm:top-1 h-2 w-2 rounded-full bg-destructive" />
+                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive animate-pulse" />
               </Button>
             </div>
           </header>
 
-          {/* Main Content */}
-          <main className="flex-1 overflow-auto bg-muted/30 p-2 sm:p-3 md:p-4 lg:p-6">
-            <div className="mx-auto w-full max-w-[100%] sm:max-w-[95%] md:max-w-6xl lg:max-w-7xl">
+          {/* Main Content - Optimized for all screen sizes */}
+          <main className="flex-1 overflow-y-auto overflow-x-hidden bg-muted/30 p-3 sm:p-4 md:p-5 lg:p-6">
+            <div className="mx-auto w-full max-w-full sm:max-w-[95%] md:max-w-6xl lg:max-w-7xl xl:max-w-[90rem] space-y-4 sm:space-y-5 md:space-y-6">
               {children}
             </div>
           </main>
         </div>
       </div>
 
-      {/* Notifications Sheet */}
+      {/* Notifications Sheet - Mobile optimized */}
       <Sheet open={notificationsOpen} onOpenChange={setNotificationsOpen}>
-        <SheetContent>
+        <SheetContent className="w-full sm:w-[400px] sm:max-w-[90vw]">
           <SheetHeader>
-            <SheetTitle>Notifications</SheetTitle>
-            <SheetDescription>
+            <SheetTitle className="text-lg sm:text-xl">Notifications</SheetTitle>
+            <SheetDescription className="text-sm">
               Stay updated with your latest notifications
             </SheetDescription>
           </SheetHeader>
-          <div className="mt-6 space-y-4">
+          <div className="mt-6 space-y-4 overflow-y-auto max-h-[calc(100vh-120px)]">
             <p className="text-sm text-muted-foreground">No new notifications</p>
           </div>
         </SheetContent>

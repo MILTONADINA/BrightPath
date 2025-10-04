@@ -32,6 +32,7 @@ import { useTerms, useCreateTerm, useUpdateTerm, useDeleteTerm } from "@/hooks/u
 import { useAcademicYears } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Term, TermFormData } from "@/types/database";
 
 export function TermsTab() {
   const { data: allTerms, isLoading } = useTerms();
@@ -41,8 +42,8 @@ export function TermsTab() {
   const deleteMutation = useDeleteTerm();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingTerm, setEditingTerm] = useState<any>(null);
-  const [formData, setFormData] = useState({
+  const [editingTerm, setEditingTerm] = useState<Term | null>(null);
+  const [formData, setFormData] = useState<TermFormData>({
     academic_year_id: "",
     name: "",
     term_number: 1,
@@ -64,7 +65,7 @@ export function TermsTab() {
     setIsDialogOpen(true);
   };
 
-  const handleEdit = (term: any) => {
+  const handleEdit = (term: Term) => {
     setEditingTerm(term);
     setFormData({
       academic_year_id: term.academic_year_id,

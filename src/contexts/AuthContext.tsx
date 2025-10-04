@@ -147,7 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // If already registered, try logging in to proceed with setup
       if (authError) {
         const msg = authError.message?.toLowerCase() || "";
-        const status = 'status' in authError ? (authError as any).status : null;
+        const status = ('status' in authError && typeof authError.status === 'number') ? authError.status : null;
         if (msg.includes("already") || status === 422) {
           const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
           if (loginErr) return { error: authError };

@@ -59,7 +59,7 @@ export function SubscriptionBillingView() {
         return;
       }
       
-      // @ts-ignore - subscription_invoices table not yet in generated types
+      // subscription_invoices table (explicitly typed)
       const { data } = await supabase
         .from("subscription_invoices")
         .select(`

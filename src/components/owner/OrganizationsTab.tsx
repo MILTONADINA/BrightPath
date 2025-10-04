@@ -24,9 +24,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Plus, Building2, Edit, School } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { getConfig } from "@/lib/config";
 
 export function OrganizationsTab() {
   const { toast } = useToast();
+  const config = getConfig();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newOrgName, setNewOrgName] = useState("");
   const [newOrgEmail, setNewOrgEmail] = useState("");
@@ -133,7 +135,7 @@ export function OrganizationsTab() {
                   <Input
                     id="org-phone"
                     type="tel"
-                    placeholder="+254 7XX XXX XXX"
+                    placeholder={config.locale.phonePlaceholder}
                     value={newOrgPhone}
                     onChange={(e) => setNewOrgPhone(e.target.value)}
                   />

@@ -1,0 +1,93 @@
+/**
+ * Production-safe console wrapper
+ * Prevents sensitive data logging and provides conditional logging
+ */
+
+const isDevelopment = import.meta.env.DEV;
+const isProduction = import.meta.env.PROD;
+
+// Sensitive keys to redact from logs
+const SENSITIVE_KEYS = [
+  'password',
+  'token',
+  'secret',
+  'apiKey',
+  'api_key',
+  'consumerKey',
+  'consumer_key',
+  'consumerSecret',
+  'consumer_secret',
+  'passkey',
+  'pin',
+  'otp',
+  'authorization',
+];
+
+function redactSensitive(obj: any): any {
+  if (typeof obj !== 'object' || obj === null) {
+    return obj;
+  }
+
+  if (Array.isArray(obj)) {
+    return obj.map(redactSensitive);
+  }
+
+  const redacted: any = {};
+  for (const [key, value] of Object.entries(obj)) {
+    const keyLower = key.toLowerCase();
+    const isSensitive = SENSITIVE_KEYS.some(sk => keyLower.includes(sk));
+    
+    if (isSensitive) {
+      redacted[key] = '[REDACTED]';
+    } else if (typeof value === 'object') {
+      redacted[key] = redactSensitive(value);
+    } else {
+      redacted[key] = value;
+    }
+  }
+  
+  return redacted;
+}
+
+export const prodConsole = {
+  /**
+   * Development-only logging
+   */
+  log: (...args: any[]) => {
+    if (isDevelopment) {
+      console.log(...args.map(redactSensitive));
+    }
+  },
+
+  /**
+   * Debug logging (dev only)
+   */
+  debug: (...args: any[]) => {
+    if (isDevelopment) {
+      console.debug(...args.map(redactSensitive));
+    }
+  },
+
+  /**
+   * Warning (always logged but redacted in prod)
+   */
+  warn: (...args: any[]) => {
+    console.warn(...(isProduction ? args.map(redactSensitive) : args));
+  },
+
+  /**
+   * Error logging (always logged but redacted in prod)
+   */
+  error: (...args: any[]) => {
+    console.error(...(isProduction ? args.map(redactSensitive) : args));
+  },
+
+  /**
+   * Info logging (controlled by environment)
+   */
+  info: (...args: any[]) => {
+    if (!isProduction) {
+      console.info(...args.map(redactSensitive));
+    }
+  },
+};

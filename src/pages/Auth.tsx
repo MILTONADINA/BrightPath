@@ -124,6 +124,34 @@ export default function Auth() {
     setIsSigningUp(true);
 
     try {
+      // Validate inputs
+      if (!signupFullName || signupFullName.trim().length < 2) {
+        toast({
+          title: "Validation Error",
+          description: "Please enter your full name",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!signupSchoolName || signupSchoolName.trim().length < 2) {
+        toast({
+          title: "Validation Error",
+          description: "Please enter your school name",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (signupPassword.length < 10) {
+        toast({
+          title: "Validation Error",
+          description: "Password must be at least 10 characters",
+          variant: "destructive",
+        });
+        return;
+      }
+
       const selectedCountry = COUNTRIES.find(c => c.code === signupCountry);
       
       const { error } = await signUp(
@@ -170,13 +198,52 @@ export default function Auth() {
     setIsParentLoading(true);
 
     try {
-      // First, ensure parent has an auth account (anonymous signup approach)
+      // Validate contact
+      if (!parentContact || parentContact.trim().length === 0) {
+        toast({
+          title: "Validation Error",
+          description: "Please enter your contact information",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Validate format
+      if (parentContactType === 'email') {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(parentContact)) {
+          toast({
+            title: "Validation Error",
+            description: "Please enter a valid email address",
+            variant: "destructive",
+          });
+          return;
+        }
+      } else {
+        const phoneRegex = /^\+?[1-9]\d{7,14}$/;
+        if (!phoneRegex.test(parentContact.replace(/\s/g, ''))) {
+          toast({
+            title: "Validation Error",
+            description: "Please enter a valid phone number",
+            variant: "destructive",
+          });
+          return;
+        }
+      }
+
+      // First, ensure parent has an auth account (use email-based approach)
       let parentUserId = user?.id;
       
       if (!parentUserId) {
-        // Create anonymous account for parent
-        const randomPassword = Math.random().toString(36).slice(-16) + Math.random().toString(36).slice(-16);
-        const parentEmail = parentContactType === 'email' ? parentContact : `parent_${Date.now()}@temp.schoolhub.app`;
+        // Create proper parent account with actual contact
+        const randomPassword = crypto.getRandomValues(new Uint8Array(16)).reduce(
+          (acc, byte) => acc + byte.toString(16).padStart(2, '0'), ''
+        );
+        
+        // Use actual email or generate verifiable one
+        const parentEmail = parentContactType === 'email' 
+          ? parentContact 
+          : `parent_${crypto.getRandomValues(new Uint8Array(8)).reduce((acc, byte) => acc + byte.toString(16), '')}@schoolhub.app`;
         
         const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
           email: parentEmail,
@@ -185,6 +252,8 @@ export default function Auth() {
             data: {
               full_name: 'Parent User',
               is_parent: true,
+              contact_method: parentContactType,
+              contact_value: parentContact,
             }
           }
         });
@@ -296,6 +365,16 @@ export default function Auth() {
 
     try {
       if (studentMethod === "account") {
+        // Validate email and password
+        if (!studentEmail || !studentPassword) {
+          toast({
+            title: "Validation Error",
+            description: "Please enter both email and password",
+            variant: "destructive",
+          });
+          return;
+        }
+
         const { error } = await signIn(studentEmail, studentPassword);
         
         if (error) {
@@ -307,6 +386,25 @@ export default function Auth() {
           return;
         }
       } else {
+        // Validate PIN and DOB
+        if (!studentPin || !/^\d{4,6}$/.test(studentPin)) {
+          toast({
+            title: "Validation Error",
+            description: "Please enter a valid 4-6 digit PIN",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        if (!studentDob || !/^\d{4}-\d{2}-\d{2}$/.test(studentDob)) {
+          toast({
+            title: "Validation Error",
+            description: "Please enter your date of birth",
+            variant: "destructive",
+          });
+          return;
+        }
+
         // Verify PIN + DOB using database function
         const { data, error } = await supabase.rpc('verify_student_pin', {
           p_admission_number: studentPin,

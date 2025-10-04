@@ -171,23 +171,35 @@ export function useSubscriptionBilling() {
           // Send payment receipt email if invoice is fully paid
           if (status === "paid") {
             try {
-              await supabase.functions.invoke('send-email', {
-                body: {
-                  to: 'billing@example.com', // Get from org
-                  template: 'payment-received',
-                  data: {
-                    organizationName: 'Organization', // Get from org
-                    invoiceNumber: (invoice as any).invoice_number,
-                    paymentAmount: amount,
-                    paymentMethod,
-                    paymentReference,
-                    currency: 'KES',
-                    remainingBalance: 0,
+              // Get organization billing contact
+              const { data: billingContact } = await supabase
+                .from("organization_billing_contacts" as any)
+                .select("billing_email, billing_contact_name")
+                .eq("tenant_id", profile?.tenant_id!)
+                .maybeSingle();
+
+              const recipientEmail = (billingContact as any)?.billing_email || profile?.email;
+              const recipientName = (billingContact as any)?.billing_contact_name || profile?.full_name;
+
+              if (recipientEmail) {
+                await supabase.functions.invoke('send-email', {
+                  body: {
+                    to: recipientEmail,
+                    template: 'payment-received',
+                    data: {
+                      organizationName: recipientName,
+                      invoiceNumber: (invoice as any).invoice_number,
+                      paymentAmount: amount,
+                      paymentMethod,
+                      paymentReference,
+                      currency: 'KES',
+                      remainingBalance: 0,
+                    },
                   },
-                },
-              })
+                });
+              }
             } catch (emailError) {
-              console.error('Failed to send receipt email:', emailError)
+              console.error('Failed to send receipt email:', emailError);
             }
           }
         }

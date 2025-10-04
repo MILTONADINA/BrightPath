@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format } from "date-fns";
 import { CalendarIcon, Download, Filter, Search } from "lucide-react";
 import { DateRange } from "react-day-picker";
+import { getConfig } from "@/lib/config";
 
 export function AuditLogViewer() {
   const { profile } = useAuth();
@@ -23,12 +24,12 @@ export function AuditLogViewer() {
   const { data: logs, isLoading } = useQuery({
     queryKey: ["audit-logs", profile?.tenant_id, searchTerm, entityType, actionFilter, dateRange],
     queryFn: async () => {
+      const config = getConfig();
       let query = supabase
         .from("activities")
         .select("*")
         .eq("tenant_id", profile?.tenant_id)
-        .order("created_at", { ascending: false })
-        .limit(100);
+        .order("created_at", { ascending: false });
 
       if (entityType !== "all") {
         query = query.eq("entity_type", entityType);
@@ -45,6 +46,9 @@ export function AuditLogViewer() {
       if (dateRange?.to) {
         query = query.lte("created_at", dateRange.to.toISOString());
       }
+
+      // Apply pagination limit
+      query = query.range(0, config.database.queryLimit - 1);
 
       const { data, error } = await query;
       if (error) throw error;

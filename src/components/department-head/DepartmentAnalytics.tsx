@@ -25,6 +25,11 @@ export function DepartmentAnalytics() {
   });
 
   // Fetch mean scores for department
+  interface MeanScore {
+    subject_code: string;
+    mean_value: string | number;
+    terms?: { name: string } | null;
+  }
   const { data: meanScores } = useQuery({
     queryKey: ["department-mean-scores", department?.id],
     queryFn: async () => {
@@ -33,14 +38,22 @@ export function DepartmentAnalytics() {
         .select("*, terms!inner(name)")
         .eq("scope", "department")
         .eq("scope_id", department?.id)
-        .order("computed_at", { ascending: false });
+        .order("computed_at", { ascending: false })
+        .limit(100);
       if (error) throw error;
-      return data as any[];
+      return data as MeanScore[];
     },
     enabled: !!department?.id,
   });
 
   // Fetch assessment coverage
+  interface Coverage {
+    subject_code: string;
+    planned_assessments: number;
+    completed_assessments: number;
+    coverage_percentage: string | number | null;
+    terms?: { name: string } | null;
+  }
   const { data: coverage } = useQuery({
     queryKey: ["assessment-coverage", department?.id],
     queryFn: async () => {
@@ -48,47 +61,55 @@ export function DepartmentAnalytics() {
         .from("assessment_coverage")
         .select("*, terms!inner(name)")
         .eq("department_id", department?.id)
-        .order("updated_at", { ascending: false });
+        .order("updated_at", { ascending: false })
+        .limit(100);
       if (error) throw error;
-      return data as any[];
+      return data as Coverage[];
     },
     enabled: !!department?.id,
   });
 
   // Fetch department courses count
+  interface Course {
+    id: string;
+    name: string;
+    code: string;
+    [key: string]: unknown;
+  }
   const { data: courses } = useQuery({
     queryKey: ["department-courses", department?.id],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("courses")
         .select("*")
-        .eq("department_id", department?.id);
+        .eq("department_id", department?.id)
+        .limit(500);
       if (error) throw error;
-      return data as any[];
+      return data as Course[];
     },
     enabled: !!department?.id,
   });
 
-  const chartData = meanScores?.map((ms: any) => ({
+  const chartData = meanScores?.map((ms) => ({
     subject: ms.subject_code,
-    mean: parseFloat(ms.mean_value),
+    mean: parseFloat(String(ms.mean_value)),
     term: ms.terms?.name || "Unknown",
   })) || [];
 
-  const coverageData = coverage?.map((c: any) => ({
+  const coverageData = coverage?.map((c) => ({
     subject: c.subject_code,
     planned: c.planned_assessments,
     completed: c.completed_assessments,
-    percentage: parseFloat(c.coverage_percentage || 0),
+    percentage: parseFloat(String(c.coverage_percentage || 0)),
     term: c.terms?.name || "Unknown",
   })) || [];
 
   const overallCoverage = coverage?.length
-    ? coverage.reduce((acc, c) => acc + parseFloat(c.coverage_percentage || 0), 0) / coverage.length
+    ? coverage.reduce((acc, c) => acc + parseFloat(String(c.coverage_percentage || 0)), 0) / coverage.length
     : 0;
 
   const averageMean = meanScores?.length
-    ? meanScores.reduce((acc, ms) => acc + parseFloat(ms.mean_value), 0) / meanScores.length
+    ? meanScores.reduce((acc, ms) => acc + parseFloat(String(ms.mean_value)), 0) / meanScores.length
     : 0;
 
   if (!department) {

@@ -98,9 +98,10 @@ export function CustomPlanBuilder() {
     });
 
     // Add parameter prices (simplified - should use tiers)
+    interface PricingTier { min: number; max: number; price_per_unit: number; }
     const seatParam = parameters?.find((p) => p.key === "max_seats");
     if (seatParam?.pricing_tiers && config.parameters.max_seats) {
-      const tiers = seatParam.pricing_tiers as any[];
+      const tiers = seatParam.pricing_tiers as unknown as PricingTier[];
       const tier = tiers.find(
         (t) =>
           config.parameters.max_seats >= t.min &&
@@ -120,24 +121,27 @@ export function CustomPlanBuilder() {
     });
 
     // Apply institution level multiplier
+    interface InstitutionMultipliers { [key: string]: number; }
     const institutionRule = pricingRules?.find(
       (r) => r.rule_type === "institution_multiplier"
     );
     if (institutionRule?.config) {
-      const multipliers = institutionRule.config as any;
+      const multipliers = institutionRule.config as unknown as InstitutionMultipliers;
       const multiplier = multipliers[config.institutionLevel] || 1.0;
       basePrice *= multiplier;
     }
 
     // Apply multi-school discount
+    interface MultiSchoolTier { min_schools: number; max_schools: number; discount_pct: number; }
+    interface MultiSchoolConfig { tiers: MultiSchoolTier[]; }
     if (config.numSchools > 1) {
       const multiSchoolRule = pricingRules?.find(
         (r) => r.rule_type === "multi_school"
       );
       if (multiSchoolRule?.config) {
-        const { tiers } = multiSchoolRule.config as any;
-        const tier = tiers.find(
-          (t: any) =>
+        const multiSchoolConfig = multiSchoolRule.config as unknown as MultiSchoolConfig;
+        const tier = multiSchoolConfig.tiers.find(
+          (t) =>
             config.numSchools >= t.min_schools &&
             config.numSchools <= t.max_schools
         );
@@ -151,13 +155,14 @@ export function CustomPlanBuilder() {
     let annualPrice = basePrice * 12;
 
     // Apply annual discount
+    interface AnnualConfig { discount_pct: number; }
     if (config.cadence === "annual") {
       const annualRule = pricingRules?.find(
         (r) => r.rule_type === "annual_prepay"
       );
       if (annualRule?.config) {
-        const { discount_pct } = annualRule.config as any;
-        annualPrice *= 1 - discount_pct / 100;
+        const annualConfig = annualRule.config as unknown as AnnualConfig;
+        annualPrice *= 1 - annualConfig.discount_pct / 100;
       }
     }
 

@@ -24,7 +24,7 @@ export function BillingHistoryCard({ history }: { history: BillingHistory[] }) {
     }
   };
 
-  const getEventBadgeVariant = (eventType: string) => {
+  const getEventBadgeVariant = (eventType: string): "default" | "destructive" | "secondary" | "outline" => {
     switch (eventType) {
       case "invoice_paid":
       case "payment_received":
@@ -64,7 +64,7 @@ export function BillingHistoryCard({ history }: { history: BillingHistory[] }) {
                   <div className="flex-1 space-y-1">
                     <div className="flex items-center justify-between">
                       <div className="font-medium">{item.description}</div>
-                      <Badge variant={getEventBadgeVariant(item.event_type) as any}>
+                      <Badge variant={getEventBadgeVariant(item.event_type)}>
                         {item.event_type.replace(/_/g, " ")}
                       </Badge>
                     </div>

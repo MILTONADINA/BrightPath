@@ -32,9 +32,9 @@ export function InvoiceDetailDialog({
     toast.success("Invoice sent via email");
   };
 
-  const statusColors: Record<string, string> = {
+  const statusColors: Record<string, "default" | "secondary" | "destructive"> = {
     draft: "secondary",
-    pending: "warning",
+    pending: "default",
     paid: "default",
     overdue: "destructive",
     cancelled: "secondary",
@@ -48,7 +48,7 @@ export function InvoiceDetailDialog({
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle>Invoice Details</DialogTitle>
-            <Badge variant={statusColors[invoice.status] as any}>
+            <Badge variant={statusColors[invoice.status] || "default"}>
               {invoice.status}
             </Badge>
           </div>

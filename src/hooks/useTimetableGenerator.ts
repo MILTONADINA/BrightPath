@@ -67,8 +67,20 @@ export function useValidateTimetable() {
       // Fetch existing slots
       const { data: slots, error } = await supabase
         .from("timetable_slots")
-        .select("*")
-        .eq("term_id", termId);
+        .select(`
+          id,
+          class_section_id,
+          course_id,
+          teacher_id,
+          room,
+          day_of_week,
+          start_time,
+          end_time,
+          term_id,
+          created_at
+        `)
+        .eq("term_id", termId)
+        .limit(1000);
 
       if (error) throw error;
 

@@ -57,10 +57,23 @@ export function StudentFeesView() {
       
       const { data, error } = await supabase
         .from("payments")
-        .select("*")
+        .select(`
+          id,
+          invoice_id,
+          amount,
+          status,
+          method,
+          payment_reference,
+          transaction_ref,
+          phone_number,
+          provider,
+          paid_at,
+          created_at
+        `)
         .in("invoice_id", invoiceIds)
         .eq("status", "completed")
-        .order("paid_at", { ascending: false });
+        .order("paid_at", { ascending: false })
+        .limit(200);
       
       if (error) throw error;
       return data;

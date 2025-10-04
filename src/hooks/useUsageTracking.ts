@@ -14,7 +14,17 @@ export function useUsageTracking() {
       // Get latest snapshot
       const { data: snapshot, error } = await supabase
         .from("usage_snapshots_daily")
-        .select("*")
+        .select(`
+          id,
+          tenant_id,
+          snapshot_date,
+          seats_used,
+          sms_sent,
+          whatsapp_sent,
+          storage_gb,
+          api_calls,
+          created_at
+        `)
         .eq("tenant_id", profile.tenant_id)
         .order("snapshot_date", { ascending: false })
         .limit(1)
@@ -63,7 +73,7 @@ export function useUsageTracking() {
           staff_count: staff,
           sms_sent: smsToday,
           whatsapp_sent: whatsappToday,
-          storage_used_mb: 0,
+          storage_used_mb: 0, // Mapped from storage_gb if needed
           api_calls: 0,
         };
       }

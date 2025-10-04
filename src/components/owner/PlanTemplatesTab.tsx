@@ -29,8 +29,19 @@ export function PlanTemplatesTab() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("plan_templates")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .select(`
+          id,
+          name,
+          status,
+          pricing,
+          features,
+          parameters,
+          version,
+          created_at,
+          updated_at
+        `)
+        .order("created_at", { ascending: false })
+        .limit(100);
 
       if (error) throw error;
       return data;

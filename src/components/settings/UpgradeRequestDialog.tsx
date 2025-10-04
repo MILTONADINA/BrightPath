@@ -58,16 +58,21 @@ export function UpgradeRequestDialog({
     queryFn: async () => {
       const { data, error } = await supabase
         .from("plan_templates")
-        .select("*")
+        .select(`
+          id,
+          name,
+          status,
+          pricing,
+          features,
+          parameters,
+          created_at
+        `)
         .eq("status", "active")
-        .order("name");
+        .order("name")
+        .limit(20);
 
       if (error) throw error;
-      
-      return (data || []).map(template => ({
-        ...template,
-        pricing: typeof template.pricing === 'string' ? JSON.parse(template.pricing) : template.pricing
-      })) as PlanTemplate[];
+      return data || [];
     },
   });
 
@@ -131,9 +136,9 @@ export function UpgradeRequestDialog({
                 {templates?.map((template) => (
                   <SelectItem key={template.id} value={template.id}>
                     {template.name}
-                    {template.pricing?.base_monthly && (
+                    {typeof template.pricing === 'object' && template.pricing !== null && 'base_monthly' in template.pricing && (
                       <span className="text-muted-foreground ml-2">
-                        - KES {Number(template.pricing.base_monthly).toLocaleString()}/mo
+                        - KES {Number((template.pricing as any).base_monthly).toLocaleString()}/mo
                       </span>
                     )}
                   </SelectItem>

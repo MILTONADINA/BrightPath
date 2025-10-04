@@ -24,10 +24,14 @@ export function usePlanFeatures() {
           id,
           tenant_id,
           organization_id,
+          template_id,
+          template_snapshot,
           status,
-          starts_at,
-          expires_at,
-          auto_renew,
+          effective_date,
+          end_date,
+          cadence,
+          monthly_price,
+          annual_price,
           created_at,
           updated_at
         `)
@@ -67,9 +71,9 @@ export function usePlanFeatures() {
 
   // Compute effective features
   const getEffectiveFeatures = (): PlanFeatures => {
-    // Default empty features if no plan instance
-    let features: Record<string, boolean> = {};
-    const parameters: Record<string, number> = {};
+    const snapshot = planInstance?.template_snapshot as TemplateSnapshot | undefined;
+    let features = snapshot?.features || {};
+    const parameters = snapshot?.parameters || {};
 
     // Apply overrides
     overrides?.forEach((override) => {

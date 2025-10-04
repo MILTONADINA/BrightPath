@@ -280,9 +280,17 @@ export function usePrograms() {
 
       const { data, error } = await supabase
         .from("programs")
-        .select("*")
+        .select(`
+          id,
+          school_id,
+          name,
+          level,
+          duration_years,
+          created_at
+        `)
         .eq("school_id", profile.school_id)
-        .order("name", { ascending: true });
+        .order("name", { ascending: true })
+        .limit(100);
 
       if (error) throw error;
       return data as Program[];

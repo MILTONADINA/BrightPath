@@ -8,10 +8,21 @@ export function useMeanScores(departmentId: string, termId: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('mean_score_cache')
-        .select('*')
+        .select(`
+          id,
+          tenant_id,
+          scope,
+          scope_id,
+          subject_code,
+          term_id,
+          mean_value,
+          computed_at,
+          created_at
+        `)
         .eq('scope_id', departmentId)
         .eq('term_id', termId)
-        .eq('scope', 'department');
+        .eq('scope', 'department')
+        .limit(100);
 
       if (error) throw error;
       return data;
@@ -56,9 +67,21 @@ export function useAssessmentCoverage(departmentId: string, termId: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('assessment_coverage')
-        .select('*')
+        .select(`
+          id,
+          tenant_id,
+          department_id,
+          subject_code,
+          term_id,
+          planned_assessments,
+          completed_assessments,
+          coverage_percentage,
+          created_at,
+          updated_at
+        `)
         .eq('department_id', departmentId)
-        .eq('term_id', termId);
+        .eq('term_id', termId)
+        .limit(100);
 
       if (error) throw error;
       return data;

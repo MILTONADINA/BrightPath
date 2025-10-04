@@ -12,6 +12,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getExternalLink } from "@/lib/external-links";
+import { whatsappConfigSchema } from "@/lib/integration-validation";
+import { z } from 'zod';
 
 export function WhatsAppIntegrationCard() {
   const { profile } = useAuth();
@@ -30,7 +32,19 @@ export function WhatsAppIntegrationCard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("whatsapp_settings")
-        .select("*")
+        .select(`
+          id,
+          tenant_id,
+          provider,
+          phone_number_id,
+          business_account_id,
+          access_token,
+          webhook_verify_token,
+          is_sandbox,
+          is_enabled,
+          created_at,
+          updated_at
+        `)
         .eq("tenant_id", profile?.tenant_id)
         .maybeSingle();
       
@@ -88,7 +102,16 @@ export function WhatsAppIntegrationCard() {
   };
 
   const handleSave = () => {
-    saveMutation.mutate({ ...formData, is_enabled: settings?.is_enabled ?? false });
+    try {
+      whatsappConfigSchema.parse(formData);
+      saveMutation.mutate({ ...formData, is_enabled: settings?.is_enabled ?? false });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        toast.error(error.errors[0].message);
+      } else {
+        toast.error("Invalid configuration");
+      }
+    }
   };
 
   const isConfigured = formData.phone_number_id && formData.access_token;

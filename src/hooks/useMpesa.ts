@@ -37,9 +37,9 @@ export function useInitiateMpesaPayment() {
         toast.error(data.error);
       }
     },
-    onError: (error: any) => {
-      const message = error?.message || "Payment failed. Please try again.";
-      toast.error(message);
+    onError: (error) => {
+      const { getErrorMessage } = require('@/lib/error-types');
+      toast.error(getErrorMessage(error));
     },
   });
 }
@@ -52,9 +52,24 @@ export function usePaymentStatus(paymentId: string | null) {
     queryFn: async () => {
       if (!paymentId) return null;
       
-      const { data, error } = await supabase
+      const { data, error} = await supabase
         .from("payments")
-        .select("*")
+        .select(`
+          id,
+          invoice_id,
+          amount,
+          status,
+          method,
+          payment_reference,
+          transaction_ref,
+          phone_number,
+          metadata,
+          provider,
+          created_at,
+          updated_at,
+          paid_at,
+          processed_at
+        `)
         .eq("id", paymentId)
         .single();
 
@@ -77,9 +92,25 @@ export function useInvoicePayments(invoiceId: string | undefined) {
       
       const { data, error } = await supabase
         .from("payments")
-        .select("*")
+        .select(`
+          id,
+          invoice_id,
+          amount,
+          status,
+          method,
+          payment_reference,
+          transaction_ref,
+          phone_number,
+          metadata,
+          provider,
+          created_at,
+          updated_at,
+          paid_at,
+          processed_at
+        `)
         .eq("invoice_id", invoiceId)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(100);
 
       if (error) throw error;
       return data;

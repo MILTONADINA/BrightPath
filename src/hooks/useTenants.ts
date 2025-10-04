@@ -27,8 +27,23 @@ export function useTenants() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("tenants")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .select(`
+          id,
+          name,
+          organization_id,
+          country_code,
+          currency,
+          tier,
+          active,
+          subdomain,
+          institution_level,
+          region,
+          custom_domain,
+          created_at,
+          updated_at
+        `)
+        .order("created_at", { ascending: false })
+        .limit(100);
 
       if (error) throw error;
       return data as Tenant[];
@@ -53,10 +68,11 @@ export function useTenants() {
         description: "Tenant created successfully",
       });
     },
-    onError: (error: any) => {
+    onError: (error) => {
+      const { getErrorMessage } = require('@/lib/error-types');
       toast({
         title: "Error",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     },
@@ -81,10 +97,11 @@ export function useTenants() {
         description: "Tenant updated successfully",
       });
     },
-    onError: (error: any) => {
+    onError: (error) => {
+      const { getErrorMessage } = require('@/lib/error-types');
       toast({
         title: "Error",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     },
@@ -103,10 +120,11 @@ export function useTenants() {
         description: "Tenant deleted successfully",
       });
     },
-    onError: (error: any) => {
+    onError: (error) => {
+      const { getErrorMessage } = require('@/lib/error-types');
       toast({
         title: "Error",
-        description: error.message,
+        description: getErrorMessage(error),
         variant: "destructive",
       });
     },

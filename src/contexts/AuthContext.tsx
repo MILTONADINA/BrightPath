@@ -178,6 +178,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    // Clear CSRF token
+    const { clearCSRFToken } = await import('@/lib/csrf-protection');
+    clearCSRFToken();
+    
+    // Sign out from Supabase
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);

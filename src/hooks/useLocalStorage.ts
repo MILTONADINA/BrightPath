@@ -44,26 +44,35 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
 }
 
 export function useSessionStorage<T>(key: string, initialValue: T) {
-  const [storedValue, setStoredValue] = useState<T>(() => {
-    try {
-      const item = window.sessionStorage.getItem(key);
-      return item ? JSON.parse(item) : initialValue;
-    } catch (error) {
-      prodConsole.error(`Error reading sessionStorage key "${key}":`, error);
-      return initialValue;
-    }
-  });
+  const [storedValue, setStoredValue] = useState<T>(initialValue);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const setValue = (value: T | ((val: T) => T)) => {
+  useEffect(() => {
+    const loadValue = async () => {
+      try {
+        const item = await secureStorage.getItem<T>(`session_${key}`);
+        if (item !== null) {
+          setStoredValue(item);
+        }
+      } catch (error) {
+        prodConsole.error(`Error reading secure session storage key "${key}":`, error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadValue();
+  }, [key]);
+
+  const setValue = async (value: T | ((val: T) => T)) => {
     try {
       const valueToStore = value instanceof Function ? value(storedValue) : value;
-      
       setStoredValue(valueToStore);
-      window.sessionStorage.setItem(key, JSON.stringify(valueToStore));
+      // 8 hour TTL for session data
+      await secureStorage.setItem(`session_${key}`, valueToStore, 480);
     } catch (error) {
-      prodConsole.error(`Error setting sessionStorage key "${key}":`, error);
+      prodConsole.error(`Error setting secure session storage key "${key}":`, error);
     }
   };
 
-  return [storedValue, setValue] as const;
+  return [storedValue, setValue, isLoading] as const;
 }

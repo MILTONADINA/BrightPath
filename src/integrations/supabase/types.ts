@@ -1923,6 +1923,51 @@ export type Database = {
         }
         Relationships: []
       }
+      pricing_tiers: {
+        Row: {
+          created_at: string
+          currency: string
+          display_name: string
+          display_order: number
+          features: Json
+          id: string
+          is_active: boolean
+          max_students: number | null
+          name: string
+          price_annual: number | null
+          price_monthly: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          display_name: string
+          display_order?: number
+          features?: Json
+          id?: string
+          is_active?: boolean
+          max_students?: number | null
+          name: string
+          price_annual?: number | null
+          price_monthly: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          display_name?: string
+          display_order?: number
+          features?: Json
+          id?: string
+          is_active?: boolean
+          max_students?: number | null
+          name?: string
+          price_annual?: number | null
+          price_monthly?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       principal_transfer_requests: {
         Row: {
           created_at: string
@@ -2379,6 +2424,50 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_pin_verification: {
+        Row: {
+          created_at: string
+          date_of_birth: string
+          failed_attempts: number
+          id: string
+          last_verified_at: string | null
+          locked_until: string | null
+          pin_hash: string
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          date_of_birth: string
+          failed_attempts?: number
+          id?: string
+          last_verified_at?: string | null
+          locked_until?: string | null
+          pin_hash: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          date_of_birth?: string
+          failed_attempts?: number
+          id?: string
+          last_verified_at?: string | null
+          locked_until?: string | null
+          pin_hash?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_pin_verification_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "students"
             referencedColumns: ["id"]
           },
         ]
@@ -3169,6 +3258,14 @@ export type Database = {
           school_id: string
           tenant_id: string
         }[]
+      }
+      verify_student_pin: {
+        Args: {
+          p_admission_number: string
+          p_date_of_birth: string
+          p_pin: string
+        }
+        Returns: Json
       }
     }
     Enums: {

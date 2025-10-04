@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { usePricingTiers } from "@/hooks/usePricingTiers";
+import { Loader2 } from "lucide-react";
 import { 
   GraduationCap, 
   Users, 
@@ -22,6 +24,7 @@ const Index = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { data: pricingTiers, isLoading: pricingLoading } = usePricingTiers();
 
   const features = [
     {
@@ -56,30 +59,17 @@ const Index = () => {
     }
   ];
 
-  const tiers = [
-    {
-      name: "Free",
-      price: "KES 0",
-      period: "/month",
-      features: ["Up to 50 students", "Basic reports", "Email support", "Single school"],
-      cta: "Start Free"
-    },
-    {
-      name: "Silver",
-      price: "KES 15,000",
-      period: "/month",
-      features: ["Up to 500 students", "Advanced analytics", "SMS notifications", "Priority support"],
-      cta: "Get Started",
-      popular: true
-    },
-    {
-      name: "Gold",
-      price: "KES 35,000",
-      period: "/month",
-      features: ["Up to 2,000 students", "Mobile money", "WhatsApp integration", "Custom reports"],
-      cta: "Contact Sales"
-    }
-  ];
+  // Format pricing tiers from database
+  const formattedTiers = pricingTiers?.map((tier, idx) => ({
+    name: tier.display_name,
+    price: `${tier.currency} ${tier.price_monthly.toLocaleString()}`,
+    period: "/month",
+    features: tier.features,
+    cta: tier.price_monthly === 0 ? "Start Free" : 
+         idx === 1 ? "Get Started" : "Contact Sales",
+    popular: idx === 1, // Middle tier is popular
+    maxStudents: tier.max_students
+  })) || [];
 
   return (
     <div className="min-h-screen bg-background">
@@ -227,8 +217,13 @@ const Index = () => {
               Choose the plan that fits your school's needs
             </p>
           </div>
-          <div className="grid gap-8 md:grid-cols-3">
-            {tiers.map((tier, index) => (
+          {pricingLoading ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : (
+            <div className="grid gap-8 md:grid-cols-3">
+              {formattedTiers.map((tier, index) => (
               <Card 
                 key={index} 
                 className={`relative p-8 transition-all ${
@@ -265,8 +260,9 @@ const Index = () => {
                   {tier.cta}
                 </Button>
               </Card>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

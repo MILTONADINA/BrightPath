@@ -307,7 +307,51 @@ export default function Auth() {
           return;
         }
       } else {
-        // TODO: Verify PIN + DOB
+        // Verify PIN + DOB using database function
+        const { data, error } = await supabase.rpc('verify_student_pin', {
+          p_admission_number: studentPin,
+          p_pin: studentPin,
+          p_date_of_birth: studentDob
+        });
+
+        if (error) {
+          toast({
+            title: "Verification failed",
+            description: "Unable to verify credentials",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        // Parse JSON response
+        const result = typeof data === 'string' ? JSON.parse(data) : data as any;
+
+        if (!result.success) {
+          toast({
+            title: "Verification failed",
+            description: result.error || "Invalid PIN or date of birth",
+            variant: "destructive",
+          });
+          
+          if (result.attemptsRemaining) {
+            toast({
+              title: "Warning",
+              description: `${result.attemptsRemaining} attempts remaining`,
+              variant: "default",
+            });
+          }
+          
+          if (result.lockedUntil) {
+            const lockMinutes = Math.ceil((new Date(result.lockedUntil).getTime() - Date.now()) / 60000);
+            toast({
+              title: "Account Locked",
+              description: `Too many failed attempts. Try again in ${lockMinutes} minutes.`,
+              variant: "destructive",
+            });
+          }
+          return;
+        }
+
         toast({
           title: "Login successful",
           description: "Welcome to your student portal",

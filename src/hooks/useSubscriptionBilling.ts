@@ -41,7 +41,7 @@ export function useSubscriptionBilling() {
 
       try {
         const { data, error } = await supabase
-          .from("subscription_payments" as any)
+          .from("subscription_payments")
           .select("*")
           .in("subscription_invoice_id", invoiceIds)
           .order("created_at", { ascending: false });
@@ -50,7 +50,7 @@ export function useSubscriptionBilling() {
           prodConsole.warn("Subscription payments not available:", error);
           return [];
         }
-        return data as any[];
+        return data;
       } catch (err) {
         prodConsole.warn("Subscription payments query failed:", err);
         return [];
@@ -65,7 +65,7 @@ export function useSubscriptionBilling() {
     queryFn: async () => {
       try {
         const { data, error } = await supabase
-          .from("billing_history" as any)
+          .from("billing_history")
           .select("*")
           .eq("tenant_id", profile?.tenant_id!)
           .order("created_at", { ascending: false })
@@ -75,7 +75,7 @@ export function useSubscriptionBilling() {
           prodConsole.warn("Billing history not available:", error);
           return [];
         }
-        return data as any[];
+        return data;
       } catch (err) {
         prodConsole.warn("Billing history query failed:", err);
         return [];
@@ -137,7 +137,7 @@ export function useSubscriptionBilling() {
     }) => {
       try {
         const { data, error } = await supabase
-          .from("subscription_payments" as any)
+          .from("subscription_payments")
           .insert({
             subscription_invoice_id: invoiceId,
             amount,
@@ -154,11 +154,11 @@ export function useSubscriptionBilling() {
         if (error) throw error;
 
         // Update invoice paid amount
-        const invoice = invoices?.find((inv: any) => inv.id === invoiceId);
+        const invoice = invoices?.find((inv) => inv.id === invoiceId);
         if (invoice) {
-          const newPaidAmount = ((invoice as any).paid_amount || 0) + amount;
+          const newPaidAmount = (invoice.paid_amount || 0) + amount;
           const status =
-            newPaidAmount >= (invoice as any).total_amount ? "paid" : "pending";
+            newPaidAmount >= invoice.total_amount ? "paid" : "pending";
 
           await supabase
             .from("subscription_invoices")
@@ -174,13 +174,13 @@ export function useSubscriptionBilling() {
             try {
               // Get organization billing contact
               const { data: billingContact } = await supabase
-                .from("organization_billing_contacts" as any)
+                .from("organization_billing_contacts")
                 .select("billing_email, billing_contact_name")
                 .eq("tenant_id", profile?.tenant_id!)
                 .maybeSingle();
 
-              const recipientEmail = (billingContact as any)?.billing_email || profile?.email;
-              const recipientName = (billingContact as any)?.billing_contact_name || profile?.full_name;
+              const recipientEmail = billingContact?.billing_email || profile?.email;
+              const recipientName = billingContact?.billing_contact_name || profile?.full_name;
 
               if (recipientEmail) {
                 await supabase.functions.invoke('send-email', {
@@ -189,7 +189,7 @@ export function useSubscriptionBilling() {
                     template: 'payment-received',
                     data: {
                       organizationName: recipientName,
-                      invoiceNumber: (invoice as any).invoice_number,
+                      invoiceNumber: invoice.invoice_number,
                       paymentAmount: amount,
                       paymentMethod,
                       paymentReference,

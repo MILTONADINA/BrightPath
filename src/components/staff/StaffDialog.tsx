@@ -20,6 +20,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateStaff, useUpdateStaff } from "@/hooks/useStaff";
 import { useDepartments } from "@/hooks/useStaff";
+import { prodConsole } from "@/lib/production-logger";
 
 interface CreateStaffDialogProps {
   open: boolean;
@@ -122,7 +123,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
       }
       onOpenChange(false);
     } catch (error) {
-      console.error("Failed to save staff:", error);
+      prodConsole.error("Failed to save staff:", error);
     }
   };
 

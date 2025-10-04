@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateDepartment } from "@/hooks/useStaff";
+import { prodConsole } from "@/lib/production-logger";
 
 interface CreateDepartmentDialogProps {
   open: boolean;
@@ -46,7 +47,7 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
     e.preventDefault();
 
     if (!profile?.school_id) {
-      console.error("No school_id found");
+      prodConsole.error("No school_id found");
       return;
     }
 

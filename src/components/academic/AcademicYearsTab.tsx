@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { useAcademicYears, useCreateAcademicYear, useUpdateAcademicYear, useDeleteAcademicYear } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
+import type { AcademicYear } from "@/types/common";
 
 export function AcademicYearsTab() {
   const { data: academicYears, isLoading } = useAcademicYears();
@@ -32,7 +33,7 @@ export function AcademicYearsTab() {
   const deleteMutation = useDeleteAcademicYear();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingYear, setEditingYear] = useState<any>(null);
+  const [editingYear, setEditingYear] = useState<AcademicYear | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     start_date: "",
@@ -46,7 +47,7 @@ export function AcademicYearsTab() {
     setIsDialogOpen(true);
   };
 
-  const handleEdit = (year: any) => {
+  const handleEdit = (year: AcademicYear) => {
     setEditingYear(year);
     setFormData({
       name: year.name,

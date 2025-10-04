@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, FileText, Eye, Trash2, Download } from "lucide-react";
-import { exportInvoices } from "@/lib/exportUtils";
-import { toast } from "sonner";
+import { InvoiceExportDialog } from "./InvoiceExportDialog";
 import {
   Table,
   TableBody,
@@ -28,6 +27,7 @@ import { useNavigate } from "react-router-dom";
 export function InvoicesTab() {
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
 
   const { data: invoices, isLoading } = useInvoices(undefined, statusFilter);
   const deleteMutation = useDeleteInvoice();
@@ -36,19 +36,6 @@ export function InvoicesTab() {
   const handleDelete = async (id: string) => {
     if (confirm("Are you sure you want to delete this invoice?")) {
       await deleteMutation.mutateAsync(id);
-    }
-  };
-
-  const handleExport = () => {
-    try {
-      if (!invoices || invoices.length === 0) {
-        toast.error("No invoices to export");
-        return;
-      }
-      exportInvoices(invoices);
-      toast.success(`Exported ${invoices.length} invoices`);
-    } catch (error) {
-      toast.error("Failed to export invoices");
     }
   };
 
@@ -88,8 +75,7 @@ export function InvoicesTab() {
               </Select>
               <Button
                 variant="outline"
-                onClick={handleExport}
-                disabled={!invoices || invoices.length === 0}
+                onClick={() => setExportDialogOpen(true)}
               >
                 <Download className="mr-2 h-4 w-4" />
                 Export
@@ -195,6 +181,11 @@ export function InvoicesTab() {
       <CreateInvoiceDialog
         open={isCreateDialogOpen}
         onOpenChange={setIsCreateDialogOpen}
+      />
+      
+      <InvoiceExportDialog
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
       />
     </>
   );

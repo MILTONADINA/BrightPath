@@ -20,191 +20,245 @@ export interface Invoice {
   reminder_count: number;
 }
 
-export interface AcademicYear {
+export interface Assessment {
   id: string;
-  school_id: string;
+  class_section_id: string;
+  course_id: string | null;
+  term_id: string;
   name: string;
-  start_date: string | null;
-  end_date: string | null;
-  is_current: boolean;
+  assessment_type: string;
+  date: string | null;
+  total_marks: number | null;
+  passing_marks: number | null;
+  status: 'draft' | 'published' | 'locked' | 'submitted' | 'verified' | 'hod_verified' | 'exam_verified' | 'released' | 'locked_for_release';
+  workflow_status: string | null;
+  created_by: string | null;
   created_at: string;
   updated_at: string;
+  hod_verified_by: string | null;
+  hod_verified_at: string | null;
+  hod_comments: string | null;
+  exam_verified_by: string | null;
+  exam_verified_at: string | null;
+  exam_comments: string | null;
+  released_by: string | null;
+  released_at: string | null;
+  release_comments: string | null;
+  _count?: {
+    grades?: number;
+  };
+  class_sections?: {
+    name: string;
+  };
+  courses?: {
+    code: string;
+  };
 }
 
-export interface Term {
+export interface Student {
   id: string;
-  academic_year_id: string;
-  school_id: string;
-  name: string;
-  start_date: string | null;
-  end_date: string | null;
-  is_current: boolean;
-  created_at: string;
-  updated_at: string;
+  profile_id: string;
+  admission_number: string;
+  admission_date: string;
+  status: 'active' | 'inactive' | 'graduated' | 'transferred';
+  guardian_name: string | null;
+  guardian_phone: string | null;
+  guardian_email: string | null;
+  guardian_relationship: string | null;
+  medical_info: string | null;
 }
 
-export interface ClassLevel {
+export interface StudentWithProfile extends Student {
+  profiles: {
+    full_name: string;
+    email: string;
+    phone: string | null;
+  };
+}
+
+export interface FeeProfile {
   id: string;
+  tenant_id: string;
   school_id: string;
   name: string;
   description: string | null;
+  amount: number;
+  term_id: string | null;
+  class_section_id: string | null;
+  is_mandatory: boolean;
+  currency: string;
   created_at: string;
   updated_at: string;
 }
 
-export interface ClassGroup {
+export interface Payment {
   id: string;
-  school_id: string;
-  name: string;
-  description: string | null;
-  class_level_id: string;
+  invoice_id: string;
+  amount: number;
+  method: 'cash' | 'mpesa' | 'bank_transfer' | 'card' | 'airtel_money' | 'mtn_momo';
+  payment_reference: string;
+  status: 'pending' | 'completed' | 'failed' | 'cancelled' | 'refunded';
+  provider: string | null;
+  transaction_ref: string | null;
+  phone_number: string | null;
+  metadata: Record<string, unknown> | null;
+  paid_at: string | null;
+  processed_at: string | null;
   created_at: string;
   updated_at: string;
+  idempotency_key: string | null;
+  webhook_signature: string | null;
 }
 
 export interface ClassSection {
   id: string;
-  school_id: string;
   name: string;
+  program_id: string;
+  academic_year_id: string | null;
+  capacity: number | null;
+  created_at: string;
+  school_id: string;
   description: string | null;
   class_level_id: string;
   class_group_id: string | null;
+  updated_at: string;
+}
+
+export interface AcademicYear {
+  id: string;
+  tenant_id: string;
+  school_id: string;
+  name: string;
+  start_date: string;
+  end_date: string;
+  is_current: boolean;
   created_at: string;
   updated_at: string;
 }
 
-export interface Subject {
+export interface Profile {
   id: string;
+  tenant_id: string;
+  school_id: string | null;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  date_of_birth: string | null;
+  gender: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Communication {
+  id: string;
+  tenant_id: string;
   school_id: string;
-  name: string;
-  code: string;
-  description: string | null;
+  sender_id: string;
+  recipient_type: string;
+  recipient_id: string | null;
+  channel: string;
+  status: string;
+  subject: string | null;
+  message: string;
+  scheduled_at: string | null;
+  sent_at: string | null;
   created_at: string;
   updated_at: string;
 }
 
 export interface Course {
   id: string;
-  school_id: string;
+  program_id: string;
   name: string;
   code: string;
+  department_id: string | null;
+  credits: number | null;
+  created_at: string;
+  school_id: string;
   description: string | null;
   subject_id: string;
-  created_at: string;
   updated_at: string;
 }
 
-export interface Student {
+export interface Organization {
   id: string;
-  school_id: string;
-  profile_id: string;
-  admission_number: string;
-  class_section_id: string | null;
-  date_of_admission: string | null;
-  status: string;
-  created_at: string;
-  updated_at: string;
-  profiles: {
-    full_name: string;
-    gender: string | null;
-    date_of_birth: string | null;
-    email: string;
-    phone: string | null;
-    address: string | null;
-  };
-}
-
-export interface Profile {
-  id: string;
-  user_id: string | null;
-  school_id: string | null;
-  full_name: string;
-  first_name: string | null;
-  last_name: string | null;
-  gender: string | null;
-  date_of_birth: string | null;
-  email: string;
-  phone: string | null;
-  address: string | null;
-  photo_url: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface FeeProfile {
-  id: string;
-  school_id: string;
   name: string;
-  description: string | null;
-  amount: number;
+  billing_contact_email: string | null;
+  billing_contact_phone: string | null;
   currency: string;
   created_at: string;
   updated_at: string;
 }
 
-export interface GradeCategory {
+export interface PlanInstance {
   id: string;
-  school_id: string;
+  tenant_id: string;
+  organization_id: string;
+  template_id: string;
+  template_snapshot: unknown;
+  status: string;
+  effective_date: string;
+  end_date: string | null;
+  cadence: string;
+  monthly_price: number;
+  annual_price: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlanTemplate {
+  id: string;
   name: string;
-  weight: number;
   description: string | null;
+  tier: string;
+  pricing: unknown;
+  features: unknown;
+  parameters: unknown;
   created_at: string;
   updated_at: string;
 }
 
-export interface GradeItem {
+export interface UpgradeRequest {
   id: string;
-  school_id: string;
-  name: string;
-  description: string | null;
-  max_score: number;
-  grade_category_id: string;
+  tenant_id: string;
+  organization_id: string;
+  current_plan_id: string;
+  requested_template_id: string;
+  reason: string | null;
+  status: string;
+  approved_by: string | null;
+  approved_at: string | null;
   created_at: string;
   updated_at: string;
 }
 
-export interface GradeRecord {
+export interface UsageSnapshot {
   id: string;
-  student_id: string;
-  grade_item_id: string;
-  score: number;
-  notes: string | null;
+  tenant_id: string;
+  organization_id: string;
+  snapshot_date: string;
+  seats_used: number;
+  sms_sent: number;
+  whatsapp_sent: number;
+  storage_used_mb: number;
+  api_calls: number;
   created_at: string;
-  updated_at: string;
 }
 
-export interface AttendanceRecord {
+export interface TestAccount {
   id: string;
-  student_id: string;
-  class_section_id: string;
-  date: string;
-  status: 'present' | 'absent' | 'late' | 'excused';
-  notes: string | null;
+  tenant_id: string;
+  email: string;
+  role: string;
+  status: string;
+  expires_at: string | null;
   created_at: string;
-  updated_at: string;
 }
 
-export interface Notification {
-  id: string;
-  school_id: string;
-  recipient_id: string | null;
-  type: string;
-  subject: string;
-  body: string;
-  status: 'sent' | 'delivered' | 'read' | 'failed';
-  created_at: string;
-  updated_at: string;
-}
-
-export interface MessageTemplate {
-  id: string;
-  school_id: string;
-  name: string;
-  type: string;
-  subject: string;
-  body: string;
-  created_at: string;
-  updated_at: string;
+export interface SeedResult {
+  success: boolean;
+  entities?: Record<string, number>;
+  error?: string;
 }
 
 export interface CountryPreset {
@@ -216,6 +270,110 @@ export interface CountryPreset {
   messaging: unknown;
   created_at: string;
   updated_at: string;
+}
+
+export interface LibraryTransaction {
+  id: string;
+  tenant_id: string;
+  book_id: string;
+  student_id: string;
+  issue_date: string;
+  due_date: string;
+  return_date: string | null;
+  status: string;
+  fine_amount: number;
+  issued_by: string | null;
+  returned_by: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BillingInvoice {
+  id: string;
+  tenant_id: string | null;
+  organization_id: string | null;
+  plan_instance_id: string | null;
+  invoice_number: string;
+  billing_period_start: string;
+  billing_period_end: string;
+  total_amount: number;
+  paid_amount: number;
+  status: string;
+  due_date: string | null;
+  issued_at: string | null;
+  paid_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BillingHistoryItem {
+  id: string;
+  tenant_id: string | null;
+  organization_id: string | null;
+  entity_type: string;
+  entity_id: string | null;
+  event_type: string;
+  description: string;
+  metadata: unknown;
+  created_at: string;
+}
+
+export interface BillingNotification {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  timestamp: Date;
+  priority: string;
+}
+
+export interface InstallmentData {
+  amount: string;
+  dueDate: Date | undefined;
+}
+
+export interface PaymentWithInvoice extends Payment {
+  payment_method?: string;
+  invoices?: {
+    invoice_number: string;
+    students?: {
+      profiles?: {
+        full_name: string;
+      };
+    };
+  };
+}
+
+export interface SubjectPerformance {
+  subject: string;
+  average: number;
+  total: number;
+  percentage: number;
+}
+
+export interface TermReport {
+  termName: string;
+  grades: Array<{
+    subject: string;
+    score: number;
+    grade: string;
+    remarks: string;
+  }>;
+  overall: {
+    total: number;
+    average: number;
+    position: number;
+    outOf: number;
+  };
+}
+
+export interface FilterState {
+  search: string;
+  status: string;
+  dateRange: string;
+  amountMin: string;
+  amountMax: string;
 }
 
 export interface SearchFilters {

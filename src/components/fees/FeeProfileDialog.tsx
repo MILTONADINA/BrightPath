@@ -21,11 +21,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCreateFeeProfile, useUpdateFeeProfile } from "@/hooks/useFees";
 import { useClassSections, useTerms } from "@/hooks/useAcademicData";
+import { FeeProfile, ClassSection } from "@/types/common";
 
 interface CreateFeeProfileDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  feeProfile?: any;
+  feeProfile?: FeeProfile;
 }
 
 export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: CreateFeeProfileDialogProps) {
@@ -153,7 +154,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Classes</SelectItem>
-                  {classSections?.map((section: any) => (
+                  {classSections?.map((section: ClassSection) => (
                     <SelectItem key={section.id} value={section.id}>
                       {section.name}
                     </SelectItem>

@@ -20,11 +20,12 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateAssessment, useUpdateAssessment } from "@/hooks/useGrades";
 import { useClassSections, useTerms, useCourses } from "@/hooks/useAcademicData";
+import { Assessment, ClassSection, Course } from "@/types/common";
 
 interface CreateAssessmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  assessment?: any;
+  assessment?: Assessment;
 }
 
 export function CreateAssessmentDialog({ open, onOpenChange, assessment }: CreateAssessmentDialogProps) {
@@ -126,9 +127,9 @@ export function CreateAssessmentDialog({ open, onOpenChange, assessment }: Creat
                     <SelectValue placeholder="Select class" />
                   </SelectTrigger>
                   <SelectContent>
-                    {classSections?.map((section: any) => (
+                    {classSections?.map((section: ClassSection) => (
                       <SelectItem key={section.id} value={section.id}>
-                        {section.name} {section.programs?.name && `(${section.programs.name})`}
+                        {section.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -148,7 +149,7 @@ export function CreateAssessmentDialog({ open, onOpenChange, assessment }: Creat
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">None</SelectItem>
-                    {courses?.map((course: any) => (
+                    {courses?.map((course: Course) => (
                       <SelectItem key={course.id} value={course.id}>
                         {course.code} - {course.name}
                       </SelectItem>

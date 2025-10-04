@@ -10,13 +10,13 @@ const CSRF_HEADER_NAME = 'X-CSRF-Token';
 /**
  * Generate a new CSRF token
  */
-export function generateCSRFToken(): string {
+export async function generateCSRFToken(): Promise<string> {
   const array = new Uint8Array(32);
   crypto.getRandomValues(array);
   const token = Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
   
   // Store token securely with 1 hour expiry
-  secureStorage.setItem(CSRF_TOKEN_KEY, token, 60);
+  await secureStorage.setItem(CSRF_TOKEN_KEY, token, 60);
   
   return token;
 }
@@ -24,11 +24,11 @@ export function generateCSRFToken(): string {
 /**
  * Get current CSRF token (generates new one if expired)
  */
-export function getCSRFToken(): string {
-  let token = secureStorage.getItem<string>(CSRF_TOKEN_KEY);
+export async function getCSRFToken(): Promise<string> {
+  let token = await secureStorage.getItem<string>(CSRF_TOKEN_KEY);
   
   if (!token) {
-    token = generateCSRFToken();
+    token = await generateCSRFToken();
   }
   
   return token;
@@ -37,8 +37,8 @@ export function getCSRFToken(): string {
 /**
  * Validate CSRF token from request
  */
-export function validateCSRFToken(token: string): boolean {
-  const storedToken = secureStorage.getItem<string>(CSRF_TOKEN_KEY);
+export async function validateCSRFToken(token: string): Promise<boolean> {
+  const storedToken = await secureStorage.getItem<string>(CSRF_TOKEN_KEY);
   
   if (!storedToken || !token) {
     return false;
@@ -51,8 +51,8 @@ export function validateCSRFToken(token: string): boolean {
 /**
  * Add CSRF token to request headers
  */
-export function addCSRFHeader(headers: HeadersInit = {}): HeadersInit {
-  const token = getCSRFToken();
+export async function addCSRFHeader(headers: HeadersInit = {}): Promise<HeadersInit> {
+  const token = await getCSRFToken();
   
   return {
     ...headers,

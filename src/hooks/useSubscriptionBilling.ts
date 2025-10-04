@@ -11,14 +11,22 @@ export function useSubscriptionBilling() {
   const { data: invoices, isLoading: invoicesLoading } = useQuery({
     queryKey: ["subscription-invoices", profile?.tenant_id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("subscription_invoices")
-        .select("*")
-        .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
-        .order("created_at", { ascending: false });
+      try {
+        const { data, error } = await supabase
+          .from("subscription_invoices")
+          .select("*")
+          .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
+          .order("created_at", { ascending: false });
 
-      if (error) throw error;
-      return data as any[];
+        if (error) {
+          console.warn("Subscription invoices not available:", error);
+          return [];
+        }
+        return data as any[];
+      } catch (err) {
+        console.warn("Subscription invoices query failed:", err);
+        return [];
+      }
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
@@ -30,11 +38,22 @@ export function useSubscriptionBilling() {
       const invoiceIds = invoices?.map((inv: any) => inv.id) || [];
       if (invoiceIds.length === 0) return [];
 
-      // @ts-ignore - New table not in types yet
-      const { data, error } = await supabase.from("subscription_payments").select("*").in("subscription_invoice_id", invoiceIds).order("created_at", { ascending: false });
+      try {
+        const { data, error } = await supabase
+          .from("subscription_payments" as any)
+          .select("*")
+          .in("subscription_invoice_id", invoiceIds)
+          .order("created_at", { ascending: false });
 
-      if (error) throw error;
-      return data as any[];
+        if (error) {
+          console.warn("Subscription payments not available:", error);
+          return [];
+        }
+        return data as any[];
+      } catch (err) {
+        console.warn("Subscription payments query failed:", err);
+        return [];
+      }
     },
     enabled: !!invoices && invoices.length > 0,
   });
@@ -43,11 +62,23 @@ export function useSubscriptionBilling() {
   const { data: billingHistory } = useQuery({
     queryKey: ["billing-history", profile?.tenant_id],
     queryFn: async () => {
-      // @ts-ignore - New table not in types yet
-      const { data, error } = await supabase.from("billing_history").select("*").eq("tenant_id", profile?.tenant_id!).order("created_at", { ascending: false }).limit(100);
+      try {
+        const { data, error } = await supabase
+          .from("billing_history" as any)
+          .select("*")
+          .eq("tenant_id", profile?.tenant_id!)
+          .order("created_at", { ascending: false })
+          .limit(100);
 
-      if (error) throw error;
-      return data as any[];
+        if (error) {
+          console.warn("Billing history not available:", error);
+          return [];
+        }
+        return data as any[];
+      } catch (err) {
+        console.warn("Billing history query failed:", err);
+        return [];
+      }
     },
     enabled: !!profile?.tenant_id,
   });
@@ -103,61 +134,69 @@ export function useSubscriptionBilling() {
       transactionRef?: string;
       phoneNumber?: string;
     }) => {
-      // @ts-ignore - New table not in types yet
-      const { data, error } = await supabase.from("subscription_payments").insert({
-        subscription_invoice_id: invoiceId,
-        amount,
-        payment_method: paymentMethod as any,
-        payment_reference: paymentReference,
-        transaction_ref: transactionRef,
-        phone_number: phoneNumber,
-        status: "completed",
-        paid_at: new Date().toISOString(),
-      } as any).select().single();
-
-      if (error) throw error;
-
-      // Update invoice paid amount
-      const invoice = invoices?.find((inv: any) => inv.id === invoiceId);
-      if (invoice) {
-        const newPaidAmount = ((invoice as any).paid_amount || 0) + amount;
-        const status =
-          newPaidAmount >= (invoice as any).total_amount ? "paid" : "pending";
-
-        await supabase
-          .from("subscription_invoices")
-          .update({
-            paid_amount: newPaidAmount,
-            status,
-            paid_at: status === "paid" ? new Date().toISOString() : null,
+      try {
+        const { data, error } = await supabase
+          .from("subscription_payments" as any)
+          .insert({
+            subscription_invoice_id: invoiceId,
+            amount,
+            payment_method: paymentMethod as any,
+            payment_reference: paymentReference,
+            transaction_ref: transactionRef,
+            phone_number: phoneNumber,
+            status: "completed",
+            paid_at: new Date().toISOString(),
           } as any)
-          .eq("id", invoiceId);
+          .select()
+          .single();
 
-        // Send payment receipt email if invoice is fully paid
-        if (status === "paid") {
-          try {
-            await supabase.functions.invoke('send-email', {
-              body: {
-                to: 'billing@example.com', // Get from org
-                template: 'payment-received',
-                data: {
-                  organizationName: 'Organization', // Get from org
-                  invoiceNumber: (invoice as any).invoice_number,
-                  paymentAmount: amount,
-                  paymentMethod,
-                  paymentReference,
-                  currency: 'KES',
-                  remainingBalance: 0,
+        if (error) throw error;
+
+        // Update invoice paid amount
+        const invoice = invoices?.find((inv: any) => inv.id === invoiceId);
+        if (invoice) {
+          const newPaidAmount = ((invoice as any).paid_amount || 0) + amount;
+          const status =
+            newPaidAmount >= (invoice as any).total_amount ? "paid" : "pending";
+
+          await supabase
+            .from("subscription_invoices")
+            .update({
+              paid_amount: newPaidAmount,
+              status,
+              paid_at: status === "paid" ? new Date().toISOString() : null,
+            } as any)
+            .eq("id", invoiceId);
+
+          // Send payment receipt email if invoice is fully paid
+          if (status === "paid") {
+            try {
+              await supabase.functions.invoke('send-email', {
+                body: {
+                  to: 'billing@example.com', // Get from org
+                  template: 'payment-received',
+                  data: {
+                    organizationName: 'Organization', // Get from org
+                    invoiceNumber: (invoice as any).invoice_number,
+                    paymentAmount: amount,
+                    paymentMethod,
+                    paymentReference,
+                    currency: 'KES',
+                    remainingBalance: 0,
+                  },
                 },
-              },
-            })
-          } catch (emailError) {
-            console.error('Failed to send receipt email:', emailError)
+              })
+            } catch (emailError) {
+              console.error('Failed to send receipt email:', emailError)
+            }
           }
         }
-      }
 
-      return data;
+        return data;
+      } catch (err) {
+        console.error('Payment recording failed:', err);
+        throw err;
+      }
     },
     onSuccess: () => {
       toast.success("Payment recorded successfully");

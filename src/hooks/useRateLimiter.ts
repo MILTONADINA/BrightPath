@@ -2,7 +2,7 @@
  * React hook for rate limiting
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { rateLimiter } from '@/lib/rate-limiter-client';
 import { toast } from 'sonner';
 
@@ -15,13 +15,18 @@ interface UseRateLimiterOptions {
 
 export function useRateLimiter(options: UseRateLimiterOptions) {
   const { key, maxRequests, windowMs, onLimit } = options;
-  const [remaining, setRemaining] = useState(() => rateLimiter.getRemaining(key, maxRequests));
+  const [remaining, setRemaining] = useState(0);
 
-  const checkLimit = useCallback((): boolean => {
-    const allowed = rateLimiter.isAllowed(key, maxRequests, windowMs);
+  // Initialize remaining count on mount
+  useEffect(() => {
+    rateLimiter.getRemaining(key, maxRequests).then(setRemaining);
+  }, [key, maxRequests]);
+
+  const checkLimit = useCallback(async (): Promise<boolean> => {
+    const allowed = await rateLimiter.isAllowed(key, maxRequests, windowMs);
     
     if (!allowed) {
-      const resetTime = rateLimiter.getResetTime(key);
+      const resetTime = await rateLimiter.getResetTime(key);
       const resetSeconds = Math.ceil(resetTime / 1000);
       
       toast.error(`Rate limit exceeded. Try again in ${resetSeconds} seconds.`);
@@ -31,13 +36,15 @@ export function useRateLimiter(options: UseRateLimiterOptions) {
       }
     }
 
-    setRemaining(rateLimiter.getRemaining(key, maxRequests));
+    const newRemaining = await rateLimiter.getRemaining(key, maxRequests);
+    setRemaining(newRemaining);
     return allowed;
   }, [key, maxRequests, windowMs, onLimit]);
 
-  const reset = useCallback(() => {
+  const reset = useCallback(async () => {
     rateLimiter.reset(key);
-    setRemaining(rateLimiter.getRemaining(key, maxRequests));
+    const newRemaining = await rateLimiter.getRemaining(key, maxRequests);
+    setRemaining(newRemaining);
   }, [key, maxRequests]);
 
   return {

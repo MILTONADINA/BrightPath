@@ -52,7 +52,7 @@ export function usePaymentReminders() {
         .from("invoices")
         .select("term_id, terms(tenant_id)")
         .eq("id", invoiceId)
-        .single();
+        .maybeSingle();
 
       if (!invoice) throw new Error("Invoice not found");
       
@@ -72,9 +72,10 @@ export function usePaymentReminders() {
           status: "pending",
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Failed to schedule reminder");
       return data;
     },
     onSuccess: () => {

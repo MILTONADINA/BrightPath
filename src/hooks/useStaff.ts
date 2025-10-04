@@ -79,9 +79,10 @@ export function useStaffMember(staffId: string) {
           )
         `)
         .eq("id", staffId)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Staff member not found");
       return data;
     },
     enabled: !!staffId,
@@ -115,9 +116,10 @@ export function useCreateStaff() {
           profile_id: tempProfileId,
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (staffError) throw staffError;
+      if (!newStaff) throw new Error("Failed to create staff member");
       return newStaff;
     },
     onSuccess: () => {
@@ -147,9 +149,10 @@ export function useUpdateStaff() {
         .from("staff")
         .select("profile_id")
         .eq("id", id)
-        .single();
+        .maybeSingle();
 
       if (staffQueryError) throw staffQueryError;
+      if (!staffData) throw new Error("Staff member not found");
 
       if (profile) {
         const { error: profileError } = await supabase

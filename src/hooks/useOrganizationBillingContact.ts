@@ -70,9 +70,10 @@ export function useOrganizationBillingContact(organizationId?: string) {
         .from("organization_billing_contacts" as any)
         .upsert(contactData)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Failed to update billing contact");
       return data;
     },
     onSuccess: () => {

@@ -152,9 +152,10 @@ export function useCreateTimetableSlot() {
         .from("timetable_slots")
         .insert(data)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Failed to create timetable slot");
       return result;
     },
     onSuccess: () => {
@@ -194,7 +195,7 @@ export function useUpdateTimetableSlot() {
             created_at
           `)
           .eq("id", id)
-          .single();
+          .maybeSingle();
 
         if (currentSlot) {
           const updatedSlot = { ...currentSlot, ...data };
@@ -211,9 +212,10 @@ export function useUpdateTimetableSlot() {
         .update(data)
         .eq("id", id)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Timetable slot not found");
       return result;
     },
     onSuccess: () => {

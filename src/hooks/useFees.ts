@@ -90,9 +90,10 @@ export function useCreateFeeProfile() {
           school_id: profile.school_id,
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Failed to create fee profile");
       return result;
     },
     onSuccess: () => {
@@ -115,9 +116,10 @@ export function useUpdateFeeProfile() {
         .update(data)
         .eq("id", id)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Fee profile not found");
       return result;
     },
     onSuccess: () => {
@@ -213,9 +215,10 @@ export function useInvoice(invoiceId: string) {
           payments(id, amount, status, method, payment_reference, paid_at, created_at)
         `)
         .eq("id", invoiceId)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Invoice not found");
       return data;
     },
     enabled: !!invoiceId,
@@ -242,9 +245,10 @@ export function useCreateInvoice() {
           created_by: profile?.id,
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (invoiceError) throw invoiceError;
+      if (!newInvoice) throw new Error("Failed to create invoice");
 
       // Create invoice items
       const invoiceItems = items.map((item) => ({
@@ -361,18 +365,20 @@ export function useRecordPayment() {
         .from("payments")
         .insert(data)
         .select()
-        .single();
+        .maybeSingle();
 
       if (paymentError) throw paymentError;
+      if (!payment) throw new Error("Failed to create payment");
 
       // Update invoice paid amount
       const { data: invoice, error: invoiceError } = await supabase
         .from("invoices")
         .select("paid_amount, total_amount")
         .eq("id", data.invoice_id)
-        .single();
+        .maybeSingle();
 
       if (invoiceError) throw invoiceError;
+      if (!invoice) throw new Error("Invoice not found");
 
       const newPaidAmount = (invoice.paid_amount || 0) + data.amount;
       const newStatus =

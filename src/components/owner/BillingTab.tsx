@@ -111,12 +111,12 @@ export function BillingTab() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
-          <BillingAnalyticsCard invoices={invoices || []} />
+          <BillingAnalyticsCard invoices={invoices as any || []} />
           <ChurnAnalyticsCard planInstances={(planInstances || []) as any} />
         </TabsContent>
 
         <TabsContent value="invoices">
-          <InvoiceListCard invoices={invoices || []} />
+          <InvoiceListCard invoices={invoices as any || []} />
         </TabsContent>
 
         <TabsContent value="payments">
@@ -129,8 +129,8 @@ export function BillingTab() {
         </TabsContent>
 
         <TabsContent value="reports" className="space-y-6">
-          <RevenueReportCard invoices={invoices || []} />
-          <RevenueForecastCard invoices={invoices || []} />
+          <RevenueReportCard invoices={invoices as any || []} />
+          <RevenueForecastCard invoices={invoices as any || []} />
           <ChurnAnalyticsCard planInstances={(planInstances || []) as any} />
         </TabsContent>
 

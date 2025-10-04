@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { CountrySelectionStep } from "@/components/onboarding/CountrySelectionStep";
 import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
+import { getErrorMessage } from "@/lib/error-utils";
 
 export function SetupWizard() {
   const navigate = useNavigate();
@@ -126,11 +127,11 @@ export function SetupWizard() {
       toast.success("Setup complete! Your school is configured with country-specific settings.");
       navigate("/dashboard");
       window.location.reload();
-    } catch (error: any) {
+    } catch (error: unknown) {
       import('@/lib/production-logger').then(({ prodConsole }) => {
         prodConsole.error('Setup wizard failed:', error);
       });
-      toast.error(error.message || "Failed to complete setup");
+      toast.error(getErrorMessage(error) || "Failed to complete setup");
     } finally {
       setIsLoading(false);
     }

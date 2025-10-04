@@ -3,6 +3,7 @@
  */
 
 import { toast } from "sonner";
+import { logger } from "./logger";
 
 export type ErrorType =
   | "network"
@@ -122,7 +123,7 @@ export async function retryOperation<T>(
       
       if (attempt < maxRetries - 1) {
         const delay = baseDelay * Math.pow(2, attempt);
-        console.log(`Retry attempt ${attempt + 1} after ${delay}ms`);
+        logger.debug(`Retry attempt ${attempt + 1}/${maxRetries} after ${delay}ms`, { attempt, delay, maxRetries });
         await new Promise((resolve) => setTimeout(resolve, delay));
       }
     }

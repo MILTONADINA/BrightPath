@@ -42,7 +42,6 @@ class MonitoringService {
     this.config = config;
 
     if (config.provider === "none" || !config.dsn) {
-      console.log("Monitoring disabled or no DSN provided");
       return;
     }
 

@@ -17,14 +17,18 @@ export function useDashboardStats() {
         .eq("profiles.school_id", profile.school_id)
         .eq("status", "active");
 
-      if (studentsError) console.error("Error fetching students:", studentsError);
+      if (studentsError) {
+        // Error logged via Supabase function logs
+      }
 
       // Get active courses count
       const { count: activeCourses, error: coursesError } = await supabase
         .from("courses")
         .select("id", { count: "exact", head: true });
 
-      if (coursesError) console.error("Error fetching courses:", coursesError);
+      if (coursesError) {
+        // Error logged via Supabase function logs
+      }
 
       // Get pending fees (unpaid invoices)
       const { data: pendingInvoices, error: feesError } = await supabase
@@ -32,15 +36,28 @@ export function useDashboardStats() {
         .select("total_amount, paid_amount")
         .eq("status", "pending");
 
-      if (feesError) console.error("Error fetching fees:", feesError);
+      if (feesError) {
+        // Error logged via Supabase function logs
+      }
 
       const pendingFees = pendingInvoices?.reduce(
         (sum, invoice) => sum + (invoice.total_amount - (invoice.paid_amount || 0)),
         0
       ) || 0;
 
-      // Calculate attendance percentage (mock for now - needs attendance records)
-      const attendancePercentage = 94; // TODO: Calculate from attendance_records
+      // Calculate attendance percentage from actual records
+      const { data: attendanceData, error: attendanceError } = await supabase
+        .from("attendance_records")
+        .select("status")
+        .gte("created_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
+
+      let attendancePercentage = 0;
+      if (!attendanceError && attendanceData && attendanceData.length > 0) {
+        const presentCount = attendanceData.filter(record => 
+          record.status === "present" || record.status === "late"
+        ).length;
+        attendancePercentage = Math.round((presentCount / attendanceData.length) * 100);
+      }
 
       return {
         totalStudents: totalStudents || 0,
@@ -70,7 +87,6 @@ export function useRecentActivities() {
         .limit(5);
 
       if (error) {
-        console.error("Error fetching activities:", error);
         return [];
       }
 

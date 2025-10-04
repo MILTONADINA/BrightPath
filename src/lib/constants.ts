@@ -9,9 +9,8 @@ export const DATETIME_FORMAT = "yyyy-MM-dd HH:mm:ss";
 export const DISPLAY_DATE_FORMAT = "MMM dd, yyyy";
 export const DISPLAY_DATETIME_FORMAT = "MMM dd, yyyy HH:mm";
 
-// Pagination
-export const DEFAULT_PAGE_SIZE = 20;
-export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
+// Pagination - moved to config.ts
+// Use getConfig().pagination instead
 
 // Currency
 export const DEFAULT_CURRENCY = "KES";
@@ -54,12 +53,12 @@ export const ASSESSMENT_TYPES = [
   { value: "project", label: "Project" },
 ];
 
-// Grade ranges
+// Grade ranges - using design system tokens
 export const GRADE_RANGES = [
   { min: 90, max: 100, grade: "A", color: "text-success" },
   { min: 80, max: 89, grade: "B", color: "text-primary" },
-  { min: 70, max: 79, grade: "C", color: "text-warning" },
-  { min: 60, max: 69, grade: "D", color: "text-orange-500" },
+  { min: 70, max: 79, grade: "C", color: "text-muted-foreground" },
+  { min: 60, max: 69, grade: "D", color: "text-accent" },
   { min: 0, max: 59, grade: "F", color: "text-destructive" },
 ];
 
@@ -71,11 +70,8 @@ export const NOTIFICATION_CHANNELS = [
   { value: "push", label: "Push Notification" },
 ];
 
-// Time slots for timetable
-export const TIME_SLOTS = [
-  "08:00", "09:00", "10:00", "11:00", "12:00",
-  "13:00", "14:00", "15:00", "16:00", "17:00",
-];
+// Time slots for timetable - moved to config.ts
+// Use getConfig().timetable.defaultSlots instead
 
 export const DAYS_OF_WEEK = [
   { value: 1, label: "Monday" },

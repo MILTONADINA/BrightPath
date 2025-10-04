@@ -5,8 +5,12 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Bell, Mail, MessageSquare, Smartphone, Save } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function NotificationSettings() {
+  const { user, profile } = useAuth();
   const [settings, setSettings] = useState({
     // Email Notifications
     emailGrades: true,
@@ -43,9 +47,38 @@ export function NotificationSettings() {
     quietEnd: "07:00",
   });
 
-  const handleSave = () => {
-    // TODO: Implement save functionality
-    console.log("Saving notification settings:", settings);
+  const handleSave = async () => {
+    if (!user || !profile) {
+      toast.error("User not authenticated");
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('notification_preferences')
+        .upsert({
+          user_id: user.id,
+          tenant_id: profile.tenant_id,
+          email_enabled: settings.emailGrades || settings.emailAttendance || settings.emailFees,
+          sms_enabled: settings.smsGrades || settings.smsAttendance || settings.smsFees,
+          push_enabled: settings.pushGrades || settings.pushAttendance || settings.pushFees,
+          whatsapp_enabled: settings.whatsappGrades || settings.whatsappAttendance || settings.whatsappFees,
+          attendance_notifications: settings.emailAttendance || settings.smsAttendance || settings.pushAttendance,
+          grades_notifications: settings.emailGrades || settings.smsGrades || settings.pushGrades,
+          fee_notifications: settings.emailFees || settings.smsFees || settings.pushFees,
+          announcement_notifications: settings.emailAnnouncements || settings.smsAnnouncements || settings.pushAnnouncements,
+          quiet_hours_enabled: settings.quietHours,
+          quiet_hours_start: settings.quietStart,
+          quiet_hours_end: settings.quietEnd,
+        });
+
+      if (error) throw error;
+      
+      toast.success("Notification settings saved successfully");
+    } catch (error) {
+      console.error("Failed to save notification settings:", error);
+      toast.error("Failed to save settings");
+    }
   };
 
   return (

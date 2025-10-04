@@ -7,8 +7,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Building2, MapPin, Phone, Mail, Globe, Save } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function SchoolSettings() {
+  const { profile } = useAuth();
   const [settings, setSettings] = useState({
     // School Information
     schoolName: "Green Valley Academy",
@@ -36,9 +40,32 @@ export function SchoolSettings() {
     defaultLanguage: "English",
   });
 
-  const handleSave = () => {
-    // TODO: Implement save functionality
-    console.log("Saving settings:", settings);
+  const handleSave = async () => {
+    if (!profile?.school_id) {
+      toast.error("School information not found");
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('schools')
+        .update({
+          name: settings.schoolName,
+          type: settings.schoolType,
+          address: settings.address,
+          phone: settings.phone,
+          email: settings.email,
+          website: settings.website,
+        })
+        .eq('id', profile.school_id);
+
+      if (error) throw error;
+      
+      toast.success("School settings saved successfully");
+    } catch (error) {
+      console.error("Failed to save school settings:", error);
+      toast.error("Failed to save settings");
+    }
   };
 
   return (

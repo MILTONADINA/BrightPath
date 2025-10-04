@@ -115,7 +115,9 @@ export function SetupWizard() {
       navigate("/dashboard");
       window.location.reload();
     } catch (error: any) {
-      console.error("Setup error:", error);
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Setup wizard failed:', error);
+      });
       toast.error(error.message || "Failed to complete setup");
     } finally {
       setIsLoading(false);

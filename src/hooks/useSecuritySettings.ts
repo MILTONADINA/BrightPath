@@ -67,14 +67,18 @@ export function useSecuritySettings() {
           .maybeSingle();
 
         if (error && error.code !== 'PGRST116') {
-          console.warn("Security settings table not available:", error);
+          import('@/lib/production-logger').then(({ prodConsole }) => {
+            prodConsole.warn('Security settings table not available:', error);
+          });
           return getDefaultSettings();
         }
 
         // Return data or defaults
         return (data || getDefaultSettings()) as SecuritySettings;
       } catch (err) {
-        console.warn("Security settings query failed:", err);
+        import('@/lib/production-logger').then(({ prodConsole }) => {
+          prodConsole.warn('Security settings query failed:', err);
+        });
         return getDefaultSettings();
       }
     },

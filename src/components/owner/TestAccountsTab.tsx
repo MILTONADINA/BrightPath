@@ -57,7 +57,9 @@ export function TestAccountsTab() {
         throw new Error(result.error || 'Seed failed');
       }
     } catch (error: any) {
-      console.error('Seed error:', error);
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Seed error:', error);
+      });
       toast.error(`Seed failed: ${error.message}`);
     } finally {
       setIsLoading(false);

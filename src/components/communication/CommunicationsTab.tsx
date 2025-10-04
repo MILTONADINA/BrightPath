@@ -159,7 +159,9 @@ export function CommunicationsTab() {
                                 toast.success("Communication deleted successfully");
                                 queryClient.invalidateQueries({ queryKey: ["communications"] });
                               } catch (error) {
-                                console.error("Failed to delete communication:", error);
+                                import('@/lib/production-logger').then(({ prodConsole }) => {
+                                  prodConsole.error('Failed to delete communication:', error);
+                                });
                                 toast.error("Failed to delete communication");
                               }
                             }

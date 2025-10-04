@@ -56,7 +56,9 @@ export function UserSettings() {
       
       toast.success("User settings saved successfully");
     } catch (error) {
-      console.error("Failed to save user settings:", error);
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Failed to save user settings:', error);
+      });
       toast.error("Failed to save settings");
     }
   };

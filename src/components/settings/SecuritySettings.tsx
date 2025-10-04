@@ -106,7 +106,9 @@ export function SecuritySettings() {
         confirmPassword: "",
       });
     } catch (error) {
-      console.error("Failed to change password:", error);
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Failed to change password:', error);
+      });
       toast.error("Failed to change password");
     }
   };

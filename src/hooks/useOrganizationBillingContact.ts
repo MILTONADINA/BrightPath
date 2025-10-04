@@ -37,15 +37,19 @@ export function useOrganizationBillingContact(organizationId?: string) {
           .maybeSingle();
 
         if (error && error.code !== 'PGRST116') {
-          console.warn("Billing contacts table not available:", error);
+          import('@/lib/production-logger').then(({ prodConsole }) => {
+            prodConsole.warn('Billing contacts table not available:', error);
+          });
           return null;
         }
 
         return (data as any) as OrganizationBillingContact | null;
-      } catch (err) {
-        console.warn("Billing contact query failed:", err);
-        return null;
-      }
+        } catch (err) {
+          import('@/lib/production-logger').then(({ prodConsole }) => {
+            prodConsole.warn('Billing contact query failed:', err);
+          });
+          return null;
+        }
     },
     enabled: !!(organizationId || profile?.tenant_id),
   });

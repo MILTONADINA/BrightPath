@@ -31,7 +31,9 @@ export function DeploymentReadinessPanel() {
       }
     } catch (error) {
       toast.error("Failed to run deployment checks");
-      console.error(error);
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Deployment check failed:', error);
+      });
     } finally {
       setIsRunning(false);
     }

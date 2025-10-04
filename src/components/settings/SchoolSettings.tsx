@@ -63,7 +63,9 @@ export function SchoolSettings() {
       
       toast.success("School settings saved successfully");
     } catch (error) {
-      console.error("Failed to save school settings:", error);
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Failed to save school settings:', error);
+      });
       toast.error("Failed to save settings");
     }
   };

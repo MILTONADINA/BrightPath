@@ -1,6 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
 import { TrendingUp, TrendingDown, DollarSign, FileText, AlertTriangle } from "lucide-react";
+import { getChartColor } from "@/lib/chart-colors";
 
 type Invoice = any;
 
@@ -15,10 +16,10 @@ export function BillingAnalyticsCard({ invoices }: { invoices: Invoice[] }) {
 
   // Status distribution
   const statusData = [
-    { name: "Paid", value: invoices.filter((inv) => inv.status === "paid").length, color: "#22c55e" },
-    { name: "Pending", value: invoices.filter((inv) => inv.status === "pending").length, color: "#f59e0b" },
-    { name: "Overdue", value: invoices.filter((inv) => inv.status === "overdue").length, color: "#ef4444" },
-    { name: "Cancelled", value: invoices.filter((inv) => inv.status === "cancelled").length, color: "#9ca3af" },
+    { name: "Paid", value: invoices.filter((inv) => inv.status === "paid").length, color: getChartColor('success') },
+    { name: "Pending", value: invoices.filter((inv) => inv.status === "pending").length, color: getChartColor('warning') },
+    { name: "Overdue", value: invoices.filter((inv) => inv.status === "overdue").length, color: getChartColor('error') },
+    { name: "Cancelled", value: invoices.filter((inv) => inv.status === "cancelled").length, color: getChartColor('neutral') },
   ].filter((item) => item.value > 0);
 
   // Monthly revenue trend (last 6 months)

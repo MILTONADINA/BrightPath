@@ -93,9 +93,10 @@ export default function Auth() {
       const { error } = await signIn(staffEmail, staffPassword);
       
       if (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
         toast({
           title: "Login failed",
-          description: error.message || "Please check your credentials",
+          description: errorMessage || "Please check your credentials",
           variant: "destructive",
         });
         return;
@@ -186,9 +187,10 @@ export default function Auth() {
       );
       
       if (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
         toast({
           title: "Signup failed",
-          description: error.message,
+          description: errorMessage,
           variant: "destructive",
         });
         return;
@@ -397,9 +399,10 @@ export default function Auth() {
         const { error } = await signIn(studentEmail, studentPassword);
         
         if (error) {
+          const errorMessage = error instanceof Error ? error.message : String(error);
           toast({
             title: "Login failed",
-            description: error.message,
+            description: errorMessage,
             variant: "destructive",
           });
           return;

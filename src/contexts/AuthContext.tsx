@@ -18,14 +18,21 @@ interface UserRole {
   role: "admin" | "principal" | "exam_officer" | "finance" | "teacher" | "student" | "parent" | "owner" | "hod" | "vendor";
 }
 
+interface TenantSetupData {
+  schoolName: string;
+  countryCode: string;
+  currency: string;
+  schoolType: string;
+}
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   profile: Profile | null;
   roles: UserRole[];
   isLoading: boolean;
-  signUp: (email: string, password: string, fullName: string, tenantData: any) => Promise<{ error: any }>;
-  signIn: (email: string, password: string) => Promise<{ error: any }>;
+  signUp: (email: string, password: string, fullName: string, tenantData: TenantSetupData) => Promise<{ error: unknown }>;
+  signIn: (email: string, password: string) => Promise<{ error: unknown }>;
   signOut: () => Promise<void>;
   hasRole: (role: string) => boolean;
 }
@@ -126,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const signUp = async (email: string, password: string, fullName: string, tenantData: any) => {
+  const signUp = async (email: string, password: string, fullName: string, tenantData: TenantSetupData) => {
     try {
       // Sign up user
       const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -139,8 +146,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // If already registered, try logging in to proceed with setup
       if (authError) {
-        const msg = (authError as any)?.message?.toLowerCase() || "";
-        if (msg.includes("already") || (authError as any)?.status === 422) {
+        const msg = authError.message?.toLowerCase() || "";
+        const status = 'status' in authError ? (authError as any).status : null;
+        if (msg.includes("already") || status === 422) {
           const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
           if (loginErr) return { error: authError };
         } else {
@@ -190,10 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const rateLimitResult = await loginRateLimiter.isAllowed(emailKey);
     if (!rateLimitResult.allowed) {
       return { 
-        error: { 
-          message: "Too many login attempts. Please try again in 15 minutes.",
-          status: 429 
-        } 
+        error: new Error("Too many login attempts. Please try again in 15 minutes.")
       };
     }
 
@@ -208,7 +213,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       navigate("/dashboard");
     }
 
-    return { error };
+    return { error: error || null };
   };
 
   const signOut = async () => {

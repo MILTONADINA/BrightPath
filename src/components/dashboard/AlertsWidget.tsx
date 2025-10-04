@@ -2,12 +2,30 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { AlertCircle, ChevronRight } from "lucide-react";
+import { AlertCircle, ChevronRight, Bell } from "lucide-react";
 import { useRecentAlerts } from "@/hooks/useDashboardData";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { useNavigate } from "react-router-dom";
 
 export function AlertsWidget() {
   const { data: alerts, isLoading } = useRecentAlerts();
+  const navigate = useNavigate();
+
+  // Calculate dynamic height based on alert count
+  const alertCount = alerts?.length || 0;
+  const getMaxHeight = () => {
+    if (alertCount === 0) return "auto";
+    if (alertCount <= 2) return "auto"; // No scroll for 1-2 alerts
+    if (alertCount <= 4) return "max-h-[280px] sm:max-h-[320px]"; // Medium height for 3-4 alerts
+    return "max-h-[320px] sm:max-h-[400px] lg:max-h-[450px]"; // Full height for 5+ alerts
+  };
+
+  const handleAlertClick = (alertId: string) => {
+    // Navigate to relevant page based on alert type
+    // This can be expanded based on alert.type
+    navigate("/analytics");
+  };
 
   if (isLoading) {
     return (
@@ -18,8 +36,8 @@ export function AlertsWidget() {
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-16 w-full" />
+            {[1, 2].map((i) => (
+              <Skeleton key={i} className="h-20 w-full" />
             ))}
           </div>
         </CardContent>
@@ -28,40 +46,54 @@ export function AlertsWidget() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>Alerts & Notifications</CardTitle>
-            <CardDescription>Recent system alerts requiring attention</CardDescription>
+    <Card className="flex flex-col h-full">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex-1 min-w-0">
+            <CardTitle className="text-base sm:text-lg">Alerts & Notifications</CardTitle>
+            <CardDescription className="text-xs sm:text-sm">Recent system alerts requiring attention</CardDescription>
           </div>
-          <Badge variant="destructive">{alerts?.length || 0}</Badge>
+          {alertCount > 0 && (
+            <Badge variant="destructive" className="shrink-0">
+              {alertCount}
+            </Badge>
+          )}
         </div>
       </CardHeader>
-      <CardContent>
-        <ScrollArea className="h-[300px]">
-          {alerts?.length === 0 ? (
-            <div className="text-center py-8">
-              <p className="text-muted-foreground">No alerts at the moment</p>
+      <CardContent className="flex-1 flex flex-col">
+        {alertCount === 0 ? (
+          <div className="flex flex-col items-center justify-center py-8 sm:py-12 space-y-3">
+            <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-full bg-muted flex items-center justify-center">
+              <Bell className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground" />
             </div>
-          ) : (
-            <div className="space-y-3">
-              {alerts?.map((alert) => (
-                <div
-                  key={alert.id}
-                  className="flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer"
-                >
-                  <AlertCircle
-                    className={`h-5 w-5 mt-0.5 ${
-                      alert.severity === "high"
-                        ? "text-destructive"
-                        : alert.severity === "medium"
-                        ? "text-warning"
-                        : "text-blue-500"
-                    }`}
-                  />
-                  <div className="flex-1 space-y-1">
-                    <div className="flex items-center gap-2">
+            <div className="text-center space-y-1">
+              <p className="text-sm sm:text-base font-medium">All clear!</p>
+              <p className="text-xs sm:text-sm text-muted-foreground">No alerts at the moment</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className={cn(
+              "overflow-auto",
+              getMaxHeight(),
+              alertCount > 2 && "pr-2" // Add padding for scrollbar
+            )}>
+              <div className="space-y-2 sm:space-y-3">
+                {alerts?.map((alert) => (
+                  <div
+                    key={alert.id}
+                    onClick={() => handleAlertClick(alert.id)}
+                    className="group flex items-start gap-2 sm:gap-3 p-2 sm:p-3 border rounded-lg hover:bg-muted/50 hover:border-primary/50 transition-all cursor-pointer"
+                  >
+                    <AlertCircle
+                      className={cn(
+                        "h-4 w-4 sm:h-5 sm:w-5 mt-0.5 shrink-0",
+                        alert.severity === "high" && "text-destructive",
+                        alert.severity === "medium" && "text-warning",
+                        alert.severity === "low" && "text-blue-500"
+                      )}
+                    />
+                    <div className="flex-1 space-y-1 min-w-0">
                       <Badge
                         variant={
                           alert.severity === "high"
@@ -70,23 +102,30 @@ export function AlertsWidget() {
                             ? "outline"
                             : "secondary"
                         }
-                        className="text-xs"
+                        className="text-[10px] sm:text-xs"
                       >
                         {alert.type.replace("_", " ").toUpperCase()}
                       </Badge>
+                      <p className="text-xs sm:text-sm leading-relaxed break-words">
+                        {alert.message}
+                      </p>
                     </div>
-                    <p className="text-sm">{alert.message}</p>
+                    <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0 mt-1" />
                   </div>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          )}
-        </ScrollArea>
-        {alerts && alerts.length > 0 && (
-          <Button variant="outline" className="w-full mt-4">
-            View All Alerts
-          </Button>
+            
+            {alertCount > 0 && (
+              <Button 
+                variant="outline" 
+                className="w-full mt-3 sm:mt-4 text-xs sm:text-sm"
+                onClick={() => navigate("/analytics")}
+              >
+                View All Alerts ({alertCount})
+              </Button>
+            )}
+          </>
         )}
       </CardContent>
     </Card>

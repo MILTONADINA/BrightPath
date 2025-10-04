@@ -7,6 +7,11 @@ type PlanFeatures = {
   parameters: Record<string, number>;
 };
 
+interface TemplateSnapshot {
+  features?: Record<string, boolean>;
+  parameters?: Record<string, number>;
+}
+
 export function usePlanFeatures() {
   const { profile } = useAuth();
 
@@ -43,7 +48,7 @@ export function usePlanFeatures() {
 
   // Compute effective features
   const getEffectiveFeatures = (): PlanFeatures => {
-    const snapshot = planInstance?.template_snapshot as any;
+    const snapshot = planInstance?.template_snapshot as TemplateSnapshot | undefined;
     let features = snapshot?.features || {};
     const parameters = snapshot?.parameters || {};
 

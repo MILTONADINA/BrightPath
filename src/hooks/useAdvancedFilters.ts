@@ -40,7 +40,10 @@ export function useAdvancedFilters<T>(
     // Date range filter
     if (dateField && (filters.dateRange?.start || filters.dateRange?.end)) {
       result = result.filter(item => {
-        const itemDate = new Date(item[dateField] as any);
+        const fieldValue = item[dateField];
+        if (!fieldValue) return false;
+        
+        const itemDate = new Date(String(fieldValue));
         const start = filters.dateRange?.start;
         const end = filters.dateRange?.end;
         
@@ -50,11 +53,16 @@ export function useAdvancedFilters<T>(
       });
     }
 
-    // Status filter
+    // Status filter - only apply if data has status property
     if (filters.status && filters.status.length > 0) {
-      result = result.filter(item => 
-        filters.status?.includes(String((item as any).status))
-      );
+      result = result.filter(item => {
+        // Type guard: check if item has status property
+        if (typeof item === 'object' && item !== null && 'status' in item) {
+          const status = (item as any).status;
+          return status && filters.status?.includes(String(status));
+        }
+        return false;
+      });
     }
 
     // Sort

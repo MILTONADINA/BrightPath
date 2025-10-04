@@ -1,12 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { edgeConfig } from "../_shared/config.ts";
+import { edgeConfig, createErrorResponse } from "../_shared/config.ts";
 import { fetchWithTimeout } from "../_shared/fetch-with-timeout.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { validateOrigin, getCorsHeaders, handleCorsPreflightPayment } from "../_shared/cors.ts";
+import { checkIdempotencyKey, storeIdempotencyKey } from "../_shared/idempotency.ts";
+import { toMinorUnits, fromMinorUnits } from "../_shared/currency.ts";
 
 // M-Pesa Daraja API credentials (store in secrets)
 const MPESA_CONSUMER_KEY = Deno.env.get("MPESA_CONSUMER_KEY");
@@ -32,45 +30,69 @@ async function getMPesaAccessToken(): Promise<string> {
 }
 
 serve(async (req) => {
+  // Handle OPTIONS preflight
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return handleCorsPreflightPayment(req);
   }
 
+  // Validate origin (strict CORS)
+  const originError = validateOrigin(req);
+  if (originError) return originError;
+
   try {
+    // Check idempotency key
+    const idempotencyKey = req.headers.get('idempotency-key');
+    if (!idempotencyKey) {
+      return createErrorResponse('Missing Idempotency-Key header', 'MISSING_IDEMPOTENCY_KEY', {}, 400);
+    }
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
+    // Check for duplicate idempotency key
+    const { exists, response } = await checkIdempotencyKey(supabase, idempotencyKey);
+    if (exists) {
+      return new Response(JSON.stringify(response), {
+        status: 409,
+        headers: { ...getCorsHeaders(req.headers.get('origin')), 'Content-Type': 'application/json' }
+      });
+    }
+
     const { invoiceId, phoneNumber } = await req.json();
 
     // Check if M-Pesa is configured
     if (!MPESA_CONSUMER_KEY || !MPESA_CONSUMER_SECRET || !MPESA_SHORTCODE || !MPESA_PASSKEY) {
-      return new Response(
-        JSON.stringify({ 
-          success: false,
-          error: "M-Pesa integration not configured. Please add your API credentials in Settings > Integrations.",
-        }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      return createErrorResponse(
+        "M-Pesa integration not configured. Please add your API credentials in Settings > Integrations.",
+        "MPESA_NOT_CONFIGURED",
+        {},
+        400
       );
     }
 
-    // Fetch invoice
+    // Fetch invoice with explicit fields (data minimization)
     const { data: invoice, error: invoiceError } = await supabase
       .from("invoices")
-      .select("*, students(profile_id, profiles(full_name))")
+      .select("id, invoice_number, total_amount, paid_amount, student_id")
       .eq("id", invoiceId)
-      .single();
+      .maybeSingle();
 
     if (invoiceError || !invoice) {
-      throw new Error("Invoice not found");
+      return createErrorResponse("Invoice not found", "INVOICE_NOT_FOUND", {}, 404);
     }
 
-    const amount = Math.ceil(invoice.total_amount - (invoice.paid_amount || 0));
+    // Calculate amount in minor units (integer arithmetic)
+    const totalMinor = toMinorUnits(invoice.total_amount);
+    const paidMinor = toMinorUnits(invoice.paid_amount || 0);
+    const amountMinor = totalMinor - paidMinor;
     
-    if (amount <= 0) {
-      throw new Error("Invoice already paid");
+    if (amountMinor <= 0) {
+      return createErrorResponse("Invoice already paid", "INVOICE_PAID", {}, 400);
     }
+
+    // Convert back to major units for M-Pesa (they expect whole units)
+    const amountMajor = Math.ceil(fromMinorUnits(amountMinor));
 
     // Get M-Pesa access token
     const accessToken = await getMPesaAccessToken();
@@ -79,7 +101,7 @@ serve(async (req) => {
     const timestamp = new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 14);
     const password = btoa(`${MPESA_SHORTCODE}${MPESA_PASSKEY}${timestamp}`);
 
-    // Initiate STK Push
+    // Initiate STK Push with timeout
     const stkPushResponse = await fetchWithTimeout(
       edgeConfig.mpesa.stkPushUrl,
       {
@@ -93,7 +115,7 @@ serve(async (req) => {
           Password: password,
           Timestamp: timestamp,
           TransactionType: "CustomerPayBillOnline",
-          Amount: amount,
+          Amount: amountMajor,
           PartyA: phoneNumber,
           PartyB: MPESA_SHORTCODE,
           PhoneNumber: phoneNumber,
@@ -101,22 +123,28 @@ serve(async (req) => {
           AccountReference: invoice.invoice_number,
           TransactionDesc: `Payment for ${invoice.invoice_number}`,
         }),
-      }
+      },
+      edgeConfig.timeouts.payment
     );
 
     const stkData = await stkPushResponse.json();
 
     if (stkData.ResponseCode !== "0") {
-      throw new Error(stkData.ResponseDescription || "M-Pesa request failed");
+      return createErrorResponse(
+        stkData.ResponseDescription || "M-Pesa request failed",
+        "MPESA_REQUEST_FAILED",
+        { responseCode: stkData.ResponseCode },
+        400
+      );
     }
 
-    // Create pending payment record
+    // Create pending payment record with minor units
     const { data: payment, error: paymentError } = await supabase
       .from("payments")
       .insert({
         payment_reference: `MPESA-${crypto.randomUUID()}`,
         invoice_id: invoiceId,
-        amount,
+        amount: fromMinorUnits(amountMinor), // Store in major units for DB
         method: "mpesa",
         provider: "safaricom",
         phone_number: phoneNumber,
@@ -127,29 +155,29 @@ serve(async (req) => {
         },
       })
       .select()
-      .single();
+      .maybeSingle();
 
-    if (paymentError) {
-      throw paymentError;
+    if (paymentError || !payment) {
+      return createErrorResponse("Failed to create payment record", "PAYMENT_CREATE_FAILED", {}, 500);
     }
 
-    // Payment initiated successfully (logged via Supabase edge function logs)
+    const successResponse = {
+      success: true,
+      paymentId: payment.id,
+      checkoutRequestId: stkData.CheckoutRequestID,
+      message: "Payment initiated. Please enter your M-Pesa PIN on your phone.",
+    };
+
+    // Store idempotency key with response
+    await storeIdempotencyKey(supabase, idempotencyKey, successResponse);
 
     return new Response(
-      JSON.stringify({
-        success: true,
-        paymentId: payment.id,
-        checkoutRequestId: stkData.CheckoutRequestID,
-        message: "Payment initiated. Please enter your M-Pesa PIN on your phone.",
-      }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify(successResponse),
+      { headers: { ...getCorsHeaders(req.headers.get('origin')), "Content-Type": "application/json" } }
     );
   } catch (error) {
     console.error("Error initiating M-Pesa payment:", error);
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return createErrorResponse(errorMessage, "INTERNAL_ERROR", {}, 500);
   }
 });

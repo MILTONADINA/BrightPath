@@ -3,7 +3,8 @@
  * Prevents duplicate payment processing within TTL window
  */
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type SupabaseClientType = any;
 
 const IDEMPOTENCY_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -20,7 +21,7 @@ interface IdempotencyRecord {
  * Returns cached response if found, null if new request
  */
 export async function checkIdempotencyKey(
-  supabaseClient: ReturnType<typeof createClient>,
+  supabaseClient: SupabaseClientType,
   key: string
 ): Promise<{ exists: boolean; response?: unknown }> {
   const now = new Date().toISOString();
@@ -54,7 +55,7 @@ export async function checkIdempotencyKey(
  * Store idempotency key with response data
  */
 export async function storeIdempotencyKey(
-  supabaseClient: ReturnType<typeof createClient>,
+  supabaseClient: SupabaseClientType,
   key: string,
   responseData: unknown,
   status: 'processing' | 'completed' = 'completed'
@@ -84,7 +85,7 @@ export async function storeIdempotencyKey(
  * Cleanup expired idempotency keys (call periodically)
  */
 export async function cleanupExpiredKeys(
-  supabaseClient: ReturnType<typeof createClient>
+  supabaseClient: SupabaseClientType
 ): Promise<number> {
   const now = new Date().toISOString();
 

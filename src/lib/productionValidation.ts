@@ -172,7 +172,7 @@ export class ProductionValidator {
         .from('mpesa_settings')
         .select('consumer_key, consumer_secret')
         .limit(1)
-        .single();
+        .maybeSingle();
 
       checks.push({
         name: 'M-Pesa credentials stored',
@@ -204,21 +204,21 @@ export class ProductionValidator {
         .from('mpesa_settings')
         .select('is_enabled, is_sandbox')
         .limit(1)
-        .single();
+        .maybeSingle();
 
       // Check SMS configuration
       const { data: smsConfig } = await supabase
         .from('sms_settings')
         .select('is_enabled, is_sandbox')
         .limit(1)
-        .single();
+        .maybeSingle();
 
       // Check WhatsApp configuration
       const { data: whatsappConfig } = await supabase
         .from('whatsapp_settings')
         .select('is_enabled')
         .limit(1)
-        .single();
+        .maybeSingle();
 
       const integrations = [
         { name: 'M-Pesa', configured: !!mpesaConfig, sandbox: mpesaConfig?.is_sandbox },

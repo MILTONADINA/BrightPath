@@ -131,9 +131,12 @@ export async function createTestAssessment(
       status: 'draft',
     })
     .select()
-    .single();
+    .maybeSingle();
 
   if (error) throw error;
+  if (!data) {
+    throw new Error('Failed to create assessment. You may not have permission.');
+  }
   return data;
 }
 
@@ -203,9 +206,12 @@ export async function generateTestInvoices(studentIds: string[], termId: string,
           due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 30 days from now
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (invoiceError) throw invoiceError;
+      if (!invoice) {
+        throw new Error('Failed to create test invoice. You may not have permission.');
+      }
 
       // Add invoice items
       const items = feeProfileIds.map(feeProfileId => ({

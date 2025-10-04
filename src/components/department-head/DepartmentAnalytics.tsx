@@ -27,8 +27,11 @@ export function DepartmentAnalytics() {
           updated_at
         `)
         .eq("hod_id", profile?.id)
-        .single();
+        .maybeSingle();
       if (error) throw error;
+      if (!data) {
+        throw new Error('No department found for this user. You may not be assigned as Head of Department.');
+      }
       return data;
     },
     enabled: !!profile?.id,

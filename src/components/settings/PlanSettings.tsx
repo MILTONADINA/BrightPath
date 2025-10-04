@@ -43,9 +43,12 @@ export function PlanSettings() {
         .select("*, template:plan_templates(*)")
         .eq("tenant_id", profile?.tenant_id)
         .eq("status", "active")
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) {
+        throw new Error('No active plan found for this tenant.');
+      }
       return data;
     },
     enabled: !!profile?.tenant_id,

@@ -13,14 +13,25 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const webhookSecret = Deno.env.get('WEBHOOK_SECRET')
     const supabase = createClient(supabaseUrl, supabaseKey)
 
     const payload = await req.json()
-    console.log('Received payment webhook:', payload)
 
-    // Validate webhook signature (implement based on payment provider)
+    // Validate webhook signature
     const signature = req.headers.get('x-webhook-signature')
-    // TODO: Validate signature based on provider
+    if (webhookSecret && signature) {
+      const { verifyWebhookSignature } = await import('../_shared/webhook-validator.ts')
+      const payloadString = JSON.stringify(payload)
+      const isValid = await verifyWebhookSignature(payloadString, signature, webhookSecret)
+      
+      if (!isValid) {
+        return new Response(
+          JSON.stringify({ error: 'Invalid webhook signature' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401 }
+        )
+      }
+    }
 
     const {
       invoiceId,

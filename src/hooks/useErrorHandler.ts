@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { ErrorHandler, AppError } from "@/lib/error-handler";
 import { useNavigate } from "react-router-dom";
+import { logger } from "@/lib/logger";
 
 export function useErrorHandler() {
   const navigate = useNavigate();
@@ -8,6 +9,12 @@ export function useErrorHandler() {
   const handleError = useCallback(
     (error: any, context?: string, customMessage?: string): AppError => {
       const appError = ErrorHandler.handleAndNotify(error, context, customMessage);
+
+      // Log error securely
+      logger.error('Application error', error, {
+        context,
+        errorType: appError.type,
+      });
 
       // Handle auth errors by redirecting to login
       if (ErrorHandler.isType(appError, "auth")) {

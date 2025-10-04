@@ -139,7 +139,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                 <h4 className="font-semibold text-sm mb-2">Limits:</h4>
                 {Object.entries(plan.parameters).slice(0, 3).map(([key, value]) => (
                   <div key={key} className="text-sm text-muted-foreground">
-                    • {key.replace(/_/g, ' ')}: {value as any}
+                    • {key.replace(/_/g, ' ')}: {String(value)}
                   </div>
                 ))}
               </div>

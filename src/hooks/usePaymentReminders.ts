@@ -2,6 +2,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
+interface InvoiceWithTerms {
+  term_id: string;
+  terms: {
+    tenant_id: string;
+  } | null;
+}
+
 export function usePaymentReminders() {
   const queryClient = useQueryClient();
 
@@ -48,11 +55,15 @@ export function usePaymentReminders() {
         .single();
 
       if (!invoice) throw new Error("Invoice not found");
+      
+      const typedInvoice = invoice as unknown as InvoiceWithTerms;
+      const tenantId = typedInvoice.terms?.tenant_id;
+      if (!tenantId) throw new Error("Tenant ID not found");
 
       const { data, error } = await supabase
         .from("reminder_schedule")
         .insert({
-          tenant_id: (invoice.terms as any)?.tenant_id,
+          tenant_id: tenantId,
           invoice_id: invoiceId,
           scheduled_date: scheduledDate,
           reminder_type: reminderType,

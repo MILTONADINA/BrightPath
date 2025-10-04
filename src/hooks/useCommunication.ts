@@ -61,7 +61,7 @@ export function useCommunications(limit: number = 20) {
         .limit(limit);
 
       if (error) throw error;
-      return data as CommunicationWithDetails[];
+      return (data || []) as CommunicationWithDetails[];
     },
     enabled: !!profile?.tenant_id,
   });

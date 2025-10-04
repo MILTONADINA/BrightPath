@@ -180,9 +180,12 @@ export function useCreateEnrollment() {
         .from("enrollments")
         .insert(data)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) {
+        throw new Error('Failed to create enrollment. You may not have permission to enroll students in this class.');
+      }
       return result;
     },
     onSuccess: () => {
@@ -277,9 +280,12 @@ export function useTransferStudent() {
           status: "active",
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (createError) throw createError;
+      if (!newEnrollment) {
+        throw new Error('Failed to create new enrollment. You may not have permission to enroll students in this class.');
+      }
       return newEnrollment;
     },
     onSuccess: () => {

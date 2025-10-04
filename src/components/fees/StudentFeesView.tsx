@@ -21,9 +21,12 @@ export function StudentFeesView() {
         .from("students")
         .select("id")
         .eq("profile_id", profile?.id)
-        .single();
+        .maybeSingle();
       
       if (error) throw error;
+      if (!data) {
+        throw new Error('Student record not found. This account may not be linked to a student profile.');
+      }
       return data;
     },
     enabled: !!profile?.id,

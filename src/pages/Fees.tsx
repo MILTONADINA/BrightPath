@@ -6,6 +6,7 @@ import { FeeProfilesTab } from "@/components/fees/FeeProfilesTab";
 import { InvoicesTab } from "@/components/fees/InvoicesTab";
 import { PaymentsTab } from "@/components/fees/PaymentsTab";
 import { StudentFeesView } from "@/components/fees/StudentFeesView";
+import { StudentFeeSearch } from "@/components/fees/StudentFeeSearch";
 import { ProtectedFeature, usePermission } from "@/lib/rbac";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
@@ -88,8 +89,11 @@ const Fees = () => {
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="invoices" className="space-y-6">
+        <Tabs defaultValue="search" className="space-y-6">
           <TabsList>
+            <ProtectedFeature permission="view_financial_data">
+              <TabsTrigger value="search">Search Student</TabsTrigger>
+            </ProtectedFeature>
             <ProtectedFeature permission="view_financial_data">
               <TabsTrigger value="invoices">Invoices</TabsTrigger>
             </ProtectedFeature>
@@ -103,6 +107,12 @@ const Fees = () => {
               <TabsTrigger value="my-fees">My Fees</TabsTrigger>
             </ProtectedFeature>
           </TabsList>
+
+          <ProtectedFeature permission="view_financial_data">
+            <TabsContent value="search">
+              <StudentFeeSearch />
+            </TabsContent>
+          </ProtectedFeature>
 
           <ProtectedFeature permission="view_financial_data">
             <TabsContent value="invoices">

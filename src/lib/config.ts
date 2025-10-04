@@ -41,11 +41,13 @@ const configSchema = z.object({
   rateLimit: z.object({
     maxRequests: z.number().int().positive().default(100),
     windowMs: z.number().positive().default(60000), // 1 minute
+    paymentMaxRequests: z.number().int().positive().default(5),
+    paymentWindowMs: z.number().positive().default(300000), // 5 minutes
   }).default({}),
 
   // File Upload Configuration
   upload: z.object({
-    maxFileSize: z.number().positive().default(5 * 1024 * 1024), // 5MB
+    maxFileSize: z.number().positive().default(10 * 1024 * 1024), // 10MB
     allowedTypes: z.array(z.string()).default([
       'image/jpeg',
       'image/png',
@@ -106,11 +108,26 @@ const configSchema = z.object({
     enableCSRF: z.boolean().default(true),
     enableRateLimiting: z.boolean().default(true),
     enableInputSanitization: z.boolean().default(true),
-    passwordMinLength: z.number().int().positive().default(8),
+    passwordMinLength: z.number().int().positive().default(10),
     passwordRequireUppercase: z.boolean().default(true),
     passwordRequireLowercase: z.boolean().default(true),
     passwordRequireNumbers: z.boolean().default(true),
     passwordRequireSpecialChars: z.boolean().default(true),
+  }).default({}),
+  
+  // Locale & Phone Configuration
+  locale: z.object({
+    defaultCountryCode: z.string().default('+254'),
+    phoneRegex: z.string().default('^(\\+254|0)[17]\\d{8}$'),
+    phonePlaceholder: z.string().default('+254 7XX XXX XXX'),
+    defaultCurrency: z.string().length(3).default('KES'),
+    supportedCurrencies: z.array(z.string()).default(['KES', 'USD', 'GBP', 'EUR']),
+  }).default({}),
+  
+  // Database Configuration
+  database: z.object({
+    queryLimit: z.number().int().positive().default(1000),
+    batchSize: z.number().int().positive().default(100),
   }).default({}),
 
   // UI Configuration
@@ -152,6 +169,8 @@ export async function initializeConfig(customConfig?: Partial<AppConfig>): Promi
       rateLimit: { ...defaultConfig.rateLimit, ...customConfig?.rateLimit },
       upload: { ...defaultConfig.upload, ...customConfig?.upload },
       features: { ...defaultConfig.features, ...customConfig?.features },
+      locale: { ...defaultConfig.locale, ...customConfig?.locale },
+      database: { ...defaultConfig.database, ...customConfig?.database },
       communication: {
         ...defaultConfig.communication,
         ...customConfig?.communication,

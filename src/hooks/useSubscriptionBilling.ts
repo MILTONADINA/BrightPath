@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
+import { paymentRateLimiter } from "@/lib/rate-limiter";
 
 export function useSubscriptionBilling() {
   const { profile } = useAuth();
@@ -136,6 +137,14 @@ export function useSubscriptionBilling() {
       phoneNumber?: string;
     }) => {
       try {
+        // Rate limiting check
+        const rateLimitCheck = await paymentRateLimiter.isAllowed(invoiceId);
+        if (!rateLimitCheck.allowed) {
+          throw new Error(
+            `Too many payment attempts. Please wait until ${rateLimitCheck.resetAt.toLocaleTimeString()}`
+          );
+        }
+
         // Validate payment amount BEFORE inserting payment record
         const invoice = invoices?.find((inv) => inv.id === invoiceId);
         if (!invoice) throw new Error('Invoice not found');

@@ -17,19 +17,36 @@ interface SubscriptionInvoice {
 export function useBillingDashboard() {
   const { profile } = useAuth();
 
-  // Dashboard stats
+  // Dashboard stats with pagination
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["billing-dashboard-stats", profile?.tenant_id],
     queryFn: async () => {
-      const { data: invoices, error } = await supabase
-        .from("subscription_invoices")
-        .select("*")
-        .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
-        .limit(1000);
+      // Fetch all invoices with pagination
+      let allInvoices: any[] = [];
+      let from = 0;
+      const pageSize = 1000;
+      let hasMore = true;
 
-      if (error) throw error;
+      while (hasMore) {
+        const { data: invoices, error } = await supabase
+          .from("subscription_invoices")
+          .select("*")
+          .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
+          .range(from, from + pageSize - 1)
+          .order("created_at", { ascending: false });
 
-      const typedInvoices = invoices || [];
+        if (error) throw error;
+
+        if (invoices) {
+          allInvoices = [...allInvoices, ...invoices];
+          hasMore = invoices.length === pageSize;
+          from += pageSize;
+        } else {
+          hasMore = false;
+        }
+      }
+
+      const typedInvoices = allInvoices;
       const now = new Date();
       const thisMonthStart = startOfMonth(now);
       const thisMonthEnd = endOfMonth(now);
@@ -67,7 +84,7 @@ export function useBillingDashboard() {
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
 
-  // Recent activity
+  // Recent activity (limited, no pagination needed)
   const { data: recentActivity } = useQuery({
     queryKey: ["billing-recent-activity", profile?.tenant_id],
     queryFn: async () => {
@@ -76,7 +93,7 @@ export function useBillingDashboard() {
         .select("*")
         .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
         .order("created_at", { ascending: false })
-        .limit(10);
+        .range(0, 9); // Get 10 records
 
       if (error) throw error;
       return data || [];
@@ -84,7 +101,7 @@ export function useBillingDashboard() {
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
 
-  // Upcoming due dates
+  // Upcoming due dates (limited, no pagination needed)
   const { data: upcomingDue } = useQuery({
     queryKey: ["billing-upcoming-due", profile?.tenant_id],
     queryFn: async () => {
@@ -97,7 +114,7 @@ export function useBillingDashboard() {
         .eq("status", "pending")
         .lte("due_date", sevenDaysFromNow.toISOString())
         .order("due_date", { ascending: true })
-        .limit(5);
+        .range(0, 4); // Get 5 records
 
       if (error) throw error;
       return data || [];

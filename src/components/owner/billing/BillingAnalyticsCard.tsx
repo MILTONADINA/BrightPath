@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
 import { TrendingUp, TrendingDown, DollarSign, FileText, AlertTriangle } from "lucide-react";
 import { getChartColor } from "@/lib/chart-colors";
+import { countWhere, countByPredicates } from "@/lib/array-utils";
 
 type Invoice = any;
 
@@ -12,14 +13,21 @@ export function BillingAnalyticsCard({ invoices }: { invoices: Invoice[] }) {
     .filter((inv) => inv.status === "pending" || inv.status === "overdue")
     .reduce((sum, inv) => sum + (inv.total_amount - (inv.paid_amount || 0)), 0);
   const totalInvoices = invoices.length;
-  const overdueCount = invoices.filter((inv) => inv.status === "overdue").length;
+  
+  // Efficient status counting
+  const statusCounts = countByPredicates(invoices, {
+    paid: inv => inv.status === "paid",
+    pending: inv => inv.status === "pending",
+    overdue: inv => inv.status === "overdue",
+    cancelled: inv => inv.status === "cancelled"
+  });
 
   // Status distribution
   const statusData = [
-    { name: "Paid", value: invoices.filter((inv) => inv.status === "paid").length, color: getChartColor('success') },
-    { name: "Pending", value: invoices.filter((inv) => inv.status === "pending").length, color: getChartColor('warning') },
-    { name: "Overdue", value: invoices.filter((inv) => inv.status === "overdue").length, color: getChartColor('error') },
-    { name: "Cancelled", value: invoices.filter((inv) => inv.status === "cancelled").length, color: getChartColor('neutral') },
+    { name: "Paid", value: statusCounts.paid, color: getChartColor('success') },
+    { name: "Pending", value: statusCounts.pending, color: getChartColor('warning') },
+    { name: "Overdue", value: statusCounts.overdue, color: getChartColor('error') },
+    { name: "Cancelled", value: statusCounts.cancelled, color: getChartColor('neutral') },
   ].filter((item) => item.value > 0);
 
   // Monthly revenue trend (last 6 months)
@@ -82,7 +90,7 @@ export function BillingAnalyticsCard({ invoices }: { invoices: Invoice[] }) {
             <TrendingDown className="h-4 w-4 text-red-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{overdueCount}</div>
+            <div className="text-2xl font-bold text-red-600">{statusCounts.overdue}</div>
             <p className="text-xs text-muted-foreground mt-1">Requires attention</p>
           </CardContent>
         </Card>

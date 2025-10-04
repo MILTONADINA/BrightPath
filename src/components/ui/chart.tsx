@@ -70,20 +70,35 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   React.useEffect(() => {
     const root = document.documentElement;
     
+    // Validate color format - only allow safe CSS color values
+    const isSafeColor = (color: string): boolean => {
+      // Allow: hsl(), rgb(), hex colors, CSS color keywords
+      const safeColorPattern = /^(hsl|rgb|#)[\w\s(),./%-]+$|^(transparent|currentColor|inherit)$/i;
+      return safeColorPattern.test(color);
+    };
+    
     Object.entries(THEMES).forEach(([theme, prefix]) => {
       colorConfig.forEach(([key, itemConfig]) => {
         const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
         if (color && typeof color === 'string') {
-          // Sanitize color value - only allow safe CSS color formats
-          const sanitizedColor = color.replace(/[^a-zA-Z0-9#(),.\s%-]/g, '');
-          const cssVarName = `--color-${key}`;
-          
-          // Apply style directly to avoid innerHTML injection
-          root.style.setProperty(cssVarName, sanitizedColor);
+          // Sanitize color value - reject unsafe formats
+          if (!isSafeColor(color)) {
+            console.warn(`Unsafe color value rejected for ${key}:`, color);
+            return;
+          }
+          root.style.setProperty(`--color-${prefix}${key}`, color);
         }
       });
     });
-  }, [id, config]);
+
+    return () => {
+      Object.entries(THEMES).forEach(([, prefix]) => {
+        colorConfig.forEach(([key]) => {
+          root.style.removeProperty(`--color-${prefix}${key}`);
+        });
+      });
+    };
+  }, [colorConfig]);
 
   return null;
 };

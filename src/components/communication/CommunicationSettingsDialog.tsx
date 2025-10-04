@@ -104,13 +104,54 @@ export function CommunicationSettingsDialog({
 
   const roleLabels: Record<string, string> = {
     admin: "Admin",
-    principal: "Principal",
-    hod: "Head of Department",
-    teacher: "Teacher",
-    parent: "Parent",
+    principal: isUniversity ? "Vice Chancellor" : "Principal",
+    hod: isUniversity ? "Dean" : "Head of Department",
+    teacher: isUniversity ? "Lecturer" : "Teacher",
+    parent: hasParents ? "Parent/Guardian" : "Student Contact",
     student: "Student",
     finance: "Finance",
-    exam_officer: "Exam Officer",
+    exam_officer: isUniversity ? "Examinations Officer" : "Exam Officer",
+  };
+
+  // Filter roles relevant to institution type
+  const getRelevantRoles = () => {
+    const baseRoles = ["admin", "principal", "hod", "teacher", "student", "finance", "exam_officer"];
+    
+    if (hasParents) {
+      baseRoles.push("parent");
+    }
+    
+    return baseRoles;
+  };
+
+  // Get relevant permission combinations based on institution
+  const getRelevantPermissions = () => {
+    if (!permissions) return [];
+    
+    const relevantRoles = getRelevantRoles();
+    
+    return permissions.filter((perm: any) => {
+      // Filter out parent-related permissions for universities
+      if (!hasParents && (perm.sender_role === "parent" || perm.recipient_role === "parent")) {
+        return false;
+      }
+      
+      // Only show permissions between relevant roles
+      return relevantRoles.includes(perm.sender_role) && relevantRoles.includes(perm.recipient_role);
+    });
+  };
+
+  const getScopeLabel = (scope: string) => {
+    if (!scope) return null;
+    
+    const scopeLabels: Record<string, string> = {
+      department: "Department only",
+      class: hasClassTeachers ? "Class only" : "Course only",
+      own_students: isUniversity ? "Own students" : "Own students",
+      own_class: hasClassTeachers ? "Own class" : "Own course",
+    };
+    
+    return scopeLabels[scope] || scope;
   };
 
   return (
@@ -360,54 +401,85 @@ export function CommunicationSettingsDialog({
           <TabsContent value="permissions">
             <ScrollArea className="h-[50vh] pr-4">
               <div className="space-y-4 py-4">
-                <p className="text-sm text-muted-foreground">
-                  Configure detailed permissions for each role combination
-                </p>
-                {permissions?.map((perm: any) => (
-                  <div
-                    key={`${perm.sender_role}-${perm.recipient_role}`}
-                    className="border rounded-lg p-4 space-y-2"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-medium">
-                          {roleLabels[perm.sender_role]} → {roleLabels[perm.recipient_role]}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {perm.scope_restriction && `Scope: ${perm.scope_restriction}`}
-                        </p>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-muted-foreground">
+                    Configure detailed permissions for each role combination
+                  </p>
+                  <div className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
+                    {isUniversity ? "University Mode" : hasClassTeachers ? "School Mode" : "Institution Mode"}
+                  </div>
+                </div>
+                
+                {getRelevantPermissions().length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <p>No permissions configured yet.</p>
+                    <p className="text-xs mt-2">Permissions will be initialized automatically for your institution type.</p>
+                  </div>
+                ) : (
+                  getRelevantPermissions().map((perm: any) => (
+                    <div
+                      key={`${perm.sender_role}-${perm.recipient_role}`}
+                      className="border rounded-lg p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <p className="font-medium">
+                            {roleLabels[perm.sender_role] || perm.sender_role} → {roleLabels[perm.recipient_role] || perm.recipient_role}
+                          </p>
+                          {perm.scope_restriction && (
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Scope: {getScopeLabel(perm.scope_restriction)}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex gap-4">
+                          <div className="flex items-center gap-2">
+                            <Label className="text-xs">Direct</Label>
+                            <Switch
+                              checked={perm.can_send_direct}
+                              onCheckedChange={(checked) =>
+                                updatePermission.mutate({
+                                  senderRole: perm.sender_role,
+                                  recipientRole: perm.recipient_role,
+                                  permissions: { can_send_direct: checked },
+                                })
+                              }
+                            />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Label className="text-xs">Bulk</Label>
+                            <Switch
+                              checked={perm.can_send_bulk}
+                              onCheckedChange={(checked) =>
+                                updatePermission.mutate({
+                                  senderRole: perm.sender_role,
+                                  recipientRole: perm.recipient_role,
+                                  permissions: { can_send_bulk: checked },
+                                })
+                              }
+                            />
+                          </div>
+                        </div>
                       </div>
-                      <div className="flex gap-4">
-                        <div className="flex items-center gap-2">
-                          <Label className="text-xs">Direct</Label>
-                          <Switch
-                            checked={perm.can_send_direct}
-                            onCheckedChange={(checked) =>
-                              updatePermission.mutate({
-                                senderRole: perm.sender_role,
-                                recipientRole: perm.recipient_role,
-                                permissions: { can_send_direct: checked },
-                              })
-                            }
-                          />
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Label className="text-xs">Bulk</Label>
-                          <Switch
-                            checked={perm.can_send_bulk}
-                            onCheckedChange={(checked) =>
-                              updatePermission.mutate({
-                                senderRole: perm.sender_role,
-                                recipientRole: perm.recipient_role,
-                                permissions: { can_send_bulk: checked },
-                              })
-                            }
-                          />
-                        </div>
+                      
+                      {/* Show helpful context */}
+                      <div className="text-xs text-muted-foreground bg-muted/50 p-2 rounded">
+                        {perm.sender_role === "teacher" && perm.recipient_role === "parent" && hasClassTeachers && (
+                          <span>💡 Class teachers can message all parents in their class</span>
+                        )}
+                        {perm.sender_role === "teacher" && perm.recipient_role === "student" && isUniversity && (
+                          <span>💡 Lecturers can message students enrolled in their courses</span>
+                        )}
+                        {perm.sender_role === "hod" && perm.recipient_role === "teacher" && (
+                          <span>💡 {isUniversity ? "Deans" : "HODs"} can communicate with all staff in their department</span>
+                        )}
+                        {perm.sender_role === "principal" && (
+                          <span>💡 {isUniversity ? "Vice Chancellor" : "Principal"} can broadcast to everyone</span>
+                        )}
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </ScrollArea>
           </TabsContent>

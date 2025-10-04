@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -11,6 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 
 const Staff = () => {
+  const [selectedFilter, setSelectedFilter] = useState<string>("all");
   const { data: stats } = useStaffStats();
   const canManageStaff = usePermission("manage_staff");
   const canViewStaff = usePermission("view_staff");
@@ -41,7 +43,12 @@ const Staff = () => {
 
         {/* Statistics Cards */}
         <div className="grid gap-4 md:grid-cols-4">
-          <Card>
+          <Card 
+            className={`cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] ${
+              selectedFilter === "all" ? "ring-2 ring-primary" : ""
+            }`}
+            onClick={() => setSelectedFilter("all")}
+          >
             <CardHeader className="pb-2">
               <div className="flex items-center gap-2">
                 <Users className="h-4 w-4 text-primary" />
@@ -52,7 +59,12 @@ const Staff = () => {
               <p className="text-2xl font-bold">{stats?.totalStaff || 0}</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card 
+            className={`cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] ${
+              selectedFilter === "teacher" ? "ring-2 ring-success" : ""
+            }`}
+            onClick={() => setSelectedFilter("teacher")}
+          >
             <CardHeader className="pb-2">
               <div className="flex items-center gap-2">
                 <UserCheck className="h-4 w-4 text-success" />
@@ -63,7 +75,12 @@ const Staff = () => {
               <p className="text-2xl font-bold text-success">{stats?.teachers || 0}</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card 
+            className={`cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] ${
+              selectedFilter === "admin" ? "ring-2 ring-warning" : ""
+            }`}
+            onClick={() => setSelectedFilter("admin")}
+          >
             <CardHeader className="pb-2">
               <div className="flex items-center gap-2">
                 <Building2 className="h-4 w-4 text-warning" />
@@ -74,7 +91,12 @@ const Staff = () => {
               <p className="text-2xl font-bold text-warning">{stats?.admin || 0}</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card 
+            className={`cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] ${
+              selectedFilter === "support" ? "ring-2 ring-blue-500" : ""
+            }`}
+            onClick={() => setSelectedFilter("support")}
+          >
             <CardHeader className="pb-2">
               <div className="flex items-center gap-2">
                 <BookOpen className="h-4 w-4 text-blue-500" />
@@ -96,7 +118,7 @@ const Staff = () => {
           </TabsList>
 
           <TabsContent value="directory">
-            <StaffDirectoryTab />
+            <StaffDirectoryTab initialRoleFilter={selectedFilter} />
           </TabsContent>
 
           <TabsContent value="departments">

@@ -1,73 +1,114 @@
-# Welcome 
+# SchoolHub - School Management System
 
-## Project info
+Modern, full-featured school management platform built for scale.
 
-**URL**: https://lovable.dev/projects/9c8ba8cf-bdde-45b4-82da-54b355d7b05e
+## Quick Start
 
-## How can I edit this code?
-
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/9c8ba8cf-bdde-45b4-82da-54b355d7b05e) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+```bash
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+The application will start on `http://localhost:8080`.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Environment Configuration
 
-**Use GitHub Codespaces**
+Create `.env` from `.env.example` and configure:
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+| Variable | Description | Required |
+|----------|-------------|----------|
+| `VITE_SUPABASE_URL` | Database endpoint | Yes |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Public API key | Yes |
+| `VITE_SUPABASE_PROJECT_ID` | Project identifier | Yes |
 
-## What technologies are used for this project?
+## Available Scripts
 
-This project is built with:
+```bash
+npm run dev        # Start development server
+npm run build      # Production build
+npm run preview    # Preview production build
+npm run lint       # Run ESLint
+npm test           # Run test suite
+npm run test:e2e   # Run E2E tests
+```
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## Tech Stack
 
-## How can I deploy this project?
+- **Frontend**: React 18, TypeScript, Vite
+- **UI**: Tailwind CSS, shadcn/ui
+- **Backend**: Supabase (PostgreSQL, Auth, Storage, Edge Functions)
+- **State**: TanStack Query
+- **Routing**: React Router v6
+- **Forms**: React Hook Form + Zod
 
-Simply open [Lovable](https://lovable.dev/projects/9c8ba8cf-bdde-45b4-82da-54b355d7b05e) and click on Share -> Publish.
+## Features
 
-## Can I connect a custom domain to my Lovable project?
+- Multi-tenant architecture with RLS
+- Role-based access control (RBAC)
+- Student & staff management
+- Grades & assessments with workflow
+- Fee management & M-Pesa integration
+- Attendance tracking
+- Timetable generation
+- Real-time notifications
+- Parent portal
+- Analytics & reporting
+- Library management
 
-Yes, you can!
+## Project Structure
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+```
+/src
+  /components     # Reusable UI components
+  /pages          # Route-mapped page components
+  /hooks          # Custom React hooks
+  /lib            # Utilities & helpers
+  /contexts       # React context providers
+  /integrations   # External service adapters
+  
+/supabase
+  /functions      # Edge functions (backend logic)
+  /migrations     # Database schema migrations
+  
+/e2e              # End-to-end tests
+/public           # Static assets
+/docs             # Additional documentation
+```
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+## Deployment
+
+**Host-Agnostic**: Deploy to any platform that supports Node.js static sites.
+
+### Recommended Platforms:
+- Vercel
+- Netlify  
+- Cloudflare Pages
+- AWS Amplify
+- Self-hosted (Docker/K8s)
+
+Build output is standard static files in `/dist` - works everywhere.
+
+## Testing
+
+```bash
+npm test                    # Run all tests
+npm run test:watch          # Watch mode
+npm run test:coverage       # Coverage report
+npm run test:e2e            # E2E tests
+```
+
+## Security
+
+- Row-Level Security (RLS) on all tables
+- JWT-based authentication
+- Role-based access control
+- Audit logging for sensitive operations
+- Encrypted sensitive data
+
+## License
+
+MIT
+
+## Support
+
+For issues and questions, see documentation in `/docs`.

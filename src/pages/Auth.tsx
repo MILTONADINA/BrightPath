@@ -143,10 +143,29 @@ export default function Auth() {
         return;
       }
 
+      // Enforce strong password policy
+      const passwordErrors: string[] = [];
+      
       if (signupPassword.length < 10) {
+        passwordErrors.push('at least 10 characters');
+      }
+      if (!/[A-Z]/.test(signupPassword)) {
+        passwordErrors.push('one uppercase letter');
+      }
+      if (!/[a-z]/.test(signupPassword)) {
+        passwordErrors.push('one lowercase letter');
+      }
+      if (!/\d/.test(signupPassword)) {
+        passwordErrors.push('one number');
+      }
+      if (!/[!@#$%^&*(),.?":{}|<>]/.test(signupPassword)) {
+        passwordErrors.push('one special character (!@#$%^&*...)');
+      }
+      
+      if (passwordErrors.length > 0) {
         toast({
-          title: "Validation Error",
-          description: "Password must be at least 10 characters",
+          title: "Weak Password",
+          description: `Password must contain ${passwordErrors.join(', ')}`,
           variant: "destructive",
         });
         return;

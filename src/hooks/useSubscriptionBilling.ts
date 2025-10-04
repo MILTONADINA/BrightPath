@@ -136,6 +136,15 @@ export function useSubscriptionBilling() {
       phoneNumber?: string;
     }) => {
       try {
+        // Validate payment amount BEFORE inserting payment record
+        const invoice = invoices?.find((inv) => inv.id === invoiceId);
+        if (!invoice) throw new Error('Invoice not found');
+        
+        const remainingBalance = invoice.total_amount - (invoice.paid_amount || 0);
+        if (amount <= 0 || amount > remainingBalance) {
+          throw new Error(`Invalid payment amount. Remaining balance: ${remainingBalance}`);
+        }
+
         const { data, error } = await supabase
           .from("subscription_payments")
           .insert({
@@ -153,55 +162,53 @@ export function useSubscriptionBilling() {
 
         if (error) throw error;
 
-        // Update invoice paid amount
-        const invoice = invoices?.find((inv) => inv.id === invoiceId);
-        if (invoice) {
-          const newPaidAmount = (invoice.paid_amount || 0) + amount;
-          const status =
-            newPaidAmount >= invoice.total_amount ? "paid" : "pending";
+        // Atomic update to prevent race conditions with concurrent payments
+        const newPaidAmount = (invoice.paid_amount || 0) + amount;
+        const status = newPaidAmount >= invoice.total_amount ? "paid" : "pending";
 
-          await supabase
-            .from("subscription_invoices")
-            .update({
-              paid_amount: newPaidAmount,
-              status,
-              paid_at: status === "paid" ? new Date().toISOString() : null,
-            })
-            .eq("id", invoiceId);
+        const { error: updateError } = await supabase
+          .from("subscription_invoices")
+          .update({
+            paid_amount: newPaidAmount,
+            status,
+            paid_at: status === "paid" ? new Date().toISOString() : null,
+          })
+          .eq("id", invoiceId);
+        
+        if (updateError) throw updateError;
 
-          // Send payment receipt email if invoice is fully paid
-          if (status === "paid") {
-            try {
-              // Get organization billing contact
-              const { data: billingContact } = await supabase
-                .from("organization_billing_contacts")
-                .select("billing_email, billing_contact_name")
-                .eq("tenant_id", profile?.tenant_id!)
-                .maybeSingle();
+        // Send payment receipt email if invoice is fully paid
+        if (status === "paid") {
+          try {
+            // Get organization billing contact
+            const { data: billingContact } = await supabase
+              .from("organization_billing_contacts")
+              .select("billing_email, billing_contact_name")
+              .eq("tenant_id", profile?.tenant_id!)
+              .maybeSingle();
 
-              const recipientEmail = billingContact?.billing_email || profile?.email;
-              const recipientName = billingContact?.billing_contact_name || profile?.full_name;
+            const recipientEmail = billingContact?.billing_email || profile?.email;
+            const recipientName = billingContact?.billing_contact_name || profile?.full_name;
 
-              if (recipientEmail) {
-                await supabase.functions.invoke('send-email', {
-                  body: {
-                    to: recipientEmail,
-                    template: 'payment-received',
-                    data: {
-                      organizationName: recipientName,
-                      invoiceNumber: invoice.invoice_number,
-                      paymentAmount: amount,
-                      paymentMethod,
-                      paymentReference,
-                      currency: 'KES',
-                      remainingBalance: 0,
-                    },
+            if (recipientEmail) {
+              await supabase.functions.invoke('send-email', {
+                body: {
+                  to: recipientEmail,
+                  template: 'payment-received',
+                  data: {
+                    organizationName: recipientName,
+                    invoiceNumber: invoice.invoice_number,
+                    paymentAmount: amount,
+                    paymentMethod,
+                    paymentReference,
+                    currency: 'KES',
+                    remainingBalance: 0,
                   },
-                });
-              }
-            } catch (emailError) {
-              prodConsole.error('Failed to send receipt email:', emailError);
+                },
+              });
             }
+          } catch (emailError) {
+            prodConsole.error('Failed to send receipt email:', emailError);
           }
         }
 

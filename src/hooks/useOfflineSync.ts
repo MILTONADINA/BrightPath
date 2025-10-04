@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { secureStorage } from "@/lib/secure-storage";
 
 interface QueuedOperation {
   id: string;
@@ -15,11 +16,12 @@ export function useOfflineSync() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Load queued operations from localStorage
-    const stored = localStorage.getItem("offline_queue");
-    if (stored) {
-      setQueuedOperations(JSON.parse(stored));
-    }
+    // Load queued operations from secure storage
+    secureStorage.getItem<QueuedOperation[]>("offline_queue").then(stored => {
+      if (stored) {
+        setQueuedOperations(stored);
+      }
+    });
 
     // Listen for online/offline events
     const handleOnline = () => {
@@ -58,7 +60,7 @@ export function useOfflineSync() {
 
     const updated = [...queuedOperations, newOp];
     setQueuedOperations(updated);
-    localStorage.setItem("offline_queue", JSON.stringify(updated));
+    secureStorage.setItem("offline_queue", updated);
 
     toast({
       title: "Saved offline",
@@ -80,7 +82,7 @@ export function useOfflineSync() {
       await new Promise((resolve) => setTimeout(resolve, 1000));
 
       setQueuedOperations([]);
-      localStorage.removeItem("offline_queue");
+      await secureStorage.removeItem("offline_queue");
 
       toast({
         title: "Sync complete",

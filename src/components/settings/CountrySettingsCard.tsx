@@ -14,9 +14,9 @@ export function CountrySettingsCard({ tenantId }: CountrySettingsCardProps) {
     return null;
   }
 
-  const currency = preset.currency as any;
-  const formats = preset.formats as any;
-  const education = preset.education as any;
+  const currency = preset.currency;
+  const formats = preset.formats;
+  const education = preset.education;
 
   return (
     <Card>

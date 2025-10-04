@@ -34,7 +34,11 @@ export function RecordPaymentDialog({
 }: RecordPaymentDialogProps) {
   const recordPaymentMutation = useRecordPayment();
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    amount: number;
+    method: "airtel_money" | "bank_transfer" | "card" | "cash" | "mpesa" | "mtn_momo";
+    payment_reference: string;
+  }>({
     amount: balance,
     method: "cash",
     payment_reference: "",
@@ -48,9 +52,9 @@ export function RecordPaymentDialog({
     await recordPaymentMutation.mutateAsync({
       invoice_id: invoice.id,
       amount: formData.amount,
-      method: formData.method as any,
+      method: formData.method,
       payment_reference: paymentRef,
-      status: "completed" as any,
+      status: "completed",
       paid_at: new Date().toISOString(),
     });
 
@@ -96,7 +100,7 @@ export function RecordPaymentDialog({
               <Label htmlFor="method">Payment Method *</Label>
               <Select
                 value={formData.method}
-                onValueChange={(value) =>
+                onValueChange={(value: "airtel_money" | "bank_transfer" | "card" | "cash" | "mpesa" | "mtn_momo") =>
                   setFormData({ ...formData, method: value })
                 }
               >
@@ -107,7 +111,6 @@ export function RecordPaymentDialog({
                   <SelectItem value="cash">Cash</SelectItem>
                   <SelectItem value="card">Card</SelectItem>
                   <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                  <SelectItem value="cheque">Cheque</SelectItem>
                   <SelectItem value="mpesa">M-Pesa (Manual)</SelectItem>
                   <SelectItem value="mtn_momo">MTN MoMo</SelectItem>
                   <SelectItem value="airtel_money">Airtel Money</SelectItem>

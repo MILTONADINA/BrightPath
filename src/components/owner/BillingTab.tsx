@@ -87,16 +87,16 @@ export function BillingTab() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
-          <BillingAnalyticsCard invoices={(invoices as any) || []} />
-          <ChurnAnalyticsCard planInstances={(planInstances as any) || []} />
+          <BillingAnalyticsCard invoices={invoices || []} />
+          <ChurnAnalyticsCard planInstances={planInstances || []} />
         </TabsContent>
 
         <TabsContent value="invoices">
-          <InvoiceListCard invoices={(invoices as any) || []} />
+          <InvoiceListCard invoices={invoices || []} />
         </TabsContent>
 
         <TabsContent value="payments">
-          <PaymentHistoryCard payments={(payments as any) || []} />
+          <PaymentHistoryCard payments={payments || []} />
         </TabsContent>
 
         <TabsContent value="dunning" className="space-y-6">
@@ -105,14 +105,14 @@ export function BillingTab() {
         </TabsContent>
 
         <TabsContent value="reports" className="space-y-6">
-          <RevenueReportCard invoices={(invoices as any) || []} />
-          <RevenueForecastCard invoices={(invoices as any) || []} />
-          <ChurnAnalyticsCard planInstances={(planInstances as any) || []} />
+          <RevenueReportCard invoices={invoices || []} />
+          <RevenueForecastCard invoices={invoices || []} />
+          <ChurnAnalyticsCard planInstances={planInstances || []} />
         </TabsContent>
 
         <TabsContent value="activity" className="space-y-6">
-          <BillingHistoryCard history={(billingHistory as any) || []} />
-          <AuditLogCard logs={(billingHistory as any) || []} />
+          <BillingHistoryCard history={billingHistory || []} />
+          <AuditLogCard logs={billingHistory || []} />
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6">

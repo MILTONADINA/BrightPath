@@ -47,10 +47,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(session?.user ?? null);
 
         if (session?.user) {
-          // Fetch profile and roles
-          setTimeout(() => {
-            fetchUserData(session.user.id);
-          }, 0);
+          // Fetch profile and roles immediately
+          fetchUserData(session.user.id);
         } else {
           setProfile(null);
           setRoles([]);

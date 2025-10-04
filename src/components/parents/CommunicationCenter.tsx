@@ -97,23 +97,12 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
     if (!newMessage.trim()) return;
     
     try {
-      // Send message to school through communication system
-      const response = await fetch('/api/parent-messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          studentId,
-          message: newMessage,
-          timestamp: new Date().toISOString(),
-        }),
-      });
-      
-      if (!response.ok) throw new Error('Failed to send message');
-      
-      toast.success("Message sent successfully");
+      // TODO: Implement via Supabase communications table or edge function
+      // For now, this is a placeholder for future implementation
+      toast.info("Message sending feature coming soon. Contact school directly for urgent matters.");
       setNewMessage("");
     } catch (error) {
-      toast.error("Failed to send message. Please try again.");
+      toast.error("Unable to send message at this time.");
     }
   };
 

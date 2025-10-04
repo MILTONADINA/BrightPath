@@ -47,11 +47,14 @@ export class WebSocketClient {
 
   private attemptReconnect() {
     if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+      this.listeners.forEach((callback) => 
+        callback({ type: "max_reconnects_reached" })
+      );
       return;
     }
 
-    const delay = Math.min(1000 * 2 ** this.reconnectAttempts, 30000);
     this.reconnectAttempts++;
+    const delay = Math.min(1000 * 2 ** this.reconnectAttempts, 30000);
     
     setTimeout(() => this.connect(), delay);
   }

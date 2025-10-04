@@ -1,5 +1,22 @@
 import type { Config } from "tailwindcss";
 
+/**
+ * Tailwind CSS Configuration
+ * 
+ * This file configures Tailwind CSS - a utility-first CSS framework.
+ * 
+ * Key sections:
+ * - content: Files to scan for Tailwind classes
+ * - theme.extend: Custom design tokens (colors, fonts, etc.)
+ * - plugins: Additional Tailwind features
+ * 
+ * Design System:
+ * - All colors use CSS variables from src/index.css
+ * - Use semantic tokens (e.g., "bg-background" not "bg-white")
+ * - Responsive: mobile-first breakpoints (sm, md, lg, xl)
+ * 
+ * Learn more: https://tailwindcss.com/docs/configuration
+ */
 export default {
   darkMode: ["class"],
   content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],

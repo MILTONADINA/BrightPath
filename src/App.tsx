@@ -12,6 +12,8 @@ import { useSecurityHeaders } from "@/hooks/useSecurityHeaders";
 import { getConfig } from "@/lib/config";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import OwnerOnboarding from "./pages/OwnerOnboarding";
+import EndUserOnboarding from "./pages/EndUserOnboarding";
 
 // Import frequently used pages directly for instant loading
 import Dashboard from "./pages/Dashboard";
@@ -74,6 +76,8 @@ const App = () => {
                 <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/onboarding/owner" element={<OwnerOnboarding />} />
+            <Route path="/onboarding/user" element={<EndUserOnboarding />} />
             <Route
               path="/dashboard"
               element={

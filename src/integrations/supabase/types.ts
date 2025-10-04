@@ -125,6 +125,47 @@ export type Database = {
         }
         Relationships: []
       }
+      analytics_events: {
+        Row: {
+          correlation_id: string | null
+          created_at: string
+          event_name: string
+          event_properties: Json | null
+          id: string
+          session_id: string | null
+          tenant_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          correlation_id?: string | null
+          created_at?: string
+          event_name: string
+          event_properties?: Json | null
+          id?: string
+          session_id?: string | null
+          tenant_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          correlation_id?: string | null
+          created_at?: string
+          event_name?: string
+          event_properties?: Json | null
+          id?: string
+          session_id?: string | null
+          tenant_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analytics_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assessment_coverage: {
         Row: {
           completed_assessments: number
@@ -1567,6 +1608,65 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "offline_sync_queue_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      onboarding_state: {
+        Row: {
+          completed_at: string | null
+          completed_steps: Json
+          correlation_id: string
+          created_at: string
+          current_step: number
+          id: string
+          last_updated_at: string
+          metadata: Json | null
+          persona: string
+          skipped_steps: Json
+          started_at: string
+          tenant_id: string
+          total_steps: number
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          completed_steps?: Json
+          correlation_id?: string
+          created_at?: string
+          current_step?: number
+          id?: string
+          last_updated_at?: string
+          metadata?: Json | null
+          persona: string
+          skipped_steps?: Json
+          started_at?: string
+          tenant_id: string
+          total_steps?: number
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          completed_steps?: Json
+          correlation_id?: string
+          created_at?: string
+          current_step?: number
+          id?: string
+          last_updated_at?: string
+          metadata?: Json | null
+          persona?: string
+          skipped_steps?: Json
+          started_at?: string
+          tenant_id?: string
+          total_steps?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_state_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"

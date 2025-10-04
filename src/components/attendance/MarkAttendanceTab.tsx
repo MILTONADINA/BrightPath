@@ -12,7 +12,7 @@ import {
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useNavigate } from "react-router-dom";
 import { Calendar } from "lucide-react";
-import { ClassSection } from "@/types/common";
+import type { ClassSectionWithProgram } from "@/types/database";
 
 export function MarkAttendanceTab() {
   const [selectedClass, setSelectedClass] = useState<string>("");
@@ -52,7 +52,7 @@ export function MarkAttendanceTab() {
                 <SelectValue placeholder="Select class" />
               </SelectTrigger>
               <SelectContent>
-                {classSections?.map((section: any) => (
+                {classSections?.map((section: ClassSectionWithProgram) => (
                   <SelectItem key={section.id} value={section.id}>
                     {section.name}
                   </SelectItem>

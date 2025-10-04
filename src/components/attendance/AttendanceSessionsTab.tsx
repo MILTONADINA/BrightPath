@@ -22,7 +22,7 @@ import { useClassSections } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
 import { Trash2, Calendar, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { ClassSection } from "@/types/common";
+import type { ClassSectionWithProgram } from "@/types/database";
 
 export function AttendanceSessionsTab() {
   const [classFilter, setClassFilter] = useState<string>("");
@@ -61,7 +61,7 @@ export function AttendanceSessionsTab() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Classes</SelectItem>
-              {classSections?.map((section: any) => (
+              {classSections?.map((section: ClassSectionWithProgram) => (
                 <SelectItem key={section.id} value={section.id}>
                   {section.name}
                 </SelectItem>

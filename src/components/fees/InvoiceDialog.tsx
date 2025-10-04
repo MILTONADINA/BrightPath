@@ -21,7 +21,7 @@ import { useCreateInvoice, useFeeProfiles } from "@/hooks/useFees";
 import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
 import { Plus, Trash2 } from "lucide-react";
-import { FeeProfile } from "@/types/common";
+import type { FeeProfile } from "@/types/database";
 
 interface CreateInvoiceDialogProps {
   open: boolean;
@@ -60,10 +60,10 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
   };
 
   const applyFeeProfile = (index: number, profileId: string) => {
-    const profile = feeProfiles?.find((p: any) => p.id === profileId);
+    const profile = feeProfiles?.find((p: FeeProfile) => p.id === profileId);
     if (profile) {
       updateItem(index, "description", profile.name);
-      updateItem(index, "amount", profile.amount);
+      updateItem(index, "amount", Number(profile.amount));
       updateItem(index, "fee_profile_id", profileId);
     }
   };
@@ -199,9 +199,9 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="manual">Manual Entry</SelectItem>
-                        {feeProfiles?.map((profile: any) => (
+                        {feeProfiles?.map((profile: FeeProfile) => (
                           <SelectItem key={profile.id} value={profile.id}>
-                            {profile.name} (KES {profile.amount.toLocaleString()})
+                            {profile.name} (KES {Number(profile.amount).toLocaleString()})
                           </SelectItem>
                         ))}
                       </SelectContent>

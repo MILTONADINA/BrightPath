@@ -11,17 +11,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useCommunications, useSendCommunication, getCommunicationIcon, getCommunicationColor, getStatusColor } from "@/hooks/useCommunication";
+import { useCommunications, useSendCommunication, getCommunicationIcon, getCommunicationColor, getStatusColor, CommunicationWithDetails } from "@/hooks/useCommunication";
 import { CreateCommunicationDialog } from "./CommunicationDialog";
 import { formatDistanceToNow } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { Communication } from "@/types/common";
 
 export function CommunicationsTab() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [viewingCommunication, setViewingCommunication] = useState<Communication | null>(null);
+  const [viewingCommunication, setViewingCommunication] = useState<CommunicationWithDetails | null>(null);
   const queryClient = useQueryClient();
 
   const { data: communications, isLoading } = useCommunications(50);
@@ -130,7 +129,7 @@ export function CommunicationsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => setViewingCommunication(communication as any)}
+                          onClick={() => setViewingCommunication(communication)}
                         >
                           <Eye className="h-4 w-4" />
                         </Button>

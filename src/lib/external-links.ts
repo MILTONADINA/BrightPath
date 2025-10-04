@@ -43,5 +43,6 @@ export function getExternalLink(category: ExternalLinkCategory, key?: string): s
   if (typeof links === 'string') {
     return links;
   }
-  return key && key in links ? (links as any)[key] : '';
+  // links is now Record<string, string>
+  return key && typeof links === 'object' && key in links ? links[key as keyof typeof links] : '';
 }

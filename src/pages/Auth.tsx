@@ -422,7 +422,15 @@ export default function Auth() {
         }
 
         // Parse JSON response
-        const result = typeof data === 'string' ? JSON.parse(data) : data as any;
+        interface VerifyPinResult {
+          success: boolean;
+          error?: string;
+          studentId?: string;
+          attemptsRemaining?: number;
+          lockedUntil?: string;
+        }
+        
+        const result: VerifyPinResult = typeof data === 'string' ? JSON.parse(data) : data;
 
         if (!result.success) {
           toast({

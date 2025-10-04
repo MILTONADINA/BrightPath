@@ -49,9 +49,13 @@ export function registerServiceWorker() {
  * Check if app is running as PWA
  */
 export function isPWA(): boolean {
+  interface NavigatorStandalone extends Navigator {
+    standalone?: boolean;
+  }
+  
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
-    (window.navigator as any).standalone ||
+    (window.navigator as NavigatorStandalone).standalone === true ||
     document.referrer.includes("android-app://")
   );
 }

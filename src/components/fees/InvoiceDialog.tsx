@@ -60,7 +60,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
   };
 
   const applyFeeProfile = (index: number, profileId: string) => {
-    const profile = feeProfiles?.find((p: FeeProfile) => p.id === profileId);
+    const profile = feeProfiles?.find((p: any) => p.id === profileId);
     if (profile) {
       updateItem(index, "description", profile.name);
       updateItem(index, "amount", profile.amount);
@@ -199,7 +199,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="manual">Manual Entry</SelectItem>
-                        {feeProfiles?.map((profile: FeeProfile) => (
+                        {feeProfiles?.map((profile: any) => (
                           <SelectItem key={profile.id} value={profile.id}>
                             {profile.name} (KES {profile.amount.toLocaleString()})
                           </SelectItem>

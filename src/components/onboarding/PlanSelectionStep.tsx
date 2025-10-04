@@ -43,7 +43,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         .limit(20);
 
       if (error) throw error;
-      setPlans((data || []) as PlanTemplate[]);
+      setPlans((data || []) as any);
     } catch (error) {
       toast({
         title: "Error loading plans",

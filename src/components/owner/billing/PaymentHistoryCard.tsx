@@ -71,7 +71,7 @@ export function PaymentHistoryCard({ payments }: { payments: Payment[] }) {
                         : format(new Date(payment.created_at), "MMM dd, yyyy")}
                     </TableCell>
                     <TableCell className="font-medium">{payment.payment_reference}</TableCell>
-                    <TableCell>{getPaymentMethodLabel(payment.payment_method)}</TableCell>
+                    <TableCell>{getPaymentMethodLabel((payment as any).payment_method || payment.method)}</TableCell>
                     <TableCell>KES {payment.amount.toLocaleString()}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">

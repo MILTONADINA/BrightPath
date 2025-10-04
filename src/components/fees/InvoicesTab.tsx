@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, FileText, Eye, Trash2, Download } from "lucide-react";
+import { Plus, FileText, Eye, Trash2, Download, Receipt } from "lucide-react";
 import { InvoiceExportDialog } from "./InvoiceExportDialog";
+import { ManualPaymentDialog } from "./ManualPaymentDialog";
+import type { Invoice } from "@/types/database";
 import {
   Table,
   TableBody,
@@ -28,6 +30,7 @@ export function InvoicesTab() {
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [manualPaymentInvoice, setManualPaymentInvoice] = useState<Invoice | null>(null);
 
   const { data: invoices, isLoading } = useInvoices(undefined, statusFilter);
   const deleteMutation = useDeleteInvoice();
@@ -153,6 +156,16 @@ export function InvoicesTab() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
+                          {balance > 0 && (
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              onClick={() => setManualPaymentInvoice(invoice)}
+                              title="Record Manual Payment"
+                            >
+                              <Receipt className="h-4 w-4" />
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="icon"
@@ -187,6 +200,16 @@ export function InvoicesTab() {
         open={exportDialogOpen}
         onOpenChange={setExportDialogOpen}
       />
+
+      {manualPaymentInvoice && (
+        <ManualPaymentDialog
+          open={!!manualPaymentInvoice}
+          onOpenChange={(open) => !open && setManualPaymentInvoice(null)}
+          invoiceId={manualPaymentInvoice.id}
+          invoiceNumber={manualPaymentInvoice.invoice_number}
+          outstandingAmount={manualPaymentInvoice.total_amount - (manualPaymentInvoice.paid_amount || 0)}
+        />
+      )}
     </>
   );
 }

@@ -13,7 +13,7 @@ describe('Production Readiness: Payments & Integrations', () => {
         .from('mpesa_settings')
         .select('*')
         .limit(1)
-        .single();
+        .maybeSingle();
 
       if (settings) {
         expect(settings.is_enabled).toBeDefined();

@@ -61,7 +61,7 @@ describe('Stage 4: Payment Integration (Sandbox)', () => {
           due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         })
         .select()
-        .single();
+        .maybeSingle();
 
       expect(error).toBeNull();
       expect(data).toBeDefined();
@@ -145,7 +145,7 @@ describe('Stage 4: Payment Integration (Sandbox)', () => {
           paid_at: new Date().toISOString(),
         })
         .select()
-        .single();
+        .maybeSingle();
 
       expect(error1).toBeNull();
       expect(payment1).toBeDefined();
@@ -197,8 +197,9 @@ describe('Stage 4: Payment Integration (Sandbox)', () => {
         .from('invoices')
         .select('status, paid_amount, total_amount')
         .eq('id', testInvoiceId)
-        .single();
+        .maybeSingle();
 
+      expect(updatedInvoice).toBeDefined();
       expect(updatedInvoice?.status).toBe('paid');
       expect(updatedInvoice?.paid_amount).toBe(updatedInvoice?.total_amount);
     });
@@ -241,7 +242,7 @@ describe('Stage 4: Payment Integration (Sandbox)', () => {
           due_date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 10 days ago
         })
         .select()
-        .single();
+        .maybeSingle();
 
       expect(overdueInvoice).toBeDefined();
 

@@ -45,11 +45,14 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
           .select("id");
         recipientIds = profiles?.map(p => p.id) || [];
       } else if (recipientType === "class" && recipients.length > 0) {
+        interface EnrollmentWithStudent {
+          students: { profile_id: string };
+        }
         const { data: enrollments } = await supabase
           .from("enrollments")
           .select("students!inner(profile_id)")
           .eq("class_section_id", recipients[0]);
-        recipientIds = enrollments?.map((e: any) => e.students.profile_id) || [];
+        recipientIds = (enrollments as EnrollmentWithStudent[] | null)?.map((e) => e.students.profile_id) || [];
       } else {
         recipientIds = recipients;
       }
@@ -73,8 +76,9 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
       setBody("");
       setRecipients([]);
       onSent?.();
-    } catch (error: any) {
-      toast.error(`Failed to send: ${error.message}`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      toast.error(`Failed to send: ${message}`);
     } finally {
       setIsSending(false);
     }
@@ -89,7 +93,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="channel">Channel</Label>
-            <Select value={channel} onValueChange={(v: any) => setChannel(v)}>
+            <Select value={channel} onValueChange={(v) => setChannel(v as "email" | "sms" | "whatsapp")}>
               <SelectTrigger id="channel">
                 <SelectValue />
               </SelectTrigger>
@@ -103,7 +107,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
 
           <div className="space-y-2">
             <Label htmlFor="recipient-type">Recipients</Label>
-            <Select value={recipientType} onValueChange={(v: any) => setRecipientType(v)}>
+            <Select value={recipientType} onValueChange={(v) => setRecipientType(v as "all" | "class" | "individual")}>
               <SelectTrigger id="recipient-type">
                 <SelectValue />
               </SelectTrigger>

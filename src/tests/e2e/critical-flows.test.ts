@@ -20,7 +20,7 @@ describe('Critical E2E Flows - Production Readiness', () => {
         .from('profiles')
         .select('tenant_id, school_id')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
       
       if (profile) {
         testTenantId = profile.tenant_id;

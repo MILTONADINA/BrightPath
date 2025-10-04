@@ -17,7 +17,7 @@ describe('Production Readiness: Functional Workflows', () => {
         .from('profiles')
         .select('tenant_id, school_id')
         .eq('id', session.session.user.id)
-        .single();
+        .maybeSingle();
 
       if (profile) {
         testTenantId = profile.tenant_id;

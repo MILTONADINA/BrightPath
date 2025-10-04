@@ -11,7 +11,7 @@ import { Download, FileSpreadsheet, FileText, File } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface ExportButtonProps {
-  data?: any[];
+  data?: Record<string, unknown>[];
   filename?: string;
   onExport?: (format: "csv" | "excel" | "pdf" | "json") => void;
 }

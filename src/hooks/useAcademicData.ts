@@ -128,13 +128,24 @@ export function useTerms(academicYearId?: string) {
   return useQuery({
     queryKey: ["terms", academicYearId],
     queryFn: async () => {
-      let query = supabase.from("terms").select("*");
+      let query = supabase.from("terms").select(`
+        id,
+        academic_year_id,
+        term_number,
+        name,
+        start_date,
+        end_date,
+        is_current,
+        created_at
+      `);
 
       if (academicYearId) {
         query = query.eq("academic_year_id", academicYearId);
       }
 
-      const { data, error } = await query.order("term_number", { ascending: true });
+      const { data, error } = await query
+        .order("term_number", { ascending: true })
+        .limit(50);
 
       if (error) throw error;
       return data as Term[];

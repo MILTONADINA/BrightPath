@@ -53,7 +53,7 @@ export function DunningScheduler() {
     toast.success("Dunning schedule saved successfully");
   };
 
-  const getReminderColor = (type: string) => {
+  const getReminderColor = (type: string): "default" | "secondary" | "destructive" | "outline" => {
     switch (type) {
       case "friendly":
         return "default";
@@ -120,7 +120,7 @@ export function DunningScheduler() {
                   </div>
 
                   <div className="flex items-center gap-2 ml-8">
-                    <Badge variant={getReminderColor(rule.reminder_type) as any}>
+                    <Badge variant={getReminderColor(rule.reminder_type)}>
                       {rule.reminder_type}
                     </Badge>
                     {rule.channels.map((channel) => (

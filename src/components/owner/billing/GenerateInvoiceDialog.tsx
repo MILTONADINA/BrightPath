@@ -20,6 +20,12 @@ export function GenerateInvoiceDialog({
   const [billingPeriodStart, setBillingPeriodStart] = useState("");
   const [billingPeriodEnd, setBillingPeriodEnd] = useState("");
 
+  interface PlanInstance {
+    id: string;
+    tenants?: { name: string } | null;
+    organizations?: { name: string } | null;
+    template_snapshot?: { name?: string } | null;
+  }
   // Fetch active plan instances
   const { data: planInstances } = useQuery({
     queryKey: ["active-plan-instances"],
@@ -27,10 +33,11 @@ export function GenerateInvoiceDialog({
       const { data, error } = await supabase
         .from("plan_instances")
         .select("*, tenants (name), organizations (name)")
-        .eq("status", "active");
+        .eq("status", "active")
+        .limit(500);
 
       if (error) throw error;
-      return data;
+      return data as PlanInstance[];
     },
   });
 
@@ -59,9 +66,9 @@ export function GenerateInvoiceDialog({
                 <SelectValue placeholder="Select plan instance" />
               </SelectTrigger>
               <SelectContent>
-                {planInstances?.map((plan: any) => (
+                {planInstances?.map((plan) => (
                   <SelectItem key={plan.id} value={plan.id}>
-                    {plan.tenants?.name || plan.organizations?.name} - {(plan.template_snapshot as any)?.name}
+                    {plan.tenants?.name || plan.organizations?.name} - {plan.template_snapshot?.name || 'Custom Plan'}
                   </SelectItem>
                 ))}
               </SelectContent>

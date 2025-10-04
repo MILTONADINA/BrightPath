@@ -26,6 +26,9 @@ export function UsageOverageManager() {
     enabled: !!profile?.tenant_id,
   });
 
+  interface PlanInstance {
+    template_snapshot?: { parameters?: Record<string, number> } | null;
+  }
   const { data: planInstance } = useQuery({
     queryKey: ["plan-instance", profile?.tenant_id],
     queryFn: async () => {
@@ -36,7 +39,7 @@ export function UsageOverageManager() {
         .single();
 
       if (error) throw error;
-      return data as any;
+      return data as PlanInstance;
     },
     enabled: !!profile?.tenant_id,
   });
@@ -55,7 +58,8 @@ export function UsageOverageManager() {
       if (!planInstance) throw new Error("No active plan");
 
       // Parse template snapshot
-      const templateSnapshot = planInstance.template_snapshot as any;
+      interface TemplateSnapshot { parameters?: Record<string, number> }
+      const templateSnapshot = planInstance.template_snapshot as TemplateSnapshot | undefined;
       const parameters = templateSnapshot?.parameters || {};
       const studentLimit = parameters.max_students || 0;
       const storageLimit = parameters.max_storage_gb || 0;

@@ -20,8 +20,8 @@ export function BackupSettings() {
   const handleExportData = async () => {
     setIsExporting(true);
     try {
-      // Export all tables
-      const tables = [
+      type TableName = 'students' | 'staff' | 'enrollments' | 'grades' | 'invoices' | 'payments' | 'attendance_records' | 'timetable_slots';
+      const tables: TableName[] = [
         "students",
         "staff",
         "enrollments",
@@ -32,12 +32,12 @@ export function BackupSettings() {
         "timetable_slots",
       ];
 
-      const exportData: Record<string, any> = {};
+      const exportData: Record<string, unknown[]> = {};
 
       for (const table of tables) {
-        const { data, error } = await (supabase as any).from(table).select("*");
+        const { data, error } = await supabase.from(table).select("*").limit(10000);
         if (error) throw error;
-        exportData[table] = data;
+        exportData[table] = data || [];
       }
 
       // Create downloadable file

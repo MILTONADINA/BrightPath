@@ -80,6 +80,7 @@ export function CreateCommunicationDialog({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClass, setSelectedClass] = useState<string>("");
   const [selectedDepartment, setSelectedDepartment] = useState<string>("");
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
   useEffect(() => {
     if (communication) {
@@ -238,6 +239,25 @@ export function CreateCommunicationDialog({
            formData.recipients.staff.length;
   };
 
+  const getRecipientDetails = () => {
+    const studentDetails = formData.recipients.students
+      .map(id => students?.find((s: StudentWithProfile) => s.id === id))
+      .filter(Boolean)
+      .map((s: any) => ({ name: s.profiles?.full_name, type: "Student" }));
+    
+    const parentDetails = formData.recipients.parents
+      .map(email => parents?.find((p: ParentProfile) => p.guardian_email === email))
+      .filter(Boolean)
+      .map((p: any) => ({ name: p.guardian_name, type: "Parent" }));
+    
+    const staffDetails = formData.recipients.staff
+      .map(id => staff?.find((s: StaffWithProfile) => s.id === id))
+      .filter(Boolean)
+      .map((s: any) => ({ name: s.profiles?.full_name, type: "Staff" }));
+    
+    return [...studentDetails, ...parentDetails, ...staffDetails];
+  };
+
   const getCommunicationIcon = (type: string) => {
     switch (type) {
       case "sms": return "📱";
@@ -357,6 +377,9 @@ export function CreateCommunicationDialog({
                         {getTotalRecipients()} selected
                       </Badge>
                     </div>
+                    <p className="text-sm text-muted-foreground">
+                      Choose recipients by groups or search for individuals
+                    </p>
 
                     <Tabs value={recipientTab} onValueChange={setRecipientTab}>
                       <TabsList className="grid w-full grid-cols-2">
@@ -563,6 +586,122 @@ export function CreateCommunicationDialog({
                   </div>
                 </>
               )}
+
+              {step === 3 && (
+                <>
+                  <div className="space-y-6">
+                    <div>
+                      <h3 className="text-lg font-semibold mb-4">Review & Confirm</h3>
+                      <p className="text-sm text-muted-foreground mb-4">
+                        Please review your communication before sending
+                      </p>
+                    </div>
+
+                    {/* Communication Details */}
+                    <div className="border rounded-lg p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-semibold text-sm">Communication Details</h4>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setStep(1)}
+                        >
+                          Edit
+                        </Button>
+                      </div>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex items-center gap-2">
+                          <span className="text-muted-foreground">Type:</span>
+                          <span className="flex items-center gap-1">
+                            {getCommunicationIcon(formData.type)} {formData.type.toUpperCase()}
+                          </span>
+                        </div>
+                        {formData.subject && (
+                          <div className="flex items-start gap-2">
+                            <span className="text-muted-foreground">Subject:</span>
+                            <span className="flex-1">{formData.subject}</span>
+                          </div>
+                        )}
+                        <div className="flex items-start gap-2">
+                          <span className="text-muted-foreground">Message:</span>
+                          <div className="flex-1 bg-muted/50 p-3 rounded text-sm whitespace-pre-wrap">
+                            {formData.body}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          {formData.type === "sms" && `${formData.body.length} characters`}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Recipients Summary */}
+                    <div className="border rounded-lg p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-semibold text-sm">Recipients</h4>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setStep(2)}
+                        >
+                          Edit
+                        </Button>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="secondary" className="text-base font-semibold">
+                          {getTotalRecipients()} Total Recipients
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-sm">
+                        {formData.recipients.students.length > 0 && (
+                          <div className="flex items-center gap-1">
+                            <Users className="h-4 w-4 text-blue-500" />
+                            <span>{formData.recipients.students.length} Students</span>
+                          </div>
+                        )}
+                        {formData.recipients.parents.length > 0 && (
+                          <div className="flex items-center gap-1">
+                            <Mail className="h-4 w-4 text-green-500" />
+                            <span>{formData.recipients.parents.length} Parents</span>
+                          </div>
+                        )}
+                        {formData.recipients.staff.length > 0 && (
+                          <div className="flex items-center gap-1">
+                            <MessageSquare className="h-4 w-4 text-purple-500" />
+                            <span>{formData.recipients.staff.length} Staff</span>
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Recipient List Preview */}
+                      <ScrollArea className="max-h-32 border rounded p-2 mt-2">
+                        <div className="space-y-1">
+                          {getRecipientDetails().slice(0, 10).map((recipient, idx) => (
+                            <div key={idx} className="text-sm flex items-center gap-2">
+                              <Badge variant="outline" className="text-xs">
+                                {recipient.type}
+                              </Badge>
+                              <span>{recipient.name}</span>
+                            </div>
+                          ))}
+                          {getRecipientDetails().length > 10 && (
+                            <div className="text-xs text-muted-foreground italic">
+                              + {getRecipientDetails().length - 10} more recipients
+                            </div>
+                          )}
+                        </div>
+                      </ScrollArea>
+                    </div>
+
+                    {getTotalRecipients() === 0 && (
+                      <div className="p-4 border border-warning/50 bg-warning/10 rounded-lg text-sm text-warning-foreground">
+                        No recipients selected. Please go back and select at least one recipient.
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
             
             <DialogFooter>
@@ -571,7 +710,11 @@ export function CreateCommunicationDialog({
                   <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                     Cancel
                   </Button>
-                  <Button type="button" onClick={() => setStep(2)}>
+                  <Button 
+                    type="button" 
+                    onClick={() => setStep(2)}
+                    disabled={!formData.body.trim()}
+                  >
                     Next: Select Recipients
                   </Button>
                 </>
@@ -579,20 +722,37 @@ export function CreateCommunicationDialog({
               {step === 2 && (
                 <>
                   <Button type="button" variant="outline" onClick={() => setStep(1)}>
-                    Back
+                    Back to Message
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => setStep(3)}
+                    disabled={getTotalRecipients() === 0}
+                  >
+                    Review & Confirm
+                  </Button>
+                </>
+              )}
+              {step === 3 && (
+                <>
+                  <Button type="button" variant="outline" onClick={() => setStep(2)}>
+                    Back to Recipients
                   </Button>
                   <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                     Cancel
                   </Button>
                   <Button
                     type="submit"
-                    disabled={createMutation.isPending || addRecipientsMutation.isPending}
+                    disabled={createMutation.isPending || addRecipientsMutation.isPending || getTotalRecipients() === 0}
                   >
                     {(createMutation.isPending || addRecipientsMutation.isPending) && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     )}
                     <Send className="mr-2 h-4 w-4" />
-                    Create Communication
+                    Send Communication
                   </Button>
                 </>
               )}

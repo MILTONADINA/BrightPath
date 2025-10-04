@@ -1,0 +1,30 @@
+/**
+ * Input sanitization for forms
+ */
+
+import { sanitizeHtml } from './input-validation';
+
+export function sanitizeObject(obj: Record<string, any>): Record<string, any> {
+  const sanitized: Record<string, any> = {};
+
+  for (const [key, value] of Object.entries(obj)) {
+    if (typeof value === 'string') {
+      // Don't sanitize password fields or CSRF tokens
+      if (key.toLowerCase().includes('password') || key === '_csrfToken') {
+        sanitized[key] = value;
+      } else {
+        sanitized[key] = sanitizeHtml(value);
+      }
+    } else if (Array.isArray(value)) {
+      sanitized[key] = value.map(item => 
+        typeof item === 'string' ? sanitizeHtml(item) : item
+      );
+    } else if (value !== null && typeof value === 'object') {
+      sanitized[key] = sanitizeObject(value);
+    } else {
+      sanitized[key] = value;
+    }
+  }
+
+  return sanitized;
+}

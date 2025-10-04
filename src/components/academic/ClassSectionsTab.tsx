@@ -34,8 +34,7 @@ import {
   useDeleteClassSection,
 } from "@/hooks/useAcademicData";
 import { usePrograms, useAcademicYears } from "@/hooks/useAcademicData";
-import type { ClassSection } from "@/types/common";
-import { ClassSectionWithProgram } from "@/types/database";
+import type { ClassSection, ClassSectionWithProgram } from "@/types/database";
 
 export function ClassSectionsTab() {
   const { data: classSections, isLoading } = useClassSections();
@@ -65,7 +64,7 @@ export function ClassSectionsTab() {
     setIsDialogOpen(true);
   };
 
-  const handleEdit = (section: ClassSection) => {
+  const handleEdit = (section: ClassSectionWithProgram) => {
     setEditingSection(section);
     setFormData({
       program_id: section.program_id,
@@ -162,7 +161,7 @@ export function ClassSectionsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleEdit(section as any)}
+                          onClick={() => handleEdit(section)}
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>

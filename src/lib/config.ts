@@ -19,8 +19,8 @@ const configSchema = z.object({
       retry: z.number().int().min(0).max(5).default(1),
       refetchOnWindowFocus: z.boolean().default(false),
       refetchOnMount: z.boolean().default(false),
-    }),
-  }),
+    }).default({}),
+  }).default({}),
 
   // Authentication Configuration
   auth: z.object({
@@ -28,20 +28,20 @@ const configSchema = z.object({
     refreshThreshold: z.number().positive().default(300000), // 5 minutes in ms
     maxLoginAttempts: z.number().int().positive().default(5),
     lockoutDuration: z.number().positive().default(900000), // 15 minutes in ms
-  }),
+  }).default({}),
 
   // Pagination Configuration
   pagination: z.object({
     defaultPageSize: z.number().int().positive().default(20),
     maxPageSize: z.number().int().positive().default(100),
     pageSizeOptions: z.array(z.number().int().positive()).default([10, 20, 50, 100]),
-  }),
+  }).default({}),
 
   // Rate Limiting Configuration
   rateLimit: z.object({
     maxRequests: z.number().int().positive().default(100),
     windowMs: z.number().positive().default(60000), // 1 minute
-  }),
+  }).default({}),
 
   // File Upload Configuration
   upload: z.object({
@@ -54,7 +54,7 @@ const configSchema = z.object({
       'application/msword',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     ]),
-  }),
+  }).default({}),
 
   // Feature Flags
   features: z.object({
@@ -62,7 +62,7 @@ const configSchema = z.object({
     enableRealtime: z.boolean().default(true),
     enableAnalytics: z.boolean().default(true),
     enableNotifications: z.boolean().default(true),
-  }),
+  }).default({}),
 
   // Communication Configuration
   communication: z.object({
@@ -70,17 +70,17 @@ const configSchema = z.object({
       enabled: z.boolean().default(false),
       provider: z.enum(['africas_talking', 'twilio']).default('africas_talking'),
       sandboxMode: z.boolean().default(true),
-    }),
+    }).default({}),
     whatsapp: z.object({
       enabled: z.boolean().default(false),
       sandboxMode: z.boolean().default(true),
-    }),
+    }).default({}),
     email: z.object({
       enabled: z.boolean().default(true),
       fromAddress: z.string().email().default('noreply@schoolsync.app'),
       fromName: z.string().default('SchoolSync'),
-    }),
-  }),
+    }).default({}),
+  }).default({}),
 
   // Payment Configuration
   payment: z.object({
@@ -89,8 +89,8 @@ const configSchema = z.object({
       sandboxMode: z.boolean().default(true),
       callbackTimeout: z.number().positive().default(60000), // 1 minute
       pollInterval: z.number().positive().default(3000), // 3 seconds
-    }),
-  }),
+    }).default({}),
+  }).default({}),
 
   // Timetable Configuration
   timetable: z.object({
@@ -99,7 +99,7 @@ const configSchema = z.object({
       "13:00", "14:00", "15:00", "16:00", "17:00",
     ]),
     slotDuration: z.number().int().positive().default(60), // minutes
-  }),
+  }).default({}),
 
   // Security Configuration
   security: z.object({
@@ -111,21 +111,21 @@ const configSchema = z.object({
     passwordRequireLowercase: z.boolean().default(true),
     passwordRequireNumbers: z.boolean().default(true),
     passwordRequireSpecialChars: z.boolean().default(true),
-  }),
+  }).default({}),
 
   // UI Configuration
   ui: z.object({
     toastDuration: z.number().positive().default(5000),
     debounceDelay: z.number().positive().default(300),
     animationDuration: z.number().positive().default(200),
-  }),
+  }).default({}),
 
   // Monitoring Configuration
   monitoring: z.object({
     enableErrorTracking: z.boolean().default(true),
     enablePerformanceTracking: z.boolean().default(true),
     sampleRate: z.number().min(0).max(1).default(0.1), // 10% sampling
-  }),
+  }).default({}),
 });
 
 // Type inference from schema

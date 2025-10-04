@@ -14,10 +14,14 @@ import {
 import { useCommunications, useSendCommunication, getCommunicationIcon, getCommunicationColor, getStatusColor } from "@/hooks/useCommunication";
 import { CreateCommunicationDialog } from "./CommunicationDialog";
 import { formatDistanceToNow } from "date-fns";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function CommunicationsTab() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [viewingCommunication, setViewingCommunication] = useState<any>(null);
+  const queryClient = useQueryClient();
 
   const { data: communications, isLoading } = useCommunications(50);
   const sendMutation = useSendCommunication();
@@ -142,10 +146,22 @@ export function CommunicationsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => {
+                          onClick={async () => {
                             if (confirm("Are you sure you want to delete this communication?")) {
-                              // TODO: Implement delete communication
-                              console.log("Delete communication:", communication.id);
+                              try {
+                                const { error } = await supabase
+                                  .from('notifications')
+                                  .delete()
+                                  .eq('id', communication.id);
+                                
+                                if (error) throw error;
+                                
+                                toast.success("Communication deleted successfully");
+                                queryClient.invalidateQueries({ queryKey: ["communications"] });
+                              } catch (error) {
+                                console.error("Failed to delete communication:", error);
+                                toast.error("Failed to delete communication");
+                              }
                             }
                           }}
                         >

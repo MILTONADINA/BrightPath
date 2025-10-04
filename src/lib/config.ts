@@ -13,6 +13,13 @@ const configSchema = z.object({
     timeout: z.number().positive().default(30000),
     retryAttempts: z.number().int().min(0).max(5).default(3),
     retryDelay: z.number().positive().default(1000),
+    query: z.object({
+      staleTime: z.number().positive().default(300000), // 5 min
+      gcTime: z.number().positive().default(600000), // 10 min
+      retry: z.number().int().min(0).max(5).default(1),
+      refetchOnWindowFocus: z.boolean().default(false),
+      refetchOnMount: z.boolean().default(false),
+    }),
   }),
 
   // Authentication Configuration
@@ -83,6 +90,15 @@ const configSchema = z.object({
       callbackTimeout: z.number().positive().default(60000), // 1 minute
       pollInterval: z.number().positive().default(3000), // 3 seconds
     }),
+  }),
+
+  // Timetable Configuration
+  timetable: z.object({
+    defaultSlots: z.array(z.string().regex(/^\d{2}:\d{2}$/)).default([
+      "08:00", "09:00", "10:00", "11:00", "12:00",
+      "13:00", "14:00", "15:00", "16:00", "17:00",
+    ]),
+    slotDuration: z.number().int().positive().default(60), // minutes
   }),
 
   // Security Configuration

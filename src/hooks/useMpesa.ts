@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { getConfig } from "@/lib/config";
 
 export function useInitiateMpesaPayment() {
   const queryClient = useQueryClient();
@@ -44,6 +45,8 @@ export function useInitiateMpesaPayment() {
 }
 
 export function usePaymentStatus(paymentId: string | null) {
+  const config = getConfig();
+
   return useQuery({
     queryKey: ["payment-status", paymentId],
     queryFn: async () => {
@@ -61,7 +64,7 @@ export function usePaymentStatus(paymentId: string | null) {
     enabled: !!paymentId,
     refetchInterval: (query) => {
       // Stop polling once payment is complete or failed
-      return query.state.data?.status === "pending" ? 3000 : false;
+      return query.state.data?.status === "pending" ? config.payment.mpesa.pollInterval : false;
     },
   });
 }

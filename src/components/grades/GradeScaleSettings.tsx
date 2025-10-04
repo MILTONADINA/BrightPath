@@ -13,8 +13,11 @@ import {
 } from "@/components/ui/table";
 import { Plus, Trash2, Save } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function GradeScaleSettings() {
+  const { profile } = useAuth();
   const [gradeScale, setGradeScale] = useState([
     { grade: "A", minScore: 80, maxScore: 100, points: 12, description: "Excellent" },
     { grade: "A-", minScore: 75, maxScore: 79, points: 11, description: "Very Good" },
@@ -47,9 +50,41 @@ export function GradeScaleSettings() {
     setGradeScale(updated);
   };
 
-  const handleSave = () => {
-    // TODO: Implement save to database
-    toast.success("Grade scale saved successfully");
+  const handleSave = async () => {
+    if (!profile?.school_id || !profile?.tenant_id) {
+      toast.error("School information not found");
+      return;
+    }
+
+    try {
+      // Delete existing scale and insert new one
+      await supabase
+        .from('grade_scale_settings')
+        .delete()
+        .eq('school_id', profile.school_id);
+
+      const { error } = await supabase
+        .from('grade_scale_settings')
+        .insert(
+          gradeScale.map(item => ({
+            school_id: profile.school_id,
+            tenant_id: profile.tenant_id,
+            grade: item.grade,
+            min_score: item.minScore,
+            max_score: item.maxScore,
+            points: item.points,
+            description: item.description,
+            is_active: true,
+          }))
+        );
+
+      if (error) throw error;
+      
+      toast.success("Grade scale saved successfully");
+    } catch (error) {
+      console.error("Failed to save grade scale:", error);
+      toast.error("Failed to save grade scale");
+    }
   };
 
   return (

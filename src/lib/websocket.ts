@@ -12,7 +12,7 @@ export class WebSocketClient {
     this.url = url;
   }
 
-  connect() {
+  async connect() {
     if (this.ws?.readyState === WebSocket.OPEN) return;
     
     try {
@@ -32,15 +32,22 @@ export class WebSocketClient {
         }
       };
 
-      this.ws.onerror = () => {
-        // WebSocket error occurred
+      this.ws.onerror = (event) => {
+        import('./production-logger').then(({ prodConsole }) => {
+          prodConsole.error('WebSocket error:', event);
+        });
+        this.listeners.forEach((callback) => 
+          callback({ type: "error", message: "WebSocket connection error" })
+        );
       };
 
       this.ws.onclose = () => {
         this.listeners.forEach((callback) => callback({ type: "disconnected" }));
         this.attemptReconnect();
       };
-    } catch {
+    } catch (error) {
+      const { prodConsole } = await import('./production-logger');
+      prodConsole.error('WebSocket connection failed:', error);
       this.attemptReconnect();
     }
   }

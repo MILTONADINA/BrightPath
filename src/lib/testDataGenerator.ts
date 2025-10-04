@@ -259,8 +259,9 @@ export async function cleanupTestData(confirmationText: string) {
  * Validation utilities
  */
 export function validatePhone(phone: string): boolean {
-  // Kenya phone number format: +254XXXXXXXXX
-  const phoneRegex = /^\+254[17]\d{8}$/;
+  const { getConfig } = require('./config');
+  const config = getConfig();
+  const phoneRegex = new RegExp(config.locale.phoneRegex);
   return phoneRegex.test(phone);
 }
 

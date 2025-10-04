@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { edgeConfig } from "../_shared/config.ts";
+import { fetchWithTimeout } from "../_shared/fetch-with-timeout.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,13 +17,14 @@ const MPESA_CALLBACK_URL = Deno.env.get("MPESA_CALLBACK_URL");
 
 async function getMPesaAccessToken(): Promise<string> {
   const auth = btoa(`${MPESA_CONSUMER_KEY}:${MPESA_CONSUMER_SECRET}`);
-  const response = await fetch(
-    "https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials",
+  const response = await fetchWithTimeout(
+    edgeConfig.mpesa.authUrl,
     {
       headers: {
         Authorization: `Basic ${auth}`,
       },
-    }
+    },
+    edgeConfig.timeout.default
   );
 
   const data = await response.json();
@@ -77,8 +80,8 @@ serve(async (req) => {
     const password = btoa(`${MPESA_SHORTCODE}${MPESA_PASSKEY}${timestamp}`);
 
     // Initiate STK Push
-    const stkPushResponse = await fetch(
-      "https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest",
+    const stkPushResponse = await fetchWithTimeout(
+      edgeConfig.mpesa.stkPushUrl,
       {
         method: "POST",
         headers: {
@@ -111,7 +114,7 @@ serve(async (req) => {
     const { data: payment, error: paymentError } = await supabase
       .from("payments")
       .insert({
-        payment_reference: `MPESA-${Date.now()}`,
+        payment_reference: `MPESA-${crypto.randomUUID()}`,
         invoice_id: invoiceId,
         amount,
         method: "mpesa",
@@ -130,7 +133,7 @@ serve(async (req) => {
       throw paymentError;
     }
 
-    console.log("M-Pesa payment initiated:", payment.id);
+    // Payment initiated successfully (logged via Supabase edge function logs)
 
     return new Response(
       JSON.stringify({

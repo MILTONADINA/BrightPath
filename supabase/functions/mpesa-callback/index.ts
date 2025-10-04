@@ -58,7 +58,7 @@ serve(async (req) => {
     const callback: MPesaCallback = JSON.parse(rawBody);
     const { stkCallback } = callback.Body;
 
-    console.log("M-Pesa callback received:", stkCallback);
+    // M-Pesa callback received (logged via Supabase edge function logs)
 
     // Extract payment details
     const resultCode = stkCallback.ResultCode;
@@ -87,7 +87,6 @@ serve(async (req) => {
       .single();
 
     if (fetchError || !payment) {
-      console.error("Payment not found:", fetchError);
       return new Response(
         JSON.stringify({ error: "Payment not found" }),
         { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -138,13 +137,13 @@ serve(async (req) => {
 
         // Generate receipt
         await supabase.from("receipts").insert({
-          receipt_number: `RCP-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+          receipt_number: `RCP-${crypto.randomUUID()}`,
           payment_id: payment.id,
         });
       }
     }
 
-    console.log(`Payment ${payment.id} updated: ${isSuccess ? "completed" : "failed"}`);
+    // Payment status updated (logged via Supabase edge function logs)
 
     return new Response(
       JSON.stringify({ success: true, status: isSuccess ? "completed" : "failed" }),

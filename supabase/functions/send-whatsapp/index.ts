@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { edgeConfig } from "../_shared/config.ts";
+import { fetchWithTimeout } from "../_shared/fetch-with-timeout.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,8 +29,6 @@ serve(async (req) => {
 
     const { tenant_id, to, message, notification_id, media_url } = await req.json() as SendWhatsAppRequest;
 
-    console.log('Sending WhatsApp message for tenant:', tenant_id);
-
     // Get tenant's WhatsApp settings
     const { data: settings, error: settingsError } = await supabase
       .from('whatsapp_settings')
@@ -53,8 +53,6 @@ serve(async (req) => {
     for (const phone of recipients) {
       // Remove any non-digit characters and + sign for WhatsApp API
       const formattedPhone = phone.replace(/\D/g, '');
-      
-      console.log('Sending to:', formattedPhone);
 
       // Prepare message payload
       const messagePayload: any = {
@@ -75,19 +73,18 @@ serve(async (req) => {
       }
 
       // Call WhatsApp Business API
-      const apiUrl = `https://graph.facebook.com/v18.0/${settings.phone_number_id}/messages`;
+      const apiUrl = `${edgeConfig.whatsapp.apiBaseUrl}/${edgeConfig.whatsapp.apiVersion}/${settings.phone_number_id}/messages`;
 
-      const response = await fetch(apiUrl, {
+      const response = await fetchWithTimeout(apiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${settings.access_token}`,
         },
         body: JSON.stringify(messagePayload),
-      });
+      }, edgeConfig.timeout.default);
 
       const result = await response.json();
-      console.log('WhatsApp API response:', result);
 
       if (!response.ok) {
         throw new Error(`WhatsApp API error: ${JSON.stringify(result)}`);

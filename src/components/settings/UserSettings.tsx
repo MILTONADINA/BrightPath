@@ -8,9 +8,11 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/contexts/AuthContext";
 import { User, Mail, Phone, MapPin, Save, Camera } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export function UserSettings() {
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const [settings, setSettings] = useState({
     // Personal Information
     fullName: profile?.full_name || "",
@@ -35,9 +37,28 @@ export function UserSettings() {
     analyticsTracking: true,
   });
 
-  const handleSave = () => {
-    // TODO: Implement save functionality
-    console.log("Saving user settings:", settings);
+  const handleSave = async () => {
+    if (!user) {
+      toast.error("User not authenticated");
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          full_name: settings.fullName,
+          phone: settings.phone,
+        })
+        .eq('id', user.id);
+
+      if (error) throw error;
+      
+      toast.success("User settings saved successfully");
+    } catch (error) {
+      console.error("Failed to save user settings:", error);
+      toast.error("Failed to save settings");
+    }
   };
 
   return (

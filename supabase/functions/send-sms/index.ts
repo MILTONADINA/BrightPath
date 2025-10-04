@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { edgeConfig } from "../_shared/config.ts";
+import { fetchWithTimeout } from "../_shared/fetch-with-timeout.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -25,8 +27,6 @@ serve(async (req) => {
     );
 
     const { tenant_id, to, message, notification_id } = await req.json() as SendSMSRequest;
-
-    console.log('Sending SMS for tenant:', tenant_id);
 
     // Get tenant's SMS settings
     const { data: settings, error: settingsError } = await supabase
@@ -54,14 +54,10 @@ serve(async (req) => {
       return cleaned.startsWith('254') ? `+${cleaned}` : `+254${cleaned}`;
     }).join(',');
 
-    console.log('Formatted recipients:', formattedRecipients);
-
     // Call Africa's Talking API
-    const apiUrl = settings.is_sandbox 
-      ? 'https://api.sandbox.africastalking.com/version1/messaging'
-      : 'https://api.africastalking.com/version1/messaging';
+    const apiUrl = `${edgeConfig.sms.apiBaseUrl}/version1/messaging`;
 
-    const response = await fetch(apiUrl, {
+    const response = await fetchWithTimeout(apiUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -74,10 +70,9 @@ serve(async (req) => {
         message: message,
         from: settings.sender_id || '',
       }),
-    });
+    }, edgeConfig.timeout.default);
 
     const result = await response.json();
-    console.log('Africa\'s Talking response:', result);
 
     if (!response.ok) {
       throw new Error(`SMS API error: ${JSON.stringify(result)}`);

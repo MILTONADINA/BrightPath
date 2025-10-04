@@ -12,10 +12,14 @@ import {
 } from "@/components/ui/table";
 import { useDepartments, useCreateDepartment } from "@/hooks/useStaff";
 import { CreateDepartmentDialog } from "./DepartmentDialog";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function DepartmentsTab() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingDepartment, setEditingDepartment] = useState<any>(null);
+  const queryClient = useQueryClient();
 
   const { data: departments, isLoading } = useDepartments();
   const createMutation = useCreateDepartment();
@@ -84,10 +88,22 @@ export function DepartmentsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => {
-                            if (confirm("Are you sure you want to delete this department?")) {
-                              // TODO: Implement delete department
-                              console.log("Delete department:", department.id);
+                          onClick={async () => {
+                            if (confirm("Are you sure you want to delete this department? This will affect all related courses.")) {
+                              try {
+                                const { error } = await supabase
+                                  .from('departments')
+                                  .delete()
+                                  .eq('id', department.id);
+                                
+                                if (error) throw error;
+                                
+                                toast.success("Department deleted successfully");
+                                queryClient.invalidateQueries({ queryKey: ["departments"] });
+                              } catch (error) {
+                                console.error("Failed to delete department:", error);
+                                toast.error("Failed to delete department. It may have related courses.");
+                              }
                             }
                           }}
                         >

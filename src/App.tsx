@@ -8,6 +8,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { getConfig } from "@/lib/config";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 
@@ -43,14 +44,16 @@ const HODDashboard = lazy(() => import("./pages/HODDashboard"));
 const Calendar = lazy(() => import("./pages/Calendar"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
+const config = getConfig();
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 60 * 5,
-      gcTime: 1000 * 60 * 10,
-      refetchOnWindowFocus: false,
-      refetchOnMount: false,
-      retry: 1,
+      staleTime: config.api.query.staleTime,
+      gcTime: config.api.query.gcTime,
+      refetchOnWindowFocus: config.api.query.refetchOnWindowFocus,
+      refetchOnMount: config.api.query.refetchOnMount,
+      retry: config.api.query.retry,
     },
   },
 });

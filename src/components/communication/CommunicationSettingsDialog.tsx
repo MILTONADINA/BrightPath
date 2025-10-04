@@ -1,0 +1,341 @@
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  useCommunicationSettings,
+  useUpdateCommunicationSettings,
+  useCommunicationPermissions,
+  useUpdateCommunicationPermission,
+} from "@/hooks/useCommunicationPermissions";
+import { Loader2, Shield, Users } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+
+interface CommunicationSettingsDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function CommunicationSettingsDialog({
+  open,
+  onOpenChange,
+}: CommunicationSettingsDialogProps) {
+  const { data: settings, isLoading } = useCommunicationSettings();
+  const { data: permissions } = useCommunicationPermissions();
+  const updateSettings = useUpdateCommunicationSettings();
+  const updatePermission = useUpdateCommunicationPermission();
+
+  const [formData, setFormData] = useState({
+    allow_teacher_to_parents: true,
+    allow_parents_to_teachers: true,
+    require_principal_approval: false,
+    allow_parent_to_parent: false,
+    allow_student_messaging: false,
+    allow_cross_department_communication: true,
+    principal_can_broadcast: true,
+    hod_can_broadcast_department: true,
+    require_approval_for_mass_messages: true,
+    approval_threshold: 50,
+  });
+
+  useEffect(() => {
+    if (settings) {
+      setFormData({
+        allow_teacher_to_parents: settings.allow_teacher_to_parents ?? true,
+        allow_parents_to_teachers: settings.allow_parents_to_teachers ?? true,
+        require_principal_approval: settings.require_principal_approval ?? false,
+        allow_parent_to_parent: settings.allow_parent_to_parent ?? false,
+        allow_student_messaging: settings.allow_student_messaging ?? false,
+        allow_cross_department_communication: settings.allow_cross_department_communication ?? true,
+        principal_can_broadcast: settings.principal_can_broadcast ?? true,
+        hod_can_broadcast_department: settings.hod_can_broadcast_department ?? true,
+        require_approval_for_mass_messages: settings.require_approval_for_mass_messages ?? true,
+        approval_threshold: settings.approval_threshold ?? 50,
+      });
+    }
+  }, [settings]);
+
+  const handleSave = async () => {
+    await updateSettings.mutateAsync(formData);
+  };
+
+  const roleLabels: Record<string, string> = {
+    admin: "Admin",
+    principal: "Principal",
+    hod: "Head of Department",
+    teacher: "Teacher",
+    parent: "Parent",
+    student: "Student",
+    finance: "Finance",
+    exam_officer: "Exam Officer",
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-4xl max-h-[90vh]">
+        <DialogHeader>
+          <DialogTitle>Communication Settings</DialogTitle>
+          <DialogDescription>
+            Configure who can communicate with whom in your institution
+          </DialogDescription>
+        </DialogHeader>
+
+        <Tabs defaultValue="general" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="general">
+              <Shield className="mr-2 h-4 w-4" />
+              General Settings
+            </TabsTrigger>
+            <TabsTrigger value="permissions">
+              <Users className="mr-2 h-4 w-4" />
+              Role Permissions
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="general">
+            <ScrollArea className="h-[50vh] pr-4">
+              <div className="space-y-6 py-4">
+                {/* Direct Communication */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Direct Communication</h3>
+                  
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label>Teachers can message parents</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Allow teachers to directly message parents of their students
+                      </p>
+                    </div>
+                    <Switch
+                      checked={formData.allow_teacher_to_parents}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, allow_teacher_to_parents: checked })
+                      }
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label>Parents can message teachers</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Allow parents to directly message their child's teachers
+                      </p>
+                    </div>
+                    <Switch
+                      checked={formData.allow_parents_to_teachers}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, allow_parents_to_teachers: checked })
+                      }
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label>Parents can message other parents</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Allow parents to message other parents (usually disabled)
+                      </p>
+                    </div>
+                    <Switch
+                      checked={formData.allow_parent_to_parent}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, allow_parent_to_parent: checked })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Student Communication */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Student Communication</h3>
+                  
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label>Allow student messaging</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Enable students to send messages (varies by institution level)
+                      </p>
+                    </div>
+                    <Switch
+                      checked={formData.allow_student_messaging}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, allow_student_messaging: checked })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Department Communication */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Department Communication</h3>
+                  
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label>Cross-department communication</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Allow teachers to message teachers from other departments
+                      </p>
+                    </div>
+                    <Switch
+                      checked={formData.allow_cross_department_communication}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, allow_cross_department_communication: checked })
+                      }
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label>HOD can broadcast to department</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Allow HODs to send bulk messages to their department
+                      </p>
+                    </div>
+                    <Switch
+                      checked={formData.hod_can_broadcast_department}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, hod_can_broadcast_department: checked })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Approval Workflows */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Approval Workflows</h3>
+                  
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label>Require principal approval</Label>
+                      <p className="text-sm text-muted-foreground">
+                        All messages must be approved by principal/admin
+                      </p>
+                    </div>
+                    <Switch
+                      checked={formData.require_principal_approval}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, require_principal_approval: checked })
+                      }
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label>Require approval for mass messages</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Messages to many recipients need approval
+                      </p>
+                    </div>
+                    <Switch
+                      checked={formData.require_approval_for_mass_messages}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, require_approval_for_mass_messages: checked })
+                      }
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Approval threshold</Label>
+                    <Input
+                      type="number"
+                      min="1"
+                      value={formData.approval_threshold}
+                      onChange={(e) =>
+                        setFormData({ ...formData, approval_threshold: parseInt(e.target.value) })
+                      }
+                    />
+                    <p className="text-sm text-muted-foreground">
+                      Messages to more than this many recipients require approval
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </ScrollArea>
+          </TabsContent>
+
+          <TabsContent value="permissions">
+            <ScrollArea className="h-[50vh] pr-4">
+              <div className="space-y-4 py-4">
+                <p className="text-sm text-muted-foreground">
+                  Configure detailed permissions for each role combination
+                </p>
+                {permissions?.map((perm: any) => (
+                  <div
+                    key={`${perm.sender_role}-${perm.recipient_role}`}
+                    className="border rounded-lg p-4 space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">
+                          {roleLabels[perm.sender_role]} → {roleLabels[perm.recipient_role]}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {perm.scope_restriction && `Scope: ${perm.scope_restriction}`}
+                        </p>
+                      </div>
+                      <div className="flex gap-4">
+                        <div className="flex items-center gap-2">
+                          <Label className="text-xs">Direct</Label>
+                          <Switch
+                            checked={perm.can_send_direct}
+                            onCheckedChange={(checked) =>
+                              updatePermission.mutate({
+                                senderRole: perm.sender_role,
+                                recipientRole: perm.recipient_role,
+                                permissions: { can_send_direct: checked },
+                              })
+                            }
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Label className="text-xs">Bulk</Label>
+                          <Switch
+                            checked={perm.can_send_bulk}
+                            onCheckedChange={(checked) =>
+                              updatePermission.mutate({
+                                senderRole: perm.sender_role,
+                                recipientRole: perm.recipient_role,
+                                permissions: { can_send_bulk: checked },
+                              })
+                            }
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </ScrollArea>
+          </TabsContent>
+        </Tabs>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button onClick={handleSave} disabled={updateSettings.isPending}>
+            {updateSettings.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save Settings
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

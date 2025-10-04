@@ -11,9 +11,11 @@ import { Badge } from "@/components/ui/badge";
 import { usePayments } from "@/hooks/useFees";
 import { format } from "date-fns";
 import { CreditCard } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 export function PaymentsTab() {
   const { data: payments, isLoading } = usePayments();
+  const navigate = useNavigate();
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -86,7 +88,16 @@ export function PaymentsTab() {
                     {payment.invoices?.invoice_number || "N/A"}
                   </TableCell>
                   <TableCell>
-                    {payment.invoices?.students?.profiles?.full_name || "N/A"}
+                    {payment.invoices?.students?.id ? (
+                      <button
+                        onClick={() => navigate(`/students/${payment.invoices.students.id}`)}
+                        className="text-primary hover:underline font-medium transition-colors"
+                      >
+                        {payment.invoices.students.profiles?.full_name || "N/A"}
+                      </button>
+                    ) : (
+                      payment.invoices?.students?.profiles?.full_name || "N/A"
+                    )}
                   </TableCell>
                   <TableCell className="text-success font-medium">
                     KES {payment.amount.toLocaleString()}

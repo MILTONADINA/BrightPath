@@ -115,7 +115,12 @@ export function InvoicesTab() {
                     <TableRow key={invoice.id}>
                       <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
                       <TableCell>
-                        {invoice.students?.profiles?.full_name || "N/A"}
+                        <button
+                          onClick={() => navigate(`/students/${invoice.students?.id}`)}
+                          className="text-primary hover:underline font-medium transition-colors"
+                        >
+                          {invoice.students?.profiles?.full_name || "N/A"}
+                        </button>
                       </TableCell>
                       <TableCell>{invoice.terms?.name || "N/A"}</TableCell>
                       <TableCell>KES {invoice.total_amount.toLocaleString()}</TableCell>

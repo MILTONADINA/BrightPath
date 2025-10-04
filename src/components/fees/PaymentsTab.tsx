@@ -8,14 +8,30 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { usePayments } from "@/hooks/useFees";
 import { format } from "date-fns";
-import { CreditCard } from "lucide-react";
+import { CreditCard, Download } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { exportPayments } from "@/lib/exportUtils";
+import { toast } from "sonner";
 
 export function PaymentsTab() {
   const { data: payments, isLoading } = usePayments();
   const navigate = useNavigate();
+
+  const handleExport = () => {
+    try {
+      if (!payments || payments.length === 0) {
+        toast.error("No payments to export");
+        return;
+      }
+      exportPayments(payments);
+      toast.success(`Exported ${payments.length} payments`);
+    } catch (error) {
+      toast.error("Failed to export payments");
+    }
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -52,7 +68,17 @@ export function PaymentsTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Payment History</CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle>Payment History</CardTitle>
+          <Button
+            variant="outline"
+            onClick={handleExport}
+            disabled={!payments || payments.length === 0}
+          >
+            <Download className="mr-2 h-4 w-4" />
+            Export
+          </Button>
+        </div>
       </CardHeader>
       <CardContent>
         {isLoading ? (

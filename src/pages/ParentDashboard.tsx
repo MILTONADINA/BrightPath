@@ -1,6 +1,6 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { StudentSelector } from "@/components/parent/StudentSelector";
+import { StudentSelector } from "@/components/parents/StudentSelector";
 import { useState } from "react";
 import { BookOpen, Calendar, CreditCard, Bell, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";

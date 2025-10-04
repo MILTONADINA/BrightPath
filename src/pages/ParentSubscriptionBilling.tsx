@@ -1,5 +1,5 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { SubscriptionBillingView } from "@/components/parent/SubscriptionBillingView";
+import { SubscriptionBillingView } from "@/components/parents/SubscriptionBillingView";
 
 export default function ParentSubscriptionBilling() {
   return (

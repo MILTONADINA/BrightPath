@@ -22,11 +22,9 @@ export function useSMS() {
       return data;
     },
     onSuccess: (data) => {
-      console.log('SMS sent successfully:', data);
       toast.success('SMS sent successfully');
     },
     onError: (error: Error) => {
-      console.error('SMS sending failed:', error);
       toast.error(`Failed to send SMS: ${error.message}`);
     },
   });

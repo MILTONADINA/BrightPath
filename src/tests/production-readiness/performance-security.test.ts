@@ -123,7 +123,7 @@ describe('Production Readiness: Performance & Security', () => {
         .from('mpesa_settings')
         .select('*')
         .limit(1)
-        .single();
+        .maybeSingle();
 
       if (settings) {
         // Consumer secret should not be directly exposed
@@ -155,7 +155,7 @@ describe('Production Readiness: Performance & Security', () => {
         .from('profiles')
         .select('tenant_id')
         .eq('id', session.session.user.id)
-        .single();
+        .maybeSingle();
 
       if (profile) {
         const { data: students } = await supabase
@@ -178,7 +178,7 @@ describe('Production Readiness: Performance & Security', () => {
         .from('profiles')
         .select('tenant_id')
         .eq('id', session.session.user.id)
-        .single();
+        .maybeSingle();
 
       if (profile) {
         const { data: schools } = await supabase

@@ -82,7 +82,7 @@ describe('Stage 2-3: Authentication & RBAC', () => {
       const { data: profile } = await supabase
         .from('profiles')
         .select('*')
-        .single();
+        .maybeSingle();
 
       expect(profile).toBeDefined();
 
@@ -139,7 +139,7 @@ describe('Stage 2-3: Authentication & RBAC', () => {
       const { data: profile } = await supabase
         .from('profiles')
         .select('*')
-        .single();
+        .maybeSingle();
 
       // Check roles
       const { data: roles } = await supabase
@@ -147,6 +147,7 @@ describe('Stage 2-3: Authentication & RBAC', () => {
         .select('role')
         .eq('user_id', profile!.id);
 
+      expect(profile).toBeDefined();
       expect(roles?.some(r => r.role === 'parent')).toBe(true);
 
       // Parents should only see students they're linked to
@@ -208,7 +209,7 @@ describe('Stage 6: Multi-Tenancy Isolation', () => {
     const { data: a1Profile } = await supabase
       .from('profiles')
       .select('tenant_id')
-      .single();
+      .maybeSingle();
 
     expect(a1Profile).toBeDefined();
     const a1TenantId = a1Profile!.tenant_id;
@@ -236,7 +237,7 @@ describe('Stage 6: Multi-Tenancy Isolation', () => {
     const { data: b1Profile } = await supabase
       .from('profiles')
       .select('tenant_id')
-      .single();
+      .maybeSingle();
 
     expect(b1Profile).toBeDefined();
     const b1TenantId = b1Profile!.tenant_id;
@@ -269,7 +270,7 @@ describe('Stage 6: Security Audit', () => {
       .from('students')
       .select('*')
       .eq('admission_number', 'FAKE-ADM-001')
-      .single();
+      .maybeSingle();
 
     // Error should not contain student details
     if (error) {

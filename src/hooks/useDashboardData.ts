@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { getConfig } from "@/lib/config";
 
 export function useDashboardOverview() {
   const { profile } = useAuth();
@@ -99,18 +100,19 @@ export function useRecentAlerts() {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      // Get overdue invoices
+      // Get overdue invoices (limited for alerts)
       const { data: overdueInvoices } = await supabase
         .from("invoices")
         .select("id, student_id, due_date, total_amount")
         .eq("status", "overdue")
-        .limit(5);
+        .range(0, 4); // Get 5 records
 
-      // Get low attendance students
+      // Get low attendance students (sample)
+      const config = getConfig();
       const { data: lowAttendance } = await supabase
         .from("attendance_records")
         .select("student_id, status")
-        .limit(100);
+        .range(0, config.database.queryLimit - 1);
 
       const alerts = [];
 

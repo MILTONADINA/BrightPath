@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from "recharts";
 import { TrendingUp, TrendingDown, Users, BookOpen, Target } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { getConfig } from "@/lib/config";
 
 export function DepartmentAnalytics() {
   const { profile } = useAuth();
@@ -57,12 +58,13 @@ export function DepartmentAnalytics() {
   const { data: coverage } = useQuery({
     queryKey: ["assessment-coverage", department?.id],
     queryFn: async () => {
+      const config = getConfig();
       const { data, error } = await supabase
         .from("assessment_coverage")
         .select("*, terms!inner(name)")
         .eq("department_id", department?.id)
         .order("updated_at", { ascending: false })
-        .limit(100);
+        .range(0, config.database.queryLimit - 1);
       if (error) throw error;
       return data as Coverage[];
     },
@@ -79,11 +81,12 @@ export function DepartmentAnalytics() {
   const { data: courses } = useQuery({
     queryKey: ["department-courses", department?.id],
     queryFn: async () => {
+      const config = getConfig();
       const { data, error } = await supabase
         .from("courses")
         .select("*")
         .eq("department_id", department?.id)
-        .limit(500);
+        .range(0, config.database.queryLimit - 1);
       if (error) throw error;
       return data as Course[];
     },

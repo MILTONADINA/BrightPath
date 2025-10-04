@@ -44,7 +44,7 @@ export function CreatePaymentPlanDialog({
     setInstallments(installments.filter((_, i) => i !== index));
   };
 
-  const updateInstallment = (index: number, field: string, value: any) => {
+  const updateInstallment = (index: number, field: string, value: string | Date | undefined) => {
     const updated = [...installments];
     updated[index] = { ...updated[index], [field]: value };
     setInstallments(updated);

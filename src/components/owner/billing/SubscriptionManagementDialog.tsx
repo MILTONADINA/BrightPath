@@ -8,9 +8,10 @@ import { Calendar, CreditCard, Zap, XCircle } from "lucide-react";
 import { format } from "date-fns";
 import { useState } from "react";
 import { toast } from "sonner";
+import { PlanInstance } from "@/types/common";
 
 interface SubscriptionManagementDialogProps {
-  subscription: any;
+  subscription: PlanInstance;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -45,10 +46,10 @@ export function SubscriptionManagementDialog({
     onOpenChange(false);
   };
 
-  const statusColors: Record<string, any> = {
+  const statusColors: Record<string, "default" | "secondary" | "destructive"> = {
     trial: "secondary",
     active: "default",
-    past_due: "warning",
+    past_due: "secondary",
     suspended: "destructive",
     cancelled: "secondary",
   };
@@ -71,7 +72,7 @@ export function SubscriptionManagementDialog({
               <div>
                 <p className="text-sm text-muted-foreground">Plan</p>
                 <p className="font-medium">
-                  {subscription.template_snapshot?.name || "Custom Plan"}
+                  {(subscription.template_snapshot as { name?: string } | null)?.name || "Custom Plan"}
                 </p>
               </div>
               <div>

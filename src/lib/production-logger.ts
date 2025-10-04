@@ -23,7 +23,7 @@ const SENSITIVE_KEYS = [
   'authorization',
 ];
 
-function redactSensitive(obj: any): any {
+function redactSensitive(obj: unknown): unknown {
   if (typeof obj !== 'object' || obj === null) {
     return obj;
   }
@@ -32,7 +32,7 @@ function redactSensitive(obj: any): any {
     return obj.map(redactSensitive);
   }
 
-  const redacted: any = {};
+  const redacted: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(obj)) {
     const keyLower = key.toLowerCase();
     const isSensitive = SENSITIVE_KEYS.some(sk => keyLower.includes(sk));
@@ -53,7 +53,7 @@ export const prodConsole = {
   /**
    * Development-only logging
    */
-  log: (...args: any[]) => {
+  log: (...args: unknown[]) => {
     if (isDevelopment) {
       console.log(...args.map(redactSensitive));
     }
@@ -62,7 +62,7 @@ export const prodConsole = {
   /**
    * Debug logging (dev only)
    */
-  debug: (...args: any[]) => {
+  debug: (...args: unknown[]) => {
     if (isDevelopment) {
       console.debug(...args.map(redactSensitive));
     }
@@ -71,21 +71,21 @@ export const prodConsole = {
   /**
    * Warning (always logged but redacted in prod)
    */
-  warn: (...args: any[]) => {
+  warn: (...args: unknown[]) => {
     console.warn(...(isProduction ? args.map(redactSensitive) : args));
   },
 
   /**
    * Error logging (always logged but redacted in prod)
    */
-  error: (...args: any[]) => {
+  error: (...args: unknown[]) => {
     console.error(...(isProduction ? args.map(redactSensitive) : args));
   },
 
   /**
    * Info logging (controlled by environment)
    */
-  info: (...args: any[]) => {
+  info: (...args: unknown[]) => {
     if (!isProduction) {
       console.info(...args.map(redactSensitive));
     }

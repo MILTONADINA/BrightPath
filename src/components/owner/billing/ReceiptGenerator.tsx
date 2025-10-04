@@ -5,6 +5,7 @@ import { Download, Mail, Printer, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Payment, BillingInvoice } from "@/types/common";
 
 type Receipt = {
   id: string;
@@ -19,7 +20,7 @@ type Receipt = {
   currency: string;
 };
 
-export function ReceiptGenerator({ payment, invoice }: { payment: any; invoice: any }) {
+export function ReceiptGenerator({ payment, invoice }: { payment: Payment; invoice: BillingInvoice }) {
   const [generating, setGenerating] = useState(false);
   const [sending, setSending] = useState(false);
 

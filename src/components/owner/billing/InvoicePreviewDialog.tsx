@@ -3,10 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
 import { Building2, Mail, Phone, Globe } from "lucide-react";
+import { BillingInvoice, Organization } from "@/types/common";
 
 interface InvoicePreviewDialogProps {
-  invoice: any;
-  organization: any;
+  invoice: BillingInvoice;
+  organization: Organization;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm?: () => void;

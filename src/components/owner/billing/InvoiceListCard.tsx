@@ -9,13 +9,12 @@ import { InvoiceDetailDialog } from "./InvoiceDetailDialog";
 import { RecordPaymentDialog } from "./RecordPaymentDialog";
 import { MpesaSubscriptionPaymentDialog } from "./MpesaSubscriptionPaymentDialog";
 import { usePDFInvoiceGeneration } from "@/hooks/usePDFInvoiceGeneration";
+import { BillingInvoice } from "@/types/common";
 
-type Invoice = any;
-
-export function InvoiceListCard({ invoices }: { invoices: Invoice[] }) {
-  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
-  const [paymentDialogInvoice, setPaymentDialogInvoice] = useState<Invoice | null>(null);
-  const [mpesaDialogInvoice, setMpesaDialogInvoice] = useState<Invoice | null>(null);
+export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
+  const [selectedInvoice, setSelectedInvoice] = useState<BillingInvoice | null>(null);
+  const [paymentDialogInvoice, setPaymentDialogInvoice] = useState<BillingInvoice | null>(null);
+  const [mpesaDialogInvoice, setMpesaDialogInvoice] = useState<BillingInvoice | null>(null);
   const { generatePDF } = usePDFInvoiceGeneration();
 
   const getStatusBadge = (status: string) => {

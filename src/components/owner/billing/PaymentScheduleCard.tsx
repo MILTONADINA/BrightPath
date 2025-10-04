@@ -2,9 +2,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Clock, DollarSign } from "lucide-react";
 import { format, addMonths } from "date-fns";
+import { PlanInstance } from "@/types/common";
 
 interface PaymentScheduleCardProps {
-  subscription?: any;
+  subscription?: PlanInstance;
 }
 
 export function PaymentScheduleCard({ subscription }: PaymentScheduleCardProps) {

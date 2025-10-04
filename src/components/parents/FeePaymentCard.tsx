@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { DollarSign, CreditCard, Download } from "lucide-react";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import { formatCurrency } from "@/lib/utils";
+import { Invoice } from "@/types/common";
 
 interface FeePaymentCardProps {
   studentId: string;
@@ -87,7 +88,7 @@ export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
         <MpesaPaymentDialog
           open={showPaymentDialog}
           onOpenChange={setShowPaymentDialog}
-          invoice={invoices[0]}
+          invoice={invoices[0] as unknown as Invoice}
           balance={invoices[0].balance}
         />
       )}

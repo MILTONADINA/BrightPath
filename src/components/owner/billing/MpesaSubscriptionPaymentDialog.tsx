@@ -8,9 +8,10 @@ import { useState } from "react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { BillingInvoice } from "@/types/common";
 
 interface MpesaSubscriptionPaymentDialogProps {
-  invoice: any;
+  invoice: BillingInvoice;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -52,8 +53,8 @@ export function MpesaSubscriptionPaymentDialog({
       } else {
         throw new Error(data?.error || "Failed to initiate payment");
       }
-    } catch (error: any) {
-      toast.error(error.message || "Payment failed");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Payment failed");
     } finally {
       setIsLoading(false);
     }

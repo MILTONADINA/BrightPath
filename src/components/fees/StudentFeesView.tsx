@@ -9,10 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { RecordPaymentDialog } from "./RecordPaymentDialog";
+import { Invoice } from "@/types/common";
 
 export function StudentFeesView() {
   const { profile } = useAuth();
-  const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
+  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
 
   const { data: studentData, isLoading: studentLoading } = useQuery({
     queryKey: ["student-profile", profile?.id],

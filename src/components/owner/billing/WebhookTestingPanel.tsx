@@ -45,7 +45,7 @@ export function WebhookTestingPanel() {
   const [provider, setProvider] = useState<string>("mpesa");
   const [payload, setPayload] = useState(JSON.stringify(SAMPLE_PAYLOADS.mpesa, null, 2));
   const [testing, setTesting] = useState(false);
-  const [lastResult, setLastResult] = useState<any>(null);
+  const [lastResult, setLastResult] = useState<Record<string, unknown> | null>(null);
 
   const handleProviderChange = (value: string) => {
     setProvider(value);
@@ -76,10 +76,10 @@ export function WebhookTestingPanel() {
 
       setLastResult(result);
       toast.success("Webhook test successful");
-    } catch (error: any) {
+    } catch (error) {
       const errorResult = {
         success: false,
-        error: error.message,
+        error: error instanceof Error ? error.message : "Unknown error",
         timestamp: new Date().toISOString(),
       };
       setLastResult(errorResult);
@@ -150,24 +150,24 @@ export function WebhookTestingPanel() {
                 <>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground">Processed in:</span>
-                    <Badge variant="outline">{lastResult.processed_in}</Badge>
+                    <Badge variant="outline">{lastResult.processed_in as string}</Badge>
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground">Invoice updated:</span>
-                    <Badge variant={lastResult.invoice_updated ? "default" : "secondary"}>
-                      {lastResult.invoice_updated ? "Yes" : "No"}
+                    <Badge variant={lastResult.invoice_updated as boolean ? "default" : "secondary"}>
+                      {lastResult.invoice_updated as boolean ? "Yes" : "No"}
                     </Badge>
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground">Payment recorded:</span>
-                    <Badge variant={lastResult.payment_recorded ? "default" : "secondary"}>
-                      {lastResult.payment_recorded ? "Yes" : "No"}
+                    <Badge variant={lastResult.payment_recorded as boolean ? "default" : "secondary"}>
+                      {lastResult.payment_recorded as boolean ? "Yes" : "No"}
                     </Badge>
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground">Receipt generated:</span>
-                    <Badge variant={lastResult.receipt_generated ? "default" : "secondary"}>
-                      {lastResult.receipt_generated ? "Yes" : "No"}
+                    <Badge variant={lastResult.receipt_generated as boolean ? "default" : "secondary"}>
+                      {lastResult.receipt_generated as boolean ? "Yes" : "No"}
                     </Badge>
                   </div>
                 </>
@@ -175,13 +175,13 @@ export function WebhookTestingPanel() {
                 <div className="text-sm text-red-600">
                   <div className="font-medium">Error:</div>
                   <code className="block mt-2 p-2 bg-background rounded">
-                    {lastResult.error}
+                    {String(lastResult.error)}
                   </code>
                 </div>
               )}
 
               <div className="text-xs text-muted-foreground pt-2 border-t">
-                Tested at: {new Date(lastResult.timestamp).toLocaleString()}
+                Tested at: {new Date(lastResult.timestamp as string).toLocaleString()}
               </div>
             </div>
           </div>

@@ -1,12 +1,43 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { AcademicAnalytics } from "./AcademicAnalytics";
 import { AttendanceAnalytics } from "./AttendanceAnalytics";
 import { FinancialAnalytics } from "./FinancialAnalytics";
 import { StudentAnalytics } from "./StudentAnalytics";
-import { BarChart3, Users, DollarSign, BookOpen } from "lucide-react";
+import { AnalyticsExportDialog } from "./AnalyticsExportDialog";
+import { BarChart3, Users, DollarSign, BookOpen, Download } from "lucide-react";
 
 export function AnalyticsOverview() {
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+
+  // Mock analytics data - in production, this would come from your actual data sources
+  const analyticsData = {
+    overview: [
+      { metric: "Total Students", value: 850, change: "+12%" },
+      { metric: "Attendance Rate", value: "92.3%", change: "+1.2%" },
+      { metric: "Average GPA", value: 3.45, change: "+0.12" },
+      { metric: "Collection Rate", value: "87.3%", change: "+3.2%" },
+    ],
+    academic: [
+      { class: "Grade 10A", avgScore: 78.5, subjects: 8 },
+      { class: "Grade 10B", avgScore: 75.2, subjects: 8 },
+    ],
+    attendance: [
+      { week: "Week 1", rate: 94.5 },
+      { week: "Week 2", rate: 92.3 },
+    ],
+    financial: [
+      { category: "Tuition", collected: 450000, pending: 50000 },
+      { category: "Activities", collected: 120000, pending: 15000 },
+    ],
+    students: [
+      { grade: "Grade 10", count: 280, retention: "98%" },
+      { grade: "Grade 11", count: 290, retention: "97%" },
+    ],
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -16,6 +47,10 @@ export function AnalyticsOverview() {
             Comprehensive insights into school performance
           </p>
         </div>
+        <Button onClick={() => setExportDialogOpen(true)}>
+          <Download className="mr-2 h-4 w-4" />
+          Export Report
+        </Button>
       </div>
 
       <Tabs defaultValue="overview" className="space-y-6">
@@ -103,6 +138,12 @@ export function AnalyticsOverview() {
           <StudentAnalytics />
         </TabsContent>
       </Tabs>
+
+      <AnalyticsExportDialog
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
+        analyticsData={analyticsData}
+      />
     </div>
   );
 }

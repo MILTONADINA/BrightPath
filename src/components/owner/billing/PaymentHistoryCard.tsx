@@ -3,7 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { DollarSign, Check, X, Clock } from "lucide-react";
 import { format } from "date-fns";
-import { Payment } from "@/types/common";
+import { Payment, PaymentWithInvoice } from "@/types/common";
 
 export function PaymentHistoryCard({ payments }: { payments: Payment[] }) {
   const getStatusIcon = (status: string) => {
@@ -71,7 +71,7 @@ export function PaymentHistoryCard({ payments }: { payments: Payment[] }) {
                         : format(new Date(payment.created_at), "MMM dd, yyyy")}
                     </TableCell>
                     <TableCell className="font-medium">{payment.payment_reference}</TableCell>
-                    <TableCell>{getPaymentMethodLabel((payment as any).payment_method || payment.method)}</TableCell>
+                    <TableCell>{getPaymentMethodLabel((payment as PaymentWithInvoice).payment_method || payment.method)}</TableCell>
                     <TableCell>KES {payment.amount.toLocaleString()}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">

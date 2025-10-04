@@ -127,7 +127,7 @@ export function SubscriptionBillingTab() {
         </TabsContent>
 
         <TabsContent value="invoices" className="space-y-4">
-          <InvoiceListCard invoices={invoices as any || []} />
+          <InvoiceListCard invoices={invoices || []} />
         </TabsContent>
 
         <TabsContent value="payments" className="space-y-4">
@@ -136,16 +136,16 @@ export function SubscriptionBillingTab() {
 
         <TabsContent value="dunning" className="space-y-4">
           <DunningManagementCard />
-          <CollectionReportCard invoices={invoices as any || []} />
+          <CollectionReportCard invoices={invoices || []} />
         </TabsContent>
 
         <TabsContent value="reports" className="space-y-4">
-          <BillingAnalyticsCard invoices={invoices as any || []} />
-          <RevenueReportCard invoices={invoices as any || []} />
+          <BillingAnalyticsCard invoices={invoices || []} />
+          <RevenueReportCard invoices={invoices || []} />
         </TabsContent>
 
         <TabsContent value="activity" className="space-y-4">
-          <BillingHistoryCard history={(billingHistory || []) as any} />
+          <BillingHistoryCard history={billingHistory || []} />
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-4">

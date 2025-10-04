@@ -43,7 +43,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         .limit(20);
 
       if (error) throw error;
-      setPlans((data || []) as any);
+      setPlans((data || []) as PlanTemplate[]);
     } catch (error) {
       toast({
         title: "Error loading plans",
@@ -109,14 +109,14 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                 )}
               </div>
               <CardDescription className="text-2xl font-bold mt-2">
-                {((plan.pricing as any)?.monthly || 0).toLocaleString()} KES
+                {(plan.pricing.monthly || 0).toLocaleString()} KES
                 <span className="text-sm font-normal text-muted-foreground">
                   /month
                 </span>
               </CardDescription>
-              {(plan.pricing as any)?.annual && (
+              {plan.pricing.annual && (
                 <p className="text-sm text-muted-foreground">
-                  or {((plan.pricing as any)?.annual || 0).toLocaleString()} KES/year
+                  or {(plan.pricing.annual || 0).toLocaleString()} KES/year
                 </p>
               )}
             </CardHeader>

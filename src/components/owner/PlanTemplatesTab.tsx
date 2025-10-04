@@ -104,8 +104,8 @@ export function PlanTemplatesTab() {
                 </TableCell>
                 <TableCell>{getStatusBadge(template.status)}</TableCell>
                 <TableCell>
-                  {(template.pricing as any)?.base_monthly 
-                    ? `KES ${Number((template.pricing as any).base_monthly).toLocaleString()}`
+                  {typeof template.pricing === 'object' && template.pricing !== null && 'base_monthly' in template.pricing && template.pricing.base_monthly
+                    ? `KES ${Number(template.pricing.base_monthly).toLocaleString()}`
                     : "Free"}
                 </TableCell>
                 <TableCell>

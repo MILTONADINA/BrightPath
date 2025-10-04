@@ -130,7 +130,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
               <CardContent>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <span>Currency:</span>
-                  <span className="font-medium">{(country.currency as any)?.code} ({(country.currency as any)?.symbol})</span>
+                  <span className="font-medium">{country.currency.code} ({country.currency.symbol})</span>
                 </div>
               </CardContent>
             </Card>

@@ -18,7 +18,8 @@ export function GDPRTools() {
   const exportTenantData = useMutation({
     mutationFn: async () => {
       // Export all tenant data
-      const tables = [
+      type TableName = 'students' | 'enrollments' | 'grades' | 'invoices' | 'payments' | 'attendance_records' | 'activities';
+      const tables: TableName[] = [
         "students",
         "enrollments",
         "grades",
@@ -28,11 +29,11 @@ export function GDPRTools() {
         "activities",
       ];
 
-      const exportData: any = {};
+      const exportData: Record<string, unknown[]> = {};
 
       for (const table of tables) {
         const { data, error } = await supabase
-          .from(table as any)
+          .from(table)
           .select("*")
           .limit(10000);
 
@@ -43,7 +44,7 @@ export function GDPRTools() {
           continue;
         }
 
-        exportData[table] = data;
+        exportData[table] = data || [];
       }
 
       return exportData;

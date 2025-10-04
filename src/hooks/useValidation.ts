@@ -64,14 +64,34 @@ export function useUpdateValidationRules() {
 
     if (!profile?.tenant_id) throw new Error("Tenant not found");
 
-    const { error } = await supabase
-      .from("system_settings")
-      .upsert({
-        setting_key: "validation_rules",
-        setting_value: rules as any,
-        tenant_id: profile.tenant_id,
-      } as any);
+    // Convert to JSON-compatible format
+    const jsonValue = JSON.parse(JSON.stringify(rules));
 
-    if (error) throw error;
+    // Check if setting exists
+    const { data: existing } = await supabase
+      .from("system_settings")
+      .select("id")
+      .eq("setting_key", "validation_rules")
+      .eq("tenant_id", profile.tenant_id)
+      .maybeSingle();
+
+    if (existing) {
+      // Update existing
+      const { error } = await supabase
+        .from("system_settings")
+        .update({ setting_value: jsonValue })
+        .eq("id", existing.id);
+      if (error) throw error;
+    } else {
+      // Insert new
+      const { error } = await supabase
+        .from("system_settings")
+        .insert([{
+          setting_key: "validation_rules",
+          setting_value: jsonValue,
+          tenant_id: profile.tenant_id,
+        }]);
+      if (error) throw error;
+    }
   };
 }

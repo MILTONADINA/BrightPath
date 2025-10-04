@@ -23,6 +23,14 @@ export function BulkInvoiceGenerationDialog({
     end: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toISOString().split('T')[0],
   });
 
+  interface PlanInstance {
+    id: string;
+    organizations?: { name: string } | null;
+    tenants?: { name: string } | null;
+    template_snapshot?: { name?: string } | null;
+    cadence: string;
+    monthly_price?: number;
+  }
   // Fetch active plan instances
   const { data: planInstances, isLoading } = useQuery({
     queryKey: ["plan-instances-bulk"],
@@ -34,9 +42,10 @@ export function BulkInvoiceGenerationDialog({
           organizations:organization_id (name),
           tenants:tenant_id (name)
         `)
-        .eq("status", "active");
+        .eq("status", "active")
+        .limit(1000);
       if (error) throw error;
-      return data as any[];
+      return data as PlanInstance[];
     },
     enabled: open,
   });

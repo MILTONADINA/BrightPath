@@ -52,7 +52,9 @@ export function SetupWizard() {
       if (countryError) throw countryError;
 
       // Extract currency from preset
-      const currency = (countryPreset.currency as any)?.code || 'KES';
+      interface CurrencyInfo { code: string; symbol?: string; name?: string; }
+      const currencyInfo = countryPreset.currency as unknown as CurrencyInfo | null;
+      const currency = currencyInfo?.code || 'KES';
 
       // Initialize tenant and school
       const { data, error } = await supabase.rpc("initialize_tenant_for_signup", {
@@ -70,10 +72,13 @@ export function SetupWizard() {
       const result = Array.isArray(data) ? data[0] : data;
       if (result?.school_id && result?.tenant_id) {
         // 1. Create grade scale from country preset
-        const gradeScales = (countryPreset.education as any)?.gradeScales || [];
+        interface GradeScale { grade: string; min: number; max: number; points: number; }
+        interface EducationInfo { gradeScales?: GradeScale[]; defaultCalendar?: { start: string; end: string; }; }
+        const educationInfo = countryPreset.education as unknown as EducationInfo | null;
+        const gradeScales = educationInfo?.gradeScales || [];
         if (gradeScales.length > 0) {
           await Promise.all(
-            gradeScales.map((scale: any) =>
+            gradeScales.map((scale) =>
               supabase.from('grade_scale_settings').insert({
                 tenant_id: result.tenant_id,
                 school_id: result.school_id,
@@ -89,7 +94,7 @@ export function SetupWizard() {
         }
 
         // 2. Create academic year based on country calendar
-        const calendar = (countryPreset.education as any)?.defaultCalendar;
+        const calendar = educationInfo?.defaultCalendar;
         if (calendar) {
           const currentYear = new Date().getFullYear();
           await supabase
@@ -107,7 +112,7 @@ export function SetupWizard() {
         // 3. Update tenant with country preset reference
         await supabase
           .from('tenants')
-          .update({ country_preset_id: selectedCountry } as any)
+          .update({ country_preset_id: selectedCountry })
           .eq('id', result.tenant_id);
       }
 

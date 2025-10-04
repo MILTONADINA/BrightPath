@@ -48,10 +48,10 @@ export function UsageTrackingCard({ planInstance }: UsageTrackingCardProps) {
     return Math.min((current / limit) * 100, 100);
   };
 
-  const getUsageStatus = (current: number, limit: number) => {
+  const getUsageStatus = (current: number, limit: number): { color: "default" | "destructive" | "secondary"; label: string } => {
     const percentage = (current / limit) * 100;
     if (percentage >= 100) return { color: "destructive", label: "Over limit" };
-    if (percentage >= 80) return { color: "warning", label: "Near limit" };
+    if (percentage >= 80) return { color: "secondary", label: "Near limit" };
     return { color: "default", label: "Within limit" };
   };
 
@@ -80,7 +80,7 @@ export function UsageTrackingCard({ planInstance }: UsageTrackingCardProps) {
                   <span className="text-sm text-muted-foreground">
                     {metric.current.toLocaleString()} / {metric.limit.toLocaleString()} {metric.unit}
                   </span>
-                  <Badge variant={status.color as any} className="text-xs">
+                  <Badge variant={status.color} className="text-xs">
                     {status.label}
                   </Badge>
                 </div>

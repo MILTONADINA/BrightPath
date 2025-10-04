@@ -144,7 +144,7 @@ export function SubscriptionBillingTab() {
         </TabsContent>
 
         <TabsContent value="activity" className="space-y-4">
-          <BillingHistoryCard history={billingHistory || []} />
+          <BillingHistoryCard history={(billingHistory || []) as any} />
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-4">

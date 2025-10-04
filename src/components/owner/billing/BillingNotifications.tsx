@@ -3,9 +3,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Bell, Mail, AlertTriangle, Info, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
+import { BillingNotification } from "@/types/common";
 
 interface BillingNotificationsProps {
-  notifications?: any[];
+  notifications?: BillingNotification[];
 }
 
 export function BillingNotifications({ notifications = [] }: BillingNotificationsProps) {

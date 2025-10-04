@@ -4,9 +4,10 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { subMonths, format, startOfMonth, endOfMonth } from "date-fns";
 import { getChartColor } from "@/lib/chart-colors";
+import { BillingInvoice } from "@/types/common";
 
 interface CollectionReportCardProps {
-  invoices?: any[];
+  invoices?: BillingInvoice[];
 }
 
 export function CollectionReportCard({ invoices = [] }: CollectionReportCardProps) {
@@ -16,7 +17,7 @@ export function CollectionReportCard({ invoices = [] }: CollectionReportCardProp
     const monthStart = startOfMonth(date);
     const monthEnd = endOfMonth(date);
 
-    const monthInvoices = invoices.filter((inv: any) => {
+    const monthInvoices = invoices.filter((inv) => {
       const invDate = new Date(inv.created_at);
       return invDate >= monthStart && invDate <= monthEnd;
     });

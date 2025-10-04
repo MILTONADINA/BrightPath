@@ -24,6 +24,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { BulkInvoiceGenerationDialog } from "./billing/BulkInvoiceGenerationDialog";
 import { useBillingExport } from "@/hooks/useBillingExport";
 import { Download, FileStack } from "lucide-react";
+import { BillingHistoryItem } from "@/types/common";
 
 export function BillingTab() {
   const { invoices, payments, billingHistory, isLoading } = useSubscriptionBilling();
@@ -111,7 +112,7 @@ export function BillingTab() {
 
         <TabsContent value="overview" className="space-y-6">
           <BillingAnalyticsCard invoices={invoices || []} />
-          <ChurnAnalyticsCard planInstances={planInstances || []} />
+          <ChurnAnalyticsCard planInstances={(planInstances || []) as any} />
         </TabsContent>
 
         <TabsContent value="invoices">
@@ -130,11 +131,11 @@ export function BillingTab() {
         <TabsContent value="reports" className="space-y-6">
           <RevenueReportCard invoices={invoices || []} />
           <RevenueForecastCard invoices={invoices || []} />
-          <ChurnAnalyticsCard planInstances={planInstances || []} />
+          <ChurnAnalyticsCard planInstances={(planInstances || []) as any} />
         </TabsContent>
 
         <TabsContent value="activity" className="space-y-6">
-          <BillingHistoryCard history={billingHistory || []} />
+          <BillingHistoryCard history={(billingHistory || []) as BillingHistoryItem[]} />
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6">

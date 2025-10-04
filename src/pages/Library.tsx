@@ -1,7 +1,8 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LibraryManagementTab } from "@/components/library/LibraryManagementTab";
-import { BookOpen } from "lucide-react";
+import { CourseMaterialsTab } from "@/components/library/CourseMaterialsTab";
+import { BookOpen, FileText } from "lucide-react";
 
 const Library = () => {
   return (
@@ -17,13 +18,24 @@ const Library = () => {
           </p>
         </div>
 
-        <Tabs defaultValue="books" className="space-y-6">
+        <Tabs defaultValue="materials" className="space-y-6">
           <TabsList>
-            <TabsTrigger value="books">Books & Inventory</TabsTrigger>
+            <TabsTrigger value="materials">
+              <FileText className="mr-2 h-4 w-4" />
+              Course Materials
+            </TabsTrigger>
+            <TabsTrigger value="books">
+              <BookOpen className="mr-2 h-4 w-4" />
+              Books & Inventory
+            </TabsTrigger>
             <TabsTrigger value="issues">Book Issues</TabsTrigger>
             <TabsTrigger value="overdue">Overdue Books</TabsTrigger>
             <TabsTrigger value="statistics">Statistics</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="materials">
+            <CourseMaterialsTab />
+          </TabsContent>
 
           <TabsContent value="books">
             <LibraryManagementTab />

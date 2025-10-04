@@ -46,7 +46,7 @@ const menuItems = [
   { title: "Staff", url: "/staff", icon: UserCog, roles: ["admin", "principal"] },
   { title: "Timetable", url: "/timetable", icon: Calendar, roles: ["admin", "teacher", "student"] },
   { title: "Communication", url: "/communication", icon: MessageSquare, roles: ["admin", "teacher"] },
-  { title: "Library", url: "/library", icon: BookOpen, roles: ["admin", "librarian", "student"] },
+  { title: "Library", url: "/library", icon: BookOpen, roles: ["admin", "librarian", "student", "teacher", "hod"] },
   { title: "Calendar", url: "/calendar", icon: Calendar, roles: ["admin", "teacher", "student"] },
   { title: "Integrations", url: "/integrations", icon: Plug, roles: ["admin"] },
   { title: "Owner Console", url: "/owner", icon: Building, roles: ["vendor"] },

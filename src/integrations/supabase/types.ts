@@ -521,6 +521,112 @@ export type Database = {
           },
         ]
       }
+      communication_permissions: {
+        Row: {
+          can_send_bulk: boolean | null
+          can_send_direct: boolean | null
+          created_at: string | null
+          id: string
+          recipient_role: Database["public"]["Enums"]["app_role"]
+          requires_approval: boolean | null
+          scope_restriction: string | null
+          sender_role: Database["public"]["Enums"]["app_role"]
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          can_send_bulk?: boolean | null
+          can_send_direct?: boolean | null
+          created_at?: string | null
+          id?: string
+          recipient_role: Database["public"]["Enums"]["app_role"]
+          requires_approval?: boolean | null
+          scope_restriction?: string | null
+          sender_role: Database["public"]["Enums"]["app_role"]
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          can_send_bulk?: boolean | null
+          can_send_direct?: boolean | null
+          created_at?: string | null
+          id?: string
+          recipient_role?: Database["public"]["Enums"]["app_role"]
+          requires_approval?: boolean | null
+          scope_restriction?: string | null
+          sender_role?: Database["public"]["Enums"]["app_role"]
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_permissions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      communication_settings: {
+        Row: {
+          allow_cross_department_communication: boolean | null
+          allow_parent_to_parent: boolean | null
+          allow_parents_to_teachers: boolean | null
+          allow_student_messaging: boolean | null
+          allow_teacher_to_parents: boolean | null
+          approval_threshold: number | null
+          created_at: string | null
+          hod_can_broadcast_department: boolean | null
+          id: string
+          principal_can_broadcast: boolean | null
+          require_approval_for_mass_messages: boolean | null
+          require_principal_approval: boolean | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          allow_cross_department_communication?: boolean | null
+          allow_parent_to_parent?: boolean | null
+          allow_parents_to_teachers?: boolean | null
+          allow_student_messaging?: boolean | null
+          allow_teacher_to_parents?: boolean | null
+          approval_threshold?: number | null
+          created_at?: string | null
+          hod_can_broadcast_department?: boolean | null
+          id?: string
+          principal_can_broadcast?: boolean | null
+          require_approval_for_mass_messages?: boolean | null
+          require_principal_approval?: boolean | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          allow_cross_department_communication?: boolean | null
+          allow_parent_to_parent?: boolean | null
+          allow_parents_to_teachers?: boolean | null
+          allow_student_messaging?: boolean | null
+          allow_teacher_to_parents?: boolean | null
+          approval_threshold?: number | null
+          created_at?: string | null
+          hod_can_broadcast_department?: boolean | null
+          id?: string
+          principal_can_broadcast?: boolean | null
+          require_approval_for_mass_messages?: boolean | null
+          require_principal_approval?: boolean | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       country_presets: {
         Row: {
           created_at: string
@@ -1329,6 +1435,77 @@ export type Database = {
             columns: ["term_id"]
             isOneToOne: false
             referencedRelation: "terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_approvals: {
+        Row: {
+          created_at: string | null
+          id: string
+          message_id: string
+          message_preview: string | null
+          recipient_count: number
+          rejection_reason: string | null
+          requested_by: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          message_id: string
+          message_preview?: string | null
+          recipient_count: number
+          rejection_reason?: string | null
+          requested_by: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          message_id?: string
+          message_preview?: string | null
+          recipient_count?: number
+          rejection_reason?: string | null
+          requested_by?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_approvals_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_approvals_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_approvals_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_approvals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -3535,6 +3712,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_send_message: {
+        Args: {
+          p_is_bulk?: boolean
+          p_recipient_role: Database["public"]["Enums"]["app_role"]
+          p_sender_id: string
+        }
+        Returns: boolean
+      }
       compute_mean_scores: {
         Args: { p_term_id: string }
         Returns: undefined
@@ -3585,6 +3770,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      initialize_communication_permissions: {
+        Args: { p_tenant_id: string }
+        Returns: undefined
       }
       initialize_tenant_for_signup: {
         Args: {

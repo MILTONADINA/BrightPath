@@ -1,15 +1,22 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { useCommunications } from "@/hooks/useCommunication";
 import { CommunicationsTab } from "@/components/communication/CommunicationsTab";
 import { TemplatesTab } from "@/components/communication/TemplatesTab";
 import { RecipientsTab } from "@/components/communication/RecipientsTab";
 import { MessageTemplates } from "@/components/communication/MessageTemplates";
-import { MessageSquare, FileText, Users, Send } from "lucide-react";
+import { CommunicationSettingsDialog } from "@/components/communication/CommunicationSettingsDialog";
+import { MessageApprovalCard } from "@/components/communication/MessageApprovalCard";
+import { MessageSquare, FileText, Users, Send, Settings } from "lucide-react";
+import { useState } from "react";
+import { usePermission } from "@/lib/rbac";
 
 const Communication = () => {
   const { data: communications } = useCommunications(10);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const canManageSettings = usePermission("manage_system_settings");
 
   const totalSent = communications?.reduce((sum, comm) => sum + (comm._count?.sent || 0), 0) || 0;
   const totalFailed = communications?.reduce((sum, comm) => sum + (comm._count?.failed || 0), 0) || 0;
@@ -19,11 +26,19 @@ const Communication = () => {
     <DashboardLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div>
-          <h1 className="text-3xl font-bold">Communication Center</h1>
-          <p className="text-muted-foreground">
-            Send bulk SMS, emails, and WhatsApp messages to students, parents, and staff
-          </p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold">Communication Center</h1>
+            <p className="text-muted-foreground">
+              Send bulk SMS, emails, and WhatsApp messages to students, parents, and staff
+            </p>
+          </div>
+          {canManageSettings && (
+            <Button variant="outline" onClick={() => setSettingsOpen(true)}>
+              <Settings className="mr-2 h-4 w-4" />
+              Settings
+            </Button>
+          )}
         </div>
 
         {/* Statistics Cards */}
@@ -80,6 +95,7 @@ const Communication = () => {
             <TabsTrigger value="communications">Communications</TabsTrigger>
             <TabsTrigger value="templates">Templates</TabsTrigger>
             <TabsTrigger value="recipients">Recipients</TabsTrigger>
+            {canManageSettings && <TabsTrigger value="approvals">Approvals</TabsTrigger>}
           </TabsList>
 
           <TabsContent value="communications">
@@ -93,8 +109,19 @@ const Communication = () => {
           <TabsContent value="recipients">
             <RecipientsTab />
           </TabsContent>
+
+          {canManageSettings && (
+            <TabsContent value="approvals">
+              <MessageApprovalCard />
+            </TabsContent>
+          )}
         </Tabs>
       </div>
+
+      <CommunicationSettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+      />
     </DashboardLayout>
   );
 };

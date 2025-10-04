@@ -7,6 +7,7 @@ import { format } from "date-fns";
 import { useState } from "react";
 import { InvoiceDetailDialog } from "../owner/billing/InvoiceDetailDialog";
 import { MpesaSubscriptionPaymentDialog } from "../owner/billing/MpesaSubscriptionPaymentDialog";
+import { BillingInvoice } from "@/types/common";
 
 type Invoice = {
   id: string;
@@ -132,12 +133,12 @@ export function SubscriptionInvoiceList({ invoices }: { invoices: Invoice[] }) {
       {selectedInvoice && (
         <>
           <InvoiceDetailDialog
-            invoice={selectedInvoice as unknown as BillingInvoice}
+            invoice={selectedInvoice as any}
             open={showDetailDialog}
             onOpenChange={setShowDetailDialog}
           />
           <MpesaSubscriptionPaymentDialog
-            invoice={selectedInvoice as unknown as BillingInvoice}
+            invoice={selectedInvoice as any}
             open={showPaymentDialog}
             onOpenChange={setShowPaymentDialog}
           />

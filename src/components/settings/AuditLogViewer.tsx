@@ -25,7 +25,7 @@ export function AuditLogViewer() {
     queryFn: async () => {
       let query = supabase
         .from("activities")
-        .select("*, profiles!activities_user_id_fkey(full_name)")
+        .select("*")
         .eq("tenant_id", profile?.tenant_id)
         .order("created_at", { ascending: false })
         .limit(100);
@@ -48,14 +48,25 @@ export function AuditLogViewer() {
 
       const { data, error } = await query;
       if (error) throw error;
-      return data as any[];
+      
+      interface Activity {
+        id: string;
+        action: string;
+        entity_type: string;
+        entity_id: string;
+        created_at: string;
+        user_id: string;
+        metadata: unknown;
+      }
+      
+      return (data || []) as Activity[];
     },
     enabled: !!profile?.tenant_id,
   });
 
   const filteredLogs = logs?.filter((log) =>
     searchTerm
-      ? log.profiles?.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      ? log.user_id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         log.entity_type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         log.action?.toLowerCase().includes(searchTerm.toLowerCase())
       : true
@@ -65,10 +76,10 @@ export function AuditLogViewer() {
     if (!filteredLogs) return;
 
     const csv = [
-      ["Timestamp", "User", "Action", "Entity Type", "Entity ID", "Metadata"],
+      ["Timestamp", "User ID", "Action", "Entity Type", "Entity ID", "Metadata"],
       ...filteredLogs.map((log) => [
         format(new Date(log.created_at), "PPpp"),
-        log.profiles?.full_name || "System",
+        log.user_id || "System",
         log.action,
         log.entity_type,
         log.entity_id || "",
@@ -206,7 +217,7 @@ export function AuditLogViewer() {
                     <span className="text-sm font-medium">{log.entity_type}</span>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    {log.profiles?.full_name || "System"} •{" "}
+                    User: {log.user_id || "System"} •{" "}
                     {format(new Date(log.created_at), "PPpp")}
                   </p>
                   {log.metadata && (

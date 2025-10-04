@@ -128,7 +128,7 @@ const MarkAttendance = () => {
       const session = await createSessionMutation.mutateAsync({
         class_section_id: classId,
         date,
-        session_type: sessionType as any,
+        session_type: sessionType,
       });
       currentSessionId = session.id;
       setSessionId(session.id);

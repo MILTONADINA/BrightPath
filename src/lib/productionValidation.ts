@@ -52,10 +52,12 @@ export class ProductionValidator {
   }
 
   private async checkRLSPolicies() {
-    const tables = [
+    type ValidTable = 'profiles' | 'students' | 'invoices' | 'payments' | 'grades' | 'assessments' | 'attendance_sessions' | 'mpesa_settings';
+    
+    const tables: ValidTable[] = [
       'profiles', 'students', 'invoices', 'payments', 'grades',
       'assessments', 'attendance_sessions', 'mpesa_settings'
-    ] as const;
+    ];
 
     let passed = 0;
     let failed = 0;
@@ -63,7 +65,7 @@ export class ProductionValidator {
     for (const table of tables) {
       try {
         // Attempt to query without proper auth - should fail
-        const { error } = await supabase.from(table as any).select('*').limit(1);
+        const { error } = await supabase.from(table).select('*').limit(1);
         
         if (error && error.code === 'PGRST116') {
           passed++;
@@ -122,17 +124,19 @@ export class ProductionValidator {
 
   private async checkPerformance() {
     try {
-      const queries = [
+      type ValidTable = 'profiles' | 'students' | 'invoices';
+      
+      const queries: Array<{ name: string; table: ValidTable }> = [
         { name: 'profiles', table: 'profiles' },
         { name: 'students', table: 'students' },
         { name: 'invoices', table: 'invoices' }
-      ] as const;
+      ];
 
       let slowQueries = 0;
 
       for (const query of queries) {
         const start = Date.now();
-        await supabase.from(query.table as any).select('*').limit(50);
+        await supabase.from(query.table).select('*').limit(50);
         const duration = Date.now() - start;
 
         if (duration > 1000) {

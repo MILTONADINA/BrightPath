@@ -24,7 +24,15 @@ import { UpgradeRequestDialog } from "./UpgradeRequestDialog";
 export function PlanSettings() {
   const { profile } = useAuth();
   const [isUpgradeDialogOpen, setIsUpgradeDialogOpen] = useState(false);
+  
+  interface UsageData {
+    storage_used_mb?: number;
+    api_calls?: number;
+    [key: string]: unknown;
+  }
+  
   const { currentUsage: usage } = useUsageTracking();
+  const typedUsage = usage as UsageData | null | undefined;
 
   // Fetch current plan instance
   const { data: planInstance, isLoading: planLoading } = useQuery({
@@ -194,11 +202,11 @@ export function PlanSettings() {
                   <HardDrive className="h-4 w-4 text-muted-foreground" />
                   <span>Storage</span>
                 </div>
-                <span className={getUsageColor(getUsagePercentage(((usage as any)?.storage_used_mb || 0) / 1024, parameters.storage_gb))}>
-                  {(((usage as any)?.storage_used_mb || 0) / 1024).toFixed(2)} GB / {parameters.storage_gb} GB
+                <span className={getUsageColor(getUsagePercentage((typedUsage?.storage_used_mb || 0) / 1024, parameters.storage_gb))}>
+                  {((typedUsage?.storage_used_mb || 0) / 1024).toFixed(2)} GB / {parameters.storage_gb} GB
                 </span>
               </div>
-              <Progress value={getUsagePercentage(((usage as any)?.storage_used_mb || 0) / 1024, parameters.storage_gb)} />
+              <Progress value={getUsagePercentage((typedUsage?.storage_used_mb || 0) / 1024, parameters.storage_gb)} />
             </div>
           )}
 

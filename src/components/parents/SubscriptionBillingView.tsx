@@ -29,7 +29,7 @@ export function SubscriptionBillingView() {
         .eq("tenant_id", profile?.tenant_id!)
         .order("created_at", { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
       return data;
@@ -78,7 +78,16 @@ export function SubscriptionBillingView() {
       </TabsList>
 
       <TabsContent value="overview" className="space-y-6">
-        {planInstance && <SubscriptionPlanCard plan={planInstance as any} />}
+        {planInstance && (
+          <SubscriptionPlanCard 
+            plan={{
+              ...planInstance,
+              template_snapshot: typeof planInstance.template_snapshot === 'string'
+                ? JSON.parse(planInstance.template_snapshot)
+                : planInstance.template_snapshot
+            }} 
+          />
+        )}
         <SubscriptionInvoiceList invoices={(invoices || []).slice(0, 5)} />
       </TabsContent>
 

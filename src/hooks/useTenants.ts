@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { getErrorMessage } from "@/lib/error-utils";
 
 export type Tenant = {
   id: string;
@@ -69,8 +70,7 @@ export function useTenants() {
         description: "Tenant created successfully",
       });
     },
-    onError: (error) => {
-      const { getErrorMessage } = require('@/lib/error-types');
+    onError: (error: unknown) => {
       toast({
         title: "Error",
         description: getErrorMessage(error),
@@ -99,8 +99,7 @@ export function useTenants() {
         description: "Tenant updated successfully",
       });
     },
-    onError: (error) => {
-      const { getErrorMessage } = require('@/lib/error-types');
+    onError: (error: unknown) => {
       toast({
         title: "Error",
         description: getErrorMessage(error),
@@ -122,8 +121,7 @@ export function useTenants() {
         description: "Tenant deleted successfully",
       });
     },
-    onError: (error) => {
-      const { getErrorMessage } = require('@/lib/error-types');
+    onError: (error: unknown) => {
       toast({
         title: "Error",
         description: getErrorMessage(error),

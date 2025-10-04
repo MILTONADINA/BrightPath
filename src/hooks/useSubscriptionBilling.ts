@@ -69,8 +69,7 @@ export function useSubscriptionBilling() {
             phone_number,
             status,
             paid_at,
-            created_at,
-            updated_at
+            created_at
           `)
           .in("subscription_invoice_id", invoiceIds)
           .order("created_at", { ascending: false })

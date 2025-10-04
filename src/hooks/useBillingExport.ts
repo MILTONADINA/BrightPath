@@ -1,9 +1,43 @@
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+interface Invoice {
+  invoice_number: string;
+  organization_id: string;
+  billing_period_start: string;
+  billing_period_end: string;
+  created_at: string;
+  issued_at?: string;
+  due_date?: string;
+  subtotal?: number;
+  tax_amount?: number;
+  total_amount: number;
+  paid_amount?: number;
+  status: string;
+}
+
+interface Payment {
+  payment_reference: string;
+  subscription_invoice_id: string;
+  paid_at?: string;
+  created_at: string;
+  amount: number;
+  payment_method: string;
+  transaction_ref?: string;
+  phone_number?: string;
+  status: string;
+}
+
+interface BillingHistory {
+  created_at: string;
+  event_type: string;
+  entity_type: string;
+  description: string;
+}
+
 export function useBillingExport() {
   const exportInvoices = useMutation({
-    mutationFn: async (invoices: any[]) => {
+    mutationFn: async (invoices: Invoice[]) => {
       const csvContent = generateInvoiceCSV(invoices);
       downloadCSV(csvContent, `invoices-${new Date().toISOString().split('T')[0]}.csv`);
     },
@@ -16,7 +50,7 @@ export function useBillingExport() {
   });
 
   const exportPayments = useMutation({
-    mutationFn: async (payments: any[]) => {
+    mutationFn: async (payments: Payment[]) => {
       const csvContent = generatePaymentCSV(payments);
       downloadCSV(csvContent, `payments-${new Date().toISOString().split('T')[0]}.csv`);
     },
@@ -29,7 +63,7 @@ export function useBillingExport() {
   });
 
   const exportBillingHistory = useMutation({
-    mutationFn: async (history: any[]) => {
+    mutationFn: async (history: BillingHistory[]) => {
       const csvContent = generateHistoryCSV(history);
       downloadCSV(csvContent, `billing-history-${new Date().toISOString().split('T')[0]}.csv`);
     },
@@ -42,7 +76,7 @@ export function useBillingExport() {
   });
 
   const exportRevenueReport = useMutation({
-    mutationFn: async (data: { invoices: any[]; startDate: string; endDate: string }) => {
+    mutationFn: async (data: { invoices: Invoice[]; startDate: string; endDate: string }) => {
       const csvContent = generateRevenueReportCSV(data.invoices, data.startDate, data.endDate);
       downloadCSV(csvContent, `revenue-report-${data.startDate}-to-${data.endDate}.csv`);
     },
@@ -62,7 +96,7 @@ export function useBillingExport() {
   };
 }
 
-function generateInvoiceCSV(invoices: any[]): string {
+function generateInvoiceCSV(invoices: Invoice[]): string {
   const headers = [
     'Invoice Number',
     'Organization',
@@ -83,10 +117,10 @@ function generateInvoiceCSV(invoices: any[]): string {
     inv.organization_id,
     inv.billing_period_start,
     inv.billing_period_end,
-    new Date(inv.issued_at).toLocaleDateString(),
+    inv.issued_at ? new Date(inv.issued_at).toLocaleDateString() : new Date(inv.created_at).toLocaleDateString(),
     inv.due_date ? new Date(inv.due_date).toLocaleDateString() : '',
-    inv.subtotal,
-    inv.tax_amount,
+    inv.subtotal ?? 0,
+    inv.tax_amount ?? 0,
     inv.total_amount,
     inv.paid_amount || 0,
     inv.total_amount - (inv.paid_amount || 0),
@@ -96,7 +130,7 @@ function generateInvoiceCSV(invoices: any[]): string {
   return [headers, ...rows].map(row => row.join(',')).join('\n');
 }
 
-function generatePaymentCSV(payments: any[]): string {
+function generatePaymentCSV(payments: Payment[]): string {
   const headers = [
     'Payment Reference',
     'Invoice ID',
@@ -122,7 +156,7 @@ function generatePaymentCSV(payments: any[]): string {
   return [headers, ...rows].map(row => row.join(',')).join('\n');
 }
 
-function generateHistoryCSV(history: any[]): string {
+function generateHistoryCSV(history: BillingHistory[]): string {
   const headers = [
     'Date',
     'Event Type',
@@ -140,7 +174,7 @@ function generateHistoryCSV(history: any[]): string {
   return [headers, ...rows].map(row => row.join(',')).join('\n');
 }
 
-function generateRevenueReportCSV(invoices: any[], startDate: string, endDate: string): string {
+function generateRevenueReportCSV(invoices: Invoice[], startDate: string, endDate: string): string {
   const headers = [
     'Period',
     'Total Invoiced',

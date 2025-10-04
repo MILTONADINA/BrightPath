@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  # Frontend application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: schoolhub-app
+    ports:
+      - "8080:80"
+    environment:
+      - VITE_SUPABASE_URL=${VITE_SUPABASE_URL}
+      - VITE_SUPABASE_PUBLISHABLE_KEY=${VITE_SUPABASE_PUBLISHABLE_KEY}
+      - VITE_SUPABASE_PROJECT_ID=${VITE_SUPABASE_PROJECT_ID}
+    restart: unless-stopped
+    networks:
+      - schoolhub-network
+
+  # Optional: Self-hosted Supabase (uncomment to use)
+  # supabase-studio:
+  #   image: supabase/studio:latest
+  #   container_name: schoolhub-supabase-studio
+  #   ports:
+  #     - "3000:3000"
+  #   environment:
+  #     SUPABASE_URL: http://kong:8000
+  #     SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+  #   depends_on:
+  #     - kong
+  #   networks:
+  #     - schoolhub-network
+
+  # Optional: PostgreSQL (if not using external Supabase)
+  # postgres:
+  #   image: postgres:15-alpine
+  #   container_name: schoolhub-postgres
+  #   ports:
+  #     - "5432:5432"
+  #   environment:
+  #     POSTGRES_USER: postgres
+  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-your-secure-password}
+  #     POSTGRES_DB: schoolhub
+  #   volumes:
+  #     - postgres-data:/var/lib/postgresql/data
+  #   restart: unless-stopped
+  #   networks:
+  #     - schoolhub-network
+
+networks:
+  schoolhub-network:
+    driver: bridge
+
+volumes:
+  postgres-data:

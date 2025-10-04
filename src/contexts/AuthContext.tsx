@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
+import { RateLimiter } from "@/lib/rate-limiter";
 
 interface Profile {
   id: string;
@@ -38,6 +39,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [roles, setRoles] = useState<UserRole[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
+  
+  // Rate limiter for login attempts: 5 attempts per 15 minutes
+  const loginRateLimiter = new RateLimiter('login', 5, 15 * 60 * 1000);
 
   useEffect(() => {
     // Set up auth state listener
@@ -81,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .maybeSingle();
 
       if (profileError) {
+        console.error('Failed to fetch user profile:', profileError);
         setProfile(null);
       } else {
         setProfile(profileData);
@@ -93,11 +98,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq("user_id", userId);
 
       if (rolesError) {
+        console.error('Failed to fetch user roles:', rolesError);
         setRoles([]);
       } else {
         setRoles(rolesData || []);
       }
     } catch (error) {
+      console.error('Error fetching user data:', error);
       setProfile(null);
       setRoles([]);
     } finally {
@@ -163,12 +170,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signIn = async (email: string, password: string) => {
+    const emailKey = email.toLowerCase();
+    
+    // Check rate limit
+    const rateLimitResult = await loginRateLimiter.isAllowed(emailKey);
+    if (!rateLimitResult.allowed) {
+      return { 
+        error: { 
+          message: "Too many login attempts. Please try again in 15 minutes.",
+          status: 429 
+        } 
+      };
+    }
+
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
 
     if (!error) {
+      // Reset rate limit on successful login
+      await loginRateLimiter.reset(emailKey);
       navigate("/dashboard");
     }
 

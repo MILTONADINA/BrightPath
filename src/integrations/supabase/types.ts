@@ -387,6 +387,57 @@ export type Database = {
           },
         ]
       }
+      billing_history: {
+        Row: {
+          created_at: string
+          description: string
+          entity_id: string | null
+          entity_type: string
+          event_type: string
+          id: string
+          metadata: Json | null
+          organization_id: string | null
+          tenant_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          entity_id?: string | null
+          entity_type: string
+          event_type: string
+          id?: string
+          metadata?: Json | null
+          organization_id?: string | null
+          tenant_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          entity_id?: string | null
+          entity_type?: string
+          event_type?: string
+          id?: string
+          metadata?: Json | null
+          organization_id?: string | null
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_history_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_history_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_sections: {
         Row: {
           academic_year_id: string | null
@@ -1531,6 +1582,54 @@ export type Database = {
           },
         ]
       }
+      organization_billing_contacts: {
+        Row: {
+          billing_contact_name: string | null
+          billing_email: string | null
+          billing_phone: string | null
+          created_at: string
+          id: string
+          organization_id: string | null
+          tenant_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          billing_contact_name?: string | null
+          billing_email?: string | null
+          billing_phone?: string | null
+          created_at?: string
+          id?: string
+          organization_id?: string | null
+          tenant_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          billing_contact_name?: string | null
+          billing_email?: string | null
+          billing_phone?: string | null
+          created_at?: string
+          id?: string
+          organization_id?: string | null
+          tenant_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_billing_contacts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_billing_contacts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organizations: {
         Row: {
           billing_contact_email: string | null
@@ -2534,11 +2633,21 @@ export type Database = {
           due_date: string | null
           id: string
           invoice_number: string
+          issued_at: string | null
+          last_reminder_sent_at: string | null
+          line_items: Json | null
           organization_id: string
+          paid_amount: number | null
           paid_at: string | null
+          plan_instance_id: string | null
+          reminder_count: number | null
           status: string
+          subtotal: number | null
+          tax_amount: number | null
+          tenant_id: string | null
           total_amount: number
           updated_at: string
+          usage_snapshot: Json | null
         }
         Insert: {
           billing_period_end: string
@@ -2548,11 +2657,21 @@ export type Database = {
           due_date?: string | null
           id?: string
           invoice_number: string
+          issued_at?: string | null
+          last_reminder_sent_at?: string | null
+          line_items?: Json | null
           organization_id: string
+          paid_amount?: number | null
           paid_at?: string | null
+          plan_instance_id?: string | null
+          reminder_count?: number | null
           status?: string
+          subtotal?: number | null
+          tax_amount?: number | null
+          tenant_id?: string | null
           total_amount?: number
           updated_at?: string
+          usage_snapshot?: Json | null
         }
         Update: {
           billing_period_end?: string
@@ -2562,11 +2681,21 @@ export type Database = {
           due_date?: string | null
           id?: string
           invoice_number?: string
+          issued_at?: string | null
+          last_reminder_sent_at?: string | null
+          line_items?: Json | null
           organization_id?: string
+          paid_amount?: number | null
           paid_at?: string | null
+          plan_instance_id?: string | null
+          reminder_count?: number | null
           status?: string
+          subtotal?: number | null
+          tax_amount?: number | null
+          tenant_id?: string | null
           total_amount?: number
           updated_at?: string
+          usage_snapshot?: Json | null
         }
         Relationships: [
           {
@@ -2574,6 +2703,20 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_invoices_plan_instance_id_fkey"
+            columns: ["plan_instance_id"]
+            isOneToOne: false
+            referencedRelation: "plan_instances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_invoices_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -2625,6 +2768,53 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscription_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          paid_at: string | null
+          payment_method: string
+          payment_reference: string
+          phone_number: string | null
+          status: string
+          subscription_invoice_id: string | null
+          transaction_ref: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          paid_at?: string | null
+          payment_method: string
+          payment_reference: string
+          phone_number?: string | null
+          status?: string
+          subscription_invoice_id?: string | null
+          transaction_ref?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          paid_at?: string | null
+          payment_method?: string
+          payment_reference?: string
+          phone_number?: string | null
+          status?: string
+          subscription_invoice_id?: string | null
+          transaction_ref?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_payments_subscription_invoice_id_fkey"
+            columns: ["subscription_invoice_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_invoices"
             referencedColumns: ["id"]
           },
         ]

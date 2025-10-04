@@ -5,7 +5,7 @@ import { Download, Mail, Printer, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Payment, BillingInvoice } from "@/types/common";
+import { Payment, BillingInvoice, PaymentWithInvoice } from "@/types/common";
 
 type Receipt = {
   id: string;
@@ -78,7 +78,7 @@ export function ReceiptGenerator({ payment, invoice }: { payment: Payment; invoi
           </div>
           <div>
             <div className="text-sm text-muted-foreground">Payment Method</div>
-            <div className="font-medium capitalize">{(payment as any).payment_method || payment.method}</div>
+            <div className="font-medium capitalize">{(payment as PaymentWithInvoice).payment_method || payment.method}</div>
           </div>
           <div>
             <div className="text-sm text-muted-foreground">Transaction Reference</div>

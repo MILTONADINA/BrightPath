@@ -8,7 +8,10 @@ export interface ActivityWithDetails {
   action: string;
   entity_type: string;
   entity_id: string | null;
-  metadata: any;
+  metadata: {
+    description?: string;
+    [key: string]: unknown;
+  } | null;
   created_at: string;
   profiles: {
     full_name: string;
@@ -27,7 +30,7 @@ export function useActivities(limit: number = 20) {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("activities")
         .select(`
           id,
@@ -35,11 +38,7 @@ export function useActivities(limit: number = 20) {
           entity_type,
           entity_id,
           metadata,
-          created_at,
-          profiles:user_id (
-            full_name,
-            avatar_url
-          )
+          created_at
         `)
         .eq("tenant_id", profile.tenant_id)
         .order("created_at", { ascending: false })
@@ -47,10 +46,18 @@ export function useActivities(limit: number = 20) {
 
       if (error) throw error;
       
-      return (data || []).map((activity: any) => ({
-        ...activity,
-        type: activity.action
-      })) as ActivityWithDetails[];
+      return (data || []).map((activity): ActivityWithDetails => ({
+        id: activity.id,
+        type: activity.action,
+        action: activity.action,
+        entity_type: activity.entity_type,
+        entity_id: activity.entity_id,
+        created_at: activity.created_at,
+        metadata: typeof activity.metadata === 'object' && activity.metadata !== null 
+          ? activity.metadata as { description?: string; [key: string]: unknown } 
+          : null,
+        profiles: null
+      }));
     },
     enabled: !!profile?.tenant_id,
   });
@@ -67,7 +74,7 @@ export function useActivitiesByType(type: string, limit: number = 20) {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("activities")
         .select(`
           id,
@@ -75,11 +82,7 @@ export function useActivitiesByType(type: string, limit: number = 20) {
           entity_type,
           entity_id,
           metadata,
-          created_at,
-          profiles:user_id (
-            full_name,
-            avatar_url
-          )
+          created_at
         `)
         .eq("tenant_id", profile.tenant_id)
         .eq("action", type)
@@ -88,10 +91,18 @@ export function useActivitiesByType(type: string, limit: number = 20) {
 
       if (error) throw error;
       
-      return (data || []).map((activity: any) => ({
-        ...activity,
-        type: activity.action
-      })) as ActivityWithDetails[];
+      return (data || []).map((activity): ActivityWithDetails => ({
+        id: activity.id,
+        type: activity.action,
+        action: activity.action,
+        entity_type: activity.entity_type,
+        entity_id: activity.entity_id,
+        created_at: activity.created_at,
+        metadata: typeof activity.metadata === 'object' && activity.metadata !== null 
+          ? activity.metadata as { description?: string; [key: string]: unknown } 
+          : null,
+        profiles: null
+      }));
     },
     enabled: !!profile?.tenant_id,
   });

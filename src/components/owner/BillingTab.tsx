@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DollarSign } from "lucide-react";
+import { DollarSign, FileStack, Download } from "lucide-react";
 import { useState } from "react";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { BillingAnalyticsCard } from "./billing/BillingAnalyticsCard";
@@ -23,8 +23,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { BulkInvoiceGenerationDialog } from "./billing/BulkInvoiceGenerationDialog";
 import { useBillingExport } from "@/hooks/useBillingExport";
-import { Download, FileStack } from "lucide-react";
-import { BillingHistoryItem, Payment } from "@/types/common";
+import { useToast } from "@/hooks/use-toast";
+import { BillingHistoryItem, Payment, PlanInstance } from "@/types/common";
 
 export function BillingTab() {
   const { invoices, payments, billingHistory, isLoading } = useSubscriptionBilling();
@@ -34,14 +34,6 @@ export function BillingTab() {
   const { exportInvoices, exportPayments, exportBillingHistory } = useBillingExport();
 
   // Fetch plan instances for churn analytics
-  interface PlanInstance {
-    id: string;
-    status: string;
-    tenant_id: string;
-    organization_id: string;
-    [key: string]: unknown;
-  }
-  
   const { data: planInstances } = useQuery({
     queryKey: ["plan-instances-for-churn"],
     queryFn: async () => {
@@ -64,7 +56,7 @@ export function BillingTab() {
         `)
         .limit(100);
       if (error) throw error;
-      return (data || []) as PlanInstance[];
+      return data as PlanInstance[] || [];
     },
   });
 
@@ -111,12 +103,12 @@ export function BillingTab() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
-          <BillingAnalyticsCard invoices={invoices as any || []} />
-          <ChurnAnalyticsCard planInstances={(planInstances || []) as any} />
+          <BillingAnalyticsCard invoices={invoices || []} />
+          <ChurnAnalyticsCard planInstances={planInstances || []} />
         </TabsContent>
 
         <TabsContent value="invoices">
-          <InvoiceListCard invoices={invoices as any || []} />
+          <InvoiceListCard invoices={invoices || []} />
         </TabsContent>
 
         <TabsContent value="payments">
@@ -129,9 +121,9 @@ export function BillingTab() {
         </TabsContent>
 
         <TabsContent value="reports" className="space-y-6">
-          <RevenueReportCard invoices={invoices as any || []} />
-          <RevenueForecastCard invoices={invoices as any || []} />
-          <ChurnAnalyticsCard planInstances={(planInstances || []) as any} />
+          <RevenueReportCard invoices={invoices || []} />
+          <RevenueForecastCard invoices={invoices || []} />
+          <ChurnAnalyticsCard planInstances={planInstances || []} />
         </TabsContent>
 
         <TabsContent value="activity" className="space-y-6">

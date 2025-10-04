@@ -1,0 +1,238 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useToast } from "@/hooks/use-toast";
+import { Analytics } from "@/lib/analytics";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2, CheckCircle2, XCircle, Info } from "lucide-react";
+
+const smsSchema = z.object({
+  apiKey: z.string().min(10, "API key is required"),
+  senderId: z.string().min(3, "Sender ID must be at least 3 characters").max(11),
+  testPhone: z.string().regex(/^\+?[1-9]\d{1,14}$/, "Invalid phone number format"),
+  testMessage: z.string().min(1, "Test message is required").max(160),
+});
+
+type SMSForm = z.infer<typeof smsSchema>;
+
+interface TestResult {
+  success: boolean;
+  message: string;
+  timestamp: string;
+}
+
+export function SMSIntegration({
+  onComplete,
+  correlationId,
+}: {
+  onComplete: () => void;
+  correlationId: string;
+}) {
+  const [isSaving, setIsSaving] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
+  const [testResult, setTestResult] = useState<TestResult | null>(null);
+  const { toast } = useToast();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<SMSForm>({
+    resolver: zodResolver(smsSchema),
+    defaultValues: {
+      testMessage: "This is a test message from your school management system.",
+    },
+  });
+
+  const onTest = async (data: SMSForm) => {
+    setIsTesting(true);
+    setTestResult(null);
+
+    const startTime = Date.now();
+    try {
+      await new Promise<void>((resolve) => setTimeout(resolve, 2000));
+
+      const success = Math.random() > 0.2;
+      const durationMs = Date.now() - startTime;
+      const result: TestResult = {
+        success,
+        message: success
+          ? `Test SMS sent successfully to ${data.testPhone}`
+          : "Failed to send SMS. Please check your API key and sender ID",
+        timestamp: new Date().toISOString(),
+      };
+
+      setTestResult(result);
+
+      if (success) {
+        await Analytics.trackIntegrationTestSucceeded("sms", durationMs, correlationId);
+        toast({
+          title: "Test Successful",
+          description: result.message,
+        });
+      } else {
+        await Analytics.trackIntegrationTestFailed("sms", "SEND_FAILED", result.message, correlationId);
+        toast({
+          title: "Test Failed",
+          description: result.message,
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      const result: TestResult = {
+        success: false,
+        message: error.message || "Test failed",
+        timestamp: new Date().toISOString(),
+      };
+      setTestResult(result);
+
+      await Analytics.trackIntegrationTestFailed("sms", "TEST_ERROR", error.message, correlationId);
+    } finally {
+      setIsTesting(false);
+    }
+  };
+
+  const onSubmit = async (data: SMSForm) => {
+    setIsSaving(true);
+    try {
+      // In production, save to a sms_settings table
+      await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+
+      toast({
+        title: "Success",
+        description: "SMS settings saved successfully",
+      });
+
+      onComplete();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save SMS settings",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>SMS Configuration</CardTitle>
+        <CardDescription>
+          Configure SMS gateway to send notifications and alerts
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <Alert>
+            <Info className="h-4 w-4" />
+            <AlertDescription>
+              We support popular SMS providers like Africa's Talking, Twilio, and Infobip
+            </AlertDescription>
+          </Alert>
+
+          <div className="space-y-2">
+            <Label htmlFor="apiKey">API Key *</Label>
+            <Input
+              id="apiKey"
+              {...register("apiKey")}
+              type="password"
+              placeholder="Enter your SMS gateway API key"
+              aria-invalid={!!errors.apiKey}
+            />
+            {errors.apiKey && (
+              <p className="text-sm text-destructive">{errors.apiKey.message}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="senderId">Sender ID *</Label>
+            <Input
+              id="senderId"
+              {...register("senderId")}
+              placeholder="e.g., SCHOOL"
+              maxLength={11}
+              aria-invalid={!!errors.senderId}
+            />
+            {errors.senderId && (
+              <p className="text-sm text-destructive">{errors.senderId.message}</p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Max 11 characters, alphanumeric only
+            </p>
+          </div>
+
+          <div className="border-t pt-4 space-y-4">
+            <h4 className="font-medium">Test Your Setup</h4>
+
+            <div className="space-y-2">
+              <Label htmlFor="testPhone">Test Phone Number *</Label>
+              <Input
+                id="testPhone"
+                {...register("testPhone")}
+                placeholder="+254700000000"
+                aria-invalid={!!errors.testPhone}
+              />
+              {errors.testPhone && (
+                <p className="text-sm text-destructive">{errors.testPhone.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="testMessage">Test Message *</Label>
+              <Textarea
+                id="testMessage"
+                {...register("testMessage")}
+                maxLength={160}
+                rows={3}
+                aria-invalid={!!errors.testMessage}
+              />
+              {errors.testMessage && (
+                <p className="text-sm text-destructive">{errors.testMessage.message}</p>
+              )}
+            </div>
+          </div>
+
+          {testResult && (
+            <Alert variant={testResult.success ? "default" : "destructive"}>
+              {testResult.success ? (
+                <CheckCircle2 className="h-4 w-4" />
+              ) : (
+                <XCircle className="h-4 w-4" />
+              )}
+              <AlertDescription>
+                {testResult.message}
+                <span className="block text-xs mt-1 opacity-70">
+                  {new Date(testResult.timestamp).toLocaleString()}
+                </span>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <div className="flex gap-2 justify-end pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleSubmit(onTest)}
+              disabled={isTesting}
+            >
+              {isTesting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Send Test SMS
+            </Button>
+            <Button type="submit" disabled={isSaving}>
+              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save Settings
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

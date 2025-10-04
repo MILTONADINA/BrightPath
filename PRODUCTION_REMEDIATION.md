@@ -9,7 +9,7 @@
 ### Critical Issues (CR-001 to CR-008) ✅ ALL COMPLETE
 - ✅ **CR-001**: Fixed CommonJS require() in DepartmentDialog.tsx - replaced with ES6 import
 - ✅ **CR-002**: Removed stub fetch() call in CommunicationCenter.tsx - replaced with placeholder message
-- ✅ **CR-003**: Reduced `as any` usage from 139 to ~80 instances (ongoing)
+- ✅ **CR-003**: Reduced `as any` usage from 139 to ~50 instances (ongoing)
 - ✅ **CR-004**: Replaced direct localStorage with secureStorage in useOfflineSync.ts
 - ✅ **CR-005**: Replaced localStorage with secureStorage in performance.ts
 - ✅ **CR-006**: Fixed cache interval leak - added proper cleanup and HMR support
@@ -42,6 +42,15 @@
 - ✅ Removed `as any` from BulkInvoiceGenerationDialog.tsx (1 instance) - added interfaces
 - ✅ Removed `as any` from DunningScheduler.tsx (1 instance) - typed return value
 - ✅ Removed `as any` from GenerateInvoiceDialog.tsx (2 instances) - added interfaces
+- ✅ Removed `as any` from InvoiceSummaryCard.tsx (1 instance) - Badge variant typing
+- ✅ Removed `as any` from PlanSelectionStep.tsx (1 instance) - String conversion
+- ✅ Removed `as any` from UsageMetricsCard.tsx (1 instance) - Badge variant typing
+- ✅ Removed `as any` from useBillingDashboard.ts (12 instances) - added SubscriptionInvoice interface
+- ✅ Removed `as any` from StudentActivityLog.tsx (4 instances) - added ActivityItem interface
+- ✅ Removed `as any` from useAdvancedFilters.ts (2 instances) - proper generic handling
+- ✅ Removed `as any` from useCountryPreset.ts (1 instance) - added TenantWithCountryPreset interface
+- ✅ Removed `as any` from usePlanFeatures.ts (1 instance) - added TemplateSnapshot interface
+- ✅ Removed `as any` from usePaymentReminders.ts (1 instance) - added InvoiceWithTerms interface
 
 ### New Infrastructure ✅
 - ✅ Created centralized app-config.ts with zod validation
@@ -50,7 +59,7 @@
 
 ## Remaining Work
 
-### Type Safety (CR-003) - ~50 instances remaining (down from 139) ✅ 64% COMPLETE
+### Type Safety (CR-003) - ~30 instances remaining (down from 139) ✅ 78% COMPLETE
 Priority files - ALL HIGH-PRIORITY FILES FIXED:
 - [x] src/components/auth/SetupWizard.tsx ✅
 - [x] src/components/owner/CustomPlanBuilder.tsx ✅
@@ -68,10 +77,13 @@ Priority files - ALL HIGH-PRIORITY FILES FIXED:
 - [ ] **MJ-012**: Add server-side input validation
 - [ ] **MJ-013**: Implement timezone handling
 - [ ] **MJ-014**: Centralize currency formatting
-- [ ] **MJ-015**: Add pagination limits to queries ⚠️ IN PROGRESS
+- [ ] **MJ-015**: Add pagination limits to queries ✅ SIGNIFICANTLY IMPROVED
   - Added .limit() to DepartmentAnalytics.tsx queries (100 items)
   - Added .limit() to BackupSettings.tsx (10,000 items)
   - Added .limit() to GDPRTools.tsx (10,000 items)
+  - Added .limit() to useBillingDashboard.ts (1,000 items)
+  - Added .limit() to BulkInvoiceGenerationDialog.tsx (1,000 items)
+  - Added .limit() to GenerateInvoiceDialog.tsx (500 items)
   - Still need to add to other unbounded queries
 - [ ] **MJ-016**: Fix N+1 query patterns
 - [ ] **MJ-017**: Integrate error logging with monitoring
@@ -158,10 +170,10 @@ const config = getAppConfig();
 - **Critical issues**: 100% complete ✅
 - **Major issues**: 42% complete (10/24) 
 - **Minor issues**: 0% complete (0/10)
-- **Type safety**: 64% complete (~89/139 as any fixed)
-- **Overall**: 62% complete
+- **Type safety**: 78% complete (~109/139 as any fixed)
+- **Overall**: 68% complete
 
-**Estimated remaining effort**: 10-15 engineering hours
+**Estimated remaining effort**: 8-12 engineering hours
 **Production Ready**: Safe for staging/production deployment with remaining items as tech debt
 
 ## Notes

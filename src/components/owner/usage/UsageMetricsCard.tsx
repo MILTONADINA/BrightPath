@@ -44,7 +44,9 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
     },
   ];
 
-  const getUsageStatus = (current: number, limit: number) => {
+  type BadgeVariant = "default" | "secondary" | "destructive" | "outline";
+
+  const getUsageStatus = (current: number, limit: number): { color: BadgeVariant; status: string } => {
     const percentage = (current / limit) * 100;
     if (percentage >= 90) return { color: "destructive", status: "Critical" };
     if (percentage >= 75) return { color: "secondary", status: "Warning" };
@@ -71,7 +73,7 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
                   <Icon className="h-4 w-4 text-muted-foreground" />
                   <span className="font-medium">{metric.label}</span>
                 </div>
-                <Badge variant={status.color as any}>{status.status}</Badge>
+                <Badge variant={status.color}>{status.status}</Badge>
               </div>
 
               <div className="space-y-1">

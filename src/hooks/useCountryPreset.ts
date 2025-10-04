@@ -11,6 +11,10 @@ interface CountryPreset {
   messaging: any;
 }
 
+interface TenantWithCountryPreset {
+  country_preset_id: string | null;
+}
+
 export function useCountryPreset(tenantId?: string) {
   const [preset, setPreset] = useState<CountryPreset | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -32,10 +36,12 @@ export function useCountryPreset(tenantId?: string) {
         .from('tenants')
         .select('country_preset_id')
         .eq('id', tenantId)
-        .single() as any;
+        .maybeSingle();
 
       if (tenantError) throw tenantError;
-      if (!tenant?.country_preset_id) {
+      
+      const typedTenant = tenant as TenantWithCountryPreset | null;
+      if (!typedTenant?.country_preset_id) {
         setIsLoading(false);
         return;
       }
@@ -44,7 +50,7 @@ export function useCountryPreset(tenantId?: string) {
       const { data: presetData, error: presetError } = await supabase
         .from('country_presets')
         .select('*')
-        .eq('id', tenant.country_preset_id)
+        .eq('id', typedTenant.country_preset_id)
         .single();
 
       if (presetError) throw presetError;

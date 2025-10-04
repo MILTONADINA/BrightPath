@@ -8,9 +8,20 @@ interface StudentActivityLogProps {
   studentId: string;
 }
 
+interface ActivityItem {
+  id: string;
+  type: string;
+  description: string;
+  timestamp: string;
+  icon: any;
+  color: string;
+  score?: string;
+  amount?: string;
+}
+
 export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
   // Mock data - in real app, fetch from activities table
-  const activities = [
+  const activities: ActivityItem[] = [
     {
       id: "1",
       type: "grade",
@@ -67,11 +78,11 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
                   </div>
                   <div className="flex-1 space-y-1">
                     <p className="font-medium text-sm">{activity.description}</p>
-                    {(activity as any).score && (
-                      <Badge variant="outline">{(activity as any).score}</Badge>
+                    {activity.score && (
+                      <Badge variant="outline">{activity.score}</Badge>
                     )}
-                    {(activity as any).amount && (
-                      <Badge variant="default">{(activity as any).amount}</Badge>
+                    {activity.amount && (
+                      <Badge variant="default">{activity.amount}</Badge>
                     )}
                     <p className="text-xs text-muted-foreground">
                       {formatDistanceToNow(new Date(activity.timestamp), {

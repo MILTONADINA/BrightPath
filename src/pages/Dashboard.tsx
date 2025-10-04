@@ -12,11 +12,13 @@ import { useRealtimeNotifications } from "@/hooks/useRealtimeNotifications";
 import { useAuth } from "@/contexts/AuthContext";
 import { Users, BookOpen, DollarSign, TrendingUp, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useNavigate } from "react-router-dom";
 
 const Dashboard = () => {
   const { profile, user } = useAuth();
   const { data: dashboardStats, isLoading } = useDashboardStats();
   const { data: overview } = useDashboardOverview();
+  const navigate = useNavigate();
   
   // Enable real-time notifications
   useRealtimeNotifications(user?.id);
@@ -27,28 +29,32 @@ const Dashboard = () => {
       value: isLoading ? "..." : dashboardStats?.totalStudents.toString() || "0", 
       change: "+12%", 
       icon: Users, 
-      color: "text-primary" 
+      color: "text-primary",
+      onClick: () => navigate("/students")
     },
     { 
       label: "Active Courses", 
       value: isLoading ? "..." : dashboardStats?.activeCourses.toString() || "0", 
       change: "+3", 
       icon: BookOpen, 
-      color: "text-accent" 
+      color: "text-accent",
+      onClick: () => navigate("/academic-setup")
     },
     { 
       label: "Pending Fees", 
       value: isLoading ? "..." : `KES ${(dashboardStats?.pendingFees || 0).toLocaleString()}`, 
       change: "-8%", 
       icon: DollarSign, 
-      color: "text-destructive" 
+      color: "text-destructive",
+      onClick: () => navigate("/fees")
     },
     { 
       label: "Avg. Attendance", 
       value: isLoading ? "..." : `${dashboardStats?.attendancePercentage || 0}%`, 
       change: "+2%", 
       icon: TrendingUp, 
-      color: "text-success" 
+      color: "text-success",
+      onClick: () => navigate("/attendance")
     },
   ];
 
@@ -70,6 +76,7 @@ const Dashboard = () => {
               key={index} 
               className="group transition-all duration-300 hover:shadow-lg hover:-translate-y-1 animate-fade-in cursor-pointer"
               style={{ animationDelay: `${index * 100}ms` }}
+              onClick={stat.onClick}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground transition-colors group-hover:text-foreground">

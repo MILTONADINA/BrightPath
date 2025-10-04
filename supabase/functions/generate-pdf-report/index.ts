@@ -24,7 +24,7 @@ serve(async (req) => {
       throw new Error("Student ID is required");
     }
 
-    console.log(`Generating ${reportType} for student ${studentId}`);
+    // Generating report for student
 
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -158,9 +158,9 @@ serve(async (req) => {
       }
     );
   } catch (error: any) {
-    console.error("Error generating PDF report:", error);
+    const errorMessage = error?.message || "Unknown error";
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: errorMessage }),
       {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

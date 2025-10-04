@@ -54,17 +54,17 @@ const Dashboard = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         {/* Welcome Section */}
         <div className="animate-fade-in">
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
             Welcome back{profile?.full_name ? `, ${profile.full_name}` : ""}
           </h1>
-          <p className="text-muted-foreground mt-1">Here's what's happening at your school today</p>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Here's what's happening at your school today</p>
         </div>
 
         {/* Stats Grid with Staggered Animation */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((stat, index) => (
             <Card 
               key={index} 
@@ -80,8 +80,8 @@ const Dashboard = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold transition-colors">{stat.value}</div>
-                <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                <div className="text-xl sm:text-2xl font-bold transition-colors">{stat.value}</div>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-1 flex items-center gap-1 flex-wrap">
                   <span className={cn(
                     "font-medium inline-flex items-center gap-0.5",
                     stat.change.startsWith("+") ? "text-success" : stat.change.startsWith("-") ? "text-destructive" : ""
@@ -98,24 +98,24 @@ const Dashboard = () => {
           ))}
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
           {/* Quick Actions */}
-          <div className="lg:col-span-2 animate-slide-up" style={{ animationDelay: "400ms" }}>
+          <div className="md:col-span-2 lg:col-span-2 animate-slide-up" style={{ animationDelay: "400ms" }}>
             <QuickActions />
           </div>
 
           {/* Upcoming Events */}
-          <div className="animate-slide-up" style={{ animationDelay: "500ms" }}>
+          <div className="md:col-span-2 lg:col-span-1 animate-slide-up" style={{ animationDelay: "500ms" }}>
             <UpcomingEventsCard />
           </div>
 
           {/* Alerts */}
-          <div className="lg:col-span-2 animate-slide-up" style={{ animationDelay: "600ms" }}>
+          <div className="md:col-span-2 lg:col-span-2 animate-slide-up" style={{ animationDelay: "600ms" }}>
             <AlertsWidget />
           </div>
 
           {/* Recent Activity */}
-          <div className="animate-slide-up" style={{ animationDelay: "700ms" }}>
+          <div className="md:col-span-2 lg:col-span-1 animate-slide-up" style={{ animationDelay: "700ms" }}>
             <RecentActivityCard />
           </div>
         </div>

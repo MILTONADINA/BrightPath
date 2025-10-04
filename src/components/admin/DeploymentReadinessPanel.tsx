@@ -1,0 +1,241 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2, Play, CheckCircle, AlertTriangle, XCircle, Download } from "lucide-react";
+import { validator, ValidationResult } from "@/lib/productionValidation";
+import { toast } from "sonner";
+
+export function DeploymentReadinessPanel() {
+  const [isRunning, setIsRunning] = useState(false);
+  const [results, setResults] = useState<ValidationResult[]>([]);
+  const [score, setScore] = useState<number | null>(null);
+
+  const runTests = async () => {
+    setIsRunning(true);
+    setResults([]);
+    setScore(null);
+
+    try {
+      const testResults = await validator.runAllChecks();
+      setResults(testResults);
+      setScore(validator.getScore());
+      
+      const failed = testResults.filter(r => r.status === 'fail').length;
+      if (failed === 0) {
+        toast.success("All deployment readiness checks passed!");
+      } else {
+        toast.error(`${failed} critical checks failed`);
+      }
+    } catch (error) {
+      toast.error("Failed to run deployment checks");
+      console.error(error);
+    } finally {
+      setIsRunning(false);
+    }
+  };
+
+  const downloadReport = () => {
+    const report = validator.generateReport();
+    const blob = new Blob([report], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `deployment-readiness-${new Date().toISOString().split('T')[0]}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Report downloaded");
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'pass': return <CheckCircle className="h-5 w-5 text-green-500" />;
+      case 'warning': return <AlertTriangle className="h-5 w-5 text-yellow-500" />;
+      case 'fail': return <XCircle className="h-5 w-5 text-red-500" />;
+      default: return null;
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+      pass: "default",
+      warning: "secondary",
+      fail: "destructive"
+    };
+    
+    return (
+      <Badge variant={variants[status] || "outline"}>
+        {status.toUpperCase()}
+      </Badge>
+    );
+  };
+
+  const passedCount = results.filter(r => r.status === 'pass').length;
+  const warningCount = results.filter(r => r.status === 'warning').length;
+  const failedCount = results.filter(r => r.status === 'fail').length;
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Deployment Readiness Testing</CardTitle>
+          <CardDescription>
+            Run comprehensive checks to verify your application is ready for production deployment
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex gap-4">
+            <Button 
+              onClick={runTests} 
+              disabled={isRunning}
+              className="w-full sm:w-auto"
+            >
+              {isRunning ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Running Tests...
+                </>
+              ) : (
+                <>
+                  <Play className="mr-2 h-4 w-4" />
+                  Run Deployment Tests
+                </>
+              )}
+            </Button>
+
+            {results.length > 0 && (
+              <Button 
+                onClick={downloadReport} 
+                variant="outline"
+                className="w-full sm:w-auto"
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Download Report
+              </Button>
+            )}
+          </div>
+
+          {score !== null && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">Deployment Readiness Score</span>
+                <span className="text-2xl font-bold">{score}%</span>
+              </div>
+              <Progress value={score} className="h-2" />
+              
+              <div className="grid grid-cols-3 gap-4 pt-2">
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-green-600">{passedCount}</div>
+                  <div className="text-xs text-muted-foreground">Passed</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-yellow-600">{warningCount}</div>
+                  <div className="text-xs text-muted-foreground">Warnings</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-red-600">{failedCount}</div>
+                  <div className="text-xs text-muted-foreground">Failed</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {failedCount === 0 && results.length > 0 && (
+            <Alert>
+              <CheckCircle className="h-4 w-4" />
+              <AlertDescription>
+                {warningCount === 0 
+                  ? "✅ Your application is ready for production deployment!" 
+                  : "⚠️ Your application is ready with some warnings. Review them before deploying."}
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {failedCount > 0 && (
+            <Alert variant="destructive">
+              <XCircle className="h-4 w-4" />
+              <AlertDescription>
+                ❌ {failedCount} critical issue(s) must be resolved before deployment
+              </AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
+
+      {results.length > 0 && (
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold">Test Results</h3>
+          
+          {results.map((result, index) => (
+            <Card key={index}>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    {getStatusIcon(result.status)}
+                    <CardTitle className="text-base">{result.category}</CardTitle>
+                  </div>
+                  {getStatusBadge(result.status)}
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <p className="text-sm text-muted-foreground">{result.message}</p>
+                
+                {result.details && (
+                  <details className="text-xs">
+                    <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                      View details
+                    </summary>
+                    <pre className="mt-2 rounded bg-muted p-2 overflow-x-auto">
+                      {JSON.stringify(result.details, null, 2)}
+                    </pre>
+                  </details>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Deployment Options</CardTitle>
+          <CardDescription>
+            This application can be deployed to various platforms
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-3">
+            <div>
+              <h4 className="font-medium mb-1">Current Platform (Recommended)</h4>
+              <p className="text-sm text-muted-foreground">
+                Deployed via Lovable with Lovable Cloud (Supabase) backend - Fully configured and ready
+              </p>
+            </div>
+
+            <div>
+              <h4 className="font-medium mb-1">Alternative Deployment Options</h4>
+              <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
+                <li>Vercel - Connect GitHub repo and deploy</li>
+                <li>Netlify - Connect GitHub repo and deploy</li>
+                <li>AWS Amplify - Connect GitHub repo and deploy</li>
+                <li>Self-hosted - Clone repo, build, and host on your own infrastructure</li>
+              </ul>
+            </div>
+
+            <Alert>
+              <AlertDescription className="text-xs">
+                <strong>Note:</strong> This app uses Lovable Cloud (Supabase) for backend services. 
+                To deploy elsewhere, you'll need to either:
+                <br />• Keep using the same Supabase project (recommended)
+                <br />• Migrate to your own Supabase instance
+                <br />• Refactor to use a different backend (requires significant code changes)
+              </AlertDescription>
+            </Alert>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

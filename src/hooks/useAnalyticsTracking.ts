@@ -7,12 +7,15 @@ export function useAnalyticsTracking() {
 
   // Track page views
   useEffect(() => {
-    Analytics.trackPageView(location.pathname);
+    Analytics.trackEvent("page.viewed", { pathname: location.pathname });
   }, [location]);
 
   return {
-    trackAction: Analytics.trackAction,
-    trackError: Analytics.trackError,
-    trackPerformance: Analytics.trackPerformance,
+    trackAction: (action: string, properties?: Record<string, any>) =>
+      Analytics.trackEvent(`action.${action}`, properties),
+    trackError: (error: string, properties?: Record<string, any>) =>
+      Analytics.trackEvent("error.occurred", { error, ...properties }),
+    trackPerformance: (metric: string, value: number) =>
+      Analytics.trackEvent("performance.metric", { metric, value }),
   };
 }

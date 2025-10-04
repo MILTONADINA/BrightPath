@@ -1,87 +1,271 @@
 /**
- * Analytics and tracking utilities
+ * Analytics and tracking utilities with database persistence
  */
 
-export interface AnalyticsEvent {
-  name: string;
-  category: string;
-  properties?: Record<string, any>;
-  timestamp: Date;
+import { supabase } from "@/integrations/supabase/client";
+
+interface AnalyticsEventProperties {
+  [key: string]: string | number | boolean | null | undefined;
 }
 
-export class Analytics {
-  private static events: AnalyticsEvent[] = [];
+interface TrackEventOptions {
+  correlationId?: string;
+  sessionId?: string;
+  userId?: string;
+  tenantId?: string;
+}
 
-  /**
-   * Track an event
-   */
-  static track(name: string, category: string, properties?: Record<string, any>) {
-    const event: AnalyticsEvent = {
-      name,
-      category,
-      properties,
-      timestamp: new Date(),
-    };
+class AnalyticsService {
+  private sessionId: string;
+  private static events: any[] = []; // Keep for backwards compat
 
-    this.events.push(event);
-
-    // In production, send to analytics service
-    // Example: Google Analytics, Mixpanel, etc.
+  constructor() {
+    this.sessionId = this.getOrCreateSessionId();
   }
 
-  /**
-   * Track page view
-   */
-  static trackPageView(path: string, title?: string) {
-    this.track("page_view", "navigation", { path, title });
+  private getOrCreateSessionId(): string {
+    let sessionId = sessionStorage.getItem("analytics_session_id");
+    if (!sessionId) {
+      sessionId = crypto.randomUUID();
+      sessionStorage.setItem("analytics_session_id", sessionId);
+    }
+    return sessionId;
   }
 
-  /**
-   * Track user action
-   */
+  async trackEvent(
+    eventName: string,
+    properties: AnalyticsEventProperties = {},
+    options: TrackEventOptions = {}
+  ): Promise<void> {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user?.id || "")
+        .maybeSingle();
+
+      await supabase.from("analytics_events").insert({
+        event_name: eventName,
+        event_properties: properties,
+        correlation_id: options.correlationId || null,
+        session_id: options.sessionId || this.sessionId,
+        user_id: options.userId || user?.id || null,
+        tenant_id: options.tenantId || profile?.tenant_id || null,
+      });
+
+      // Also log to console in development
+      if (import.meta.env.DEV) {
+        console.log(`[Analytics] ${eventName}`, properties);
+      }
+    } catch (error) {
+      console.error("Failed to track analytics event:", error);
+    }
+  }
+
+  // Onboarding specific events
+  async trackOnboardingStarted(persona: "owner" | "end_user", correlationId: string, entryPoint: string) {
+    await this.trackEvent(
+      "onboarding.started",
+      { persona, entry_point: entryPoint },
+      { correlationId }
+    );
+  }
+
+  async trackOnboardingStepViewed(step: string, stepNumber: number, correlationId: string) {
+    await this.trackEvent(
+      "onboarding.step.viewed",
+      { step, step_number: stepNumber },
+      { correlationId }
+    );
+  }
+
+  async trackOnboardingStepCompleted(
+    step: string,
+    durationMs: number,
+    validationErrors: number,
+    correlationId: string
+  ) {
+    await this.trackEvent(
+      "onboarding.step.completed",
+      { step, duration_ms: durationMs, validation_errors: validationErrors },
+      { correlationId }
+    );
+  }
+
+  async trackOnboardingStepSkipped(step: string, skippedReason: string, correlationId: string) {
+    await this.trackEvent(
+      "onboarding.step.skipped",
+      { step, skipped_reason: skippedReason },
+      { correlationId }
+    );
+  }
+
+  async trackOnboardingCompleted(totalDurationMs: number, skippedStepsCount: number, correlationId: string) {
+    await this.trackEvent(
+      "onboarding.completed",
+      { total_duration_ms: totalDurationMs, skipped_steps_count: skippedStepsCount },
+      { correlationId }
+    );
+  }
+
+  async trackOnboardingResumed(step: string, timeSinceStartHours: number, correlationId: string) {
+    await this.trackEvent(
+      "onboarding.resumed",
+      { step, time_since_start_hours: timeSinceStartHours },
+      { correlationId }
+    );
+  }
+
+  // Integration test events
+  async trackIntegrationTestStarted(integrationType: string, correlationId: string) {
+    await this.trackEvent(
+      "onboarding.integration.test_started",
+      { integration_type: integrationType },
+      { correlationId }
+    );
+  }
+
+  async trackIntegrationTestSucceeded(integrationType: string, durationMs: number, correlationId: string) {
+    await this.trackEvent(
+      "onboarding.integration.test_succeeded",
+      { integration_type: integrationType, duration_ms: durationMs },
+      { correlationId }
+    );
+  }
+
+  async trackIntegrationTestFailed(
+    integrationType: string,
+    errorCode: string,
+    errorMessage: string,
+    correlationId: string
+  ) {
+    await this.trackEvent(
+      "onboarding.integration.test_failed",
+      { integration_type: integrationType, error_code: errorCode, error_message: errorMessage },
+      { correlationId }
+    );
+  }
+
+  // Import events
+  async trackImportValidated(rows: number, errors: number, warnings: number, correlationId: string) {
+    await this.trackEvent(
+      "onboarding.import.validated",
+      { rows, errors, warnings },
+      { correlationId }
+    );
+  }
+
+  async trackImportFailed(errorReason: string, correlationId: string) {
+    await this.trackEvent(
+      "onboarding.import.failed",
+      { error_reason: errorReason },
+      { correlationId }
+    );
+  }
+
+  async trackImportCommitted(rowsImported: number, durationMs: number, correlationId: string) {
+    await this.trackEvent(
+      "onboarding.import.committed",
+      { rows_imported: rowsImported, duration_ms: durationMs },
+      { correlationId }
+    );
+  }
+
+  // Invite events
+  async trackInvitesSent(count: number, channels: string[], correlationId: string) {
+    await this.trackEvent(
+      "onboarding.invites.sent",
+      { count, channels: channels.join(",") },
+      { correlationId }
+    );
+  }
+
+  async trackInviteAccepted(inviteId: string, timeToAcceptHours: number, correlationId: string) {
+    await this.trackEvent(
+      "onboarding.invites.accepted",
+      { invite_id: inviteId, time_to_accept_hours: timeToAcceptHours },
+      { correlationId }
+    );
+  }
+
+  // Tour events
+  async trackTourStarted(correlationId: string) {
+    await this.trackEvent("onboarding.tour.started", {}, { correlationId });
+  }
+
+  async trackTourCompleted(durationMs: number, microtaskCompleted: boolean, correlationId: string) {
+    await this.trackEvent(
+      "onboarding.tour.completed",
+      { duration_ms: durationMs, microtask_completed: microtaskCompleted },
+      { correlationId }
+    );
+  }
+
+  // Legacy methods (static for backwards compatibility)
+  static trackPageView(pathname: string) {
+    const instance = new AnalyticsService();
+    instance.trackEvent("page.viewed", { pathname });
+  }
+
   static trackAction(action: string, target: string, properties?: Record<string, any>) {
-    this.track(action, "user_action", { target, ...properties });
+    const instance = new AnalyticsService();
+    instance.trackEvent(`action.${action}`, { target, ...properties });
   }
 
-  /**
-   * Track error
-   */
   static trackError(error: Error, context?: string) {
-    this.track("error", "system", {
+    const instance = new AnalyticsService();
+    instance.trackEvent("error.occurred", {
       message: error.message,
       stack: error.stack,
       context,
     });
   }
 
-  /**
-   * Track performance metric
-   */
   static trackPerformance(metric: string, value: number, unit: string = "ms") {
-    this.track("performance", "system", { metric, value, unit });
+    const instance = new AnalyticsService();
+    instance.trackEvent("performance.metric", { metric, value, unit }).catch(console.error);
+  }
+  
+  // Instance version for backwards compatibility
+  trackPageView(pathname: string) {
+    return this.trackEvent("page.viewed", { pathname });
+  }
+  
+  trackAction(action: string, properties?: AnalyticsEventProperties) {
+    return this.trackEvent(`action.${action}`, properties);
+  }
+  
+  trackError(error: string, properties?: AnalyticsEventProperties) {
+    return this.trackEvent("error.occurred", { error, ...properties });
+  }
+  
+  trackPerformance(metric: string, value: number) {
+    return this.trackEvent("performance.metric", { metric, value });
   }
 
-  /**
-   * Get all events
-   */
-  static getEvents(): AnalyticsEvent[] {
-    return [...this.events];
+  static track(name: string, category: string, properties?: Record<string, any>) {
+    const instance = new AnalyticsService();
+    instance.trackEvent(name, { category, ...properties });
   }
 
-  /**
-   * Clear events
-   */
+  static getEvents() {
+    return [...AnalyticsService.events];
+  }
+
   static clearEvents() {
-    this.events = [];
+    AnalyticsService.events = [];
   }
 
-  /**
-   * Get events by category
-   */
-  static getEventsByCategory(category: string): AnalyticsEvent[] {
-    return this.events.filter((e) => e.category === category);
+  static getEventsByCategory(category: string) {
+    return AnalyticsService.events.filter((e: any) => e.category === category);
   }
 }
+
+export const Analytics = new AnalyticsService();
 
 /**
  * Performance monitoring

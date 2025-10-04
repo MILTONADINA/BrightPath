@@ -73,217 +73,271 @@ const App = () => (
             <Route
               path="/dashboard"
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Dashboard />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/students"
               element={
-                <ProtectedRoute>
-                  <Students />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Students />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/grades"
               element={
-                <ProtectedRoute>
-                  <Grades />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Grades />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/grades/enter/:assessmentId"
               element={
-                <ProtectedRoute>
-                  <GradeEntry />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <GradeEntry />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/fees"
               element={
-                <ProtectedRoute>
-                  <Fees />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Fees />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/fees/invoice/:invoiceId"
               element={
-                <ProtectedRoute>
-                  <InvoiceDetail />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <InvoiceDetail />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/attendance"
               element={
-                <ProtectedRoute>
-                  <Attendance />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Attendance />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/attendance/mark/:classId"
               element={
-                <ProtectedRoute>
-                  <MarkAttendance />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <MarkAttendance />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/timetable"
               element={
-                <ProtectedRoute>
-                  <Timetable />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Timetable />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/staff"
               element={
-                <ProtectedRoute>
-                  <Staff />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Staff />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/communication"
               element={
-                <ProtectedRoute>
-                  <Communication />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Communication />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/analytics"
               element={
-                <ProtectedRoute>
-                  <Analytics />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Analytics />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/parent-dashboard"
               element={
-                <ProtectedRoute>
-                  <ParentDashboard />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <ParentDashboard />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/parent-portal"
               element={
-                <ProtectedRoute>
-                  <ParentPortal />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <ParentPortal />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/tenants"
               element={
-                <ProtectedRoute>
-                  <TenantManagement />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <TenantManagement />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/vendor"
               element={
-                <ProtectedRoute>
-                  <VendorDashboard />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <VendorDashboard />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
           <Route
             path="/owner"
             element={
-              <ProtectedRoute requiredRole="owner">
-                <OwnerConsole />
-              </ProtectedRoute>
+              <ErrorBoundary>
+                <ProtectedRoute requiredRole="owner">
+                  <OwnerConsole />
+                </ProtectedRoute>
+              </ErrorBoundary>
             }
           />
             <Route
               path="/settings"
               element={
-                <ProtectedRoute>
-                  <Settings />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Settings />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/academic-setup"
               element={
-                <ProtectedRoute>
-                  <AcademicSetup />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <AcademicSetup />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/reports"
               element={
-                <ProtectedRoute>
-                  <Reports />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Reports />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/library"
               element={
-                <ProtectedRoute>
-                  <Library />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Library />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/integrations"
               element={
-                <ProtectedRoute>
-                  <Integrations />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Integrations />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/teacher-dashboard"
               element={
-                <ProtectedRoute>
-                  <TeacherDashboard />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <TeacherDashboard />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/hod-dashboard"
               element={
-                <ProtectedRoute>
-                  <HODDashboard />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <HODDashboard />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/calendar"
               element={
-                <ProtectedRoute>
-                  <Calendar />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Calendar />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/student/grades"
               element={
-                <ProtectedRoute>
-                  <StudentGrades />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <StudentGrades />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route
               path="/student/fees"
               element={
-                <ProtectedRoute>
-                  <StudentFees />
-                </ProtectedRoute>
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <StudentFees />
+                  </ProtectedRoute>
+                </ErrorBoundary>
               }
             />
             <Route path="*" element={<NotFound />} />

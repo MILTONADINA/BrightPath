@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { fetchWithTimeout } from '../_shared/fetch-with-timeout.ts';
+import { edgeConfig } from '../_shared/config.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -28,7 +30,7 @@ serve(async (req) => {
       throw new Error("No message provided");
     }
 
-    console.log(`Sending SMS to ${recipients.length} recipients`);
+    // Sending bulk SMS
 
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -40,9 +42,7 @@ serve(async (req) => {
       recipients.map(async (recipient) => {
         const personalizedMessage = message.replace("{name}", recipient.name);
 
-        // Here you would integrate with your SMS provider
-        // Example: Africa's Talking, Twilio, etc.
-        console.log(`Sending SMS to ${recipient.phone}: ${personalizedMessage}`);
+        // SMS provider integration would go here
 
         // Log the SMS in database
         const { error: logError } = await supabase.from("sms_logs").insert({
@@ -54,7 +54,7 @@ serve(async (req) => {
         });
 
         if (logError) {
-          console.error("Error logging SMS:", logError);
+          throw logError;
         }
 
         return {
@@ -80,7 +80,6 @@ serve(async (req) => {
       }
     );
   } catch (error: any) {
-    console.error("Error in send-bulk-sms:", error);
     return new Response(
       JSON.stringify({ error: error.message }),
       {

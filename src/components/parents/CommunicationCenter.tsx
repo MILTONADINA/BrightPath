@@ -97,9 +97,11 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
     if (!newMessage.trim()) return;
     
     try {
-      // TODO: Implement via Supabase communications table or edge function
-      // For now, this is a placeholder for future implementation
-      toast.info("Message sending feature coming soon. Contact school directly for urgent matters.");
+      // Feature not yet implemented - button should be disabled
+      toast.warning(
+        "Direct messaging is currently unavailable. Please contact the school office directly for urgent matters.",
+        { duration: 7000 }
+      );
       setNewMessage("");
     } catch (error) {
       toast.error("Unable to send message at this time.");

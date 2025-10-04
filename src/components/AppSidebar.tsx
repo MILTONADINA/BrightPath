@@ -74,25 +74,25 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" className="border-r">
-      <SidebarHeader className="border-b p-4">
+      <SidebarHeader className="border-b p-3 sm:p-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-hero shadow-glow">
-              <GraduationCap className="h-5 w-5 text-white" />
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-gradient-hero shadow-glow shrink-0">
+              <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
             </div>
             {!collapsed && (
-              <div className="flex flex-col">
-                <span className="text-sm font-bold">SchoolHub</span>
-                <span className="text-xs text-muted-foreground">Green Valley</span>
+              <div className="flex flex-col min-w-0">
+                <span className="text-sm sm:text-base font-bold truncate">SchoolHub</span>
+                <span className="text-xs text-muted-foreground truncate">Green Valley</span>
               </div>
             )}
           </div>
         </div>
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent className="overflow-y-auto">
         <SidebarGroup>
-          <SidebarGroupLabel>Main Menu</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-xs sm:text-sm">Main Menu</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {visibleMenuItems.map((item) => (
@@ -101,9 +101,10 @@ export function AppSidebar() {
                     onClick={() => navigate(item.url)}
                     isActive={isActive(item.url)}
                     tooltip={item.title}
+                    className="min-h-[44px] touch-manipulation"
                   >
-                    <item.icon className="h-4 w-4" />
-                    <span>{item.title}</span>
+                    <item.icon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+                    <span className="truncate text-sm sm:text-base">{item.title}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -112,20 +113,20 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="border-t p-4">
+      <SidebarFooter className="border-t p-3 sm:p-4">
         {profile && !collapsed && (
-          <div className="px-2 py-2 mb-2 text-sm border-b">
-            <p className="font-medium truncate">{profile.full_name}</p>
+          <div className="px-2 py-2 mb-2 text-sm border-b min-w-0">
+            <p className="font-medium truncate text-sm sm:text-base">{profile.full_name}</p>
             <p className="text-xs text-muted-foreground truncate">{profile.email}</p>
           </div>
         )}
         <Button
           variant="ghost"
-          className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10"
+          className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 min-h-[44px] touch-manipulation"
           onClick={signOut}
         >
-          <LogOut className="h-4 w-4" />
-          {!collapsed && <span className="ml-2">Logout</span>}
+          <LogOut className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+          {!collapsed && <span className="ml-2 text-sm sm:text-base">Logout</span>}
         </Button>
       </SidebarFooter>
     </Sidebar>

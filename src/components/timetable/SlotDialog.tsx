@@ -26,6 +26,7 @@ import {
 import { useClassSections, useCourses } from "@/hooks/useAcademicData";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { prodConsole } from "@/lib/production-logger";
 
 interface CreateSlotDialogProps {
   open: boolean;
@@ -107,7 +108,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
       onOpenChange(false);
     } catch (error: any) {
       // Error is already shown via toast in the mutation
-      console.error("Failed to save slot:", error);
+      prodConsole.error("Failed to save slot:", error);
     }
   };
 

@@ -79,11 +79,11 @@ export function SubscriptionBillingView() {
 
       <TabsContent value="overview" className="space-y-6">
         {planInstance && <SubscriptionPlanCard plan={planInstance as any} />}
-        <SubscriptionInvoiceList invoices={(invoices || []).slice(0, 5) as any} />
+        <SubscriptionInvoiceList invoices={(invoices || []).slice(0, 5)} />
       </TabsContent>
 
       <TabsContent value="invoices">
-        <SubscriptionInvoiceList invoices={(invoices || []) as any} />
+        <SubscriptionInvoiceList invoices={invoices || []} />
       </TabsContent>
 
       <TabsContent value="payments">

@@ -40,7 +40,8 @@ export function useFileUpload() {
       return null;
     } finally {
       setIsUploading(false);
-      setTimeout(() => setUploadProgress(0), 1000);
+      // Reset progress immediately since we're not tracking it
+      setUploadProgress(0);
     }
   };
 

@@ -20,7 +20,7 @@ class ClientRateLimiter {
    * @param maxRequests Maximum requests allowed
    * @param windowMs Time window in milliseconds
    */
-  isAllowed(key: string, maxRequests?: number, windowMs?: number): boolean {
+  async isAllowed(key: string, maxRequests?: number, windowMs?: number): Promise<boolean> {
     const config = getConfig();
     const limit = maxRequests || config.rateLimit.maxRequests;
     const window = windowMs || config.rateLimit.windowMs;
@@ -28,11 +28,11 @@ class ClientRateLimiter {
     const storageKey = `${this.storageKey}${key}`;
     const now = Date.now();
     
-    const record = secureStorage.getItem<RateLimitRecord>(storageKey);
+    const record = await secureStorage.getItem<RateLimitRecord>(storageKey);
 
     // No record or expired window
     if (!record || now >= record.resetAt) {
-      secureStorage.setItem(
+      await secureStorage.setItem(
         storageKey,
         { count: 1, resetAt: now + window },
         Math.ceil(window / 60000) // Convert to minutes for TTL
@@ -42,7 +42,7 @@ class ClientRateLimiter {
 
     // Under limit
     if (record.count < limit) {
-      secureStorage.setItem(
+      await secureStorage.setItem(
         storageKey,
         { count: record.count + 1, resetAt: record.resetAt },
         Math.ceil((record.resetAt - now) / 60000)
@@ -57,12 +57,12 @@ class ClientRateLimiter {
   /**
    * Get remaining requests for a key
    */
-  getRemaining(key: string, maxRequests?: number): number {
+  async getRemaining(key: string, maxRequests?: number): Promise<number> {
     const config = getConfig();
     const limit = maxRequests || config.rateLimit.maxRequests;
     
     const storageKey = `${this.storageKey}${key}`;
-    const record = secureStorage.getItem<RateLimitRecord>(storageKey);
+    const record = await secureStorage.getItem<RateLimitRecord>(storageKey);
 
     if (!record || Date.now() >= record.resetAt) {
       return limit;
@@ -74,9 +74,9 @@ class ClientRateLimiter {
   /**
    * Get time until rate limit resets (in ms)
    */
-  getResetTime(key: string): number {
+  async getResetTime(key: string): Promise<number> {
     const storageKey = `${this.storageKey}${key}`;
-    const record = secureStorage.getItem<RateLimitRecord>(storageKey);
+    const record = await secureStorage.getItem<RateLimitRecord>(storageKey);
 
     if (!record) {
       return 0;
@@ -94,12 +94,11 @@ class ClientRateLimiter {
   }
 
   /**
-   * Clear all rate limits
+   * Clear all rate limits (only clears rate limit keys)
    */
   clearAll(): void {
-    // Note: This clears all secure storage, use with caution
-    // In production, you'd want to iterate through specific keys
-    secureStorage.clear();
+    // Only clear rate limit keys, not all storage
+    secureStorage.clear(this.storageKey);
   }
 }
 

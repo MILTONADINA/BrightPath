@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useFeeProfiles, useDeleteFeeProfile } from "@/hooks/useFees";
-import { CreateFeeProfileDialog } from "./CreateFeeProfileDialog";
+import { CreateFeeProfileDialog } from "./FeeProfileDialog";
 
 export function FeeProfilesTab() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);

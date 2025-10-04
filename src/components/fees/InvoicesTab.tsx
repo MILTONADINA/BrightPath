@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { useInvoices, useDeleteInvoice } from "@/hooks/useFees";
 import { format } from "date-fns";
-import { CreateInvoiceDialog } from "./CreateInvoiceDialog";
+import { CreateInvoiceDialog } from "./InvoiceDialog";
 import { useNavigate } from "react-router-dom";
 
 export function InvoicesTab() {

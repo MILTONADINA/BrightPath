@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { useTimetableSlots, useDeleteTimetableSlot, DAYS_OF_WEEK } from "@/hooks/useTimetable";
 import { useClassSections } from "@/hooks/useAcademicData";
-import { CreateSlotDialog } from "./CreateSlotDialog";
+import { CreateSlotDialog } from "./SlotDialog";
 
 export function ManageSlotsTab() {
   const [classFilter, setClassFilter] = useState<string>("");

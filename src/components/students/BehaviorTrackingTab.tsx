@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Plus, TrendingUp, AlertTriangle, CheckCircle, Award } from "lucide-react";
-import { CreateBehaviorRecordDialog } from "./CreateBehaviorRecordDialog";
+import { CreateBehaviorRecordDialog } from "./BehaviorRecordDialog";
 
 export function BehaviorTrackingTab() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);

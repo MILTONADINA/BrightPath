@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useTeacherAssignments, useDeleteTeacherAssignment, useStaff } from "@/hooks/useStaff";
-import { CreateAssignmentDialog } from "./CreateAssignmentDialog";
+import { CreateAssignmentDialog } from "./AssignmentDialog";
 
 export function TeacherAssignmentsTab() {
   const [teacherFilter, setTeacherFilter] = useState<string>("");

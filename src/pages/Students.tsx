@@ -21,7 +21,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { useStudents, useStudentStats, useUpdateStudentStatus } from "@/hooks/useStudents";
-import { AddStudentDialog } from "@/components/students/AddStudentDialog";
+import { AddStudentDialog } from "@/components/students/StudentDialog";
 import { EnrollStudentDialog } from "@/components/students/EnrollStudentDialog";
 import { BulkEnrollDialog } from "@/components/students/BulkEnrollDialog";
 import { PromoteStudentsDialog } from "@/components/students/PromoteStudentsDialog";

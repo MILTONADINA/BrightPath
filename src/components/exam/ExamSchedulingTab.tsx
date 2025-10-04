@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Plus, Calendar, Clock, AlertTriangle, CheckCircle } from "lucide-react";
-import { CreateExamScheduleDialog } from "./CreateExamScheduleDialog";
+import { CreateExamScheduleDialog } from "./ExamScheduleDialog";
 
 export function ExamSchedulingTab() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);

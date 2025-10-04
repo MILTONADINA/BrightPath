@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { fetchWithTimeout } from '../_shared/fetch-with-timeout.ts';
+import { edgeConfig } from '../_shared/config.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -9,7 +11,7 @@ const corsHeaders = {
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 
 async function sendEmailViaResend(to: string, subject: string, html: string) {
-  const response = await fetch("https://api.resend.com/emails", {
+  const response = await fetchWithTimeout("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -21,7 +23,7 @@ async function sendEmailViaResend(to: string, subject: string, html: string) {
       subject,
       html,
     }),
-  });
+  }, edgeConfig.timeout.default);
 
   return await response.json();
 }
@@ -103,14 +105,13 @@ serve(async (req) => {
       metadata: emailResponse,
     });
 
-    console.log(`Email sent to ${profile.email}: ${status}`);
+    // Email sent successfully
 
     return new Response(
       JSON.stringify({ success: !emailResponse.error, result: emailResponse }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    console.error("Error sending email:", error);
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return new Response(
       JSON.stringify({ error: errorMessage }),

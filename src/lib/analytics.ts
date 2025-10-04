@@ -151,26 +151,34 @@ class AnalyticsService {
   }
 
   // Import events
-  async trackImportValidated(rows: number, errors: number, warnings: number, correlationId: string) {
+  async trackImportValidationStarted(importType: string, correlationId: string) {
     await this.trackEvent(
-      "onboarding.import.validated",
-      { rows, errors, warnings },
+      "onboarding.import.validation_started",
+      { import_type: importType },
       { correlationId }
     );
   }
 
-  async trackImportFailed(errorReason: string, correlationId: string) {
+  async trackImportValidationSucceeded(importType: string, rowCount: number, correlationId: string) {
     await this.trackEvent(
-      "onboarding.import.failed",
-      { error_reason: errorReason },
+      "onboarding.import.validation_succeeded",
+      { import_type: importType, row_count: rowCount },
       { correlationId }
     );
   }
 
-  async trackImportCommitted(rowsImported: number, durationMs: number, correlationId: string) {
+  async trackImportValidationFailed(importType: string, errorCount: number, correlationId: string) {
+    await this.trackEvent(
+      "onboarding.import.validation_failed",
+      { import_type: importType, error_count: errorCount },
+      { correlationId }
+    );
+  }
+
+  async trackImportCommitted(importType: string, successCount: number, failureCount: number, correlationId: string) {
     await this.trackEvent(
       "onboarding.import.committed",
-      { rows_imported: rowsImported, duration_ms: durationMs },
+      { import_type: importType, success_count: successCount, failure_count: failureCount },
       { correlationId }
     );
   }

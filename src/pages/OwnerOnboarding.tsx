@@ -1,7 +1,9 @@
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { OWNER_ONBOARDING_STEPS } from "@/types/onboarding";
 import { OrgBasicsStep } from "@/components/onboarding/steps/OrgBasicsStep";
+import { BrandingStep } from "@/components/onboarding/steps/BrandingStep";
 import { IntegrationsStep } from "@/components/onboarding/steps/IntegrationsStep";
+import { DataImportStep } from "@/components/onboarding/steps/DataImportStep";
 import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -56,8 +58,12 @@ const configuredSteps = OWNER_ONBOARDING_STEPS.map((step) => {
   switch (step.id) {
     case "org_basics":
       return { ...step, component: OrgBasicsStep };
+    case "branding":
+      return { ...step, component: BrandingStep };
     case "integrations":
       return { ...step, component: IntegrationsStep };
+    case "import":
+      return { ...step, component: DataImportStep };
     case "billing":
       return { ...step, component: PlanStepAdapter };
     default:

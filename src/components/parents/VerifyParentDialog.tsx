@@ -79,7 +79,15 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
       
       const { data: otpRecord, error: otpError } = await supabase
         .from('otp_codes')
-        .select('*')
+        .select(`
+          id,
+          parent_id,
+          code,
+          expires_at,
+          used,
+          verification_method,
+          created_at
+        `)
         .eq('parent_id', user?.id)
         .eq('code', otp)
         .eq('used', false)

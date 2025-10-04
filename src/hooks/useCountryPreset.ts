@@ -49,7 +49,16 @@ export function useCountryPreset(tenantId?: string) {
       // Get country preset details
       const { data: presetData, error: presetError } = await supabase
         .from('country_presets')
-        .select('*')
+        .select(`
+          id,
+          name,
+          currency,
+          education,
+          formats,
+          messaging,
+          created_at,
+          updated_at
+        `)
         .eq('id', typedTenant.country_preset_id)
         .single();
 

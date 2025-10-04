@@ -59,8 +59,20 @@ export function useBulkGenerateInvoices() {
       // Fetch fee profiles
       const { data: feeProfiles, error: feeError } = await supabase
         .from("fee_profiles")
-        .select("*")
-        .in("id", feeProfileIds);
+        .select(`
+          id,
+          tenant_id,
+          school_id,
+          name,
+          description,
+          amount,
+          is_mandatory,
+          term_id,
+          class_section_id,
+          created_at
+        `)
+        .in("id", feeProfileIds)
+        .limit(100);
 
       if (feeError) throw feeError;
 

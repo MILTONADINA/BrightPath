@@ -27,7 +27,16 @@ export function AuditLogViewer() {
       const config = getConfig();
       let query = supabase
         .from("activities")
-        .select("*")
+        .select(`
+          id,
+          tenant_id,
+          user_id,
+          entity_type,
+          entity_id,
+          action,
+          metadata,
+          created_at
+        `)
         .eq("tenant_id", profile?.tenant_id)
         .order("created_at", { ascending: false });
 

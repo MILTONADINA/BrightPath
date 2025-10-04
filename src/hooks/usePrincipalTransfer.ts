@@ -24,7 +24,18 @@ export function useCurrentTransferRequest() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("principal_transfer_requests")
-        .select("*")
+        .select(`
+          id,
+          tenant_id,
+          requested_by,
+          new_email,
+          reason,
+          status,
+          decided_at,
+          decided_by,
+          created_at,
+          updated_at
+        `)
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();

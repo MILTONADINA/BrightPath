@@ -34,9 +34,20 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     try {
       const { data, error } = await supabase
         .from('plan_templates')
-        .select('*')
+        .select(`
+          id,
+          name,
+          status,
+          pricing,
+          features,
+          parameters,
+          version,
+          created_at,
+          updated_at
+        `)
         .eq('status', 'active')
-        .order('pricing->monthly', { ascending: true });
+        .order('pricing->monthly', { ascending: true })
+        .limit(20);
 
       if (error) throw error;
       setPlans(data || []);

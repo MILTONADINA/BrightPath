@@ -61,7 +61,16 @@ export function useSecuritySettings() {
       try {
         const { data, error } = await supabase
           .from("user_security_settings" as any)
-          .select("*")
+          .select(`
+            id,
+            user_id,
+            tenant_id,
+            totp_enabled,
+            backup_codes,
+            otp_channels,
+            created_at,
+            updated_at
+          `)
           .eq("user_id", user.id)
           .eq("tenant_id", profile.tenant_id)
           .maybeSingle();

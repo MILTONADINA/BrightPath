@@ -16,7 +16,16 @@ export function DepartmentAnalytics() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("departments")
-        .select("*")
+        .select(`
+          id,
+          school_id,
+          name,
+          code,
+          description,
+          hod_id,
+          created_at,
+          updated_at
+        `)
         .eq("hod_id", profile?.id)
         .single();
       if (error) throw error;
@@ -84,7 +93,15 @@ export function DepartmentAnalytics() {
       const config = getConfig();
       const { data, error } = await supabase
         .from("courses")
-        .select("*")
+        .select(`
+          id,
+          program_id,
+          department_id,
+          name,
+          code,
+          credits,
+          created_at
+        `)
         .eq("department_id", department?.id)
         .range(0, config.database.queryLimit - 1);
       if (error) throw error;

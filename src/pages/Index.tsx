@@ -64,7 +64,7 @@ const Index = () => {
     name: tier.display_name,
     price: `${tier.currency} ${tier.price_monthly.toLocaleString()}`,
     period: "/month",
-    features: tier.features,
+    features: (Array.isArray(tier.features) ? tier.features : []) as string[],
     cta: tier.price_monthly === 0 ? "Start Free" : 
          idx === 1 ? "Get Started" : "Contact Sales",
     popular: idx === 1, // Middle tier is popular

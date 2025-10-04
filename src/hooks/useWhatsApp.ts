@@ -23,11 +23,9 @@ export function useWhatsApp() {
       return data;
     },
     onSuccess: (data) => {
-      console.log('WhatsApp message sent successfully:', data);
       toast.success('WhatsApp message sent successfully');
     },
     onError: (error: Error) => {
-      console.error('WhatsApp sending failed:', error);
       toast.error(`Failed to send WhatsApp message: ${error.message}`);
     },
   });

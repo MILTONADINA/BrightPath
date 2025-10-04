@@ -104,8 +104,24 @@ export function validatePasswordStrength(password: string): {
   if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) score++;
   else feedback.push("Include at least one special character");
 
+  // Check for common patterns
+  const commonPatterns = [
+    /(.)\1{2,}/, // Repeated characters (aaa, 111, etc.)
+    /^(password|12345678|qwerty|admin|letmein)/i, // Common passwords
+    /^[0-9]+$/, // Only numbers
+    /^[a-z]+$/i, // Only letters
+  ];
+
+  for (const pattern of commonPatterns) {
+    if (pattern.test(password)) {
+      score = Math.max(0, score - 1);
+      feedback.push("Avoid common patterns");
+      break;
+    }
+  }
+
   return {
-    isValid: score >= 3,
+    isValid: score >= 4,
     score,
     feedback,
   };

@@ -78,7 +78,7 @@ export function ReceiptGenerator({ payment, invoice }: { payment: Payment; invoi
           </div>
           <div>
             <div className="text-sm text-muted-foreground">Payment Method</div>
-            <div className="font-medium capitalize">{payment.payment_method}</div>
+            <div className="font-medium capitalize">{(payment as any).payment_method || payment.method}</div>
           </div>
           <div>
             <div className="text-sm text-muted-foreground">Transaction Reference</div>

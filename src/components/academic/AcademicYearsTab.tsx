@@ -139,7 +139,7 @@ export function AcademicYearsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleEdit(year)}
+                          onClick={() => handleEdit(year as any)}
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>

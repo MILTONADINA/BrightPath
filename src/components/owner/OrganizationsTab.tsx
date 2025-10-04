@@ -174,7 +174,7 @@ export function OrganizationsTab() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {organizations?.map((org: Organization) => (
+            {organizations?.map((org: any) => (
               <TableRow key={org.id}>
                 <TableCell>
                   <div className="flex items-center gap-2">
@@ -194,7 +194,7 @@ export function OrganizationsTab() {
                 <TableCell>
                   <div className="flex items-center gap-1">
                     <School className="h-4 w-4 text-muted-foreground" />
-                    <span>{org.tenants?.[0]?.count || 0}</span>
+                    <span>{org.tenants?.length || org.tenants?.[0]?.count || 0}</span>
                   </div>
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">

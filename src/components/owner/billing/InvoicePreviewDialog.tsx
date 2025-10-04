@@ -68,7 +68,7 @@ export function InvoicePreviewDialog({
             <div>
               <h3 className="font-semibold mb-2">Bill To:</h3>
               <p className="text-sm">
-                {invoice.tenant_name || "Client Name"}
+                {(invoice as any).tenant_name || "Client Name"}
               </p>
             </div>
             <div>
@@ -110,7 +110,7 @@ export function InvoicePreviewDialog({
                   <td className="py-3">
                     <div>
                       <p className="font-medium">
-                        {invoice.plan_name || "Subscription Plan"}
+                        {(invoice as any).plan_name || "Subscription Plan"}
                       </p>
                       <p className="text-sm text-gray-600">Monthly subscription</p>
                     </div>
@@ -119,11 +119,11 @@ export function InvoicePreviewDialog({
                     {new Intl.NumberFormat("en-KE", {
                       style: "currency",
                       currency: "KES",
-                    }).format(invoice.base_amount || 0)}
+                    }).format((invoice.base_amount || invoice.total_amount) || 0)}
                   </td>
                 </tr>
 
-                {invoice.usage_charges > 0 && (
+                {(invoice.usage_charges || 0) > 0 && (
                   <tr className="border-b">
                     <td className="py-3">
                       <div>
@@ -142,7 +142,7 @@ export function InvoicePreviewDialog({
                   </tr>
                 )}
 
-                {invoice.addon_charges > 0 && (
+                {(invoice.addon_charges || 0) > 0 && (
                   <tr className="border-b">
                     <td className="py-3">
                       <div>
@@ -161,7 +161,7 @@ export function InvoicePreviewDialog({
                   </tr>
                 )}
 
-                {invoice.discount_amount > 0 && (
+                {(invoice.discount_amount || 0) > 0 && (
                   <tr className="border-b text-green-600">
                     <td className="py-3">
                       <div>
@@ -179,7 +179,7 @@ export function InvoicePreviewDialog({
                   </tr>
                 )}
 
-                {invoice.tax_amount > 0 && (
+                {(invoice.tax_amount || 0) > 0 && (
                   <tr className="border-b">
                     <td className="py-3">
                       <p className="font-medium">VAT (16%)</p>

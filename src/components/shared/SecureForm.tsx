@@ -9,7 +9,7 @@ import { useRateLimiter } from '@/hooks/useRateLimiter';
 
 interface SecureFormProps {
   children: ReactNode;
-  onSubmit: (data: any) => void | Promise<void>;
+  onSubmit: (data: Record<string, unknown>) => void | Promise<void>;
   rateLimitKey?: string;
   maxRequests?: number;
   className?: string;
@@ -49,7 +49,7 @@ export function SecureForm({
 
     // Get form data
     const formData = new FormData(e.currentTarget);
-    const data: Record<string, any> = {};
+    const data: Record<string, unknown> = {};
 
     formData.forEach((value, key) => {
       // Handle multiple values (checkboxes, multi-select)

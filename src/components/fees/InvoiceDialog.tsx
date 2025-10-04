@@ -199,7 +199,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="manual">Manual Entry</SelectItem>
-                        {feeProfiles?.map((profile: any) => (
+                        {feeProfiles?.map((profile: FeeProfile) => (
                           <SelectItem key={profile.id} value={profile.id}>
                             {profile.name} (KES {profile.amount.toLocaleString()})
                           </SelectItem>

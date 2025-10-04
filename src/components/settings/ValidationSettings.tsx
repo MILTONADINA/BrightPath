@@ -22,7 +22,7 @@ export function ValidationSettings() {
       await updateRules(formData);
       await queryClient.invalidateQueries({ queryKey: ["validation-rules"] });
       toast.success("Validation settings updated successfully");
-    } catch (error: any) {
+    } catch (error) {
       toast.error(error.message || "Failed to update validation settings");
     } finally {
       setIsSaving(false);

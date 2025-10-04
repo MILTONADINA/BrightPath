@@ -81,7 +81,7 @@ export function ExportDataDialog({
           {/* Format Selection */}
           <div className="space-y-3">
             <Label>Export Format</Label>
-            <RadioGroup value={format} onValueChange={(v: any) => setFormat(v)}>
+            <RadioGroup value={format} onValueChange={(v) => setFormat(v as "csv" | "excel" | "pdf")}>
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="csv" id="csv" />
                 <Label htmlFor="csv" className="cursor-pointer">

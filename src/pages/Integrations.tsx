@@ -2,9 +2,40 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { MpesaIntegrationCard } from "@/components/integrations/MpesaIntegrationCard";
 import { SMSIntegrationCard } from "@/components/integrations/SMSIntegrationCard";
 import { WhatsAppIntegrationCard } from "@/components/integrations/WhatsAppIntegrationCard";
-import { Settings } from "lucide-react";
+import { PaymentGatewayCard } from "@/components/integrations/PaymentGatewayCard";
+import { Settings, CreditCard } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Integrations = () => {
+  const { profile } = useAuth();
+
+  // Fetch country-specific payment gateways
+  const { data: countryData } = useQuery({
+    queryKey: ["country-preset", profile?.tenant_id],
+    queryFn: async () => {
+      const { data: tenant } = await supabase
+        .from("tenants")
+        .select("country_code")
+        .eq("id", profile?.tenant_id)
+        .single();
+
+      if (!tenant) return null;
+
+      const { data: preset } = await supabase
+        .from("country_presets" as any)
+        .select("id, name, payment_gateways")
+        .eq("id", tenant.country_code)
+        .single();
+
+      return preset as any;
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  const paymentGateways = (countryData?.payment_gateways as any[]) || [];
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
@@ -18,10 +49,37 @@ const Integrations = () => {
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <MpesaIntegrationCard />
-          <SMSIntegrationCard />
-          <WhatsAppIntegrationCard />
+        {/* Payment Gateways Section */}
+        {paymentGateways.length > 0 && (
+          <div className="space-y-4">
+            <div>
+              <h2 className="text-2xl font-semibold flex items-center gap-2">
+                <CreditCard className="h-6 w-6" />
+                Payment Gateways
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Available payment methods for {countryData?.name}
+              </p>
+            </div>
+            <div className="grid gap-6 md:grid-cols-2">
+              {paymentGateways.map((gateway: any) => (
+                <PaymentGatewayCard
+                  key={gateway.key}
+                  gateway={gateway}
+                  countryCode={countryData?.id || ""}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Legacy M-Pesa Card (for backward compatibility) */}
+        <div className="space-y-4">
+          <h2 className="text-2xl font-semibold">Communication Channels</h2>
+          <div className="grid gap-6 md:grid-cols-2">
+            <SMSIntegrationCard />
+            <WhatsAppIntegrationCard />
+          </div>
         </div>
       </div>
     </DashboardLayout>

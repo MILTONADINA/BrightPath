@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, Building2, Edit, School } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getConfig } from "@/lib/config";
+import { Organization } from "@/types/common";
 
 export function OrganizationsTab() {
   const { toast } = useToast();
@@ -72,10 +73,10 @@ export function OrganizationsTab() {
       setNewOrgEmail("");
       setNewOrgPhone("");
       refetch();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Error",
-        description: error.message,
+        description: error instanceof Error ? error.message : "Failed to create organization",
         variant: "destructive",
       });
     }
@@ -173,7 +174,7 @@ export function OrganizationsTab() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {organizations?.map((org: any) => (
+            {organizations?.map((org: Organization) => (
               <TableRow key={org.id}>
                 <TableCell>
                   <div className="flex items-center gap-2">

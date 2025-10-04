@@ -159,3 +159,106 @@ export interface Course {
   program_id: string;
   created_at: string;
 }
+
+export interface Organization {
+  id: string;
+  name: string;
+  billing_contact_email: string | null;
+  billing_contact_phone: string | null;
+  currency: string;
+  created_at: string;
+  updated_at: string;
+  tenants?: { count: number }[];
+}
+
+export interface PlanInstance {
+  id: string;
+  status: string;
+  tenant_id: string;
+  organization_id: string;
+  template_id: string | null;
+  template_snapshot: Record<string, unknown> | null;
+  effective_date: string;
+  end_date: string | null;
+  cadence: string;
+  monthly_price: number | null;
+  annual_price: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlanTemplate {
+  id: string;
+  name: string;
+  status: string;
+  pricing: unknown;
+  features: Record<string, boolean | number>;
+  parameters: Record<string, number>;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpgradeRequest {
+  id: string;
+  tenant_id: string;
+  status: string;
+  reason: string | null;
+  created_at: string;
+  tenant?: { name: string };
+  requested_template?: { name: string };
+}
+
+export interface UsageSnapshot {
+  tenant_id: string;
+  snapshot_date: string;
+  seats_used: number;
+  staff_count: number;
+  sms_sent: number;
+  whatsapp_sent: number;
+  api_calls?: number;
+  storage_gb?: number;
+  tenants?: { name: string };
+}
+
+export interface TestAccount {
+  school: string;
+  role: string;
+  email: string;
+  password: string;
+  name: string;
+  admission_number?: string;
+  otp_channels?: string[];
+  totp_enabled?: boolean;
+}
+
+export interface SeedResult {
+  success: boolean;
+  organizations?: unknown[];
+  schools?: unknown[];
+  test_accounts?: TestAccount[];
+  summary?: unknown;
+  message?: string;
+  error?: string;
+}
+
+export interface CountryPreset {
+  id: string;
+  name: string;
+  currency: unknown;
+}
+
+export interface LibraryTransaction {
+  id: string;
+  status: string;
+  due_date: string;
+  student?: {
+    profile?: {
+      full_name: string;
+    };
+    admission_number: string;
+  };
+  library_books?: {
+    title: string;
+  };
+}

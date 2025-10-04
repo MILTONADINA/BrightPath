@@ -7,27 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, PlayCircle, Trash2, Copy, CheckCircle, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-
-interface TestAccount {
-  school: string;
-  role: string;
-  email: string;
-  password: string;
-  name: string;
-  admission_number?: string;
-  otp_channels?: string[];
-  totp_enabled?: boolean;
-}
-
-interface SeedResult {
-  success: boolean;
-  organizations?: any[];
-  schools?: any[];
-  test_accounts?: TestAccount[];
-  summary?: any;
-  message?: string;
-  error?: string;
-}
+import { TestAccount, SeedResult } from "@/types/common";
 
 export function TestAccountsTab() {
   const [testAccounts, setTestAccounts] = useState<TestAccount[]>([]);
@@ -56,11 +36,11 @@ export function TestAccountsTab() {
       } else {
         throw new Error(result.error || 'Seed failed');
       }
-    } catch (error: any) {
+    } catch (error) {
       import('@/lib/production-logger').then(({ prodConsole }) => {
         prodConsole.error('Seed error:', error);
       });
-      toast.error(`Seed failed: ${error.message}`);
+      toast.error(`Seed failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setIsLoading(false);
     }
@@ -81,8 +61,8 @@ export function TestAccountsTab() {
     try {
       // This would call a cleanup edge function
       toast.info('Test data cleanup not yet implemented');
-    } catch (error: any) {
-      toast.error(`Cleanup failed: ${error.message}`);
+    } catch (error) {
+      toast.error(`Cleanup failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setIsLoading(false);
     }

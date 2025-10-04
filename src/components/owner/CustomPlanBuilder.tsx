@@ -240,10 +240,10 @@ export function CustomPlanBuilder() {
       });
 
       setPlanName("");
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Error",
-        description: error.message,
+        description: error instanceof Error ? error.message : "Failed to save template",
         variant: "destructive",
       });
     }

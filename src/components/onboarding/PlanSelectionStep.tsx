@@ -5,14 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Check, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-
-interface PlanTemplate {
-  id: string;
-  name: string;
-  pricing: any;
-  features: any;
-  parameters: any;
-}
+import { PlanTemplate } from "@/types/common";
 
 interface PlanSelectionStepProps {
   onNext: (planId: string) => void;
@@ -50,11 +43,11 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         .limit(20);
 
       if (error) throw error;
-      setPlans(data || []);
-    } catch (error: any) {
+      setPlans((data || []) as PlanTemplate[]);
+    } catch (error) {
       toast({
         title: "Error loading plans",
-        description: error.message,
+        description: error instanceof Error ? error.message : "Failed to load plans",
         variant: "destructive",
       });
     } finally {
@@ -116,14 +109,14 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                 )}
               </div>
               <CardDescription className="text-2xl font-bold mt-2">
-                {plan.pricing.monthly.toLocaleString()} KES
+                {((plan.pricing as any)?.monthly || 0).toLocaleString()} KES
                 <span className="text-sm font-normal text-muted-foreground">
                   /month
                 </span>
               </CardDescription>
-              {plan.pricing.annual && (
+              {(plan.pricing as any)?.annual && (
                 <p className="text-sm text-muted-foreground">
-                  or {plan.pricing.annual.toLocaleString()} KES/year
+                  or {((plan.pricing as any)?.annual || 0).toLocaleString()} KES/year
                 </p>
               )}
             </CardHeader>

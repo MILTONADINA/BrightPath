@@ -21,6 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CustomPlanBuilder } from "./CustomPlanBuilder";
+import { PlanTemplate } from "@/types/common";
 
 export function PlanTemplatesTab() {
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
@@ -90,7 +91,7 @@ export function PlanTemplatesTab() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {templates?.map((template: any) => (
+            {templates?.map((template) => (
               <TableRow key={template.id}>
                 <TableCell>
                   <div className="flex items-center gap-2">
@@ -103,8 +104,8 @@ export function PlanTemplatesTab() {
                 </TableCell>
                 <TableCell>{getStatusBadge(template.status)}</TableCell>
                 <TableCell>
-                  {template.pricing?.base_monthly 
-                    ? `KES ${Number(template.pricing.base_monthly).toLocaleString()}`
+                  {(template.pricing as any)?.base_monthly 
+                    ? `KES ${Number((template.pricing as any).base_monthly).toLocaleString()}`
                     : "Free"}
                 </TableCell>
                 <TableCell>

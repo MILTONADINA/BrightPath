@@ -67,7 +67,7 @@ const Students = () => {
           <div className="flex gap-2">
             <Button
               variant="outline"
-              onClick={() => exportToCSV(students || [], "students")}
+              onClick={() => exportToCSV(students as unknown as Record<string, unknown>[] || [], "students")}
               disabled={!students?.length}
             >
               <Download className="mr-2 h-4 w-4" />

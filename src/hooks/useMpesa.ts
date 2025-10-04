@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { getConfig } from "@/lib/config";
+import { getErrorMessage } from "@/lib/error-utils";
 
 export function useInitiateMpesaPayment() {
   const queryClient = useQueryClient();
@@ -37,8 +38,7 @@ export function useInitiateMpesaPayment() {
         toast.error(data.error);
       }
     },
-    onError: (error) => {
-      const { getErrorMessage } = require('@/lib/error-types');
+    onError: (error: unknown) => {
       toast.error(getErrorMessage(error));
     },
   });

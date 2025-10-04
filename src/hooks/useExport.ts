@@ -1,7 +1,11 @@
 import { toast } from "sonner";
 
+export interface ExportData {
+  [key: string]: string | number | boolean | null | undefined | Date | Record<string, unknown> | unknown[];
+}
+
 export function useExport() {
-  const exportToCSV = (data: any[], filename: string) => {
+  const exportToCSV = (data: Record<string, unknown>[], filename: string) => {
     if (!data.length) {
       toast.error("No data to export");
       return;
@@ -37,7 +41,7 @@ export function useExport() {
     toast.success("Export successful");
   };
 
-  const exportToJSON = (data: any[], filename: string) => {
+  const exportToJSON = (data: Record<string, unknown>[], filename: string) => {
     if (!data.length) {
       toast.error("No data to export");
       return;

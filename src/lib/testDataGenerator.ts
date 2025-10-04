@@ -259,10 +259,9 @@ export async function cleanupTestData(confirmationText: string) {
  * Validation utilities
  */
 export function validatePhone(phone: string): boolean {
-  const { getConfig } = require('./config');
-  const config = getConfig();
-  const phoneRegex = new RegExp(config.locale.phoneRegex);
-  return phoneRegex.test(phone);
+  // Simple phone validation without config dependency
+  const phoneRegex = /^(\+)?[0-9]{10,15}$/;
+  return phoneRegex.test(phone.replace(/[\s\-()]/g, ''));
 }
 
 export function validateEmail(email: string): boolean {

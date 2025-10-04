@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Home,
   Users,
@@ -36,27 +37,41 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
-const menuItems = [
-  { title: "Dashboard", url: "/dashboard", icon: Home, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "owner", "vendor"] },
-  { title: "Students", url: "/students", icon: Users, roles: ["admin", "principal", "teacher"] },
-  { title: "Grades & Exams", url: "/grades", icon: BookOpen, roles: ["admin", "teacher", "exam_officer", "hod", "student"] },
-  { title: "Analytics & Reports", url: "/analytics", icon: BarChart3, roles: ["admin", "principal", "teacher"] },
-  { title: "Fee Management", url: "/fees", icon: CreditCard, roles: ["admin", "finance", "student", "parent"] },
-  { title: "Attendance", url: "/attendance", icon: UserCheck, roles: ["admin", "teacher", "student"] },
-  { title: "Staff", url: "/staff", icon: UserCog, roles: ["admin", "principal"] },
-  { title: "Timetable", url: "/timetable", icon: Calendar, roles: ["admin", "teacher", "student"] },
-  { title: "Communication", url: "/communication", icon: MessageSquare, roles: ["admin", "teacher"] },
-  { title: "Library", url: "/library", icon: BookOpen, roles: ["admin", "librarian", "student", "teacher", "hod"] },
-  { title: "Calendar", url: "/calendar", icon: Calendar, roles: ["admin", "teacher", "student"] },
-  { title: "Integrations", url: "/integrations", icon: Plug, roles: ["admin"] },
-  { title: "Owner Console", url: "/owner", icon: Building, roles: ["vendor"] },
-  { title: "Vendor Dashboard", url: "/vendor", icon: Building, roles: ["vendor"] },
-  { title: "Tenant Management", url: "/tenants", icon: Building, roles: ["owner"] },
-  { title: "Parent Dashboard", url: "/parent-dashboard", icon: Home, roles: ["parent"] },
-  { title: "Student Details", url: "/parent-portal", icon: UserCheck, roles: ["parent"] },
-  { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap, roles: ["admin", "principal"] },
-  { title: "Settings", url: "/settings", icon: Settings, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "owner", "vendor"] },
-];
+const getMenuItems = (institutionLevel: string) => {
+  // Determine appropriate label for library based on institution type
+  const libraryLabel = (() => {
+    if (["primary", "secondary", "high_school"].includes(institutionLevel)) {
+      return "Library & Classes";
+    } else if (["university", "college"].includes(institutionLevel)) {
+      return "Library & Courses";
+    } else if (institutionLevel === "tvet") {
+      return "Library & Programs";
+    }
+    return "Library & Resources";
+  })();
+
+  return [
+    { title: "Dashboard", url: "/dashboard", icon: Home, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "owner", "vendor"] },
+    { title: "Students", url: "/students", icon: Users, roles: ["admin", "principal", "teacher"] },
+    { title: "Grades & Exams", url: "/grades", icon: BookOpen, roles: ["admin", "teacher", "exam_officer", "hod", "student"] },
+    { title: "Analytics & Reports", url: "/analytics", icon: BarChart3, roles: ["admin", "principal", "teacher"] },
+    { title: "Fee Management", url: "/fees", icon: CreditCard, roles: ["admin", "finance", "student", "parent"] },
+    { title: "Attendance", url: "/attendance", icon: UserCheck, roles: ["admin", "teacher", "student"] },
+    { title: "Staff", url: "/staff", icon: UserCog, roles: ["admin", "principal"] },
+    { title: "Timetable", url: "/timetable", icon: Calendar, roles: ["admin", "teacher", "student"] },
+    { title: "Communication", url: "/communication", icon: MessageSquare, roles: ["admin", "teacher"] },
+    { title: libraryLabel, url: "/library", icon: BookOpen, roles: ["admin", "librarian", "student", "teacher", "hod"] },
+    { title: "Calendar", url: "/calendar", icon: Calendar, roles: ["admin", "teacher", "student"] },
+    { title: "Integrations", url: "/integrations", icon: Plug, roles: ["admin"] },
+    { title: "Owner Console", url: "/owner", icon: Building, roles: ["vendor"] },
+    { title: "Vendor Dashboard", url: "/vendor", icon: Building, roles: ["vendor"] },
+    { title: "Tenant Management", url: "/tenants", icon: Building, roles: ["owner"] },
+    { title: "Parent Dashboard", url: "/parent-dashboard", icon: Home, roles: ["parent"] },
+    { title: "Student Details", url: "/parent-portal", icon: UserCheck, roles: ["parent"] },
+    { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap, roles: ["admin", "principal"] },
+    { title: "Settings", url: "/settings", icon: Settings, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "owner", "vendor"] },
+  ];
+};
 
 export function AppSidebar() {
   const location = useLocation();
@@ -65,8 +80,29 @@ export function AppSidebar() {
   const { signOut, profile, roles, hasRole } = useAuth();
   const collapsed = state === "collapsed";
 
+  const [institutionLevel, setInstitutionLevel] = useState<string>("secondary");
+
+  useEffect(() => {
+    const fetchInstitutionLevel = async () => {
+      if (!profile?.tenant_id) return;
+      
+      const { data } = await supabase
+        .from("tenants")
+        .select("institution_level")
+        .eq("id", profile.tenant_id)
+        .single();
+      
+      if (data?.institution_level) {
+        setInstitutionLevel(data.institution_level);
+      }
+    };
+    
+    fetchInstitutionLevel();
+  }, [profile?.tenant_id]);
+
   const isActive = (url: string) => location.pathname === url;
 
+  const menuItems = getMenuItems(institutionLevel);
   const visibleMenuItems = menuItems.filter((item) =>
     item.roles.some((role) => hasRole(role))
   );

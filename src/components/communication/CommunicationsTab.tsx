@@ -130,7 +130,7 @@ export function CommunicationsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => setViewingCommunication(communication as Communication)}
+                          onClick={() => setViewingCommunication(communication as any)}
                         >
                           <Eye className="h-4 w-4" />
                         </Button>

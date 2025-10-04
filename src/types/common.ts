@@ -164,6 +164,9 @@ export interface Communication {
   sent_at: string | null;
   created_at: string;
   updated_at: string;
+  // Alias properties for component compatibility
+  type?: string;
+  body?: string;
 }
 
 export interface Course {
@@ -188,6 +191,8 @@ export interface Organization {
   currency: string;
   created_at: string;
   updated_at: string;
+  // Extended properties
+  tenants?: Array<{ name: string }>;
 }
 
 export interface PlanInstance {
@@ -230,6 +235,9 @@ export interface UpgradeRequest {
   approved_at: string | null;
   created_at: string;
   updated_at: string;
+  // Extended properties
+  tenant?: { name: string };
+  requested_template?: { name: string };
 }
 
 export interface UsageSnapshot {
@@ -253,12 +261,29 @@ export interface TestAccount {
   status: string;
   expires_at: string | null;
   created_at: string;
+  // Extended properties for seed results
+  school?: string;
+  name?: string;
+  password?: string;
+  totp_enabled?: boolean;
+  otp_channels?: string[];
+  admission_number?: string;
 }
 
 export interface SeedResult {
   success: boolean;
   entities?: Record<string, number>;
   error?: string;
+  test_accounts?: Array<{
+    school: string;
+    role: string;
+    name: string;
+    email: string;
+    password: string;
+    totp_enabled?: boolean;
+    otp_channels?: string[];
+    admission_number?: string;
+  }>;
 }
 
 export interface CountryPreset {
@@ -305,6 +330,14 @@ export interface BillingInvoice {
   paid_at: string | null;
   created_at: string;
   updated_at: string;
+  // Extended properties for billing details
+  base_amount?: number;
+  usage_charges?: number;
+  addon_charges?: number;
+  discount_amount?: number;
+  tax_amount?: number;
+  subtotal?: number;
+  notes?: string;
 }
 
 export interface BillingHistoryItem {

@@ -142,23 +142,23 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
                 <div className="flex-1">
                   <p className="font-medium">{subject.subject}</p>
                   <p className="text-sm text-muted-foreground">
-                    {subject.scores.length} assessments
+                    {(subject as any).scores?.length || 0} assessments
                   </p>
                 </div>
                 <div className="text-right">
                   <p className="text-xl font-bold">{subject.average}%</p>
                   <Badge
                     variant={
-                      parseFloat(subject.average) >= 70
+                      parseFloat(String(subject.average)) >= 70
                         ? "default"
-                        : parseFloat(subject.average) >= 50
+                        : parseFloat(String(subject.average)) >= 50
                         ? "secondary"
                         : "destructive"
                     }
                   >
-                    {parseFloat(subject.average) >= 70
+                    {parseFloat(String(subject.average)) >= 70
                       ? "Excellent"
-                      : parseFloat(subject.average) >= 50
+                      : parseFloat(String(subject.average)) >= 50
                       ? "Pass"
                       : "Fail"}
                   </Badge>

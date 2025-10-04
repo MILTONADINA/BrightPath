@@ -162,7 +162,7 @@ export function ClassSectionsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleEdit(section)}
+                          onClick={() => handleEdit(section as any)}
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>

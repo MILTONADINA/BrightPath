@@ -85,7 +85,7 @@ export function BillingDashboard() {
 
       {/* Main Dashboard Content */}
       <div className="grid grid-cols-2 gap-6">
-        <InvoiceStatusTracker invoices={invoices || []} />
+        <InvoiceStatusTracker invoices={(invoices as any) || []} />
         <QuickActionsCard />
       </div>
 

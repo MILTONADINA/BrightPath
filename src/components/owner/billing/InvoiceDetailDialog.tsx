@@ -96,11 +96,11 @@ export function InvoiceDetailDialog({
                   {new Intl.NumberFormat("en-KE", {
                     style: "currency",
                     currency: "KES",
-                  }).format(invoice.base_amount || 0)}
+                  }).format(invoice.base_amount || invoice.total_amount || 0)}
                 </p>
               </div>
 
-              {invoice.usage_charges > 0 && (
+              {(invoice.usage_charges || 0) > 0 && (
                 <div className="flex justify-between py-2 border-b">
                   <div className="flex-1">
                     <p className="font-medium">Usage Charges</p>
@@ -115,7 +115,7 @@ export function InvoiceDetailDialog({
                 </div>
               )}
 
-              {invoice.addon_charges > 0 && (
+              {(invoice.addon_charges || 0) > 0 && (
                 <div className="flex justify-between py-2 border-b">
                   <div className="flex-1">
                     <p className="font-medium">Add-on Services</p>
@@ -130,7 +130,7 @@ export function InvoiceDetailDialog({
                 </div>
               )}
 
-              {invoice.discount_amount > 0 && (
+              {(invoice.discount_amount || 0) > 0 && (
                 <div className="flex justify-between py-2 border-b text-green-600">
                   <div className="flex-1">
                     <p className="font-medium">Discount</p>
@@ -145,7 +145,7 @@ export function InvoiceDetailDialog({
                 </div>
               )}
 
-              {invoice.tax_amount > 0 && (
+              {(invoice.tax_amount || 0) > 0 && (
                 <div className="flex justify-between py-2 border-b">
                   <div className="flex-1">
                     <p className="font-medium">Tax (16% VAT)</p>

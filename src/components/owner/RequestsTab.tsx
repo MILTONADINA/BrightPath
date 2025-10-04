@@ -97,7 +97,7 @@ export function RequestsTab() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {requests.map((request: UpgradeRequest) => (
+              {requests.map((request: any) => (
                 <TableRow key={request.id}>
                   <TableCell className="font-medium">
                     {request.tenant?.name || "Unknown"}

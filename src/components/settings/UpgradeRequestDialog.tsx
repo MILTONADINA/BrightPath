@@ -35,6 +35,8 @@ interface PlanTemplate {
   parameters: unknown;
 }
 
+type PlanInstance = any;
+
 type UpgradeRequestDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;

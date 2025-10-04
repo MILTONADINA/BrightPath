@@ -82,7 +82,7 @@ export function SubscriptionBillingView() {
         ...inv,
         billing_period_start: inv.created_at,
         billing_period_end: inv.due_date
-      })));
+      })) as any);
       setIsLoading(false);
     };
     

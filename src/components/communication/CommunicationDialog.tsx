@@ -73,9 +73,9 @@ export function CreateCommunicationDialog({
   useEffect(() => {
     if (communication) {
       setFormData({
-        type: communication.type || "sms",
+        type: communication.channel || "sms",
         subject: communication.subject || "",
-        body: communication.body || "",
+        body: communication.message || "",
         recipients: {
           students: [],
           parents: [],

@@ -77,10 +77,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const fetchUserData = async (userId: string) => {
     try {
-      // Fetch profile
-      const { data: profileData, error: profileError } = await supabase
+      // Fetch profile with explicit columns (security: avoid SELECT *)
+      const { data: profileData, error: profileError} = await supabase
         .from("profiles")
-        .select("*")
+        .select(`
+          id,
+          tenant_id,
+          school_id,
+          full_name,
+          email,
+          phone,
+          date_of_birth,
+          gender,
+          avatar_url,
+          created_at
+        `)
         .eq("id", userId)
         .maybeSingle();
 

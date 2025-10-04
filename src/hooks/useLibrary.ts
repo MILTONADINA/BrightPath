@@ -47,9 +47,27 @@ export function useLibraryBooks() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("library_books")
-        .select("*")
+        .select(`
+          id,
+          tenant_id,
+          school_id,
+          isbn,
+          title,
+          author,
+          publisher,
+          publication_year,
+          category,
+          total_copies,
+          available_copies,
+          location,
+          description,
+          cover_url,
+          created_at,
+          updated_at
+        `)
         .eq("tenant_id", profile?.tenant_id)
-        .order("title");
+        .order("title")
+        .limit(1000);
 
       if (error) throw error;
       return data as LibraryBook[];
@@ -80,8 +98,9 @@ export function useAddBook() {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast.success("Book added successfully");
     },
-    onError: (error: any) => {
-      toast.error(error.message || "Failed to add book");
+    onError: (error) => {
+      const { getErrorMessage } = require('@/lib/error-types');
+      toast.error(getErrorMessage(error));
     },
   });
 }
@@ -105,8 +124,9 @@ export function useUpdateBook() {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast.success("Book updated successfully");
     },
-    onError: (error: any) => {
-      toast.error(error.message || "Failed to update book");
+    onError: (error) => {
+      const { getErrorMessage } = require('@/lib/error-types');
+      toast.error(getErrorMessage(error));
     },
   });
 }
@@ -127,8 +147,9 @@ export function useDeleteBook() {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast.success("Book deleted successfully");
     },
-    onError: (error: any) => {
-      toast.error(error.message || "Failed to delete book");
+    onError: (error) => {
+      const { getErrorMessage } = require('@/lib/error-types');
+      toast.error(getErrorMessage(error));
     },
   });
 }
@@ -219,8 +240,9 @@ export function useIssueBook() {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast.success("Book issued successfully");
     },
-    onError: (error: any) => {
-      toast.error(error.message || "Failed to issue book");
+    onError: (error) => {
+      const { getErrorMessage } = require('@/lib/error-types');
+      toast.error(getErrorMessage(error));
     },
   });
 }
@@ -284,8 +306,9 @@ export function useReturnBook() {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast.success("Book returned successfully");
     },
-    onError: (error: any) => {
-      toast.error(error.message || "Failed to return book");
+    onError: (error) => {
+      const { getErrorMessage } = require('@/lib/error-types');
+      toast.error(getErrorMessage(error));
     },
   });
 }

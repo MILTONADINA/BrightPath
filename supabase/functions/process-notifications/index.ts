@@ -35,7 +35,7 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Processing ${notifications.length} notifications...`);
+    // Processing notifications
 
     const results = await Promise.allSettled(
       notifications.map(async (notification) => {
@@ -97,7 +97,7 @@ serve(async (req) => {
     const successful = results.filter((r) => r.status === "fulfilled" && r.value.status === "success").length;
     const failed = results.length - successful;
 
-    console.log(`Processed: ${successful} successful, ${failed} failed`);
+    // Notification processing complete
 
     return new Response(
       JSON.stringify({
@@ -109,7 +109,6 @@ serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    console.error("Error processing notifications:", error);
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return new Response(
       JSON.stringify({ error: errorMessage }),

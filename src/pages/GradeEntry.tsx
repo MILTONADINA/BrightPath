@@ -13,7 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, CheckCircle2, Calculator } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle2, Calculator, FileUp } from "lucide-react";
 import {
   useAssessment,
   useAssessmentGrades,
@@ -23,6 +23,7 @@ import {
 } from "@/hooks/useGrades";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { Textarea } from "@/components/ui/textarea";
+import { GradeImportDialog } from "@/components/grades/GradeImportDialog";
 
 const GradeEntry = () => {
   const { assessmentId } = useParams<{ assessmentId: string }>();
@@ -46,6 +47,7 @@ const GradeEntry = () => {
       }
     >
   >({});
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
 
   // Initialize grades from existing data or enrollments
   useEffect(() => {
@@ -131,6 +133,27 @@ const GradeEntry = () => {
     await bulkUpsertMutation.mutateAsync(gradesToSave);
   };
 
+  const handleImportSuccess = (importedGrades: any[]) => {
+    const newGrades = { ...grades };
+
+    importedGrades.forEach((grade) => {
+      const letterGrade = calculateLetterGrade(grade.score, assessment?.total_marks || 100);
+      newGrades[grade.student_id] = {
+        score: grade.score,
+        grade: letterGrade,
+        remarks: grade.remarks || "",
+      };
+    });
+
+    setGrades(newGrades);
+  };
+
+  const students = enrollments?.map(e => ({
+    id: e.student_id,
+    name: e.students?.profiles?.full_name || "N/A",
+    admissionNumber: e.students?.admission_number || "",
+  })) || [];
+
   if (assessmentLoading || gradesLoading || enrollmentsLoading) {
     return (
       <DashboardLayout>
@@ -164,6 +187,14 @@ const GradeEntry = () => {
             </div>
           </div>
           <div className="flex gap-2">
+            <Button 
+              variant="outline" 
+              onClick={() => setImportDialogOpen(true)}
+              disabled={!students.length}
+            >
+              <FileUp className="mr-2 h-4 w-4" />
+              Import from Excel
+            </Button>
             <Button onClick={handleSaveGrades} disabled={bulkUpsertMutation.isPending}>
               <Save className="mr-2 h-4 w-4" />
               {bulkUpsertMutation.isPending ? "Saving..." : "Save All Grades"}
@@ -310,6 +341,17 @@ const GradeEntry = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Import Dialog */}
+      <GradeImportDialog
+        open={importDialogOpen}
+        onOpenChange={setImportDialogOpen}
+        assessmentId={assessmentId!}
+        totalMarks={assessment?.total_marks || 100}
+        passingMarks={assessment?.passing_marks}
+        students={students}
+        onImportSuccess={handleImportSuccess}
+      />
     </DashboardLayout>
   );
 };

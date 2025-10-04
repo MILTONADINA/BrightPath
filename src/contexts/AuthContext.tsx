@@ -94,7 +94,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           full_name,
           email,
           phone,
-          date_of_birth,
           gender,
           avatar_url,
           created_at

@@ -2,6 +2,7 @@ import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 
 import { cn } from "@/lib/utils";
+import { prodConsole } from "@/lib/production-logger";
 
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const;
@@ -84,7 +85,7 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
           // Sanitize color value - reject unsafe formats
           if (!isSafeColor(color)) {
             if (import.meta.env.DEV) {
-              console.warn(`Unsafe color value rejected for ${key}:`, color);
+              prodConsole.warn(`Unsafe color value rejected for ${key}:`, color);
             }
             return;
           }

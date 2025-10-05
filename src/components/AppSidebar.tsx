@@ -62,7 +62,7 @@ const getMenuItems = (institutionLevel: string) => {
     { title: "Communication", url: "/communication", icon: MessageSquare, roles: ["admin", "teacher"] },
     { title: libraryLabel, url: "/library", icon: BookOpen, roles: ["admin", "librarian", "student", "teacher", "hod"] },
     { title: "Calendar", url: "/calendar", icon: Calendar, roles: ["admin", "teacher", "student"] },
-    { title: "Integrations", url: "/integrations", icon: Plug, roles: ["admin"] },
+    { title: "Integrations", url: "/integrations", icon: Plug, roles: ["admin", "owner"] },
     { title: "Owner Console", url: "/owner", icon: Building, roles: ["vendor"] },
     { title: "Vendor Dashboard", url: "/vendor", icon: Building, roles: ["vendor"] },
     { title: "Tenant Management", url: "/tenants", icon: Building, roles: ["owner"] },

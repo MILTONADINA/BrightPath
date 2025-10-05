@@ -152,10 +152,19 @@ export default function Auth() {
 
   // Email verification (for institutional emails)
   const handleVerifyEmail = async () => {
-    if (!signupEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signupEmail)) {
+    if (!signupEmail) {
       toast({
-        title: "Invalid Email",
-        description: "Please enter a valid email address",
+        title: "Email Address Required",
+        description: "Please enter your institutional email address",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signupEmail)) {
+      toast({
+        title: "Invalid Email Format",
+        description: "Please enter a valid email address (e.g., name@school.edu)",
         variant: "destructive"
       });
       return;
@@ -206,24 +215,24 @@ export default function Auth() {
       // Validate names
       if (!signupFirstName || signupFirstName.trim().length < 2) {
         toast({
-          title: "Validation Error",
-          description: "Please enter your first name",
+          title: "First Name Required",
+          description: "Please enter at least 2 characters for your first name",
           variant: "destructive"
         });
         return;
       }
       if (!signupLastName || signupLastName.trim().length < 2) {
         toast({
-          title: "Validation Error",
-          description: "Please enter your last name",
+          title: "Last Name Required",
+          description: "Please enter at least 2 characters for your last name",
           variant: "destructive"
         });
         return;
       }
       if (!signupSchoolName || signupSchoolName.trim().length < 2) {
         toast({
-          title: "Validation Error",
-          description: "Please enter your school name",
+          title: "School Name Required",
+          description: "Please enter at least 2 characters for your school name",
           variant: "destructive"
         });
         return;
@@ -232,8 +241,8 @@ export default function Auth() {
       // Verify email is approved
       if (!emailVerified) {
         toast({
-          title: "Email Not Verified",
-          description: "Please verify your institutional email first",
+          title: "Email Verification Required",
+          description: "Please click the 'Verify' button to confirm your institutional email address",
           variant: "destructive"
         });
         return;
@@ -241,25 +250,34 @@ export default function Auth() {
 
       // Enforce strong password policy
       const passwordErrors: string[] = [];
-      if (signupPassword.length < 10) {
-        passwordErrors.push('at least 10 characters');
+      const passwordChecks = {
+        length: signupPassword.length >= 10,
+        uppercase: /[A-Z]/.test(signupPassword),
+        lowercase: /[a-z]/.test(signupPassword),
+        number: /\d/.test(signupPassword),
+        special: /[!@#$%^&*(),.?":{}|<>]/.test(signupPassword)
+      };
+
+      if (!passwordChecks.length) {
+        passwordErrors.push('✗ At least 10 characters');
       }
-      if (!/[A-Z]/.test(signupPassword)) {
-        passwordErrors.push('one uppercase letter');
+      if (!passwordChecks.uppercase) {
+        passwordErrors.push('✗ One uppercase letter (A-Z)');
       }
-      if (!/[a-z]/.test(signupPassword)) {
-        passwordErrors.push('one lowercase letter');
+      if (!passwordChecks.lowercase) {
+        passwordErrors.push('✗ One lowercase letter (a-z)');
       }
-      if (!/\d/.test(signupPassword)) {
-        passwordErrors.push('one number');
+      if (!passwordChecks.number) {
+        passwordErrors.push('✗ One number (0-9)');
       }
-      if (!/[!@#$%^&*(),.?":{}|<>]/.test(signupPassword)) {
-        passwordErrors.push('one special character (!@#$%^&*...)');
+      if (!passwordChecks.special) {
+        passwordErrors.push('✗ One special character (!@#$%^&*)');
       }
+
       if (passwordErrors.length > 0) {
         toast({
-          title: "Weak Password",
-          description: `Password must contain ${passwordErrors.join(', ')}`,
+          title: "Password Requirements Not Met",
+          description: passwordErrors.join('\n'),
           variant: "destructive"
         });
         return;
@@ -719,9 +737,16 @@ export default function Auth() {
                     <div className="space-y-2">
                       <Label htmlFor="signup-password">Create Password</Label>
                       <PasswordInput id="signup-password" placeholder="Strong password" value={signupPassword} onChange={setSignupPassword} required />
-                      <p className="text-xs text-muted-foreground">
-                        At least 10 characters • Mix of letters, numbers & symbols • Not a known breach
-                      </p>
+                      <div className="text-xs space-y-1 text-muted-foreground">
+                        <p className="font-medium">Password must contain:</p>
+                        <ul className="space-y-0.5 ml-4 list-disc">
+                          <li>At least 10 characters</li>
+                          <li>One uppercase letter (A-Z)</li>
+                          <li>One lowercase letter (a-z)</li>
+                          <li>One number (0-9)</li>
+                          <li>One special character (!@#$%^&*)</li>
+                        </ul>
+                      </div>
                     </div>
 
                     <Button type="submit" className="w-full" disabled={isSigningUp}>

@@ -21,9 +21,11 @@ import { CountrySettingsCard } from "@/components/settings/CountrySettingsCard";
 import { Settings, User, Bell, Shield, Building2, CheckCircle, UserCog, Database, FileText, Lock, Package } from "lucide-react";
 import { ProtectedFeature } from "@/lib/rbac";
 import { useAuth } from "@/contexts/AuthContext";
+import { useState } from "react";
 
 const SettingsPage = () => {
   const { profile } = useAuth();
+  const [activeTab, setActiveTab] = useState("plan");
 
   return (
     <DashboardLayout>
@@ -38,7 +40,10 @@ const SettingsPage = () => {
 
         {/* Quick Settings Cards */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
+          <Card 
+            className="cursor-pointer transition-all hover:shadow-lg hover:scale-105 hover:border-primary"
+            onClick={() => setActiveTab("school")}
+          >
             <CardHeader className="pb-2">
               <div className="flex items-center gap-2">
                 <Building2 className="h-4 w-4 text-primary" />
@@ -49,7 +54,10 @@ const SettingsPage = () => {
               <p className="text-2xl font-bold">Settings</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card 
+            className="cursor-pointer transition-all hover:shadow-lg hover:scale-105 hover:border-primary"
+            onClick={() => setActiveTab("user")}
+          >
             <CardHeader className="pb-2">
               <div className="flex items-center gap-2">
                 <User className="h-4 w-4 text-success" />
@@ -60,7 +68,10 @@ const SettingsPage = () => {
               <p className="text-2xl font-bold">User</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card 
+            className="cursor-pointer transition-all hover:shadow-lg hover:scale-105 hover:border-primary"
+            onClick={() => setActiveTab("notifications")}
+          >
             <CardHeader className="pb-2">
               <div className="flex items-center gap-2">
                 <Bell className="h-4 w-4 text-warning" />
@@ -71,7 +82,10 @@ const SettingsPage = () => {
               <p className="text-2xl font-bold">Alerts</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card 
+            className="cursor-pointer transition-all hover:shadow-lg hover:scale-105 hover:border-primary"
+            onClick={() => setActiveTab("security")}
+          >
             <CardHeader className="pb-2">
               <div className="flex items-center gap-2">
                 <Shield className="h-4 w-4 text-blue-500" />
@@ -85,7 +99,7 @@ const SettingsPage = () => {
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="plan" className="space-y-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList>
             <TabsTrigger value="plan">
               <Package className="mr-2 h-4 w-4" />

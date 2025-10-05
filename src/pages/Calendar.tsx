@@ -1,19 +1,293 @@
+import { useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { EventCalendar } from "@/components/calendar/EventCalendar";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Calendar as CalendarUI } from "@/components/ui/calendar";
+import { CalendarEventDialog } from "@/components/calendar/CalendarEventDialog";
+import { useCalendarEvents, useCalendarSettings, useDeleteCalendarEvent, CalendarEvent } from "@/hooks/useCalendarEvents";
+import { useAuth } from "@/contexts/AuthContext";
+import { format, startOfMonth, endOfMonth, isSameDay, isWeekend } from "date-fns";
+import { Plus, Calendar as CalendarIcon, Trash2, Edit, Globe } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 const Calendar = () => {
+  const { hasRole } = useAuth();
+  const [selectedMonth, setSelectedMonth] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+  const [eventDialogOpen, setEventDialogOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | undefined>();
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+
+  const monthStart = format(startOfMonth(selectedMonth), "yyyy-MM-dd");
+  const monthEnd = format(endOfMonth(selectedMonth), "yyyy-MM-dd");
+  
+  const { data: events = [], isLoading } = useCalendarEvents(monthStart, monthEnd);
+  const { data: calendarSettings } = useCalendarSettings();
+  const deleteMutation = useDeleteCalendarEvent();
+
+  const canManage = hasRole('admin') || hasRole('principal');
+
+  // Get events for selected date
+  const selectedDateEvents = selectedDate
+    ? events.filter((event) => {
+        const eventStart = new Date(event.start_date);
+        const eventEnd = new Date(event.end_date);
+        return selectedDate >= eventStart && selectedDate <= eventEnd;
+      })
+    : [];
+
+  // Check if date is weekend based on country settings
+  const isWeekendDay = (date: Date) => {
+    const weekendDays = calendarSettings?.weekend_days || [0, 6]; // Default: Sunday(0), Saturday(6)
+    return weekendDays.includes(date.getDay());
+  };
+
+  // Get event type color
+  const getEventTypeColor = (type: string) => {
+    const colors: Record<string, string> = {
+      holiday: "bg-red-500",
+      exam: "bg-orange-500",
+      term_start: "bg-green-500",
+      term_end: "bg-indigo-500",
+      meeting: "bg-purple-500",
+      sports: "bg-cyan-500",
+      cultural: "bg-pink-500",
+      custom: "bg-slate-500",
+    };
+    return colors[type] || "bg-slate-500";
+  };
+
+  const handleCreateEvent = () => {
+    setEditingEvent(undefined);
+    setEventDialogOpen(true);
+  };
+
+  const handleEditEvent = (event: CalendarEvent) => {
+    setEditingEvent(event);
+    setEventDialogOpen(true);
+  };
+
+  const handleDelete = () => {
+    if (deleteConfirm) {
+      deleteMutation.mutate(deleteConfirm);
+      setDeleteConfirm(null);
+    }
+  };
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">School Calendar</h1>
-          <p className="text-muted-foreground">
-            Manage school events, holidays, and important dates
-          </p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold flex items-center gap-2">
+              <CalendarIcon className="h-8 w-8" />
+              School Calendar
+            </h1>
+            <p className="text-muted-foreground">
+              View holidays, exams, events, and important dates
+            </p>
+          </div>
+          {canManage && (
+            <Button onClick={handleCreateEvent}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Event
+            </Button>
+          )}
         </div>
 
-        <EventCalendar />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Calendar View */}
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>Calendar</CardTitle>
+              <CardDescription>
+                Select a date to view events. {calendarSettings && (
+                  <span className="flex items-center gap-1 mt-1">
+                    <Globe className="h-3 w-3" />
+                    Weekends: {calendarSettings.weekend_days.map(d => 
+                      ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]
+                    ).join(", ")}
+                  </span>
+                )}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <CalendarUI
+                mode="single"
+                selected={selectedDate}
+                onSelect={setSelectedDate}
+                month={selectedMonth}
+                onMonthChange={setSelectedMonth}
+                modifiers={{
+                  hasEvent: events.map((e) => new Date(e.start_date)),
+                  weekend: (date) => isWeekendDay(date),
+                  holiday: events
+                    .filter((e) => e.is_public_holiday)
+                    .map((e) => new Date(e.start_date)),
+                }}
+                modifiersClassNames={{
+                  hasEvent: "bg-primary/10 font-semibold",
+                  weekend: "text-muted-foreground",
+                  holiday: "bg-red-50 text-red-700 font-bold",
+                }}
+                className="rounded-md border"
+              />
+            </CardContent>
+          </Card>
+
+          {/* Events List */}
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                {selectedDate ? format(selectedDate, "MMMM d, yyyy") : "Select a date"}
+              </CardTitle>
+              <CardDescription>
+                {selectedDateEvents.length} event{selectedDateEvents.length !== 1 ? "s" : ""}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {selectedDateEvents.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <CalendarIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No events on this date</p>
+                </div>
+              ) : (
+                selectedDateEvents.map((event) => (
+                  <div
+                    key={event.id}
+                    className="p-3 border rounded-lg space-y-2 hover:bg-accent transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <div
+                            className={`w-3 h-3 rounded-full ${getEventTypeColor(event.event_type)}`}
+                          />
+                          <h4 className="font-semibold">{event.title}</h4>
+                        </div>
+                        {event.description && (
+                          <p className="text-sm text-muted-foreground mt-1">
+                            {event.description}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          <Badge variant="outline" className="text-xs">
+                            {event.event_type}
+                          </Badge>
+                          {event.is_public_holiday && (
+                            <Badge variant="destructive" className="text-xs">
+                              Public Holiday
+                            </Badge>
+                          )}
+                          {event.start_date !== event.end_date && (
+                            <Badge variant="secondary" className="text-xs">
+                              {format(new Date(event.start_date), "MMM d")} - {format(new Date(event.end_date), "MMM d")}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                      {canManage && !event.is_public_holiday && (
+                        <div className="flex gap-1">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleEditEvent(event)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setDeleteConfirm(event.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Upcoming Events */}
+        <Card>
+          <CardHeader>
+            <CardTitle>All Events This Month</CardTitle>
+            <CardDescription>
+              {events.length} event{events.length !== 1 ? "s" : ""} in {format(selectedMonth, "MMMM yyyy")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <div className="text-center py-8 text-muted-foreground">Loading...</div>
+            ) : events.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <CalendarIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <p>No events this month</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {events.map((event) => (
+                  <div
+                    key={event.id}
+                    className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent transition-colors cursor-pointer"
+                    onClick={() => setSelectedDate(new Date(event.start_date))}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`w-3 h-3 rounded-full ${getEventTypeColor(event.event_type)}`} />
+                      <div>
+                        <div className="font-medium">{event.title}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {format(new Date(event.start_date), "MMM d")}
+                          {event.start_date !== event.end_date && 
+                            ` - ${format(new Date(event.end_date), "MMM d")}`}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-xs">
+                        {event.event_type}
+                      </Badge>
+                      {event.is_public_holiday && (
+                        <Badge variant="destructive" className="text-xs">
+                          Holiday
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
+
+      <CalendarEventDialog
+        open={eventDialogOpen}
+        onOpenChange={setEventDialogOpen}
+        event={editingEvent}
+      />
+
+      <AlertDialog open={!!deleteConfirm} onOpenChange={() => setDeleteConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Event</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this event? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DashboardLayout>
   );
 };

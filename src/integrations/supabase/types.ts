@@ -1103,6 +1103,62 @@ export type Database = {
           },
         ]
       }
+      email_whitelist: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string | null
+          email: string
+          expires_at: string | null
+          first_name: string
+          id: string
+          last_name: string
+          school_id: string | null
+          tenant_id: string
+          used: boolean | null
+          used_at: string | null
+          user_type: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string | null
+          email: string
+          expires_at?: string | null
+          first_name: string
+          id?: string
+          last_name: string
+          school_id?: string | null
+          tenant_id: string
+          used?: boolean | null
+          used_at?: string | null
+          user_type: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string | null
+          email?: string
+          expires_at?: string | null
+          first_name?: string
+          id?: string
+          last_name?: string
+          school_id?: string | null
+          tenant_id?: string
+          used?: boolean | null
+          used_at?: string | null
+          user_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_whitelist_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       enrollments: {
         Row: {
           academic_year_id: string
@@ -1485,6 +1541,47 @@ export type Database = {
           status?: string
         }
         Relationships: []
+      }
+      institutional_domains: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          domain: string
+          id: string
+          is_active: boolean | null
+          school_id: string | null
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          domain: string
+          id?: string
+          is_active?: boolean | null
+          school_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          domain?: string
+          id?: string
+          is_active?: boolean | null
+          school_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "institutional_domains_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       invoice_items: {
         Row: {
@@ -4147,6 +4244,14 @@ export type Database = {
           school_id: string
           tenant_id: string
         }[]
+      }
+      is_email_whitelisted: {
+        Args: { p_email: string; p_user_type: string }
+        Returns: Json
+      }
+      mark_email_used: {
+        Args: { p_email: string }
+        Returns: undefined
       }
       record_payment_atomic: {
         Args: { p_amount: number; p_invoice_id: string; p_payment_id: string }

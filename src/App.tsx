@@ -47,6 +47,7 @@ const HODDashboard = lazy(() => import("./pages/HODDashboard"));
 const Calendar = lazy(() => import("./pages/Calendar"));
 const VendorSubscriptionManagement = lazy(() => import("./pages/VendorSubscriptionManagement"));
 const InstitutionManagement = lazy(() => import("./pages/InstitutionManagement"));
+const EmailWhitelistManagement = lazy(() => import("./pages/EmailWhitelistManagement"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const config = getConfig();
@@ -346,6 +347,16 @@ const App = () => {
                 <ErrorBoundary>
                   <ProtectedRoute requiredRole="owner">
                     <InstitutionManagement />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/admin/email-whitelist"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <EmailWhitelistManagement />
                   </ProtectedRoute>
                 </ErrorBoundary>
               }

@@ -479,6 +479,116 @@ export type Database = {
           },
         ]
       }
+      calendar_event_attendees: {
+        Row: {
+          attendee_type: string
+          class_section_id: string | null
+          created_at: string | null
+          department_id: string | null
+          event_id: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"] | null
+          tenant_id: string
+          user_id: string | null
+        }
+        Insert: {
+          attendee_type: string
+          class_section_id?: string | null
+          created_at?: string | null
+          department_id?: string | null
+          event_id: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"] | null
+          tenant_id: string
+          user_id?: string | null
+        }
+        Update: {
+          attendee_type?: string
+          class_section_id?: string | null
+          created_at?: string | null
+          department_id?: string | null
+          event_id?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"] | null
+          tenant_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_event_attendees_class_section_id_fkey"
+            columns: ["class_section_id"]
+            isOneToOne: false
+            referencedRelation: "class_sections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_event_attendees_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_event_attendees_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_event_attendees_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_event_reminders: {
+        Row: {
+          created_at: string | null
+          event_id: string
+          id: string
+          reminder_sent_at: string | null
+          status: string | null
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          event_id: string
+          id?: string
+          reminder_sent_at?: string | null
+          status?: string | null
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          event_id?: string
+          id?: string
+          reminder_sent_at?: string | null
+          status?: string | null
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_event_reminders_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_event_reminders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calendar_events: {
         Row: {
           class_section_id: string | null
@@ -492,8 +602,13 @@ export type Database = {
           id: string
           is_public_holiday: boolean | null
           is_recurring: boolean | null
+          meeting_platform: string | null
+          meeting_url: string | null
           recurrence_rule: string | null
+          reminder_enabled: boolean | null
+          reminder_hours_before: number | null
           start_date: string
+          sync_to_calendar: boolean | null
           tenant_id: string
           title: string
           updated_at: string | null
@@ -510,8 +625,13 @@ export type Database = {
           id?: string
           is_public_holiday?: boolean | null
           is_recurring?: boolean | null
+          meeting_platform?: string | null
+          meeting_url?: string | null
           recurrence_rule?: string | null
+          reminder_enabled?: boolean | null
+          reminder_hours_before?: number | null
           start_date: string
+          sync_to_calendar?: boolean | null
           tenant_id: string
           title: string
           updated_at?: string | null
@@ -528,8 +648,13 @@ export type Database = {
           id?: string
           is_public_holiday?: boolean | null
           is_recurring?: boolean | null
+          meeting_platform?: string | null
+          meeting_url?: string | null
           recurrence_rule?: string | null
+          reminder_enabled?: boolean | null
+          reminder_hours_before?: number | null
           start_date?: string
+          sync_to_calendar?: boolean | null
           tenant_id?: string
           title?: string
           updated_at?: string | null
@@ -3967,6 +4092,15 @@ export type Database = {
         Returns: {
           profile_id: string
           student_id: string
+        }[]
+      }
+      get_event_attendees: {
+        Args: { p_event_id: string }
+        Returns: {
+          email: string
+          full_name: string
+          phone: string
+          user_id: string
         }[]
       }
       get_overdue_invoices: {

@@ -7,9 +7,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useCreateCalendarEvent, useUpdateCalendarEvent, CalendarEvent } from "@/hooks/useCalendarEvents";
+import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useCreateCalendarEvent, useUpdateCalendarEvent, useAddEventAttendees, CalendarEvent } from "@/hooks/useCalendarEvents";
 import { useClassSections } from "@/hooks/useAcademicData";
-import { Loader2, CalendarIcon } from "lucide-react";
+import { useDepartments } from "@/hooks/useDepartments";
+import { Loader2, CalendarIcon, Link2, Bell, Users } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -30,10 +33,26 @@ const EVENT_TYPES = [
   { value: "custom", label: "📅 Custom", color: "#64748B" },
 ];
 
+const MEETING_PLATFORMS = [
+  { value: "google_meet", label: "Google Meet" },
+  { value: "zoom", label: "Zoom" },
+  { value: "teams", label: "Microsoft Teams" },
+  { value: "other", label: "Other" },
+];
+
+const ATTENDEE_TYPES = [
+  { value: "all_staff", label: "All Staff" },
+  { value: "department", label: "Department" },
+  { value: "role", label: "By Role" },
+  { value: "class", label: "By Class" },
+];
+
 export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEventDialogProps) {
   const createMutation = useCreateCalendarEvent();
   const updateMutation = useUpdateCalendarEvent();
+  const addAttendeesMutation = useAddEventAttendees();
   const { data: classes } = useClassSections();
+  const { data: departments } = useDepartments();
 
   const [formData, setFormData] = useState({
     title: "",
@@ -42,6 +61,23 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
     start_date: new Date(),
     end_date: new Date(),
     color: "#64748B",
+    class_section_id: "",
+    meeting_url: "",
+    meeting_platform: "",
+    sync_to_calendar: false,
+    reminder_enabled: true,
+    reminder_hours_before: 24,
+  });
+
+  const [attendeeSettings, setAttendeeSettings] = useState<{
+    attendee_type: "all_staff" | "department" | "role" | "class";
+    department_id: string;
+    role: string;
+    class_section_id: string;
+  }>({
+    attendee_type: "all_staff",
+    department_id: "",
+    role: "",
     class_section_id: "",
   });
 
@@ -55,6 +91,11 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
         end_date: new Date(event.end_date),
         color: event.color || "#64748B",
         class_section_id: event.class_section_id || "",
+        meeting_url: event.meeting_url || "",
+        meeting_platform: event.meeting_platform || "",
+        sync_to_calendar: event.sync_to_calendar || false,
+        reminder_enabled: event.reminder_enabled ?? true,
+        reminder_hours_before: event.reminder_hours_before || 24,
       });
     } else if (!open) {
       setFormData({
@@ -64,6 +105,17 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
         start_date: new Date(),
         end_date: new Date(),
         color: "#64748B",
+        class_section_id: "",
+        meeting_url: "",
+        meeting_platform: "",
+        sync_to_calendar: false,
+        reminder_enabled: true,
+        reminder_hours_before: 24,
+      });
+      setAttendeeSettings({
+        attendee_type: "all_staff",
+        department_id: "",
+        role: "",
         class_section_id: "",
       });
     }
@@ -84,52 +136,81 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
       recurrence_rule: null,
       is_public_holiday: false,
       country_code: null,
+      meeting_url: formData.meeting_url || null,
+      meeting_platform: formData.meeting_platform || null,
+      sync_to_calendar: formData.sync_to_calendar,
+      reminder_enabled: formData.reminder_enabled,
+      reminder_hours_before: formData.reminder_hours_before,
     };
 
+    let eventId: string;
     if (event) {
       await updateMutation.mutateAsync({ id: event.id, ...eventData });
+      eventId = event.id;
     } else {
-      await createMutation.mutateAsync(eventData);
+      const created = await createMutation.mutateAsync(eventData);
+      eventId = created.id;
+
+      // Add attendees for new events
+      const attendee: any = {
+        attendee_type: attendeeSettings.attendee_type,
+      };
+
+      if (attendeeSettings.attendee_type === "department" && attendeeSettings.department_id) {
+        attendee.department_id = attendeeSettings.department_id;
+      } else if (attendeeSettings.attendee_type === "class" && attendeeSettings.class_section_id) {
+        attendee.class_section_id = attendeeSettings.class_section_id;
+      } else if (attendeeSettings.attendee_type === "role" && attendeeSettings.role) {
+        attendee.role = attendeeSettings.role;
+      }
+
+      await addAttendeesMutation.mutateAsync({
+        eventId,
+        attendees: [attendee],
+      });
     }
 
     onOpenChange(false);
   };
 
   const selectedType = EVENT_TYPES.find((t) => t.value === formData.event_type);
+  const isLoading = createMutation.isPending || updateMutation.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{event ? "Edit Event" : "Create Event"}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            {event ? "Edit Event" : "Create New Event"}
+          </DialogTitle>
           <DialogDescription>
-            {event ? "Update event details" : "Add a new event to the school calendar"}
+            {event ? "Update the event details below" : "Fill in the details to create a new calendar event"}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="title">Title *</Label>
+            <Label htmlFor="title">Event Title</Label>
             <Input
               id="title"
               value={formData.title}
-              onChange={(e) => setFormData((prev) => ({ ...prev, title: e.target.value }))}
-              placeholder="Event title"
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              placeholder="Enter event title"
               required
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="event_type">Event Type *</Label>
+            <Label htmlFor="event_type">Event Type</Label>
             <Select
               value={formData.event_type}
               onValueChange={(value: CalendarEvent["event_type"]) => {
                 const type = EVENT_TYPES.find((t) => t.value === value);
-                setFormData((prev) => ({
-                  ...prev,
+                setFormData({
+                  ...formData,
                   event_type: value,
                   color: type?.color || "#64748B",
-                }));
+                });
               }}
             >
               <SelectTrigger>
@@ -147,77 +228,265 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Start Date *</Label>
+              <Label>Start Date</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
-                    className={cn("w-full justify-start text-left font-normal")}
+                    className={cn(
+                      "w-full justify-start text-left font-normal",
+                      !formData.start_date && "text-muted-foreground"
+                    )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {format(formData.start_date, "PPP")}
+                    {formData.start_date ? format(formData.start_date, "PPP") : "Pick a date"}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
+                <PopoverContent className="w-auto p-0">
                   <Calendar
                     mode="single"
                     selected={formData.start_date}
-                    onSelect={(date) => date && setFormData((prev) => ({ ...prev, start_date: date }))}
+                    onSelect={(date) => date && setFormData({ ...formData, start_date: date })}
                   />
                 </PopoverContent>
               </Popover>
             </div>
 
             <div className="space-y-2">
-              <Label>End Date *</Label>
+              <Label>End Date</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
-                    className={cn("w-full justify-start text-left font-normal")}
+                    className={cn(
+                      "w-full justify-start text-left font-normal",
+                      !formData.end_date && "text-muted-foreground"
+                    )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {format(formData.end_date, "PPP")}
+                    {formData.end_date ? format(formData.end_date, "PPP") : "Pick a date"}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
+                <PopoverContent className="w-auto p-0">
                   <Calendar
                     mode="single"
                     selected={formData.end_date}
-                    onSelect={(date) => date && setFormData((prev) => ({ ...prev, end_date: date }))}
+                    onSelect={(date) => date && setFormData({ ...formData, end_date: date })}
                   />
                 </PopoverContent>
               </Popover>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="class">Class (Optional)</Label>
-            <Select
-              value={formData.class_section_id}
-              onValueChange={(value) => setFormData((prev) => ({ ...prev, class_section_id: value }))}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select class" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">All Classes</SelectItem>
-                {classes?.map((cls) => (
-                  <SelectItem key={cls.id} value={cls.id}>
-                    {cls.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          {/* Meeting Integration */}
+          <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+            <div className="flex items-center gap-2">
+              <Link2 className="h-4 w-4" />
+              <Label className="text-sm font-medium">Meeting Integration (Optional)</Label>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="meeting_platform">Platform</Label>
+              <Select
+                value={formData.meeting_platform}
+                onValueChange={(value) => setFormData({ ...formData, meeting_platform: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select platform" />
+                </SelectTrigger>
+                <SelectContent>
+                  {MEETING_PLATFORMS.map((platform) => (
+                    <SelectItem key={platform.value} value={platform.value}>
+                      {platform.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {formData.meeting_platform && (
+              <div className="space-y-2">
+                <Label htmlFor="meeting_url">Meeting Link</Label>
+                <Input
+                  id="meeting_url"
+                  value={formData.meeting_url}
+                  onChange={(e) => setFormData({ ...formData, meeting_url: e.target.value })}
+                  placeholder="https://meet.google.com/xxx-yyyy-zzz"
+                  type="url"
+                />
+              </div>
+            )}
           </div>
 
+          {/* Reminder Settings */}
+          <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4" />
+              <Label className="text-sm font-medium">Reminder Settings</Label>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <Label htmlFor="reminder_enabled" className="text-sm">Enable Reminders</Label>
+              <Switch
+                id="reminder_enabled"
+                checked={formData.reminder_enabled}
+                onCheckedChange={(checked) => setFormData({ ...formData, reminder_enabled: checked })}
+              />
+            </div>
+
+            {formData.reminder_enabled && (
+              <div className="space-y-2">
+                <Label htmlFor="reminder_hours">Hours Before Event</Label>
+                <Input
+                  id="reminder_hours"
+                  type="number"
+                  min="1"
+                  max="168"
+                  value={formData.reminder_hours_before}
+                  onChange={(e) => setFormData({ ...formData, reminder_hours_before: parseInt(e.target.value) })}
+                />
+              </div>
+            )}
+
+            <div className="flex items-center justify-between">
+              <Label htmlFor="sync_calendar" className="text-sm">Sync to Google Calendar</Label>
+              <Switch
+                id="sync_calendar"
+                checked={formData.sync_to_calendar}
+                onCheckedChange={(checked) => setFormData({ ...formData, sync_to_calendar: checked })}
+              />
+            </div>
+          </div>
+
+          {/* Attendees (only for new events) */}
+          {!event && (
+            <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+              <div className="flex items-center gap-2">
+                <Users className="h-4 w-4" />
+                <Label className="text-sm font-medium">Who Should Receive Reminders?</Label>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Attendee Type</Label>
+                <Select
+                  value={attendeeSettings.attendee_type}
+                  onValueChange={(value: any) =>
+                    setAttendeeSettings({ ...attendeeSettings, attendee_type: value })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ATTENDEE_TYPES.map((type) => (
+                      <SelectItem key={type.value} value={type.value}>
+                        {type.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {attendeeSettings.attendee_type === "department" && (
+                <div className="space-y-2">
+                  <Label>Department</Label>
+                  <Select
+                    value={attendeeSettings.department_id}
+                    onValueChange={(value) =>
+                      setAttendeeSettings({ ...attendeeSettings, department_id: value })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select department" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {departments?.map((dept) => (
+                        <SelectItem key={dept.id} value={dept.id}>
+                          {dept.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {attendeeSettings.attendee_type === "class" && (
+                <div className="space-y-2">
+                  <Label>Class</Label>
+                  <Select
+                    value={attendeeSettings.class_section_id}
+                    onValueChange={(value) =>
+                      setAttendeeSettings({ ...attendeeSettings, class_section_id: value })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select class" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {classes?.map((cls) => (
+                        <SelectItem key={cls.id} value={cls.id}>
+                          {cls.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {attendeeSettings.attendee_type === "role" && (
+                <div className="space-y-2">
+                  <Label>Role</Label>
+                  <Select
+                    value={attendeeSettings.role}
+                    onValueChange={(value) =>
+                      setAttendeeSettings({ ...attendeeSettings, role: value })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="teacher">Teacher</SelectItem>
+                      <SelectItem value="hod">HOD</SelectItem>
+                      <SelectItem value="principal">Principal</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                      <SelectItem value="parent">Parent</SelectItem>
+                      <SelectItem value="student">Student</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+          )}
+
+          {formData.class_section_id && (
+            <div className="space-y-2">
+              <Label htmlFor="class">Associated Class (Optional)</Label>
+              <Select
+                value={formData.class_section_id}
+                onValueChange={(value) => setFormData({ ...formData, class_section_id: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a class" />
+                </SelectTrigger>
+                <SelectContent>
+                  {classes?.map((cls) => (
+                    <SelectItem key={cls.id} value={cls.id}>
+                      {cls.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="description">Description (Optional)</Label>
             <Textarea
               id="description"
               value={formData.description}
-              onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
-              placeholder="Event description..."
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              placeholder="Enter event description"
               rows={3}
             />
           </div>
@@ -228,19 +497,12 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
             </Button>
             <Button
               type="submit"
-              disabled={createMutation.isPending || updateMutation.isPending}
+              disabled={isLoading}
               style={{ backgroundColor: selectedType?.color }}
+              className="text-white"
             >
-              {(createMutation.isPending || updateMutation.isPending) ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving...
-                </>
-              ) : event ? (
-                "Update Event"
-              ) : (
-                "Create Event"
-              )}
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {event ? "Update Event" : "Create Event"}
             </Button>
           </DialogFooter>
         </form>

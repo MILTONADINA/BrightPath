@@ -1,0 +1,180 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+
+export interface CalendarEvent {
+  id: string;
+  tenant_id: string;
+  title: string;
+  description: string | null;
+  event_type: "holiday" | "exam" | "term_start" | "term_end" | "meeting" | "sports" | "cultural" | "custom";
+  start_date: string;
+  end_date: string;
+  is_recurring: boolean;
+  recurrence_rule: string | null;
+  color: string | null;
+  is_public_holiday: boolean;
+  country_code: string | null;
+  class_section_id: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export function useCalendarEvents(startDate?: string, endDate?: string) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["calendar_events", profile?.tenant_id, startDate, endDate],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+
+      let query = supabase
+        .from("calendar_events")
+        .select("*")
+        .eq("tenant_id", profile.tenant_id);
+
+      if (startDate) {
+        query = query.gte("start_date", startDate);
+      }
+      if (endDate) {
+        query = query.lte("end_date", endDate);
+      }
+
+      const { data, error } = await query.order("start_date");
+
+      if (error) throw error;
+      return (data || []) as CalendarEvent[];
+    },
+    enabled: !!profile?.tenant_id,
+  });
+}
+
+export function useCalendarSettings() {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["calendar_settings", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return null;
+
+      const { data, error } = await supabase
+        .from("country_calendar_settings")
+        .select("*")
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!profile?.tenant_id,
+  });
+}
+
+export function useCreateCalendarEvent() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (event: Omit<CalendarEvent, "id" | "tenant_id" | "created_at" | "updated_at" | "created_by">) => {
+      if (!profile?.tenant_id) throw new Error("No tenant ID");
+
+      const { data, error } = await supabase
+        .from("calendar_events")
+        .insert({
+          ...event,
+          tenant_id: profile.tenant_id,
+          created_by: profile.id,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["calendar_events"] });
+      toast.success("Event created successfully");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to create event: ${error.message}`);
+    },
+  });
+}
+
+export function useUpdateCalendarEvent() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, ...updates }: Partial<CalendarEvent> & { id: string }) => {
+      const { error } = await supabase
+        .from("calendar_events")
+        .update(updates)
+        .eq("id", id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["calendar_events"] });
+      toast.success("Event updated successfully");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to update event: ${error.message}`);
+    },
+  });
+}
+
+export function useDeleteCalendarEvent() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("calendar_events")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["calendar_events"] });
+      toast.success("Event deleted successfully");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to delete event: ${error.message}`);
+    },
+  });
+}
+
+export function useSaveCalendarSettings() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (settings: {
+      weekend_days: number[];
+      work_week_start: number;
+      academic_year_start_month: number;
+    }) => {
+      if (!profile?.tenant_id) throw new Error("No tenant ID");
+
+      const { error } = await supabase
+        .from("country_calendar_settings")
+        .upsert({
+          tenant_id: profile.tenant_id,
+          country_code: profile.tenant_id, // Will get actual country code
+          ...settings,
+        });
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["calendar_settings"] });
+      toast.success("Calendar settings saved");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to save settings: ${error.message}`);
+    },
+  });
+}

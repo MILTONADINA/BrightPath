@@ -479,6 +479,85 @@ export type Database = {
           },
         ]
       }
+      calendar_events: {
+        Row: {
+          class_section_id: string | null
+          color: string | null
+          country_code: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          end_date: string
+          event_type: string
+          id: string
+          is_public_holiday: boolean | null
+          is_recurring: boolean | null
+          recurrence_rule: string | null
+          start_date: string
+          tenant_id: string
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          class_section_id?: string | null
+          color?: string | null
+          country_code?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          end_date: string
+          event_type: string
+          id?: string
+          is_public_holiday?: boolean | null
+          is_recurring?: boolean | null
+          recurrence_rule?: string | null
+          start_date: string
+          tenant_id: string
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          class_section_id?: string | null
+          color?: string | null
+          country_code?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          end_date?: string
+          event_type?: string
+          id?: string
+          is_public_holiday?: boolean | null
+          is_recurring?: boolean | null
+          recurrence_rule?: string | null
+          start_date?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_events_class_section_id_fkey"
+            columns: ["class_section_id"]
+            isOneToOne: false
+            referencedRelation: "class_sections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_sections: {
         Row: {
           academic_year_id: string | null
@@ -626,6 +705,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "communication_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      country_calendar_settings: {
+        Row: {
+          academic_year_start_month: number | null
+          country_code: string
+          created_at: string | null
+          id: string
+          tenant_id: string
+          updated_at: string | null
+          weekend_days: number[] | null
+          work_week_start: number | null
+        }
+        Insert: {
+          academic_year_start_month?: number | null
+          country_code: string
+          created_at?: string | null
+          id?: string
+          tenant_id: string
+          updated_at?: string | null
+          weekend_days?: number[] | null
+          work_week_start?: number | null
+        }
+        Update: {
+          academic_year_start_month?: number | null
+          country_code?: string
+          created_at?: string | null
+          id?: string
+          tenant_id?: string
+          updated_at?: string | null
+          weekend_days?: number[] | null
+          work_week_start?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "country_calendar_settings_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: true
             referencedRelation: "tenants"

@@ -17,6 +17,63 @@ interface Integration {
 
 export function IntegrationSettings() {
   const integrations: Integration[] = [
+    // AI Assistants
+    {
+      id: "ai_notes",
+      name: "AI Notes Generator",
+      description: "Generate study notes from course materials using AI",
+      icon: "📝",
+      enabled: true,
+      configured: true,
+      category: "AI Tools",
+    },
+    {
+      id: "ai_homework",
+      name: "AI Homework Creator",
+      description: "Create homework assignments with AI assistance",
+      icon: "✏️",
+      enabled: true,
+      configured: true,
+      category: "AI Tools",
+    },
+    {
+      id: "ai_quiz",
+      name: "AI Quiz Generator",
+      description: "Generate quizzes and assessments automatically",
+      icon: "🎯",
+      enabled: true,
+      configured: true,
+      category: "AI Tools",
+    },
+    {
+      id: "ai_grading",
+      name: "AI Grading Assistant",
+      description: "Assist with grading and feedback generation",
+      icon: "📊",
+      enabled: false,
+      configured: false,
+      category: "AI Tools",
+    },
+    // Productivity
+    {
+      id: "google_workspace",
+      name: "Google Workspace",
+      description: "Connect Google Drive, Classroom, Calendar & Meet",
+      icon: "🔵",
+      enabled: false,
+      configured: false,
+      category: "Productivity",
+    },
+    {
+      id: "microsoft_365",
+      name: "Microsoft 365",
+      description: "Connect Teams, OneDrive, Outlook & SharePoint",
+      icon: "🟦",
+      enabled: false,
+      configured: false,
+      category: "Productivity",
+    },
+    // Payments
     {
       id: "mpesa",
       name: "M-Pesa",
@@ -26,6 +83,7 @@ export function IntegrationSettings() {
       configured: true,
       category: "Payments",
     },
+    // Communication
     {
       id: "africas_talking",
       name: "Africa's Talking",
@@ -44,6 +102,7 @@ export function IntegrationSettings() {
       configured: false,
       category: "Communication",
     },
+    // Education
     {
       id: "google_classroom",
       name: "Google Classroom",

@@ -98,6 +98,7 @@ export default function Auth() {
   const [signupInstitutionLevel, setSignupInstitutionLevel] = useState("secondary");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
+  const [signupConfirmPassword, setSignupConfirmPassword] = useState("");
   const [isSigningUp, setIsSigningUp] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [emailVerifying, setEmailVerifying] = useState(false);
@@ -248,6 +249,16 @@ export default function Auth() {
         return;
       }
 
+      // Check password match
+      if (signupPassword !== signupConfirmPassword) {
+        toast({
+          title: "Passwords Don't Match",
+          description: "Please ensure both password fields are identical",
+          variant: "destructive"
+        });
+        return;
+      }
+
       // Enforce strong password policy
       const passwordErrors: string[] = [];
       const passwordChecks = {
@@ -306,9 +317,24 @@ export default function Auth() {
       // Mark email as used
       await supabase.rpc('mark_email_used', { p_email: signupEmail });
 
+      // Send welcome email
+      try {
+        await supabase.functions.invoke('send-welcome-email', {
+          body: {
+            email: signupEmail,
+            firstName: signupFirstName,
+            lastName: signupLastName,
+            schoolName: signupSchoolName
+          }
+        });
+      } catch (emailError) {
+        console.error("Failed to send welcome email:", emailError);
+        // Don't block signup if email fails
+      }
+
       toast({
         title: "Success!",
-        description: "School created successfully. Redirecting to dashboard..."
+        description: "Account created! Please check your email for confirmation."
       });
       navigate("/dashboard");
     } catch (error: any) {
@@ -747,6 +773,22 @@ export default function Auth() {
                           <li>One special character (!@#$%^&*)</li>
                         </ul>
                       </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-confirm-password">Confirm Password</Label>
+                      <PasswordInput 
+                        id="signup-confirm-password" 
+                        placeholder="Re-enter your password" 
+                        value={signupConfirmPassword} 
+                        onChange={setSignupConfirmPassword} 
+                        required 
+                      />
+                      {signupConfirmPassword && signupPassword !== signupConfirmPassword && (
+                        <p className="text-xs text-destructive">
+                          Passwords do not match
+                        </p>
+                      )}
                     </div>
 
                     <Button type="submit" className="w-full" disabled={isSigningUp}>

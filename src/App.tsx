@@ -45,6 +45,8 @@ const Integrations = lazy(() => import("./pages/Integrations"));
 const TeacherDashboard = lazy(() => import("./pages/TeacherDashboard"));
 const HODDashboard = lazy(() => import("./pages/HODDashboard"));
 const Calendar = lazy(() => import("./pages/Calendar"));
+const VendorSubscriptionManagement = lazy(() => import("./pages/VendorSubscriptionManagement"));
+const InstitutionManagement = lazy(() => import("./pages/InstitutionManagement"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const config = getConfig();
@@ -324,6 +326,26 @@ const App = () => {
                 <ErrorBoundary>
                   <ProtectedRoute>
                     <Calendar />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/vendor/subscriptions"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute requiredRole="vendor">
+                    <VendorSubscriptionManagement />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/owner/institutions"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute requiredRole="owner">
+                    <InstitutionManagement />
                   </ProtectedRoute>
                 </ErrorBoundary>
               }

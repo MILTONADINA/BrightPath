@@ -27,6 +27,7 @@ import AcademicSetup from "./pages/AcademicSetup";
 import Timetable from "./pages/Timetable";
 
 // Lazy load less frequently accessed pages
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const GradeEntry = lazy(() => import("./pages/GradeEntry"));
 const InvoiceDetail = lazy(() => import("./pages/InvoiceDetail"));
 const MarkAttendance = lazy(() => import("./pages/MarkAttendance"));
@@ -79,6 +80,7 @@ const App = () => {
                 <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/onboarding/owner" element={<OwnerOnboarding />} />
             <Route path="/onboarding/user" element={<EndUserOnboarding />} />
             <Route

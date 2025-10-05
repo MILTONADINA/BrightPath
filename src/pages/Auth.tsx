@@ -102,6 +102,9 @@ export default function Auth() {
   const [isSigningUp, setIsSigningUp] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [emailVerifying, setEmailVerifying] = useState(false);
+  const [showPasswordReset, setShowPasswordReset] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
 
   // Redirect if already logged in
   useEffect(() => {
@@ -205,6 +208,45 @@ export default function Auth() {
       });
     } finally {
       setEmailVerifying(false);
+    }
+  };
+
+  // Password reset
+  const handlePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsResettingPassword(true);
+    
+    try {
+      if (!resetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetEmail)) {
+        toast({
+          title: "Invalid Email",
+          description: "Please enter a valid email address",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Reset Email Sent",
+        description: "Check your email for a password reset link"
+      });
+      
+      setShowPasswordReset(false);
+      setResetEmail("");
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to send reset email",
+        variant: "destructive"
+      });
+    } finally {
+      setIsResettingPassword(false);
     }
   };
 
@@ -645,7 +687,43 @@ export default function Auth() {
                 School staff members (invited only)
               </div>
 
-              {mode === "login" ? <form onSubmit={handleStaffLogin} className="space-y-4">
+              {showPasswordReset ? (
+                <form onSubmit={handlePasswordReset} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="reset-email">Email Address</Label>
+                    <Input 
+                      id="reset-email" 
+                      type="email" 
+                      placeholder="your.email@school.edu" 
+                      value={resetEmail} 
+                      onChange={e => setResetEmail(e.target.value)} 
+                      required 
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      We'll send you a secure link to reset your password
+                    </p>
+                  </div>
+
+                  <Button type="submit" className="w-full" disabled={isResettingPassword}>
+                    {isResettingPassword && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Send Reset Link
+                  </Button>
+
+                  <div className="text-center">
+                    <Button 
+                      type="button" 
+                      variant="link" 
+                      className="text-sm" 
+                      onClick={() => {
+                        setShowPasswordReset(false);
+                        setResetEmail("");
+                      }}
+                    >
+                      Back to login
+                    </Button>
+                  </div>
+                </form>
+              ) : mode === "login" ? <form onSubmit={handleStaffLogin} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="staff-email">Email Address</Label>
                     <Input id="staff-email" type="email" placeholder="your.email@school.edu" value={staffEmail} onChange={e => setStaffEmail(e.target.value)} required autoComplete="email" />

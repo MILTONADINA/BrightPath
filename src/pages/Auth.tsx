@@ -91,13 +91,16 @@ export default function Auth() {
   const [isStudentLoading, setIsStudentLoading] = useState(false);
 
   // Signup state (for staff creating new school)
-  const [signupFullName, setSignupFullName] = useState("");
+  const [signupFirstName, setSignupFirstName] = useState("");
+  const [signupLastName, setSignupLastName] = useState("");
   const [signupSchoolName, setSignupSchoolName] = useState("");
   const [signupCountry, setSignupCountry] = useState("KE");
   const [signupInstitutionLevel, setSignupInstitutionLevel] = useState("secondary");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
   const [isSigningUp, setIsSigningUp] = useState(false);
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [emailVerifying, setEmailVerifying] = useState(false);
 
   // Redirect if already logged in
   useEffect(() => {
@@ -147,16 +150,72 @@ export default function Auth() {
     }
   };
 
+  // Email verification (for institutional emails)
+  const handleVerifyEmail = async () => {
+    if (!signupEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signupEmail)) {
+      toast({
+        title: "Invalid Email",
+        description: "Please enter a valid email address",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setEmailVerifying(true);
+    try {
+      const { data, error } = await supabase.rpc('is_email_whitelisted', {
+        p_email: signupEmail,
+        p_user_type: 'staff'
+      });
+
+      if (error) throw error;
+
+      const result = data as any;
+      
+      if (result.whitelisted) {
+        setEmailVerified(true);
+        if (result.first_name) setSignupFirstName(result.first_name);
+        if (result.last_name) setSignupLastName(result.last_name);
+        toast({
+          title: "Email Verified",
+          description: "Your institutional email has been verified. Please complete your registration.",
+        });
+      } else {
+        toast({
+          title: "Email Not Approved",
+          description: result.message || "This email has not been pre-approved by your institution.",
+          variant: "destructive"
+        });
+      }
+    } catch (error: any) {
+      toast({
+        title: "Verification Error",
+        description: error.message || "Failed to verify email",
+        variant: "destructive"
+      });
+    } finally {
+      setEmailVerifying(false);
+    }
+  };
+
   // Staff signup (create new school)
   const handleStaffSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSigningUp(true);
     try {
-      // Validate inputs
-      if (!signupFullName || signupFullName.trim().length < 2) {
+      // Validate names
+      if (!signupFirstName || signupFirstName.trim().length < 2) {
         toast({
           title: "Validation Error",
-          description: "Please enter your full name",
+          description: "Please enter your first name",
+          variant: "destructive"
+        });
+        return;
+      }
+      if (!signupLastName || signupLastName.trim().length < 2) {
+        toast({
+          title: "Validation Error",
+          description: "Please enter your last name",
           variant: "destructive"
         });
         return;
@@ -165,6 +224,16 @@ export default function Auth() {
         toast({
           title: "Validation Error",
           description: "Please enter your school name",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Verify email is approved
+      if (!emailVerified) {
+        toast({
+          title: "Email Not Verified",
+          description: "Please verify your institutional email first",
           variant: "destructive"
         });
         return;
@@ -195,15 +264,17 @@ export default function Auth() {
         });
         return;
       }
+
       const selectedCountry = COUNTRIES.find(c => c.code === signupCountry);
-      const {
-        error
-      } = await signUp(signupEmail, signupPassword, signupFullName, {
+      const fullName = `${signupFirstName} ${signupLastName}`;
+      
+      const { error } = await signUp(signupEmail, signupPassword, fullName, {
         schoolName: signupSchoolName,
         countryCode: signupCountry,
         currency: selectedCountry?.currency || "KES",
         schoolType: signupInstitutionLevel
       });
+
       if (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
         toast({
@@ -213,6 +284,10 @@ export default function Auth() {
         });
         return;
       }
+
+      // Mark email as used
+      await supabase.rpc('mark_email_used', { p_email: signupEmail });
+
       toast({
         title: "Success!",
         description: "School created successfully. Redirecting to dashboard..."
@@ -552,62 +627,108 @@ export default function Auth() {
                   </div>
                 </form> : <form onSubmit={handleStaffSignup} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="signup-name">Your Full Name</Label>
-                    <Input id="signup-name" type="text" placeholder="John Doe" value={signupFullName} onChange={e => setSignupFullName(e.target.value)} required />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-school">School Name</Label>
-                    <Input id="signup-school" type="text" placeholder="Your School Name" value={signupSchoolName} onChange={e => setSignupSchoolName(e.target.value)} required />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-country">Country</Label>
-                      <Select value={signupCountry} onValueChange={setSignupCountry}>
-                        <SelectTrigger id="signup-country">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {COUNTRIES.map(c => <SelectItem key={c.code} value={c.code}>
-                              {c.name}
-                            </SelectItem>)}
-                        </SelectContent>
-                      </Select>
+                    <Label htmlFor="signup-email">Institutional Email Address</Label>
+                    <div className="flex gap-2">
+                      <Input 
+                        id="signup-email" 
+                        type="email" 
+                        placeholder="staff@school.edu" 
+                        value={signupEmail} 
+                        onChange={e => {
+                          setSignupEmail(e.target.value);
+                          setEmailVerified(false);
+                        }} 
+                        required 
+                        disabled={emailVerified}
+                      />
+                      <Button 
+                        type="button" 
+                        onClick={handleVerifyEmail}
+                        disabled={emailVerifying || emailVerified || !signupEmail}
+                      >
+                        {emailVerifying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {emailVerified ? "✓ Verified" : "Verify"}
+                      </Button>
                     </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-level">Institution Level</Label>
-                      <Select value={signupInstitutionLevel} onValueChange={setSignupInstitutionLevel}>
-                        <SelectTrigger id="signup-level">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {INSTITUTION_LEVELS.map(level => <SelectItem key={level.value} value={level.value}>
-                              {level.label}
-                            </SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-email">Email Address</Label>
-                    <Input id="signup-email" type="email" placeholder="principal@school.edu" value={signupEmail} onChange={e => setSignupEmail(e.target.value)} required />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-password">Create Password</Label>
-                    <PasswordInput id="signup-password" placeholder="Strong password" value={signupPassword} onChange={setSignupPassword} required />
                     <p className="text-xs text-muted-foreground">
-                      At least 10 characters • Mix of letters, numbers & symbols • Not a known breach
+                      Use your institutional email provided by your IT department
                     </p>
                   </div>
 
-                  <Button type="submit" className="w-full" disabled={isSigningUp}>
-                    {isSigningUp && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Create School Account
-                  </Button>
+                  {emailVerified && <>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="signup-first-name">First Name</Label>
+                        <Input 
+                          id="signup-first-name" 
+                          type="text" 
+                          placeholder="John" 
+                          value={signupFirstName} 
+                          onChange={e => setSignupFirstName(e.target.value)} 
+                          required 
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="signup-last-name">Last Name</Label>
+                        <Input 
+                          id="signup-last-name" 
+                          type="text" 
+                          placeholder="Doe" 
+                          value={signupLastName} 
+                          onChange={e => setSignupLastName(e.target.value)} 
+                          required 
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-school">School Name</Label>
+                      <Input id="signup-school" type="text" placeholder="Your School Name" value={signupSchoolName} onChange={e => setSignupSchoolName(e.target.value)} required />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="signup-country">Country</Label>
+                        <Select value={signupCountry} onValueChange={setSignupCountry}>
+                          <SelectTrigger id="signup-country">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {COUNTRIES.map(c => <SelectItem key={c.code} value={c.code}>
+                                {c.name}
+                              </SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="signup-level">Institution Level</Label>
+                        <Select value={signupInstitutionLevel} onValueChange={setSignupInstitutionLevel}>
+                          <SelectTrigger id="signup-level">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {INSTITUTION_LEVELS.map(level => <SelectItem key={level.value} value={level.value}>
+                                {level.label}
+                              </SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-password">Create Password</Label>
+                      <PasswordInput id="signup-password" placeholder="Strong password" value={signupPassword} onChange={setSignupPassword} required />
+                      <p className="text-xs text-muted-foreground">
+                        At least 10 characters • Mix of letters, numbers & symbols • Not a known breach
+                      </p>
+                    </div>
+
+                    <Button type="submit" className="w-full" disabled={isSigningUp}>
+                      {isSigningUp && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      Create School Account
+                    </Button>
+                  </>}
 
                   <div className="text-center">
                     <Button type="button" variant="link" className="text-sm" onClick={() => setMode("login")}>

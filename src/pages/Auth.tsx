@@ -730,11 +730,15 @@ export default function Auth() {
                   </div>
 
                   <div className="space-y-2">
-                    
-                    <PasswordInput id="staff-password" placeholder="Enter your password" value={staffPassword} onChange={setStaffPassword} required />
-                    <p className="text-xs text-muted-foreground">
-                      Must be at least 10 characters with letters, numbers, and symbols
-                    </p>
+                    <Label htmlFor="staff-password">Password</Label>
+                    <Input 
+                      id="staff-password" 
+                      type="password"
+                      placeholder="Enter your password" 
+                      value={staffPassword} 
+                      onChange={e => setStaffPassword(e.target.value)} 
+                      required 
+                    />
                   </div>
 
                   <Button type="submit" className="w-full" disabled={isStaffLoading}>
@@ -840,7 +844,7 @@ export default function Auth() {
 
                     <div className="space-y-2">
                       <Label htmlFor="signup-password">Create Password</Label>
-                      <PasswordInput id="signup-password" placeholder="Strong password" value={signupPassword} onChange={setSignupPassword} required />
+                      <PasswordInput id="signup-password" placeholder="Strong password" value={signupPassword} onChange={setSignupPassword} required showStrength={true} />
                       <div className="text-xs space-y-1 text-muted-foreground">
                         <p className="font-medium">Password must contain:</p>
                         <ul className="space-y-0.5 ml-4 list-disc">
@@ -855,11 +859,12 @@ export default function Auth() {
 
                     <div className="space-y-2">
                       <Label htmlFor="signup-confirm-password">Confirm Password</Label>
-                      <PasswordInput 
-                        id="signup-confirm-password" 
+                      <Input
+                        id="signup-confirm-password"
+                        type="password"
                         placeholder="Re-enter your password" 
                         value={signupConfirmPassword} 
-                        onChange={setSignupConfirmPassword} 
+                        onChange={e => setSignupConfirmPassword(e.target.value)} 
                         required 
                       />
                       {signupConfirmPassword && signupPassword !== signupConfirmPassword && (
@@ -965,7 +970,14 @@ export default function Auth() {
 
                     <div className="space-y-2">
                       <Label htmlFor="student-password">Password</Label>
-                      <PasswordInput id="student-password" placeholder="Your password" value={studentPassword} onChange={setStudentPassword} required />
+                      <Input
+                        id="student-password"
+                        type="password"
+                        placeholder="Your password" 
+                        value={studentPassword} 
+                        onChange={e => setStudentPassword(e.target.value)} 
+                        required 
+                      />
                     </div>
                   </> : <>
                     <div className="space-y-2">

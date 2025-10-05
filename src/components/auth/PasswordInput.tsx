@@ -13,6 +13,7 @@ interface PasswordInputProps {
   label?: string;
   placeholder?: string;
   required?: boolean;
+  showStrength?: boolean;
 }
 
 export function PasswordInput({
@@ -22,6 +23,7 @@ export function PasswordInput({
   label = "Password",
   placeholder = "Enter password",
   required = false,
+  showStrength = false,
 }: PasswordInputProps) {
   const [showRequirements, setShowRequirements] = useState(false);
   const { data: rules } = useValidationRules();
@@ -42,7 +44,7 @@ export function PasswordInput({
         required={required}
       />
 
-      {showRequirements && value.length > 0 && (
+      {showStrength && showRequirements && value.length > 0 && (
         <div className="space-y-2 text-sm">
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground">Strength:</span>

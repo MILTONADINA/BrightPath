@@ -134,6 +134,7 @@ export default function ResetPassword() {
                 value={newPassword} 
                 onChange={setNewPassword} 
                 required 
+                showStrength={true}
               />
               <div className="text-xs space-y-1 text-muted-foreground">
                 <p className="font-medium">Password must contain:</p>
@@ -149,11 +150,12 @@ export default function ResetPassword() {
 
             <div className="space-y-2">
               <Label htmlFor="confirm-password">Confirm Password</Label>
-              <PasswordInput 
-                id="confirm-password" 
+              <Input
+                id="confirm-password"
+                type="password"
                 placeholder="Re-enter your password" 
                 value={confirmPassword} 
-                onChange={setConfirmPassword} 
+                onChange={e => setConfirmPassword(e.target.value)} 
                 required 
               />
               {confirmPassword && newPassword !== confirmPassword && (

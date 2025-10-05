@@ -20,6 +20,22 @@ export interface CalendarEvent {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  meeting_url?: string | null;
+  meeting_platform?: string | null;
+  sync_to_calendar?: boolean;
+  reminder_enabled?: boolean;
+  reminder_hours_before?: number;
+}
+
+export interface EventAttendee {
+  id: string;
+  event_id: string;
+  attendee_type: "all_staff" | "department" | "role" | "class" | "custom";
+  department_id?: string | null;
+  role?: "admin" | "exam_officer" | "finance" | "hod" | "owner" | "parent" | "principal" | "student" | "teacher" | "vendor" | null;
+  class_section_id?: string | null;
+  user_id?: string | null;
+  tenant_id: string;
 }
 
 export function useCalendarEvents(startDate?: string, endDate?: string) {
@@ -175,6 +191,57 @@ export function useSaveCalendarSettings() {
     },
     onError: (error: Error) => {
       toast.error(`Failed to save settings: ${error.message}`);
+    },
+  });
+}
+
+export function useEventAttendees(eventId?: string) {
+  return useQuery({
+    queryKey: ["event_attendees", eventId],
+    queryFn: async () => {
+      if (!eventId) return [];
+
+      const { data, error } = await supabase
+        .from("calendar_event_attendees")
+        .select("*")
+        .eq("event_id", eventId);
+
+      if (error) throw error;
+      return (data || []) as EventAttendee[];
+    },
+    enabled: !!eventId,
+  });
+}
+
+export function useAddEventAttendees() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ eventId, attendees }: { 
+      eventId: string; 
+      attendees: Omit<EventAttendee, "id" | "event_id" | "tenant_id" | "created_at">[] 
+    }) => {
+      if (!profile?.tenant_id) throw new Error("No tenant ID");
+
+      const { error } = await supabase
+        .from("calendar_event_attendees")
+        .insert(
+          attendees.map(a => ({
+            ...a,
+            event_id: eventId,
+            tenant_id: profile.tenant_id,
+          }))
+        );
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["event_attendees"] });
+      toast.success("Attendees added successfully");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to add attendees: ${error.message}`);
     },
   });
 }

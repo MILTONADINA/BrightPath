@@ -1,0 +1,182 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { Resend } from "npm:resend@2.0.0";
+
+const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+interface SignupRequest {
+  email: string;
+  password: string;
+  full_name: string;
+  choice: "group" | "standalone";
+}
+
+// Rate limiting: simple in-memory store (resets on function restart)
+const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(key: string): boolean {
+  const now = Date.now();
+  const limit = rateLimitStore.get(key);
+  
+  if (!limit || limit.resetAt < now) {
+    rateLimitStore.set(key, { count: 1, resetAt: now + 10 * 60 * 1000 }); // 10 minutes
+    return true;
+  }
+  
+  if (limit.count >= 5) {
+    return false;
+  }
+  
+  limit.count++;
+  return true;
+}
+
+const handler = async (req: Request): Promise<Response> => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { email, password, full_name, choice }: SignupRequest = await req.json();
+
+    // Validate input
+    if (!email || !password || !full_name || !choice) {
+      return new Response(
+        JSON.stringify({ error: "Missing required fields" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (!["group", "standalone"].includes(choice)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid choice" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Rate limiting
+    const rateLimitKey = `${email}:${req.headers.get("x-forwarded-for") || "unknown"}`;
+    if (!checkRateLimit(rateLimitKey)) {
+      return new Response(
+        JSON.stringify({ error: "Too many signup attempts. Please try again later." }),
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Create service role client for signup_intents
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
+    // Generate unique token
+    const token = crypto.randomUUID();
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
+    // Create signup intent
+    const { data: intent, error: intentError } = await supabaseAdmin
+      .from("signup_intents")
+      .insert({
+        email,
+        full_name,
+        choice,
+        token,
+        expires_at: expiresAt.toISOString(),
+        payload: { password }, // Store temporarily for later user creation
+      })
+      .select()
+      .single();
+
+    if (intentError) {
+      console.error("Error creating signup intent:", intentError);
+      return new Response(
+        JSON.stringify({ error: "Failed to create signup request" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Send confirmation email
+    const confirmUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/onboarding-confirm?token=${token}`;
+    
+    try {
+      await resend.emails.send({
+        from: "SchoolHub <onboarding@resend.dev>",
+        to: [email],
+        subject: "Confirm your SchoolHub account",
+        html: `
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <style>
+                body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; color: #1F2937; }
+                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                .header { background: #0F766E; color: white; padding: 30px 20px; text-align: center; border-radius: 8px 8px 0 0; }
+                .content { background: #FAFAFA; padding: 30px 20px; border-radius: 0 0 8px 8px; }
+                .button { display: inline-block; background: #0F766E; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: 600; margin: 20px 0; }
+                .footer { text-align: center; margin-top: 20px; color: #69717D; font-size: 14px; }
+                .expiry { background: #FEF3C7; border-left: 4px solid #D97706; padding: 12px; margin: 20px 0; border-radius: 4px; }
+              </style>
+            </head>
+            <body>
+              <div class="container">
+                <div class="header">
+                  <h1 style="margin: 0;">Welcome to SchoolHub</h1>
+                </div>
+                <div class="content">
+                  <p>Hi ${full_name},</p>
+                  <p>Thank you for choosing SchoolHub! Please confirm your email address to complete your account setup.</p>
+                  <div style="text-align: center;">
+                    <a href="${confirmUrl}" class="button">Confirm Email Address</a>
+                  </div>
+                  <div class="expiry">
+                    <strong>⏰ This link expires in 24 hours</strong>
+                  </div>
+                  <p style="font-size: 14px; color: #69717D;">If you didn't create this account, you can safely ignore this email.</p>
+                  <p style="font-size: 14px; color: #69717D;">If the button doesn't work, copy and paste this link:<br/>
+                  <code style="background: #E5E7EB; padding: 4px 8px; border-radius: 4px; display: inline-block; margin-top: 8px;">${confirmUrl}</code>
+                  </p>
+                </div>
+                <div class="footer">
+                  <p>SchoolHub - Modern School Management</p>
+                </div>
+              </div>
+            </body>
+          </html>
+        `,
+      });
+
+      console.log("Confirmation email sent successfully to:", email);
+    } catch (emailError) {
+      console.error("Error sending confirmation email:", emailError);
+      // Don't fail the request - intent is created, user can request resend
+    }
+
+    return new Response(
+      JSON.stringify({ 
+        ok: true,
+        message: "Confirmation email sent. Please check your inbox.",
+      }),
+      {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  } catch (error: any) {
+    console.error("Error in onboarding-signup:", error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+};
+
+serve(handler);

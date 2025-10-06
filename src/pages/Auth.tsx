@@ -68,6 +68,8 @@ export default function Auth() {
   const config = getConfig();
   const [activeTab, setActiveTab] = useState<AuthTab>("staff");
   const [mode, setMode] = useState<"login" | "signup">("login");
+  const [showEmailSent, setShowEmailSent] = useState(false);
+  const [signupChoice, setSignupChoice] = useState<"group" | "standalone">("standalone");
 
   // Staff state
   const [staffEmail, setStaffEmail] = useState("");
@@ -91,6 +93,8 @@ export default function Auth() {
   const [isStudentLoading, setIsStudentLoading] = useState(false);
 
   // Signup state (for staff creating new school)
+  const [showEmailSent, setShowEmailSent] = useState(false);
+  const [signupChoice, setSignupChoice] = useState<"group" | "standalone">("standalone");
   const [signupFirstName, setSignupFirstName] = useState("");
   const [signupLastName, setSignupLastName] = useState("");
   const [signupSchoolName, setSignupSchoolName] = useState("");
@@ -250,8 +254,44 @@ export default function Auth() {
     }
   };
 
-  // Staff signup (create new school)
+  // Staff signup - NEW email confirmation flow
   const handleStaffSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSigningUp(true);
+    
+    try {
+      const fullName = `${signupFirstName} ${signupLastName}`.trim();
+      
+      const { data, error } = await supabase.functions.invoke("onboarding-signup", {
+        body: {
+          email: signupEmail,
+          password: signupPassword,
+          full_name: fullName,
+          choice: signupChoice,
+        },
+      });
+
+      if (error) throw error;
+
+      setShowEmailSent(true);
+      toast({
+        title: "Check Your Email",
+        description: "We've sent you a confirmation link. Please check your inbox.",
+      });
+    } catch (error: any) {
+      console.error("Signup error:", error);
+      toast({
+        title: "Signup Failed",
+        description: error.message || "Please try again",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSigningUp(false);
+    }
+  };
+
+  // Legacy signup for existing flow
+  const handleStaffSignupLegacy = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSigningUp(true);
     try {

@@ -50,6 +50,10 @@ const VendorSubscriptionManagement = lazy(() => import("./pages/VendorSubscripti
 const InstitutionManagement = lazy(() => import("./pages/InstitutionManagement"));
 const EmailWhitelistManagement = lazy(() => import("./pages/EmailWhitelistManagement"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const OnboardingWelcome = lazy(() => import("./pages/onboarding/Welcome"));
+const StandaloneSchool = lazy(() => import("./pages/onboarding/StandaloneSchool"));
+const GroupOrganization = lazy(() => import("./pages/onboarding/GroupOrganization"));
 
 const config = getConfig();
 
@@ -81,6 +85,9 @@ const App = () => {
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/onboarding/welcome" element={<OnboardingWelcome />} />
+            <Route path="/onboarding/standalone/school" element={<StandaloneSchool />} />
+            <Route path="/onboarding/group/organization" element={<GroupOrganization />} />
             <Route path="/onboarding/owner" element={<OwnerOnboarding />} />
             <Route path="/onboarding/user" element={<EndUserOnboarding />} />
             <Route

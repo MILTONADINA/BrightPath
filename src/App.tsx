@@ -50,7 +50,6 @@ const VendorSubscriptionManagement = lazy(() => import("./pages/VendorSubscripti
 const InstitutionManagement = lazy(() => import("./pages/InstitutionManagement"));
 const EmailWhitelistManagement = lazy(() => import("./pages/EmailWhitelistManagement"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const OnboardingWelcome = lazy(() => import("./pages/onboarding/Welcome"));
 const StandaloneSchool = lazy(() => import("./pages/onboarding/StandaloneSchool"));
 const GroupOrganization = lazy(() => import("./pages/onboarding/GroupOrganization"));

@@ -53,6 +53,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const OnboardingWelcome = lazy(() => import("./pages/onboarding/Welcome"));
 const StandaloneSchool = lazy(() => import("./pages/onboarding/StandaloneSchool"));
 const GroupOrganization = lazy(() => import("./pages/onboarding/GroupOrganization"));
+const GroupSchools = lazy(() => import("./pages/onboarding/GroupSchools"));
 
 const config = getConfig();
 
@@ -87,6 +88,7 @@ const App = () => {
             <Route path="/onboarding/welcome" element={<OnboardingWelcome />} />
             <Route path="/onboarding/standalone/school" element={<StandaloneSchool />} />
             <Route path="/onboarding/group/organization" element={<GroupOrganization />} />
+            <Route path="/onboarding/group/schools" element={<GroupSchools />} />
             <Route path="/onboarding/owner" element={<OwnerOnboarding />} />
             <Route path="/onboarding/user" element={<EndUserOnboarding />} />
             <Route

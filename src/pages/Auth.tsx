@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, GraduationCap } from "lucide-react";
+import { Loader2, GraduationCap, Mail } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,7 +55,7 @@ const INSTITUTION_LEVELS = [{
   label: "University/College"
 }];
 type AuthTab = "staff" | "parent" | "student";
-export default function Auth() {
+function Auth() {
   const {
     signIn,
     signUp,
@@ -698,7 +698,9 @@ export default function Auth() {
       setIsStudentLoading(false);
     }
   };
-  return <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-primary/10 p-4">
+  
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-primary/10 p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-2 text-center">
           <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
@@ -721,11 +723,33 @@ export default function Auth() {
 
             {/* STAFF TAB */}
             <TabsContent value="staff" className="space-y-4">
-              <div className="text-sm text-muted-foreground text-center mb-4">
-                School staff members (invited only)
-              </div>
-
-              {showPasswordReset ? (
+              {showEmailSent ? (
+                <div className="text-center space-y-4 py-6">
+                  <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
+                    <Mail className="h-8 w-8 text-primary" />
+                  </div>
+                  <h3 className="text-lg font-semibold">Check Your Email</h3>
+                  <p className="text-sm text-muted-foreground max-w-sm mx-auto">
+                    We've sent a confirmation link to <strong>{signupEmail}</strong>. 
+                    Please check your inbox and click the link to confirm your account.
+                  </p>
+                  <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4 text-sm">
+                    <p className="text-amber-800 dark:text-amber-200">
+                      ⏰ <strong>The link expires in 24 hours.</strong>
+                    </p>
+                  </div>
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={() => {
+                      setShowEmailSent(false);
+                      setMode("login");
+                    }}
+                  >
+                    Back to Login
+                  </Button>
+                </div>
+              ) : showPasswordReset ? (
                 <form onSubmit={handlePasswordReset} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="reset-email">Email Address</Label>
@@ -762,6 +786,10 @@ export default function Auth() {
                   </div>
                 </form>
               ) : mode === "login" ? <form onSubmit={handleStaffLogin} className="space-y-4">
+                  <div className="text-sm text-muted-foreground text-center mb-4">
+                    School staff members and administrators
+                  </div>
+                  
                   <div className="space-y-2">
                     <Label htmlFor="staff-email">Email Address</Label>
                     <Input id="staff-email" type="email" placeholder="your.email@school.edu" value={staffEmail} onChange={e => setStaffEmail(e.target.value)} required autoComplete="email" />
@@ -784,139 +812,130 @@ export default function Auth() {
                     Sign In as Staff
                   </Button>
 
-                  <div className="text-center">
-                    <Button type="button" variant="link" className="text-sm" onClick={() => setMode("signup")}>
-                      Creating a new school? Sign up here
+                  <div className="text-center space-y-2">
+                    <Button type="button" variant="link" className="text-sm" onClick={() => setShowPasswordReset(true)}>
+                      Forgot password?
                     </Button>
-                  </div>
-                </form> : <form onSubmit={handleStaffSignup} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-email">Institutional Email Address</Label>
-                    <div className="flex gap-2">
-                      <Input 
-                        id="signup-email" 
-                        type="email" 
-                        placeholder="staff@school.edu" 
-                        value={signupEmail} 
-                        onChange={e => {
-                          setSignupEmail(e.target.value);
-                          setEmailVerified(false);
-                        }} 
-                        required 
-                        disabled={emailVerified}
-                      />
-                      <Button 
-                        type="button" 
-                        onClick={handleVerifyEmail}
-                        disabled={emailVerifying || emailVerified || !signupEmail}
-                      >
-                        {emailVerifying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        {emailVerified ? "✓ Verified" : "Verify"}
+                    <div>
+                      <Button type="button" variant="link" className="text-sm" onClick={() => setMode("signup")}>
+                        Creating a new school? Sign up here
                       </Button>
                     </div>
+                  </div>
+                </form> : <form onSubmit={handleStaffSignup} className="space-y-4">
+                  <div className="text-center mb-4">
+                    <h3 className="font-semibold mb-2">Create your SchoolHub account</h3>
+                    <p className="text-sm text-muted-foreground">Set up your school management system</p>
+                  </div>
+
+                  {/* Choice Selector: Group or Standalone */}
+                  <div className="space-y-2">
+                    <Label>Account Type</Label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setSignupChoice("standalone")}
+                        className={`p-4 border-2 rounded-lg text-left transition-all ${
+                          signupChoice === "standalone"
+                            ? "border-primary bg-primary/5"
+                            : "border-border hover:border-primary/50"
+                        }`}
+                      >
+                        <div className="font-semibold mb-1">Standalone School</div>
+                        <div className="text-xs text-muted-foreground">
+                          Single school management
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSignupChoice("group")}
+                        className={`p-4 border-2 rounded-lg text-left transition-all ${
+                          signupChoice === "group"
+                            ? "border-primary bg-primary/5"
+                            : "border-border hover:border-primary/50"
+                        }`}
+                      >
+                        <div className="font-semibold mb-1">Group of Schools</div>
+                        <div className="text-xs text-muted-foreground">
+                          Multi-school organization
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-first-name">First Name</Label>
+                      <Input 
+                        id="signup-first-name" 
+                        type="text" 
+                        placeholder="John" 
+                        value={signupFirstName} 
+                        onChange={e => setSignupFirstName(e.target.value)} 
+                        required 
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-last-name">Last Name</Label>
+                      <Input 
+                        id="signup-last-name" 
+                        type="text" 
+                        placeholder="Doe" 
+                        value={signupLastName} 
+                        onChange={e => setSignupLastName(e.target.value)} 
+                        required 
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-email">Email Address</Label>
+                    <Input 
+                      id="signup-email" 
+                      type="email" 
+                      placeholder="principal@school.edu" 
+                      value={signupEmail} 
+                      onChange={e => setSignupEmail(e.target.value)} 
+                      required 
+                    />
                     <p className="text-xs text-muted-foreground">
-                      Use your institutional email provided by your IT department
+                      Use your professional email address
                     </p>
                   </div>
 
-                  {emailVerified && <>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="signup-first-name">First Name</Label>
-                        <Input 
-                          id="signup-first-name" 
-                          type="text" 
-                          placeholder="John" 
-                          value={signupFirstName} 
-                          onChange={e => setSignupFirstName(e.target.value)} 
-                          required 
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="signup-last-name">Last Name</Label>
-                        <Input 
-                          id="signup-last-name" 
-                          type="text" 
-                          placeholder="Doe" 
-                          value={signupLastName} 
-                          onChange={e => setSignupLastName(e.target.value)} 
-                          required 
-                        />
-                      </div>
-                    </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-password">Create Password</Label>
+                    <PasswordInput 
+                      id="signup-password" 
+                      placeholder="Create a strong password" 
+                      value={signupPassword} 
+                      onChange={setSignupPassword} 
+                      required 
+                      showStrength={true} 
+                    />
+                  </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-school">School Name</Label>
-                      <Input id="signup-school" type="text" placeholder="Your School Name" value={signupSchoolName} onChange={e => setSignupSchoolName(e.target.value)} required />
-                    </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-confirm-password">Confirm Password</Label>
+                    <Input
+                      id="signup-confirm-password"
+                      type="password"
+                      placeholder="Re-enter your password" 
+                      value={signupConfirmPassword} 
+                      onChange={e => setSignupConfirmPassword(e.target.value)} 
+                      required 
+                    />
+                    {signupConfirmPassword && signupPassword !== signupConfirmPassword && (
+                      <p className="text-xs text-destructive">
+                        Passwords do not match
+                      </p>
+                    )}
+                  </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="signup-country">Country</Label>
-                        <Select value={signupCountry} onValueChange={setSignupCountry}>
-                          <SelectTrigger id="signup-country">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {COUNTRIES.map(c => <SelectItem key={c.code} value={c.code}>
-                                {c.name}
-                              </SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="signup-level">Institution Level</Label>
-                        <Select value={signupInstitutionLevel} onValueChange={setSignupInstitutionLevel}>
-                          <SelectTrigger id="signup-level">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {INSTITUTION_LEVELS.map(level => <SelectItem key={level.value} value={level.value}>
-                                {level.label}
-                              </SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-password">Create Password</Label>
-                      <PasswordInput id="signup-password" placeholder="Strong password" value={signupPassword} onChange={setSignupPassword} required showStrength={true} />
-                      <div className="text-xs space-y-1 text-muted-foreground">
-                        <p className="font-medium">Password must contain:</p>
-                        <ul className="space-y-0.5 ml-4 list-disc">
-                          <li>At least 10 characters</li>
-                          <li>One uppercase letter (A-Z)</li>
-                          <li>One lowercase letter (a-z)</li>
-                          <li>One number (0-9)</li>
-                          <li>One special character (!@#$%^&*)</li>
-                        </ul>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-confirm-password">Confirm Password</Label>
-                      <Input
-                        id="signup-confirm-password"
-                        type="password"
-                        placeholder="Re-enter your password" 
-                        value={signupConfirmPassword} 
-                        onChange={e => setSignupConfirmPassword(e.target.value)} 
-                        required 
-                      />
-                      {signupConfirmPassword && signupPassword !== signupConfirmPassword && (
-                        <p className="text-xs text-destructive">
-                          Passwords do not match
-                        </p>
-                      )}
-                    </div>
-
-                    <Button type="submit" className="w-full" disabled={isSigningUp}>
-                      {isSigningUp && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      Create School Account
-                    </Button>
-                  </>}
+                  <Button type="submit" className="w-full" disabled={isSigningUp}>
+                    {isSigningUp && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Create Account
+                  </Button>
 
                   <div className="text-center">
                     <Button type="button" variant="link" className="text-sm" onClick={() => setMode("login")}>
@@ -1029,7 +1048,7 @@ export default function Auth() {
                     </div>
                   </>}
 
-                <Button type="submit" className="w-full" disabled={isStudentLoading}>
+                 <Button type="submit" className="w-full" disabled={isStudentLoading}>
                   {isStudentLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Sign In as Student
                 </Button>
@@ -1038,5 +1057,8 @@ export default function Auth() {
           </Tabs>
         </CardContent>
       </Card>
-    </div>;
+    </div>
+  );
 }
+
+export default Auth;

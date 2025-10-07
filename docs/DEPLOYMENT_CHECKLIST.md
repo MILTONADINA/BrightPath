@@ -160,13 +160,13 @@
 ### Critical Environment Variables to Verify
 ```bash
 # Supabase (Already configured via Lovable Cloud)
-VITE_SUPABASE_URL=<production-url>
-VITE_SUPABASE_PUBLISHABLE_KEY=<production-key>
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=your_anon_key_here
 
-# Edge Function Secrets (Set in Supabase dashboard)
-RESEND_API_KEY=<production-key>
-MPESA_CONSUMER_KEY=<production-key>
-MPESA_CONSUMER_SECRET=<production-secret>
+# Edge Function Secrets (Set in backend dashboard)
+RESEND_API_KEY=your_resend_key_here
+MPESA_CONSUMER_KEY=your_mpesa_key_here
+MPESA_CONSUMER_SECRET=your_mpesa_secret_here
 AFRICAS_TALKING_API_KEY=<production-key>
 WHATSAPP_ACCESS_TOKEN=<production-token>
 ```

@@ -93,8 +93,6 @@ export default function Auth() {
   const [isStudentLoading, setIsStudentLoading] = useState(false);
 
   // Signup state (for staff creating new school)
-  const [showEmailSent, setShowEmailSent] = useState(false);
-  const [signupChoice, setSignupChoice] = useState<"group" | "standalone">("standalone");
   const [signupFirstName, setSignupFirstName] = useState("");
   const [signupLastName, setSignupLastName] = useState("");
   const [signupSchoolName, setSignupSchoolName] = useState("");

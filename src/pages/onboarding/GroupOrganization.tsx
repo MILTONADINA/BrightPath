@@ -59,8 +59,11 @@ export default function GroupOrganization() {
         throw new Error("No active session");
       }
 
-      const { data, error } = await supabase.functions.invoke("onboarding-group/create-org", {
-        body: formData,
+      const { data, error } = await supabase.functions.invoke("onboarding-group", {
+        body: {
+          action: "create-org",
+          ...formData,
+        },
       });
 
       if (error) throw error;

@@ -289,9 +289,9 @@ Configuration: `src/lib/logger.ts`
 
 ```bash
 # .env.example (template only)
-VITE_API_BASE_URL=
-VITE_SUPABASE_URL=
-VITE_SUPABASE_PUBLISHABLE_KEY=
+VITE_API_BASE_URL=https://your-domain.com
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=your_anon_key_here
 ```
 
 ### Centralized Configuration

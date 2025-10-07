@@ -66,8 +66,8 @@ docker build -t schoolhub:latest .
 
 # Run container
 docker run -p 8080:8080 \
-  -e VITE_SUPABASE_URL=your_url \
-  -e VITE_SUPABASE_PUBLISHABLE_KEY=your_key \
+  -e VITE_SUPABASE_URL=https://your-project.supabase.co \
+  -e VITE_SUPABASE_PUBLISHABLE_KEY=your_anon_key_here \
   schoolhub:latest
 ```
 

@@ -104,10 +104,29 @@ const handler = async (req: Request): Promise<Response> => {
       .update({ used: true })
       .eq("id", verifyData.invitation_id);
 
+    // Initialize onboarding state for end user
+    const { error: onboardingError } = await supabaseAdmin
+      .from("onboarding_state")
+      .insert({
+        user_id: authData.user.id,
+        tenant_id: verifyData.tenant_id,
+        persona: 'end_user',
+        current_step: 0,
+        total_steps: 6,
+        completed_steps: [],
+        skipped_steps: [],
+        metadata: { invitation_id: verifyData.invitation_id }
+      });
+
+    if (onboardingError) {
+      console.error("Error creating onboarding state:", onboardingError);
+    }
+
     return new Response(
       JSON.stringify({ 
         success: true, 
-        message: "Account created successfully. You can now log in." 
+        message: "Account created successfully. You can now log in.",
+        requiresOnboarding: true
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

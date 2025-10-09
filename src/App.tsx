@@ -56,6 +56,7 @@ const GroupOrganization = lazy(() => import("./pages/onboarding/GroupOrganizatio
 const GroupSchools = lazy(() => import("./pages/onboarding/GroupSchools"));
 const OwnerDashboard = lazy(() => import("./pages/OwnerDashboard"));
 const OwnerPolicies = lazy(() => import("./pages/OwnerPolicies"));
+const PlanSelection = lazy(() => import("./pages/PlanSelection"));
 
 const config = getConfig();
 
@@ -111,6 +112,28 @@ const App = () => {
                 <ErrorBoundary>
                   <ProtectedRoute>
                     <OwnerPolicies />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            
+            {/* Plan Selection */}
+            <Route
+              path="/plans"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <PlanSelection />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/settings/subscription"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <PlanSelection />
                   </ProtectedRoute>
                 </ErrorBoundary>
               }

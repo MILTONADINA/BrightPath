@@ -100,7 +100,9 @@ export function useOfflineSync() {
   return {
     isOnline,
     queuedOperations,
+    pendingCount: queuedOperations.length,
     queueOperation,
     syncQueue,
+    isSyncing: false,
   };
 }

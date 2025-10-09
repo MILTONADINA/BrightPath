@@ -200,18 +200,21 @@ function Auth() {
                 Forgot password?
               </Button>
             </div>
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={isLoading}
-            >
-              {isLoading && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Sign In
             </Button>
           </form>
-          <div className="mt-6 text-center text-sm text-muted-foreground">
+          <div className="mt-6 text-center">
+            <Button
+              type="button"
+              variant="link"
+              onClick={() => navigate("/accept-invitation")}
+            >
+              Have an invitation? Activate your account
+            </Button>
+          </div>
+          <div className="mt-2 text-center text-sm text-muted-foreground">
             <p>Staff, students, and parents are added by school administrators.</p>
             <p className="mt-1">Contact your IT department if you need access.</p>
           </div>

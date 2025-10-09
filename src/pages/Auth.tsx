@@ -178,6 +178,7 @@ function Auth() {
 
     setEmailVerifying(true);
     try {
+      // Check if email is whitelisted for staff signup
       const { data, error } = await supabase.rpc('is_email_whitelisted', {
         p_email: signupEmail,
         p_user_type: 'staff'
@@ -255,6 +256,17 @@ function Auth() {
   // Staff signup - NEW email confirmation flow
   const handleStaffSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Verify email is whitelisted before proceeding
+    if (!emailVerified) {
+      toast({
+        title: "Email Verification Required",
+        description: "Please verify your institutional email before signing up",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     setIsSigningUp(true);
     
     try {

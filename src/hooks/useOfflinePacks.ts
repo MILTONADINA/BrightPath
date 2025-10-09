@@ -49,7 +49,7 @@ export function useOfflinePacks(classSectionId?: string) {
 
       const { data, error } = await query;
       if (error) throw error;
-      return data as OfflinePack[];
+      return data as unknown as OfflinePack[];
     },
     enabled: !!profile?.tenant_id,
   });

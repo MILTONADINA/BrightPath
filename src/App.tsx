@@ -70,6 +70,7 @@ const BroadcastCenter = lazy(() => import("./pages/BroadcastCenter"));
 const SecurityDashboard = lazy(() => import("./pages/SecurityDashboard"));
 const IntegrationsManagement = lazy(() => import("./pages/IntegrationsManagement"));
 const BatchOperations = lazy(() => import("./pages/BatchOperations"));
+const MonitoringDashboard = lazy(() => import("./pages/MonitoringDashboard"));
 const PlanSelection = lazy(() => import("./pages/PlanSelection"));
 
 const config = getConfig();
@@ -282,6 +283,18 @@ const App = () => {
                 <ErrorBoundary>
                   <ProtectedRoute>
                     <BatchOperations />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            
+            {/* Monitoring Dashboard */}
+            <Route
+              path="/monitoring"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <MonitoringDashboard />
                   </ProtectedRoute>
                 </ErrorBoundary>
               }

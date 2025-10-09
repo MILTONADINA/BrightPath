@@ -54,6 +54,8 @@ const OnboardingWelcome = lazy(() => import("./pages/onboarding/Welcome"));
 const StandaloneSchool = lazy(() => import("./pages/onboarding/StandaloneSchool"));
 const GroupOrganization = lazy(() => import("./pages/onboarding/GroupOrganization"));
 const GroupSchools = lazy(() => import("./pages/onboarding/GroupSchools"));
+const OwnerDashboard = lazy(() => import("./pages/OwnerDashboard"));
+const OwnerPolicies = lazy(() => import("./pages/OwnerPolicies"));
 
 const config = getConfig();
 
@@ -91,6 +93,29 @@ const App = () => {
             <Route path="/onboarding/group/schools" element={<GroupSchools />} />
             <Route path="/onboarding/owner" element={<OwnerOnboarding />} />
             <Route path="/onboarding/user" element={<EndUserOnboarding />} />
+            
+            {/* Owner Console Routes */}
+            <Route
+              path="/owner"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <OwnerDashboard />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/owner/policies"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <OwnerPolicies />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            
             <Route
               path="/dashboard"
               element={

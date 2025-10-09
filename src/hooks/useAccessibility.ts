@@ -1,0 +1,109 @@
+/**
+ * Accessibility Preferences Hook
+ * Manages user accessibility settings
+ */
+
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import { useEffect } from "react";
+
+export interface AccessibilityPreferences {
+  id: string;
+  user_id: string;
+  high_contrast: boolean;
+  large_text: boolean;
+  reduced_motion: boolean;
+  screen_reader_mode: boolean;
+  keyboard_navigation: boolean;
+  focus_indicators: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export function useAccessibility() {
+  const { profile } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: preferences, isLoading } = useQuery({
+    queryKey: ["accessibility-preferences", profile?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("accessibility_preferences" as any)
+        .select("*")
+        .eq("user_id", profile?.id!)
+        .single();
+
+      if (error && error.code !== 'PGRST116') throw error;
+      return data as unknown as AccessibilityPreferences | null;
+    },
+    enabled: !!profile?.id,
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (updates: Partial<AccessibilityPreferences>) => {
+      const { error } = await supabase
+        .from("accessibility_preferences" as any)
+        .upsert({
+          user_id: profile?.id!,
+          ...updates,
+        });
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["accessibility-preferences"] });
+      toast({
+        title: "Accessibility settings updated",
+        description: "Your preferences have been saved.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to update settings",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Apply accessibility settings to document
+  useEffect(() => {
+    if (!preferences) return;
+
+    const root = document.documentElement;
+
+    if (preferences.high_contrast) {
+      root.classList.add('high-contrast');
+    } else {
+      root.classList.remove('high-contrast');
+    }
+
+    if (preferences.large_text) {
+      root.classList.add('large-text');
+    } else {
+      root.classList.remove('large-text');
+    }
+
+    if (preferences.reduced_motion) {
+      root.classList.add('reduced-motion');
+    } else {
+      root.classList.remove('reduced-motion');
+    }
+
+    if (preferences.focus_indicators) {
+      root.classList.add('focus-visible');
+    } else {
+      root.classList.remove('focus-visible');
+    }
+  }, [preferences]);
+
+  return {
+    preferences,
+    isLoading,
+    updatePreferences: updateMutation.mutate,
+    isUpdating: updateMutation.isPending,
+  };
+}

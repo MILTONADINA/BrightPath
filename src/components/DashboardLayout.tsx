@@ -14,6 +14,10 @@ import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { LanguageSelector } from "./localization/LanguageSelector";
+import { AccessibilityMenu } from "./accessibility/AccessibilityMenu";
+import { OfflineIndicator } from "./pwa/OfflineIndicator";
+import { PWAInstallPrompt } from "./pwa/PWAInstallPrompt";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -52,6 +56,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <SidebarTrigger className="h-9 w-9 sm:h-10 sm:w-10 touch-manipulation" />
             
             <div className="flex items-center gap-2 sm:gap-3">
+              <OfflineIndicator />
+              <LanguageSelector />
+              <AccessibilityMenu />
               <Button 
                 variant="ghost" 
                 size="icon" 
@@ -91,6 +98,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </div>
         </SheetContent>
       </Sheet>
+      <PWAInstallPrompt />
     </SidebarProvider>
   );
 }

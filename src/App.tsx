@@ -61,6 +61,8 @@ const PaymentPlans = lazy(() => import("./pages/PaymentPlans"));
 const HouseholdsPage = lazy(() => import("./pages/HouseholdsPage"));
 const OfflinePacksPage = lazy(() => import("./pages/OfflinePacksPage"));
 const MessagingPreferences = lazy(() => import("./pages/MessagingPreferences"));
+const LocaleSettings = lazy(() => import("./pages/LocaleSettings"));
+const AccessibilitySettings = lazy(() => import("./pages/AccessibilitySettings"));
 const AdvancedAnalytics = lazy(() => import("./pages/AdvancedAnalytics"));
 const ResourceLibrary = lazy(() => import("./pages/ResourceLibrary"));
 const CommunicationHub = lazy(() => import("./pages/CommunicationHub"));
@@ -147,6 +149,26 @@ const App = () => {
                 </ErrorBoundary>
               }
             />
+            <Route
+              path="/settings/locale"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <LocaleSettings />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/settings/accessibility"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <AccessibilitySettings />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
             
             {/* Finance Routes */}
             <Route
@@ -177,6 +199,50 @@ const App = () => {
                 <ErrorBoundary>
                   <ProtectedRoute>
                     <OfflinePacksPage />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/resources"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <ResourceLibrary />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            
+            {/* Analytics & Reporting Routes */}
+            <Route
+              path="/analytics/advanced"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <AdvancedAnalytics />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            
+            {/* Communication Routes */}
+            <Route
+              path="/communication/hub"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <CommunicationHub />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/communication/broadcast"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <BroadcastCenter />
                   </ProtectedRoute>
                 </ErrorBoundary>
               }

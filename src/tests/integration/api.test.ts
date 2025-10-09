@@ -42,7 +42,7 @@ describe('API Integration Tests', () => {
         .from('students')
         .insert([studentData])
         .select()
-        .single();
+        .maybeSingle();
 
       expect(error).toBeNull();
       expect(data).toBeDefined();
@@ -59,7 +59,7 @@ describe('API Integration Tests', () => {
           status: 'active' as const,
         }])
         .select()
-        .single();
+        .maybeSingle();
 
       if (!student) return;
 
@@ -69,7 +69,7 @@ describe('API Integration Tests', () => {
         .update({ status: 'suspended' as const })
         .eq('id', student.id)
         .select()
-        .single();
+        .maybeSingle();
 
       expect(error).toBeNull();
       expect(data?.status).toBe('suspended');

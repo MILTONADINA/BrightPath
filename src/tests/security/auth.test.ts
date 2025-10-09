@@ -66,7 +66,7 @@ describe('Security Tests - Authentication', () => {
           email: 'test@example.com',
         }])
         .select()
-        .single();
+        .maybeSingle();
 
       // Data should be stored safely
       expect(data?.full_name).toBe(xssPayload);

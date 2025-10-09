@@ -122,14 +122,27 @@ const handler = async (req: Request): Promise<Response> => {
       console.error("Error creating onboarding state:", onboardingError);
     }
 
-    return new Response(
-      JSON.stringify({ 
-        success: true, 
-        message: "Account created successfully. You can now log in.",
-        requiresOnboarding: true
-      }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    // Generate session for auto-login (same as onboarding-confirm)
+    const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+      type: "magiclink",
+      email,
+    });
+
+    if (linkError || !linkData) {
+      console.error("Error generating magic link:", linkError);
+      // Fallback: return success and let user login manually
+      return new Response(
+        JSON.stringify({ 
+          success: true, 
+          message: "Account created successfully. Please log in with your new password.",
+          requiresOnboarding: true
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Redirect using the generated action link for auto-login
+    return Response.redirect(linkData.properties.action_link, 302);
   } catch (error: any) {
     console.error("Error in accept-invitation:", error);
     return new Response(

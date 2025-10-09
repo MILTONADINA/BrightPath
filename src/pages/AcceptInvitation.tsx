@@ -42,7 +42,9 @@ export default function AcceptInvitation() {
     setIsSubmitting(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke("accept-invitation", {
+      // The edge function will redirect automatically via magic link
+      // We don't need to handle the response here as it's a redirect
+      await supabase.functions.invoke("accept-invitation", {
         body: {
           email,
           temporaryPassword,
@@ -50,24 +52,8 @@ export default function AcceptInvitation() {
         },
       });
 
-      if (error) throw error;
-
-      if (data?.error) {
-        toast({
-          title: "Error",
-          description: data.error,
-          variant: "destructive",
-        });
-        return;
-      }
-
-      toast({
-        title: "Success",
-        description: "Your account has been created. Please log in to complete your setup.",
-      });
-
-      // Redirect to auth with a flag to trigger onboarding after login
-      navigate("/auth?onboarding=true");
+      // Note: If the function succeeds, user will be auto-logged in and redirected
+      // If it fails, we'll catch the error below
     } catch (error: any) {
       console.error("Error accepting invitation:", error);
       toast({

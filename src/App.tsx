@@ -485,7 +485,7 @@ const App = () => {
               }
             />
           <Route
-            path="/owner"
+            path="/owner/console"
             element={
               <ErrorBoundary>
                 <ProtectedRoute requiredRole="owner">

@@ -40,7 +40,7 @@ export default function EndUserOnboarding() {
     <OnboardingFlow
       persona="end_user"
       steps={configuredSteps}
-      completionRoute="/student"
+      completionRoute="/dashboard"
     />
   );
 }

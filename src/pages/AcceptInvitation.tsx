@@ -63,10 +63,11 @@ export default function AcceptInvitation() {
 
       toast({
         title: "Success",
-        description: "Your account has been created. Please log in with your new password.",
+        description: "Your account has been created. Please log in to complete your setup.",
       });
 
-      navigate("/auth");
+      // Redirect to auth with a flag to trigger onboarding after login
+      navigate("/auth?onboarding=true");
     } catch (error: any) {
       console.error("Error accepting invitation:", error);
       toast({

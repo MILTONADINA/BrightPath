@@ -6,6 +6,7 @@ import { useStaffStats } from "@/hooks/useStaff";
 import { StaffDirectoryTab } from "@/components/staff/StaffDirectoryTab";
 import { DepartmentsTab } from "@/components/staff/DepartmentsTab";
 import { TeacherAssignmentsTab } from "@/components/staff/TeacherAssignmentsTab";
+import { UserInvitationForm } from "@/components/admin/UserInvitationForm";
 import { Users, UserCheck, Building2, BookOpen } from "lucide-react";
 import { ProtectedFeature, usePermission } from "@/lib/rbac";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -115,6 +116,9 @@ const Staff = () => {
             <TabsTrigger value="directory">Staff Directory</TabsTrigger>
             <TabsTrigger value="departments">Departments</TabsTrigger>
             <TabsTrigger value="assignments">Teacher Assignments</TabsTrigger>
+            {canManageStaff && (
+              <TabsTrigger value="invitations">Invite Users</TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="directory">
@@ -128,6 +132,12 @@ const Staff = () => {
           <TabsContent value="assignments">
             <TeacherAssignmentsTab />
           </TabsContent>
+
+          {canManageStaff && (
+            <TabsContent value="invitations">
+              <UserInvitationForm />
+            </TabsContent>
+          )}
         </Tabs>
       </div>
     </DashboardLayout>

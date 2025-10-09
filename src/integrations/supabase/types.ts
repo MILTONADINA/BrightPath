@@ -3835,6 +3835,45 @@ export type Database = {
         }
         Relationships: []
       }
+      signup_intents: {
+        Row: {
+          choice: string
+          created_at: string | null
+          email: string
+          expires_at: string
+          full_name: string
+          id: string
+          password_hash: string
+          status: string | null
+          token: string
+          updated_at: string | null
+        }
+        Insert: {
+          choice: string
+          created_at?: string | null
+          email: string
+          expires_at: string
+          full_name: string
+          id?: string
+          password_hash: string
+          status?: string | null
+          token: string
+          updated_at?: string | null
+        }
+        Update: {
+          choice?: string
+          created_at?: string | null
+          email?: string
+          expires_at?: string
+          full_name?: string
+          id?: string
+          password_hash?: string
+          status?: string | null
+          token?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       sms_settings: {
         Row: {
           api_key: string | null

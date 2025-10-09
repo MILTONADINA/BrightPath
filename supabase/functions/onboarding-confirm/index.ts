@@ -100,7 +100,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Create auth user
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email: intent.email,
-      password: intent.payload.password,
+      password: intent.password_hash,
       email_confirm: true,
       user_metadata: {
         full_name: intent.full_name,
@@ -146,21 +146,19 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     // Generate session for auto-login
-    const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.admin.generateLink({
+    const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
       type: "magiclink",
       email: intent.email,
     });
 
-    if (sessionError || !sessionData) {
-      console.error("Error generating session:", sessionError);
+    if (linkError || !linkData) {
+      console.error("Error generating magic link:", linkError);
       // Fallback: redirect to login
       return Response.redirect(`${Deno.env.get("SUPABASE_URL")}/auth`, 302);
     }
 
-    // Redirect to welcome page with session
-    const redirectUrl = `${Deno.env.get("SUPABASE_URL")}/onboarding/welcome?choice=${intent.choice}#access_token=${sessionData.properties?.access_token}&refresh_token=${sessionData.properties?.refresh_token}&type=signup`;
-    
-    return Response.redirect(redirectUrl, 302);
+    // Redirect using the generated action link
+    return Response.redirect(linkData.properties.action_link, 302);
   } catch (error: any) {
     console.error("Error in onboarding-confirm:", error);
     return new Response(

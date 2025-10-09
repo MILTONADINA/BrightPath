@@ -48,7 +48,7 @@ export function TourStep({ onSkip, correlationId }: OnboardingStepProps) {
 
   const handleComplete = () => {
     // Navigate based on user role (would be determined by profile)
-    navigate("/student");
+    navigate("/dashboard");
   };
 
   if (completed) {

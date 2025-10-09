@@ -98,7 +98,7 @@ export default function OwnerOnboarding() {
     <OnboardingFlow
       persona="owner"
       steps={allSteps}
-      completionRoute="/owner"
+      completionRoute="/dashboard"
     />
   );
 }

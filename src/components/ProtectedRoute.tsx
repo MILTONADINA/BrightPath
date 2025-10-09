@@ -3,7 +3,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Loader2 } from "lucide-react";
 import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
 import { SetupWizard } from "@/components/auth/SetupWizard";
+import { ChangePasswordPrompt } from "@/components/auth/ChangePasswordPrompt";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -12,8 +15,38 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
   const { user, profile, isLoading, hasRole } = useAuth();
+  const [mustChangePassword, setMustChangePassword] = useState<boolean | null>(null);
+  const [checkingPassword, setCheckingPassword] = useState(true);
 
-  if (isLoading) {
+  // Check if user must change password
+  useEffect(() => {
+    async function checkPasswordStatus() {
+      if (!user || !profile) {
+        setCheckingPassword(false);
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('must_change_password')
+          .eq('id', user.id)
+          .single();
+
+        if (!error && data) {
+          setMustChangePassword(data.must_change_password || false);
+        }
+      } catch (error) {
+        console.error('Error checking password status:', error);
+      } finally {
+        setCheckingPassword(false);
+      }
+    }
+
+    checkPasswordStatus();
+  }, [user, profile]);
+
+  if (isLoading || checkingPassword) {
     return (
       <div className="flex items-center justify-center min-h-screen" role="status" aria-label="Loading">
         <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
@@ -29,6 +62,11 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   // Check email verification
   if (!user.email_confirmed_at) {
     return <EmailVerificationGate />;
+  }
+
+  // Check if password change is required
+  if (mustChangePassword) {
+    return <ChangePasswordPrompt />;
   }
 
   // Check if profile setup is complete

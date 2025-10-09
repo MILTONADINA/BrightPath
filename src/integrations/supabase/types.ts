@@ -3506,6 +3506,8 @@ export type Database = {
           full_name: string
           gender: string | null
           id: string
+          must_change_password: boolean | null
+          password_changed_at: string | null
           phone: string | null
           school_id: string | null
           tenant_id: string
@@ -3520,6 +3522,8 @@ export type Database = {
           full_name: string
           gender?: string | null
           id: string
+          must_change_password?: boolean | null
+          password_changed_at?: string | null
           phone?: string | null
           school_id?: string | null
           tenant_id: string
@@ -3534,6 +3538,8 @@ export type Database = {
           full_name?: string
           gender?: string | null
           id?: string
+          must_change_password?: boolean | null
+          password_changed_at?: string | null
           phone?: string | null
           school_id?: string | null
           tenant_id?: string
@@ -4861,6 +4867,69 @@ export type Database = {
           },
         ]
       }
+      user_invitations: {
+        Row: {
+          created_at: string | null
+          email: string
+          expires_at: string
+          full_name: string
+          id: string
+          invited_by: string | null
+          phone: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          school_id: string
+          temporary_password_hash: string
+          tenant_id: string
+          used: boolean | null
+          used_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email: string
+          expires_at?: string
+          full_name: string
+          id?: string
+          invited_by?: string | null
+          phone?: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          school_id: string
+          temporary_password_hash: string
+          tenant_id: string
+          used?: boolean | null
+          used_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string
+          expires_at?: string
+          full_name?: string
+          id?: string
+          invited_by?: string | null
+          phone?: string | null
+          role?: Database["public"]["Enums"]["app_role"]
+          school_id?: string
+          temporary_password_hash?: string
+          tenant_id?: string
+          used?: boolean | null
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_invitations_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_invitations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           assigned_at: string
@@ -4902,6 +4971,51 @@ export type Database = {
           },
           {
             foreignKeyName: "user_roles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_schools: {
+        Row: {
+          added_at: string | null
+          added_by: string | null
+          id: string
+          is_primary: boolean | null
+          school_id: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          added_at?: string | null
+          added_by?: string | null
+          id?: string
+          is_primary?: boolean | null
+          school_id: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          added_at?: string | null
+          added_by?: string | null
+          id?: string
+          is_primary?: boolean | null
+          school_id?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_schools_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_schools_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -5181,6 +5295,19 @@ export type Database = {
           student_id: string
         }[]
       }
+      create_user_invitation: {
+        Args: {
+          p_email: string
+          p_full_name: string
+          p_invited_by: string
+          p_phone: string
+          p_role: Database["public"]["Enums"]["app_role"]
+          p_school_id: string
+          p_temporary_password: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
       get_event_attendees: {
         Args: { p_event_id: string }
         Returns: {
@@ -5253,6 +5380,14 @@ export type Database = {
       }
       record_payment_atomic: {
         Args: { p_amount: number; p_invoice_id: string; p_payment_id: string }
+        Returns: Json
+      }
+      verify_invitation_and_setup: {
+        Args: {
+          p_email: string
+          p_new_password: string
+          p_temporary_password: string
+        }
         Returns: Json
       }
       verify_student_pin: {

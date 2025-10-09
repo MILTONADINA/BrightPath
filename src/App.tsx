@@ -61,6 +61,10 @@ const PaymentPlans = lazy(() => import("./pages/PaymentPlans"));
 const HouseholdsPage = lazy(() => import("./pages/HouseholdsPage"));
 const OfflinePacksPage = lazy(() => import("./pages/OfflinePacksPage"));
 const MessagingPreferences = lazy(() => import("./pages/MessagingPreferences"));
+const AdvancedAnalytics = lazy(() => import("./pages/AdvancedAnalytics"));
+const ResourceLibrary = lazy(() => import("./pages/ResourceLibrary"));
+const CommunicationHub = lazy(() => import("./pages/CommunicationHub"));
+const BroadcastCenter = lazy(() => import("./pages/BroadcastCenter"));
 const PlanSelection = lazy(() => import("./pages/PlanSelection"));
 
 const config = getConfig();

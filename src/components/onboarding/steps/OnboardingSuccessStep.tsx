@@ -16,7 +16,7 @@ export function OnboardingSuccessStep({ correlationId }: OnboardingStepProps) {
       // In production, trigger demo data creation
       console.log("Creating demo data...");
     }
-    navigate("/owner");
+    navigate("/dashboard");
   };
 
   return (

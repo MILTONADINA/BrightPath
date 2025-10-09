@@ -56,6 +56,11 @@ const GroupOrganization = lazy(() => import("./pages/onboarding/GroupOrganizatio
 const GroupSchools = lazy(() => import("./pages/onboarding/GroupSchools"));
 const OwnerDashboard = lazy(() => import("./pages/OwnerDashboard"));
 const OwnerPolicies = lazy(() => import("./pages/OwnerPolicies"));
+const MFASettings = lazy(() => import("./pages/MFASettings"));
+const PaymentPlans = lazy(() => import("./pages/PaymentPlans"));
+const HouseholdsPage = lazy(() => import("./pages/HouseholdsPage"));
+const OfflinePacksPage = lazy(() => import("./pages/OfflinePacksPage"));
+const MessagingPreferences = lazy(() => import("./pages/MessagingPreferences"));
 const PlanSelection = lazy(() => import("./pages/PlanSelection"));
 
 const config = getConfig();
@@ -112,6 +117,62 @@ const App = () => {
                 <ErrorBoundary>
                   <ProtectedRoute>
                     <OwnerPolicies />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            
+            {/* Security & Preferences Routes */}
+            <Route
+              path="/settings/mfa"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <MFASettings />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/settings/messaging"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <MessagingPreferences />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            
+            {/* Finance Routes */}
+            <Route
+              path="/finance/payment-plans"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <PaymentPlans />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/finance/households"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <HouseholdsPage />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            
+            {/* Content Routes */}
+            <Route
+              path="/content/offline-packs"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <OfflinePacksPage />
                   </ProtectedRoute>
                 </ErrorBoundary>
               }

@@ -33,7 +33,30 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
 
   // Check if profile setup is complete
   if (!profile?.tenant_id || !profile?.school_id) {
-    return <SetupWizard />;
+    // Only admin/owner/principal roles can access SetupWizard
+    const canSetupSchool = hasRole('admin') || hasRole('owner') || hasRole('principal');
+    
+    if (canSetupSchool) {
+      return <SetupWizard />;
+    }
+    
+    // Students, parents, and other staff should contact their admin
+    return (
+      <div className="flex items-center justify-center min-h-screen p-4" role="alert">
+        <Alert variant="destructive" className="max-w-md">
+          <AlertDescription className="text-center space-y-4">
+            <h2 className="text-2xl font-bold">Account Setup Incomplete</h2>
+            <p className="text-muted-foreground">
+              Your account has not been properly set up by your institution's administrator.
+              Please contact your school's IT department or administration to complete your account setup.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Staff members should be added by administrators with proper school and role assignments.
+            </p>
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
   }
 
   if (requiredRole && !hasRole(requiredRole)) {

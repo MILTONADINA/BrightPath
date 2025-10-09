@@ -67,6 +67,7 @@ const AdvancedAnalytics = lazy(() => import("./pages/AdvancedAnalytics"));
 const ResourceLibrary = lazy(() => import("./pages/ResourceLibrary"));
 const CommunicationHub = lazy(() => import("./pages/CommunicationHub"));
 const BroadcastCenter = lazy(() => import("./pages/BroadcastCenter"));
+const SecurityDashboard = lazy(() => import("./pages/SecurityDashboard"));
 const PlanSelection = lazy(() => import("./pages/PlanSelection"));
 
 const config = getConfig();
@@ -243,6 +244,18 @@ const App = () => {
                 <ErrorBoundary>
                   <ProtectedRoute>
                     <BroadcastCenter />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            
+            {/* Security Dashboard */}
+            <Route
+              path="/security"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <SecurityDashboard />
                   </ProtectedRoute>
                 </ErrorBoundary>
               }

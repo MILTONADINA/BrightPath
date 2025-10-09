@@ -1,0 +1,101 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+export interface UserSession {
+  id: string;
+  user_id: string;
+  tenant_id?: string;
+  session_token: string;
+  ip_address?: string;
+  user_agent?: string;
+  device_info?: any;
+  last_activity_at: string;
+  expires_at: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export function useUserSessions() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: sessions, isLoading } = useQuery({
+    queryKey: ["user-sessions"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("user_sessions" as any)
+        .select("*")
+        .eq("is_active", true)
+        .order("last_activity_at", { ascending: false });
+
+      if (error) throw error;
+      return (data || []) as unknown as UserSession[];
+    },
+  });
+
+  const revokeSession = useMutation({
+    mutationFn: async (sessionId: string) => {
+      const { data, error } = await supabase
+        .from("user_sessions" as any)
+        .update({ is_active: false })
+        .eq("id", sessionId)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["user-sessions"] });
+      toast({
+        title: "Session Revoked",
+        description: "The session has been successfully revoked",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error revoking session",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const revokeAllSessions = useMutation({
+    mutationFn: async () => {
+      const { data: user } = await supabase.auth.getUser();
+      if (!user.user) throw new Error("Not authenticated");
+
+      const { data, error } = await supabase
+        .from("user_sessions" as any)
+        .update({ is_active: false })
+        .eq("user_id", user.user.id)
+        .eq("is_active", true);
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["user-sessions"] });
+      toast({
+        title: "All Sessions Revoked",
+        description: "All active sessions have been terminated",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error revoking sessions",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  return {
+    sessions,
+    isLoading,
+    revokeSession: revokeSession.mutate,
+    revokeAllSessions: revokeAllSessions.mutate,
+  };
+}

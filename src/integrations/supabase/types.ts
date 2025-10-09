@@ -837,6 +837,53 @@ export type Database = {
           },
         ]
       }
+      contract_overrides: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string | null
+          feature_key: string
+          id: string
+          is_enabled: boolean | null
+          override_value: number | null
+          reason: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          feature_key: string
+          id?: string
+          is_enabled?: boolean | null
+          override_value?: number | null
+          reason?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          feature_key?: string
+          id?: string
+          is_enabled?: boolean | null
+          override_value?: number | null
+          reason?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_overrides_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       country_calendar_settings: {
         Row: {
           academic_year_start_month: number | null
@@ -2634,6 +2681,75 @@ export type Database = {
         }
         Relationships: []
       }
+      plan_definitions: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_group_plan: boolean | null
+          metadata: Json | null
+          monthly_price: number | null
+          name: string
+          tier: Database["public"]["Enums"]["plan_tier"]
+          updated_at: string
+          yearly_price: number | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_group_plan?: boolean | null
+          metadata?: Json | null
+          monthly_price?: number | null
+          name: string
+          tier: Database["public"]["Enums"]["plan_tier"]
+          updated_at?: string
+          yearly_price?: number | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_group_plan?: boolean | null
+          metadata?: Json | null
+          monthly_price?: number | null
+          name?: string
+          tier?: Database["public"]["Enums"]["plan_tier"]
+          updated_at?: string
+          yearly_price?: number | null
+        }
+        Relationships: []
+      }
+      plan_entitlements: {
+        Row: {
+          created_at: string
+          feature_key: string
+          id: string
+          is_enabled: boolean | null
+          limit_value: number | null
+          metadata: Json | null
+          plan_tier: Database["public"]["Enums"]["plan_tier"]
+        }
+        Insert: {
+          created_at?: string
+          feature_key: string
+          id?: string
+          is_enabled?: boolean | null
+          limit_value?: number | null
+          metadata?: Json | null
+          plan_tier: Database["public"]["Enums"]["plan_tier"]
+        }
+        Update: {
+          created_at?: string
+          feature_key?: string
+          id?: string
+          is_enabled?: boolean | null
+          limit_value?: number | null
+          metadata?: Json | null
+          plan_tier?: Database["public"]["Enums"]["plan_tier"]
+        }
+        Relationships: []
+      }
       plan_instances: {
         Row: {
           annual_price: number | null
@@ -3667,6 +3783,53 @@ export type Database = {
           },
         ]
       }
+      tenant_plans: {
+        Row: {
+          billing_cycle: string | null
+          created_at: string
+          expires_at: string | null
+          id: string
+          metadata: Json | null
+          plan_tier: Database["public"]["Enums"]["plan_tier"]
+          started_at: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          billing_cycle?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          metadata?: Json | null
+          plan_tier: Database["public"]["Enums"]["plan_tier"]
+          started_at?: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          billing_cycle?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          metadata?: Json | null
+          plan_tier?: Database["public"]["Enums"]["plan_tier"]
+          started_at?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_plans_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenants: {
         Row: {
           active: boolean | null
@@ -4216,6 +4379,14 @@ export type Database = {
           total_amount: number
         }[]
       }
+      get_tenant_entitlements: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          feature_key: string
+          is_enabled: boolean
+          limit_value: number
+        }[]
+      }
       get_user_tenant: {
         Args: { _user_id: string }
         Returns: string
@@ -4301,6 +4472,15 @@ export type Database = {
         | "bank_transfer"
       payment_status: "pending" | "completed" | "failed" | "refunded"
       plan_status: "active" | "archived" | "draft"
+      plan_tier:
+        | "free"
+        | "basic"
+        | "standard"
+        | "advanced"
+        | "starter"
+        | "growth"
+        | "enterprise"
+        | "custom"
       pricing_rule_type:
         | "multi_school"
         | "annual_prepay"
@@ -4481,6 +4661,16 @@ export const Constants = {
       ],
       payment_status: ["pending", "completed", "failed", "refunded"],
       plan_status: ["active", "archived", "draft"],
+      plan_tier: [
+        "free",
+        "basic",
+        "standard",
+        "advanced",
+        "starter",
+        "growth",
+        "enterprise",
+        "custom",
+      ],
       pricing_rule_type: [
         "multi_school",
         "annual_prepay",

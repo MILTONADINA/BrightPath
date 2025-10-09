@@ -1,0 +1,184 @@
+/**
+ * Shared Resources Hook
+ * Manages multi-school resource sharing
+ */
+
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+
+export interface SharedResource {
+  id: string;
+  organization_id: string;
+  owner_tenant_id: string;
+  resource_type: 'course_material' | 'assessment' | 'lesson_plan' | 'policy' | 'template';
+  title: string;
+  description: string | null;
+  content: any;
+  file_paths: string[];
+  tags: string[];
+  version: number;
+  is_published: boolean;
+  published_at: string | null;
+  download_count: number;
+  rating_avg: number;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ResourcePermission {
+  id: string;
+  resource_id: string;
+  tenant_id: string | null;
+  school_id: string | null;
+  access_level: 'view' | 'download' | 'edit' | 'admin';
+  granted_by: string | null;
+  granted_at: string;
+  expires_at: string | null;
+}
+
+export function useSharedResources(resourceType?: string) {
+  const { profile } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: resources, isLoading } = useQuery({
+    queryKey: ["shared-resources", resourceType, profile?.tenant_id],
+    queryFn: async () => {
+      let query = supabase
+        .from("shared_resources" as any)
+        .select("*")
+        .eq("is_published", true)
+        .order("created_at", { ascending: false });
+
+      if (resourceType) {
+        query = query.eq("resource_type", resourceType);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return data as unknown as SharedResource[];
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (resourceData: Omit<SharedResource, 'id' | 'created_at' | 'updated_at' | 'download_count' | 'rating_avg' | 'version' | 'published_at'>) => {
+      const { data, error } = await supabase
+        .from("shared_resources" as any)
+        .insert({
+          ...resourceData,
+          created_by: profile?.id!,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["shared-resources"] });
+      toast({
+        title: "Resource created",
+        description: "Resource is ready to be shared with other schools.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to create resource",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const publishMutation = useMutation({
+    mutationFn: async (resourceId: string) => {
+      const { error } = await supabase
+        .from("shared_resources" as any)
+        .update({
+          is_published: true,
+          published_at: new Date().toISOString(),
+        })
+        .eq("id", resourceId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["shared-resources"] });
+      toast({
+        title: "Resource published",
+        description: "Other schools in your organization can now access this resource.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to publish resource",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const grantPermissionMutation = useMutation({
+    mutationFn: async (permissionData: Omit<ResourcePermission, 'id' | 'granted_at' | 'granted_by'>) => {
+      const { error } = await supabase
+        .from("resource_permissions" as any)
+        .insert({
+          ...permissionData,
+          granted_by: profile?.id!,
+        });
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["resource-permissions"] });
+      toast({
+        title: "Permission granted",
+        description: "The school can now access this resource.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to grant permission",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const logUsageMutation = useMutation({
+    mutationFn: async ({ resourceId, action, metadata }: { resourceId: string; action: string; metadata?: any }) => {
+      const { error } = await supabase
+        .from("resource_usage_log" as any)
+        .insert({
+          resource_id: resourceId,
+          tenant_id: profile?.tenant_id!,
+          user_id: profile?.id!,
+          action,
+          metadata: metadata || {},
+        });
+
+      if (error) throw error;
+
+      // Increment download count if action is download
+      if (action === 'download') {
+        await supabase.rpc('increment_resource_downloads' as any, { resource_id: resourceId });
+      }
+    },
+  });
+
+  return {
+    resources: resources || [],
+    isLoading,
+    createResource: createMutation.mutate,
+    publishResource: publishMutation.mutate,
+    grantPermission: grantPermissionMutation.mutate,
+    logUsage: logUsageMutation.mutate,
+    isCreating: createMutation.isPending,
+    isPublishing: publishMutation.isPending,
+    isGranting: grantPermissionMutation.isPending,
+  };
+}

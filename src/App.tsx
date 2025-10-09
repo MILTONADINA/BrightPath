@@ -12,6 +12,7 @@ import { useSecurityHeaders } from "@/hooks/useSecurityHeaders";
 import { getConfig } from "@/lib/config";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import AcceptInvitation from "./pages/AcceptInvitation";
 import OwnerOnboarding from "./pages/OwnerOnboarding";
 import EndUserOnboarding from "./pages/EndUserOnboarding";
 
@@ -99,9 +100,10 @@ const App = () => {
           <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <AuthProvider>
               <Suspense fallback={<LoadingSpinner size="lg" text="Loading..." className="min-h-screen" />}>
-                <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
+      <Routes>
+        <Route path="/" element={<Index />} />
+        <Route path="/auth" element={<Auth />} />
+        <Route path="/accept-invitation" element={<AcceptInvitation />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/onboarding/welcome" element={<OnboardingWelcome />} />
             <Route path="/onboarding/standalone/school" element={<StandaloneSchool />} />

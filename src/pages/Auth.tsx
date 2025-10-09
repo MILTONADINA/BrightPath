@@ -25,9 +25,30 @@ function Auth() {
 
   // Redirect if already logged in
   useEffect(() => {
-    if (user) {
-      navigate("/dashboard");
-    }
+    const checkOnboardingStatus = async () => {
+      if (user) {
+        // Check if user has incomplete onboarding
+        const { data: onboardingState } = await supabase
+          .from("onboarding_state")
+          .select("*")
+          .eq("user_id", user.id)
+          .is("completed_at", null)
+          .maybeSingle();
+
+        if (onboardingState) {
+          // Redirect to appropriate onboarding flow based on persona
+          if (onboardingState.persona === "owner") {
+            navigate("/onboarding/owner");
+          } else {
+            navigate("/onboarding/user");
+          }
+        } else {
+          navigate("/dashboard");
+        }
+      }
+    };
+
+    checkOnboardingStatus();
   }, [user, navigate]);
 
   // Handle login

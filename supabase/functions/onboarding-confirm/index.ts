@@ -136,6 +136,28 @@ const handler = async (req: Request): Promise<Response> => {
       if (initError) {
         console.error("Error initializing tenant:", initError);
       }
+
+      // Initialize owner onboarding
+      const { error: onboardingError } = await supabaseAdmin
+        .from("onboarding_state")
+        .insert({
+          user_id: authData.user.id,
+          tenant_id: (await supabaseAdmin
+            .from("profiles")
+            .select("tenant_id")
+            .eq("id", authData.user.id)
+            .single()).data?.tenant_id,
+          persona: 'owner',
+          current_step: 0,
+          total_steps: 9,
+          completed_steps: [],
+          skipped_steps: [],
+          metadata: { intent_id: intent.id }
+        });
+
+      if (onboardingError) {
+        console.error("Error creating onboarding state:", onboardingError);
+      }
     } else {
       // For group, just create basic profile
       await supabaseAdmin.from("profiles").insert({
@@ -143,6 +165,24 @@ const handler = async (req: Request): Promise<Response> => {
         full_name: intent.full_name,
         email: intent.email,
       });
+
+      // Initialize end user onboarding
+      const { error: onboardingError } = await supabaseAdmin
+        .from("onboarding_state")
+        .insert({
+          user_id: authData.user.id,
+          tenant_id: null,
+          persona: 'end_user',
+          current_step: 0,
+          total_steps: 6,
+          completed_steps: [],
+          skipped_steps: [],
+          metadata: { intent_id: intent.id }
+        });
+
+      if (onboardingError) {
+        console.error("Error creating onboarding state:", onboardingError);
+      }
     }
 
     // Generate session for auto-login

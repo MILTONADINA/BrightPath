@@ -1,0 +1,53 @@
+/**
+ * Language Selector Component
+ * Allows users to switch between supported languages
+ */
+
+import { Check, Globe } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useLocale } from "@/hooks/useLocale";
+
+export function LanguageSelector() {
+  const { supportedLocales, currentLocale, updatePreference, isUpdating } = useLocale();
+
+  const handleLocaleChange = (localeCode: string) => {
+    updatePreference({ locale_code: localeCode });
+  };
+
+  if (!supportedLocales || supportedLocales.length === 0) {
+    return null;
+  }
+
+  const currentLocaleName = supportedLocales.find(l => l.locale_code === currentLocale)?.locale_name || 'English';
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm" disabled={isUpdating}>
+          <Globe className="h-4 w-4 mr-2" />
+          {currentLocaleName}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {supportedLocales.map((locale) => (
+          <DropdownMenuItem
+            key={locale.id}
+            onClick={() => handleLocaleChange(locale.locale_code)}
+            className="flex items-center justify-between"
+          >
+            <span>{locale.locale_name}</span>
+            {locale.locale_code === currentLocale && (
+              <Check className="h-4 w-4 ml-2" />
+            )}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

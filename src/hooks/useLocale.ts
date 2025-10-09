@@ -1,0 +1,109 @@
+/**
+ * Locale Preferences Hook
+ * Manages user locale and format preferences
+ */
+
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+
+export interface LocalePreference {
+  id: string;
+  user_id: string;
+  tenant_id: string;
+  locale_code: string;
+  date_format: string;
+  time_format: '12h' | '24h';
+  timezone: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SupportedLocale {
+  id: string;
+  tenant_id: string;
+  locale_code: string;
+  locale_name: string;
+  is_default: boolean;
+  is_active: boolean;
+  created_at: string;
+}
+
+export function useLocale() {
+  const { profile } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: supportedLocales } = useQuery({
+    queryKey: ["supported-locales", profile?.tenant_id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("supported_locales" as any)
+        .select("*")
+        .eq("tenant_id", profile?.tenant_id!)
+        .eq("is_active", true)
+        .order("locale_name");
+
+      if (error) throw error;
+      return data as unknown as SupportedLocale[];
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  const { data: userPreference, isLoading } = useQuery({
+    queryKey: ["locale-preference", profile?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("user_locale_preferences" as any)
+        .select("*")
+        .eq("user_id", profile?.id!)
+        .single();
+
+      if (error && error.code !== 'PGRST116') throw error;
+      return data as unknown as LocalePreference | null;
+    },
+    enabled: !!profile?.id,
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (preferences: Partial<LocalePreference>) => {
+      const { error } = await supabase
+        .from("user_locale_preferences" as any)
+        .upsert({
+          user_id: profile?.id!,
+          tenant_id: profile?.tenant_id!,
+          ...preferences,
+        });
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["locale-preference"] });
+      toast({
+        title: "Preferences updated",
+        description: "Your locale preferences have been saved.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to update preferences",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const currentLocale = userPreference?.locale_code || 
+    supportedLocales?.find(l => l.is_default)?.locale_code || 
+    'en';
+
+  return {
+    supportedLocales: supportedLocales || [],
+    userPreference,
+    currentLocale,
+    isLoading,
+    updatePreference: updateMutation.mutate,
+    isUpdating: updateMutation.isPending,
+  };
+}

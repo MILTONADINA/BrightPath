@@ -10,10 +10,11 @@ import {
 } from "@/components/ui/select";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useClassTimetable, DAYS_OF_WEEK } from "@/hooks/useTimetable";
-import { Calendar, Clock, FileSpreadsheet, Wand2 } from "lucide-react";
+import { Calendar, Clock, FileSpreadsheet, Wand2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { printTimetable, exportTimetableToExcel } from "@/lib/timetable-export";
+import { exportTimetableToCSV } from "@/lib/timetable-csv";
 import { useAuth } from "@/contexts/AuthContext";
 import { TimetableGeneratorDialog } from "./TimetableGeneratorDialog";
 
@@ -94,6 +95,33 @@ export function ClassTimetableTab() {
     }
   };
 
+  const handleExportCSV = () => {
+    if (!timetable || timetable.length === 0) {
+      toast({
+        title: "No timetable data",
+        description: "Please add timetable slots before exporting",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const className = classSections?.find((c: any) => c.id === selectedClass)?.name || "Class";
+    
+    try {
+      exportTimetableToCSV(timetable, className);
+      toast({
+        title: "CSV Export successful",
+        description: "Timetable has been exported to CSV format",
+      });
+    } catch (error) {
+      toast({
+        title: "CSV Export failed",
+        description: error instanceof Error ? error.message : "Failed to export timetable",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Class Selector */}
@@ -142,6 +170,14 @@ export function ClassTimetableTab() {
               >
                 <FileSpreadsheet className="mr-2 h-4 w-4" />
                 Export Excel
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={handleExportCSV}
+                disabled={!selectedClass || !timetable || timetable.length === 0}
+              >
+                <FileText className="mr-2 h-4 w-4" />
+                Export CSV
               </Button>
             </div>
           </div>

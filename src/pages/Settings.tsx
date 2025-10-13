@@ -18,6 +18,7 @@ import { MonitoringSettings } from "@/components/settings/MonitoringSettings";
 import { IntegrationSettings } from "@/components/settings/IntegrationSettings";
 import { PlanSettings } from "@/components/settings/PlanSettings";
 import { CountrySettingsCard } from "@/components/settings/CountrySettingsCard";
+import { UserGuideSection } from "@/components/settings/UserGuideSection";
 import { Settings, User, Bell, Shield, Building2, CheckCircle, UserCog, Database, FileText, Lock, Package } from "lucide-react";
 import { ProtectedFeature } from "@/lib/rbac";
 import { useAuth } from "@/contexts/AuthContext";
@@ -131,6 +132,9 @@ const SettingsPage = () => {
             {profile?.tenant_id && <CountrySettingsCard tenantId={profile.tenant_id} />}
             <div className="mt-4">
               <SchoolSettings />
+            </div>
+            <div className="mt-4">
+              <UserGuideSection />
             </div>
           </TabsContent>
 

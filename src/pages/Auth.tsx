@@ -37,8 +37,8 @@ function Auth() {
 
         if (onboardingState) {
           // Redirect to appropriate onboarding flow based on persona
-          if (onboardingState.persona === "owner") {
-            navigate("/onboarding/owner");
+          if (onboardingState.persona === "school_admin") {
+            navigate("/onboarding/school-admin");
           } else {
             navigate("/onboarding/user");
           }

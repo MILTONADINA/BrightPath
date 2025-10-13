@@ -71,8 +71,8 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
 
   // Check if profile setup is complete
   if (!profile?.tenant_id || !profile?.school_id) {
-    // Only admin/owner/principal roles can access SetupWizard
-    const canSetupSchool = hasRole('admin') || hasRole('owner') || hasRole('principal');
+    // Only admin/school_admin/principal roles can access SetupWizard
+    const canSetupSchool = hasRole('admin') || hasRole('school_admin') || hasRole('principal');
     
     if (canSetupSchool) {
       return <SetupWizard />;

@@ -3,6 +3,8 @@
  */
 
 export type AppRole =
+  | "platform_admin"
+  | "school_admin"
   | "admin"
   | "principal"
   | "teacher"
@@ -11,9 +13,7 @@ export type AppRole =
   | "finance"
   | "librarian"
   | "exam_officer"
-  | "hod"
-  | "owner"
-  | "vendor";
+  | "hod";
 
 export type Permission =
   | "view_students"
@@ -87,7 +87,7 @@ const rolePermissions: Record<AppRole, Permission[]> = {
     "mark_attendance",
     "send_communications",
   ],
-  owner: [
+  school_admin: [
     "view_students",
     "manage_students",
     "view_grades",
@@ -105,7 +105,24 @@ const rolePermissions: Record<AppRole, Permission[]> = {
     "manage_system_settings",
     "approve_principal_transfer",
   ],
-  vendor: [],
+  platform_admin: [
+    "view_students",
+    "manage_students",
+    "view_grades",
+    "manage_grades",
+    "view_fees",
+    "manage_fees",
+    "view_attendance",
+    "mark_attendance",
+    "manage_staff",
+    "view_analytics",
+    "manage_timetable",
+    "send_communications",
+    "manage_library",
+    "manage_exams",
+    "manage_system_settings",
+    "approve_principal_transfer",
+  ],
 };
 
 /**

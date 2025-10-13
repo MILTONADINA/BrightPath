@@ -15,7 +15,7 @@ interface Profile {
 }
 
 interface UserRole {
-  role: "admin" | "principal" | "exam_officer" | "finance" | "teacher" | "student" | "parent" | "owner" | "hod" | "vendor";
+  role: "platform_admin" | "school_admin" | "admin" | "principal" | "exam_officer" | "finance" | "teacher" | "student" | "parent" | "hod" | "librarian";
 }
 
 interface TenantSetupData {
@@ -120,7 +120,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         prodConsole.error('Failed to fetch user roles:', rolesError);
         setRoles([]);
       } else {
-        setRoles(rolesData || []);
+        // Map legacy role names to new names for backward compatibility
+        const mappedRoles = (rolesData || []).map((r: any) => ({
+          role: r.role === 'owner' ? 'school_admin' : 
+                r.role === 'vendor' ? 'platform_admin' : 
+                r.role
+        }));
+        setRoles(mappedRoles);
       }
     } catch (error) {
       const { prodConsole } = await import('@/lib/production-logger');

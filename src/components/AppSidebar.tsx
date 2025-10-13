@@ -53,7 +53,7 @@ const getMenuItems = (institutionLevel: string) => {
   })();
 
   return [
-    { title: "Dashboard", url: "/dashboard", icon: Home, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "owner", "vendor"] },
+    { title: "Dashboard", url: "/dashboard", icon: Home, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"] },
     { title: "Students", url: "/students", icon: Users, roles: ["admin", "principal", "teacher"] },
     { title: "Grades & Exams", url: "/grades", icon: BookOpen, roles: ["admin", "teacher", "exam_officer", "hod", "student"] },
     { title: "Analytics & Reports", url: "/analytics", icon: BarChart3, roles: ["admin", "principal", "teacher"] },
@@ -64,16 +64,16 @@ const getMenuItems = (institutionLevel: string) => {
     { title: "Communication", url: "/communication", icon: MessageSquare, roles: ["admin", "teacher"] },
     { title: libraryLabel, url: "/library", icon: BookOpen, roles: ["admin", "librarian", "student", "teacher", "hod"] },
     { title: "Calendar", url: "/calendar", icon: Calendar, roles: ["admin", "teacher", "student"] },
-    { title: "Integrations", url: "/integrations", icon: Plug, roles: ["admin", "owner"] },
-    { title: "Owner Console", url: "/owner", icon: Building, roles: ["vendor"] },
-    { title: "Vendor Dashboard", url: "/vendor", icon: Building, roles: ["vendor"] },
-    { title: "Subscription Plans", url: "/vendor/subscriptions", icon: Package, roles: ["vendor"] },
-    { title: "Tenant Management", url: "/tenants", icon: Building, roles: ["owner"] },
-    { title: "My Institutions", url: "/owner/institutions", icon: Building2, roles: ["owner"] },
+    { title: "Integrations", url: "/integrations", icon: Plug, roles: ["admin", "school_admin"] },
+    { title: "Platform Admin Console", url: "/platform-admin", icon: Building, roles: ["platform_admin"] },
+    { title: "Platform Dashboard", url: "/platform-admin", icon: Building, roles: ["platform_admin"] },
+    { title: "Subscription Plans", url: "/platform-admin/subscriptions", icon: Package, roles: ["platform_admin"] },
+    { title: "Tenant Management", url: "/tenants", icon: Building, roles: ["school_admin"] },
+    { title: "My Institutions", url: "/school-admin/institutions", icon: Building2, roles: ["school_admin"] },
     { title: "Parent Dashboard", url: "/parent-dashboard", icon: Home, roles: ["parent"] },
     { title: "Student Details", url: "/parent-portal", icon: UserCheck, roles: ["parent"] },
     { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap, roles: ["admin", "principal"] },
-    { title: "Settings", url: "/settings", icon: Settings, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "owner", "vendor"] },
+    { title: "Settings", url: "/settings", icon: Settings, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"] },
   ];
 };
 

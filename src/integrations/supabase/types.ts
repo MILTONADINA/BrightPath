@@ -5411,6 +5411,8 @@ export type Database = {
         | "owner"
         | "vendor"
         | "hod"
+        | "platform_admin"
+        | "school_admin"
       assessment_status:
         | "draft"
         | "published"
@@ -5424,7 +5426,7 @@ export type Database = {
       feature_type: "capability" | "parameter" | "addon"
       institution_level: "primary" | "secondary" | "tvet" | "university"
       invoice_status: "draft" | "pending" | "paid" | "overdue" | "cancelled"
-      org_role: "org_admin" | "org_billing"
+      org_role: "org_admin" | "org_billing" | "school_admin"
       payment_method:
         | "mpesa"
         | "mtn_momo"
@@ -5597,6 +5599,8 @@ export const Constants = {
         "owner",
         "vendor",
         "hod",
+        "platform_admin",
+        "school_admin",
       ],
       assessment_status: [
         "draft",
@@ -5612,7 +5616,7 @@ export const Constants = {
       feature_type: ["capability", "parameter", "addon"],
       institution_level: ["primary", "secondary", "tvet", "university"],
       invoice_status: ["draft", "pending", "paid", "overdue", "cancelled"],
-      org_role: ["org_admin", "org_billing"],
+      org_role: ["org_admin", "org_billing", "school_admin"],
       payment_method: [
         "mpesa",
         "mtn_momo",

@@ -4,13 +4,13 @@
  */
 
 export const APP_ROLES = {
-  OWNER: 'owner',
+  PLATFORM_ADMIN: 'platform_admin',
+  SCHOOL_ADMIN: 'school_admin',
   ADMIN: 'admin',
   PRINCIPAL: 'principal',
   TEACHER: 'teacher',
   FINANCE: 'finance',
   EXAM_OFFICER: 'exam_officer',
-  VENDOR: 'vendor',
 } as const;
 
 export type AppRole = typeof APP_ROLES[keyof typeof APP_ROLES];

@@ -67,7 +67,7 @@ class AnalyticsService {
   }
 
   // Onboarding specific events
-  async trackOnboardingStarted(persona: "owner" | "end_user", correlationId: string, entryPoint: string) {
+  async trackOnboardingStarted(persona: "school_admin" | "end_user", correlationId: string, entryPoint: string) {
     await this.trackEvent(
       "onboarding.started",
       { persona, entry_point: entryPoint },

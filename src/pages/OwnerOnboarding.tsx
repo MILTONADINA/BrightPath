@@ -96,7 +96,7 @@ const allSteps = [
 export default function OwnerOnboarding() {
   return (
     <OnboardingFlow
-      persona="owner"
+      persona="school_admin"
       steps={allSteps}
       completionRoute="/dashboard"
     />

@@ -2,14 +2,14 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { VendorDashboard as VendorDashboardComponent } from "@/components/vendors/VendorDashboard";
 import { VendorTransferRequests } from "@/components/vendors/VendorTransferRequests";
 
-const VendorDashboard = () => {
+const PlatformAdminDashboard = () => {
   return (
     <DashboardLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold">Vendor Dashboard</h1>
+          <h1 className="text-3xl font-bold">Platform Admin Dashboard</h1>
           <p className="text-muted-foreground">
-            Manage tenants and approve principal transfer requests
+            Manage tenants, subscriptions, and approve principal transfer requests
           </p>
         </div>
 
@@ -20,4 +20,4 @@ const VendorDashboard = () => {
   );
 };
 
-export default VendorDashboard;
+export default PlatformAdminDashboard;

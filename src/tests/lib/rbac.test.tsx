@@ -39,9 +39,9 @@ describe('RBAC - Role-Based Access Control', () => {
       expect(hasPermission('parent', 'manage_fees')).toBe(false);
     });
 
-    it('should grant owner approval permissions', () => {
-      expect(hasPermission('owner', 'approve_principal_transfer')).toBe(true);
-      expect(hasPermission('owner', 'manage_system_settings')).toBe(true);
+    it('should grant school_admin approval permissions', () => {
+      expect(hasPermission('school_admin', 'approve_principal_transfer')).toBe(true);
+      expect(hasPermission('school_admin', 'manage_system_settings')).toBe(true);
     });
   });
 

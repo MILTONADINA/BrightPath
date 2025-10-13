@@ -37,8 +37,8 @@ const Analytics = lazy(() => import("./pages/Analytics"));
 const ParentPortal = lazy(() => import("./pages/ParentPortal"));
 const ParentDashboard = lazy(() => import("./pages/ParentDashboard"));
 const TenantManagement = lazy(() => import("./pages/TenantManagement"));
-const VendorDashboard = lazy(() => import("./pages/VendorDashboard"));
-const OwnerConsole = lazy(() => import("./pages/OwnerConsole"));
+const PlatformAdminDashboard = lazy(() => import("./pages/PlatformAdminDashboard"));
+const SchoolAdminConsole = lazy(() => import("./pages/OwnerConsole"));
 const StudentGrades = lazy(() => import("./pages/StudentGrades"));
 const StudentFees = lazy(() => import("./pages/StudentFees"));
 const Reports = lazy(() => import("./pages/Reports"));
@@ -109,10 +109,10 @@ const App = () => {
             <Route path="/onboarding/standalone/school" element={<StandaloneSchool />} />
             <Route path="/onboarding/group/organization" element={<GroupOrganization />} />
             <Route path="/onboarding/group/schools" element={<GroupSchools />} />
-            <Route path="/onboarding/owner" element={<OwnerOnboarding />} />
+            <Route path="/onboarding/school-admin" element={<OwnerOnboarding />} />
             <Route path="/onboarding/user" element={<EndUserOnboarding />} />
             
-            {/* Owner Console Routes */}
+            {/* School Admin Console Routes */}
             <Route
               path="/owner"
               element={
@@ -475,21 +475,21 @@ const App = () => {
               }
             />
             <Route
-              path="/vendor"
+              path="/platform-admin"
               element={
                 <ErrorBoundary>
-                  <ProtectedRoute>
-                    <VendorDashboard />
+                  <ProtectedRoute requiredRole="platform_admin">
+                    <PlatformAdminDashboard />
                   </ProtectedRoute>
                 </ErrorBoundary>
               }
             />
           <Route
-            path="/owner/console"
+            path="/school-admin/console"
             element={
               <ErrorBoundary>
-                <ProtectedRoute requiredRole="owner">
-                  <OwnerConsole />
+                <ProtectedRoute requiredRole="school_admin">
+                  <SchoolAdminConsole />
                 </ProtectedRoute>
               </ErrorBoundary>
             }
@@ -575,20 +575,20 @@ const App = () => {
               }
             />
             <Route
-              path="/vendor/subscriptions"
+              path="/platform-admin/subscriptions"
               element={
                 <ErrorBoundary>
-                  <ProtectedRoute requiredRole="vendor">
+                  <ProtectedRoute requiredRole="platform_admin">
                     <VendorSubscriptionManagement />
                   </ProtectedRoute>
                 </ErrorBoundary>
               }
             />
             <Route
-              path="/owner/institutions"
+              path="/school-admin/institutions"
               element={
                 <ErrorBoundary>
-                  <ProtectedRoute requiredRole="owner">
+                  <ProtectedRoute requiredRole="school_admin">
                     <InstitutionManagement />
                   </ProtectedRoute>
                 </ErrorBoundary>

@@ -1,4 +1,4 @@
-export type OnboardingPersona = "owner" | "end_user";
+export type OnboardingPersona = "school_admin" | "end_user";
 
 export interface SkippedStep {
   step: string;

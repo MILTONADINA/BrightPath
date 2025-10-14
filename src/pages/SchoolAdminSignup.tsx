@@ -87,7 +87,7 @@ function SchoolAdminSignup() {
           p_school_name: formData.schoolName,
           p_country_code: 'US', // Default, can be changed in onboarding
           p_currency: 'USD', // Default, can be changed in onboarding
-          p_school_type: 'high_school', // Default, can be changed in onboarding
+          p_school_type: 'secondary', // Default, can be changed in onboarding
           p_full_name: formData.fullName,
           p_email: formData.email
         }

@@ -98,7 +98,7 @@ const Index = () => {
               <Button variant="ghost" size="sm" onClick={() => navigate("/auth")}>
                 Sign in
               </Button>
-              <Button size="sm" onClick={() => navigate("/onboarding/school-admin")}>
+              <Button size="sm" onClick={() => navigate("/school-admin/signup")}>
                 Setup New School
               </Button>
             </div>
@@ -123,7 +123,7 @@ const Index = () => {
               <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => navigate("/auth")}>
                 Sign in
               </Button>
-              <Button size="sm" className="w-full" onClick={() => navigate("/onboarding/school-admin")}>
+              <Button size="sm" className="w-full" onClick={() => navigate("/school-admin/signup")}>
                 Setup New School
               </Button>
             </div>
@@ -151,7 +151,7 @@ const Index = () => {
                 <Button 
                   size="lg" 
                   className="h-12 px-8 text-base"
-                  onClick={() => navigate("/onboarding/school-admin")}
+                  onClick={() => navigate("/school-admin/signup")}
                 >
                   Setup New School
                 </Button>
@@ -251,7 +251,7 @@ const Index = () => {
                 <Button 
                   variant={tier.popular ? "default" : "outline"} 
                   className="w-full"
-                  onClick={() => navigate("/onboarding/school-admin")}
+                  onClick={() => navigate("/school-admin/signup")}
                 >
                   {tier.cta}
                 </Button>
@@ -275,7 +275,7 @@ const Index = () => {
             <Button 
               size="lg" 
               className="h-12 px-8 text-base"
-              onClick={() => navigate("/onboarding/school-admin")}
+              onClick={() => navigate("/school-admin/signup")}
             >
               Setup your school
             </Button>

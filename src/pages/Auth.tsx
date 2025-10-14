@@ -241,7 +241,7 @@ function Auth() {
               type="button"
               variant="default"
               className="w-full"
-              onClick={() => navigate("/onboarding/school-admin")}
+              onClick={() => navigate("/school-admin/signup")}
             >
               <GraduationCap className="mr-2 h-4 w-4" />
               Setup New School

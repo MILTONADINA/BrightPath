@@ -1,0 +1,213 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, GraduationCap } from "lucide-react";
+import { PasswordInput } from "@/components/auth/PasswordInput";
+import { supabase } from "@/integrations/supabase/client";
+import { z } from "zod";
+
+const signupSchema = z.object({
+  fullName: z.string().trim().min(2, "Name must be at least 2 characters"),
+  email: z.string().trim().email("Please enter a valid email address"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  schoolName: z.string().trim().min(2, "School name must be at least 2 characters"),
+});
+
+function SchoolAdminSignup() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  
+  const [formData, setFormData] = useState({
+    fullName: "",
+    email: "",
+    password: "",
+    schoolName: "",
+  });
+  const [isLoading, setIsLoading] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const validateForm = () => {
+    try {
+      signupSchema.parse(formData);
+      setErrors({});
+      return true;
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        const fieldErrors: Record<string, string> = {};
+        error.errors.forEach((err) => {
+          if (err.path[0]) {
+            fieldErrors[err.path[0] as string] = err.message;
+          }
+        });
+        setErrors(fieldErrors);
+      }
+      return false;
+    }
+  };
+
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!validateForm()) {
+      toast({
+        title: "Validation Error",
+        description: "Please check the form for errors",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    
+    try {
+      // Sign up the user
+      const { data: authData, error: signUpError } = await supabase.auth.signUp({
+        email: formData.email,
+        password: formData.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/onboarding/school-admin`,
+          data: {
+            full_name: formData.fullName,
+            school_name: formData.schoolName,
+          }
+        }
+      });
+
+      if (signUpError) throw signUpError;
+      if (!authData.user) throw new Error("Failed to create account");
+
+      toast({
+        title: "Account Created!",
+        description: "Setting up your school..."
+      });
+
+      // Store school name in session for onboarding
+      sessionStorage.setItem('pending_school_name', formData.schoolName);
+
+      // Redirect to onboarding
+      navigate("/onboarding/school-admin");
+      
+    } catch (error: any) {
+      console.error("Signup error:", error);
+      
+      let errorMessage = "Failed to create account. Please try again.";
+      
+      if (error.message?.includes("already registered")) {
+        errorMessage = "This email is already registered. Please sign in instead.";
+      } else if (error.message?.includes("invalid")) {
+        errorMessage = "Please check your email and password.";
+      }
+      
+      toast({
+        title: "Signup Failed",
+        description: errorMessage,
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+      <Card className="w-full max-w-md">
+        <CardHeader className="space-y-1 text-center">
+          <div className="flex justify-center mb-4">
+            <GraduationCap className="h-12 w-12 text-primary" />
+          </div>
+          <CardTitle className="text-2xl font-bold">Setup Your School</CardTitle>
+          <CardDescription>
+            Create your school administrator account to get started
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSignup} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="fullName">Your Full Name *</Label>
+              <Input
+                id="fullName"
+                type="text"
+                placeholder="John Doe"
+                value={formData.fullName}
+                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                required
+              />
+              {errors.fullName && (
+                <p className="text-sm text-destructive">{errors.fullName}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email">Email Address *</Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="admin@yourschool.edu"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                required
+              />
+              {errors.email && (
+                <p className="text-sm text-destructive">{errors.email}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="password">Password *</Label>
+              <PasswordInput
+                id="password"
+                value={formData.password}
+                onChange={(value) => setFormData({ ...formData, password: value })}
+                placeholder="At least 8 characters"
+                required
+              />
+              {errors.password && (
+                <p className="text-sm text-destructive">{errors.password}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="schoolName">School Name *</Label>
+              <Input
+                id="schoolName"
+                type="text"
+                placeholder="Green Valley High School"
+                value={formData.schoolName}
+                onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })}
+                required
+              />
+              {errors.schoolName && (
+                <p className="text-sm text-destructive">{errors.schoolName}</p>
+              )}
+            </div>
+
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Create Account & Continue
+            </Button>
+          </form>
+
+          <div className="mt-6 text-center">
+            <Button
+              type="button"
+              variant="link"
+              onClick={() => navigate("/auth")}
+            >
+              Already have an account? Sign in
+            </Button>
+          </div>
+
+          <div className="mt-2 text-center text-xs text-muted-foreground">
+            <p>By creating an account, you agree to our Terms of Service</p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default SchoolAdminSignup;

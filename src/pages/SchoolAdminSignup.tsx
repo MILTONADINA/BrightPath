@@ -80,13 +80,25 @@ function SchoolAdminSignup() {
       if (signUpError) throw signUpError;
       if (!authData.user) throw new Error("Failed to create account");
 
-      toast({
-        title: "Account Created!",
-        description: "Setting up your school..."
-      });
+      // Initialize tenant and school for the new user
+      const { data: setupData, error: setupError } = await supabase.rpc(
+        'initialize_tenant_for_signup',
+        {
+          p_school_name: formData.schoolName,
+          p_country_code: 'US', // Default, can be changed in onboarding
+          p_currency: 'USD', // Default, can be changed in onboarding
+          p_school_type: 'high_school', // Default, can be changed in onboarding
+          p_full_name: formData.fullName,
+          p_email: formData.email
+        }
+      );
 
-      // Store school name in session for onboarding
-      sessionStorage.setItem('pending_school_name', formData.schoolName);
+      if (setupError) throw setupError;
+
+      toast({
+        title: "Success!",
+        description: "Your school has been set up. Completing onboarding..."
+      });
 
       // Redirect to onboarding
       navigate("/onboarding/school-admin");

@@ -9,6 +9,7 @@ import { Loader2, GraduationCap } from "lucide-react";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
+import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 
 const signupSchema = z.object({
   fullName: z.string().trim().min(2, "Name must be at least 2 characters"),
@@ -126,6 +127,9 @@ function SchoolAdminSignup() {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+      <div className="absolute top-4 right-4">
+        <CleanupTestUsers />
+      </div>
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-4">

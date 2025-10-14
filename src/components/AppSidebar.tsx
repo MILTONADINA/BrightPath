@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const getMenuItems = (institutionLevel: string) => {
   // Determine appropriate label for library based on institution type
@@ -114,7 +115,7 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" className="border-r">
       <SidebarHeader className="border-b p-3 sm:p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-gradient-hero shadow-glow shrink-0">
               <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
@@ -126,6 +127,7 @@ export function AppSidebar() {
               </div>
             )}
           </div>
+          <ThemeToggle />
         </div>
       </SidebarHeader>
 

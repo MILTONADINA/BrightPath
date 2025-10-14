@@ -85,7 +85,7 @@ const Index = () => {
             </div>
 
             {/* Desktop Navigation */}
-            <div className="hidden items-center gap-8 md:flex">
+            <div className="hidden items-center gap-6 md:flex">
               <a href="#features" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
                 Features
               </a>
@@ -98,8 +98,8 @@ const Index = () => {
               <Button variant="ghost" size="sm" onClick={() => navigate("/auth")}>
                 Sign in
               </Button>
-              <Button size="sm" onClick={() => navigate("/auth")}>
-                Get started
+              <Button size="sm" onClick={() => navigate("/onboarding/school-admin")}>
+                Setup New School
               </Button>
             </div>
 
@@ -123,8 +123,8 @@ const Index = () => {
               <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => navigate("/auth")}>
                 Sign in
               </Button>
-              <Button size="sm" className="w-full" onClick={() => navigate("/auth")}>
-                Get started
+              <Button size="sm" className="w-full" onClick={() => navigate("/onboarding/school-admin")}>
+                Setup New School
               </Button>
             </div>
           </div>
@@ -151,20 +151,17 @@ const Index = () => {
                 <Button 
                   size="lg" 
                   className="h-12 px-8 text-base"
-                  onClick={() => navigate("/auth")}
+                  onClick={() => navigate("/onboarding/school-admin")}
                 >
-                  Start free trial
+                  Setup New School
                 </Button>
                 <Button 
                   size="lg" 
-                  variant="ghost"
+                  variant="outline"
                   className="h-12 px-8 text-base"
-                  onClick={() => {
-                    const demoSection = document.getElementById('features');
-                    demoSection?.scrollIntoView({ behavior: 'smooth' });
-                  }}
+                  onClick={() => navigate("/auth")}
                 >
-                  Learn more →
+                  Sign in
                 </Button>
               </div>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
@@ -254,7 +251,7 @@ const Index = () => {
                 <Button 
                   variant={tier.popular ? "default" : "outline"} 
                   className="w-full"
-                  onClick={() => navigate("/auth")}
+                  onClick={() => navigate("/onboarding/school-admin")}
                 >
                   {tier.cta}
                 </Button>
@@ -278,9 +275,9 @@ const Index = () => {
             <Button 
               size="lg" 
               className="h-12 px-8 text-base"
-              onClick={() => navigate("/auth")}
+              onClick={() => navigate("/onboarding/school-admin")}
             >
-              Start free trial
+              Setup your school
             </Button>
           </div>
         </div>

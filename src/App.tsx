@@ -10,6 +10,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { useSecurityHeaders } from "@/hooks/useSecurityHeaders";
 import { getConfig } from "@/lib/config";
+import { ThemeProvider } from "@/components/theme-provider";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import AcceptInvitation from "./pages/AcceptInvitation";
@@ -94,11 +95,12 @@ const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-            <AuthProvider>
+        <ThemeProvider defaultTheme="system" storageKey="school-hub-theme">
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+              <AuthProvider>
               <Suspense fallback={<LoadingSpinner size="lg" text="Loading..." className="min-h-screen" />}>
       <Routes>
         <Route path="/" element={<Index />} />
@@ -630,6 +632,7 @@ const App = () => {
             </AuthProvider>
           </BrowserRouter>
         </TooltipProvider>
+      </ThemeProvider>
       </ErrorBoundary>
     </QueryClientProvider>
   );

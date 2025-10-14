@@ -16,6 +16,7 @@ import Auth from "./pages/Auth";
 import AcceptInvitation from "./pages/AcceptInvitation";
 import OwnerOnboarding from "./pages/OwnerOnboarding";
 import EndUserOnboarding from "./pages/EndUserOnboarding";
+import SchoolAdminSignup from "./pages/SchoolAdminSignup";
 
 // Import frequently used pages directly for instant loading
 import Dashboard from "./pages/Dashboard";
@@ -106,12 +107,19 @@ const App = () => {
         <Route path="/" element={<Index />} />
         <Route path="/auth" element={<Auth />} />
         <Route path="/accept-invitation" element={<AcceptInvitation />} />
+        <Route path="/school-admin/signup" element={<SchoolAdminSignup />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/onboarding/welcome" element={<OnboardingWelcome />} />
             <Route path="/onboarding/standalone/school" element={<StandaloneSchool />} />
             <Route path="/onboarding/group/organization" element={<GroupOrganization />} />
             <Route path="/onboarding/group/schools" element={<GroupSchools />} />
-            <Route path="/onboarding/school-admin" element={<OwnerOnboarding />} />
+            <Route path="/onboarding/school-admin" element={
+              <ErrorBoundary>
+                <ProtectedRoute>
+                  <OwnerOnboarding />
+                </ProtectedRoute>
+              </ErrorBoundary>
+            } />
             <Route path="/onboarding/user" element={<EndUserOnboarding />} />
             
             {/* School Admin Console Routes */}

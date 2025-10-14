@@ -268,8 +268,9 @@ Deno.serve(async (req) => {
 
     console.log("[generate-user-guide] PDF generated successfully, size:", pdfBytes.length);
 
-    // Return PDF
-    return new Response(pdfBytes, {
+    const ab = new ArrayBuffer(pdfBytes.byteLength);
+    new Uint8Array(ab).set(pdfBytes);
+    return new Response(ab, {
       status: 200,
       headers: {
         ...corsHeaders,

@@ -85,8 +85,8 @@ function SchoolAdminSignup() {
         'initialize_tenant_for_signup',
         {
           p_school_name: formData.schoolName,
-          p_country_code: 'US', // Default, can be changed in onboarding
-          p_currency: 'USD', // Default, can be changed in onboarding
+          p_country_code: 'KE', // Default to Kenya, can be changed in onboarding
+          p_currency: 'KES', // Kenya Shilling, can be changed in onboarding
           p_school_type: 'secondary', // Default, can be changed in onboarding
           p_full_name: formData.fullName,
           p_email: formData.email

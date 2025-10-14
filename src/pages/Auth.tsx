@@ -185,7 +185,7 @@ function Auth() {
           </div>
           <CardTitle className="text-2xl font-bold">School Portal Login</CardTitle>
           <CardDescription>
-            Sign in to access your school account
+            Sign in if you already have an account
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -226,16 +226,38 @@ function Auth() {
               Sign In
             </Button>
           </form>
-          <div className="mt-6 text-center">
+          
+          <div className="mt-6 space-y-3">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-card px-2 text-muted-foreground">Or</span>
+              </div>
+            </div>
+            
             <Button
               type="button"
-              variant="link"
+              variant="default"
+              className="w-full"
+              onClick={() => navigate("/onboarding/school-admin")}
+            >
+              <GraduationCap className="mr-2 h-4 w-4" />
+              Setup New School
+            </Button>
+            
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
               onClick={() => navigate("/accept-invitation")}
             >
               Have an invitation? Activate your account
             </Button>
           </div>
-          <div className="mt-2 text-center text-sm text-muted-foreground">
+          
+          <div className="mt-4 text-center text-xs text-muted-foreground">
             <p>Staff, students, and parents are added by school administrators.</p>
             <p className="mt-1">Contact your IT department if you need access.</p>
           </div>

@@ -1,10 +1,39 @@
 import { useState, useRef } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Analytics } from "@/lib/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Download, Upload, FileText, AlertCircle } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { Loader2, Upload, Download, CheckCircle2, XCircle, AlertCircle, FileText, FileSpreadsheet } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import * as XLSX from 'xlsx';
+
+interface ValidationError {
+  row: number;
+  field: string;
+  message: string;
+  value?: string;
+}
+
+interface ParsedCourse {
+  row: number;
+  code: string;
+  name: string;
+  program_id: string;
+  department_id?: string;
+  credits?: number;
+  description?: string;
+}
+
+interface ImportResult {
+  total: number;
+  successful: number;
+  failed: number;
+  errors: ValidationError[];
+}
 
 export function CourseImport({
   onComplete,
@@ -13,32 +42,280 @@ export function CourseImport({
   onComplete: () => void;
   correlationId: string;
 }) {
-  const [fileName, setFileName] = useState<string>("");
+  const [isValidating, setIsValidating] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [parsedData, setParsedData] = useState<ParsedCourse[]>([]);
+  const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
+  const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const downloadTemplate = () => {
-    const csv = `code,name,program,department,credits,description
-MATH101,Introduction to Algebra,Form 1,Mathematics,4,Basic algebraic concepts and operations
-SCI101,General Science,Form 1,Science,4,Fundamental scientific principles`;
+  const downloadTemplate = (format: 'csv' | 'xlsx' = 'csv') => {
+    const data = [
+      ['code', 'name', 'program_id', 'department_id', 'credits', 'description'],
+      ['MATH101', 'Introduction to Algebra', 'uuid-of-program', 'uuid-of-department', '4', 'Basic algebraic concepts'],
+      ['SCI101', 'General Science', 'uuid-of-program', 'uuid-of-department', '4', 'Fundamental scientific principles']
+    ];
 
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "courses_template.csv";
-    a.click();
-    URL.revokeObjectURL(url);
+    if (format === 'xlsx') {
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Courses');
+      XLSX.writeFile(wb, 'courses_template.xlsx');
+    } else {
+      const csv = data.map(row => row.join(',')).join('\n');
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "courses_template.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setFileName(file.name);
-      toast({
-        title: "File Selected",
-        description: `${file.name} ready for import`,
+  const validateRow = (row: ParsedCourse): ValidationError[] => {
+    const errors: ValidationError[] = [];
+
+    if (!row.code?.trim()) {
+      errors.push({ row: row.row, field: "code", message: "Course code is required" });
+    }
+
+    if (!row.name?.trim()) {
+      errors.push({ row: row.row, field: "name", message: "Course name is required" });
+    }
+
+    if (!row.program_id?.trim()) {
+      errors.push({ row: row.row, field: "program_id", message: "Program ID is required" });
+    }
+
+    if (row.credits && (isNaN(row.credits) || row.credits < 0)) {
+      errors.push({ row: row.row, field: "credits", message: "Credits must be a positive number", value: String(row.credits) });
+    }
+
+    return errors;
+  };
+
+  const parseCSV = (text: string): ParsedCourse[] => {
+    const lines = text.split("\n").filter((line) => line.trim());
+    const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+
+    return lines.slice(1).map((line, index) => {
+      const values = line.split(",");
+      const row: any = { row: index + 2 };
+
+      headers.forEach((header, i) => {
+        const value = values[i]?.trim() || "";
+        if (header === 'credits' && value) {
+          row[header] = parseFloat(value);
+        } else {
+          row[header] = value;
+        }
       });
+
+      return row as ParsedCourse;
+    });
+  };
+
+  const parseExcel = (file: File): Promise<ParsedCourse[]> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target?.result as ArrayBuffer);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as any[][];
+          
+          if (jsonData.length < 2) {
+            reject(new Error('Excel file must contain headers and at least one data row'));
+            return;
+          }
+
+          const headers = jsonData[0].map((h: any) => String(h).trim().toLowerCase());
+          const parsed = jsonData.slice(1).map((values: any[], index: number) => {
+            const row: any = { row: index + 2 };
+            headers.forEach((header: string, i: number) => {
+              const value = values[i] ? String(values[i]).trim() : "";
+              if (header === 'credits' && value) {
+                row[header] = parseFloat(value);
+              } else {
+                row[header] = value;
+              }
+            });
+            return row as ParsedCourse;
+          });
+
+          resolve(parsed);
+        } catch (error: any) {
+          reject(new Error(`Failed to parse Excel file: ${error.message}`));
+        }
+      };
+
+      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.readAsArrayBuffer(file);
+    });
+  };
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsValidating(true);
+    setParsedData([]);
+    setValidationErrors([]);
+    setImportResult(null);
+
+    try {
+      await Analytics.trackImportValidationStarted("courses", correlationId);
+
+      let parsed: ParsedCourse[];
+      
+      if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+        parsed = await parseExcel(file);
+      } else if (file.name.endsWith('.csv')) {
+        const text = await file.text();
+        parsed = parseCSV(text);
+      } else {
+        throw new Error('Unsupported file format. Please upload CSV or Excel files.');
+      }
+
+      setParsedData(parsed);
+
+      const allErrors: ValidationError[] = [];
+      parsed.forEach((row) => {
+        const errors = validateRow(row);
+        allErrors.push(...errors);
+      });
+
+      setValidationErrors(allErrors);
+
+      if (allErrors.length === 0) {
+        await Analytics.trackImportValidationSucceeded("courses", parsed.length, correlationId);
+        toast({
+          title: "Validation Successful",
+          description: `${parsed.length} courses ready to import`,
+        });
+      } else {
+        await Analytics.trackImportValidationFailed("courses", allErrors.length, correlationId);
+        toast({
+          title: "Validation Errors Found",
+          description: `Found ${allErrors.length} errors in ${parsed.length} rows`,
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to parse file",
+        variant: "destructive",
+      });
+    } finally {
+      setIsValidating(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
+
+  const handleImport = async () => {
+    if (validationErrors.length > 0) {
+      toast({
+        title: "Cannot Import",
+        description: "Please fix validation errors first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsImporting(true);
+    setProgress(0);
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const result: ImportResult = {
+        total: parsedData.length,
+        successful: 0,
+        failed: 0,
+        errors: [],
+      };
+
+      for (let i = 0; i < parsedData.length; i++) {
+        const course = parsedData[i];
+        setProgress(((i + 1) / parsedData.length) * 100);
+
+        try {
+          // Check for duplicate course code
+          const { data: existing } = await supabase
+            .from("courses")
+            .select("id")
+            .eq("code", course.code)
+            .maybeSingle();
+
+          if (existing) {
+            result.errors.push({
+              row: course.row,
+              field: "code",
+              message: "Duplicate course code",
+              value: course.code,
+            });
+            result.failed++;
+            continue;
+          }
+
+          // Create course
+          const { error: courseError } = await supabase
+            .from("courses")
+            .insert({
+              code: course.code,
+              name: course.name,
+              program_id: course.program_id,
+              department_id: course.department_id || null,
+              credits: course.credits || null,
+            });
+
+          if (courseError) throw courseError;
+
+          result.successful++;
+        } catch (error: any) {
+          result.errors.push({
+            row: course.row,
+            field: "import",
+            message: error.message,
+          });
+          result.failed++;
+        }
+      }
+
+      setImportResult(result);
+
+      await Analytics.trackImportCommitted(
+        "courses",
+        result.successful,
+        result.failed,
+        correlationId
+      );
+
+      if (result.successful > 0) {
+        toast({
+          title: "Import Complete",
+          description: `Successfully imported ${result.successful} courses`,
+        });
+        onComplete();
+      }
+    } catch (error: any) {
+      toast({
+        title: "Import Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsImporting(false);
+      setProgress(0);
     }
   };
 
@@ -47,44 +324,159 @@ SCI101,General Science,Form 1,Science,4,Fundamental scientific principles`;
       <CardHeader>
         <CardTitle>Import Courses</CardTitle>
         <CardDescription>
-          Upload a CSV file with course information
+          Upload a CSV or Excel file with course information
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Alert>
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            Course import functionality will be available in a future update. For now, please add courses manually.
-          </AlertDescription>
-        </Alert>
-
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={downloadTemplate}>
+        <div className="flex gap-2 flex-wrap">
+          <Button variant="outline" onClick={() => downloadTemplate('csv')}>
             <Download className="h-4 w-4 mr-2" />
-            Download Template
+            Download CSV Template
+          </Button>
+          <Button variant="outline" onClick={() => downloadTemplate('xlsx')}>
+            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            Download Excel Template
           </Button>
           <Button
             variant="outline"
             onClick={() => fileInputRef.current?.click()}
-            disabled
+            disabled={isValidating || isImporting}
           >
             <Upload className="h-4 w-4 mr-2" />
-            Upload CSV (Coming Soon)
+            Upload File
           </Button>
           <input
             ref={fileInputRef}
             type="file"
-            accept=".csv"
+            accept=".csv,.xlsx,.xls"
             className="hidden"
             onChange={handleFileUpload}
           />
         </div>
 
-        {fileName && (
+        {isValidating && (
+          <Alert>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <AlertDescription>Validating file...</AlertDescription>
+          </Alert>
+        )}
+
+        {parsedData.length > 0 && !importResult && (
           <Alert>
             <FileText className="h-4 w-4" />
-            <AlertDescription>Selected: {fileName}</AlertDescription>
+            <AlertDescription>
+              Parsed {parsedData.length} rows from file
+            </AlertDescription>
           </Alert>
+        )}
+
+        {validationErrors.length > 0 && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              Found {validationErrors.length} validation errors. Please fix them before importing.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {validationErrors.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Validation Errors</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-[300px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Row</TableHead>
+                      <TableHead>Field</TableHead>
+                      <TableHead>Error</TableHead>
+                      <TableHead>Value</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {validationErrors.map((error, index) => (
+                      <TableRow key={index}>
+                        <TableCell>{error.row}</TableCell>
+                        <TableCell className="font-mono text-sm">{error.field}</TableCell>
+                        <TableCell>{error.message}</TableCell>
+                        <TableCell className="text-muted-foreground">{error.value || "-"}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        )}
+
+        {parsedData.length > 0 && validationErrors.length === 0 && !importResult && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Preview ({parsedData.length} courses)</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-[300px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Code</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Program ID</TableHead>
+                      <TableHead>Credits</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {parsedData.slice(0, 10).map((course) => (
+                      <TableRow key={course.row}>
+                        <TableCell>{course.code}</TableCell>
+                        <TableCell>{course.name}</TableCell>
+                        <TableCell className="font-mono text-xs">{course.program_id}</TableCell>
+                        <TableCell>{course.credits || '-'}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                {parsedData.length > 10 && (
+                  <p className="text-sm text-muted-foreground text-center py-2">
+                    Showing first 10 of {parsedData.length} courses
+                  </p>
+                )}
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        )}
+
+        {isImporting && (
+          <div className="space-y-2">
+            <Progress value={progress} />
+            <p className="text-sm text-center text-muted-foreground">
+              Importing... {Math.round(progress)}%
+            </p>
+          </div>
+        )}
+
+        {importResult && (
+          <Alert variant={importResult.failed === 0 ? "default" : "destructive"}>
+            {importResult.failed === 0 ? (
+              <CheckCircle2 className="h-4 w-4" />
+            ) : (
+              <XCircle className="h-4 w-4" />
+            )}
+            <AlertDescription>
+              Import complete: {importResult.successful} successful, {importResult.failed} failed
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {parsedData.length > 0 && validationErrors.length === 0 && !importResult && (
+          <div className="flex justify-end">
+            <Button onClick={handleImport} disabled={isImporting}>
+              {isImporting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Import {parsedData.length} Courses
+            </Button>
+          </div>
         )}
       </CardContent>
     </Card>

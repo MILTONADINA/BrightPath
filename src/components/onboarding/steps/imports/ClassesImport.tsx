@@ -93,10 +93,12 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
 
   const parseCSV = (text: string): ParsedClass[] => {
     const lines = text.split("\n").filter((line) => line.trim());
-    const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+    // Detect delimiter: check if first line has tabs or commas
+    const delimiter = lines[0].includes('\t') ? '\t' : ',';
+    const headers = lines[0].split(delimiter).map((h) => h.trim().toLowerCase());
 
     return lines.slice(1).map((line, index) => {
-      const values = line.split(",");
+      const values = line.split(delimiter);
       const row: any = { row: index + 2 };
 
       headers.forEach((header, i) => {

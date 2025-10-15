@@ -206,10 +206,10 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
       <div className="grid md:grid-cols-3 gap-6 mt-8">
         {/* Custom Plan Card */}
         <Card
-          className={`cursor-pointer transition-all border-2 border-primary ${
+          className={`cursor-pointer transition-all ${
             selectedPlan === "custom"
-              ? "ring-2 ring-primary shadow-lg"
-              : "hover:shadow-md"
+              ? "ring-2 ring-primary shadow-lg scale-[1.02]"
+              : "hover:shadow-md hover:scale-[1.01]"
           }`}
           onClick={handleSelectCustom}
         >

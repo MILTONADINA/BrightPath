@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Loader2 } from "lucide-react";
 
-export function PlatformLayout() {
+export default function PlatformLayout() {
   const { user } = useAuth();
 
   // Check if user is platform admin

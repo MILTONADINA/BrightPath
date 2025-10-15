@@ -76,6 +76,14 @@ const BatchOperations = lazy(() => import("./pages/BatchOperations"));
 const MonitoringDashboard = lazy(() => import("./pages/MonitoringDashboard"));
 const PlanSelection = lazy(() => import("./pages/PlanSelection"));
 
+// Platform Console (lazy load)
+const PlatformLayout = lazy(() => import("./pages/platform/PlatformLayout"));
+const TenantDirectory = lazy(() => import("./pages/platform/TenantDirectory"));
+const FeatureFlagsManager = lazy(() => import("./pages/platform/FeatureFlagsManager"));
+const NetworkWizard = lazy(() => import("./pages/platform/NetworkWizard"));
+const NetworkManagement = lazy(() => import("./pages/platform/NetworkManagement"));
+const PlanManagement = lazy(() => import("./pages/platform/PlanManagement"));
+
 const config = getConfig();
 
 const queryClient = new QueryClient({
@@ -634,6 +642,16 @@ const App = () => {
                 </ErrorBoundary>
               }
             />
+            
+            {/* Platform Console Routes */}
+            <Route path="/platform" element={<PlatformLayout />}>
+              <Route path="tenants" element={<TenantDirectory />} />
+              <Route path="flags" element={<FeatureFlagsManager />} />
+              <Route path="networks" element={<NetworkManagement />} />
+              <Route path="networks/create" element={<NetworkWizard />} />
+              <Route path="plans" element={<PlanManagement />} />
+            </Route>
+            
             <Route path="*" element={<NotFound />} />
                 </Routes>
               </Suspense>

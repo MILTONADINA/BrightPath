@@ -99,7 +99,7 @@ const Index = () => {
                 Sign in
               </Button>
               <Button size="sm" onClick={() => navigate("/school-admin/signup")}>
-                Setup New School
+                Sign up
               </Button>
             </div>
 
@@ -124,7 +124,7 @@ const Index = () => {
                 Sign in
               </Button>
               <Button size="sm" className="w-full" onClick={() => navigate("/school-admin/signup")}>
-                Setup New School
+                Sign up
               </Button>
             </div>
           </div>
@@ -153,7 +153,7 @@ const Index = () => {
                   className="h-12 px-8 text-base"
                   onClick={() => navigate("/school-admin/signup")}
                 >
-                  Setup New School
+                  Sign up
                 </Button>
                 <Button 
                   size="lg" 
@@ -253,7 +253,7 @@ const Index = () => {
                   className="w-full"
                   onClick={() => navigate("/school-admin/signup")}
                 >
-                  {tier.cta}
+                  Sign up
                 </Button>
               </div>
               ))}
@@ -277,7 +277,7 @@ const Index = () => {
               className="h-12 px-8 text-base"
               onClick={() => navigate("/school-admin/signup")}
             >
-              Setup your school
+              Sign up
             </Button>
           </div>
         </div>

@@ -6,13 +6,14 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, GraduationCap } from "lucide-react";
+import { Loader2, GraduationCap, Building2, Building } from "lucide-react";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaInstagram, FaXTwitter } from "react-icons/fa6";
+import { cn } from "@/lib/utils";
 
 const signupSchema = z.object({
   firstName: z.string().trim().min(2, "First name must be at least 2 characters"),
@@ -30,6 +31,7 @@ function SchoolAdminSignup() {
   const navigate = useNavigate();
   const { toast } = useToast();
   
+  const [setupType, setSetupType] = useState<'standalone' | 'group' | null>(null);
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -174,7 +176,85 @@ function SchoolAdminSignup() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          {!setupType ? (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground text-center mb-6">
+                Choose how you want to set up your account
+              </p>
+              
+              <div className="grid gap-4">
+                <Card 
+                  className={cn(
+                    "cursor-pointer transition-all hover:border-primary hover:shadow-md",
+                    "border-2"
+                  )}
+                  onClick={() => setSetupType('standalone')}
+                >
+                  <CardContent className="p-6">
+                    <div className="flex items-start gap-4">
+                      <div className="p-3 rounded-lg bg-primary/10">
+                        <Building className="h-6 w-6 text-primary" />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-lg mb-2">Standalone School</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Perfect for individual schools. Set up and manage a single school with full administrative control.
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card 
+                  className={cn(
+                    "cursor-pointer transition-all hover:border-primary hover:shadow-md",
+                    "border-2"
+                  )}
+                  onClick={() => setSetupType('group')}
+                >
+                  <CardContent className="p-6">
+                    <div className="flex items-start gap-4">
+                      <div className="p-3 rounded-lg bg-primary/10">
+                        <Building2 className="h-6 w-6 text-primary" />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-lg mb-2">Group of Schools</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Ideal for managing multiple schools under one organization with centralized oversight and reporting.
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="mt-6 text-center">
+                <Button
+                  type="button"
+                  variant="link"
+                  onClick={() => navigate("/auth")}
+                >
+                  Already have an account? Sign in
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="mb-4 flex items-center justify-between">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSetupType(null)}
+                >
+                  ← Change Setup Type
+                </Button>
+                <span className="text-sm text-muted-foreground">
+                  {setupType === 'standalone' ? 'Standalone School' : 'Group of Schools'}
+                </span>
+              </div>
+              
+              <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <Button
                 type="button"
@@ -345,9 +425,11 @@ function SchoolAdminSignup() {
             </Button>
           </div>
 
-          <div className="mt-2 text-center text-xs text-muted-foreground">
-            <p>By creating an account, you agree to our Terms of Service</p>
-          </div>
+              <div className="mt-2 text-center text-xs text-muted-foreground">
+                <p>By creating an account, you agree to our Terms of Service</p>
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
     </div>

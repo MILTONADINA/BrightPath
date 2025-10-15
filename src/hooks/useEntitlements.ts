@@ -20,6 +20,15 @@ export function useEntitlements() {
     return await EntitlementsService.hasFeature(profile.tenant_id, featureKey);
   };
 
+  const getFeatureLevel = async (featureKey: string): Promise<string | null> => {
+    if (!profile?.tenant_id) return null;
+    return await EntitlementsService.getFeatureLevel(profile.tenant_id, featureKey);
+  };
+
+  const getFeatureCapabilities = async (featureKey: string, level: string): Promise<string[]> => {
+    return await EntitlementsService.getFeatureCapabilities(featureKey, level);
+  };
+
   const getLimit = async (paramKey: string): Promise<number | null> => {
     if (!profile?.tenant_id) return null;
     return await EntitlementsService.getLimit(profile.tenant_id, paramKey);
@@ -38,6 +47,8 @@ export function useEntitlements() {
     planInfo,
     isLoading,
     hasFeature,
+    getFeatureLevel,
+    getFeatureCapabilities,
     getLimit,
     canPerformAction,
   };

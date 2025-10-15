@@ -2,10 +2,11 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { PlanTemplate } from "@/types/common";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface PlanSelectionStepProps {
   onNext: (planId: string, isCustom?: boolean) => void;
@@ -17,10 +18,13 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [expandedPlan, setExpandedPlan] = useState<string | null>(null);
+  const [featureLevels, setFeatureLevels] = useState<Record<string, any>>({});
   const { toast } = useToast();
 
   useEffect(() => {
     loadPlans();
+    loadFeatureLevels();
   }, []);
 
   const loadPlans = async () => {
@@ -53,6 +57,48 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const loadFeatureLevels = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('feature_levels')
+        .select('*');
+
+      if (error) throw error;
+      
+      // Group by feature_key and level
+      const levelsMap: Record<string, any> = {};
+      (data || []).forEach((item: any) => {
+        if (!levelsMap[item.feature_key]) {
+          levelsMap[item.feature_key] = {};
+        }
+        levelsMap[item.feature_key][item.level] = item;
+      });
+      
+      setFeatureLevels(levelsMap);
+    } catch (error) {
+      console.error("Error loading feature levels:", error);
+    }
+  };
+
+  const getFeatureDisplay = (featureKey: string, featureValue: any) => {
+    if (typeof featureValue === 'string') {
+      // It's a level
+      const levelData = featureLevels[featureKey]?.[featureValue];
+      return {
+        name: levelData?.description || featureKey.replace(/_/g, ' '),
+        level: featureValue,
+        capabilities: levelData?.capabilities || []
+      };
+    }
+    // Boolean or number
+    return {
+      name: featureKey.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()),
+      level: featureValue === true ? 'included' : 'value',
+      capabilities: [],
+      value: typeof featureValue === 'number' ? featureValue : null
+    };
   };
 
   const handleSelectPlan = (planId: string) => {
@@ -180,24 +226,73 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
               )}
             </CardHeader>
             <CardContent>
-              {selectedPlan === plan.id ? (
-                // Show all features when selected
-                <>
-                  <div className="space-y-3 mb-4">
-                    <h4 className="font-semibold text-sm">Features:</h4>
-                    <div className="max-h-48 overflow-y-auto space-y-2 pr-2">
-                      {Object.entries(plan.features).map(([key, value]) => (
-                        <div key={key} className="flex items-start gap-2">
-                          <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                          <span className="text-sm">
-                            {key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                            {typeof value === 'number' && `: ${value}`}
-                          </span>
+              <div className="space-y-4">
+                {/* Features Section */}
+                <div className="space-y-3">
+                  <h4 className="font-semibold text-sm">Features:</h4>
+                  <div className="space-y-2">
+                    {Object.entries(plan.features).map(([key, value]) => {
+                      const display = getFeatureDisplay(key, value);
+                      return (
+                        <div key={key}>
+                          <div className="flex items-start gap-2">
+                            <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium">{display.name}</span>
+                                {display.level !== 'included' && display.level !== 'value' && (
+                                  <Badge variant="secondary" className="text-xs capitalize">
+                                    {display.level}
+                                  </Badge>
+                                )}
+                                {display.value !== null && (
+                                  <span className="text-xs text-muted-foreground">
+                                    ({display.value})
+                                  </span>
+                                )}
+                              </div>
+                              
+                              {/* Show capabilities if available */}
+                              {display.capabilities.length > 0 && (
+                                <Collapsible 
+                                  open={expandedPlan === `${plan.id}-${key}`}
+                                  onOpenChange={(open) => setExpandedPlan(open ? `${plan.id}-${key}` : null)}
+                                  className="mt-1"
+                                >
+                                  <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline">
+                                    {expandedPlan === `${plan.id}-${key}` ? (
+                                      <>
+                                        <ChevronUp className="h-3 w-3" />
+                                        Hide details
+                                      </>
+                                    ) : (
+                                      <>
+                                        <ChevronDown className="h-3 w-3" />
+                                        Show capabilities
+                                      </>
+                                    )}
+                                  </CollapsibleTrigger>
+                                  <CollapsibleContent className="mt-1">
+                                    <ul className="pl-4 space-y-1">
+                                      {display.capabilities.map((cap: string, idx: number) => (
+                                        <li key={idx} className="text-xs text-muted-foreground">
+                                          • {cap.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </CollapsibleContent>
+                                </Collapsible>
+                              )}
+                            </div>
+                          </div>
                         </div>
-                      ))}
-                    </div>
+                      );
+                    })}
                   </div>
+                </div>
 
+                {/* Parameters Section */}
+                {Object.keys(plan.parameters).length > 0 && (
                   <div className="pt-4 border-t">
                     <h4 className="font-semibold text-sm mb-2">Capacity & Limits:</h4>
                     <div className="space-y-2">
@@ -211,38 +306,8 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                       ))}
                     </div>
                   </div>
-                </>
-              ) : (
-                // Show summary when not selected
-                <>
-                  <div className="space-y-3">
-                    <h4 className="font-semibold text-sm">Key Features:</h4>
-                    {Object.entries(plan.features).slice(0, 5).map(([key, value]) => (
-                      <div key={key} className="flex items-start gap-2">
-                        <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                        <span className="text-sm">
-                          {key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                          {typeof value === 'number' && `: ${value}`}
-                        </span>
-                      </div>
-                    ))}
-                    {Object.entries(plan.features).length > 5 && (
-                      <p className="text-sm text-primary font-medium">
-                        +{Object.entries(plan.features).length - 5} more features (click to view all)
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="mt-4 pt-4 border-t">
-                    <h4 className="font-semibold text-sm mb-2">Limits:</h4>
-                    {Object.entries(plan.parameters).slice(0, 3).map(([key, value]) => (
-                      <div key={key} className="text-sm text-muted-foreground">
-                        • {key.replace(/_/g, ' ')}: {String(value)}
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
+                )}
+              </div>
             </CardContent>
           </Card>
         ))}

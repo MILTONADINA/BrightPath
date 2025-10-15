@@ -12,12 +12,20 @@ export interface Entitlement {
   limit_value: number | null;
 }
 
+export interface FeatureLevel {
+  feature_key: string;
+  level: 'none' | 'basic' | 'standard' | 'advanced';
+  description: string;
+  capabilities: string[];
+}
+
 export interface PlanInfo {
   plan_id: string;
   name: string;
   tier: string;
-  features: Record<string, boolean>;
+  features: Record<string, boolean | string>; // Can be boolean or level string
   parameters: Record<string, number | null>;
+  feature_levels?: Record<string, string>; // Map of feature -> level
 }
 
 class EntitlementsServiceClass {
@@ -96,8 +104,45 @@ class EntitlementsServiceClass {
       console.error("Error checking override:", error);
     }
 
-    // Fallback to plan features
-    return plan.features[featureKey] === true;
+    // Fallback to plan features - check if enabled (boolean) or has a level (string)
+    const featureValue = plan.features[featureKey];
+    return featureValue === true || (typeof featureValue === 'string' && featureValue !== 'none');
+  }
+
+  /**
+   * Get feature level for a tenant
+   */
+  async getFeatureLevel(tenantId: string, featureKey: string): Promise<string | null> {
+    const plan = await this.getTenantPlan(tenantId);
+    if (!plan) return null;
+
+    const featureValue = plan.features[featureKey];
+    if (typeof featureValue === 'string') {
+      return featureValue;
+    }
+    
+    // If boolean true, return 'standard' as default
+    return featureValue === true ? 'standard' : 'none';
+  }
+
+  /**
+   * Get capabilities for a specific feature level
+   */
+  async getFeatureCapabilities(featureKey: string, level: string): Promise<string[]> {
+    try {
+      const { data, error } = await supabase
+        .from('feature_levels')
+        .select('capabilities')
+        .eq('feature_key', featureKey)
+        .eq('level', level)
+        .single();
+
+      if (error || !data) return [];
+      return data.capabilities as string[];
+    } catch (error) {
+      console.error("Error fetching capabilities:", error);
+      return [];
+    }
   }
 
   /**

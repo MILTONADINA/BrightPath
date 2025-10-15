@@ -6,9 +6,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, Upload, Download, CheckCircle2, XCircle, AlertCircle, FileText } from "lucide-react";
+import { Loader2, Upload, Download, CheckCircle2, XCircle, AlertCircle, FileText, FileSpreadsheet } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import * as XLSX from 'xlsx';
 
 interface ValidationError {
   row: number;
@@ -56,18 +57,28 @@ export function StudentImport({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const downloadTemplate = () => {
-    const csv = `full_name,email,phone,date_of_birth,gender,admission_number,admission_date,guardian_name,guardian_phone,guardian_email,guardian_relationship,medical_info
-John Doe,john.doe@example.com,+254700000001,2005-03-15,male,STD001,2024-01-10,Jane Doe,+254700000002,jane.doe@example.com,mother,No known allergies
-Mary Smith,mary.smith@example.com,+254700000003,2006-07-22,female,STD002,2024-01-10,Robert Smith,+254700000004,robert.smith@example.com,father,Asthmatic`;
+  const downloadTemplate = (format: 'csv' | 'xlsx' = 'csv') => {
+    const data = [
+      ['full_name', 'email', 'phone', 'date_of_birth', 'gender', 'admission_number', 'admission_date', 'guardian_name', 'guardian_phone', 'guardian_email', 'guardian_relationship', 'medical_info'],
+      ['John Doe', 'john.doe@example.com', '+254700000001', '2005-03-15', 'male', 'STD001', '2024-01-10', 'Jane Doe', '+254700000002', 'jane.doe@example.com', 'mother', 'No known allergies'],
+      ['Mary Smith', 'mary.smith@example.com', '+254700000003', '2006-07-22', 'female', 'STD002', '2024-01-10', 'Robert Smith', '+254700000004', 'robert.smith@example.com', 'father', 'Asthmatic']
+    ];
 
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "students_template.csv";
-    a.click();
-    URL.revokeObjectURL(url);
+    if (format === 'xlsx') {
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Students');
+      XLSX.writeFile(wb, 'students_template.xlsx');
+    } else {
+      const csv = data.map(row => row.join(',')).join('\n');
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "students_template.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
   };
 
   const validateRow = (row: ParsedStudent): ValidationError[] => {
@@ -124,6 +135,42 @@ Mary Smith,mary.smith@example.com,+254700000003,2006-07-22,female,STD002,2024-01
     });
   };
 
+  const parseExcel = (file: File): Promise<ParsedStudent[]> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target?.result as ArrayBuffer);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as any[][];
+          
+          if (jsonData.length < 2) {
+            reject(new Error('Excel file must contain headers and at least one data row'));
+            return;
+          }
+
+          const headers = jsonData[0].map((h: any) => String(h).trim().toLowerCase());
+          const parsed = jsonData.slice(1).map((values: any[], index: number) => {
+            const row: any = { row: index + 2 };
+            headers.forEach((header: string, i: number) => {
+              row[header] = values[i] ? String(values[i]).trim() : "";
+            });
+            return row as ParsedStudent;
+          });
+
+          resolve(parsed);
+        } catch (error: any) {
+          reject(new Error(`Failed to parse Excel file: ${error.message}`));
+        }
+      };
+
+      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.readAsArrayBuffer(file);
+    });
+  };
+
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -136,8 +183,18 @@ Mary Smith,mary.smith@example.com,+254700000003,2006-07-22,female,STD002,2024-01
     try {
       await Analytics.trackImportValidationStarted("students", correlationId);
 
-      const text = await file.text();
-      const parsed = parseCSV(text);
+      let parsed: ParsedStudent[];
+      
+      // Check file type and parse accordingly
+      if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+        parsed = await parseExcel(file);
+      } else if (file.name.endsWith('.csv')) {
+        const text = await file.text();
+        parsed = parseCSV(text);
+      } else {
+        throw new Error('Unsupported file format. Please upload CSV or Excel files.');
+      }
+
       setParsedData(parsed);
 
       // Validate all rows
@@ -166,7 +223,7 @@ Mary Smith,mary.smith@example.com,+254700000003,2006-07-22,female,STD002,2024-01
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.message || "Failed to parse CSV file",
+        description: error.message || "Failed to parse file",
         variant: "destructive",
       });
     } finally {
@@ -312,14 +369,18 @@ Mary Smith,mary.smith@example.com,+254700000003,2006-07-22,female,STD002,2024-01
       <CardHeader>
         <CardTitle>Import Students</CardTitle>
         <CardDescription>
-          Upload a CSV file with student information
+          Upload a CSV or Excel file with student information
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={downloadTemplate}>
+        <div className="flex gap-2 flex-wrap">
+          <Button variant="outline" onClick={() => downloadTemplate('csv')}>
             <Download className="h-4 w-4 mr-2" />
-            Download Template
+            Download CSV Template
+          </Button>
+          <Button variant="outline" onClick={() => downloadTemplate('xlsx')}>
+            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            Download Excel Template
           </Button>
           <Button
             variant="outline"
@@ -327,12 +388,12 @@ Mary Smith,mary.smith@example.com,+254700000003,2006-07-22,female,STD002,2024-01
             disabled={isValidating || isImporting}
           >
             <Upload className="h-4 w-4 mr-2" />
-            Upload CSV
+            Upload File
           </Button>
           <input
             ref={fileInputRef}
             type="file"
-            accept=".csv"
+            accept=".csv,.xlsx,.xls"
             className="hidden"
             onChange={handleFileUpload}
           />

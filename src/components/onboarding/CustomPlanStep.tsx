@@ -1,0 +1,252 @@
+import { useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Loader2, Info } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+interface CustomPlanStepProps {
+  onNext: (planConfig: CustomPlanConfig) => void;
+  onBack: () => void;
+}
+
+export interface CustomPlanConfig {
+  features: {
+    core_sis: boolean;
+    email_comms: boolean;
+    sms_comms: boolean;
+    fees_billing: boolean;
+    mobile_money: boolean;
+    exam_pdfs: boolean;
+    library: boolean;
+    assignments: boolean;
+    advanced_timetable: boolean;
+    multi_school: boolean;
+    whatsapp: boolean;
+    advanced_analytics: boolean;
+    api_access: boolean;
+    white_label: boolean;
+  };
+  parameters: {
+    max_seats: number;
+    storage_gb: number;
+    sms_quota: number;
+    whatsapp_quota: number;
+  };
+  estimatedPrice: number;
+}
+
+const FEATURE_PRICING: Record<string, { name: string; price: number; included?: boolean }> = {
+  core_sis: { name: "Student Information System", price: 0, included: true },
+  email_comms: { name: "Email Communications", price: 0, included: true },
+  sms_comms: { name: "SMS Communications", price: 1000, included: false },
+  fees_billing: { name: "Fees & Billing", price: 2000, included: false },
+  mobile_money: { name: "Mobile Money Integration", price: 3000, included: false },
+  exam_pdfs: { name: "Exam PDF Generation", price: 1500, included: false },
+  library: { name: "Library Management", price: 1000, included: false },
+  assignments: { name: "Assignments & Homework", price: 1000, included: false },
+  advanced_timetable: { name: "Advanced Timetabling", price: 2500, included: false },
+  multi_school: { name: "Multi-School Management", price: 5000, included: false },
+  whatsapp: { name: "WhatsApp Integration", price: 2000, included: false },
+  advanced_analytics: { name: "Advanced Analytics", price: 3000, included: false },
+  api_access: { name: "API Access", price: 4000, included: false },
+  white_label: { name: "White Label Branding", price: 5000, included: false },
+};
+
+const PARAMETER_PRICING = {
+  max_seats: { name: "Student Seats", basePrice: 3000, pricePerUnit: 10 },
+  storage_gb: { name: "Storage (GB)", basePrice: 500, pricePerUnit: 50 },
+  sms_quota: { name: "SMS Quota", basePrice: 0, pricePerUnit: 1 },
+  whatsapp_quota: { name: "WhatsApp Quota", basePrice: 0, pricePerUnit: 2 },
+};
+
+export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
+  const [features, setFeatures] = useState({
+    core_sis: true,
+    email_comms: true,
+    sms_comms: false,
+    fees_billing: false,
+    mobile_money: false,
+    exam_pdfs: false,
+    library: false,
+    assignments: false,
+    advanced_timetable: false,
+    multi_school: false,
+    whatsapp: false,
+    advanced_analytics: false,
+    api_access: false,
+    white_label: false,
+  });
+
+  const [parameters, setParameters] = useState({
+    max_seats: 200,
+    storage_gb: 10,
+    sms_quota: 0,
+    whatsapp_quota: 0,
+  });
+
+  const { toast } = useToast();
+
+  const calculatePrice = () => {
+    let total = 0;
+
+    // Add feature prices
+    Object.entries(features).forEach(([key, enabled]) => {
+      if (enabled && !FEATURE_PRICING[key as keyof typeof FEATURE_PRICING].included) {
+        total += FEATURE_PRICING[key as keyof typeof FEATURE_PRICING].price;
+      }
+    });
+
+    // Add parameter prices
+    Object.entries(parameters).forEach(([key, value]) => {
+      const pricing = PARAMETER_PRICING[key as keyof typeof PARAMETER_PRICING];
+      total += pricing.basePrice + (value * pricing.pricePerUnit);
+    });
+
+    return total;
+  };
+
+  const handleFeatureToggle = (feature: keyof typeof features) => {
+    if (feature === 'core_sis' || feature === 'email_comms') {
+      toast({
+        title: "Required Feature",
+        description: "This feature is required and cannot be disabled",
+        variant: "destructive",
+      });
+      return;
+    }
+    setFeatures(prev => ({ ...prev, [feature]: !prev[feature] }));
+  };
+
+  const handleParameterChange = (param: keyof typeof parameters, value: string) => {
+    const numValue = parseInt(value) || 0;
+    setParameters(prev => ({ ...prev, [param]: numValue }));
+  };
+
+  const handleContinue = () => {
+    if (parameters.max_seats < 50) {
+      toast({
+        title: "Invalid Configuration",
+        description: "Minimum 50 student seats required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const config: CustomPlanConfig = {
+      features,
+      parameters,
+      estimatedPrice: calculatePrice(),
+    };
+
+    onNext(config);
+  };
+
+  const estimatedPrice = calculatePrice();
+
+  return (
+    <div className="space-y-6">
+      <div className="text-center">
+        <h2 className="text-3xl font-bold">Build Your Custom Plan</h2>
+        <p className="text-muted-foreground mt-2">
+          Select the features and capacity you need. Pay only for what you use.
+        </p>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-6">
+        {/* Features Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Features</CardTitle>
+            <CardDescription>Select the modules you need</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {Object.entries(FEATURE_PRICING).map(([key, config]) => (
+              <div key={key} className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id={key}
+                    checked={features[key as keyof typeof features]}
+                    onCheckedChange={() => handleFeatureToggle(key as keyof typeof features)}
+                    disabled={config.included}
+                  />
+                  <Label
+                    htmlFor={key}
+                    className={`cursor-pointer ${config.included ? 'text-muted-foreground' : ''}`}
+                  >
+                    {config.name}
+                  </Label>
+                </div>
+                <span className="text-sm font-medium">
+                  {config.included ? 'Included' : `+${config.price.toLocaleString()} KES`}
+                </span>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        {/* Parameters Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Capacity & Limits</CardTitle>
+            <CardDescription>Configure your usage limits</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {Object.entries(PARAMETER_PRICING).map(([key, config]) => (
+              <div key={key} className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor={key}>{config.name}</Label>
+                  <span className="text-sm text-muted-foreground">
+                    {config.pricePerUnit > 0 && `${config.pricePerUnit} KES per unit`}
+                  </span>
+                </div>
+                <Input
+                  id={key}
+                  type="number"
+                  min="0"
+                  value={parameters[key as keyof typeof parameters]}
+                  onChange={(e) => handleParameterChange(key as keyof typeof parameters, e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Cost: {(config.basePrice + (parameters[key as keyof typeof parameters] * config.pricePerUnit)).toLocaleString()} KES
+                </p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Price Summary */}
+      <Card className="border-primary">
+        <CardContent className="pt-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-2xl font-bold">Estimated Monthly Cost</h3>
+              <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1">
+                <Info className="h-4 w-4" />
+                Final price subject to approval and negotiation
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-4xl font-bold text-primary">
+                {estimatedPrice.toLocaleString()} KES
+              </p>
+              <p className="text-sm text-muted-foreground">per month</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex justify-between pt-6">
+        <Button variant="outline" onClick={onBack}>
+          Back
+        </Button>
+        <Button onClick={handleContinue}>
+          Continue to Payment
+        </Button>
+      </div>
+    </div>
+  );
+}

@@ -61,11 +61,14 @@ function Auth() {
       const { error } = await signIn(email, password);
       
       if (error) {
-        toast({
-          title: "Login failed",
-          description: error instanceof Error ? error.message : "Please check your credentials",
-          variant: "destructive"
-        });
+        // Defer toast to avoid render-phase update warning
+        setTimeout(() => {
+          toast({
+            title: "Login failed",
+            description: error instanceof Error ? error.message : "Please check your credentials",
+            variant: "destructive"
+          });
+        }, 0);
         return;
       }
       
@@ -77,11 +80,14 @@ function Auth() {
         });
       }, 0);
     } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "An unexpected error occurred",
-        variant: "destructive"
-      });
+      // Defer toast to avoid render-phase update warning
+      setTimeout(() => {
+        toast({
+          title: "Error",
+          description: error.message || "An unexpected error occurred",
+          variant: "destructive"
+        });
+      }, 0);
     } finally {
       setIsLoading(false);
     }
@@ -94,11 +100,14 @@ function Auth() {
     
     try {
       if (!resetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetEmail)) {
-        toast({
-          title: "Invalid Email",
-          description: "Please enter a valid email address",
-          variant: "destructive"
-        });
+        // Defer toast to avoid render-phase update warning
+        setTimeout(() => {
+          toast({
+            title: "Invalid Email",
+            description: "Please enter a valid email address",
+            variant: "destructive"
+          });
+        }, 0);
         return;
       }
 
@@ -108,19 +117,25 @@ function Auth() {
 
       if (error) throw error;
 
-      toast({
-        title: "Reset Email Sent",
-        description: "Check your email for a password reset link"
-      });
+      // Defer toast to avoid render-phase update warning
+      setTimeout(() => {
+        toast({
+          title: "Reset Email Sent",
+          description: "Check your email for a password reset link"
+        });
+      }, 0);
       
       setShowPasswordReset(false);
       setResetEmail("");
     } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to send reset email",
-        variant: "destructive"
-      });
+      // Defer toast to avoid render-phase update warning
+      setTimeout(() => {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to send reset email",
+          variant: "destructive"
+        });
+      }, 0);
     } finally {
       setIsResettingPassword(false);
     }

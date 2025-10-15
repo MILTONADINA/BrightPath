@@ -1,10 +1,43 @@
 import { useState, useRef } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Analytics } from "@/lib/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Download, Upload, FileText, AlertCircle } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { Loader2, Upload, Download, CheckCircle2, XCircle, AlertCircle, FileText, FileSpreadsheet } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import * as XLSX from 'xlsx';
+
+interface ValidationError {
+  row: number;
+  field: string;
+  message: string;
+  value?: string;
+}
+
+interface ParsedStaff {
+  row: number;
+  full_name: string;
+  email: string;
+  phone: string;
+  date_of_birth: string;
+  gender: string;
+  employee_number: string;
+  department: string;
+  specialization?: string;
+  qualification?: string;
+  hire_date: string;
+}
+
+interface ImportResult {
+  total: number;
+  successful: number;
+  failed: number;
+  errors: ValidationError[];
+}
 
 export function StaffImport({
   onComplete,
@@ -13,32 +46,329 @@ export function StaffImport({
   onComplete: () => void;
   correlationId: string;
 }) {
-  const [fileName, setFileName] = useState<string>("");
+  const [isValidating, setIsValidating] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [parsedData, setParsedData] = useState<ParsedStaff[]>([]);
+  const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
+  const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const downloadTemplate = () => {
-    const csv = `full_name,email,phone,date_of_birth,gender,role,department,subject_specialization,hire_date,employment_type
-Alice Johnson,alice.j@example.com,+254700000005,1985-05-12,female,teacher,Mathematics,Mathematics,2020-08-01,full_time
-Bob Wilson,bob.w@example.com,+254700000006,1978-11-30,male,teacher,Science,Physics,2018-01-15,full_time`;
+  const downloadTemplate = (format: 'csv' | 'xlsx' = 'csv') => {
+    const data = [
+      ['full_name', 'email', 'phone', 'date_of_birth', 'gender', 'employee_number', 'department', 'specialization', 'qualification', 'hire_date'],
+      ['Alice Johnson', 'alice.j@example.com', '+254700000005', '1985-05-12', 'female', 'EMP001', 'Mathematics', 'Mathematics Education', 'Bachelor of Education', '2020-08-01'],
+      ['Bob Wilson', 'bob.w@example.com', '+254700000006', '1978-11-30', 'male', 'EMP002', 'Science', 'Physics', 'Master of Science', '2018-01-15']
+    ];
 
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "staff_template.csv";
-    a.click();
-    URL.revokeObjectURL(url);
+    if (format === 'xlsx') {
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Staff');
+      XLSX.writeFile(wb, 'staff_template.xlsx');
+    } else {
+      const csv = data.map(row => row.join(',')).join('\n');
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "staff_template.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setFileName(file.name);
-      toast({
-        title: "File Selected",
-        description: `${file.name} ready for import`,
+  const validateRow = (row: ParsedStaff): ValidationError[] => {
+    const errors: ValidationError[] = [];
+
+    if (!row.full_name?.trim()) {
+      errors.push({ row: row.row, field: "full_name", message: "Full name is required" });
+    }
+
+    if (!row.email?.trim()) {
+      errors.push({ row: row.row, field: "email", message: "Email is required" });
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
+      errors.push({ row: row.row, field: "email", message: "Invalid email format", value: row.email });
+    }
+
+    if (!row.employee_number?.trim()) {
+      errors.push({ row: row.row, field: "employee_number", message: "Employee number is required" });
+    }
+
+    if (row.hire_date && !/^\d{4}-\d{2}-\d{2}$/.test(row.hire_date)) {
+      errors.push({ row: row.row, field: "hire_date", message: "Invalid date format (use YYYY-MM-DD)", value: row.hire_date });
+    }
+
+    if (row.date_of_birth && !/^\d{4}-\d{2}-\d{2}$/.test(row.date_of_birth)) {
+      errors.push({ row: row.row, field: "date_of_birth", message: "Invalid date format (use YYYY-MM-DD)", value: row.date_of_birth });
+    }
+
+    if (row.gender && !["male", "female", "other"].includes(row.gender.toLowerCase())) {
+      errors.push({ row: row.row, field: "gender", message: "Gender must be male, female, or other", value: row.gender });
+    }
+
+    if (row.phone && !/^\+?[1-9]\d{1,14}$/.test(row.phone.replace(/\s/g, ""))) {
+      errors.push({ row: row.row, field: "phone", message: "Invalid phone number format", value: row.phone });
+    }
+
+    return errors;
+  };
+
+  const parseCSV = (text: string): ParsedStaff[] => {
+    const lines = text.split("\n").filter((line) => line.trim());
+    const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+
+    return lines.slice(1).map((line, index) => {
+      const values = line.split(",");
+      const row: any = { row: index + 2 };
+
+      headers.forEach((header, i) => {
+        row[header] = values[i]?.trim() || "";
       });
+
+      return row as ParsedStaff;
+    });
+  };
+
+  const parseExcel = (file: File): Promise<ParsedStaff[]> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target?.result as ArrayBuffer);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as any[][];
+          
+          if (jsonData.length < 2) {
+            reject(new Error('Excel file must contain headers and at least one data row'));
+            return;
+          }
+
+          const headers = jsonData[0].map((h: any) => String(h).trim().toLowerCase());
+          const parsed = jsonData.slice(1).map((values: any[], index: number) => {
+            const row: any = { row: index + 2 };
+            headers.forEach((header: string, i: number) => {
+              row[header] = values[i] ? String(values[i]).trim() : "";
+            });
+            return row as ParsedStaff;
+          });
+
+          resolve(parsed);
+        } catch (error: any) {
+          reject(new Error(`Failed to parse Excel file: ${error.message}`));
+        }
+      };
+
+      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.readAsArrayBuffer(file);
+    });
+  };
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsValidating(true);
+    setParsedData([]);
+    setValidationErrors([]);
+    setImportResult(null);
+
+    try {
+      await Analytics.trackImportValidationStarted("staff", correlationId);
+
+      let parsed: ParsedStaff[];
+      
+      if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+        parsed = await parseExcel(file);
+      } else if (file.name.endsWith('.csv')) {
+        const text = await file.text();
+        parsed = parseCSV(text);
+      } else {
+        throw new Error('Unsupported file format. Please upload CSV or Excel files.');
+      }
+
+      setParsedData(parsed);
+
+      const allErrors: ValidationError[] = [];
+      parsed.forEach((row) => {
+        const errors = validateRow(row);
+        allErrors.push(...errors);
+      });
+
+      setValidationErrors(allErrors);
+
+      if (allErrors.length === 0) {
+        await Analytics.trackImportValidationSucceeded("staff", parsed.length, correlationId);
+        toast({
+          title: "Validation Successful",
+          description: `${parsed.length} staff members ready to import`,
+        });
+      } else {
+        await Analytics.trackImportValidationFailed("staff", allErrors.length, correlationId);
+        toast({
+          title: "Validation Errors Found",
+          description: `Found ${allErrors.length} errors in ${parsed.length} rows`,
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to parse file",
+        variant: "destructive",
+      });
+    } finally {
+      setIsValidating(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
+
+  const handleImport = async () => {
+    if (validationErrors.length > 0) {
+      toast({
+        title: "Cannot Import",
+        description: "Please fix validation errors first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsImporting(true);
+    setProgress(0);
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id, school_id")
+        .eq("id", user.id)
+        .single();
+
+      if (!profile?.tenant_id) throw new Error("No tenant found");
+
+      const result: ImportResult = {
+        total: parsedData.length,
+        successful: 0,
+        failed: 0,
+        errors: [],
+      };
+
+      for (let i = 0; i < parsedData.length; i++) {
+        const staff = parsedData[i];
+        setProgress(((i + 1) / parsedData.length) * 100);
+
+        try {
+          // Check for duplicate email
+          const { data: existingEmail } = await supabase
+            .from("profiles")
+            .select("id")
+            .eq("email", staff.email)
+            .eq("tenant_id", profile.tenant_id)
+            .maybeSingle();
+
+          if (existingEmail) {
+            result.errors.push({
+              row: staff.row,
+              field: "email",
+              message: "Duplicate email",
+              value: staff.email,
+            });
+            result.failed++;
+            continue;
+          }
+
+          // Check for duplicate employee number
+          const { data: existingEmpNo } = await supabase
+            .from("staff")
+            .select("id")
+            .eq("employee_number", staff.employee_number)
+            .maybeSingle();
+
+          if (existingEmpNo) {
+            result.errors.push({
+              row: staff.row,
+              field: "employee_number",
+              message: "Duplicate employee number",
+              value: staff.employee_number,
+            });
+            result.failed++;
+            continue;
+          }
+
+          // Create profile
+          const profileId = crypto.randomUUID();
+          const { error: profileError } = await supabase
+            .from("profiles")
+            .insert({
+              id: profileId,
+              tenant_id: profile.tenant_id,
+              school_id: profile.school_id,
+              full_name: staff.full_name,
+              email: staff.email || null,
+              phone: staff.phone || null,
+              date_of_birth: staff.date_of_birth || null,
+              gender: staff.gender || null,
+            });
+
+          if (profileError) throw profileError;
+
+          // Create staff record
+          const { error: staffError } = await supabase
+            .from("staff")
+            .insert({
+              profile_id: profileId,
+              employee_number: staff.employee_number,
+              department: staff.department || null,
+              specialization: staff.specialization || null,
+              qualification: staff.qualification || null,
+              hire_date: staff.hire_date || null,
+            });
+
+          if (staffError) throw staffError;
+
+          result.successful++;
+        } catch (error: any) {
+          result.errors.push({
+            row: staff.row,
+            field: "import",
+            message: error.message,
+          });
+          result.failed++;
+        }
+      }
+
+      setImportResult(result);
+
+      await Analytics.trackImportCommitted(
+        "staff",
+        result.successful,
+        result.failed,
+        correlationId
+      );
+
+      if (result.successful > 0) {
+        toast({
+          title: "Import Complete",
+          description: `Successfully imported ${result.successful} staff members`,
+        });
+        onComplete();
+      }
+    } catch (error: any) {
+      toast({
+        title: "Import Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsImporting(false);
+      setProgress(0);
     }
   };
 
@@ -47,44 +377,161 @@ Bob Wilson,bob.w@example.com,+254700000006,1978-11-30,male,teacher,Science,Physi
       <CardHeader>
         <CardTitle>Import Staff</CardTitle>
         <CardDescription>
-          Upload a CSV file with staff information
+          Upload a CSV or Excel file with staff information
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Alert>
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            Staff import functionality will be available in a future update. For now, please add staff members manually.
-          </AlertDescription>
-        </Alert>
-
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={downloadTemplate}>
+        <div className="flex gap-2 flex-wrap">
+          <Button variant="outline" onClick={() => downloadTemplate('csv')}>
             <Download className="h-4 w-4 mr-2" />
-            Download Template
+            Download CSV Template
+          </Button>
+          <Button variant="outline" onClick={() => downloadTemplate('xlsx')}>
+            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            Download Excel Template
           </Button>
           <Button
             variant="outline"
             onClick={() => fileInputRef.current?.click()}
-            disabled
+            disabled={isValidating || isImporting}
           >
             <Upload className="h-4 w-4 mr-2" />
-            Upload CSV (Coming Soon)
+            Upload File
           </Button>
           <input
             ref={fileInputRef}
             type="file"
-            accept=".csv"
+            accept=".csv,.xlsx,.xls"
             className="hidden"
             onChange={handleFileUpload}
           />
         </div>
 
-        {fileName && (
+        {isValidating && (
+          <Alert>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <AlertDescription>Validating file...</AlertDescription>
+          </Alert>
+        )}
+
+        {parsedData.length > 0 && !importResult && (
           <Alert>
             <FileText className="h-4 w-4" />
-            <AlertDescription>Selected: {fileName}</AlertDescription>
+            <AlertDescription>
+              Parsed {parsedData.length} rows from file
+            </AlertDescription>
           </Alert>
+        )}
+
+        {validationErrors.length > 0 && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              Found {validationErrors.length} validation errors. Please fix them before importing.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {validationErrors.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Validation Errors</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-[300px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Row</TableHead>
+                      <TableHead>Field</TableHead>
+                      <TableHead>Error</TableHead>
+                      <TableHead>Value</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {validationErrors.map((error, index) => (
+                      <TableRow key={index}>
+                        <TableCell>{error.row}</TableCell>
+                        <TableCell className="font-mono text-sm">{error.field}</TableCell>
+                        <TableCell>{error.message}</TableCell>
+                        <TableCell className="text-muted-foreground">{error.value || "-"}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        )}
+
+        {parsedData.length > 0 && validationErrors.length === 0 && !importResult && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Preview ({parsedData.length} staff members)</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-[300px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Employee #</TableHead>
+                      <TableHead>Department</TableHead>
+                      <TableHead>Hire Date</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {parsedData.slice(0, 10).map((staff) => (
+                      <TableRow key={staff.row}>
+                        <TableCell>{staff.full_name}</TableCell>
+                        <TableCell>{staff.email}</TableCell>
+                        <TableCell>{staff.employee_number}</TableCell>
+                        <TableCell>{staff.department}</TableCell>
+                        <TableCell>{staff.hire_date}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                {parsedData.length > 10 && (
+                  <p className="text-sm text-muted-foreground text-center py-2">
+                    Showing first 10 of {parsedData.length} staff members
+                  </p>
+                )}
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        )}
+
+        {isImporting && (
+          <div className="space-y-2">
+            <Progress value={progress} />
+            <p className="text-sm text-center text-muted-foreground">
+              Importing... {Math.round(progress)}%
+            </p>
+          </div>
+        )}
+
+        {importResult && (
+          <Alert variant={importResult.failed === 0 ? "default" : "destructive"}>
+            {importResult.failed === 0 ? (
+              <CheckCircle2 className="h-4 w-4" />
+            ) : (
+              <XCircle className="h-4 w-4" />
+            )}
+            <AlertDescription>
+              Import complete: {importResult.successful} successful, {importResult.failed} failed
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {parsedData.length > 0 && validationErrors.length === 0 && !importResult && (
+          <div className="flex justify-end">
+            <Button onClick={handleImport} disabled={isImporting}>
+              {isImporting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Import {parsedData.length} Staff Members
+            </Button>
+          </div>
         )}
       </CardContent>
     </Card>

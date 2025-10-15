@@ -9,6 +9,7 @@ import { StudentImport } from "./imports/StudentImport";
 import { StaffImport } from "./imports/StaffImport";
 import { CourseImport } from "./imports/CourseImport";
 import { ClassesImport } from "./imports/ClassesImport";
+import { CourseUnitsImport } from "./imports/CourseUnitsImport";
 
 export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStepProps) {
   const [completedImports, setCompletedImports] = useState<Set<string>>(new Set());
@@ -17,7 +18,7 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
     setCompletedImports((prev) => new Set(prev).add(importType));
   };
 
-  const allImports = ["students", "staff", "courses", "classes"];
+  const allImports = ["students", "staff", "courses", "classes", "course_units"];
 
   const downloadAllTemplates = () => {
     // Trigger downloads for all templates
@@ -26,6 +27,7 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
       { name: "staff_template.csv", data: generateStaffTemplate() },
       { name: "courses_template.csv", data: generateCourseTemplate() },
       { name: "classes_template.csv", data: generateClassesTemplate() },
+      { name: "course_units_template.csv", data: generateCourseUnitsTemplate() },
     ];
 
     templates.forEach(({ name, data }) => {
@@ -45,7 +47,7 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
         <CardHeader>
           <CardTitle>Bulk Data Import</CardTitle>
           <CardDescription>
-            Import students, staff, academic courses (subjects), and class sections (student groups) from CSV or Excel files
+            Import students, staff, academic courses (subjects), class sections (student groups), and course units (modules) from CSV or Excel files
           </CardDescription>
           <div className="flex items-center justify-between pt-2">
             <div className="flex gap-2">
@@ -70,7 +72,7 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
       </Card>
 
       <Tabs defaultValue="students" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="students" className="relative">
             Students
             {completedImports.has("students") && (
@@ -92,6 +94,12 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
           <TabsTrigger value="classes" className="relative">
             Classes (Sections)
             {completedImports.has("classes") && (
+              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="course_units" className="relative">
+            Course Units
+            {completedImports.has("course_units") && (
               <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
@@ -121,6 +129,13 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
         <TabsContent value="classes">
           <ClassesImport
             onComplete={() => handleImportComplete("classes")}
+            correlationId={correlationId}
+          />
+        </TabsContent>
+
+        <TabsContent value="course_units">
+          <CourseUnitsImport
+            onComplete={() => handleImportComplete("course_units")}
             correlationId={correlationId}
           />
         </TabsContent>
@@ -166,4 +181,12 @@ function generateClassesTemplate(): string {
 Form 1A,Form 1,40,2024
 Form 2B,Form 2,38,2024
 Form 3C,Form 3,35,2024`;
+}
+
+function generateCourseUnitsTemplate(): string {
+  return `course_code,unit_code,unit_name,credits,order_number,description
+MATH101,UNIT1,Introduction to Algebra,2,1,Basic algebraic concepts and operations
+MATH101,UNIT2,Linear Equations,2,2,Solving linear equations and systems
+PHYS101,UNIT1,Mechanics Fundamentals,3,1,Newton's laws and motion
+PHYS101,UNIT2,Energy and Work,2,2,Work, energy, and power concepts`;
 }

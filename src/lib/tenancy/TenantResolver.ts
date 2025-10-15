@@ -1,0 +1,100 @@
+/**
+ * TenantResolver
+ * Maps tenant_id to schema_name and isolation type
+ * Enables per-schema isolation without rewriting 100+ queries
+ */
+
+import { supabase } from "@/integrations/supabase/client";
+
+export interface TenantInfo {
+  tenantId: string;
+  schemaName: string | null;
+  isolationType: "shared" | "per_schema" | "per_database";
+}
+
+class TenantResolverService {
+  private cache: Map<string, TenantInfo> = new Map();
+  private cacheTTL = 300000; // 5 minutes
+
+  /**
+   * Resolve tenant to schema
+   */
+  async resolve(tenantId: string): Promise<TenantInfo> {
+    // Check cache
+    const cached = this.cache.get(tenantId);
+    if (cached) {
+      return cached;
+    }
+
+    // Fetch from platform.tenants_registry
+    try {
+      const { data, error } = await supabase
+        .from("tenants_registry")
+        .select("*")
+        .eq("id", tenantId)
+        .maybeSingle();
+
+      if (error || !data) {
+        // Tenant not in registry yet (legacy tenant)
+        const info: TenantInfo = {
+          tenantId,
+          schemaName: null,
+          isolationType: "shared",
+        };
+        this.cache.set(tenantId, info);
+        return info;
+      }
+
+      const record = data as any;
+      const info: TenantInfo = {
+        tenantId: record.id,
+        schemaName: record.schema_name,
+        isolationType: record.isolation_type as "shared" | "per_schema" | "per_database",
+      };
+
+      this.cache.set(tenantId, info);
+      return info;
+    } catch (error) {
+      console.error("Error resolving tenant:", error);
+      // Fallback to shared
+      return {
+        tenantId,
+        schemaName: null,
+        isolationType: "shared",
+      };
+    }
+  }
+
+  /**
+   * Register a new tenant with per-schema isolation
+   */
+  async registerTenant(tenantId: string, schemaName: string): Promise<void> {
+    try {
+      const { error } = await supabase
+        .from("tenants_registry")
+        .insert({
+          id: tenantId,
+          schema_name: schemaName,
+          isolation_type: "per_schema",
+        } as any);
+
+      if (error) throw error;
+
+      // Update cache
+      this.cache.set(tenantId, {
+        tenantId,
+        schemaName,
+        isolationType: "per_schema",
+      });
+    } catch (error) {
+      console.error("Error registering tenant:", error);
+      throw error;
+    }
+  }
+
+  clearCache(): void {
+    this.cache.clear();
+  }
+}
+
+export const tenantResolver = new TenantResolverService();

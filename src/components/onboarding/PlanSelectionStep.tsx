@@ -230,7 +230,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
               Flexible Pricing
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex-1 flex flex-col justify-between pt-0 overflow-y-auto">
+          <CardContent className="flex-1 flex flex-col justify-between pt-0 overflow-y-scroll">
             <div className="space-y-2">
               <div className="flex items-start gap-2">
                 <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
@@ -280,7 +280,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
               </CardDescription>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col pt-0 min-h-0">
-              <div className="flex-1 overflow-y-auto space-y-2 pr-2">
+              <div className="flex-1 overflow-y-scroll space-y-2 pr-2">
                 {Object.entries(plan.features).map(([key, value]) => {
                   const display = getFeatureDisplay(key, value);
                   return (

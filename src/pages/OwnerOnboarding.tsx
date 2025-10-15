@@ -2,6 +2,7 @@ import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { OWNER_ONBOARDING_STEPS } from "@/types/onboarding";
 import { OrgBasicsStep } from "@/components/onboarding/steps/OrgBasicsStep";
 import { BrandingStep } from "@/components/onboarding/steps/BrandingStep";
+import { GroupConfigurationStep } from "@/components/onboarding/steps/GroupConfigurationStep";
 import { IntegrationsStep } from "@/components/onboarding/steps/IntegrationsStep";
 import { DataImportStep } from "@/components/onboarding/steps/DataImportStep";
 import { RolesInvitesStep } from "@/components/onboarding/steps/RolesInvitesStep";
@@ -64,6 +65,8 @@ const configuredSteps = OWNER_ONBOARDING_STEPS.map((step) => {
       return { ...step, component: OrgBasicsStep };
     case "branding":
       return { ...step, component: BrandingStep };
+    case "group_config":
+      return { ...step, component: GroupConfigurationStep };
     case "integrations":
       return { ...step, component: IntegrationsStep };
     case "import":

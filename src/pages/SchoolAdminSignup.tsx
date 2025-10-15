@@ -4,12 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, GraduationCap } from "lucide-react";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
+import { FcGoogle } from "react-icons/fc";
+import { FaMicrosoft, FaFacebook, FaInstagram, FaXTwitter } from "react-icons/fa6";
 
 const signupSchema = z.object({
   firstName: z.string().trim().min(2, "First name must be at least 2 characters"),
@@ -54,6 +57,26 @@ function SchoolAdminSignup() {
         setErrors(fieldErrors);
       }
       return false;
+    }
+  };
+
+  const handleSocialSignup = async (provider: 'google' | 'azure' | 'facebook' | 'twitter') => {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: provider,
+        options: {
+          redirectTo: `${window.location.origin}/onboarding/school-admin`,
+        }
+      });
+
+      if (error) throw error;
+    } catch (error: any) {
+      console.error(`${provider} signup error:`, error);
+      toast({
+        title: "Social Signup Failed",
+        description: `Failed to sign up with ${provider}. Please try again.`,
+        variant: "destructive"
+      });
     }
   };
 
@@ -151,7 +174,71 @@ function SchoolAdminSignup() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSignup} className="space-y-4">
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleSocialSignup('google')}
+                className="w-full"
+              >
+                <FcGoogle className="mr-2 h-5 w-5" />
+                Google
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleSocialSignup('azure')}
+                className="w-full"
+              >
+                <FaMicrosoft className="mr-2 h-4 w-4 text-[#00A4EF]" />
+                Microsoft
+              </Button>
+            </div>
+            
+            <div className="grid grid-cols-3 gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleSocialSignup('facebook')}
+                className="w-full"
+              >
+                <FaFacebook className="h-5 w-5 text-[#1877F2]" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => toast({
+                  title: "Coming Soon",
+                  description: "Instagram login will be available soon",
+                })}
+                className="w-full"
+              >
+                <FaInstagram className="h-5 w-5 text-[#E4405F]" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleSocialSignup('twitter')}
+                className="w-full"
+              >
+                <FaXTwitter className="h-5 w-5" />
+              </Button>
+            </div>
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <Separator className="w-full" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">
+                  Or continue with email
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <form onSubmit={handleSignup} className="space-y-4 mt-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="firstName">First Name *</Label>

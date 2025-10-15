@@ -1,0 +1,79 @@
+{
+  "common": {
+    "welcome": "Welcome",
+    "login": "Login",
+    "logout": "Logout",
+    "signup": "Sign Up",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "search": "Search",
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "success": "Success"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "overview": "Overview",
+    "students": "Students",
+    "teachers": "Teachers",
+    "classes": "Classes",
+    "attendance": "Attendance",
+    "grades": "Grades",
+    "fees": "Fees"
+  },
+  "auth": {
+    "welcomeBack": "Welcome back",
+    "createAccount": "Create your account",
+    "forgotPassword": "Forgot password?",
+    "noAccount": "Don't have an account?",
+    "haveAccount": "Already have an account?",
+    "signInWith": "Sign in with {{provider}}",
+    "orContinueWith": "Or continue with"
+  },
+  "students": {
+    "title": "Students",
+    "addStudent": "Add Student",
+    "editStudent": "Edit Student",
+    "deleteStudent": "Delete Student",
+    "admissionNumber": "Admission Number",
+    "fullName": "Full Name",
+    "dateOfBirth": "Date of Birth",
+    "guardian": "Guardian",
+    "class": "Class",
+    "status": "Status"
+  },
+  "fees": {
+    "title": "Fees",
+    "invoice": "Invoice",
+    "payment": "Payment",
+    "balance": "Balance",
+    "totalAmount": "Total Amount",
+    "paidAmount": "Paid Amount",
+    "dueDate": "Due Date",
+    "paymentHistory": "Payment History"
+  },
+  "grades": {
+    "title": "Grades",
+    "assessment": "Assessment",
+    "score": "Score",
+    "grade": "Grade",
+    "term": "Term",
+    "subject": "Subject",
+    "meanScore": "Mean Score",
+    "reportCard": "Report Card"
+  },
+  "settings": {
+    "title": "Settings",
+    "profile": "Profile",
+    "preferences": "Preferences",
+    "language": "Language",
+    "theme": "Theme",
+    "notifications": "Notifications",
+    "security": "Security"
+  }
+}

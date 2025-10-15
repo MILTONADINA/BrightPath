@@ -11,6 +11,9 @@ import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { useSecurityHeaders } from "@/hooks/useSecurityHeaders";
 import { getConfig } from "@/lib/config";
 import { ThemeProvider } from "@/components/theme-provider";
+import { InstallPrompt } from "@/components/pwa/InstallPrompt";
+import { UpdateNotification } from "@/components/pwa/UpdateNotification";
+import "@/i18n/config";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import AcceptInvitation from "./pages/AcceptInvitation";
@@ -698,6 +701,10 @@ const App = () => {
         </TooltipProvider>
       </ThemeProvider>
       </ErrorBoundary>
+      <Toaster />
+      <Sonner />
+      <InstallPrompt />
+      <UpdateNotification />
     </QueryClientProvider>
   );
 };

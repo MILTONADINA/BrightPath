@@ -22,8 +22,8 @@ interface ParsedCourse {
   row: number;
   code: string;
   name: string;
-  program_id: string;
-  department_id?: string;
+  program: string;
+  department?: string;
   credits?: number;
   description?: string;
 }
@@ -53,9 +53,10 @@ export function CourseImport({
 
   const downloadTemplate = (format: 'csv' | 'xlsx' = 'csv') => {
     const data = [
-      ['code', 'name', 'program_id', 'department_id', 'credits', 'description'],
-      ['MATH101', 'Introduction to Algebra', 'uuid-of-program', 'uuid-of-department', '4', 'Basic algebraic concepts'],
-      ['SCI101', 'General Science', 'uuid-of-program', 'uuid-of-department', '4', 'Fundamental scientific principles']
+      ['code', 'name', 'program', 'department', 'credits', 'description'],
+      ['MATH101', 'Introduction to Algebra', 'Form 1', 'Mathematics', '4', 'Basic algebraic concepts'],
+      ['PHYS101', 'Physics Fundamentals', 'Form 1', 'Science', '4', 'Introduction to physics principles'],
+      ['ENG101', 'English Language', 'Form 1', 'Languages', '4', 'Grammar and composition fundamentals']
     ];
 
     if (format === 'xlsx') {
@@ -86,8 +87,8 @@ export function CourseImport({
       errors.push({ row: row.row, field: "name", message: "Course name is required" });
     }
 
-    if (!row.program_id?.trim()) {
-      errors.push({ row: row.row, field: "program_id", message: "Program ID is required" });
+    if (!row.program?.trim()) {
+      errors.push({ row: row.row, field: "program", message: "Program is required" });
     }
 
     if (row.credits && (isNaN(row.credits) || row.credits < 0)) {
@@ -237,6 +238,14 @@ export function CourseImport({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id, school_id")
+        .eq("id", user.id)
+        .single();
+
+      if (!profile?.tenant_id) throw new Error("No tenant found");
+
       const result: ImportResult = {
         total: parsedData.length,
         successful: 0,
@@ -267,14 +276,47 @@ export function CourseImport({
             continue;
           }
 
+          // Get program ID by name
+          // @ts-ignore - Supabase type inference issue
+          const programQuery = await supabase
+            .from("programs")
+            .select("id")
+            .eq("name", course.program)
+            .eq("tenant_id", profile.tenant_id)
+            .maybeSingle();
+
+          if (!programQuery.data) {
+            result.errors.push({
+              row: course.row,
+              field: "program",
+              message: "Program not found",
+              value: course.program,
+            });
+            result.failed++;
+            continue;
+          }
+
+          // Get department ID by name if provided
+          let departmentId: string | null = null;
+          if (course.department) {
+            // @ts-ignore - Supabase type inference issue
+            const deptQuery = await supabase
+              .from("departments")
+              .select("id")
+              .eq("name", course.department)
+              .maybeSingle();
+            
+            departmentId = deptQuery.data?.id || null;
+          }
+
           // Create course
           const { error: courseError } = await supabase
             .from("courses")
             .insert({
               code: course.code,
               name: course.name,
-              program_id: course.program_id,
-              department_id: course.department_id || null,
+              program_id: programQuery.data.id,
+              department_id: departmentId,
               credits: course.credits || null,
             });
 
@@ -322,9 +364,9 @@ export function CourseImport({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Import Courses</CardTitle>
+        <CardTitle>Import Academic Courses</CardTitle>
         <CardDescription>
-          Upload a CSV or Excel file with course information
+          Upload CSV or Excel file with academic subjects/courses (e.g., "MATH101 - Introduction to Algebra")
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -423,16 +465,18 @@ export function CourseImport({
                     <TableRow>
                       <TableHead>Code</TableHead>
                       <TableHead>Name</TableHead>
-                      <TableHead>Program ID</TableHead>
+                      <TableHead>Program</TableHead>
+                      <TableHead>Department</TableHead>
                       <TableHead>Credits</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {parsedData.slice(0, 10).map((course) => (
                       <TableRow key={course.row}>
-                        <TableCell>{course.code}</TableCell>
+                        <TableCell className="font-mono text-xs">{course.code}</TableCell>
                         <TableCell>{course.name}</TableCell>
-                        <TableCell className="font-mono text-xs">{course.program_id}</TableCell>
+                        <TableCell>{course.program}</TableCell>
+                        <TableCell>{course.department || '-'}</TableCell>
                         <TableCell>{course.credits || '-'}</TableCell>
                       </TableRow>
                     ))}

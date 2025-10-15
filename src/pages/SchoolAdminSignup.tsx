@@ -12,7 +12,8 @@ import { z } from "zod";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 
 const signupSchema = z.object({
-  fullName: z.string().trim().min(2, "Name must be at least 2 characters"),
+  firstName: z.string().trim().min(2, "First name must be at least 2 characters"),
+  lastName: z.string().trim().min(2, "Last name must be at least 2 characters"),
   email: z.string().trim().email("Please enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
   schoolName: z.string().trim().min(2, "School name must be at least 2 characters"),
@@ -23,7 +24,8 @@ function SchoolAdminSignup() {
   const { toast } = useToast();
   
   const [formData, setFormData] = useState({
-    fullName: "",
+    firstName: "",
+    lastName: "",
     email: "",
     password: "",
     schoolName: "",
@@ -65,6 +67,9 @@ function SchoolAdminSignup() {
     setIsLoading(true);
     
     try {
+      // Combine first and last name
+      const fullName = `${formData.firstName} ${formData.lastName}`.trim();
+
       // Sign up the user
       const { data: authData, error: signUpError } = await supabase.auth.signUp({
         email: formData.email,
@@ -72,7 +77,7 @@ function SchoolAdminSignup() {
         options: {
           emailRedirectTo: `${window.location.origin}/onboarding/school-admin`,
           data: {
-            full_name: formData.fullName,
+            full_name: fullName,
             school_name: formData.schoolName,
           }
         }
@@ -89,7 +94,7 @@ function SchoolAdminSignup() {
           p_country_code: 'KE', // Default to Kenya, can be changed in onboarding
           p_currency: 'KES', // Kenya Shilling, can be changed in onboarding
           p_school_type: 'secondary', // Default, can be changed in onboarding
-          p_full_name: formData.fullName,
+          p_full_name: fullName,
           p_email: formData.email
         }
       );
@@ -142,19 +147,36 @@ function SchoolAdminSignup() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignup} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="fullName">Your Full Name *</Label>
-              <Input
-                id="fullName"
-                type="text"
-                placeholder="John Doe"
-                value={formData.fullName}
-                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                required
-              />
-              {errors.fullName && (
-                <p className="text-sm text-destructive">{errors.fullName}</p>
-              )}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="firstName">First Name *</Label>
+                <Input
+                  id="firstName"
+                  type="text"
+                  placeholder="John"
+                  value={formData.firstName}
+                  onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                  required
+                />
+                {errors.firstName && (
+                  <p className="text-sm text-destructive">{errors.firstName}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="lastName">Last Name *</Label>
+                <Input
+                  id="lastName"
+                  type="text"
+                  placeholder="Doe"
+                  value={formData.lastName}
+                  onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                  required
+                />
+                {errors.lastName && (
+                  <p className="text-sm text-destructive">{errors.lastName}</p>
+                )}
+              </div>
             </div>
 
             <div className="space-y-2">

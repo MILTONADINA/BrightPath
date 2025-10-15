@@ -17,35 +17,16 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    // Verify caller is authenticated
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
+    // Dev safeguard: require explicit confirmation string in request body
+    const { confirm } = await req.json().catch(() => ({}));
+    if (confirm !== "DELETE_ALL") {
       return new Response(
-        JSON.stringify({ error: "Unauthorized - No auth header" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ error: "Confirmation required. Send { confirm: 'DELETE_ALL' }" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const supabaseClient = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
-      {
-        global: {
-          headers: { Authorization: authHeader },
-        },
-      }
-    );
-
-    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
-    
-    if (userError || !user) {
-      return new Response(
-        JSON.stringify({ error: "Unauthorized - Invalid token" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    console.log("[cleanup-test-users] Starting cleanup requested by:", user.id);
+    console.log("[cleanup-test-users] Starting cleanup (dev mode)");
 
     // Get all users from auth.users
     const { data: { users }, error: listError } = await supabaseAdmin.auth.admin.listUsers();

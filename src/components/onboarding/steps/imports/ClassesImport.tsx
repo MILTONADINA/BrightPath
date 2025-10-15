@@ -1,12 +1,22 @@
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useState, useRef } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { Analytics } from "@/lib/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
-import { Download, Upload, AlertCircle, CheckCircle2, FileSpreadsheet, FileText } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import { Loader2, Upload, Download, CheckCircle2, XCircle, AlertCircle, FileText, FileSpreadsheet } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import * as XLSX from 'xlsx';
+
+interface ValidationError {
+  row: number;
+  field: string;
+  message: string;
+  value?: string;
+}
 
 interface ClassesImportProps {
   onComplete: () => void;
@@ -14,148 +24,197 @@ interface ClassesImportProps {
 }
 
 interface ParsedClass {
+  row: number;
   name: string;
   program: string;
   capacity?: number;
   academic_year?: string;
 }
 
+interface ImportResult {
+  total: number;
+  successful: number;
+  failed: number;
+  errors: ValidationError[];
+}
+
 export function ClassesImport({ onComplete, correlationId }: ClassesImportProps) {
-  const [file, setFile] = useState<File | null>(null);
-  const [importing, setImporting] = useState(false);
+  const [isValidating, setIsValidating] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [parsedData, setParsedData] = useState<ParsedClass[]>([]);
+  const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [progress, setProgress] = useState(0);
-  const [preview, setPreview] = useState<ParsedClass[]>([]);
-  const [errors, setErrors] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
-  const downloadCSVTemplate = () => {
-    const csv = `name,program,capacity,academic_year
-Form 1A,Form 1,40,2024
-Form 2B,Form 2,38,2024
-Form 3C,Form 3,35,2024`;
-    
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "classes_template.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const downloadExcelTemplate = () => {
+  const downloadTemplate = (format: 'csv' | 'xlsx' = 'csv') => {
     const data = [
-      ["name", "program", "capacity", "academic_year"],
-      ["Form 1A", "Form 1", 40, "2024"],
-      ["Form 2B", "Form 2", 38, "2024"],
-      ["Form 3C", "Form 3", 35, "2024"]
+      ['name', 'program', 'capacity', 'academic_year'],
+      ['Form 1A', 'Form 1', 40, '2024'],
+      ['Form 2B', 'Form 2', 38, '2024'],
+      ['Form 3C', 'Form 3', 35, '2024']
     ];
 
-    const ws = XLSX.utils.aoa_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Classes");
-    XLSX.writeFile(wb, "classes_template.xlsx");
+    if (format === 'xlsx') {
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Classes');
+      XLSX.writeFile(wb, 'classes_template.xlsx');
+    } else {
+      const csv = data.map(row => row.join(',')).join('\n');
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "classes_template.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const validateRow = (row: ParsedClass): ValidationError[] => {
+    const errors: ValidationError[] = [];
+    
+    if (!row.name?.trim()) {
+      errors.push({ row: row.row, field: "name", message: "Class name is required" });
+    }
+    
+    if (!row.program?.trim()) {
+      errors.push({ row: row.row, field: "program", message: "Program is required" });
+    }
+    
+    if (row.capacity && isNaN(Number(row.capacity))) {
+      errors.push({ row: row.row, field: "capacity", message: "Capacity must be a number", value: String(row.capacity) });
+    }
+    
+    return errors;
   };
 
   const parseCSV = (text: string): ParsedClass[] => {
-    const lines = text.trim().split("\n");
-    const headers = lines[0].split(",").map(h => h.trim());
-    
-    return lines.slice(1).map(line => {
-      const values = line.split(",").map(v => v.trim());
-      const obj: any = {};
-      headers.forEach((header, index) => {
-        obj[header] = values[index] || "";
+    const lines = text.split("\n").filter((line) => line.trim());
+    const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+
+    return lines.slice(1).map((line, index) => {
+      const values = line.split(",");
+      const row: any = { row: index + 2 };
+
+      headers.forEach((header, i) => {
+        row[header] = values[i]?.trim() || "";
       });
-      return obj;
+
+      return row as ParsedClass;
     });
   };
 
   const parseExcel = (file: File): Promise<ParsedClass[]> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
+      
       reader.onload = (e) => {
         try {
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
           const workbook = XLSX.read(data, { type: 'array' });
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          const jsonData = XLSX.utils.sheet_to_json(firstSheet) as ParsedClass[];
-          resolve(jsonData);
-        } catch (error) {
-          reject(error);
+          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as any[][];
+          
+          if (jsonData.length < 2) {
+            reject(new Error('Excel file must contain headers and at least one data row'));
+            return;
+          }
+
+          const headers = jsonData[0].map((h: any) => String(h).trim().toLowerCase());
+          const parsed = jsonData.slice(1).map((values: any[], index: number) => {
+            const row: any = { row: index + 2 };
+            headers.forEach((header: string, i: number) => {
+              row[header] = values[i] ? String(values[i]).trim() : "";
+            });
+            return row as ParsedClass;
+          });
+
+          resolve(parsed);
+        } catch (error: any) {
+          reject(new Error(`Failed to parse Excel file: ${error.message}`));
         }
       };
-      reader.onerror = () => reject(new Error("Failed to read file"));
+
+      reader.onerror = () => reject(new Error('Failed to read file'));
       reader.readAsArrayBuffer(file);
     });
   };
 
-  const validateClass = (classData: ParsedClass): string[] => {
-    const errors: string[] = [];
-    
-    if (!classData.name?.trim()) {
-      errors.push("Class name is required");
-    }
-    
-    if (!classData.program?.trim()) {
-      errors.push("Program is required");
-    }
-    
-    if (classData.capacity && isNaN(Number(classData.capacity))) {
-      errors.push("Capacity must be a number");
-    }
-    
-    return errors;
-  };
-
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const uploadedFile = event.target.files?.[0];
-    if (!uploadedFile) return;
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-    setFile(uploadedFile);
-    setErrors([]);
-    setPreview([]);
+    setIsValidating(true);
+    setParsedData([]);
+    setValidationErrors([]);
+    setImportResult(null);
 
     try {
+      await Analytics.trackImportValidationStarted("classes", correlationId);
+
       let parsed: ParsedClass[];
       
-      if (uploadedFile.name.endsWith('.csv')) {
-        const text = await uploadedFile.text();
+      if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+        parsed = await parseExcel(file);
+      } else if (file.name.endsWith('.csv')) {
+        const text = await file.text();
         parsed = parseCSV(text);
-      } else if (uploadedFile.name.endsWith('.xlsx') || uploadedFile.name.endsWith('.xls')) {
-        parsed = await parseExcel(uploadedFile);
       } else {
-        toast.error("Unsupported file format. Please use CSV or Excel files.");
-        return;
+        throw new Error('Unsupported file format. Please upload CSV or Excel files.');
       }
 
-      const validationErrors: string[] = [];
-      parsed.forEach((classData, index) => {
-        const classErrors = validateClass(classData);
-        if (classErrors.length > 0) {
-          validationErrors.push(`Row ${index + 2}: ${classErrors.join(", ")}`);
-        }
+      setParsedData(parsed);
+
+      const allErrors: ValidationError[] = [];
+      parsed.forEach((row) => {
+        const errors = validateRow(row);
+        allErrors.push(...errors);
       });
 
-      if (validationErrors.length > 0) {
-        setErrors(validationErrors);
-        return;
-      }
+      setValidationErrors(allErrors);
 
-      setPreview(parsed);
-      toast.success(`Loaded ${parsed.length} classes for preview`);
-    } catch (error) {
-      console.error("Error parsing file:", error);
-      toast.error("Failed to parse file");
+      if (allErrors.length === 0) {
+        await Analytics.trackImportValidationSucceeded("classes", parsed.length, correlationId);
+        toast({
+          title: "Validation Successful",
+          description: `${parsed.length} classes ready to import`,
+        });
+      } else {
+        await Analytics.trackImportValidationFailed("classes", allErrors.length, correlationId);
+        toast({
+          title: "Validation Errors Found",
+          description: `Found ${allErrors.length} errors in ${parsed.length} rows`,
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to parse file",
+        variant: "destructive",
+      });
+    } finally {
+      setIsValidating(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
     }
   };
 
   const handleImport = async () => {
-    if (preview.length === 0) {
-      toast.error("No data to import");
+    if (validationErrors.length > 0) {
+      toast({
+        title: "Cannot Import",
+        description: "Please fix validation errors first",
+        variant: "destructive",
+      });
       return;
     }
 
-    setImporting(true);
+    setIsImporting(true);
     setProgress(0);
 
     try {
@@ -168,16 +227,19 @@ Form 3C,Form 3,35,2024`;
         .eq("id", user.id)
         .single();
 
-      if (!profile?.tenant_id || !profile?.school_id) {
-        throw new Error("Profile not found");
-      }
+      if (!profile?.tenant_id) throw new Error("No tenant found");
 
-      let successCount = 0;
-      let failCount = 0;
+      const result: ImportResult = {
+        total: parsedData.length,
+        successful: 0,
+        failed: 0,
+        errors: [],
+      };
 
-      for (let i = 0; i < preview.length; i++) {
-        const classData = preview[i];
-        
+      for (let i = 0; i < parsedData.length; i++) {
+        const classData = parsedData[i];
+        setProgress(((i + 1) / parsedData.length) * 100);
+
         try {
           // Get program ID
           // @ts-ignore - Supabase type inference issue
@@ -189,8 +251,13 @@ Form 3C,Form 3,35,2024`;
             .maybeSingle();
 
           if (!programQuery.data) {
-            console.warn(`Program ${classData.program} not found, skipping class ${classData.name}`);
-            failCount++;
+            result.errors.push({
+              row: classData.row,
+              field: "program",
+              message: "Program not found",
+              value: classData.program,
+            });
+            result.failed++;
             continue;
           }
 
@@ -206,8 +273,13 @@ Form 3C,Form 3,35,2024`;
             .maybeSingle();
 
           if (existingQuery.data) {
-            console.warn(`Class ${classData.name} already exists, skipping`);
-            failCount++;
+            result.errors.push({
+              row: classData.row,
+              field: "name",
+              message: "Duplicate class name",
+              value: classData.name,
+            });
+            result.failed++;
             continue;
           }
 
@@ -226,38 +298,50 @@ Form 3C,Form 3,35,2024`;
           }
 
           // Insert class
-          await supabase.from("class_sections").insert({
+          const { error: insertError } = await supabase.from("class_sections").insert({
             name: classData.name,
             program_id: programId,
             capacity: classData.capacity ? Number(classData.capacity) : null,
             academic_year_id: academicYearId,
           });
 
-          successCount++;
-        } catch (error) {
-          console.error(`Failed to import class ${classData.name}:`, error);
-          failCount++;
-        }
+          if (insertError) throw insertError;
 
-        setProgress(((i + 1) / preview.length) * 100);
+          result.successful++;
+        } catch (error: any) {
+          result.errors.push({
+            row: classData.row,
+            field: "import",
+            message: error.message,
+          });
+          result.failed++;
+        }
       }
 
-      if (successCount > 0) {
-        toast.success(`Successfully imported ${successCount} classes`);
+      setImportResult(result);
+
+      await Analytics.trackImportCommitted(
+        "classes",
+        result.successful,
+        result.failed,
+        correlationId
+      );
+
+      if (result.successful > 0) {
+        toast({
+          title: "Import Complete",
+          description: `Successfully imported ${result.successful} classes`,
+        });
         onComplete();
       }
-
-      if (failCount > 0) {
-        toast.warning(`${failCount} classes failed or were skipped (duplicates)`);
-      }
-
-      setPreview([]);
-      setFile(null);
-    } catch (error) {
-      console.error("Import error:", error);
-      toast.error("Failed to import classes");
+    } catch (error: any) {
+      toast({
+        title: "Import Failed",
+        description: error.message,
+        variant: "destructive",
+      });
     } finally {
-      setImporting(false);
+      setIsImporting(false);
       setProgress(0);
     }
   };
@@ -271,115 +355,154 @@ Form 3C,Form 3,35,2024`;
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={downloadCSVTemplate}>
-            <FileText className="h-4 w-4 mr-2" />
+        <div className="flex gap-2 flex-wrap">
+          <Button variant="outline" onClick={() => downloadTemplate('csv')}>
+            <Download className="h-4 w-4 mr-2" />
             Download CSV Template
           </Button>
-          <Button variant="outline" size="sm" onClick={downloadExcelTemplate}>
+          <Button variant="outline" onClick={() => downloadTemplate('xlsx')}>
             <FileSpreadsheet className="h-4 w-4 mr-2" />
             Download Excel Template
           </Button>
-        </div>
-
-        <div className="border-2 border-dashed rounded-lg p-6 text-center">
+          <Button
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isValidating || isImporting}
+          >
+            <Upload className="h-4 w-4 mr-2" />
+            Upload File
+          </Button>
           <input
+            ref={fileInputRef}
             type="file"
             accept=".csv,.xlsx,.xls"
-            onChange={handleFileUpload}
             className="hidden"
-            id="classes-file-upload"
-            disabled={importing}
+            onChange={handleFileUpload}
           />
-          <label
-            htmlFor="classes-file-upload"
-            className="cursor-pointer flex flex-col items-center gap-2"
-          >
-            <Upload className="h-8 w-8 text-muted-foreground" />
-            <div className="text-sm">
-              <span className="font-medium text-primary">Click to upload</span> or drag and drop
-            </div>
-            <div className="text-xs text-muted-foreground">CSV or Excel (XLSX, XLS)</div>
-          </label>
-          {file && (
-            <div className="mt-2 text-sm text-muted-foreground">
-              Selected: {file.name}
-            </div>
-          )}
         </div>
 
-        {errors.length > 0 && (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
+        {isValidating && (
+          <Alert>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <AlertDescription>Validating file...</AlertDescription>
+          </Alert>
+        )}
+
+        {parsedData.length > 0 && !importResult && (
+          <Alert>
+            <FileText className="h-4 w-4" />
             <AlertDescription>
-              <div className="font-medium mb-1">Validation Errors:</div>
-              <ul className="list-disc list-inside text-xs space-y-1">
-                {errors.slice(0, 5).map((error, index) => (
-                  <li key={index}>{error}</li>
-                ))}
-                {errors.length > 5 && (
-                  <li>...and {errors.length - 5} more errors</li>
-                )}
-              </ul>
+              Parsed {parsedData.length} rows from file
             </AlertDescription>
           </Alert>
         )}
 
-        {preview.length > 0 && (
-          <div className="space-y-4">
-            <Alert>
-              <CheckCircle2 className="h-4 w-4" />
-              <AlertDescription>
-                Ready to import {preview.length} classes
-              </AlertDescription>
-            </Alert>
+        {validationErrors.length > 0 && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              Found {validationErrors.length} validation errors. Please fix them before importing.
+            </AlertDescription>
+          </Alert>
+        )}
 
-            <div className="border rounded-lg overflow-hidden">
-              <div className="max-h-48 overflow-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted">
-                    <tr>
-                      <th className="text-left p-2 font-medium">Name</th>
-                      <th className="text-left p-2 font-medium">Program</th>
-                      <th className="text-left p-2 font-medium">Capacity</th>
-                      <th className="text-left p-2 font-medium">Year</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {preview.slice(0, 10).map((classData, index) => (
-                      <tr key={index} className="border-t">
-                        <td className="p-2">{classData.name}</td>
-                        <td className="p-2">{classData.program}</td>
-                        <td className="p-2">{classData.capacity || "-"}</td>
-                        <td className="p-2">{classData.academic_year || "-"}</td>
-                      </tr>
+        {validationErrors.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Validation Errors</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-[300px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Row</TableHead>
+                      <TableHead>Field</TableHead>
+                      <TableHead>Error</TableHead>
+                      <TableHead>Value</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {validationErrors.map((error, index) => (
+                      <TableRow key={index}>
+                        <TableCell>{error.row}</TableCell>
+                        <TableCell className="font-mono text-sm">{error.field}</TableCell>
+                        <TableCell>{error.message}</TableCell>
+                        <TableCell className="text-muted-foreground">{error.value || "-"}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-              {preview.length > 10 && (
-                <div className="p-2 text-xs text-muted-foreground bg-muted text-center">
-                  Showing 10 of {preview.length} classes
-                </div>
-              )}
-            </div>
+                  </TableBody>
+                </Table>
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        )}
 
-            <Button
-              onClick={handleImport}
-              disabled={importing}
-              className="w-full"
-            >
-              {importing ? "Importing..." : `Import ${preview.length} Classes`}
-            </Button>
+        {parsedData.length > 0 && validationErrors.length === 0 && !importResult && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Preview ({parsedData.length} classes)</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-[300px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Program</TableHead>
+                      <TableHead>Capacity</TableHead>
+                      <TableHead>Academic Year</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {parsedData.slice(0, 10).map((classData) => (
+                      <TableRow key={classData.row}>
+                        <TableCell>{classData.name}</TableCell>
+                        <TableCell>{classData.program}</TableCell>
+                        <TableCell>{classData.capacity || "-"}</TableCell>
+                        <TableCell>{classData.academic_year || "-"}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                {parsedData.length > 10 && (
+                  <p className="text-sm text-muted-foreground text-center py-2">
+                    Showing first 10 of {parsedData.length} classes
+                  </p>
+                )}
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        )}
 
-            {importing && (
-              <div className="space-y-2">
-                <Progress value={progress} />
-                <p className="text-sm text-center text-muted-foreground">
-                  {Math.round(progress)}% complete
-                </p>
-              </div>
+        {isImporting && (
+          <div className="space-y-2">
+            <Progress value={progress} />
+            <p className="text-sm text-center text-muted-foreground">
+              Importing... {Math.round(progress)}%
+            </p>
+          </div>
+        )}
+
+        {importResult && (
+          <Alert variant={importResult.failed === 0 ? "default" : "destructive"}>
+            {importResult.failed === 0 ? (
+              <CheckCircle2 className="h-4 w-4" />
+            ) : (
+              <XCircle className="h-4 w-4" />
             )}
+            <AlertDescription>
+              Import complete: {importResult.successful} successful, {importResult.failed} failed
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {parsedData.length > 0 && validationErrors.length === 0 && !importResult && (
+          <div className="flex justify-end">
+            <Button onClick={handleImport} disabled={isImporting}>
+              {isImporting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Import {parsedData.length} Classes
+            </Button>
           </div>
         )}
       </CardContent>

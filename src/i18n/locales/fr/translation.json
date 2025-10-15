@@ -1,0 +1,79 @@
+{
+  "common": {
+    "welcome": "Bienvenue",
+    "login": "Connexion",
+    "logout": "Déconnexion",
+    "signup": "S'inscrire",
+    "email": "Email",
+    "password": "Mot de passe",
+    "submit": "Soumettre",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "search": "Rechercher",
+    "loading": "Chargement...",
+    "error": "Une erreur s'est produite",
+    "success": "Succès"
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "overview": "Vue d'ensemble",
+    "students": "Étudiants",
+    "teachers": "Professeurs",
+    "classes": "Classes",
+    "attendance": "Présence",
+    "grades": "Notes",
+    "fees": "Frais"
+  },
+  "auth": {
+    "welcomeBack": "Bon retour",
+    "createAccount": "Créer votre compte",
+    "forgotPassword": "Mot de passe oublié?",
+    "noAccount": "Vous n'avez pas de compte?",
+    "haveAccount": "Vous avez déjà un compte?",
+    "signInWith": "Se connecter avec {{provider}}",
+    "orContinueWith": "Ou continuer avec"
+  },
+  "students": {
+    "title": "Étudiants",
+    "addStudent": "Ajouter un étudiant",
+    "editStudent": "Modifier l'étudiant",
+    "deleteStudent": "Supprimer l'étudiant",
+    "admissionNumber": "Numéro d'admission",
+    "fullName": "Nom complet",
+    "dateOfBirth": "Date de naissance",
+    "guardian": "Tuteur",
+    "class": "Classe",
+    "status": "Statut"
+  },
+  "fees": {
+    "title": "Frais",
+    "invoice": "Facture",
+    "payment": "Paiement",
+    "balance": "Solde",
+    "totalAmount": "Montant total",
+    "paidAmount": "Montant payé",
+    "dueDate": "Date d'échéance",
+    "paymentHistory": "Historique des paiements"
+  },
+  "grades": {
+    "title": "Notes",
+    "assessment": "Évaluation",
+    "score": "Score",
+    "grade": "Note",
+    "term": "Trimestre",
+    "subject": "Matière",
+    "meanScore": "Score moyen",
+    "reportCard": "Bulletin"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "profile": "Profil",
+    "preferences": "Préférences",
+    "language": "Langue",
+    "theme": "Thème",
+    "notifications": "Notifications",
+    "security": "Sécurité"
+  }
+}

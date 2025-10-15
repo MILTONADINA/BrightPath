@@ -279,9 +279,9 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                 <span className="text-xs font-normal text-muted-foreground"> /mo</span>
               </CardDescription>
             </CardHeader>
-            <CardContent className="flex-1 flex flex-col pt-0 overflow-y-auto">
-              <div className="space-y-2 flex-1">
-                {Object.entries(plan.features).slice(0, 3).map(([key, value]) => {
+            <CardContent className="flex-1 flex flex-col pt-0 min-h-0">
+              <div className="flex-1 overflow-y-auto space-y-2 pr-2">
+                {Object.entries(plan.features).map(([key, value]) => {
                   const display = getFeatureDisplay(key, value);
                   return (
                     <div key={key} className="flex items-start gap-2">
@@ -290,45 +290,15 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                     </div>
                   );
                 })}
-                {Object.keys(plan.features).length > 3 && (
-                  <Collapsible 
-                    open={expandedPlan === plan.id}
-                    onOpenChange={(open) => setExpandedPlan(open ? plan.id : null)}
-                  >
-                    <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline w-full">
-                      {expandedPlan === plan.id ? (
-                        <>
-                          <ChevronUp className="h-3 w-3" />
-                          Show less
-                        </>
-                      ) : (
-                        <>
-                          <ChevronDown className="h-3 w-3" />
-                          +{Object.keys(plan.features).length - 3} more features
-                        </>
-                      )}
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="space-y-2 mt-2">
-                      {Object.entries(plan.features).slice(3).map(([key, value]) => {
-                        const display = getFeatureDisplay(key, value);
-                        return (
-                          <div key={key} className="flex items-start gap-2">
-                            <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                            <span className="text-sm">{display.name}</span>
-                          </div>
-                        );
-                      })}
-                    </CollapsibleContent>
-                  </Collapsible>
-                )}
               </div>
 
               {Object.keys(plan.parameters).length > 0 && (
-                <div className="mt-3 pt-3 border-t flex-shrink-0">
-                  <div className="text-xs text-muted-foreground">
-                    {Object.entries(plan.parameters).slice(0, 2).map(([key, value], idx) => (
-                      <div key={key}>
-                        {key.replace(/_/g, ' ')}: <span className="font-medium text-foreground">{String(value)}</span>
+                <div className="mt-2 pt-2 border-t flex-shrink-0">
+                  <div className="text-xs text-muted-foreground space-y-0.5">
+                    {Object.entries(plan.parameters).slice(0, 2).map(([key, value]) => (
+                      <div key={key} className="flex justify-between">
+                        <span>{key.replace(/_/g, ' ')}</span>
+                        <span className="font-medium text-foreground">{String(value)}</span>
                       </div>
                     ))}
                   </div>

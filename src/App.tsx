@@ -84,6 +84,7 @@ const NetworkWizard = lazy(() => import("./pages/platform/NetworkWizard"));
 const NetworkManagement = lazy(() => import("./pages/platform/NetworkManagement"));
 const PlanManagement = lazy(() => import("./pages/platform/PlanManagement"));
 const ConsentManagement = lazy(() => import("./pages/ConsentManagement"));
+const Examples = lazy(() => import("./pages/Examples"));
 
 const config = getConfig();
 
@@ -651,6 +652,18 @@ const App = () => {
                 <ErrorBoundary>
                   <ProtectedRoute>
                     <ConsentManagement />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            
+            {/* Examples (Dev Only) */}
+            <Route
+              path="/examples"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <Examples />
                   </ProtectedRoute>
                 </ErrorBoundary>
               }

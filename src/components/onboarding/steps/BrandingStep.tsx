@@ -98,19 +98,29 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                 <Input
                   id="primaryColor"
                   type="color"
-                  value={colors.primaryColor}
-                  onChange={(e) => setValue("primaryColor", e.target.value, { shouldDirty: true, shouldValidate: true })}
+                  value={activeFilled === 'primary' ? colors.primaryColor : colors.secondaryColor}
+                  onChange={(e) => {
+                    const field = activeFilled === 'primary' ? 'primaryColor' : 'secondaryColor';
+                    setValue(field, e.target.value, { shouldDirty: true, shouldValidate: true });
+                  }}
                   className="h-10 w-16 cursor-pointer"
                 />
                 <Input
                   type="text"
-                  {...register("primaryColor")}
+                  value={activeFilled === 'primary' ? colors.primaryColor : colors.secondaryColor}
+                  onChange={(e) => {
+                    const field = activeFilled === 'primary' ? 'primaryColor' : 'secondaryColor';
+                    setValue(field, e.target.value, { shouldDirty: true, shouldValidate: true });
+                  }}
                   placeholder="#0066cc"
                   className="flex-1 font-mono text-sm"
                 />
               </div>
-              {errors.primaryColor && (
+              {activeFilled === 'primary' && errors.primaryColor && (
                 <p className="text-sm text-destructive">{errors.primaryColor.message}</p>
+              )}
+              {activeFilled === 'secondary' && errors.secondaryColor && (
+                <p className="text-sm text-destructive">{errors.secondaryColor.message}</p>
               )}
             </div>
 
@@ -120,19 +130,29 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                 <Input
                   id="secondaryColor"
                   type="color"
-                  value={colors.secondaryColor}
-                  onChange={(e) => setValue("secondaryColor", e.target.value, { shouldDirty: true, shouldValidate: true })}
+                  value={activeFilled === 'primary' ? colors.secondaryColor : colors.primaryColor}
+                  onChange={(e) => {
+                    const field = activeFilled === 'primary' ? 'secondaryColor' : 'primaryColor';
+                    setValue(field, e.target.value, { shouldDirty: true, shouldValidate: true });
+                  }}
                   className="h-10 w-16 cursor-pointer"
                 />
                 <Input
                   type="text"
-                  {...register("secondaryColor")}
+                  value={activeFilled === 'primary' ? colors.secondaryColor : colors.primaryColor}
+                  onChange={(e) => {
+                    const field = activeFilled === 'primary' ? 'secondaryColor' : 'primaryColor';
+                    setValue(field, e.target.value, { shouldDirty: true, shouldValidate: true });
+                  }}
                   placeholder="#6366f1"
                   className="flex-1 font-mono text-sm"
                 />
               </div>
-              {errors.secondaryColor && (
+              {activeFilled === 'primary' && errors.secondaryColor && (
                 <p className="text-sm text-destructive">{errors.secondaryColor.message}</p>
+              )}
+              {activeFilled === 'secondary' && errors.primaryColor && (
+                <p className="text-sm text-destructive">{errors.primaryColor.message}</p>
               )}
             </div>
 

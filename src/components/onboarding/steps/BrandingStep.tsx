@@ -40,8 +40,6 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
   });
 
   const colors = watch();
-  const filledColor = activeFilled === 'primary' ? colors.primaryColor : colors.secondaryColor;
-  const outlineColor = activeFilled === 'primary' ? colors.secondaryColor : colors.primaryColor;
 
   const onSubmit = async (data: BrandingForm) => {
     setIsSaving(true);
@@ -202,8 +200,13 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                     type="button"
                     onClick={() => setActiveFilled('primary')}
                     aria-pressed={activeFilled === 'primary'}
-                    style={{ backgroundColor: filledColor, borderColor: filledColor, color: '#fff' }}
-                    title="Click to set primary color preview"
+                    variant={activeFilled === 'primary' ? undefined : 'outline'}
+                    style={
+                      activeFilled === 'primary'
+                        ? { backgroundColor: colors.primaryColor, borderColor: colors.primaryColor, color: '#fff' }
+                        : { color: colors.primaryColor, borderColor: colors.primaryColor }
+                    }
+                    title="Click to preview as filled"
                   >
                     Primary Button
                   </Button>
@@ -211,9 +214,13 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                     type="button"
                     onClick={() => setActiveFilled('secondary')}
                     aria-pressed={activeFilled === 'secondary'}
-                    variant="outline"
-                    style={{ color: outlineColor, borderColor: outlineColor }}
-                    title="Click to preview this as primary"
+                    variant={activeFilled === 'secondary' ? undefined : 'outline'}
+                    style={
+                      activeFilled === 'secondary'
+                        ? { backgroundColor: colors.secondaryColor, borderColor: colors.secondaryColor, color: '#fff' }
+                        : { color: colors.secondaryColor, borderColor: colors.secondaryColor }
+                    }
+                    title="Click to preview as filled"
                   >
                     Secondary Button
                   </Button>

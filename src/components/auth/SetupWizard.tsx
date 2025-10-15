@@ -24,7 +24,8 @@ export function SetupWizard() {
     schoolName: "",
     currency: "KES",
     schoolType: "secondary",
-    fullName: "",
+    firstName: "",
+    lastName: "",
   });
 
   // Fetch existing user data and pre-fill form
@@ -39,10 +40,34 @@ export function SetupWizard() {
           .eq('id', user.id)
           .single();
 
-        if (profile) {
+        if (profile?.full_name) {
+          // Split full name into first and last name
+          const nameParts = profile.full_name.trim().split(' ');
+          const firstName = nameParts[0] || "";
+          const lastName = nameParts.slice(1).join(' ') || "";
+          
           setFormData(prev => ({
             ...prev,
-            fullName: profile.full_name || user.user_metadata?.full_name || "",
+            firstName,
+            lastName,
+          }));
+        } else if (user.user_metadata?.full_name) {
+          const nameParts = user.user_metadata.full_name.trim().split(' ');
+          const firstName = nameParts[0] || "";
+          const lastName = nameParts.slice(1).join(' ') || "";
+          
+          setFormData(prev => ({
+            ...prev,
+            firstName,
+            lastName,
+          }));
+        }
+
+        // Try to get school name from user metadata if available
+        if (user.user_metadata?.school_name) {
+          setFormData(prev => ({
+            ...prev,
+            schoolName: user.user_metadata.school_name,
           }));
         }
       } catch (error) {
@@ -96,12 +121,13 @@ export function SetupWizard() {
       const currency = currencyInfo?.code || 'KES';
 
       // Initialize tenant and school
+      const fullName = `${formData.firstName} ${formData.lastName}`.trim();
       const { data, error } = await supabase.rpc("initialize_tenant_for_signup", {
         p_school_name: formData.schoolName,
         p_country_code: selectedCountry,
         p_currency: currency,
         p_school_type: formData.schoolType,
-        p_full_name: formData.fullName,
+        p_full_name: fullName,
         p_email: user.email || "",
       });
 
@@ -182,9 +208,15 @@ export function SetupWizard() {
           {step === 1 && <PlanSelectionStep onNext={handlePlanSelect} onBack={() => setStep(0)} />}
           {step === 2 && (
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <Label htmlFor="fullName">Your Full Name</Label>
-                <Input id="fullName" value={formData.fullName} onChange={(e) => setFormData({ ...formData, fullName: e.target.value })} required />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="firstName">First Name</Label>
+                  <Input id="firstName" value={formData.firstName} onChange={(e) => setFormData({ ...formData, firstName: e.target.value })} required />
+                </div>
+                <div>
+                  <Label htmlFor="lastName">Last Name</Label>
+                  <Input id="lastName" value={formData.lastName} onChange={(e) => setFormData({ ...formData, lastName: e.target.value })} required />
+                </div>
               </div>
               <div>
                 <Label htmlFor="schoolName">School Name</Label>

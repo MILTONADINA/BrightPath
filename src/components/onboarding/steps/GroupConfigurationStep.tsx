@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -9,32 +9,47 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Building2, Plus, Trash2, Info } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Loader2, Building2, Info, ArrowRight } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 const INSTITUTION_LEVELS = [
-  { value: "primary", label: "Primary School", avgStudents: 500 },
-  { value: "secondary", label: "Secondary School", avgStudents: 800 },
-  { value: "tvet", label: "TVET/Vocational", avgStudents: 1000 },
-  { value: "university", label: "University/College", avgStudents: 5000 },
+  { value: "primary", label: "Primary School" },
+  { value: "secondary", label: "Secondary School" },
+  { value: "tvet", label: "TVET/Vocational" },
+  { value: "university", label: "University/College" },
 ] as const;
 
+const COUNTRIES = [
+  { code: "KE", name: "Kenya", currency: "KES" },
+  { code: "UG", name: "Uganda", currency: "UGX" },
+  { code: "TZ", name: "Tanzania", currency: "TZS" },
+  { code: "RW", name: "Rwanda", currency: "RWF" },
+  { code: "NG", name: "Nigeria", currency: "NGN" },
+  { code: "ZA", name: "South Africa", currency: "ZAR" },
+  { code: "GH", name: "Ghana", currency: "GHS" },
+] as const;
+
+const schoolSchema = z.object({
+  name: z.string().min(2, "School name must be at least 2 characters"),
+  level: z.string().min(1, "Please select institution level"),
+  country: z.string().min(1, "Please select country"),
+  principalName: z.string().min(2, "Principal name is required"),
+  principalEmail: z.string().email("Invalid email address"),
+  principalPhone: z.string().min(5, "Phone number is required"),
+});
+
 const groupConfigSchema = z.object({
-  schools: z.array(
-    z.object({
-      level: z.string().min(1, "Please select institution level"),
-      count: z.coerce.number().min(1, "Must have at least 1 school").max(50, "Maximum 50 schools per level"),
-      avgStudents: z.coerce.number().min(50, "Minimum 50 students").max(20000, "Maximum 20,000 students"),
-      avgStaff: z.coerce.number().min(5, "Minimum 5 staff").max(1000, "Maximum 1,000 staff"),
-    })
-  ).min(1, "Add at least one school configuration"),
+  numberOfSchools: z.coerce.number().min(1, "Must have at least 1 school").max(50, "Maximum 50 schools"),
+  currency: z.string().min(3, "Please select currency"),
+  schools: z.array(schoolSchema),
 });
 
 type GroupConfigForm = z.infer<typeof groupConfigSchema>;
 
 export function GroupConfigurationStep({ onNext, onSkip, correlationId }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
+  const [step, setStep] = useState<'count' | 'details'>('count');
+  const [defaultCurrency, setDefaultCurrency] = useState<string>('KES');
   const { toast } = useToast();
 
   const {
@@ -47,36 +62,63 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
   } = useForm<GroupConfigForm>({
     resolver: zodResolver(groupConfigSchema),
     defaultValues: {
-      schools: [
-        {
-          level: "secondary",
-          count: 1,
-          avgStudents: 800,
-          avgStaff: 50,
-        },
-      ],
+      numberOfSchools: 1,
+      currency: 'KES',
+      schools: [],
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control,
     name: "schools",
   });
 
-  const schools = watch("schools");
+  const numberOfSchools = watch("numberOfSchools");
+  const currency = watch("currency");
 
-  const getTotals = () => {
-    return schools.reduce(
-      (acc, school) => ({
-        schools: acc.schools + (school.count || 0),
-        students: acc.students + (school.count || 0) * (school.avgStudents || 0),
-        staff: acc.staff + (school.count || 0) * (school.avgStaff || 0),
-      }),
-      { schools: 0, students: 0, staff: 0 }
-    );
+  // Load user's signup currency
+  useEffect(() => {
+    const loadUserCurrency = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: tenant } = await supabase
+          .from("tenants")
+          .select("currency")
+          .eq("id", (await supabase.from("profiles").select("tenant_id").eq("id", user.id).single()).data?.tenant_id)
+          .single();
+        
+        if (tenant?.currency) {
+          setDefaultCurrency(tenant.currency);
+          setValue("currency", tenant.currency);
+        }
+      }
+    };
+    loadUserCurrency();
+  }, [setValue]);
+
+  const handleContinueToDetails = () => {
+    const count = numberOfSchools;
+    if (count < 1 || count > 50) {
+      toast({
+        title: "Invalid number",
+        description: "Please enter between 1 and 50 schools",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Initialize school entries
+    const newSchools = Array.from({ length: count }, (_, i) => ({
+      name: "",
+      level: "secondary",
+      country: COUNTRIES[0].code,
+      principalName: "",
+      principalEmail: "",
+      principalPhone: "",
+    }));
+    replace(newSchools);
+    setStep('details');
   };
-
-  const totals = getTotals();
 
   const onSubmit = async (data: GroupConfigForm) => {
     setIsSaving(true);
@@ -101,8 +143,9 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
           metadata: {
             ...existingMetadata,
             group_configuration: {
+              numberOfSchools: data.numberOfSchools,
+              currency: data.currency,
               schools: data.schools,
-              totals,
               configured_at: new Date().toISOString(),
             },
           },
@@ -114,7 +157,7 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
 
       toast({
         title: "Configuration Saved",
-        description: `Your group of ${totals.schools} schools has been configured`,
+        description: `Your group of ${data.numberOfSchools} school${data.numberOfSchools > 1 ? 's' : ''} has been configured`,
       });
 
       onNext();
@@ -130,83 +173,132 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
     }
   };
 
-  const handleLevelChange = (index: number, level: string) => {
-    setValue(`schools.${index}.level`, level);
-    const levelData = INSTITUTION_LEVELS.find(l => l.value === level);
-    if (levelData) {
-      setValue(`schools.${index}.avgStudents`, levelData.avgStudents);
-      setValue(`schools.${index}.avgStaff`, Math.round(levelData.avgStudents / 15));
-    }
-  };
+  if (step === 'count') {
+    return (
+      <Card className="max-w-2xl mx-auto">
+        <CardHeader>
+          <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
+            <Building2 className="h-6 w-6 text-primary" />
+          </div>
+          <CardTitle>Configure Your School Group</CardTitle>
+          <CardDescription>
+            Let's set up your group of schools and payment preferences
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="numberOfSchools">Number of Schools in Your Group *</Label>
+              <Input
+                id="numberOfSchools"
+                type="number"
+                min="1"
+                max="50"
+                {...register("numberOfSchools")}
+                placeholder="e.g., 5"
+              />
+              {errors.numberOfSchools && (
+                <p className="text-sm text-destructive">{errors.numberOfSchools.message}</p>
+              )}
+            </div>
 
-  return (
-    <Card className="max-w-3xl mx-auto">
-      <CardHeader>
-        <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-          <Building2 className="h-6 w-6 text-primary" />
-        </div>
-        <CardTitle>Configure Your School Group</CardTitle>
-        <CardDescription>
-          Tell us about your schools to calculate accurate pricing and capacity
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          {/* Summary Card */}
-          <Card className="bg-primary/5 border-primary/20">
+            <div className="space-y-2">
+              <Label htmlFor="currency">Payment Currency *</Label>
+              <Select value={currency} onValueChange={(value) => setValue("currency", value)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {COUNTRIES.map((country) => (
+                    <SelectItem key={country.currency} value={country.currency}>
+                      {country.currency} - {country.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Default: {defaultCurrency} (from your signup). You can change this if needed.
+              </p>
+              {errors.currency && (
+                <p className="text-sm text-destructive">{errors.currency.message}</p>
+              )}
+            </div>
+          </div>
+
+          <Card className="bg-muted/50">
             <CardContent className="pt-6">
-              <div className="grid grid-cols-3 gap-4 text-center">
-                <div>
-                  <div className="text-3xl font-bold text-primary">{totals.schools}</div>
-                  <div className="text-sm text-muted-foreground mt-1">Total Schools</div>
-                </div>
-                <div>
-                  <div className="text-3xl font-bold text-primary">
-                    {totals.students.toLocaleString()}
-                  </div>
-                  <div className="text-sm text-muted-foreground mt-1">Total Students</div>
-                </div>
-                <div>
-                  <div className="text-3xl font-bold text-primary">
-                    {totals.staff.toLocaleString()}
-                  </div>
-                  <div className="text-sm text-muted-foreground mt-1">Total Staff</div>
+              <div className="flex gap-3">
+                <Info className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
+                <div className="text-sm text-muted-foreground">
+                  <p>
+                    You'll provide details for each school in the next step, including school name,
+                    level, country, and principal information.
+                  </p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* School Configurations */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold">School Configurations</h3>
-              <Badge variant="secondary">{fields.length} type{fields.length !== 1 && 's'}</Badge>
-            </div>
+          <div className="flex gap-3 pt-4">
+            {onSkip && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onSkip("Will configure schools later")}
+              >
+                Skip for Now
+              </Button>
+            )}
+            <Button type="button" onClick={handleContinueToDetails} className="flex-1">
+              Continue to School Details
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
+  return (
+    <Card className="max-w-4xl mx-auto">
+      <CardHeader>
+        <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
+          <Building2 className="h-6 w-6 text-primary" />
+        </div>
+        <CardTitle>School Details ({fields.length} of {numberOfSchools})</CardTitle>
+        <CardDescription>
+          Provide details for each school in your group
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <div className="space-y-6">
             {fields.map((field, index) => (
-              <Card key={field.id} className="relative">
+              <Card key={field.id} className="border-2">
                 <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-base">Configuration {index + 1}</CardTitle>
-                    {fields.length > 1 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => remove(index)}
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    )}
-                  </div>
+                  <CardTitle className="text-base">School {index + 1}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2 md:col-span-2">
+                      <Label htmlFor={`schools.${index}.name`}>School Name *</Label>
+                      <Input
+                        id={`schools.${index}.name`}
+                        {...register(`schools.${index}.name`)}
+                        placeholder="e.g., Greenwood Secondary School"
+                      />
+                      {errors.schools?.[index]?.name && (
+                        <p className="text-sm text-destructive">
+                          {errors.schools[index]?.name?.message}
+                        </p>
+                      )}
+                    </div>
+
                     <div className="space-y-2">
                       <Label htmlFor={`schools.${index}.level`}>Institution Level *</Label>
                       <Select
-                        value={schools[index]?.level}
-                        onValueChange={(value) => handleLevelChange(index, value)}
+                        value={watch(`schools.${index}.level`)}
+                        onValueChange={(value) => setValue(`schools.${index}.level`, value)}
                       >
                         <SelectTrigger>
                           <SelectValue />
@@ -227,132 +319,99 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor={`schools.${index}.count`}>Number of Schools *</Label>
-                      <Input
-                        id={`schools.${index}.count`}
-                        type="number"
-                        min="1"
-                        max="50"
-                        {...register(`schools.${index}.count`)}
-                        placeholder="e.g., 5"
-                      />
-                      {errors.schools?.[index]?.count && (
+                      <Label htmlFor={`schools.${index}.country`}>Country *</Label>
+                      <Select
+                        value={watch(`schools.${index}.country`)}
+                        onValueChange={(value) => setValue(`schools.${index}.country`, value)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {COUNTRIES.map((country) => (
+                            <SelectItem key={country.code} value={country.code}>
+                              {country.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {errors.schools?.[index]?.country && (
                         <p className="text-sm text-destructive">
-                          {errors.schools[index]?.count?.message}
+                          {errors.schools[index]?.country?.message}
                         </p>
                       )}
                     </div>
-                  </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2 md:col-span-2">
+                      <Label htmlFor={`schools.${index}.principalName`}>Principal Name *</Label>
+                      <Input
+                        id={`schools.${index}.principalName`}
+                        {...register(`schools.${index}.principalName`)}
+                        placeholder="e.g., John Kamau"
+                      />
+                      {errors.schools?.[index]?.principalName && (
+                        <p className="text-sm text-destructive">
+                          {errors.schools[index]?.principalName?.message}
+                        </p>
+                      )}
+                    </div>
+
                     <div className="space-y-2">
-                      <Label htmlFor={`schools.${index}.avgStudents`}>
-                        Avg Students per School *
-                      </Label>
+                      <Label htmlFor={`schools.${index}.principalEmail`}>Principal Email *</Label>
                       <Input
-                        id={`schools.${index}.avgStudents`}
-                        type="number"
-                        min="50"
-                        max="20000"
-                        {...register(`schools.${index}.avgStudents`)}
-                        placeholder="e.g., 800"
+                        id={`schools.${index}.principalEmail`}
+                        type="email"
+                        {...register(`schools.${index}.principalEmail`)}
+                        placeholder="principal@school.com"
                       />
-                      {errors.schools?.[index]?.avgStudents && (
+                      {errors.schools?.[index]?.principalEmail && (
                         <p className="text-sm text-destructive">
-                          {errors.schools[index]?.avgStudents?.message}
+                          {errors.schools[index]?.principalEmail?.message}
                         </p>
                       )}
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor={`schools.${index}.avgStaff`}>
-                        Avg Staff per School *
-                      </Label>
+                      <Label htmlFor={`schools.${index}.principalPhone`}>Principal Phone *</Label>
                       <Input
-                        id={`schools.${index}.avgStaff`}
-                        type="number"
-                        min="5"
-                        max="1000"
-                        {...register(`schools.${index}.avgStaff`)}
-                        placeholder="e.g., 50"
+                        id={`schools.${index}.principalPhone`}
+                        {...register(`schools.${index}.principalPhone`)}
+                        placeholder="+254712345678"
                       />
-                      {errors.schools?.[index]?.avgStaff && (
+                      {errors.schools?.[index]?.principalPhone && (
                         <p className="text-sm text-destructive">
-                          {errors.schools[index]?.avgStaff?.message}
+                          {errors.schools[index]?.principalPhone?.message}
                         </p>
                       )}
-                    </div>
-                  </div>
-
-                  {/* Calculation Display */}
-                  <div className="pt-3 border-t">
-                    <div className="grid grid-cols-2 gap-2 text-sm">
-                      <div className="text-muted-foreground">Subtotal Students:</div>
-                      <div className="font-medium text-right">
-                        {((schools[index]?.count || 0) * (schools[index]?.avgStudents || 0)).toLocaleString()}
-                      </div>
-                      <div className="text-muted-foreground">Subtotal Staff:</div>
-                      <div className="font-medium text-right">
-                        {((schools[index]?.count || 0) * (schools[index]?.avgStaff || 0)).toLocaleString()}
-                      </div>
                     </div>
                   </div>
                 </CardContent>
               </Card>
             ))}
-
-            {errors.schools && !Array.isArray(errors.schools) && (
-              <p className="text-sm text-destructive">{errors.schools.message}</p>
-            )}
-
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={() =>
-                append({
-                  level: "primary",
-                  count: 1,
-                  avgStudents: 500,
-                  avgStaff: 35,
-                })
-              }
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Add Another School Type
-            </Button>
           </div>
 
-          {/* Info Box */}
           <Card className="bg-muted/50">
             <CardContent className="pt-6">
               <div className="flex gap-3">
                 <Info className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
-                <div className="text-sm text-muted-foreground space-y-2">
+                <div className="text-sm text-muted-foreground">
                   <p>
-                    This configuration helps us calculate accurate pricing based on your total
-                    capacity needs. You can add actual schools later.
-                  </p>
-                  <p className="text-xs">
-                    <strong>Tip:</strong> If you have different types of institutions (e.g., 3
-                    primary schools and 2 secondary schools), add multiple configurations.
+                    Each principal will receive an invitation to set up their school once you
+                    complete the onboarding process.
                   </p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Actions */}
           <div className="flex gap-3 pt-4">
-            {onSkip && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onSkip("Will configure schools later")}
-              >
-                Skip for Now
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setStep('count')}
+            >
+              Back
+            </Button>
             <Button type="submit" disabled={isSaving} className="flex-1">
               {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Continue to Plan Selection

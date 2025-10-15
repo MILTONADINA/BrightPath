@@ -485,7 +485,7 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
         )}
 
         {importResult && (
-          <Alert variant={importResult.failed === 0 ? "default" : "destructive"}>
+          <Alert variant={importResult.failed === 0 ? "success" : "destructive"}>
             {importResult.failed === 0 ? (
               <CheckCircle2 className="h-4 w-4" />
             ) : (
@@ -493,6 +493,16 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
             )}
             <AlertDescription>
               Import complete: {importResult.successful} successful, {importResult.failed} failed
+              {importResult.errors.length > 0 && (
+                <div className="mt-2 text-xs space-y-1">
+                  {importResult.errors.slice(0, 3).map((error, idx) => (
+                    <div key={idx}>Row {error.row}: {error.message}</div>
+                  ))}
+                  {importResult.errors.length > 3 && (
+                    <div>...and {importResult.errors.length - 3} more errors</div>
+                  )}
+                </div>
+              )}
             </AlertDescription>
           </Alert>
         )}

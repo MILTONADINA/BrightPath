@@ -131,10 +131,13 @@ function SchoolAdminSignup() {
 
       if (setupError) throw setupError;
 
-      toast({
-        title: "Success!",
-        description: "Your school has been set up. Completing onboarding..."
-      });
+      // Defer toast to avoid render-phase update warning
+      setTimeout(() => {
+        toast({
+          title: "Success!",
+          description: "Your school has been set up. Completing onboarding..."
+        });
+      }, 0);
 
       // Redirect to onboarding
       navigate("/onboarding/school-admin");

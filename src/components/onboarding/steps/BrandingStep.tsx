@@ -27,6 +27,7 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<BrandingForm>({
     resolver: zodResolver(brandingSchema),
@@ -96,7 +97,8 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                 <Input
                   id="primaryColor"
                   type="color"
-                  {...register("primaryColor")}
+                  value={colors.primaryColor}
+                  onChange={(e) => setValue("primaryColor", e.target.value, { shouldDirty: true, shouldValidate: true })}
                   className="h-10 w-16 cursor-pointer"
                 />
                 <Input
@@ -117,7 +119,8 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                 <Input
                   id="secondaryColor"
                   type="color"
-                  {...register("secondaryColor")}
+                  value={colors.secondaryColor}
+                  onChange={(e) => setValue("secondaryColor", e.target.value, { shouldDirty: true, shouldValidate: true })}
                   className="h-10 w-16 cursor-pointer"
                 />
                 <Input
@@ -138,7 +141,8 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                 <Input
                   id="accentColor"
                   type="color"
-                  {...register("accentColor")}
+                  value={colors.accentColor}
+                  onChange={(e) => setValue("accentColor", e.target.value, { shouldDirty: true, shouldValidate: true })}
                   className="h-10 w-16 cursor-pointer"
                 />
                 <Input

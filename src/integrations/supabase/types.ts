@@ -1058,6 +1058,53 @@ export type Database = {
           },
         ]
       }
+      consents: {
+        Row: {
+          channel: string
+          created_at: string
+          id: string
+          opted_in: boolean
+          opted_in_at: string | null
+          opted_out_at: string | null
+          source: string | null
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          channel: string
+          created_at?: string
+          id?: string
+          opted_in?: boolean
+          opted_in_at?: string | null
+          opted_out_at?: string | null
+          source?: string | null
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          id?: string
+          opted_in?: boolean
+          opted_in_at?: string | null
+          opted_out_at?: string | null
+          source?: string | null
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contract_overrides: {
         Row: {
           created_at: string
@@ -2422,6 +2469,95 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      network_users: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          id: string
+          network_id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          id?: string
+          network_id: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          id?: string
+          network_id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "network_users_network_id_fkey"
+            columns: ["network_id"]
+            isOneToOne: false
+            referencedRelation: "networks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      networks: {
+        Row: {
+          billing_address: string | null
+          billing_contact_email: string | null
+          billing_contact_name: string | null
+          billing_contact_phone: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          id: string
+          invoice_cadence: string
+          metadata: Json | null
+          name: string
+          plan_id: string | null
+          status: string
+          tax_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          billing_address?: string | null
+          billing_contact_email?: string | null
+          billing_contact_name?: string | null
+          billing_contact_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          invoice_cadence?: string
+          metadata?: Json | null
+          name: string
+          plan_id?: string | null
+          status?: string
+          tax_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          billing_address?: string | null
+          billing_contact_email?: string | null
+          billing_contact_name?: string | null
+          billing_contact_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          invoice_cadence?: string
+          metadata?: Json | null
+          name?: string
+          plan_id?: string | null
+          status?: string
+          tax_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       notification_preferences: {
         Row: {
@@ -4540,6 +4676,7 @@ export type Database = {
             | Database["public"]["Enums"]["institution_level"]
             | null
           name: string
+          network_id: string | null
           organization_id: string
           region: string | null
           sandbox_approved_at: string | null
@@ -4563,6 +4700,7 @@ export type Database = {
             | Database["public"]["Enums"]["institution_level"]
             | null
           name: string
+          network_id?: string | null
           organization_id: string
           region?: string | null
           sandbox_approved_at?: string | null
@@ -4586,6 +4724,7 @@ export type Database = {
             | Database["public"]["Enums"]["institution_level"]
             | null
           name?: string
+          network_id?: string | null
           organization_id?: string
           region?: string | null
           sandbox_approved_at?: string | null
@@ -4601,6 +4740,13 @@ export type Database = {
             columns: ["country_preset_id"]
             isOneToOne: false
             referencedRelation: "country_presets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenants_network_id_fkey"
+            columns: ["network_id"]
+            isOneToOne: false
+            referencedRelation: "networks"
             referencedColumns: ["id"]
           },
           {

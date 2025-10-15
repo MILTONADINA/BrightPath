@@ -57,6 +57,14 @@ export const OWNER_ONBOARDING_STEPS: OnboardingStepConfig[] = [
     component: null as any,
   },
   {
+    id: "group_config",
+    name: "Group Configuration",
+    description: "Configure your schools for accurate pricing",
+    skippable: true,
+    skipReason: "Will configure schools later",
+    component: null as any,
+  },
+  {
     id: "billing",
     name: "Plans & Billing",
     description: "Select your plan and set up payment",

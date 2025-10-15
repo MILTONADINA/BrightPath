@@ -20,12 +20,67 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [expandedPlan, setExpandedPlan] = useState<string | null>(null);
   const [featureLevels, setFeatureLevels] = useState<Record<string, any>>({});
+  const [groupConfig, setGroupConfig] = useState<any>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     loadPlans();
     loadFeatureLevels();
+    loadGroupConfiguration();
   }, []);
+
+  const loadGroupConfiguration = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data, error } = await supabase
+        .from('onboarding_state')
+        .select('metadata')
+        .eq('user_id', user.id)
+        .eq('persona', 'owner')
+        .single();
+
+      if (error) throw error;
+      
+      const metadata = data?.metadata as any;
+      if (metadata?.group_configuration) {
+        setGroupConfig(metadata.group_configuration);
+      }
+    } catch (error) {
+      console.error("Error loading group configuration:", error);
+    }
+  };
+
+  const calculateGroupPricing = (basePrice: number): number => {
+    if (!groupConfig) return basePrice;
+
+    const { totals } = groupConfig;
+    const totalUsers = totals.students + totals.staff;
+    
+    // Volume-based pricing multipliers
+    let multiplier = 1;
+    
+    // School count multiplier
+    if (totals.schools >= 10) {
+      multiplier *= totals.schools * 0.85; // 15% discount per school
+    } else if (totals.schools >= 5) {
+      multiplier *= totals.schools * 0.90; // 10% discount per school
+    } else {
+      multiplier *= totals.schools;
+    }
+    
+    // User volume multiplier (base per-user cost)
+    const perUserCost = totalUsers >= 5000 ? 0.8 : totalUsers >= 2000 ? 1 : totalUsers >= 1000 ? 1.2 : 1.5;
+    multiplier *= perUserCost;
+    
+    return Math.round(basePrice * multiplier);
+  };
+
+  const getPlanPrice = (plan: PlanTemplate): number => {
+    const basePrice = plan.pricing.base_monthly || plan.pricing.monthly || 0;
+    return groupConfig ? calculateGroupPricing(basePrice) : basePrice;
+  };
 
   const loadPlans = async () => {
     try {
@@ -134,8 +189,18 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
       <div className="text-center">
         <h2 className="text-3xl font-bold">Choose Your Plan</h2>
         <p className="text-muted-foreground mt-2">
-          Select a plan that fits your school's needs. You can upgrade anytime.
+          Select a plan that fits your {groupConfig ? 'organization' : 'school'}'s needs. You can upgrade anytime.
         </p>
+        {groupConfig && (
+          <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-full">
+            <Badge variant="secondary">
+              {groupConfig.totals.schools} schools · {groupConfig.totals.students.toLocaleString()} students · {groupConfig.totals.staff.toLocaleString()} staff
+            </Badge>
+            <span className="text-sm text-muted-foreground">
+              Volume pricing applied
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="grid md:grid-cols-3 gap-6 mt-8">
@@ -214,14 +279,20 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                 )}
               </div>
               <CardDescription className="text-2xl font-bold mt-2">
-                {(plan.pricing.base_monthly || plan.pricing.monthly || 0).toLocaleString()} KES
+                {getPlanPrice(plan).toLocaleString()} KES
                 <span className="text-sm font-normal text-muted-foreground">
                   /month
                 </span>
+                {groupConfig && (
+                  <div className="text-xs text-muted-foreground font-normal mt-1">
+                    Base: {(plan.pricing.base_monthly || plan.pricing.monthly || 0).toLocaleString()} KES
+                  </div>
+                )}
               </CardDescription>
               {(plan.pricing.base_annual || plan.pricing.annual) && (
                 <p className="text-sm text-muted-foreground">
-                  or {(plan.pricing.base_annual || plan.pricing.annual || 0).toLocaleString()} KES/year
+                  or {calculateGroupPricing(plan.pricing.base_annual || plan.pricing.annual || 0).toLocaleString()} KES/year
+                  {groupConfig && " (volume discount)"}
                 </p>
               )}
             </CardHeader>

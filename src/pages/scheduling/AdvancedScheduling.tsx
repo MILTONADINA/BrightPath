@@ -20,7 +20,7 @@ export default function AdvancedScheduling() {
     queryKey: ["schedule-slots"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("schedule_slots")
+        .from("schedule_slots" as any)
         .select(`
           *,
           class_sections(name),
@@ -32,7 +32,7 @@ export default function AdvancedScheduling() {
   });
 
   const getScheduleForSlot = (day: number, timeSlot: string) => {
-    return schedules?.filter((s) => {
+    return schedules?.filter((s: any) => {
       const dayOfWeek = s.day_of_week;
       const startTime = s.start_time.slice(0, 5);
       const endTime = s.end_time.slice(0, 5);
@@ -82,7 +82,7 @@ export default function AdvancedScheduling() {
                         const daySchedules = getScheduleForSlot(dayIdx + 1, slot);
                         return (
                           <td key={`${day}-${slot}`} className="border p-2 min-w-[150px]">
-                            {daySchedules?.map((schedule) => (
+                            {daySchedules?.map((schedule: any) => (
                               <div
                                 key={schedule.id}
                                 className="mb-2 p-2 rounded bg-primary/10 text-sm"

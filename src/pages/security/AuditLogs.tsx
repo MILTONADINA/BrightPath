@@ -10,7 +10,7 @@ export default function AuditLogs() {
     queryKey: ["audit-logs"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("audit_logs")
+        .from("audit_logs" as any)
         .select("*")
         .order("created_at", { ascending: false })
         .limit(100);
@@ -56,7 +56,7 @@ export default function AuditLogs() {
                   <TableCell colSpan={5} className="text-center">No audit logs found</TableCell>
                 </TableRow>
               ) : (
-                logs?.map((log) => (
+                logs?.map((log: any) => (
                   <TableRow key={log.id}>
                     <TableCell className="font-mono text-sm">
                       {new Date(log.created_at).toLocaleString()}

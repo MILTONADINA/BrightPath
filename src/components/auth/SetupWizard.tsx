@@ -226,10 +226,16 @@ export function SetupWizard() {
                 <Label htmlFor="schoolType">School Type</Label>
                 <Select value={formData.schoolType} onValueChange={(value) => setFormData({ ...formData, schoolType: value })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="bg-background z-50">
+                    <SelectItem value="kindergarten">Kindergarten</SelectItem>
+                    <SelectItem value="preschool">Preschool</SelectItem>
                     <SelectItem value="primary">Primary School</SelectItem>
-                    <SelectItem value="secondary">Secondary School</SelectItem>
+                    <SelectItem value="middle">Middle School</SelectItem>
+                    <SelectItem value="secondary">Secondary School / High School</SelectItem>
+                    <SelectItem value="college">College</SelectItem>
                     <SelectItem value="university">University</SelectItem>
+                    <SelectItem value="vocational">Vocational / Technical School</SelectItem>
+                    <SelectItem value="postgraduate">Postgraduate Institution</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

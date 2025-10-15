@@ -16,7 +16,11 @@ const signupSchema = z.object({
   lastName: z.string().trim().min(2, "Last name must be at least 2 characters"),
   email: z.string().trim().email("Please enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
+  confirmPassword: z.string().min(8, "Please confirm your password"),
   schoolName: z.string().trim().min(2, "School name must be at least 2 characters"),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords do not match",
+  path: ["confirmPassword"],
 });
 
 function SchoolAdminSignup() {
@@ -28,6 +32,7 @@ function SchoolAdminSignup() {
     lastName: "",
     email: "",
     password: "",
+    confirmPassword: "",
     schoolName: "",
   });
   const [isLoading, setIsLoading] = useState(false);
@@ -205,6 +210,20 @@ function SchoolAdminSignup() {
               />
               {errors.password && (
                 <p className="text-sm text-destructive">{errors.password}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">Confirm Password *</Label>
+              <PasswordInput
+                id="confirmPassword"
+                value={formData.confirmPassword}
+                onChange={(value) => setFormData({ ...formData, confirmPassword: value })}
+                placeholder="Re-enter your password"
+                required
+              />
+              {errors.confirmPassword && (
+                <p className="text-sm text-destructive">{errors.confirmPassword}</p>
               )}
             </div>
 

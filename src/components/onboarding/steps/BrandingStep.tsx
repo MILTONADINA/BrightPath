@@ -58,7 +58,7 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
           },
         })
         .eq("user_id", user.id)
-        .eq("persona", "owner");
+        .eq("persona", "school_admin");
 
       if (error) throw error;
 
@@ -193,6 +193,9 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                 <div className="flex gap-2">
                   <Button
                     type="button"
+                    disabled
+                    aria-disabled
+                    title="Preview only"
                     style={{ backgroundColor: colors.primaryColor, borderColor: colors.primaryColor }}
                   >
                     Primary Button
@@ -200,6 +203,9 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                   <Button
                     type="button"
                     variant="outline"
+                    disabled
+                    aria-disabled
+                    title="Preview only"
                     style={{ color: colors.secondaryColor, borderColor: colors.secondaryColor }}
                   >
                     Secondary Button

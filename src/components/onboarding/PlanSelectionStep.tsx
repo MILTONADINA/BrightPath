@@ -280,7 +280,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
               </CardDescription>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col pt-0 min-h-0">
-              <div className={`${expandedPlan === plan.id ? 'flex-1 overflow-y-scroll' : ''} space-y-2 pr-2`}>
+              <div className={`${expandedPlan === plan.id ? 'flex-1 overflow-y-scroll' : 'flex-1'} space-y-2 pr-2`}>
                 {Object.entries(plan.features).slice(0, 4).map(([key, value]) => {
                   const display = getFeatureDisplay(key, value);
                   return (
@@ -324,9 +324,9 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
               </div>
 
               {Object.keys(plan.parameters).length > 0 && (
-                <div className="mt-2 pt-2 border-t flex-shrink-0">
+                <div className="mt-auto pt-3 border-t flex-shrink-0">
                   <div className="text-xs text-muted-foreground space-y-0.5">
-                    {Object.entries(plan.parameters).slice(0, 2).map(([key, value]) => (
+                    {Object.entries(plan.parameters).map(([key, value]) => (
                       <div key={key} className="flex justify-between">
                         <span>{key.replace(/_/g, ' ')}</span>
                         <span className="font-medium text-foreground">{String(value)}</span>

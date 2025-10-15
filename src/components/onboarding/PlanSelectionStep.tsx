@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { PlanTemplate } from "@/types/common";
 
 interface PlanSelectionStepProps {
-  onNext: (planId: string) => void;
+  onNext: (planId: string, isCustom?: boolean) => void;
   onBack: () => void;
 }
 
@@ -59,6 +59,10 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     setSelectedPlan(planId);
   };
 
+  const handleSelectCustom = () => {
+    setSelectedPlan("custom");
+  };
+
   const handleContinue = () => {
     if (!selectedPlan) {
       toast({
@@ -68,7 +72,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
       });
       return;
     }
-    onNext(selectedPlan);
+    onNext(selectedPlan, selectedPlan === "custom");
   };
 
   if (isLoading) {
@@ -89,6 +93,61 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
       </div>
 
       <div className="grid md:grid-cols-3 gap-6 mt-8">
+        {/* Custom Plan Card */}
+        <Card
+          className={`cursor-pointer transition-all border-2 border-primary ${
+            selectedPlan === "custom"
+              ? "ring-2 ring-primary shadow-lg"
+              : "hover:shadow-md"
+          }`}
+          onClick={handleSelectCustom}
+        >
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-primary">Build Custom Plan</CardTitle>
+              {selectedPlan === "custom" && (
+                <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center">
+                  <Check className="h-4 w-4 text-primary-foreground" />
+                </div>
+              )}
+            </div>
+            <CardDescription className="text-2xl font-bold mt-2">
+              Flexible Pricing
+              <span className="text-sm font-normal text-muted-foreground block mt-1">
+                Pay for what you need
+              </span>
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              <h4 className="font-semibold text-sm">Customize Everything:</h4>
+              <div className="flex items-start gap-2">
+                <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                <span className="text-sm">Choose specific features you need</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                <span className="text-sm">Set your own capacity limits</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                <span className="text-sm">Scale as you grow</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                <span className="text-sm">No unnecessary extras</span>
+              </div>
+            </div>
+
+            <div className="mt-4 pt-4 border-t">
+              <Badge variant="secondary" className="w-full justify-center">
+                Recommended for unique needs
+              </Badge>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Existing Plans */}
         {plans.map((plan) => (
           <Card
             key={plan.id}
@@ -109,14 +168,14 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                 )}
               </div>
               <CardDescription className="text-2xl font-bold mt-2">
-                {(plan.pricing.monthly || 0).toLocaleString()} KES
+                {(plan.pricing.base_monthly || plan.pricing.monthly || 0).toLocaleString()} KES
                 <span className="text-sm font-normal text-muted-foreground">
                   /month
                 </span>
               </CardDescription>
-              {plan.pricing.annual && (
+              {(plan.pricing.base_annual || plan.pricing.annual) && (
                 <p className="text-sm text-muted-foreground">
-                  or {(plan.pricing.annual || 0).toLocaleString()} KES/year
+                  or {(plan.pricing.base_annual || plan.pricing.annual || 0).toLocaleString()} KES/year
                 </p>
               )}
             </CardHeader>

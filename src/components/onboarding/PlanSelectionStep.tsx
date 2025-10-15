@@ -210,14 +210,14 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
       <div className="grid md:grid-cols-3 gap-6 mt-8">
         {/* Custom Plan Card */}
         <Card
-          className={`cursor-pointer transition-all h-full flex flex-col ${
+          className={`cursor-pointer transition-all h-[400px] flex flex-col ${
             selectedPlan === "custom"
               ? "ring-2 ring-primary shadow-lg scale-[1.02]"
               : "hover:shadow-md hover:scale-[1.01]"
           }`}
           onClick={handleSelectCustom}
         >
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-3 flex-shrink-0">
             <div className="flex items-center justify-between">
               <CardTitle className="text-primary text-lg">Build Custom Plan</CardTitle>
               {selectedPlan === "custom" && (
@@ -230,7 +230,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
               Flexible Pricing
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex-1 flex flex-col justify-between pt-0">
+          <CardContent className="flex-1 flex flex-col justify-between pt-0 overflow-y-auto">
             <div className="space-y-2">
               <div className="flex items-start gap-2">
                 <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
@@ -246,7 +246,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
               </div>
             </div>
 
-            <div className="mt-3 pt-3 border-t">
+            <div className="mt-3 pt-3 border-t flex-shrink-0">
               <Badge variant="secondary" className="w-full justify-center text-xs">
                 For unique needs
               </Badge>
@@ -258,14 +258,14 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         {visiblePlans.map((plan) => (
           <Card
             key={plan.id}
-            className={`cursor-pointer transition-all h-full flex flex-col ${
+            className={`cursor-pointer transition-all h-[400px] flex flex-col ${
               selectedPlan === plan.id
                 ? "ring-2 ring-primary shadow-lg scale-[1.02]"
                 : "hover:shadow-md hover:scale-[1.01]"
             }`}
             onClick={() => handleSelectPlan(plan.id)}
           >
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-3 flex-shrink-0">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg">{plan.name}</CardTitle>
                 {selectedPlan === plan.id && (
@@ -279,7 +279,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                 <span className="text-xs font-normal text-muted-foreground"> /mo</span>
               </CardDescription>
             </CardHeader>
-            <CardContent className="flex-1 flex flex-col pt-0">
+            <CardContent className="flex-1 flex flex-col pt-0 overflow-y-auto">
               <div className="space-y-2 flex-1">
                 {Object.entries(plan.features).slice(0, 3).map(([key, value]) => {
                   const display = getFeatureDisplay(key, value);
@@ -324,7 +324,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
               </div>
 
               {Object.keys(plan.parameters).length > 0 && (
-                <div className="mt-3 pt-3 border-t">
+                <div className="mt-3 pt-3 border-t flex-shrink-0">
                   <div className="text-xs text-muted-foreground">
                     {Object.entries(plan.parameters).slice(0, 2).map(([key, value], idx) => (
                       <div key={key}>
@@ -341,7 +341,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         {/* Show More Plans Button */}
         {!showAllPlans && plans.length > 2 && (
           <Card
-            className="cursor-pointer transition-all h-full flex items-center justify-center hover:shadow-md hover:scale-[1.01] bg-muted/30"
+            className="cursor-pointer transition-all h-[400px] flex items-center justify-center hover:shadow-md hover:scale-[1.01] bg-muted/30"
             onClick={() => setShowAllPlans(true)}
           >
             <CardContent className="text-center py-8">

@@ -1748,6 +1748,33 @@ export type Database = {
         }
         Relationships: []
       }
+      feature_levels: {
+        Row: {
+          capabilities: Json | null
+          created_at: string | null
+          description: string | null
+          feature_key: string
+          id: string
+          level: string
+        }
+        Insert: {
+          capabilities?: Json | null
+          created_at?: string | null
+          description?: string | null
+          feature_key: string
+          id?: string
+          level: string
+        }
+        Update: {
+          capabilities?: Json | null
+          created_at?: string | null
+          description?: string | null
+          feature_key?: string
+          id?: string
+          level?: string
+        }
+        Relationships: []
+      }
       fee_profiles: {
         Row: {
           amount: number

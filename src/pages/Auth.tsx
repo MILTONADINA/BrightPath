@@ -9,6 +9,7 @@ import { Loader2, GraduationCap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
+import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 
 function Auth() {
   const { signIn, user } = useAuth();
@@ -68,10 +69,13 @@ function Auth() {
         return;
       }
       
-      toast({
-        title: "Welcome back!",
-        description: "Logged in successfully"
-      });
+      // Defer toast to avoid render-phase update warning
+      setTimeout(() => {
+        toast({
+          title: "Welcome back!",
+          description: "Logged in successfully"
+        });
+      }, 0);
     } catch (error: any) {
       toast({
         title: "Error",
@@ -178,6 +182,9 @@ function Auth() {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+      <div className="absolute top-4 right-4">
+        <CleanupTestUsers />
+      </div>
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-4">

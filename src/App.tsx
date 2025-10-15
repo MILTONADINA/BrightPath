@@ -93,6 +93,11 @@ const NetworkInstitutions = lazy(() => import("./pages/owner/NetworkInstitutions
 const AdmissionNumberSettings = lazy(() => import("./pages/settings/AdmissionNumberSettings"));
 const ContractOverrides = lazy(() => import("./pages/settings/ContractOverrides"));
 const OfflinePacksManagement = lazy(() => import("./pages/OfflinePacksManagement"));
+const GoogleSSOSetup = lazy(() => import("./pages/integrations/GoogleSSOSetup"));
+const AdvancedDashboard = lazy(() => import("./pages/analytics/AdvancedDashboard"));
+const StudentRankings = lazy(() => import("./pages/analytics/StudentRankings"));
+const ReportCardGenerator = lazy(() => import("./pages/analytics/ReportCardGenerator"));
+const CSVManagement = lazy(() => import("./pages/CSVManagement"));
 
 const config = getConfig();
 
@@ -683,6 +688,15 @@ const App = () => {
             <Route path="/settings/admission-numbers" element={<AdmissionNumberSettings />} />
             <Route path="/settings/contracts" element={<ContractOverrides />} />
             <Route path="/offline-packs" element={<OfflinePacksManagement />} />
+            
+            {/* Phase 4: Integrations */}
+            <Route path="/integrations/google-sso" element={<GoogleSSOSetup />} />
+            <Route path="/csv-management" element={<CSVManagement />} />
+            
+            {/* Phase 5: Analytics & Reporting */}
+            <Route path="/analytics/advanced" element={<AdvancedDashboard />} />
+            <Route path="/analytics/rankings" element={<StudentRankings />} />
+            <Route path="/analytics/report-cards" element={<ReportCardGenerator />} />
             
             {/* Platform Console Routes */}
             <Route path="/platform" element={<PlatformLayout />}>

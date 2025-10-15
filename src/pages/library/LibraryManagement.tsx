@@ -26,7 +26,7 @@ export default function LibraryManagement() {
   const { data: books, isLoading } = useQuery({
     queryKey: ["library-books", searchTerm],
     queryFn: async () => {
-      let query = supabase.from("library_books").select("*").order("title");
+      let query = supabase.from("library_books" as any).select("*").order("title");
       
       if (searchTerm) {
         query = query.or(`title.ilike.%${searchTerm}%,author.ilike.%${searchTerm}%,isbn.ilike.%${searchTerm}%`);
@@ -50,7 +50,7 @@ export default function LibraryManagement() {
         .single();
 
       const { data, error } = await supabase
-        .from("library_books")
+        .from("library_books" as any)
         .insert([{
           ...book,
           tenant_id: profile?.tenant_id,
@@ -178,7 +178,7 @@ export default function LibraryManagement() {
                   <TableCell colSpan={5} className="text-center">No books found</TableCell>
                 </TableRow>
               ) : (
-                books?.map((book) => (
+                (books as any)?.map((book: any) => (
                   <TableRow key={book.id}>
                     <TableCell className="font-medium">{book.title}</TableCell>
                     <TableCell>{book.author}</TableCell>

@@ -17,14 +17,17 @@ interface PaymentStepProps {
     pricing: {
       monthly?: number;
       annual?: number;
+      base_monthly?: number;
+      base_annual?: number;
     };
   };
 }
 
 export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStepProps) {
-  const [paymentMethod, setPaymentMethod] = useState<"card" | "mpesa">("card");
+  const [paymentMethod, setPaymentMethod] = useState<"card" | "mpesa" | "bank">("card");
   const [isProcessing, setIsProcessing] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [bankDetails, setBankDetails] = useState({ accountName: "", accountNumber: "", bank: "" });
   const { toast } = useToast();
 
   const handlePayment = async () => {
@@ -50,6 +53,22 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
         toast({
           title: "Payment gateway not configured",
           description: "M-Pesa payment will be processed once API keys are added",
+        });
+      } else if (paymentMethod === "bank") {
+        if (!bankDetails.accountName || !bankDetails.accountNumber || !bankDetails.bank) {
+          toast({
+            title: "Invalid bank details",
+            description: "Please fill in all bank transfer details",
+            variant: "destructive",
+          });
+          setIsProcessing(false);
+          return;
+        }
+
+        // Placeholder for bank transfer processing
+        toast({
+          title: "Bank transfer initiated",
+          description: "Please complete the transfer and submit proof of payment",
         });
       } else {
         // Placeholder for Stripe payment
@@ -78,7 +97,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
     }
   };
 
-  const amount = planDetails?.pricing?.monthly || 0;
+  const amount = planDetails?.pricing?.base_monthly || planDetails?.pricing?.monthly || 0;
 
   return (
     <div className="space-y-6">
@@ -97,7 +116,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <RadioGroup value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as "card" | "mpesa")}>
+          <RadioGroup value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as "card" | "mpesa" | "bank")}>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="card" id="card" />
               <Label htmlFor="card" className="flex items-center gap-2 cursor-pointer">
@@ -110,6 +129,13 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
               <Label htmlFor="mpesa" className="flex items-center gap-2 cursor-pointer">
                 <Smartphone className="h-4 w-4" />
                 M-Pesa
+              </Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="bank" id="bank" />
+              <Label htmlFor="bank" className="flex items-center gap-2 cursor-pointer">
+                <CreditCard className="h-4 w-4" />
+                Bank Transfer
               </Label>
             </div>
           </RadioGroup>
@@ -150,6 +176,46 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                 />
+              </div>
+            </div>
+          )}
+
+          {paymentMethod === "bank" && (
+            <div className="space-y-4 p-4 border rounded-lg bg-muted/50">
+              <p className="text-sm text-muted-foreground mb-4">
+                Complete bank transfer details below. Payment will be verified manually.
+              </p>
+              <div className="space-y-2">
+                <Label htmlFor="bank-name">Bank Name</Label>
+                <Input
+                  id="bank-name"
+                  placeholder="e.g., KCB Bank Kenya"
+                  value={bankDetails.bank}
+                  onChange={(e) => setBankDetails({ ...bankDetails, bank: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="account-name">Account Name</Label>
+                <Input
+                  id="account-name"
+                  placeholder="Your school name or organization"
+                  value={bankDetails.accountName}
+                  onChange={(e) => setBankDetails({ ...bankDetails, accountName: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="account-number">Account Number</Label>
+                <Input
+                  id="account-number"
+                  placeholder="Your bank account number"
+                  value={bankDetails.accountNumber}
+                  onChange={(e) => setBankDetails({ ...bankDetails, accountNumber: e.target.value })}
+                />
+              </div>
+              <div className="p-3 bg-blue-50 dark:bg-blue-950 rounded-md border border-blue-200 dark:border-blue-800">
+                <p className="text-sm text-blue-900 dark:text-blue-100">
+                  <strong>Note:</strong> After submitting, you'll receive bank details to complete the transfer. Your account will be activated once payment is verified.
+                </p>
               </div>
             </div>
           )}

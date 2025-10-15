@@ -222,6 +222,7 @@ export interface PlanTemplate {
     monthly?: number;
     annual?: number;
     base_monthly?: number;
+    base_annual?: number;
   };
   features: Record<string, unknown>;
   parameters: Record<string, unknown>;

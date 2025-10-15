@@ -98,6 +98,13 @@ const AdvancedDashboard = lazy(() => import("./pages/analytics/AdvancedDashboard
 const StudentRankings = lazy(() => import("./pages/analytics/StudentRankings"));
 const ReportCardGenerator = lazy(() => import("./pages/analytics/ReportCardGenerator"));
 const CSVManagement = lazy(() => import("./pages/CSVManagement"));
+const LibraryManagement = lazy(() => import("./pages/library/LibraryManagement"));
+const TransportManagement = lazy(() => import("./pages/transport/TransportManagement"));
+const InventoryManagement = lazy(() => import("./pages/inventory/InventoryManagement"));
+const AdvancedScheduling = lazy(() => import("./pages/scheduling/AdvancedScheduling"));
+const SecurityDashboardPage = lazy(() => import("./pages/security/SecurityDashboard"));
+const TwoFactorSetup = lazy(() => import("./pages/security/TwoFactorSetup"));
+const AuditLogs = lazy(() => import("./pages/security/AuditLogs"));
 
 const config = getConfig();
 
@@ -697,6 +704,17 @@ const App = () => {
             <Route path="/analytics/advanced" element={<AdvancedDashboard />} />
             <Route path="/analytics/rankings" element={<StudentRankings />} />
             <Route path="/analytics/report-cards" element={<ReportCardGenerator />} />
+            
+            {/* Phase 6: Advanced Features */}
+            <Route path="/library" element={<LibraryManagement />} />
+            <Route path="/transport" element={<TransportManagement />} />
+            <Route path="/inventory" element={<InventoryManagement />} />
+            <Route path="/scheduling/advanced" element={<AdvancedScheduling />} />
+            
+            {/* Phase 7: Security & Compliance */}
+            <Route path="/security" element={<SecurityDashboardPage />} />
+            <Route path="/security/2fa" element={<TwoFactorSetup />} />
+            <Route path="/security/audit-logs" element={<AuditLogs />} />
             
             {/* Platform Console Routes */}
             <Route path="/platform" element={<PlatformLayout />}>

@@ -207,7 +207,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         )}
       </div>
 
-      <div className={`grid md:grid-cols-3 gap-6 mt-8 ${showAllPlans ? 'max-h-[600px] overflow-y-auto pr-2' : ''}`}>
+      <div className="grid md:grid-cols-3 gap-6 mt-8">
         {/* Custom Plan Card */}
         <Card
           className={`cursor-pointer transition-all h-full flex flex-col ${

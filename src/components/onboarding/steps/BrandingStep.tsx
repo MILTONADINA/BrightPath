@@ -170,7 +170,7 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
               <div className="grid gap-4 md:grid-cols-3">
                 <div
                   className="h-24 rounded-lg border"
-                  style={{ backgroundColor: colors.primaryColor }}
+                  style={{ backgroundColor: activeFilled === 'primary' ? colors.primaryColor : colors.secondaryColor }}
                 >
                   <div className="h-full flex items-center justify-center text-white font-medium">
                     Primary
@@ -178,7 +178,7 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                 </div>
                 <div
                   className="h-24 rounded-lg border"
-                  style={{ backgroundColor: colors.secondaryColor }}
+                  style={{ backgroundColor: activeFilled === 'primary' ? colors.secondaryColor : colors.primaryColor }}
                 >
                   <div className="h-full flex items-center justify-center text-white font-medium">
                     Secondary

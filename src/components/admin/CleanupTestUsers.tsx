@@ -22,7 +22,9 @@ export function CleanupTestUsers() {
   const handleCleanup = async () => {
     setIsLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("cleanup-test-users");
+      const { data, error } = await supabase.functions.invoke("cleanup-test-users", {
+        body: { confirm: "DELETE_ALL" },
+      });
 
       if (error) throw error;
 

@@ -32,3 +32,6 @@ verify_jwt = false
 
 [functions.send-event-reminders]
 verify_jwt = false
+
+[functions.cleanup-test-users]
+verify_jwt = false

@@ -280,8 +280,8 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
               </CardDescription>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col pt-0 min-h-0">
-              <div className="flex-1 overflow-y-scroll space-y-2 pr-2">
-                {Object.entries(plan.features).map(([key, value]) => {
+              <div className={`${expandedPlan === plan.id ? 'flex-1 overflow-y-scroll' : ''} space-y-2 pr-2`}>
+                {Object.entries(plan.features).slice(0, 4).map(([key, value]) => {
                   const display = getFeatureDisplay(key, value);
                   return (
                     <div key={key} className="flex items-start gap-2">
@@ -290,6 +290,37 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                     </div>
                   );
                 })}
+                {Object.keys(plan.features).length > 4 && (
+                  <Collapsible 
+                    open={expandedPlan === plan.id}
+                    onOpenChange={(open) => setExpandedPlan(open ? plan.id : null)}
+                  >
+                    <CollapsibleContent className="space-y-2 mt-2">
+                      {Object.entries(plan.features).slice(4).map(([key, value]) => {
+                        const display = getFeatureDisplay(key, value);
+                        return (
+                          <div key={key} className="flex items-start gap-2">
+                            <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                            <span className="text-sm">{display.name}</span>
+                          </div>
+                        );
+                      })}
+                    </CollapsibleContent>
+                    <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline w-full mt-2">
+                      {expandedPlan === plan.id ? (
+                        <>
+                          <ChevronUp className="h-3 w-3" />
+                          Show less
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="h-3 w-3" />
+                          +{Object.keys(plan.features).length - 4} more features
+                        </>
+                      )}
+                    </CollapsibleTrigger>
+                  </Collapsible>
+                )}
               </div>
 
               {Object.keys(plan.parameters).length > 0 && (

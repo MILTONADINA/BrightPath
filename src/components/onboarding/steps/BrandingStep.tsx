@@ -204,7 +204,7 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                     style={
                       activeFilled === 'primary'
                         ? { backgroundColor: colors.primaryColor, borderColor: colors.primaryColor, color: '#fff' }
-                        : { color: colors.primaryColor, borderColor: colors.primaryColor }
+                    : { backgroundColor: 'transparent', color: colors.primaryColor, borderColor: colors.primaryColor }
                     }
                     title="Click to preview as filled"
                   >
@@ -218,7 +218,7 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                     style={
                       activeFilled === 'secondary'
                         ? { backgroundColor: colors.secondaryColor, borderColor: colors.secondaryColor, color: '#fff' }
-                        : { color: colors.secondaryColor, borderColor: colors.secondaryColor }
+                        : { backgroundColor: 'transparent', color: colors.secondaryColor, borderColor: colors.secondaryColor }
                     }
                     title="Click to preview as filled"
                   >

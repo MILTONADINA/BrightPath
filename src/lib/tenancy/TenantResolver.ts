@@ -28,7 +28,8 @@ class TenantResolverService {
 
     // Fetch from platform.tenants_registry
     try {
-      const { data, error } = await supabase
+      // @ts-ignore - platform schema not in types yet
+      const { data, error } = await (supabase as any)
         .from("tenants_registry")
         .select("*")
         .eq("id", tenantId)
@@ -70,7 +71,8 @@ class TenantResolverService {
    */
   async registerTenant(tenantId: string, schemaName: string): Promise<void> {
     try {
-      const { error } = await supabase
+      // @ts-ignore - platform schema not in types yet
+      const { error } = await (supabase as any)
         .from("tenants_registry")
         .insert({
           id: tenantId,

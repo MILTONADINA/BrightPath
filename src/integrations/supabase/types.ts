@@ -3017,6 +3017,45 @@ export type Database = {
         }
         Relationships: []
       }
+      otp_verifications: {
+        Row: {
+          attempts: number | null
+          code: string | null
+          created_at: string | null
+          expires_at: string
+          id: string
+          phone: string
+          provider: string
+          verification_id: string
+          verified: boolean | null
+          verified_at: string | null
+        }
+        Insert: {
+          attempts?: number | null
+          code?: string | null
+          created_at?: string | null
+          expires_at: string
+          id?: string
+          phone: string
+          provider: string
+          verification_id: string
+          verified?: boolean | null
+          verified_at?: string | null
+        }
+        Update: {
+          attempts?: number | null
+          code?: string | null
+          created_at?: string | null
+          expires_at?: string
+          id?: string
+          phone?: string
+          provider?: string
+          verification_id?: string
+          verified?: boolean | null
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
       parameter_catalog: {
         Row: {
           created_at: string
@@ -3645,6 +3684,8 @@ export type Database = {
           must_change_password: boolean | null
           password_changed_at: string | null
           phone: string | null
+          phone_verified: boolean | null
+          phone_verified_at: string | null
           school_id: string | null
           tenant_id: string
           updated_at: string
@@ -3661,6 +3702,8 @@ export type Database = {
           must_change_password?: boolean | null
           password_changed_at?: string | null
           phone?: string | null
+          phone_verified?: boolean | null
+          phone_verified_at?: string | null
           school_id?: string | null
           tenant_id: string
           updated_at?: string
@@ -3677,6 +3720,8 @@ export type Database = {
           must_change_password?: boolean | null
           password_changed_at?: string | null
           phone?: string | null
+          phone_verified?: boolean | null
+          phone_verified_at?: string | null
           school_id?: string | null
           tenant_id?: string
           updated_at?: string

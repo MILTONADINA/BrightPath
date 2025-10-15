@@ -1,0 +1,79 @@
+{
+  "common": {
+    "welcome": "Karibu",
+    "login": "Ingia",
+    "logout": "Toka",
+    "signup": "Jisajili",
+    "email": "Barua pepe",
+    "password": "Nenosiri",
+    "submit": "Wasilisha",
+    "cancel": "Ghairi",
+    "save": "Hifadhi",
+    "delete": "Futa",
+    "edit": "Hariri",
+    "search": "Tafuta",
+    "loading": "Inapakia...",
+    "error": "Kosa limetokea",
+    "success": "Imefanikiwa"
+  },
+  "dashboard": {
+    "title": "Dashibodi",
+    "overview": "Muhtasari",
+    "students": "Wanafunzi",
+    "teachers": "Walimu",
+    "classes": "Madarasa",
+    "attendance": "Mahudhurio",
+    "grades": "Alama",
+    "fees": "Ada"
+  },
+  "auth": {
+    "welcomeBack": "Karibu tena",
+    "createAccount": "Fungua akaunti",
+    "forgotPassword": "Umesahau nenosiri?",
+    "noAccount": "Hauna akaunti?",
+    "haveAccount": "Una akaunti tayari?",
+    "signInWith": "Ingia na {{provider}}",
+    "orContinueWith": "Au endelea na"
+  },
+  "students": {
+    "title": "Wanafunzi",
+    "addStudent": "Ongeza Mwanafunzi",
+    "editStudent": "Hariri Mwanafunzi",
+    "deleteStudent": "Futa Mwanafunzi",
+    "admissionNumber": "Nambari ya Ukubali",
+    "fullName": "Jina Kamili",
+    "dateOfBirth": "Tarehe ya Kuzaliwa",
+    "guardian": "Mlezi",
+    "class": "Darasa",
+    "status": "Hali"
+  },
+  "fees": {
+    "title": "Ada",
+    "invoice": "Ankara",
+    "payment": "Malipo",
+    "balance": "Salio",
+    "totalAmount": "Jumla",
+    "paidAmount": "Kiasi Kilicholipwa",
+    "dueDate": "Tarehe ya Mwisho",
+    "paymentHistory": "Historia ya Malipo"
+  },
+  "grades": {
+    "title": "Alama",
+    "assessment": "Tathmini",
+    "score": "Alama",
+    "grade": "Daraja",
+    "term": "Muhula",
+    "subject": "Somo",
+    "meanScore": "Wastani",
+    "reportCard": "Ripoti"
+  },
+  "settings": {
+    "title": "Mipangilio",
+    "profile": "Wasifu",
+    "preferences": "Mapendeleo",
+    "language": "Lugha",
+    "theme": "Mandhari",
+    "notifications": "Arifa",
+    "security": "Usalama"
+  }
+}

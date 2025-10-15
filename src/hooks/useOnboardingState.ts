@@ -77,13 +77,32 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
           metadata: {},
         };
 
-        const { data: createdState, error: createError } = await supabase
-          .from("onboarding_state")
-          .insert(newState)
-          .select()
-          .single();
-
-        if (createError) throw createError;
+        // Try insert, handle race creating duplicate gracefully
+        let createdState: any | null = null;
+        try {
+          const insertResult = await supabase
+            .from("onboarding_state")
+            .insert(newState)
+            .select()
+            .single();
+          if (insertResult.error) throw insertResult.error as any;
+          createdState = insertResult.data;
+        } catch (err: any) {
+          // If another process created it concurrently, load it instead of erroring
+          const isDuplicate = err?.code === "23505" || String(err?.message || "").includes("duplicate key value");
+          if (isDuplicate) {
+            const { data: concurrentState, error: refetchErr } = await supabase
+              .from("onboarding_state")
+              .select("*")
+              .eq("user_id", newState.user_id)
+              .eq("persona", newState.persona)
+              .single();
+            if (refetchErr) throw refetchErr;
+            createdState = concurrentState;
+          } else {
+            throw err;
+          }
+        }
 
         setState({
           ...createdState,

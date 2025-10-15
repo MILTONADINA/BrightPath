@@ -153,11 +153,14 @@ function SchoolAdminSignup() {
         errorMessage = "Please check your email and password.";
       }
       
-      toast({
-        title: "Signup Failed",
-        description: errorMessage,
-        variant: "destructive"
-      });
+      // Defer toast to avoid render-phase update warning
+      setTimeout(() => {
+        toast({
+          title: "Signup Failed",
+          description: errorMessage,
+          variant: "destructive"
+        });
+      }, 0);
     } finally {
       setIsLoading(false);
     }

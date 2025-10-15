@@ -249,7 +249,7 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
             .from("programs")
             .select("id")
             .eq("name", classData.program)
-            .eq("tenant_id", profile.tenant_id)
+            .eq("school_id", profile.school_id)
             .maybeSingle();
 
           if (!programQuery.data) {

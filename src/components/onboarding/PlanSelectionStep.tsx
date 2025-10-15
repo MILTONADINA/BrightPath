@@ -21,6 +21,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
   const [expandedPlan, setExpandedPlan] = useState<string | null>(null);
   const [featureLevels, setFeatureLevels] = useState<Record<string, any>>({});
   const [groupConfig, setGroupConfig] = useState<any>(null);
+  const [showAllPlans, setShowAllPlans] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -184,6 +185,9 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     );
   }
 
+  const visiblePlans = showAllPlans ? plans : plans.slice(0, 2);
+  const remainingPlansCount = plans.length - 2;
+
   return (
     <div className="space-y-6">
       <div className="text-center">
@@ -203,185 +207,150 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         )}
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6 mt-8">
+      <div className={`grid md:grid-cols-3 gap-6 mt-8 ${showAllPlans ? 'max-h-[600px] overflow-y-auto pr-2' : ''}`}>
         {/* Custom Plan Card */}
         <Card
-          className={`cursor-pointer transition-all ${
+          className={`cursor-pointer transition-all h-full flex flex-col ${
             selectedPlan === "custom"
               ? "ring-2 ring-primary shadow-lg scale-[1.02]"
               : "hover:shadow-md hover:scale-[1.01]"
           }`}
           onClick={handleSelectCustom}
         >
-          <CardHeader>
+          <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-primary">Build Custom Plan</CardTitle>
+              <CardTitle className="text-primary text-lg">Build Custom Plan</CardTitle>
               {selectedPlan === "custom" && (
                 <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center">
                   <Check className="h-4 w-4 text-primary-foreground" />
                 </div>
               )}
             </div>
-            <CardDescription className="text-2xl font-bold mt-2">
+            <CardDescription className="text-xl font-bold mt-1">
               Flexible Pricing
-              <span className="text-sm font-normal text-muted-foreground block mt-1">
-                Pay for what you need
-              </span>
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <h4 className="font-semibold text-sm">Customize Everything:</h4>
+          <CardContent className="flex-1 flex flex-col justify-between pt-0">
+            <div className="space-y-2">
               <div className="flex items-start gap-2">
                 <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                <span className="text-sm">Choose specific features you need</span>
+                <span className="text-sm">Choose specific features</span>
               </div>
               <div className="flex items-start gap-2">
                 <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                <span className="text-sm">Set your own capacity limits</span>
+                <span className="text-sm">Set capacity limits</span>
               </div>
               <div className="flex items-start gap-2">
                 <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
                 <span className="text-sm">Scale as you grow</span>
               </div>
-              <div className="flex items-start gap-2">
-                <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                <span className="text-sm">No unnecessary extras</span>
-              </div>
             </div>
 
-            <div className="mt-4 pt-4 border-t">
-              <Badge variant="secondary" className="w-full justify-center">
-                Recommended for unique needs
+            <div className="mt-3 pt-3 border-t">
+              <Badge variant="secondary" className="w-full justify-center text-xs">
+                For unique needs
               </Badge>
             </div>
           </CardContent>
         </Card>
 
         {/* Existing Plans */}
-        {plans.map((plan) => (
+        {visiblePlans.map((plan) => (
           <Card
             key={plan.id}
-            className={`cursor-pointer transition-all ${
+            className={`cursor-pointer transition-all h-full flex flex-col ${
               selectedPlan === plan.id
                 ? "ring-2 ring-primary shadow-lg scale-[1.02]"
                 : "hover:shadow-md hover:scale-[1.01]"
             }`}
             onClick={() => handleSelectPlan(plan.id)}
           >
-            <CardHeader>
+            <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle>{plan.name}</CardTitle>
+                <CardTitle className="text-lg">{plan.name}</CardTitle>
                 {selectedPlan === plan.id && (
                   <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center">
                     <Check className="h-4 w-4 text-primary-foreground" />
                   </div>
                 )}
               </div>
-              <CardDescription className="text-2xl font-bold mt-2">
+              <CardDescription className="text-xl font-bold mt-1">
                 {getPlanPrice(plan).toLocaleString()} KES
-                <span className="text-sm font-normal text-muted-foreground">
-                  /month
-                </span>
-                {groupConfig && (
-                  <div className="text-xs text-muted-foreground font-normal mt-1">
-                    Base: {(plan.pricing.base_monthly || plan.pricing.monthly || 0).toLocaleString()} KES
-                  </div>
-                )}
+                <span className="text-xs font-normal text-muted-foreground"> /mo</span>
               </CardDescription>
-              {(plan.pricing.base_annual || plan.pricing.annual) && (
-                <p className="text-sm text-muted-foreground">
-                  or {calculateGroupPricing(plan.pricing.base_annual || plan.pricing.annual || 0).toLocaleString()} KES/year
-                  {groupConfig && " (volume discount)"}
-                </p>
-              )}
             </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {/* Features Section */}
-                <div className="space-y-3">
-                  <h4 className="font-semibold text-sm">Features:</h4>
-                  <div className="space-y-2">
-                    {Object.entries(plan.features).map(([key, value]) => {
-                      const display = getFeatureDisplay(key, value);
-                      return (
-                        <div key={key}>
-                          <div className="flex items-start gap-2">
-                            <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm font-medium">{display.name}</span>
-                                {display.level !== 'included' && display.level !== 'value' && (
-                                  <Badge variant="secondary" className="text-xs capitalize">
-                                    {display.level}
-                                  </Badge>
-                                )}
-                                {display.value !== null && (
-                                  <span className="text-xs text-muted-foreground">
-                                    ({display.value})
-                                  </span>
-                                )}
-                              </div>
-                              
-                              {/* Show capabilities if available */}
-                              {display.capabilities.length > 0 && (
-                                <Collapsible 
-                                  open={expandedPlan === `${plan.id}-${key}`}
-                                  onOpenChange={(open) => setExpandedPlan(open ? `${plan.id}-${key}` : null)}
-                                  className="mt-1"
-                                >
-                                  <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline">
-                                    {expandedPlan === `${plan.id}-${key}` ? (
-                                      <>
-                                        <ChevronUp className="h-3 w-3" />
-                                        Hide details
-                                      </>
-                                    ) : (
-                                      <>
-                                        <ChevronDown className="h-3 w-3" />
-                                        Show capabilities
-                                      </>
-                                    )}
-                                  </CollapsibleTrigger>
-                                  <CollapsibleContent className="mt-1">
-                                    <ul className="pl-4 space-y-1">
-                                      {display.capabilities.map((cap: string, idx: number) => (
-                                        <li key={idx} className="text-xs text-muted-foreground">
-                                          • {cap.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  </CollapsibleContent>
-                                </Collapsible>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Parameters Section */}
-                {Object.keys(plan.parameters).length > 0 && (
-                  <div className="pt-4 border-t">
-                    <h4 className="font-semibold text-sm mb-2">Capacity & Limits:</h4>
-                    <div className="space-y-2">
-                      {Object.entries(plan.parameters).map(([key, value]) => (
-                        <div key={key} className="text-sm flex justify-between">
-                          <span className="text-muted-foreground">
-                            {key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}:
-                          </span>
-                          <span className="font-medium">{String(value)}</span>
-                        </div>
-                      ))}
+            <CardContent className="flex-1 flex flex-col pt-0">
+              <div className="space-y-2 flex-1">
+                {Object.entries(plan.features).slice(0, 3).map(([key, value]) => {
+                  const display = getFeatureDisplay(key, value);
+                  return (
+                    <div key={key} className="flex items-start gap-2">
+                      <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm">{display.name}</span>
                     </div>
-                  </div>
+                  );
+                })}
+                {Object.keys(plan.features).length > 3 && (
+                  <Collapsible 
+                    open={expandedPlan === plan.id}
+                    onOpenChange={(open) => setExpandedPlan(open ? plan.id : null)}
+                  >
+                    <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline w-full">
+                      {expandedPlan === plan.id ? (
+                        <>
+                          <ChevronUp className="h-3 w-3" />
+                          Show less
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="h-3 w-3" />
+                          +{Object.keys(plan.features).length - 3} more features
+                        </>
+                      )}
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="space-y-2 mt-2">
+                      {Object.entries(plan.features).slice(3).map(([key, value]) => {
+                        const display = getFeatureDisplay(key, value);
+                        return (
+                          <div key={key} className="flex items-start gap-2">
+                            <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                            <span className="text-sm">{display.name}</span>
+                          </div>
+                        );
+                      })}
+                    </CollapsibleContent>
+                  </Collapsible>
                 )}
               </div>
+
+              {Object.keys(plan.parameters).length > 0 && (
+                <div className="mt-3 pt-3 border-t">
+                  <div className="text-xs text-muted-foreground">
+                    {Object.entries(plan.parameters).slice(0, 2).map(([key, value], idx) => (
+                      <div key={key}>
+                        {key.replace(/_/g, ' ')}: <span className="font-medium text-foreground">{String(value)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         ))}
+        
+        {/* Show More Plans Button */}
+        {!showAllPlans && plans.length > 2 && (
+          <Card
+            className="cursor-pointer transition-all h-full flex items-center justify-center hover:shadow-md hover:scale-[1.01] bg-muted/30"
+            onClick={() => setShowAllPlans(true)}
+          >
+            <CardContent className="text-center py-8">
+              <ChevronDown className="h-8 w-8 text-primary mx-auto mb-2" />
+              <p className="font-semibold">+{remainingPlansCount} more plan{remainingPlansCount > 1 ? 's' : ''}</p>
+              <p className="text-sm text-muted-foreground mt-1">Click to view all</p>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {plans.length === 0 && (

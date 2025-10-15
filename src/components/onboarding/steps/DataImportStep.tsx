@@ -45,7 +45,7 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
         <CardHeader>
           <CardTitle>Bulk Data Import</CardTitle>
           <CardDescription>
-            Import students, staff, courses, and classes from CSV or Excel files
+            Import students, staff, academic courses (subjects), and class sections (student groups) from CSV or Excel files
           </CardDescription>
           <div className="flex items-center justify-between pt-2">
             <div className="flex gap-2">
@@ -84,13 +84,13 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
             )}
           </TabsTrigger>
           <TabsTrigger value="courses" className="relative">
-            Courses
+            Courses (Subjects)
             {completedImports.has("courses") && (
               <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
           <TabsTrigger value="classes" className="relative">
-            Classes
+            Classes (Sections)
             {completedImports.has("classes") && (
               <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
@@ -157,7 +157,8 @@ Bob Wilson,bob.w@example.com,+254700000006,1978-11-30,male,teacher,Science,Physi
 function generateCourseTemplate(): string {
   return `code,name,program,department,credits,description
 MATH101,Introduction to Algebra,Form 1,Mathematics,4,Basic algebraic concepts and operations
-SCI101,General Science,Form 1,Science,4,Fundamental scientific principles`;
+PHYS101,Physics Fundamentals,Form 1,Science,4,Introduction to physics principles and laws
+ENG101,English Language,Form 1,Languages,4,Grammar and composition fundamentals`;
 }
 
 function generateClassesTemplate(): string {

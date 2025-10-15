@@ -349,9 +349,9 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Import Classes</CardTitle>
+        <CardTitle>Import Class Sections</CardTitle>
         <CardDescription>
-          Upload a CSV or Excel file with class information
+          Upload CSV or Excel file with class sections/student groups (e.g., "Form 1A", "Grade 10B")
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

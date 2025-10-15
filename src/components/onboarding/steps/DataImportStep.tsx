@@ -8,6 +8,7 @@ import type { OnboardingStepProps } from "@/types/onboarding";
 import { StudentImport } from "./imports/StudentImport";
 import { StaffImport } from "./imports/StaffImport";
 import { CourseImport } from "./imports/CourseImport";
+import { ClassesImport } from "./imports/ClassesImport";
 
 export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStepProps) {
   const [completedImports, setCompletedImports] = useState<Set<string>>(new Set());
@@ -16,7 +17,7 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
     setCompletedImports((prev) => new Set(prev).add(importType));
   };
 
-  const allImports = ["students", "staff", "courses"];
+  const allImports = ["students", "staff", "courses", "classes"];
 
   const downloadAllTemplates = () => {
     // Trigger downloads for all templates
@@ -24,6 +25,7 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
       { name: "students_template.csv", data: generateStudentTemplate() },
       { name: "staff_template.csv", data: generateStaffTemplate() },
       { name: "courses_template.csv", data: generateCourseTemplate() },
+      { name: "classes_template.csv", data: generateClassesTemplate() },
     ];
 
     templates.forEach(({ name, data }) => {
@@ -43,7 +45,7 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
         <CardHeader>
           <CardTitle>Bulk Data Import</CardTitle>
           <CardDescription>
-            Import students, staff, and courses from CSV or Excel files
+            Import students, staff, courses, and classes from CSV or Excel files
           </CardDescription>
           <div className="flex items-center justify-between pt-2">
             <div className="flex gap-2">
@@ -68,7 +70,7 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
       </Card>
 
       <Tabs defaultValue="students" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="students" className="relative">
             Students
             {completedImports.has("students") && (
@@ -84,6 +86,12 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
           <TabsTrigger value="courses" className="relative">
             Courses
             {completedImports.has("courses") && (
+              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="classes" className="relative">
+            Classes
+            {completedImports.has("classes") && (
               <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
@@ -106,6 +114,13 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
         <TabsContent value="courses">
           <CourseImport
             onComplete={() => handleImportComplete("courses")}
+            correlationId={correlationId}
+          />
+        </TabsContent>
+
+        <TabsContent value="classes">
+          <ClassesImport
+            onComplete={() => handleImportComplete("classes")}
             correlationId={correlationId}
           />
         </TabsContent>
@@ -143,4 +158,11 @@ function generateCourseTemplate(): string {
   return `code,name,program,department,credits,description
 MATH101,Introduction to Algebra,Form 1,Mathematics,4,Basic algebraic concepts and operations
 SCI101,General Science,Form 1,Science,4,Fundamental scientific principles`;
+}
+
+function generateClassesTemplate(): string {
+  return `name,program,capacity,academic_year
+Form 1A,Form 1,40,2024
+Form 2B,Form 2,38,2024
+Form 3C,Form 3,35,2024`;
 }

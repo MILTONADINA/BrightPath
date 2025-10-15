@@ -92,10 +92,17 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
   const calculatePrice = () => {
     let total = 0;
 
+    // Base platform fee
+    const BASE_FEE = 2000;
+    total += BASE_FEE;
+
     // Add feature prices
     Object.entries(features).forEach(([key, enabled]) => {
-      if (enabled && !FEATURE_PRICING[key as keyof typeof FEATURE_PRICING].included) {
-        total += FEATURE_PRICING[key as keyof typeof FEATURE_PRICING].price;
+      if (enabled) {
+        const featureConfig = FEATURE_PRICING[key as keyof typeof FEATURE_PRICING];
+        if (!featureConfig.included) {
+          total += featureConfig.price;
+        }
       }
     });
 
@@ -153,6 +160,10 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
         <p className="text-muted-foreground mt-2">
           Select the features and capacity you need. Pay only for what you use.
         </p>
+        <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-full">
+          <Info className="h-4 w-4 text-primary" />
+          <span className="text-sm font-medium">Base platform fee: 2,000 KES/month</span>
+        </div>
       </div>
 
       <div className="grid md:grid-cols-2 gap-6">
@@ -219,21 +230,74 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
       </div>
 
       {/* Price Summary */}
-      <Card className="border-primary">
+      <Card className="border-primary bg-primary/5">
         <CardContent className="pt-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-2xl font-bold">Estimated Monthly Cost</h3>
-              <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1">
-                <Info className="h-4 w-4" />
-                Final price subject to approval and negotiation
-              </p>
+          <div className="space-y-4">
+            {/* Breakdown */}
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Base Platform Fee</span>
+                <span className="font-medium">2,000 KES</span>
+              </div>
+              
+              {Object.entries(features).some(([key, enabled]) => 
+                enabled && !FEATURE_PRICING[key as keyof typeof FEATURE_PRICING].included
+              ) && (
+                <>
+                  <div className="text-xs font-semibold text-muted-foreground uppercase mt-3">Selected Features</div>
+                  {Object.entries(features).map(([key, enabled]) => {
+                    const config = FEATURE_PRICING[key as keyof typeof FEATURE_PRICING];
+                    if (enabled && !config.included) {
+                      return (
+                        <div key={key} className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">{config.name}</span>
+                          <span className="font-medium">+{config.price.toLocaleString()} KES</span>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })}
+                </>
+              )}
+              
+              {Object.values(parameters).some(v => v > 0) && (
+                <>
+                  <div className="text-xs font-semibold text-muted-foreground uppercase mt-3">Capacity Charges</div>
+                  {Object.entries(parameters).map(([key, value]) => {
+                    const config = PARAMETER_PRICING[key as keyof typeof PARAMETER_PRICING];
+                    const cost = config.basePrice + (value * config.pricePerUnit);
+                    if (cost > 0) {
+                      return (
+                        <div key={key} className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            {config.name} ({value} units)
+                          </span>
+                          <span className="font-medium">+{cost.toLocaleString()} KES</span>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })}
+                </>
+              )}
             </div>
-            <div className="text-right">
-              <p className="text-4xl font-bold text-primary">
-                {estimatedPrice.toLocaleString()} KES
-              </p>
-              <p className="text-sm text-muted-foreground">per month</p>
+
+            <div className="border-t pt-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-2xl font-bold">Total Monthly Cost</h3>
+                  <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                    <Info className="h-3 w-3" />
+                    Subject to approval and final negotiation
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-4xl font-bold text-primary">
+                    {estimatedPrice.toLocaleString()} KES
+                  </p>
+                  <p className="text-xs text-muted-foreground">per month</p>
+                </div>
+              </div>
             </div>
           </div>
         </CardContent>

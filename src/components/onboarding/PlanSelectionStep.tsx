@@ -153,8 +153,8 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
             key={plan.id}
             className={`cursor-pointer transition-all ${
               selectedPlan === plan.id
-                ? "ring-2 ring-primary shadow-lg"
-                : "hover:shadow-md"
+                ? "ring-2 ring-primary shadow-lg scale-[1.02]"
+                : "hover:shadow-md hover:scale-[1.01]"
             }`}
             onClick={() => handleSelectPlan(plan.id)}
           >
@@ -180,32 +180,69 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
               )}
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
-                <h4 className="font-semibold text-sm">Key Features:</h4>
-                {Object.entries(plan.features).slice(0, 5).map(([key, value]) => (
-                  <div key={key} className="flex items-start gap-2">
-                    <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                    <span className="text-sm">
-                      {key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                      {typeof value === 'number' && `: ${value}`}
-                    </span>
+              {selectedPlan === plan.id ? (
+                // Show all features when selected
+                <>
+                  <div className="space-y-3 mb-4">
+                    <h4 className="font-semibold text-sm">Features:</h4>
+                    <div className="max-h-48 overflow-y-auto space-y-2 pr-2">
+                      {Object.entries(plan.features).map(([key, value]) => (
+                        <div key={key} className="flex items-start gap-2">
+                          <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                          <span className="text-sm">
+                            {key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                            {typeof value === 'number' && `: ${value}`}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                ))}
-                {Object.entries(plan.features).length > 5 && (
-                  <p className="text-sm text-muted-foreground">
-                    +{Object.entries(plan.features).length - 5} more features
-                  </p>
-                )}
-              </div>
 
-              <div className="mt-4 pt-4 border-t">
-                <h4 className="font-semibold text-sm mb-2">Limits:</h4>
-                {Object.entries(plan.parameters).slice(0, 3).map(([key, value]) => (
-                  <div key={key} className="text-sm text-muted-foreground">
-                    • {key.replace(/_/g, ' ')}: {String(value)}
+                  <div className="pt-4 border-t">
+                    <h4 className="font-semibold text-sm mb-2">Capacity & Limits:</h4>
+                    <div className="space-y-2">
+                      {Object.entries(plan.parameters).map(([key, value]) => (
+                        <div key={key} className="text-sm flex justify-between">
+                          <span className="text-muted-foreground">
+                            {key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}:
+                          </span>
+                          <span className="font-medium">{String(value)}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                ))}
-              </div>
+                </>
+              ) : (
+                // Show summary when not selected
+                <>
+                  <div className="space-y-3">
+                    <h4 className="font-semibold text-sm">Key Features:</h4>
+                    {Object.entries(plan.features).slice(0, 5).map(([key, value]) => (
+                      <div key={key} className="flex items-start gap-2">
+                        <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                        <span className="text-sm">
+                          {key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                          {typeof value === 'number' && `: ${value}`}
+                        </span>
+                      </div>
+                    ))}
+                    {Object.entries(plan.features).length > 5 && (
+                      <p className="text-sm text-primary font-medium">
+                        +{Object.entries(plan.features).length - 5} more features (click to view all)
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="mt-4 pt-4 border-t">
+                    <h4 className="font-semibold text-sm mb-2">Limits:</h4>
+                    {Object.entries(plan.parameters).slice(0, 3).map(([key, value]) => (
+                      <div key={key} className="text-sm text-muted-foreground">
+                        • {key.replace(/_/g, ' ')}: {String(value)}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
         ))}

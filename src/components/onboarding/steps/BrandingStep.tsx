@@ -21,6 +21,7 @@ type BrandingForm = z.infer<typeof brandingSchema>;
 
 export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
+  const [activeFilled, setActiveFilled] = useState<'primary' | 'secondary'>('primary');
   const { toast } = useToast();
 
   const {
@@ -197,16 +198,29 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                 <div className="flex gap-2">
                   <Button
                     type="button"
-                    style={{ backgroundColor: colors.primaryColor, borderColor: colors.primaryColor }}
-                    title="Preview"
+                    onClick={() => setActiveFilled('primary')}
+                    aria-pressed={activeFilled === 'primary'}
+                    variant={activeFilled === 'primary' ? undefined : 'outline'}
+                    style={
+                      activeFilled === 'primary'
+                        ? { backgroundColor: colors.primaryColor, borderColor: colors.primaryColor, color: '#fff' }
+                        : { color: colors.primaryColor, borderColor: colors.primaryColor }
+                    }
+                    title="Click to switch fill"
                   >
                     Primary Button
                   </Button>
                   <Button
                     type="button"
-                    variant="outline"
-                    style={{ color: colors.secondaryColor, borderColor: colors.secondaryColor }}
-                    title="Preview"
+                    onClick={() => setActiveFilled('secondary')}
+                    aria-pressed={activeFilled === 'secondary'}
+                    variant={activeFilled === 'secondary' ? undefined : 'outline'}
+                    style={
+                      activeFilled === 'secondary'
+                        ? { backgroundColor: colors.secondaryColor, borderColor: colors.secondaryColor, color: '#fff' }
+                        : { color: colors.secondaryColor, borderColor: colors.secondaryColor }
+                    }
+                    title="Click to switch fill"
                   >
                     Secondary Button
                   </Button>

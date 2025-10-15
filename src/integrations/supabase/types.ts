@@ -1398,6 +1398,53 @@ export type Database = {
           },
         ]
       }
+      course_units: {
+        Row: {
+          course_id: string
+          created_at: string
+          credits: number | null
+          description: string | null
+          id: string
+          order_number: number | null
+          tenant_id: string
+          unit_code: string
+          unit_name: string
+          updated_at: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          credits?: number | null
+          description?: string | null
+          id?: string
+          order_number?: number | null
+          tenant_id: string
+          unit_code: string
+          unit_name: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          credits?: number | null
+          description?: string | null
+          id?: string
+          order_number?: number | null
+          tenant_id?: string
+          unit_code?: string
+          unit_name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_units_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courses: {
         Row: {
           code: string

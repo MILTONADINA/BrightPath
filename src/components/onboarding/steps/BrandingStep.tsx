@@ -197,20 +197,16 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                 <div className="flex gap-2">
                   <Button
                     type="button"
-                    disabled
-                    aria-disabled
-                    title="Preview only"
                     style={{ backgroundColor: colors.primaryColor, borderColor: colors.primaryColor }}
+                    title="Preview"
                   >
                     Primary Button
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
-                    disabled
-                    aria-disabled
-                    title="Preview only"
                     style={{ color: colors.secondaryColor, borderColor: colors.secondaryColor }}
+                    title="Preview"
                   >
                     Secondary Button
                   </Button>

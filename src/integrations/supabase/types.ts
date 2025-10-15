@@ -125,6 +125,79 @@ export type Database = {
         }
         Relationships: []
       }
+      admission_counters: {
+        Row: {
+          format_id: string | null
+          id: string
+          last_number: number | null
+          level: string | null
+          year: number
+        }
+        Insert: {
+          format_id?: string | null
+          id?: string
+          last_number?: number | null
+          level?: string | null
+          year: number
+        }
+        Update: {
+          format_id?: string | null
+          id?: string
+          last_number?: number | null
+          level?: string | null
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_counters_format_id_fkey"
+            columns: ["format_id"]
+            isOneToOne: false
+            referencedRelation: "admission_number_formats"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admission_number_formats: {
+        Row: {
+          counter_current: number | null
+          counter_start: number | null
+          created_at: string | null
+          format_pattern: string
+          id: string
+          level_prefix: Json | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          counter_current?: number | null
+          counter_start?: number | null
+          created_at?: string | null
+          format_pattern: string
+          id?: string
+          level_prefix?: Json | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          counter_current?: number | null
+          counter_start?: number | null
+          created_at?: string | null
+          format_pattern?: string
+          id?: string
+          level_prefix?: Json | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admission_number_formats_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       analytics_events: {
         Row: {
           correlation_id: string | null
@@ -2725,6 +2798,70 @@ export type Database = {
           },
           {
             foreignKeyName: "notifications_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offline_packs: {
+        Row: {
+          course_id: string | null
+          created_at: string | null
+          created_by: string | null
+          department_id: string | null
+          description: string | null
+          id: string
+          manifest: Json
+          name: string
+          size_bytes: number | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          course_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          department_id?: string | null
+          description?: string | null
+          id?: string
+          manifest: Json
+          name: string
+          size_bytes?: number | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          department_id?: string | null
+          description?: string | null
+          id?: string
+          manifest?: Json
+          name?: string
+          size_bytes?: number | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offline_packs_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offline_packs_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offline_packs_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"

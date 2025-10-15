@@ -85,6 +85,11 @@ const NetworkManagement = lazy(() => import("./pages/platform/NetworkManagement"
 const PlanManagement = lazy(() => import("./pages/platform/PlanManagement"));
 const ConsentManagement = lazy(() => import("./pages/ConsentManagement"));
 const Examples = lazy(() => import("./pages/Examples"));
+const NetworkDashboard = lazy(() => import("./pages/owner/NetworkDashboard"));
+const NetworkInstitutions = lazy(() => import("./pages/owner/NetworkInstitutions"));
+const AdmissionNumberSettings = lazy(() => import("./pages/settings/AdmissionNumberSettings"));
+const ContractOverrides = lazy(() => import("./pages/settings/ContractOverrides"));
+const OfflinePacksManagement = lazy(() => import("./pages/OfflinePacksManagement"));
 
 const config = getConfig();
 
@@ -668,6 +673,13 @@ const App = () => {
                 </ErrorBoundary>
               }
             />
+            
+            {/* Phase 2 Routes */}
+            <Route path="/owner" element={<NetworkDashboard />} />
+            <Route path="/owner/institutions" element={<NetworkInstitutions />} />
+            <Route path="/settings/admission-numbers" element={<AdmissionNumberSettings />} />
+            <Route path="/settings/contracts" element={<ContractOverrides />} />
+            <Route path="/offline-packs" element={<OfflinePacksManagement />} />
             
             {/* Platform Console Routes */}
             <Route path="/platform" element={<PlatformLayout />}>

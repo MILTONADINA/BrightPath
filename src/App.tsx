@@ -83,6 +83,7 @@ const FeatureFlagsManager = lazy(() => import("./pages/platform/FeatureFlagsMana
 const NetworkWizard = lazy(() => import("./pages/platform/NetworkWizard"));
 const NetworkManagement = lazy(() => import("./pages/platform/NetworkManagement"));
 const PlanManagement = lazy(() => import("./pages/platform/PlanManagement"));
+const ConsentManagement = lazy(() => import("./pages/ConsentManagement"));
 
 const config = getConfig();
 
@@ -638,6 +639,18 @@ const App = () => {
                 <ErrorBoundary>
                   <ProtectedRoute>
                     <StudentFees />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            
+            {/* Communication Preferences */}
+            <Route
+              path="/settings/communication-preferences"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <ConsentManagement />
                   </ProtectedRoute>
                 </ErrorBoundary>
               }

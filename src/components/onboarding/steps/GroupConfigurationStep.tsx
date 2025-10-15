@@ -13,10 +13,14 @@ import { Loader2, Building2, Info, ArrowRight } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 const INSTITUTION_LEVELS = [
+  { value: "pre-primary", label: "Pre-Primary / Kindergarten" },
   { value: "primary", label: "Primary School" },
-  { value: "secondary", label: "Secondary School" },
-  { value: "tvet", label: "TVET/Vocational" },
-  { value: "university", label: "University/College" },
+  { value: "junior-secondary", label: "Junior Secondary / Middle School" },
+  { value: "secondary", label: "Secondary School / High School" },
+  { value: "tvet", label: "TVET / Vocational College" },
+  { value: "tertiary", label: "Tertiary College" },
+  { value: "university", label: "University" },
+  { value: "postgraduate", label: "Postgraduate Institution" },
 ] as const;
 
 const COUNTRIES = [

@@ -3788,6 +3788,66 @@ export type Database = {
         }
         Relationships: []
       }
+      principal_invitations: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          invitation_token: string
+          invited_at: string
+          invited_by: string | null
+          metadata: Json | null
+          principal_email: string
+          principal_name: string
+          principal_phone: string
+          school_country: string
+          school_level: string
+          school_name: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          invitation_token: string
+          invited_at?: string
+          invited_by?: string | null
+          metadata?: Json | null
+          principal_email: string
+          principal_name: string
+          principal_phone: string
+          school_country: string
+          school_level: string
+          school_name: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          invitation_token?: string
+          invited_at?: string
+          invited_by?: string | null
+          metadata?: Json | null
+          principal_email?: string
+          principal_name?: string
+          principal_phone?: string
+          school_country?: string
+          school_level?: string
+          school_name?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       principal_transfer_requests: {
         Row: {
           created_at: string

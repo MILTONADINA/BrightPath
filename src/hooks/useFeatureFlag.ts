@@ -1,0 +1,24 @@
+import { useQuery } from "@tanstack/react-query";
+import { featureFlags } from "@/lib/featureFlags";
+
+type FeatureFlagKey =
+  | "per_schema_isolation"
+  | "entitlements_v1"
+  | "otp_signup"
+  | "platform_console"
+  | "networks_flow"
+  | "payments_skeleton"
+  | "consents_enforcement"
+  | "payments_webhooks"
+  | "offline_packs"
+  | "analytics_kpis"
+  | "multilingual_packs";
+
+export function useFeatureFlag(key: FeatureFlagKey) {
+  return useQuery({
+    queryKey: ["feature-flag", key],
+    queryFn: () => featureFlags.isEnabled(key),
+    staleTime: 60000, // 1 minute
+    gcTime: 300000, // 5 minutes
+  });
+}

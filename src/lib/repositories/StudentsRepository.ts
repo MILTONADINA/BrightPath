@@ -1,0 +1,70 @@
+/**
+ * StudentsRepository
+ * Example repository implementation
+ * Shows how to extend BaseRepository for specific entities
+ */
+
+import { BaseRepository } from "./BaseRepository";
+
+type Student = any; // Will be properly typed after migration
+
+export class StudentsRepository extends BaseRepository<Student> {
+  constructor(client: any) {
+    super(client, "students");
+  }
+
+  /**
+   * Find by admission number
+   */
+  async findByAdmissionNumber(admissionNumber: string): Promise<Student | null> {
+    const { data, error } = await this.table()
+      .select("*")
+      .eq("admission_number", admissionNumber)
+      .single();
+
+    if (error) {
+      console.error("Error fetching student by admission number:", error);
+      return null;
+    }
+
+    return data;
+  }
+
+  /**
+   * Find active students
+   */
+  async findActive(limit?: number): Promise<Student[]> {
+    let query = this.table()
+      .select("*")
+      .eq("status", "active");
+
+    if (limit) {
+      query = query.limit(limit);
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      console.error("Error fetching active students:", error);
+      return [];
+    }
+
+    return data;
+  }
+
+  /**
+   * Count students by status
+   */
+  async countByStatus(status: string): Promise<number> {
+    const { count, error } = await this.table()
+      .select("*", { count: "exact", head: true })
+      .eq("status", status);
+
+    if (error) {
+      console.error("Error counting students:", error);
+      return 0;
+    }
+
+    return count || 0;
+  }
+}

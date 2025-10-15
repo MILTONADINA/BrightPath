@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import React from 'react';
 import { securityHeaders } from '@/lib/security-headers';
 
 /**
@@ -6,7 +6,7 @@ import { securityHeaders } from '@/lib/security-headers';
  * Note: Server-side headers (via Vite/Nginx) are preferred but this provides defense-in-depth
  */
 export function useSecurityHeaders() {
-  useEffect(() => {
+  React.useEffect(() => {
     // Inject CSP meta tag
     const cspMeta = document.createElement('meta');
     cspMeta.httpEquiv = 'Content-Security-Policy';

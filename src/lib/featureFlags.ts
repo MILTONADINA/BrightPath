@@ -53,7 +53,8 @@ class FeatureFlagsService {
 
     // Fetch from database
     try {
-      const { data, error } = await supabase
+      // @ts-ignore - platform schema not in types yet
+      const { data, error } = await (supabase as any)
         .from("feature_flags")
         .select("value")
         .eq("key", key)
@@ -82,7 +83,8 @@ class FeatureFlagsService {
    */
   async getAll(): Promise<FeatureFlag[]> {
     try {
-      const { data, error } = await supabase
+      // @ts-ignore - platform schema not in types yet
+      const { data, error } = await (supabase as any)
         .from("feature_flags")
         .select("*")
         .order("key");
@@ -106,7 +108,8 @@ class FeatureFlagsService {
    */
   async toggle(key: FeatureFlagKey, value: boolean): Promise<void> {
     try {
-      const { error } = await supabase
+      // @ts-ignore - platform schema not in types yet
+      const { error } = await (supabase as any)
         .from("feature_flags")
         .update({ value } as any)
         .eq("key", key);

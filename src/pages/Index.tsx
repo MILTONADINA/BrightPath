@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { usePricingTiers } from "@/hooks/usePricingTiers";
+import { supabase } from "@/integrations/supabase/client";
 import { CustomPlanBuilder } from "@/components/pricing/CustomPlanBuilder";
 import { Loader2 } from "lucide-react";
 import { 
@@ -32,7 +32,8 @@ const Index = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { data: pricingTiers, isLoading: pricingLoading } = usePricingTiers();
+  const [plans, setPlans] = useState<any[]>([]);
+  const [pricingLoading, setPricingLoading] = useState(true);
 
   const features = [
     {
@@ -67,37 +68,48 @@ const Index = () => {
     }
   ];
 
-  // Format pricing tiers from database and separate by type
-  const standalonePlans = pricingTiers?.filter(tier => 
-    !tier.name.toLowerCase().includes('group') && 
-    !tier.name.toLowerCase().includes('network')
-  ).map((tier, idx) => ({
-    name: tier.display_name,
-    price: tier.price_monthly === 0 ? "Free" : `${tier.currency} ${tier.price_monthly.toLocaleString()}`,
-    period: tier.price_monthly === 0 ? "" : "/month",
-    features: (Array.isArray(tier.features) ? tier.features : []) as string[],
-    cta: tier.price_monthly === 0 ? "Start Free" : "Get Started",
-    popular: idx === 1, // Middle tier is popular
-    maxStudents: tier.max_students,
-    isCustom: tier.name.toLowerCase().includes('custom') || tier.name.toLowerCase().includes('enterprise')
-  })) || [];
+  // Load plans from plan_templates (same as onboarding)
+  useEffect(() => {
+    const loadPlans = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('plan_templates')
+          .select('*')
+          .eq('status', 'active')
+          .order('pricing->base_monthly', { ascending: true });
 
-  const groupPlans = pricingTiers?.filter(tier => 
-    tier.name.toLowerCase().includes('group') || 
-    tier.name.toLowerCase().includes('network')
-  ).map((tier, idx) => {
-    const currency = tier.currency || 'KES';
-    return {
-      name: tier.display_name,
-      price: tier.price_monthly === 0 ? "Contact Sales" : `${currency} ${tier.price_monthly.toLocaleString()}`,
-      period: tier.price_monthly === 0 ? "" : "/school/month",
-      features: (Array.isArray(tier.features) ? tier.features : []) as string[],
-      cta: tier.price_monthly === 0 ? "Contact Sales" : "Get Started",
-      popular: false,
-      maxStudents: tier.max_students,
-      isCustom: false
+        if (error) throw error;
+        setPlans(data || []);
+      } catch (error) {
+        console.error("Error loading plans:", error);
+      } finally {
+        setPricingLoading(false);
+      }
     };
-  }) || [];
+    loadPlans();
+  }, []);
+
+  const standalonePlans = plans
+    .filter(p => !p.name.toLowerCase().includes('group'))
+    .map((plan, idx) => ({
+      id: plan.id,
+      name: plan.name,
+      price: plan.pricing?.base_monthly || plan.pricing?.monthly || 0,
+      features: plan.features || {},
+      parameters: plan.parameters || {},
+      popular: idx === 1,
+    }));
+
+  const groupPlans = plans
+    .filter(p => p.name.toLowerCase().includes('group'))
+    .map((plan) => ({
+      id: plan.id,
+      name: plan.name,
+      price: plan.pricing?.base_monthly || plan.pricing?.monthly || 0,
+      features: plan.features || {},
+      parameters: plan.parameters || {},
+      popular: false,
+    }));
   return (
     <div className="min-h-screen bg-background">
       {/* Navigation */}
@@ -271,36 +283,50 @@ const Index = () => {
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
-                      {standalonePlans.map((tier, index) => (
-                        <Card key={index} className="p-6 hover:shadow-lg transition-shadow">
-                          <div className="mb-6">
-                            <h4 className="text-lg font-semibold mb-2">{tier.name}</h4>
+                      {standalonePlans.map((plan) => (
+                        <Card key={plan.id} className="p-6 hover:shadow-lg transition-shadow h-[400px] flex flex-col">
+                          <div className="mb-4 flex-shrink-0">
+                            <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>
                             <div className="flex items-baseline gap-1">
-                              <span className="text-3xl font-bold">{tier.price}</span>
-                              {tier.period && (
-                                <span className="text-muted-foreground text-sm">{tier.period}</span>
+                              <span className="text-3xl font-bold">
+                                {plan.price === 0 ? "Free" : `KES ${plan.price.toLocaleString()}`}
+                              </span>
+                              {plan.price > 0 && (
+                                <span className="text-muted-foreground text-sm">/month</span>
                               )}
                             </div>
-                            {tier.maxStudents && (
-                              <p className="text-sm text-muted-foreground mt-2">
-                                Up to {tier.maxStudents.toLocaleString()} students
-                              </p>
-                            )}
                           </div>
-                          <ul className="space-y-2 mb-6">
-                            {tier.features.map((feature, fIndex) => (
-                              <li key={fIndex} className="flex items-start gap-2 text-sm">
+                          <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-2 mb-4">
+                            {Object.entries(plan.features).map(([key, value]) => (
+                              <div key={key} className="flex items-start gap-2">
                                 <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
-                                <span>{feature}</span>
-                              </li>
+                                <span className="text-sm">
+                                  {typeof value === 'string' 
+                                    ? key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+                                    : value === true 
+                                    ? key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+                                    : `${key.replace(/_/g, ' ')}: ${value}`
+                                  }
+                                </span>
+                              </div>
                             ))}
-                          </ul>
+                          </div>
+                          {Object.keys(plan.parameters).length > 0 && (
+                            <div className="pt-3 border-t flex-shrink-0 text-xs text-muted-foreground space-y-0.5">
+                              {Object.entries(plan.parameters).map(([key, value]) => (
+                                <div key={key} className="flex justify-between">
+                                  <span>{key.replace(/_/g, ' ')}</span>
+                                  <span className="font-medium text-foreground">{String(value)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                           <Button 
-                            variant={tier.popular ? "default" : "outline"}
-                            className="w-full"
+                            variant={plan.popular ? "default" : "outline"}
+                            className="w-full mt-auto flex-shrink-0"
                             onClick={() => navigate("/school-admin/signup")}
                           >
-                            {tier.cta}
+                            {plan.price === 0 ? "Start Free" : "Get Started"}
                           </Button>
                         </Card>
                       ))}
@@ -322,36 +348,50 @@ const Index = () => {
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
-                      {groupPlans.map((tier, index) => (
-                        <Card key={index} className="p-6 hover:shadow-lg transition-shadow">
-                          <div className="mb-6">
-                            <h4 className="text-lg font-semibold mb-2">{tier.name}</h4>
+                      {groupPlans.map((plan) => (
+                        <Card key={plan.id} className="p-6 hover:shadow-lg transition-shadow h-[400px] flex flex-col">
+                          <div className="mb-4 flex-shrink-0">
+                            <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>
                             <div className="flex items-baseline gap-1">
-                              <span className="text-3xl font-bold">{tier.price}</span>
-                              {tier.period && (
-                                <span className="text-muted-foreground text-sm">{tier.period}</span>
+                              <span className="text-3xl font-bold">
+                                {plan.price === 0 ? "Contact Sales" : `KES ${plan.price.toLocaleString()}`}
+                              </span>
+                              {plan.price > 0 && (
+                                <span className="text-muted-foreground text-sm">/month</span>
                               )}
                             </div>
-                            {tier.maxStudents && (
-                              <p className="text-sm text-muted-foreground mt-2">
-                                Up to {tier.maxStudents.toLocaleString()} students per school
-                              </p>
-                            )}
                           </div>
-                          <ul className="space-y-2 mb-6">
-                            {tier.features.map((feature, fIndex) => (
-                              <li key={fIndex} className="flex items-start gap-2 text-sm">
+                          <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-2 mb-4">
+                            {Object.entries(plan.features).map(([key, value]) => (
+                              <div key={key} className="flex items-start gap-2">
                                 <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
-                                <span>{feature}</span>
-                              </li>
+                                <span className="text-sm">
+                                  {typeof value === 'string' 
+                                    ? key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+                                    : value === true 
+                                    ? key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+                                    : `${key.replace(/_/g, ' ')}: ${value}`
+                                  }
+                                </span>
+                              </div>
                             ))}
-                          </ul>
+                          </div>
+                          {Object.keys(plan.parameters).length > 0 && (
+                            <div className="pt-3 border-t flex-shrink-0 text-xs text-muted-foreground space-y-0.5">
+                              {Object.entries(plan.parameters).map(([key, value]) => (
+                                <div key={key} className="flex justify-between">
+                                  <span>{key.replace(/_/g, ' ')}</span>
+                                  <span className="font-medium text-foreground">{String(value)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                           <Button 
                             variant="outline"
-                            className="w-full"
+                            className="w-full mt-auto flex-shrink-0"
                             onClick={() => navigate("/school-admin/signup")}
                           >
-                            {tier.cta}
+                            {plan.price === 0 ? "Contact Sales" : "Get Started"}
                           </Button>
                         </Card>
                       ))}

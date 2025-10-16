@@ -303,7 +303,7 @@ All colors MUST be HSL.
     @apply ring-2 ring-primary ring-offset-2;
   }
 
-  /* Prevent browser autofill from overriding theme colors and adding glow */
+  /* Prevent browser autofill from overriding theme colors */
   input:-webkit-autofill,
   input:-webkit-autofill:hover,
   input:-webkit-autofill:focus,
@@ -314,25 +314,9 @@ All colors MUST be HSL.
   select:-webkit-autofill,
   select:-webkit-autofill:hover,
   select:-webkit-autofill:focus {
-    -webkit-text-fill-color: hsl(var(--foreground)) !important;
-    -webkit-box-shadow: 0 0 0px 1000px hsl(var(--background)) inset !important;
-    box-shadow: none !important;
-    border: 1px solid hsl(var(--input)) !important;
-    transition: background-color 5000s ease-in-out 0s !important;
-    filter: none !important;
-  }
-
-  /* Remove all browser-added shadows and glows from inputs */
-  input,
-  textarea,
-  select {
-    filter: none !important;
-  }
-
-  input:not(:focus-visible),
-  textarea:not(:focus-visible),
-  select:not(:focus-visible) {
-    box-shadow: none !important;
+    -webkit-text-fill-color: hsl(var(--foreground));
+    -webkit-box-shadow: 0 0 0px 1000px hsl(var(--background)) inset;
+    transition: background-color 5000s ease-in-out 0s;
   }
 }
 

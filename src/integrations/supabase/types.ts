@@ -1730,6 +1730,47 @@ export type Database = {
           },
         ]
       }
+      entitlement_denials: {
+        Row: {
+          created_at: string
+          denial_reason: string
+          feature_key: string
+          id: string
+          metadata: Json | null
+          requested_action: string | null
+          tenant_id: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          denial_reason: string
+          feature_key: string
+          id?: string
+          metadata?: Json | null
+          requested_action?: string | null
+          tenant_id: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          denial_reason?: string
+          feature_key?: string
+          id?: string
+          metadata?: Json | null
+          requested_action?: string | null
+          tenant_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entitlement_denials_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       error_logs: {
         Row: {
           context: Json | null
@@ -3630,6 +3671,51 @@ export type Database = {
         }
         Relationships: []
       }
+      plan_catalog: {
+        Row: {
+          annual_price: number
+          created_at: string
+          description: string | null
+          display_name: string
+          id: string
+          is_active: boolean
+          metadata: Json | null
+          monthly_price: number
+          sort_order: number
+          tier_name: string
+          trial_days: number
+          updated_at: string
+        }
+        Insert: {
+          annual_price?: number
+          created_at?: string
+          description?: string | null
+          display_name: string
+          id?: string
+          is_active?: boolean
+          metadata?: Json | null
+          monthly_price?: number
+          sort_order?: number
+          tier_name: string
+          trial_days?: number
+          updated_at?: string
+        }
+        Update: {
+          annual_price?: number
+          created_at?: string
+          description?: string | null
+          display_name?: string
+          id?: string
+          is_active?: boolean
+          metadata?: Json | null
+          monthly_price?: number
+          sort_order?: number
+          tier_name?: string
+          trial_days?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       plan_definitions: {
         Row: {
           created_at: string
@@ -3698,6 +3784,47 @@ export type Database = {
           plan_tier?: Database["public"]["Enums"]["plan_tier"]
         }
         Relationships: []
+      }
+      plan_features: {
+        Row: {
+          created_at: string
+          feature_key: string
+          id: string
+          is_enabled: boolean
+          limit_value: number | null
+          metadata: Json | null
+          plan_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          feature_key: string
+          id?: string
+          is_enabled?: boolean
+          limit_value?: number | null
+          metadata?: Json | null
+          plan_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          feature_key?: string
+          id?: string
+          is_enabled?: boolean
+          limit_value?: number | null
+          metadata?: Json | null
+          plan_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_features_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plan_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       plan_instances: {
         Row: {
@@ -4896,6 +5023,56 @@ export type Database = {
           },
         ]
       }
+      tenant_addons: {
+        Row: {
+          addon_key: string
+          created_at: string
+          ends_at: string | null
+          id: string
+          is_active: boolean
+          limit_value: number | null
+          metadata: Json | null
+          price: number
+          starts_at: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          addon_key: string
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          limit_value?: number | null
+          metadata?: Json | null
+          price?: number
+          starts_at?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          addon_key?: string
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          limit_value?: number | null
+          metadata?: Json | null
+          price?: number
+          starts_at?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_addons_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_feature_flags: {
         Row: {
           created_at: string
@@ -5017,6 +5194,69 @@ export type Database = {
             foreignKeyName: "tenant_plans_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_subscription: {
+        Row: {
+          cancel_at_period_end: boolean
+          cancelled_at: string | null
+          created_at: string
+          current_period_end: string
+          current_period_start: string
+          grace_period_ends_at: string | null
+          id: string
+          metadata: Json | null
+          plan_id: string
+          status: string
+          tenant_id: string
+          trial_ends_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          cancel_at_period_end?: boolean
+          cancelled_at?: string | null
+          created_at?: string
+          current_period_end: string
+          current_period_start?: string
+          grace_period_ends_at?: string | null
+          id?: string
+          metadata?: Json | null
+          plan_id: string
+          status?: string
+          tenant_id: string
+          trial_ends_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          cancelled_at?: string | null
+          created_at?: string
+          current_period_end?: string
+          current_period_start?: string
+          grace_period_ends_at?: string | null
+          id?: string
+          metadata?: Json | null
+          plan_id?: string
+          status?: string
+          tenant_id?: string
+          trial_ends_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_subscription_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plan_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_subscription_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
@@ -5288,6 +5528,50 @@ export type Database = {
           },
           {
             foreignKeyName: "upgrade_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      usage_counters: {
+        Row: {
+          counter_key: string
+          created_at: string
+          current_value: number
+          id: string
+          metadata: Json | null
+          period_end: string
+          period_start: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          counter_key: string
+          created_at?: string
+          current_value?: number
+          id?: string
+          metadata?: Json | null
+          period_end: string
+          period_start: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          counter_key?: string
+          created_at?: string
+          current_value?: number
+          id?: string
+          metadata?: Json | null
+          period_end?: string
+          period_start?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usage_counters_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -5778,6 +6062,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      check_quota_available: {
+        Args: {
+          p_counter_key: string
+          p_increment?: number
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
       cleanup_old_audit_logs: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -5845,6 +6137,14 @@ export type Database = {
         }[]
       }
       get_tenant_entitlements: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          feature_key: string
+          is_enabled: boolean
+          limit_value: number
+        }[]
+      }
+      get_tenant_entitlements_v2: {
         Args: { p_tenant_id: string }
         Returns: {
           feature_key: string

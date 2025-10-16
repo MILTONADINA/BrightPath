@@ -1,55 +1,69 @@
+/**
+ * Entitlements Hook (V2)
+ * Unified hook for feature access and quota management
+ */
+
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
-import { EntitlementsService } from "@/lib/entitlements/EntitlementsService";
+import {
+  getTenantEntitlements,
+  hasFeatureAccess,
+  getFeatureLimit,
+  checkFeatureAccess,
+} from "@/lib/entitlements/entitlementsService";
+import { getTenantSubscription } from "@/lib/entitlements/planService";
 
 export function useEntitlements() {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
 
-  const { data: planInfo, isLoading } = useQuery({
-    queryKey: ["entitlements", profile?.tenant_id],
+  const { data: subscription, isLoading: subscriptionLoading } = useQuery({
+    queryKey: ["tenant-subscription", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-      return await EntitlementsService.getTenantPlan(profile.tenant_id);
+      return await getTenantSubscription(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
     staleTime: 300000, // 5 minutes
   });
 
+  const { data: entitlements, isLoading: entitlementsLoading } = useQuery({
+    queryKey: ["entitlements", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+      return await getTenantEntitlements(profile.tenant_id);
+    },
+    enabled: !!profile?.tenant_id,
+    staleTime: 300000,
+  });
+
   const hasFeature = async (featureKey: string): Promise<boolean> => {
     if (!profile?.tenant_id) return false;
-    return await EntitlementsService.hasFeature(profile.tenant_id, featureKey);
+    return await hasFeatureAccess(profile.tenant_id, featureKey);
   };
 
-  const getFeatureLevel = async (featureKey: string): Promise<string | null> => {
+  const getLimit = async (featureKey: string): Promise<number | null> => {
     if (!profile?.tenant_id) return null;
-    return await EntitlementsService.getFeatureLevel(profile.tenant_id, featureKey);
+    return await getFeatureLimit(profile.tenant_id, featureKey);
   };
 
-  const getFeatureCapabilities = async (featureKey: string, level: string): Promise<string[]> => {
-    return await EntitlementsService.getFeatureCapabilities(featureKey, level);
-  };
-
-  const getLimit = async (paramKey: string): Promise<number | null> => {
-    if (!profile?.tenant_id) return null;
-    return await EntitlementsService.getLimit(profile.tenant_id, paramKey);
-  };
-
-  const canPerformAction = async (paramKey: string, currentUsage: number) => {
-    if (!profile?.tenant_id) return { allowed: false, reason: "No tenant" };
-    return await EntitlementsService.canPerformAction(
+  const checkAccess = async (featureKey: string, requestedAction?: string) => {
+    if (!profile?.tenant_id) {
+      return { allowed: false, reason: "No tenant" };
+    }
+    return await checkFeatureAccess(
       profile.tenant_id,
-      paramKey,
-      currentUsage
+      user?.id || null,
+      featureKey,
+      requestedAction
     );
   };
 
   return {
-    planInfo,
-    isLoading,
+    subscription,
+    entitlements: entitlements || [],
+    isLoading: subscriptionLoading || entitlementsLoading,
     hasFeature,
-    getFeatureLevel,
-    getFeatureCapabilities,
     getLimit,
-    canPerformAction,
+    checkAccess,
   };
 }

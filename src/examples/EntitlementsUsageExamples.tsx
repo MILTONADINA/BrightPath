@@ -16,7 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Lock, Zap, Shield, MessageSquare } from "lucide-react";
 
 export function EntitlementsUsageExamples() {
-  const { planInfo, canPerformAction } = useEntitlements();
+  const { subscription, hasFeature, checkAccess, isLoading } = useEntitlements();
   const {
     isVerifying,
     pendingAction,
@@ -34,12 +34,11 @@ export function EntitlementsUsageExamples() {
 
   // Example 2: Usage limit check
   const handleBulkImport = async () => {
-    const currentStudentCount = 450; // This would come from your data
-    const result = await canPerformAction("max_students", currentStudentCount + 50);
+    const result = await checkAccess("bulk_import", "Import 50 students");
 
     if (!result.allowed) {
       toast({
-        title: "Limit reached",
+        title: "Feature not available",
         description: result.reason,
         variant: "destructive",
       });
@@ -62,7 +61,7 @@ export function EntitlementsUsageExamples() {
       <div>
         <h1 className="text-3xl font-bold">Entitlements Examples</h1>
         <p className="text-muted-foreground">
-          Current Plan: <strong>{planInfo?.name || "Loading..."}</strong> ({planInfo?.tier})
+          Current Plan: <strong>{subscription?.status || "Loading..."}</strong>
         </p>
       </div>
 
@@ -135,7 +134,7 @@ export function EntitlementsUsageExamples() {
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground mb-4">
-            Current students: 450 / {planInfo?.parameters.max_students || "∞"}
+            Check limits before allowing actions (e.g., student count, storage)
           </p>
           <Button onClick={handleBulkImport}>
             Import 50 Students (Limit Check)

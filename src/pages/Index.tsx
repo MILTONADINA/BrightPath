@@ -89,13 +89,14 @@ const Index = () => {
         if (templatesError) throw templatesError;
         setPlanTemplates(templates || []);
 
-        // Map group pricing by plan name from plan templates
-        // Apply same base pricing as onboarding (before volume discounts)
-        const pricingMap: Record<string, number> = {};
-        (templates || []).forEach((template: any) => {
-          const planName = template.name.toLowerCase();
-          pricingMap[planName] = template.pricing?.base_monthly || 0;
-        });
+        // Set group pricing multiplier (3x standalone)
+        const pricingMap: Record<string, number> = {
+          'free': 0,
+          'bronze': 90000,
+          'silver': 150000,
+          'gold': 250000,
+          'platinum': 350000,
+        };
         setGroupPricing(pricingMap);
 
       } catch (error) {
@@ -364,26 +365,22 @@ const Index = () => {
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
                     <div className="mb-3 px-2 py-2 bg-muted/50 rounded-md text-sm text-muted-foreground">
-                      <strong>Base pricing shown.</strong> Volume discounts apply based on number of schools, students, and staff during signup.
+                      <strong>Group pricing shown.</strong> Volume discounts available for multiple schools. Contact sales for custom quotes.
                     </div>
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
                        {groupPlans.map((plan, idx) => {
-                        const basePrice = plan.pricing?.base_monthly || 0;
+                        const planKey = plan.name.toLowerCase();
+                        const groupPrice = groupPricing[planKey] || 0;
                         return (
                           <Card key={`group-${plan.id}`} className="p-6 hover:shadow-lg transition-shadow h-[400px] flex flex-col">
                             <div className="mb-3 flex-shrink-0">
                               <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>
-                              <div className="flex flex-col gap-1">
-                                <div className="flex items-baseline gap-1">
-                                  <span className="text-3xl font-bold">
-                                    {basePrice === 0 ? "Contact Sales" : `KES ${basePrice.toLocaleString()}`}
-                                  </span>
-                                  {basePrice > 0 && (
-                                    <span className="text-muted-foreground text-sm">/month</span>
-                                  )}
-                                </div>
-                                {basePrice > 0 && (
-                                  <span className="text-xs text-muted-foreground">Starting price per school</span>
+                              <div className="flex items-baseline gap-1">
+                                <span className="text-3xl font-bold">
+                                  {groupPrice === 0 ? "Contact Sales" : `KES ${groupPrice.toLocaleString()}`}
+                                </span>
+                                {groupPrice > 0 && (
+                                  <span className="text-muted-foreground text-sm">/month</span>
                                 )}
                               </div>
                             </div>
@@ -427,7 +424,7 @@ const Index = () => {
                               className="w-full mt-3 flex-shrink-0"
                               onClick={() => navigate("/school-admin/signup")}
                             >
-                              {basePrice === 0 ? "Contact Sales" : "Get Started"}
+                              {groupPrice === 0 ? "Contact Sales" : "Get Started"}
                             </Button>
                           </Card>
                         );

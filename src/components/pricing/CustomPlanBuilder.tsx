@@ -64,36 +64,31 @@ export function CustomPlanBuilder() {
   });
 
   const calculatePrice = () => {
-    let total = 0;
-    let capacityCost = 0; // seats + storage cost that may scale by schools for group plans
+    let featureCost = 0;
+    let capacityCost = 0;
 
-    // Add feature costs (one-time regardless of plan type)
+    // Add feature costs (same regardless of plan type)
     Object.entries(features).forEach(([key, enabled]) => {
       if (enabled && FEATURE_PRICING[key as keyof typeof FEATURE_PRICING]) {
-        total += FEATURE_PRICING[key as keyof typeof FEATURE_PRICING].price;
+        featureCost += FEATURE_PRICING[key as keyof typeof FEATURE_PRICING].price;
       }
     });
 
-    // Add parameter costs (schools handled separately as a multiplier for group)
+    // Calculate capacity costs (seats + storage)
     Object.entries(parameters).forEach(([key, value]) => {
-      if (key === "schools") return; // handled as multiplier below
+      if (key === "schools") return; // handled as multiplier for group plans
       const param = PARAMETER_PRICING[key as keyof typeof PARAMETER_PRICING];
       if (param) {
         const cost = param.basePrice + Math.floor((value as number) / param.step) * param.pricePerUnit;
-        total += cost;
-        if (key === "seats" || key === "storage") {
-          capacityCost += cost;
-        }
+        capacityCost += cost;
       }
     });
 
-    // If group plan, scale capacity costs by number of schools (features are not multiplied)
+    // For group plans, multiply capacity costs by number of schools
     const schoolCount = Math.max(1, parameters.schools || 1);
-    if (planType === "group" && schoolCount > 1) {
-      total += capacityCost * (schoolCount - 1);
-    }
+    const totalCapacityCost = planType === "group" ? capacityCost * schoolCount : capacityCost;
 
-    return total;
+    return featureCost + totalCapacityCost;
   };
 
   const handleFeatureToggle = (featureKey: string) => {

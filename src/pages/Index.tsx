@@ -90,7 +90,7 @@ const Index = () => {
     price: tier.price_monthly === 0 ? "Contact Sales" : `${tier.currency} ${tier.price_monthly.toLocaleString()}`,
     period: tier.price_monthly === 0 ? "" : "/school/month",
     features: (Array.isArray(tier.features) ? tier.features : []) as string[],
-    cta: "Contact Sales",
+    cta: tier.price_monthly === 0 ? "Contact Sales" : "Get Started",
     popular: false,
     maxStudents: tier.max_students,
     isCustom: false
@@ -320,17 +320,15 @@ const Index = () => {
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
-                      {[
-                        { name: "Group Silver", price: "KES 12,000", period: "/school/month", features: ["Up to 500 students per school","3-5 schools","Centralized reporting","Shared resources","Priority support"], maxStudents: 500, cta: "Get Started" },
-                        { name: "Group Gold", price: "KES 28,000", period: "/school/month", features: ["Up to 2,000 students per school","6-10 schools","Advanced analytics","Custom integrations","Dedicated support"], maxStudents: 2000, cta: "Get Started" },
-                        { name: "Group Platinum", price: "KES 50,000", period: "/school/month", features: ["Unlimited students","10+ schools","Full customization","API access","24/7 premium support"], maxStudents: null, cta: "Contact Sales" }
-                      ].map((tier, index) => (
+                      {groupPlans.map((tier, index) => (
                         <Card key={index} className="p-6 hover:shadow-lg transition-shadow">
                           <div className="mb-6">
                             <h4 className="text-lg font-semibold mb-2">{tier.name}</h4>
                             <div className="flex items-baseline gap-1">
                               <span className="text-3xl font-bold">{tier.price}</span>
-                              <span className="text-muted-foreground text-sm">{tier.period}</span>
+                              {tier.period && (
+                                <span className="text-muted-foreground text-sm">{tier.period}</span>
+                              )}
                             </div>
                             {tier.maxStudents && (
                               <p className="text-sm text-muted-foreground mt-2">
@@ -339,7 +337,7 @@ const Index = () => {
                             )}
                           </div>
                           <ul className="space-y-2 mb-6">
-                            {tier.features.map((feature: string, fIndex: number) => (
+                            {tier.features.map((feature, fIndex) => (
                               <li key={fIndex} className="flex items-start gap-2 text-sm">
                                 <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
                                 <span>{feature}</span>

@@ -1,5 +1,10 @@
-import { ReactNode } from "react";
-import { usePlanFeatures } from "@/hooks/usePlanFeatures";
+/**
+ * Feature Gate Component (V2)
+ * Conditionally renders children based on entitlement access
+ */
+
+import { ReactNode, useEffect, useState } from "react";
+import { useEntitlements } from "@/hooks/useEntitlements";
 import { LockedFeature } from "./LockedFeature";
 
 type FeatureGateProps = {
@@ -21,13 +26,26 @@ export function FeatureGate({
   requiredPlan,
   icon,
 }: FeatureGateProps) {
-  const { hasFeature, isLoading } = usePlanFeatures();
+  const { hasFeature, isLoading } = useEntitlements();
+  const [isEnabled, setIsEnabled] = useState(false);
+  const [checking, setChecking] = useState(true);
 
-  if (isLoading) {
+  useEffect(() => {
+    async function checkFeature() {
+      setChecking(true);
+      const enabled = await hasFeature(feature);
+      setIsEnabled(enabled);
+      setChecking(false);
+    }
+    
+    if (!isLoading) {
+      checkFeature();
+    }
+  }, [feature, hasFeature, isLoading]);
+
+  if (isLoading || checking) {
     return <div className="animate-pulse bg-muted h-32 rounded-lg" />;
   }
-
-  const isEnabled = hasFeature(feature);
 
   if (!isEnabled) {
     if (fallback) {

@@ -134,8 +134,8 @@ const Index = () => {
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b">
         <div className="container relative mx-auto px-4 py-24 md:py-40">
-          <div className="mx-auto max-w-5xl">
-            <div className="space-y-8">
+          <div className="mx-auto max-w-5xl text-center">
+            <div className="space-y-8 flex flex-col items-center">
               <h1 className="text-5xl font-bold tracking-tight md:text-7xl lg:text-8xl">
                 Modern school
                 <br />
@@ -147,7 +147,7 @@ const Index = () => {
                 Complete platform for student records, academic tracking, fee management, 
                 and real-time analytics. Built for reliability, works offline.
               </p>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center justify-center">
                 <Button 
                   size="lg" 
                   className="h-12 px-8 text-base"
@@ -164,7 +164,7 @@ const Index = () => {
                   Sign in
                 </Button>
               </div>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
                 <span className="flex items-center gap-2">
                   <div className="h-1.5 w-1.5 rounded-full bg-success" />
                   Free up to 50 students

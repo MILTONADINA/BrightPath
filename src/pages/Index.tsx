@@ -32,7 +32,7 @@ const Index = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [plans, setPlans] = useState<any[]>([]);
+  const [pricingTiers, setPricingTiers] = useState<any[]>([]);
   const [pricingLoading, setPricingLoading] = useState(true);
 
   const features = [
@@ -68,46 +68,46 @@ const Index = () => {
     }
   ];
 
-  // Load plans from plan_templates (same as onboarding)
+  // Load pricing tiers (has standalone + group separation)
   useEffect(() => {
-    const loadPlans = async () => {
+    const loadTiers = async () => {
       try {
         const { data, error } = await supabase
-          .from('plan_templates')
+          .from('pricing_tiers')
           .select('*')
-          .eq('status', 'active')
-          .order('pricing->base_monthly', { ascending: true });
+          .eq('is_active', true)
+          .order('display_order', { ascending: true});
 
         if (error) throw error;
-        setPlans(data || []);
+        setPricingTiers(data || []);
       } catch (error) {
-        console.error("Error loading plans:", error);
+        console.error("Error loading pricing tiers:", error);
       } finally {
         setPricingLoading(false);
       }
     };
-    loadPlans();
+    loadTiers();
   }, []);
 
-  const standalonePlans = plans
-    .filter(p => !p.name.toLowerCase().includes('group'))
-    .map((plan, idx) => ({
-      id: plan.id,
-      name: plan.name,
-      price: plan.pricing?.base_monthly || plan.pricing?.monthly || 0,
-      features: plan.features || {},
-      parameters: plan.parameters || {},
+  const standalonePlans = pricingTiers
+    .filter(t => !t.name.toLowerCase().includes('group'))
+    .map((tier, idx) => ({
+      id: tier.id,
+      name: tier.display_name,
+      price: tier.price_monthly,
+      features: Array.isArray(tier.features) ? tier.features : [],
+      maxStudents: tier.max_students,
       popular: idx === 1,
     }));
 
-  const groupPlans = plans
-    .filter(p => p.name.toLowerCase().includes('group'))
-    .map((plan) => ({
-      id: plan.id,
-      name: plan.name,
-      price: plan.pricing?.base_monthly || plan.pricing?.monthly || 0,
-      features: plan.features || {},
-      parameters: plan.parameters || {},
+  const groupPlans = pricingTiers
+    .filter(t => t.name.toLowerCase().includes('group'))
+    .map((tier) => ({
+      id: tier.id,
+      name: tier.display_name,
+      price: tier.price_monthly,
+      features: Array.isArray(tier.features) ? tier.features : [],
+      maxStudents: tier.max_students,
       popular: false,
     }));
   return (
@@ -295,32 +295,20 @@ const Index = () => {
                                 <span className="text-muted-foreground text-sm">/month</span>
                               )}
                             </div>
+                            {plan.maxStudents && (
+                              <p className="text-sm text-muted-foreground mt-1">
+                                Up to {plan.maxStudents.toLocaleString()} students
+                              </p>
+                            )}
                           </div>
                           <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-2 mb-4">
-                            {Object.entries(plan.features).map(([key, value]) => (
-                              <div key={key} className="flex items-start gap-2">
+                            {plan.features.map((feature: string, idx: number) => (
+                              <div key={idx} className="flex items-start gap-2">
                                 <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
-                                <span className="text-sm">
-                                  {typeof value === 'string' 
-                                    ? key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
-                                    : value === true 
-                                    ? key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
-                                    : `${key.replace(/_/g, ' ')}: ${value}`
-                                  }
-                                </span>
+                                <span className="text-sm">{feature}</span>
                               </div>
                             ))}
                           </div>
-                          {Object.keys(plan.parameters).length > 0 && (
-                            <div className="pt-3 border-t flex-shrink-0 text-xs text-muted-foreground space-y-0.5">
-                              {Object.entries(plan.parameters).map(([key, value]) => (
-                                <div key={key} className="flex justify-between">
-                                  <span>{key.replace(/_/g, ' ')}</span>
-                                  <span className="font-medium text-foreground">{String(value)}</span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
                           <Button 
                             variant={plan.popular ? "default" : "outline"}
                             className="w-full mt-auto flex-shrink-0"
@@ -360,32 +348,20 @@ const Index = () => {
                                 <span className="text-muted-foreground text-sm">/month</span>
                               )}
                             </div>
+                            {plan.maxStudents && (
+                              <p className="text-sm text-muted-foreground mt-1">
+                                Up to {plan.maxStudents.toLocaleString()} students per school
+                              </p>
+                            )}
                           </div>
                           <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-2 mb-4">
-                            {Object.entries(plan.features).map(([key, value]) => (
-                              <div key={key} className="flex items-start gap-2">
+                            {plan.features.map((feature: string, idx: number) => (
+                              <div key={idx} className="flex items-start gap-2">
                                 <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
-                                <span className="text-sm">
-                                  {typeof value === 'string' 
-                                    ? key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
-                                    : value === true 
-                                    ? key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
-                                    : `${key.replace(/_/g, ' ')}: ${value}`
-                                  }
-                                </span>
+                                <span className="text-sm">{feature}</span>
                               </div>
                             ))}
                           </div>
-                          {Object.keys(plan.parameters).length > 0 && (
-                            <div className="pt-3 border-t flex-shrink-0 text-xs text-muted-foreground space-y-0.5">
-                              {Object.entries(plan.parameters).map(([key, value]) => (
-                                <div key={key} className="flex justify-between">
-                                  <span>{key.replace(/_/g, ' ')}</span>
-                                  <span className="font-medium text-foreground">{String(value)}</span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
                           <Button 
                             variant="outline"
                             className="w-full mt-auto flex-shrink-0"

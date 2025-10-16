@@ -196,15 +196,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const signIn = async (email: string, password: string) => {
-    const emailKey = email.toLowerCase();
+  const signIn = async (identifier: string, password: string) => {
+    const identifierKey = identifier.toLowerCase();
     
     // Check rate limit
-    const rateLimitResult = await loginRateLimiter.isAllowed(emailKey);
+    const rateLimitResult = await loginRateLimiter.isAllowed(identifierKey);
     if (!rateLimitResult.allowed) {
       return { 
         error: new Error("Too many login attempts. Please try again in 15 minutes.")
       };
+    }
+
+    // Check if identifier is email or username
+    const isEmail = identifier.includes('@');
+    let email = identifier;
+
+    // If username, look up email
+    if (!isEmail) {
+      const { data: identity } = await (supabase as any)
+        .from('user_identity')
+        .select('user_id')
+        .eq('canonical_username', identifier.toLowerCase())
+        .maybeSingle();
+
+      if (identity) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('email')
+          .eq('id', identity.user_id)
+          .single();
+
+        if (profile?.email) {
+          email = profile.email;
+        }
+      }
     }
 
     const { error } = await supabase.auth.signInWithPassword({
@@ -213,8 +238,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     if (!error) {
+      // Update last reauth timestamp
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await (supabase as any)
+          .from('user_identity')
+          .update({ last_reauth_at: new Date().toISOString() })
+          .eq('user_id', user.id);
+      }
+      
       // Reset rate limit on successful login
-      await loginRateLimiter.reset(emailKey);
+      await loginRateLimiter.reset(identifierKey);
       navigate("/dashboard");
     }
 

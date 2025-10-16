@@ -213,15 +213,18 @@ function Auth() {
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email Address</Label>
+              <Label htmlFor="email-login">Email or Username</Label>
               <Input
-                id="email"
-                type="email"
-                placeholder="your.email@school.edu"
+                id="email-login"
+                type="text"
+                placeholder="your.email@school.edu or username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
+              <p className="text-xs text-muted-foreground">
+                You can log in with your email address or username
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>

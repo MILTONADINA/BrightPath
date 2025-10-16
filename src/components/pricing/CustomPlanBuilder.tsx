@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { CheckCircle2 } from "lucide-react";
 
 const FEATURE_PRICING = {
@@ -41,6 +42,7 @@ const PARAMETER_PRICING = {
 
 export function CustomPlanBuilder() {
   const navigate = useNavigate();
+  const [planType, setPlanType] = useState<"standalone" | "group">("standalone");
   const [features, setFeatures] = useState<Record<string, boolean>>({});
   const [parameters, setParameters] = useState({
     seats: 500,
@@ -97,6 +99,7 @@ export function CustomPlanBuilder() {
     navigate("/school-admin/signup", {
       state: {
         customPlan: {
+          type: planType,
           features: selectedFeatures,
           parameters,
           estimatedPrice: calculatePrice(),
@@ -109,6 +112,25 @@ export function CustomPlanBuilder() {
 
   return (
     <div className="mt-4 space-y-6">
+      {/* Plan Type Selection */}
+      <Card className="p-4">
+        <Label className="text-base font-semibold mb-3 block">Plan Type</Label>
+        <RadioGroup value={planType} onValueChange={(value) => setPlanType(value as "standalone" | "group")}>
+          <div className="flex items-center space-x-2 mb-2">
+            <RadioGroupItem value="standalone" id="standalone" />
+            <Label htmlFor="standalone" className="cursor-pointer font-normal">
+              Standalone School - For individual schools
+            </Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="group" id="group" />
+            <Label htmlFor="group" className="cursor-pointer font-normal">
+              Group/Network - For school groups and networks
+            </Label>
+          </div>
+        </RadioGroup>
+      </Card>
+
       {/* Features Selection */}
       <div>
         <h4 className="text-lg font-semibold mb-4">Select Features</h4>

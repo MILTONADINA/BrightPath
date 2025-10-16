@@ -1,7 +1,8 @@
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Dialog,
   DialogContent,
@@ -27,26 +28,24 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
-const studentSchema = z.object({
-  full_name: z.string().min(2, "Full name is required"),
-  email: z.string().email("Invalid email").optional().or(z.literal("")),
-  phone: z.string().optional(),
+const formSchema = z.object({
+  full_name: z.string().min(2, "Name must be at least 2 characters"),
+  email: z.string().email("Invalid email address"),
+  phone: z.string().min(10, "Phone must be at least 10 digits"),
   date_of_birth: z.string().min(1, "Date of birth is required"),
   gender: z.enum(["male", "female", "other"]),
   admission_number: z.string().min(1, "Admission number is required"),
   admission_date: z.string().min(1, "Admission date is required"),
   guardian_name: z.string().min(2, "Guardian name is required"),
-  guardian_phone: z.string().min(1, "Guardian phone is required"),
-  guardian_email: z.string().email("Invalid email").optional().or(z.literal("")),
+  guardian_phone: z.string().min(10, "Guardian phone is required"),
+  guardian_email: z.string().email("Invalid guardian email"),
   guardian_relationship: z.string().min(1, "Relationship is required"),
   medical_info: z.string().optional(),
 });
 
-type StudentFormData = z.infer<typeof studentSchema>;
+type FormValues = z.infer<typeof formSchema>;
 
 interface AddStudentDialogProps {
   open: boolean;
@@ -54,9 +53,11 @@ interface AddStudentDialogProps {
 }
 
 export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) {
+  const { toast } = useToast();
   const queryClient = useQueryClient();
-  const form = useForm<StudentFormData>({
-    resolver: zodResolver(studentSchema),
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
     defaultValues: {
       full_name: "",
       email: "",
@@ -73,42 +74,46 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
     },
   });
 
-  const createStudentMutation = useMutation({
-    mutationFn: async (data: StudentFormData) => {
-      const { data: result, error } = await supabase.rpc(
-        "create_student_with_profile",
-        {
-          p_full_name: data.full_name,
-          p_email: data.email || null,
-          p_phone: data.phone || null,
-          p_date_of_birth: data.date_of_birth,
-          p_gender: data.gender,
-          p_admission_number: data.admission_number,
-          p_admission_date: data.admission_date,
-          p_guardian_name: data.guardian_name,
-          p_guardian_phone: data.guardian_phone,
-          p_guardian_email: data.guardian_email || null,
-          p_guardian_relationship: data.guardian_relationship,
-          p_medical_info: data.medical_info || null,
-        }
-      );
+  const createMutation = useMutation({
+    mutationFn: async (values: FormValues) => {
+      const { data, error } = await supabase.rpc("create_student_with_profile", {
+        p_full_name: values.full_name,
+        p_email: values.email,
+        p_phone: values.phone,
+        p_date_of_birth: values.date_of_birth,
+        p_gender: values.gender,
+        p_admission_number: values.admission_number,
+        p_admission_date: values.admission_date,
+        p_guardian_name: values.guardian_name,
+        p_guardian_phone: values.guardian_phone,
+        p_guardian_email: values.guardian_email,
+        p_guardian_relationship: values.guardian_relationship,
+        p_medical_info: values.medical_info || null,
+      });
 
       if (error) throw error;
-      return result;
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["students"] });
-      toast.success("Student added successfully");
+      toast({
+        title: "Success",
+        description: "Student added successfully",
+      });
       form.reset();
       onOpenChange(false);
     },
-    onError: (error: any) => {
-      toast.error(error.message || "Failed to add student");
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: `Failed to add student: ${error.message}`,
+        variant: "destructive",
+      });
     },
   });
 
-  const onSubmit = (data: StudentFormData) => {
-    createStudentMutation.mutate(data);
+  const onSubmit = (values: FormValues) => {
+    createMutation.mutate(values);
   };
 
   return (
@@ -124,7 +129,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold">Student Information</h3>
+              <h3 className="font-medium">Student Information</h3>
               
               <div className="grid grid-cols-2 gap-4">
                 <FormField
@@ -134,7 +139,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     <FormItem>
                       <FormLabel>Full Name</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input placeholder="John Doe" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -148,7 +153,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     <FormItem>
                       <FormLabel>Admission Number</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input placeholder="ADM001" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -157,6 +162,36 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               </div>
 
               <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email</FormLabel>
+                      <FormControl>
+                        <Input type="email" placeholder="student@school.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Phone</FormLabel>
+                      <FormControl>
+                        <Input placeholder="+1234567890" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-4">
                 <FormField
                   control={form.control}
                   name="date_of_birth"
@@ -193,55 +228,25 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     </FormItem>
                   )}
                 />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email (Optional)</FormLabel>
-                      <FormControl>
-                        <Input type="email" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
 
                 <FormField
                   control={form.control}
-                  name="phone"
+                  name="admission_date"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Phone (Optional)</FormLabel>
+                      <FormLabel>Admission Date</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input type="date" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               </div>
-
-              <FormField
-                control={form.control}
-                name="admission_date"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Admission Date</FormLabel>
-                    <FormControl>
-                      <Input type="date" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </div>
 
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold">Guardian Information</h3>
+              <h3 className="font-medium">Guardian Information</h3>
               
               <div className="grid grid-cols-2 gap-4">
                 <FormField
@@ -251,7 +256,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     <FormItem>
                       <FormLabel>Guardian Name</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input placeholder="Jane Doe" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -265,7 +270,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     <FormItem>
                       <FormLabel>Relationship</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g., Father, Mother, Guardian" {...field} />
+                        <Input placeholder="Mother" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -276,12 +281,12 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
-                  name="guardian_phone"
+                  name="guardian_email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Guardian Phone</FormLabel>
+                      <FormLabel>Guardian Email</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input type="email" placeholder="parent@example.com" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -290,38 +295,38 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
 
                 <FormField
                   control={form.control}
-                  name="guardian_email"
+                  name="guardian_phone"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Guardian Email (Optional)</FormLabel>
+                      <FormLabel>Guardian Phone</FormLabel>
                       <FormControl>
-                        <Input type="email" {...field} />
+                        <Input placeholder="+1234567890" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               </div>
-
-              <FormField
-                control={form.control}
-                name="medical_info"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Medical Information (Optional)</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        placeholder="Allergies, conditions, medications, etc."
-                        {...field} 
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </div>
 
-            <div className="flex justify-end gap-3">
+            <FormField
+              control={form.control}
+              name="medical_info"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Medical Information (Optional)</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Any allergies, medical conditions, or special needs..."
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="flex justify-end gap-4">
               <Button
                 type="button"
                 variant="outline"
@@ -329,8 +334,8 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={createStudentMutation.isPending}>
-                {createStudentMutation.isPending ? "Adding..." : "Add Student"}
+              <Button type="submit" disabled={createMutation.isPending}>
+                {createMutation.isPending ? "Adding..." : "Add Student"}
               </Button>
             </div>
           </form>

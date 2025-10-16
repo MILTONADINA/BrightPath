@@ -17,38 +17,10 @@ export function GDPRTools() {
 
   const exportTenantData = useMutation({
     mutationFn: async () => {
-      // Export all tenant data
-      type TableName = 'students' | 'enrollments' | 'grades' | 'invoices' | 'payments' | 'attendance_records' | 'activities';
-      const tables: TableName[] = [
-        "students",
-        "enrollments",
-        "grades",
-        "invoices",
-        "payments",
-        "attendance_records",
-        "activities",
-      ];
-
-      const exportData: Record<string, unknown[]> = {};
-
-      for (const table of tables) {
-        // Intentional select("*") for GDPR data export - user has right to all their data
-        const { data, error } = await supabase
-          .from(table)
-          .select("*")
-          .limit(10000);
-
-        if (error) {
-          import('@/lib/production-logger').then(({ prodConsole }) => {
-            prodConsole.error(`Error exporting ${table}:`, error);
-          });
-          continue;
-        }
-
-        exportData[table] = data || [];
-      }
-
-      return exportData;
+      const { data, error } = await supabase.functions.invoke("gdpr-export-data");
+      
+      if (error) throw error;
+      return data;
     },
     onSuccess: (data) => {
       const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -57,7 +29,7 @@ export function GDPRTools() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `tenant-data-export-${new Date().toISOString().split("T")[0]}.json`;
+      a.download = `data-export-${new Date().toISOString().split("T")[0]}.json`;
       a.click();
       toast.success("Data exported successfully");
     },
@@ -67,14 +39,20 @@ export function GDPRTools() {
   });
 
   const deleteTenantData = useMutation({
-    mutationFn: async () => {
-      // This would need to be handled by an edge function with proper checks
-      // For now, just show a message
-      toast.info("Data deletion must be processed by administrators");
-      throw new Error("Manual deletion required - contact support");
+    mutationFn: async (reason: string) => {
+      const { data, error } = await supabase.functions.invoke("gdpr-delete-data", {
+        body: { reason },
+      });
+      
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      toast.success("Data deletion request submitted successfully");
+      setConfirmText("");
     },
     onError: (error: Error) => {
-      toast.error(`Deletion failed: ${error.message}`);
+      toast.error(`Deletion request failed: ${error.message}`);
     },
   });
 

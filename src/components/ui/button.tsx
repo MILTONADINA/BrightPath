@@ -26,13 +26,13 @@ const buttonVariants = cva(
         default: "bg-primary text-primary-foreground hover:bg-primary-hover shadow-md hover:shadow-lg hover:-translate-y-0.5",
         
         // Secondary action - less emphasis than primary
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-muted border border-border",
         
         // Outlined - neutral alternative
-        outline: "border-2 border-input bg-background hover:bg-accent hover:text-accent-foreground hover:border-primary/50 transition-all",
+        outline: "border-2 border-input bg-background hover:bg-muted hover:border-primary/50 transition-all",
         
         // Ghost - minimal emphasis
-        ghost: "hover:bg-accent hover:text-accent-foreground",
+        ghost: "hover:bg-muted",
         
         // Link - text only
         link: "text-primary underline-offset-4 hover:underline hover:text-primary-hover",

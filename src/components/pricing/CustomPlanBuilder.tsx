@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { CheckCircle2 } from "lucide-react";
 
-const FEATURE_PRICING = {
+// Feature pricing differs: group plans have higher feature costs
+const STANDALONE_FEATURE_PRICING = {
   advanced_analytics: { name: "Advanced Analytics", price: 5000, included: false },
   mobile_money: { name: "Mobile Money Integration", price: 3000, included: false },
   sms_notifications: { name: "SMS Notifications", price: 2000, included: false },
@@ -17,6 +18,17 @@ const FEATURE_PRICING = {
   api_access: { name: "API Access", price: 6000, included: false },
   priority_support: { name: "Priority Support", price: 3500, included: false },
   dedicated_account_manager: { name: "Dedicated Account Manager", price: 8000, included: false },
+};
+
+const GROUP_FEATURE_PRICING = {
+  advanced_analytics: { name: "Advanced Analytics", price: 15000, included: false },
+  mobile_money: { name: "Mobile Money Integration", price: 9000, included: false },
+  sms_notifications: { name: "SMS Notifications", price: 6000, included: false },
+  whatsapp_integration: { name: "WhatsApp Integration", price: 7500, included: false },
+  custom_reports: { name: "Custom Reports", price: 12000, included: false },
+  api_access: { name: "API Access", price: 18000, included: false },
+  priority_support: { name: "Priority Support", price: 10500, included: false },
+  dedicated_account_manager: { name: "Dedicated Account Manager", price: 24000, included: false },
 };
 
 // Pricing differs: group plans are 3x more expensive
@@ -110,6 +122,10 @@ export function CustomPlanBuilder() {
     return planType === "group" ? GROUP_PRICING : STANDALONE_PRICING;
   };
 
+  const getFeaturePricing = () => {
+    return planType === "group" ? GROUP_FEATURE_PRICING : STANDALONE_FEATURE_PRICING;
+  };
+
   const getCurrency = () => {
     const country = COUNTRIES.find(c => c.code === orgDetails.country);
     return country?.currency || "KES";
@@ -119,11 +135,12 @@ export function CustomPlanBuilder() {
     let featureCost = 0;
     let capacityCost = 0;
     const pricing = getPricing();
+    const featurePricing = getFeaturePricing();
 
-    // Add feature costs (same regardless of plan type)
+    // Add feature costs (different for group vs standalone)
     Object.entries(features).forEach(([key, enabled]) => {
-      if (enabled && FEATURE_PRICING[key as keyof typeof FEATURE_PRICING]) {
-        featureCost += FEATURE_PRICING[key as keyof typeof FEATURE_PRICING].price;
+      if (enabled && featurePricing[key as keyof typeof featurePricing]) {
+        featureCost += featurePricing[key as keyof typeof featurePricing].price;
       }
     });
 
@@ -166,9 +183,10 @@ export function CustomPlanBuilder() {
   };
 
   const handleContinue = () => {
+    const featurePricing = getFeaturePricing();
     const selectedFeatures = Object.entries(features)
       .filter(([_, enabled]) => enabled)
-      .map(([key]) => FEATURE_PRICING[key as keyof typeof FEATURE_PRICING].name);
+      .map(([key]) => featurePricing[key as keyof typeof featurePricing].name);
 
     // Navigate to signup with custom plan data
     navigate("/school-admin/signup", {
@@ -211,7 +229,7 @@ export function CustomPlanBuilder() {
       <div>
         <h4 className="text-lg font-semibold mb-4">Select Features</h4>
         <div className="grid gap-3 md:grid-cols-2">
-          {Object.entries(FEATURE_PRICING).map(([key, feature]) => (
+          {Object.entries(getFeaturePricing()).map(([key, feature]) => (
             <Card key={key} className="p-4">
               <div className="flex items-start gap-3">
                 <Checkbox
@@ -330,12 +348,15 @@ export function CustomPlanBuilder() {
               <ul className="space-y-1">
                 {Object.entries(features)
                   .filter(([_, enabled]) => enabled)
-                  .map(([key]) => (
-                    <li key={key} className="flex items-center gap-2 text-sm">
-                      <CheckCircle2 className="h-3 w-3 text-success" />
-                      {FEATURE_PRICING[key as keyof typeof FEATURE_PRICING].name}
-                    </li>
-                  ))}
+                  .map(([key]) => {
+                    const featurePricing = getFeaturePricing();
+                    return (
+                      <li key={key} className="flex items-center gap-2 text-sm">
+                        <CheckCircle2 className="h-3 w-3 text-success" />
+                        {featurePricing[key as keyof typeof featurePricing].name}
+                      </li>
+                    );
+                  })}
               </ul>
             ) : (
               <p className="text-sm text-muted-foreground">No additional features selected</p>

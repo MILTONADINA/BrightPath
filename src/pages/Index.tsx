@@ -212,7 +212,7 @@ const Index = () => {
       {/* Pricing Section */}
       <section id="pricing" className="border-b py-24 md:py-32">
         <div className="container mx-auto px-4">
-          <div className="mb-20 max-w-2xl">
+          <div className="mb-20 max-w-2xl mx-auto text-center">
             <h2 className="mb-4 text-4xl font-bold tracking-tight md:text-5xl">
               Pricing
             </h2>

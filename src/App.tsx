@@ -112,6 +112,13 @@ const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
 const SecurityPage = lazy(() => import("./pages/Security"));
 
+// Phase 1-3: New Auth & Entitlements Pages
+const AcceptInvite = lazy(() => import("./pages/AcceptInvite"));
+const UserInvitations = lazy(() => import("./pages/admin/UserInvitations"));
+const SubscriptionPlans = lazy(() => import("./pages/platform/SubscriptionPlans"));
+const SubscriptionSettings = lazy(() => import("./pages/settings/SubscriptionSettings"));
+const SubjectCatalog = lazy(() => import("./pages/admin/SubjectCatalog"));
+
 const config = getConfig();
 
 const queryClient = new QueryClient({
@@ -360,16 +367,6 @@ const App = () => {
             {/* Plan Selection */}
             <Route
               path="/plans"
-              element={
-                <ErrorBoundary>
-                  <ProtectedRoute>
-                    <PlanSelection />
-                  </ProtectedRoute>
-                </ErrorBoundary>
-              }
-            />
-            <Route
-              path="/settings/subscription"
               element={
                 <ErrorBoundary>
                   <ProtectedRoute>
@@ -741,6 +738,43 @@ const App = () => {
             <Route path="/security/2fa" element={<TwoFactorSetup />} />
             <Route path="/security/audit-logs" element={<AuditLogs />} />
             
+            {/* Phase 8: Auth & Entitlements System */}
+            <Route path="/accept-invite" element={<AcceptInvite />} />
+            <Route
+              path="/admin/invitations"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <RBACRoute path="/admin/invitations">
+                      <UserInvitations />
+                    </RBACRoute>
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/admin/subjects"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <RBACRoute path="/admin/subjects">
+                      <SubjectCatalog />
+                    </RBACRoute>
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/settings/subscription"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <SubscriptionSettings />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            
             {/* Platform Console Routes */}
             <Route path="/platform" element={<PlatformLayout />}>
               <Route path="tenants" element={<TenantDirectory />} />
@@ -748,6 +782,7 @@ const App = () => {
               <Route path="networks" element={<NetworkManagement />} />
               <Route path="networks/create" element={<NetworkWizard />} />
               <Route path="plans" element={<PlanManagement />} />
+              <Route path="subscription-plans" element={<SubscriptionPlans />} />
             </Route>
             
             <Route path="*" element={<NotFound />} />

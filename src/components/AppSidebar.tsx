@@ -22,6 +22,9 @@ import {
   MessageSquare,
   FileText,
   Plug,
+  Mail,
+  Library,
+  DollarSign,
 } from "lucide-react";
 import {
   Sidebar,
@@ -63,17 +66,20 @@ const getMenuItems = (institutionLevel: string) => {
     { title: "Staff", url: "/staff", icon: UserCog, roles: ["admin", "principal"] },
     { title: "Timetable", url: "/timetable", icon: Calendar, roles: ["admin", "teacher", "student"] },
     { title: "Communication", url: "/communication", icon: MessageSquare, roles: ["admin", "teacher"] },
-    { title: libraryLabel, url: "/library", icon: BookOpen, roles: ["admin", "librarian", "student", "teacher", "hod"] },
+    { title: libraryLabel, url: "/library", icon: Library, roles: ["admin", "librarian", "student", "teacher", "hod"] },
     { title: "Calendar", url: "/calendar", icon: Calendar, roles: ["admin", "teacher", "student"] },
+    { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap, roles: ["admin", "principal"] },
+    { title: "Subject Catalog", url: "/admin/subjects", icon: BookOpen, roles: ["admin", "principal"] },
+    { title: "User Invitations", url: "/admin/invitations", icon: Mail, roles: ["admin", "principal"] },
     { title: "Integrations", url: "/integrations", icon: Plug, roles: ["admin", "school_admin"] },
     { title: "Platform Admin Console", url: "/platform-admin", icon: Building, roles: ["platform_admin"] },
     { title: "Platform Dashboard", url: "/platform-admin", icon: Building, roles: ["platform_admin"] },
-    { title: "Subscription Plans", url: "/platform-admin/subscriptions", icon: Package, roles: ["platform_admin"] },
+    { title: "Subscription Plans", url: "/platform/subscription-plans", icon: DollarSign, roles: ["platform_admin", "vendor"] },
     { title: "Tenant Management", url: "/tenants", icon: Building, roles: ["school_admin"] },
     { title: "My Institutions", url: "/school-admin/institutions", icon: Building2, roles: ["school_admin"] },
     { title: "Parent Dashboard", url: "/parent-dashboard", icon: Home, roles: ["parent"] },
     { title: "Student Details", url: "/parent-portal", icon: UserCheck, roles: ["parent"] },
-    { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap, roles: ["admin", "principal"] },
+    { title: "Subscription", url: "/settings/subscription", icon: Package, roles: ["admin", "principal", "school_admin"] },
     { title: "Settings", url: "/settings", icon: Settings, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"] },
   ];
 };

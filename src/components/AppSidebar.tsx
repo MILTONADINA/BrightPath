@@ -117,8 +117,8 @@ export function AppSidebar() {
       <SidebarHeader className="border-b p-3 sm:p-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-gradient-hero shadow-glow shrink-0">
-              <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+            <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md bg-foreground shrink-0">
+              <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6 text-background" />
             </div>
             {!collapsed && (
               <div className="flex flex-col min-w-0">

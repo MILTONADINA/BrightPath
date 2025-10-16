@@ -373,7 +373,7 @@ const Index = () => {
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
-                      {groupPlans.map((plan) => {
+                       {groupPlans.map((plan, idx) => {
                         const planKey = plan.name.toLowerCase();
                         const groupPrice = groupPricing[planKey] || 0;
                         return (
@@ -426,7 +426,7 @@ const Index = () => {
                               )}
                             </div>
                             <Button 
-                              variant="outline"
+                              variant={idx === 1 ? "default" : "outline"}
                               className="w-full mt-3 flex-shrink-0"
                               onClick={() => navigate("/school-admin/signup")}
                             >
@@ -473,10 +473,10 @@ const Index = () => {
             </p>
             <Button 
               size="lg" 
-              className="h-12 px-8 text-base"
+              className="h-12 px-8 text-base mt-3 flex-shrink-0"
               onClick={() => navigate("/school-admin/signup")}
             >
-              Sign up
+              Get Started
             </Button>
           </div>
         </div>

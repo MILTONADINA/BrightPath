@@ -44,8 +44,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Skip API requests (they should handle offline separately)
-  if (url.pathname.startsWith("/api/") || url.hostname.includes("supabase")) {
+  // Skip API requests - DO NOT CACHE AUTH/SENSITIVE RESPONSES
+  if (url.pathname.includes('/rest/') || url.pathname.includes('/functions/') || url.hostname.includes("supabase")) {
+    event.respondWith(
+      fetch(request).catch(() => new Response('Offline', { status: 503 }))
+    );
     return;
   }
 

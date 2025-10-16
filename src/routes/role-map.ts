@@ -35,6 +35,7 @@ export const routeRoles: Record<string, string | undefined> = {
   "/courses": "teacher",
   "/class-management": "teacher",
   "/students": "teacher",
+  "/staff": "admin",
   
   // Public routes (no role required)
   "/": undefined,

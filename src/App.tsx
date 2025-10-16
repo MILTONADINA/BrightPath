@@ -123,6 +123,8 @@ const CoursesManagement = lazy(() => import("./pages/courses/CoursesManagement")
 const AssessmentsManagement = lazy(() => import("./pages/assessments/AssessmentsManagement"));
 const InvoicesManagement = lazy(() => import("./pages/finance/InvoicesManagement"));
 const MessagingCenter = lazy(() => import("./pages/communication/MessagingCenter"));
+const AnalyticsDashboard = lazy(() => import("./pages/analytics/AnalyticsDashboard"));
+const CalendarManagement = lazy(() => import("./pages/calendar/CalendarManagement"));
 
 const config = getConfig();
 
@@ -527,6 +529,28 @@ const App = () => {
                 <ErrorBoundary>
                   <ProtectedRoute>
                     <MessagingCenter />
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/analytics-dashboard"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <RBACRoute path="/analytics-dashboard">
+                      <AnalyticsDashboard />
+                    </RBACRoute>
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/calendar-events"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <CalendarManagement />
                   </ProtectedRoute>
                 </ErrorBoundary>
               }

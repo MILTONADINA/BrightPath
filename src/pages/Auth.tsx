@@ -141,31 +141,6 @@ function Auth() {
     }
   };
 
-  // Magic link login
-  const handleMagicLink = async () => {
-    try {
-      const targetEmail = email.trim().toLowerCase();
-      if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
-        setTimeout(() => {
-          toast({ title: "Invalid Email", description: "Enter a valid email to receive a magic link.", variant: "destructive" });
-        }, 0);
-        return;
-      }
-      const { error } = await supabase.auth.signInWithOtp({
-        email: targetEmail,
-        options: { emailRedirectTo: `${window.location.origin}/dashboard` }
-      });
-      if (error) throw error;
-      setTimeout(() => {
-        toast({ title: "Check your email", description: "We sent you a sign-in link." });
-      }, 0);
-    } catch (error: any) {
-      setTimeout(() => {
-        toast({ title: "Couldn't send magic link", description: error.message || "Please try again.", variant: "destructive" });
-      }, 0);
-    }
-  };
-
   // Show password reset form
   if (showPasswordReset) {
     return (
@@ -283,15 +258,6 @@ function Auth() {
                 <span className="bg-card px-2 text-muted-foreground">Or</span>
               </div>
             </div>
-            
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={handleMagicLink}
-            >
-              Email me a magic link
-            </Button>
             
             <Button
               type="button"

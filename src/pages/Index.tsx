@@ -483,7 +483,7 @@ const Index = () => {
       {/* Footer */}
       <footer className="py-16 md:py-20">
         <div className="container mx-auto px-4">
-          <div className="grid gap-8 md:grid-cols-4 max-w-5xl mx-auto md:gap-12">
+          <div className="grid gap-8 md:grid-cols-4 max-w-6xl mx-auto md:gap-12">
             <div>
               <div className="mb-4 flex items-center gap-2">
                 <div className="flex h-7 w-7 items-center justify-center rounded-md bg-foreground">
@@ -520,7 +520,7 @@ const Index = () => {
               </ul>
             </div>
           </div>
-          <div className="mt-16 border-t pt-8 text-sm text-muted-foreground text-center max-w-5xl mx-auto">
+          <div className="mt-16 border-t pt-8 text-sm text-muted-foreground text-center max-w-6xl mx-auto">
             © 2025 SchoolHub. All rights reserved.
           </div>
         </div>

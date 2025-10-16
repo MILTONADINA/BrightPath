@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { RBACRoute } from "@/components/RBACRoute";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { useSecurityHeaders } from "@/hooks/useSecurityHeaders";
@@ -166,7 +167,9 @@ const App = () => {
               element={
                 <ErrorBoundary>
                   <ProtectedRoute>
-                    <OwnerDashboard />
+                    <RBACRoute path="/owner">
+                      <OwnerDashboard />
+                    </RBACRoute>
                   </ProtectedRoute>
                 </ErrorBoundary>
               }
@@ -176,7 +179,9 @@ const App = () => {
               element={
                 <ErrorBoundary>
                   <ProtectedRoute>
-                    <OwnerPolicies />
+                    <RBACRoute path="/owner/policies">
+                      <OwnerPolicies />
+                    </RBACRoute>
                   </ProtectedRoute>
                 </ErrorBoundary>
               }
@@ -397,7 +402,9 @@ const App = () => {
               element={
                 <ErrorBoundary>
                   <ProtectedRoute>
-                    <Grades />
+                    <RBACRoute path="/grades">
+                      <Grades />
+                    </RBACRoute>
                   </ProtectedRoute>
                 </ErrorBoundary>
               }
@@ -407,7 +414,9 @@ const App = () => {
               element={
                 <ErrorBoundary>
                   <ProtectedRoute>
-                    <GradeEntry />
+                    <RBACRoute path="/grades">
+                      <GradeEntry />
+                    </RBACRoute>
                   </ProtectedRoute>
                 </ErrorBoundary>
               }
@@ -417,7 +426,9 @@ const App = () => {
               element={
                 <ErrorBoundary>
                   <ProtectedRoute>
-                    <Fees />
+                    <RBACRoute path="/fees">
+                      <Fees />
+                    </RBACRoute>
                   </ProtectedRoute>
                 </ErrorBoundary>
               }
@@ -487,7 +498,9 @@ const App = () => {
               element={
                 <ErrorBoundary>
                   <ProtectedRoute>
-                    <Analytics />
+                    <RBACRoute path="/analytics">
+                      <Analytics />
+                    </RBACRoute>
                   </ProtectedRoute>
                 </ErrorBoundary>
               }
@@ -547,7 +560,9 @@ const App = () => {
               element={
                 <ErrorBoundary>
                   <ProtectedRoute>
-                    <Settings />
+                    <RBACRoute path="/settings">
+                      <Settings />
+                    </RBACRoute>
                   </ProtectedRoute>
                 </ErrorBoundary>
               }

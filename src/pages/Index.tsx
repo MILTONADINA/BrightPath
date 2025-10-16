@@ -66,16 +66,33 @@ const Index = () => {
     }
   ];
 
-  // Format pricing tiers from database
-  const formattedTiers = pricingTiers?.map((tier, idx) => ({
+  // Format pricing tiers from database and separate by type
+  const standalonePlans = pricingTiers?.filter(tier => 
+    !tier.name.toLowerCase().includes('group') && 
+    !tier.name.toLowerCase().includes('network')
+  ).map((tier, idx) => ({
     name: tier.display_name,
-    price: `${tier.currency} ${tier.price_monthly.toLocaleString()}`,
-    period: "/month",
+    price: tier.price_monthly === 0 ? "Free" : `${tier.currency} ${tier.price_monthly.toLocaleString()}`,
+    period: tier.price_monthly === 0 ? "" : "/month",
     features: (Array.isArray(tier.features) ? tier.features : []) as string[],
-    cta: tier.price_monthly === 0 ? "Start Free" : 
-         idx === 1 ? "Get Started" : "Contact Sales",
+    cta: tier.price_monthly === 0 ? "Start Free" : "Get Started",
     popular: idx === 1, // Middle tier is popular
-    maxStudents: tier.max_students
+    maxStudents: tier.max_students,
+    isCustom: tier.name.toLowerCase().includes('custom') || tier.name.toLowerCase().includes('enterprise')
+  })) || [];
+
+  const groupPlans = pricingTiers?.filter(tier => 
+    tier.name.toLowerCase().includes('group') || 
+    tier.name.toLowerCase().includes('network')
+  ).map((tier, idx) => ({
+    name: tier.display_name,
+    price: tier.price_monthly === 0 ? "Contact Sales" : `${tier.currency} ${tier.price_monthly.toLocaleString()}`,
+    period: tier.price_monthly === 0 ? "" : "/school/month",
+    features: (Array.isArray(tier.features) ? tier.features : []) as string[],
+    cta: "Contact Sales",
+    popular: false,
+    maxStudents: tier.max_students,
+    isCustom: false
   })) || [];
 
   return (
@@ -251,19 +268,19 @@ const Index = () => {
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
-                      {formattedTiers
-                        .filter((tier) => !tier.name?.toLowerCase().includes('group'))
-                        .map((tier, index) => (
-                        <Card key={index} className="p-6">
+                      {standalonePlans.map((tier, index) => (
+                        <Card key={index} className="p-6 hover:shadow-lg transition-shadow">
                           <div className="mb-6">
                             <h4 className="text-lg font-semibold mb-2">{tier.name}</h4>
                             <div className="flex items-baseline gap-1">
                               <span className="text-3xl font-bold">{tier.price}</span>
-                              <span className="text-muted-foreground text-sm">{tier.period}</span>
+                              {tier.period && (
+                                <span className="text-muted-foreground text-sm">{tier.period}</span>
+                              )}
                             </div>
                             {tier.maxStudents && (
                               <p className="text-sm text-muted-foreground mt-2">
-                                Up to {tier.maxStudents} students
+                                Up to {tier.maxStudents.toLocaleString()} students
                               </p>
                             )}
                           </div>
@@ -276,11 +293,11 @@ const Index = () => {
                             ))}
                           </ul>
                           <Button 
-                            variant="outline"
+                            variant={tier.popular ? "default" : "outline"}
                             className="w-full"
                             onClick={() => navigate("/school-admin/signup")}
                           >
-                            Get Started
+                            {tier.cta}
                           </Button>
                         </Card>
                       ))}
@@ -301,48 +318,50 @@ const Index = () => {
                     </div>
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
-                      {formattedTiers
-                        .filter((tier) => tier.name?.toLowerCase().includes('group'))
-                        .map((tier, index) => (
-                        <Card key={index} className="p-6">
-                          <div className="mb-6">
-                            <h4 className="text-lg font-semibold mb-2">{tier.name}</h4>
-                            <div className="flex items-baseline gap-1">
-                              <span className="text-3xl font-bold">{tier.price}</span>
-                              <span className="text-muted-foreground text-sm">{tier.period}</span>
+                    {groupPlans.length > 0 ? (
+                      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
+                        {groupPlans.map((tier, index) => (
+                          <Card key={index} className="p-6 hover:shadow-lg transition-shadow">
+                            <div className="mb-6">
+                              <h4 className="text-lg font-semibold mb-2">{tier.name}</h4>
+                              <div className="flex items-baseline gap-1">
+                                <span className="text-3xl font-bold">{tier.price}</span>
+                                {tier.period && (
+                                  <span className="text-muted-foreground text-sm">{tier.period}</span>
+                                )}
+                              </div>
+                              {tier.maxStudents && (
+                                <p className="text-sm text-muted-foreground mt-2">
+                                  Up to {tier.maxStudents.toLocaleString()} students per school
+                                </p>
+                              )}
                             </div>
-                            {tier.maxStudents && (
-                              <p className="text-sm text-muted-foreground mt-2">
-                                Up to {tier.maxStudents} students per school
-                              </p>
-                            )}
-                          </div>
-                          <ul className="space-y-2 mb-6">
-                            {tier.features.map((feature, fIndex) => (
-                              <li key={fIndex} className="flex items-start gap-2 text-sm">
-                                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
-                                <span>{feature}</span>
-                              </li>
-                            ))}
-                          </ul>
-                          <Button 
-                            variant="outline"
-                            className="w-full"
-                            onClick={() => navigate("/school-admin/signup")}
-                          >
-                            Contact Sales
-                          </Button>
-                        </Card>
-                      ))}
-                    </div>
-                    {formattedTiers.filter((tier) => tier.name?.toLowerCase().includes('group')).length === 0 && (
-                      <div className="text-center py-8">
-                        <p className="text-muted-foreground mb-4">
-                          Custom pricing available for school networks and organizations
+                            <ul className="space-y-2 mb-6">
+                              {tier.features.map((feature, fIndex) => (
+                                <li key={fIndex} className="flex items-start gap-2 text-sm">
+                                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
+                                  <span>{feature}</span>
+                                </li>
+                              ))}
+                            </ul>
+                            <Button 
+                              variant="outline"
+                              className="w-full"
+                              onClick={() => navigate("/school-admin/signup")}
+                            >
+                              {tier.cta}
+                            </Button>
+                          </Card>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8 space-y-4">
+                        <p className="text-muted-foreground max-w-2xl mx-auto">
+                          Custom pricing available for school networks and organizations managing multiple schools. 
+                          Get volume discounts and centralized billing.
                         </p>
                         <Button onClick={() => navigate("/school-admin/signup")}>
-                          Contact Sales
+                          Contact Sales for Group Pricing
                         </Button>
                       </div>
                     )}

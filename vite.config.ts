@@ -25,8 +25,10 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   optimizeDeps: {
-    exclude: [
+    include: [
       "@sentry/react",
+    ],
+    exclude: [
       "logrocket",
       "@datadog/browser-rum",
       "@bugsnag/js",
@@ -45,9 +47,8 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     rollupOptions: {
-      // Externalize optional monitoring packages
+      // Externalize optional monitoring packages (not Sentry - needs to be bundled)
       external: [
-        "@sentry/react",
         "logrocket",
         "@datadog/browser-rum",
         "@bugsnag/js",

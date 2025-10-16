@@ -15,17 +15,23 @@ import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaInstagram, FaXTwitter } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
 
-const signupSchema = z.object({
-  firstName: z.string().trim().min(2, "First name must be at least 2 characters"),
-  lastName: z.string().trim().min(2, "Last name must be at least 2 characters"),
-  email: z.string().trim().email("Please enter a valid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-  confirmPassword: z.string().min(8, "Please confirm your password"),
-  schoolName: z.string().trim().min(2, "School name must be at least 2 characters"),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords do not match",
-  path: ["confirmPassword"],
-});
+const createSignupSchema = (setupType: 'standalone' | 'group' | null) => {
+  const baseSchema = z.object({
+    firstName: z.string().trim().min(2, "First name must be at least 2 characters"),
+    lastName: z.string().trim().min(2, "Last name must be at least 2 characters"),
+    email: z.string().trim().email("Please enter a valid email address"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
+    confirmPassword: z.string().min(8, "Please confirm your password"),
+    schoolName: setupType === 'standalone' 
+      ? z.string().trim().min(2, "School name must be at least 2 characters")
+      : z.string().optional(),
+  }).refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+  
+  return baseSchema;
+};
 
 function SchoolAdminSignup() {
   const navigate = useNavigate();
@@ -45,7 +51,8 @@ function SchoolAdminSignup() {
 
   const validateForm = () => {
     try {
-      signupSchema.parse(formData);
+      const schema = createSignupSchema(setupType);
+      schema.parse(formData);
       setErrors({});
       return true;
     } catch (error) {
@@ -108,7 +115,8 @@ function SchoolAdminSignup() {
           emailRedirectTo: `${window.location.origin}/onboarding/school-admin`,
           data: {
             full_name: fullName,
-            school_name: formData.schoolName,
+            school_name: setupType === 'standalone' ? formData.schoolName : undefined,
+            setup_type: setupType,
           }
         }
       });
@@ -116,28 +124,39 @@ function SchoolAdminSignup() {
       if (signUpError) throw signUpError;
       if (!authData.user) throw new Error("Failed to create account");
 
-      // Initialize tenant and school for the new user
-      const { data: setupData, error: setupError } = await supabase.rpc(
-        'initialize_tenant_for_signup',
-        {
-          p_school_name: formData.schoolName,
-          p_country_code: 'KE', // Default to Kenya, can be changed in onboarding
-          p_currency: 'KES', // Kenya Shilling, can be changed in onboarding
-          p_school_type: 'secondary', // Default, can be changed in onboarding
-          p_full_name: fullName,
-          p_email: formData.email
-        }
-      );
+      // Only initialize tenant for standalone schools
+      // Group schools will go through organization setup flow
+      if (setupType === 'standalone') {
+        const { data: setupData, error: setupError } = await supabase.rpc(
+          'initialize_tenant_for_signup',
+          {
+            p_school_name: formData.schoolName,
+            p_country_code: 'KE', // Default to Kenya, can be changed in onboarding
+            p_currency: 'KES', // Kenya Shilling, can be changed in onboarding
+            p_school_type: 'secondary', // Default, can be changed in onboarding
+            p_full_name: fullName,
+            p_email: formData.email
+          }
+        );
 
-      if (setupError) throw setupError;
+        if (setupError) throw setupError;
 
-      // Defer toast to avoid render-phase update warning
-      setTimeout(() => {
-        toast({
-          title: "Success!",
-          description: "Your school has been set up. Completing onboarding..."
-        });
-      }, 0);
+        // Defer toast to avoid render-phase update warning
+        setTimeout(() => {
+          toast({
+            title: "Success!",
+            description: "Your school has been set up. Completing onboarding..."
+          });
+        }, 0);
+      } else {
+        // For group setup, show different message
+        setTimeout(() => {
+          toast({
+            title: "Account Created!",
+            description: "Now let's set up your organization..."
+          });
+        }, 0);
+      }
 
       // Redirect to onboarding
       navigate("/onboarding/school-admin");
@@ -400,20 +419,22 @@ function SchoolAdminSignup() {
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="schoolName">School Name *</Label>
-              <Input
-                id="schoolName"
-                type="text"
-                placeholder="Green Valley High School"
-                value={formData.schoolName}
-                onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })}
-                required
-              />
-              {errors.schoolName && (
-                <p className="text-sm text-destructive">{errors.schoolName}</p>
-              )}
-            </div>
+            {setupType === 'standalone' && (
+              <div className="space-y-2">
+                <Label htmlFor="schoolName">School Name *</Label>
+                <Input
+                  id="schoolName"
+                  type="text"
+                  placeholder="Green Valley High School"
+                  value={formData.schoolName}
+                  onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })}
+                  required
+                />
+                {errors.schoolName && (
+                  <p className="text-sm text-destructive">{errors.schoolName}</p>
+                )}
+              </div>
+            )}
 
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

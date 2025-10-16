@@ -46,6 +46,7 @@ export function usePricingTiers() {
       if (error) throw error;
       return data || [];
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 0, // Always fetch fresh data
+    refetchOnMount: true,
   });
 }

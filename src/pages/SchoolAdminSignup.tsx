@@ -410,33 +410,27 @@ function SchoolAdminSignup() {
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Password *</Label>
-              <PasswordInput
-                id="password"
-                value={formData.password}
-                onChange={(value) => setFormData({ ...formData, password: value })}
-                placeholder="At least 8 characters"
-                required
-              />
-              {errors.password && (
-                <p className="text-sm text-destructive">{errors.password}</p>
-              )}
-            </div>
+            <PasswordInput
+              id="password"
+              label="Password *"
+              value={formData.password}
+              onChange={(value) => setFormData({ ...formData, password: value })}
+              placeholder="At least 8 characters"
+              required
+              showStrength={true}
+            />
 
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm Password *</Label>
-              <PasswordInput
-                id="confirmPassword"
-                value={formData.confirmPassword}
-                onChange={(value) => setFormData({ ...formData, confirmPassword: value })}
-                placeholder="Re-enter your password"
-                required
-              />
-              {errors.confirmPassword && (
-                <p className="text-sm text-destructive">{errors.confirmPassword}</p>
-              )}
-            </div>
+            <PasswordInput
+              id="confirmPassword"
+              label="Confirm Password *"
+              value={formData.confirmPassword}
+              onChange={(value) => setFormData({ ...formData, confirmPassword: value })}
+              placeholder="Re-enter your password"
+              required
+              showStrength={false}
+              matchValue={formData.password}
+              showMatchIndicator={true}
+            />
 
             {setupType === 'standalone' && (
               <div className="space-y-2">

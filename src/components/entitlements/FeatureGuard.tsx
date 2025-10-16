@@ -3,7 +3,7 @@
  * Lightweight guard for hiding/showing UI elements based on features
  */
 
-import { ReactNode } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { Loader2 } from "lucide-react";
 
@@ -20,19 +20,28 @@ export function FeatureGuard({
   fallback = null,
   loading = <Loader2 className="h-4 w-4 animate-spin" />,
 }: FeatureGuardProps) {
-  const { planInfo, isLoading } = useEntitlements();
+  const { hasFeature, isLoading } = useEntitlements();
+  const [isEnabled, setIsEnabled] = useState(false);
+  const [checking, setChecking] = useState(true);
 
-  if (isLoading) {
+  useEffect(() => {
+    async function checkFeature() {
+      setChecking(true);
+      const enabled = await hasFeature(featureKey);
+      setIsEnabled(enabled);
+      setChecking(false);
+    }
+    
+    if (!isLoading) {
+      checkFeature();
+    }
+  }, [featureKey, hasFeature, isLoading]);
+
+  if (isLoading || checking) {
     return <>{loading}</>;
   }
 
-  if (!planInfo) {
-    return <>{fallback}</>;
-  }
-
-  const hasFeature = planInfo.features[featureKey] === true;
-
-  if (!hasFeature) {
+  if (!isEnabled) {
     return <>{fallback}</>;
   }
 

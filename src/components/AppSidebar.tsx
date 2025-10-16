@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, NavLink } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -80,7 +80,6 @@ const getMenuItems = (institutionLevel: string) => {
 
 export function AppSidebar() {
   const location = useLocation();
-  const navigate = useNavigate();
   const { state, toggleSidebar } = useSidebar();
   const { signOut, profile, roles, hasRole } = useAuth();
   const collapsed = state === "collapsed";
@@ -139,13 +138,15 @@ export function AppSidebar() {
               {visibleMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton
-                    onClick={() => navigate(item.url)}
+                    asChild
                     isActive={isActive(item.url)}
                     tooltip={item.title}
                     className="min-h-[44px] touch-manipulation"
                   >
-                    <item.icon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-                    <span className="truncate text-sm sm:text-base">{item.title}</span>
+                    <NavLink to={item.url} preventScrollReset>
+                      <item.icon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+                      <span className="truncate text-sm sm:text-base">{item.title}</span>
+                    </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}

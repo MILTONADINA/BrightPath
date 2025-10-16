@@ -1,0 +1,94 @@
+/**
+ * Username Authentication Hook
+ * Phase 1: Hook for username operations
+ */
+
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  getUserIdentity,
+  setUsername as setUsernameService,
+  validateUsername,
+  type UserIdentity
+} from '@/lib/auth/usernameAuth';
+
+export function useUsernameAuth() {
+  const { user } = useAuth();
+  const [identity, setIdentity] = useState<UserIdentity | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasUsername, setHasUsername] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      setIsLoading(false);
+      return;
+    }
+
+    loadIdentity();
+  }, [user]);
+
+  const loadIdentity = async () => {
+    if (!user) return;
+
+    setIsLoading(true);
+    try {
+      const data = await getUserIdentity(user.id);
+      setIdentity(data);
+      setHasUsername(!!data);
+    } catch (error) {
+      console.error('Load identity error:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const setUsername = async (
+    username: string,
+    displayName?: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    if (!user) {
+      return { success: false, error: 'Not authenticated' };
+    }
+
+    try {
+      const result = await setUsernameService(user.id, username, displayName);
+      
+      if (result.success) {
+        await loadIdentity();
+      }
+
+      return result;
+    } catch (error: any) {
+      return {
+        success: false,
+        error: error.message || 'Failed to set username'
+      };
+    }
+  };
+
+  const checkUsernameAvailability = async (
+    username: string
+  ): Promise<{ available: boolean; error?: string }> => {
+    try {
+      const validation = await validateUsername(username);
+      return {
+        available: validation.valid,
+        error: validation.error
+      };
+    } catch (error: any) {
+      return {
+        available: false,
+        error: error.message || 'Failed to check username'
+      };
+    }
+  };
+
+  return {
+    identity,
+    hasUsername,
+    isLoading,
+    setUsername,
+    checkUsernameAvailability,
+    reloadIdentity: loadIdentity
+  };
+}

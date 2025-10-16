@@ -9,44 +9,32 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Eye, Download } from "lucide-react";
 import { format } from "date-fns";
 
 interface PaymentsTableProps {
   searchQuery: string;
 }
 
-export function PaymentsTable({ searchQuery }: PaymentsTableProps) {
+export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
   const { data: payments, isLoading } = useQuery({
     queryKey: ["payments", searchQuery],
     queryFn: async () => {
       let query = supabase
         .from("payments")
         .select(`
-          id,
-          amount,
-          payment_method,
-          payment_date,
-          reference_number,
-          invoice_id,
-          invoices!inner(
+          *,
+          invoices (
             invoice_number,
-            student_id,
-            students!inner(
-              profile_id,
-              profiles!inner(
-                full_name
-              )
+            students (
+              admission_number,
+              profiles (full_name)
             )
           )
         `)
-        .order("payment_date", { ascending: false });
-
-      if (searchQuery) {
-        query = query.or(
-          `reference_number.ilike.%${searchQuery}%`
-        );
-      }
+        .order("payment_date", { ascending: false})
+        .limit(100);
 
       const { data, error } = await query;
       if (error) throw error;
@@ -54,64 +42,70 @@ export function PaymentsTable({ searchQuery }: PaymentsTableProps) {
     },
   });
 
-  if (isLoading) {
-    return (
-      <div className="space-y-3">
-        {[...Array(5)].map((_, i) => (
-          <Skeleton key={i} className="h-16 w-full" />
-        ))}
-      </div>
-    );
-  }
+  const getMethodBadge = (method: string) => {
+    return <Badge variant="outline">{method}</Badge>;
+  };
 
-  if (!payments || payments.length === 0) {
-    return (
-      <div className="text-center py-12 border rounded-lg">
-        <p className="text-muted-foreground">No payments found</p>
-      </div>
-    );
+  if (isLoading) {
+    return <div className="text-center py-8">Loading payments...</div>;
   }
 
   return (
-    <div className="border rounded-lg">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Date</TableHead>
-            <TableHead>Invoice</TableHead>
-            <TableHead>Student</TableHead>
-            <TableHead>Amount</TableHead>
-            <TableHead>Method</TableHead>
-            <TableHead>Reference</TableHead>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Payment Date</TableHead>
+          <TableHead>Student</TableHead>
+          <TableHead>Invoice #</TableHead>
+          <TableHead>Amount</TableHead>
+          <TableHead>Method</TableHead>
+          <TableHead>Reference</TableHead>
+          <TableHead className="text-right">Actions</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {payments?.map((payment) => (
+          <TableRow key={payment.id}>
+            <TableCell>
+              {payment.created_at ? format(new Date(payment.created_at), "PP") : "-"}
+            </TableCell>
+            <TableCell>
+              {payment.invoices?.students?.profiles?.full_name}
+              <br />
+              <span className="text-xs text-muted-foreground">
+                {payment.invoices?.students?.admission_number}
+              </span>
+            </TableCell>
+            <TableCell className="font-medium">
+              {payment.invoices?.invoice_number}
+            </TableCell>
+            <TableCell className="font-semibold">
+              ${payment.amount.toLocaleString()}
+            </TableCell>
+            <TableCell>{getMethodBadge(payment.method)}</TableCell>
+            <TableCell className="text-xs text-muted-foreground">
+              {payment.reference || "-"}
+            </TableCell>
+            <TableCell className="text-right">
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" size="icon">
+                  <Eye className="h-4 w-4" />
+                </Button>
+                <Button variant="ghost" size="icon">
+                  <Download className="h-4 w-4" />
+                </Button>
+              </div>
+            </TableCell>
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {payments.map((payment: any) => (
-            <TableRow key={payment.id}>
-              <TableCell>
-                {format(new Date(payment.payment_date), "MMM dd, yyyy")}
-              </TableCell>
-              <TableCell className="font-medium">
-                {payment.invoices.invoice_number}
-              </TableCell>
-              <TableCell>
-                {payment.invoices.students.profiles.full_name}
-              </TableCell>
-              <TableCell className="font-medium">
-                ${Number(payment.amount).toLocaleString()}
-              </TableCell>
-              <TableCell>
-                <Badge variant="outline">
-                  {payment.payment_method}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-muted-foreground">
-                {payment.reference_number || "—"}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+        ))}
+        {payments?.length === 0 && (
+          <TableRow>
+            <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+              No payments found
+            </TableCell>
+          </TableRow>
+        )}
+      </TableBody>
+    </Table>
   );
 }

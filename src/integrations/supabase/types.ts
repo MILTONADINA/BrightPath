@@ -2650,6 +2650,53 @@ export type Database = {
           },
         ]
       }
+      messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          priority: string
+          read: boolean
+          recipient_ids: string[]
+          sender_id: string
+          subject: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          priority?: string
+          read?: boolean
+          recipient_ids: string[]
+          sender_id: string
+          subject: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          priority?: string
+          read?: boolean
+          recipient_ids?: string[]
+          sender_id?: string
+          subject?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mpesa_settings: {
         Row: {
           callback_url: string | null

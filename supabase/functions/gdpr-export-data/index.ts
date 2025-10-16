@@ -28,9 +28,10 @@ async function logAuditEvent(supabaseClient: any, event: any) {
   }
 }
 
-const corsHeaders = getCorsHeaders(null);
-
 serve(async (req) => {
+  const origin = req.headers.get('origin');
+  const corsHeaders = getCorsHeaders(origin);
+  
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -153,8 +154,10 @@ serve(async (req) => {
       headers: {
         ...corsHeaders,
         "Content-Type": "application/json",
-        "Cache-Control": "no-store, no-cache, must-revalidate",
+        "Cache-Control": "no-store, no-cache, must-revalidate, private",
         "Content-Disposition": `attachment; filename="data-export-${user.id}.json"`,
+        "Pragma": "no-cache",
+        "Expires": "0",
       },
     });
   } catch (error) {

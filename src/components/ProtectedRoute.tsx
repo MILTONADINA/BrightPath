@@ -1,4 +1,4 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Loader2 } from "lucide-react";
 import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
@@ -15,9 +15,10 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
   const { user, profile, isLoading, hasRole } = useAuth();
+  const location = useLocation();
   const [mustChangePassword, setMustChangePassword] = useState<boolean | null>(null);
   const [checkingPassword, setCheckingPassword] = useState(true);
-
+  const [showSetupError, setShowSetupError] = useState(false);
   // Check if user must change password
   useEffect(() => {
     async function checkPasswordStatus() {
@@ -46,6 +47,16 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     checkPasswordStatus();
   }, [user, profile]);
 
+  // Grace period to avoid flashing setup error while profile is being prepared
+  useEffect(() => {
+    if (!user) { setShowSetupError(false); return; }
+    if (!profile?.tenant_id || !profile?.school_id) {
+      const t = setTimeout(() => setShowSetupError(true), 1500);
+      return () => clearTimeout(t);
+    }
+    setShowSetupError(false);
+  }, [user, profile]);
+
   if (isLoading || checkingPassword) {
     return (
       <div className="flex items-center justify-center min-h-screen" role="status" aria-label="Loading">
@@ -71,13 +82,27 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
 
   // Check if profile setup is complete
   if (!profile?.tenant_id || !profile?.school_id) {
-    // Only admin/school_admin/principal roles can access SetupWizard
+    // If we're on any onboarding route, always show the Setup Wizard
+    if (location.pathname.startsWith('/onboarding')) {
+      return <SetupWizard />;
+    }
+
+    // Admin/school_admin/principal roles can access SetupWizard
     const canSetupSchool = hasRole('admin') || hasRole('school_admin') || hasRole('principal');
-    
     if (canSetupSchool) {
       return <SetupWizard />;
     }
-    
+
+    // During the grace period, avoid flashing an error and show a loader instead
+    if (!showSetupError) {
+      return (
+        <div className="flex items-center justify-center min-h-screen" role="status" aria-label="Loading">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
+          <span className="sr-only">Loading...</span>
+        </div>
+      );
+    }
+
     // Students, parents, and other staff should contact their admin
     return (
       <div className="flex items-center justify-center min-h-screen p-4" role="alert">

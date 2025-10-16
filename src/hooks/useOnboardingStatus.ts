@@ -1,0 +1,117 @@
+import { useState, useEffect } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import type { OnboardingPersona } from "@/types/onboarding";
+
+interface OnboardingStatus {
+  isLoading: boolean;
+  isComplete: boolean;
+  persona: OnboardingPersona | null;
+  shouldRedirect: boolean;
+  redirectPath: string | null;
+}
+
+export function useOnboardingStatus() {
+  const { user } = useAuth();
+  const [status, setStatus] = useState<OnboardingStatus>({
+    isLoading: true,
+    isComplete: false,
+    persona: null,
+    shouldRedirect: false,
+    redirectPath: null,
+  });
+
+  useEffect(() => {
+    if (!user) {
+      setStatus({
+        isLoading: false,
+        isComplete: false,
+        persona: null,
+        shouldRedirect: false,
+        redirectPath: null,
+      });
+      return;
+    }
+
+    checkOnboardingStatus();
+  }, [user]);
+
+  const checkOnboardingStatus = async () => {
+    try {
+      // Check if user has a profile and their roles
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id, school_id")
+        .eq("id", user!.id)
+        .single();
+
+      // If no profile, they need onboarding
+      if (!profile) {
+        setStatus({
+          isLoading: false,
+          isComplete: false,
+          persona: "school_admin",
+          shouldRedirect: true,
+          redirectPath: "/onboarding/school-admin",
+        });
+        return;
+      }
+
+      // Check for incomplete onboarding state
+      const { data: onboardingState } = await supabase
+        .from("onboarding_state")
+        .select("*")
+        .eq("user_id", user!.id)
+        .is("completed_at", null)
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (onboardingState) {
+        // They have incomplete onboarding - redirect to appropriate flow
+        const redirectPath =
+          onboardingState.persona === "school_admin"
+            ? "/onboarding/school-admin"
+            : "/onboarding/user";
+
+        setStatus({
+          isLoading: false,
+          isComplete: false,
+          persona: onboardingState.persona as OnboardingPersona,
+          shouldRedirect: true,
+          redirectPath,
+        });
+        return;
+      }
+
+      // Check if they have completed onboarding
+      const { data: completedOnboarding } = await supabase
+        .from("onboarding_state")
+        .select("*")
+        .eq("user_id", user!.id)
+        .not("completed_at", "is", null)
+        .order("completed_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      setStatus({
+        isLoading: false,
+        isComplete: !!completedOnboarding,
+        persona: (completedOnboarding?.persona as OnboardingPersona) || null,
+        shouldRedirect: false,
+        redirectPath: null,
+      });
+    } catch (error) {
+      console.error("Error checking onboarding status:", error);
+      setStatus({
+        isLoading: false,
+        isComplete: false,
+        persona: null,
+        shouldRedirect: false,
+        redirectPath: null,
+      });
+    }
+  };
+
+  return status;
+}

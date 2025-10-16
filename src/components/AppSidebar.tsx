@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation, NavLink } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -104,6 +104,18 @@ export function AppSidebar() {
     fetchInstitutionLevel();
   }, [profile?.tenant_id]);
 
+  const contentRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    const saved = sessionStorage.getItem('app-sidebar-scroll');
+    if (saved) el.scrollTop = Number(saved);
+    const onScroll = () => sessionStorage.setItem('app-sidebar-scroll', String(el.scrollTop));
+    el.addEventListener('scroll', onScroll);
+    return () => el.removeEventListener('scroll', onScroll);
+  }, [location.pathname]);
+
   const isActive = (url: string) => location.pathname === url;
 
   const menuItems = getMenuItems(institutionLevel);
@@ -130,7 +142,7 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="overflow-y-auto">
+      <SidebarContent className="overflow-y-auto" ref={contentRef}>
         <SidebarGroup>
           <SidebarGroupLabel className="text-xs sm:text-sm">Main Menu</SidebarGroupLabel>
           <SidebarGroupContent>

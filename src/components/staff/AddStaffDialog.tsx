@@ -18,15 +18,12 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { toast } from "sonner";
-import { useState } from "react";
+import { useCreateStaff } from "@/hooks/useStaff";
 
 const staffSchema = z.object({
   full_name: z.string().min(2, "Full name is required"),
   email: z.string().email("Invalid email"),
   phone: z.string().optional(),
-  roles: z.array(z.string()).min(1, "At least one role is required"),
 });
 
 type StaffFormData = z.infer<typeof staffSchema>;
@@ -47,7 +44,7 @@ const availableRoles = [
 ];
 
 export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
-  const [isLoading, setIsLoading] = useState(false);
+  const createMutation = useCreateStaff();
   
   const form = useForm<StaffFormData>({
     resolver: zodResolver(staffSchema),
@@ -55,23 +52,23 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
       full_name: "",
       email: "",
       phone: "",
-      roles: [],
     },
   });
 
   const onSubmit = async (data: StaffFormData) => {
-    setIsLoading(true);
     try {
-      // This would call the invitation system
-      toast.success("Staff invitation sent", {
-        description: "The staff member will receive an email to set up their account",
+      await createMutation.mutateAsync({
+        full_name: data.full_name,
+        email: data.email,
+        phone: data.phone || "",
+        department_id: null,
+        hire_date: new Date().toISOString().split('T')[0],
       });
       form.reset();
       onOpenChange(false);
     } catch (error: any) {
-      toast.error(error.message || "Failed to send invitation");
-    } finally {
-      setIsLoading(false);
+      // Error is already handled by the mutation
+      console.error(error);
     }
   };
 
@@ -129,44 +126,6 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="roles"
-              render={() => (
-                <FormItem>
-                  <FormLabel>Roles</FormLabel>
-                  <div className="space-y-2">
-                    {availableRoles.map((role) => (
-                      <FormField
-                        key={role.id}
-                        control={form.control}
-                        name="roles"
-                        render={({ field }) => (
-                          <FormItem className="flex items-center space-x-2 space-y-0">
-                            <FormControl>
-                              <Checkbox
-                                checked={field.value?.includes(role.id)}
-                                onCheckedChange={(checked) => {
-                                  const newValue = checked
-                                    ? [...(field.value || []), role.id]
-                                    : field.value?.filter((v) => v !== role.id);
-                                  field.onChange(newValue);
-                                }}
-                              />
-                            </FormControl>
-                            <FormLabel className="font-normal cursor-pointer">
-                              {role.label}
-                            </FormLabel>
-                          </FormItem>
-                        )}
-                      />
-                    ))}
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
             <div className="flex justify-end gap-3 pt-4">
               <Button
                 type="button"
@@ -175,8 +134,8 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isLoading}>
-                {isLoading ? "Sending..." : "Send Invitation"}
+              <Button type="submit" disabled={createMutation.isPending}>
+                {createMutation.isPending ? "Creating..." : "Add Staff Member"}
               </Button>
             </div>
           </form>

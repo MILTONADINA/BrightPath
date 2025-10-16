@@ -6125,6 +6125,19 @@ export type Database = {
         Args: { p_term_id: string }
         Returns: undefined
       }
+      create_staff_with_profile: {
+        Args: {
+          p_department_id: string
+          p_email: string
+          p_full_name: string
+          p_hire_date: string
+          p_phone: string
+        }
+        Returns: {
+          profile_id: string
+          staff_id: string
+        }[]
+      }
       create_student_with_profile: {
         Args: {
           p_admission_date: string

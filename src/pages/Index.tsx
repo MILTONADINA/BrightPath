@@ -309,7 +309,7 @@ const Index = () => {
             <div>
               <h4 className="mb-4 text-sm font-semibold">Company</h4>
               <ul className="space-y-3 text-sm text-muted-foreground">
-                <li><a href="#about" className="hover:text-foreground transition-colors">About</a></li>
+                <li><a href="/about" className="hover:text-foreground transition-colors">About</a></li>
                 <li><a href="#about" className="hover:text-foreground transition-colors">Contact</a></li>
                 <li><a href="#about" className="hover:text-foreground transition-colors">Careers</a></li>
               </ul>
@@ -317,9 +317,9 @@ const Index = () => {
             <div>
               <h4 className="mb-4 text-sm font-semibold">Legal</h4>
               <ul className="space-y-3 text-sm text-muted-foreground">
-                <li><a href="#about" className="hover:text-foreground transition-colors">Privacy</a></li>
-                <li><a href="#about" className="hover:text-foreground transition-colors">Terms</a></li>
-                <li><a href="#about" className="hover:text-foreground transition-colors">Security</a></li>
+                <li><a href="/privacy" className="hover:text-foreground transition-colors">Privacy</a></li>
+                <li><a href="/terms" className="hover:text-foreground transition-colors">Terms</a></li>
+                <li><a href="/security-info" className="hover:text-foreground transition-colors">Security</a></li>
               </ul>
             </div>
           </div>

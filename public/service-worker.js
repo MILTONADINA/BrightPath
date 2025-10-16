@@ -44,24 +44,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // API requests - network first
+  // API requests - DO NOT CACHE AUTH/SENSITIVE RESPONSES
   if (event.request.url.includes('/rest/') || event.request.url.includes('/functions/')) {
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          // Cache successful responses
-          if (response.status === 200) {
-            const responseClone = response.clone();
-            caches.open(RUNTIME_CACHE).then((cache) => {
-              cache.put(event.request, responseClone);
-            });
-          }
-          return response;
-        })
-        .catch(() => {
-          // Fallback to cache if offline
-          return caches.match(event.request);
-        })
+      fetch(event.request).catch(() => new Response('Offline', { status: 503 }))
     );
     return;
   }

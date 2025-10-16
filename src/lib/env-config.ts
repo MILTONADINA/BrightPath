@@ -12,13 +12,24 @@ const envSchema = z.object({
   VITE_SUPABASE_PROJECT_ID: z.string().min(1),
   
   // Storage encryption key (required for production)
-  VITE_STORAGE_ENCRYPTION_KEY: z.string().min(32).optional(),
+  VITE_STORAGE_ENCRYPTION_KEY: z.string().min(32),
   
   // Environment
   DEV: z.boolean(),
   PROD: z.boolean(),
   MODE: z.enum(['development', 'production', 'test']),
-});
+}).refine(
+  (data) => {
+    // Enforce encryption key in production
+    if (data.PROD && (!data.VITE_STORAGE_ENCRYPTION_KEY || data.VITE_STORAGE_ENCRYPTION_KEY.length < 32)) {
+      return false;
+    }
+    return true;
+  },
+  {
+    message: "VITE_STORAGE_ENCRYPTION_KEY must be at least 32 characters in production",
+  }
+);
 
 type EnvConfig = z.infer<typeof envSchema>;
 

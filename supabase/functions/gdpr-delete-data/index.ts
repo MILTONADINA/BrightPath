@@ -5,9 +5,29 @@
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
-import { logAuditEvent, AUDIT_ACTIONS } from "../_shared/audit-logger.ts";
+
+const AUDIT_ACTIONS = {
+  GDPR_REQUEST: "gdpr_request",
+} as const;
+
+async function logAuditEvent(supabaseClient: any, event: any) {
+  try {
+    await supabaseClient.from("audit_logs").insert({
+      tenant_id: event.tenantId,
+      user_id: event.userId,
+      action: event.action,
+      entity_type: event.entityType,
+      entity_id: event.entityId,
+      metadata: event.metadata || {},
+      ip_address: event.ipAddress,
+      user_agent: event.userAgent,
+    });
+  } catch (error) {
+    console.error("Failed to log audit event:", error);
+  }
+}
 
 const corsHeaders = getCorsHeaders(null);
 

@@ -85,17 +85,19 @@ const Index = () => {
   const groupPlans = pricingTiers?.filter(tier => 
     tier.name.toLowerCase().includes('group') || 
     tier.name.toLowerCase().includes('network')
-  ).map((tier, idx) => ({
-    name: tier.display_name,
-    price: tier.price_monthly === 0 ? "Contact Sales" : `${tier.currency} ${tier.price_monthly.toLocaleString()}`,
-    period: tier.price_monthly === 0 ? "" : "/school/month",
-    features: (Array.isArray(tier.features) ? tier.features : []) as string[],
-    cta: tier.price_monthly === 0 ? "Contact Sales" : "Get Started",
-    popular: false,
-    maxStudents: tier.max_students,
-    isCustom: false
-  })) || [];
-
+  ).map((tier, idx) => {
+    const currency = tier.currency || 'KES';
+    return {
+      name: tier.display_name,
+      price: tier.price_monthly === 0 ? "Contact Sales" : `${currency} ${tier.price_monthly.toLocaleString()}`,
+      period: tier.price_monthly === 0 ? "" : "/school/month",
+      features: (Array.isArray(tier.features) ? tier.features : []) as string[],
+      cta: tier.price_monthly === 0 ? "Contact Sales" : "Get Started",
+      popular: false,
+      maxStudents: tier.max_students,
+      isCustom: false
+    };
+  }) || [];
   return (
     <div className="min-h-screen bg-background">
       {/* Navigation */}
@@ -254,7 +256,7 @@ const Index = () => {
                 <Loader2 className="h-8 w-8 animate-spin" />
               </div>
             ) : (
-              <Accordion type="single" collapsible className="w-full space-y-4">
+              <Accordion type="single" collapsible defaultValue="group" className="w-full space-y-4">
                 {/* Standalone Plans */}
                 <AccordionItem value="standalone" className="border rounded-lg bg-card">
                   <AccordionTrigger className="px-6 hover:no-underline">

@@ -118,6 +118,7 @@ const SubscriptionSettings = lazy(() => import("./pages/settings/SubscriptionSet
 const SubjectCatalog = lazy(() => import("./pages/admin/SubjectCatalog"));
 const Students = lazy(() => import("./pages/students/Students"));
 const StaffManagement = lazy(() => import("./pages/staff/StaffManagement"));
+const FeesManagement = lazy(() => import("./pages/finance/FeesManagement"));
 
 const config = getConfig();
 
@@ -428,7 +429,7 @@ const App = () => {
                 <ErrorBoundary>
                   <ProtectedRoute>
                     <RBACRoute path="/fees">
-                      <Fees />
+                      <FeesManagement />
                     </RBACRoute>
                   </ProtectedRoute>
                 </ErrorBoundary>

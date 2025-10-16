@@ -89,20 +89,12 @@ const Index = () => {
         if (templatesError) throw templatesError;
         setPlanTemplates(templates || []);
 
-        // Load group pricing from pricing_tiers
-        const { data: tiers, error: tiersError } = await supabase
-          .from('pricing_tiers')
-          .select('name, price_monthly')
-          .like('name', 'group_%')
-          .eq('is_active', true);
-
-        if (tiersError) throw tiersError;
-        
-        // Map group pricing by plan name
+        // Map group pricing by plan name from plan templates
+        // Apply same base pricing as onboarding (before volume discounts)
         const pricingMap: Record<string, number> = {};
-        (tiers || []).forEach((tier: any) => {
-          const planName = tier.name.replace('group_', '');
-          pricingMap[planName] = tier.price_monthly;
+        (templates || []).forEach((template: any) => {
+          const planName = template.name.toLowerCase();
+          pricingMap[planName] = template.pricing?.base_monthly || 0;
         });
         setGroupPricing(pricingMap);
 
@@ -371,20 +363,27 @@ const Index = () => {
                     </div>
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
+                    <div className="mb-3 px-2 py-2 bg-muted/50 rounded-md text-sm text-muted-foreground">
+                      <strong>Base pricing shown.</strong> Volume discounts apply based on number of schools, students, and staff during signup.
+                    </div>
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
                        {groupPlans.map((plan, idx) => {
-                        const planKey = plan.name.toLowerCase();
-                        const groupPrice = groupPricing[planKey] || 0;
+                        const basePrice = plan.pricing?.base_monthly || 0;
                         return (
                           <Card key={`group-${plan.id}`} className="p-6 hover:shadow-lg transition-shadow h-[400px] flex flex-col">
                             <div className="mb-3 flex-shrink-0">
                               <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>
-                              <div className="flex items-baseline gap-1">
-                                <span className="text-3xl font-bold">
-                                  {groupPrice === 0 ? "Contact Sales" : `KES ${groupPrice.toLocaleString()}`}
-                                </span>
-                                {groupPrice > 0 && (
-                                  <span className="text-muted-foreground text-sm">/month</span>
+                              <div className="flex flex-col gap-1">
+                                <div className="flex items-baseline gap-1">
+                                  <span className="text-3xl font-bold">
+                                    {basePrice === 0 ? "Contact Sales" : `KES ${basePrice.toLocaleString()}`}
+                                  </span>
+                                  {basePrice > 0 && (
+                                    <span className="text-muted-foreground text-sm">/month</span>
+                                  )}
+                                </div>
+                                {basePrice > 0 && (
+                                  <span className="text-xs text-muted-foreground">Starting price per school</span>
                                 )}
                               </div>
                             </div>
@@ -428,7 +427,7 @@ const Index = () => {
                               className="w-full mt-3 flex-shrink-0"
                               onClick={() => navigate("/school-admin/signup")}
                             >
-                              {groupPrice === 0 ? "Contact Sales" : "Get Started"}
+                              {basePrice === 0 ? "Contact Sales" : "Get Started"}
                             </Button>
                           </Card>
                         );

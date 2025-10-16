@@ -278,7 +278,6 @@ export function CustomPlanBuilder() {
           </div>
 
           <Button 
-            variant="outline"
             className="w-full mt-3 flex-shrink-0"
             onClick={handleContinue}
           >

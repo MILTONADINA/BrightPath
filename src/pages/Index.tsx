@@ -186,7 +186,7 @@ const Index = () => {
       {/* Features Grid */}
       <section id="features" className="border-b py-24 md:py-32">
         <div className="container mx-auto px-4">
-          <div className="mb-20 max-w-2xl">
+          <div className="mb-20 max-w-2xl mx-auto text-center">
             <h2 className="mb-4 text-4xl font-bold tracking-tight md:text-5xl">
               Everything you need
             </h2>
@@ -194,7 +194,7 @@ const Index = () => {
               Complete school management tools built for African institutions
             </p>
           </div>
-          <div className="grid gap-px bg-border md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-px bg-border md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
             {features.map((feature, index) => (
               <div 
                 key={index} 
@@ -225,7 +225,7 @@ const Index = () => {
               <Loader2 className="h-8 w-8 animate-spin" />
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-3 max-w-5xl mx-auto">
               {formattedTiers.map((tier, index) => (
               <div 
                 key={index} 
@@ -284,9 +284,9 @@ const Index = () => {
       </section>
 
       {/* Footer */}
-      <footer className="py-16">
+      <footer className="py-16 md:py-20">
         <div className="container mx-auto px-4">
-          <div className="grid gap-12 md:grid-cols-4">
+          <div className="grid gap-12 md:grid-cols-4 max-w-6xl mx-auto">
             <div>
               <div className="mb-4 flex items-center gap-2">
                 <div className="flex h-7 w-7 items-center justify-center rounded-md bg-foreground">
@@ -323,7 +323,7 @@ const Index = () => {
               </ul>
             </div>
           </div>
-          <div className="mt-16 border-t pt-8 text-sm text-muted-foreground">
+          <div className="mt-16 border-t pt-8 text-sm text-muted-foreground text-center max-w-6xl mx-auto">
             © 2025 SchoolHub. All rights reserved.
           </div>
         </div>

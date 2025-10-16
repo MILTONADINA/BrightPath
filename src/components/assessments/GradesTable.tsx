@@ -1,0 +1,113 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Eye, Edit } from "lucide-react";
+
+interface GradesTableProps {
+  searchQuery: string;
+}
+
+export default function GradesTable({ searchQuery }: GradesTableProps) {
+  const { data: grades, isLoading } = useQuery({
+    queryKey: ["grades", searchQuery],
+    queryFn: async () => {
+      let query = supabase
+        .from("grades")
+        .select(`
+          *,
+          students (
+            admission_number,
+            profiles (full_name)
+          ),
+          assessments (
+            name,
+            total_marks,
+            courses (name, code)
+          )
+        `)
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const getGradeBadge = (score: number, totalMarks: number) => {
+    const percentage = (score / totalMarks) * 100;
+    if (percentage >= 80) return <Badge>A</Badge>;
+    if (percentage >= 70) return <Badge variant="secondary">B</Badge>;
+    if (percentage >= 60) return <Badge variant="outline">C</Badge>;
+    if (percentage >= 50) return <Badge variant="outline">D</Badge>;
+    return <Badge variant="destructive">F</Badge>;
+  };
+
+  if (isLoading) {
+    return <div className="text-center py-8">Loading grades...</div>;
+  }
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Student</TableHead>
+          <TableHead>Admission No.</TableHead>
+          <TableHead>Assessment</TableHead>
+          <TableHead>Course</TableHead>
+          <TableHead>Score</TableHead>
+          <TableHead>Grade</TableHead>
+          <TableHead>Remarks</TableHead>
+          <TableHead className="text-right">Actions</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {grades?.map((grade) => (
+          <TableRow key={grade.id}>
+            <TableCell className="font-medium">
+              {grade.students?.profiles?.full_name}
+            </TableCell>
+            <TableCell>{grade.students?.admission_number}</TableCell>
+            <TableCell>{grade.assessments?.name}</TableCell>
+            <TableCell>
+              {grade.assessments?.courses?.code} - {grade.assessments?.courses?.name}
+            </TableCell>
+            <TableCell>
+              {grade.score} / {grade.assessments?.total_marks}
+            </TableCell>
+            <TableCell>
+              {getGradeBadge(grade.score, grade.assessments?.total_marks || 100)}
+            </TableCell>
+            <TableCell className="max-w-xs truncate">{grade.remarks || "-"}</TableCell>
+            <TableCell className="text-right">
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" size="icon">
+                  <Eye className="h-4 w-4" />
+                </Button>
+                <Button variant="ghost" size="icon">
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+        {grades?.length === 0 && (
+          <TableRow>
+            <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+              No grades found
+            </TableCell>
+          </TableRow>
+        )}
+      </TableBody>
+    </Table>
+  );
+}

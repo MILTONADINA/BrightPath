@@ -26,6 +26,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
   const [isVerifying, setIsVerifying] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [verificationMethod, setVerificationMethod] = useState<"email" | "sms" | "whatsapp">("email");
+  const [verificationId, setVerificationId] = useState<string | null>(null);
   const { toast } = useToast();
 
   const {
@@ -59,14 +60,33 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
 
     setIsSendingOTP(true);
     try {
-      // Simulate OTP sending
-      await new Promise<void>((resolve) => setTimeout(resolve, 1500));
-
-      setOtpSent(true);
-      toast({
-        title: "OTP Sent",
-        description: `Verification code sent to ${identifier}`,
-      });
+      if (isEmail) {
+        const { data, error } = await supabase.functions.invoke('send-email-otp', {
+          body: { email: identifier }
+        });
+        
+        if (error) throw error;
+        if (!data.success) throw new Error(data.error || 'Failed to send OTP');
+        
+        setVerificationId(data.verificationId);
+        setOtpSent(true);
+        toast({
+          title: "OTP Sent",
+          description: `Verification code sent to ${identifier}`,
+        });
+      } else if (isPhone) {
+        toast({
+          title: "Not Available",
+          description: "Phone verification requires API configuration. Please use email for now.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: "Please enter a valid email address",
+          variant: "destructive",
+        });
+      }
     } catch (error: any) {
       toast({
         title: "Error",
@@ -79,38 +99,45 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
   };
 
   const onSubmit = async (data: ActivationForm) => {
+    if (!verificationId) {
+      toast({
+        title: "Error",
+        description: "Please request a verification code first",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsVerifying(true);
     try {
-      // Simulate OTP verification
-      await new Promise<void>((resolve) => setTimeout(resolve, 1500));
+      const { data: verifyData, error } = await supabase.functions.invoke('verify-email-otp', {
+        body: { 
+          verificationId,
+          code: data.otp,
+          email: identifier
+        }
+      });
+      
+      if (error) throw error;
+      if (!verifyData.success) throw new Error(verifyData.error || 'Invalid verification code');
 
-      const success = data.otp === "123456"; // Demo: accept 123456
+      await Analytics.trackOnboardingStepCompleted(
+        "activation",
+        Date.now(),
+        0,
+        correlationId
+      );
 
-      if (success) {
-        await Analytics.trackOnboardingStepCompleted(
-          "activation",
-          Date.now(),
-          0,
-          correlationId
-        );
+      toast({
+        title: "Verified",
+        description: "Email verified successfully!",
+      });
 
-        toast({
-          title: "Verified",
-          description: "Account activated successfully",
-        });
-
-        onNext();
-      } else {
-        toast({
-          title: "Invalid Code",
-          description: "The verification code you entered is incorrect",
-          variant: "destructive",
-        });
-      }
+      onNext();
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.message || "Verification failed",
+        description: error.message || "Verification failed. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -221,7 +248,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
           )}
 
           <p className="text-xs text-center text-muted-foreground">
-            Demo: Use code <strong>123456</strong> to verify
+            A verification code will be sent to your email
           </p>
         </form>
       </CardContent>

@@ -1,0 +1,108 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Users, CheckCircle, XCircle, Clock } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { startOfWeek, endOfWeek } from "date-fns";
+
+export function AttendanceSummaryCards() {
+  const { data: summary, isLoading } = useQuery({
+    queryKey: ["attendance-summary"],
+    queryFn: async () => {
+      const weekStart = startOfWeek(new Date());
+      const weekEnd = endOfWeek(new Date());
+
+      const { data: sessions } = await supabase
+        .from("attendance_sessions")
+        .select(`
+          id,
+          date,
+          attendance_records(
+            status
+          )
+        `)
+        .gte("date", weekStart.toISOString().split("T")[0])
+        .lte("date", weekEnd.toISOString().split("T")[0]);
+
+      let totalPresent = 0;
+      let totalAbsent = 0;
+      let totalLate = 0;
+      let totalRecords = 0;
+
+      sessions?.forEach((session: any) => {
+        session.attendance_records?.forEach((record: any) => {
+          totalRecords++;
+          if (record.status === "present") totalPresent++;
+          if (record.status === "absent") totalAbsent++;
+          if (record.status === "late") totalLate++;
+        });
+      });
+
+      const attendanceRate = totalRecords > 0 
+        ? Math.round((totalPresent / totalRecords) * 100) 
+        : 0;
+
+      return {
+        totalRecords,
+        totalPresent,
+        totalAbsent,
+        totalLate,
+        attendanceRate,
+      };
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <div className="grid gap-4 md:grid-cols-4">
+        {[...Array(4)].map((_, i) => (
+          <Skeleton key={i} className="h-32" />
+        ))}
+      </div>
+    );
+  }
+
+  const cards = [
+    {
+      title: "Attendance Rate",
+      value: `${summary?.attendanceRate || 0}%`,
+      icon: Users,
+      description: "This week",
+    },
+    {
+      title: "Present",
+      value: summary?.totalPresent || 0,
+      icon: CheckCircle,
+      description: "Students present",
+    },
+    {
+      title: "Absent",
+      value: summary?.totalAbsent || 0,
+      icon: XCircle,
+      description: "Students absent",
+    },
+    {
+      title: "Late",
+      value: summary?.totalLate || 0,
+      icon: Clock,
+      description: "Late arrivals",
+    },
+  ];
+
+  return (
+    <div className="grid gap-4 md:grid-cols-4">
+      {cards.map((card) => (
+        <Card key={card.title}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
+            <card.icon className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{card.value}</div>
+            <p className="text-xs text-muted-foreground">{card.description}</p>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}

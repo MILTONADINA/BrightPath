@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
 import { User, Mail, Phone, MapPin, Save, Camera } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -131,38 +132,80 @@ export function UserSettings() {
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="language">Language</Label>
-              <Input
-                id="language"
+              <Select
                 value={settings.language}
-                onChange={(e) => setSettings({ ...settings, language: e.target.value })}
-              />
+                onValueChange={(value) => setSettings({ ...settings, language: value })}
+              >
+                <SelectTrigger id="language">
+                  <SelectValue placeholder="Select language" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-50">
+                  <SelectItem value="English">English</SelectItem>
+                  <SelectItem value="Swahili">Swahili</SelectItem>
+                  <SelectItem value="French">French</SelectItem>
+                  <SelectItem value="Arabic">Arabic</SelectItem>
+                  <SelectItem value="Portuguese">Portuguese</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="timezone">Timezone</Label>
-              <Input
-                id="timezone"
+              <Select
                 value={settings.timezone}
-                onChange={(e) => setSettings({ ...settings, timezone: e.target.value })}
-              />
+                onValueChange={(value) => setSettings({ ...settings, timezone: value })}
+              >
+                <SelectTrigger id="timezone">
+                  <SelectValue placeholder="Select timezone" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-50">
+                  <SelectItem value="Africa/Nairobi">East Africa (EAT)</SelectItem>
+                  <SelectItem value="Africa/Lagos">West Africa (WAT)</SelectItem>
+                  <SelectItem value="Africa/Cairo">Egypt (EET)</SelectItem>
+                  <SelectItem value="Africa/Johannesburg">South Africa (SAST)</SelectItem>
+                  <SelectItem value="Africa/Casablanca">Morocco (WET)</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="dateFormat">Date Format</Label>
-              <Input
-                id="dateFormat"
+              <Select
                 value={settings.dateFormat}
-                onChange={(e) => setSettings({ ...settings, dateFormat: e.target.value })}
-              />
+                onValueChange={(value) => setSettings({ ...settings, dateFormat: value })}
+              >
+                <SelectTrigger id="dateFormat">
+                  <SelectValue placeholder="Select date format" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-50">
+                  <SelectItem value="DD/MM/YYYY">DD/MM/YYYY</SelectItem>
+                  <SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem>
+                  <SelectItem value="YYYY-MM-DD">YYYY-MM-DD</SelectItem>
+                  <SelectItem value="DD-MM-YYYY">DD-MM-YYYY</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="currency">Currency</Label>
-              <Input
-                id="currency"
+              <Select
                 value={settings.currency}
-                onChange={(e) => setSettings({ ...settings, currency: e.target.value })}
-              />
+                onValueChange={(value) => setSettings({ ...settings, currency: value })}
+              >
+                <SelectTrigger id="currency">
+                  <SelectValue placeholder="Select currency" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-50">
+                  <SelectItem value="KES">KES - Kenyan Shilling</SelectItem>
+                  <SelectItem value="UGX">UGX - Uganda Shilling</SelectItem>
+                  <SelectItem value="TZS">TZS - Tanzanian Shilling</SelectItem>
+                  <SelectItem value="NGN">NGN - Nigerian Naira</SelectItem>
+                  <SelectItem value="GHS">GHS - Ghanaian Cedi</SelectItem>
+                  <SelectItem value="ZAR">ZAR - South African Rand</SelectItem>
+                  <SelectItem value="USD">USD - US Dollar</SelectItem>
+                  <SelectItem value="EUR">EUR - Euro</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </CardContent>
@@ -250,11 +293,19 @@ export function UserSettings() {
                   Control who can see your profile
                 </p>
               </div>
-              <Input
+              <Select
                 value={settings.profileVisibility}
-                onChange={(e) => setSettings({ ...settings, profileVisibility: e.target.value })}
-                className="w-32"
-              />
+                onValueChange={(value) => setSettings({ ...settings, profileVisibility: value })}
+              >
+                <SelectTrigger className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-50">
+                  <SelectItem value="public">Public</SelectItem>
+                  <SelectItem value="school">School Only</SelectItem>
+                  <SelectItem value="private">Private</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             
             <Separator />

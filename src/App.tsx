@@ -14,6 +14,7 @@ import { getConfig } from "@/lib/config";
 import { ThemeProvider } from "@/components/theme-provider";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { UpdateNotification } from "@/components/pwa/UpdateNotification";
+import { CommandMenu } from "@/components/navigation/CommandMenu";
 import "@/i18n/config";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
@@ -137,6 +138,7 @@ const App = () => {
             <Sonner />
             <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
               <AuthProvider>
+                <CommandMenu />
               <Suspense fallback={<LoadingSpinner size="lg" text="Loading..." className="min-h-screen" />}>
       <Routes>
         <Route path="/" element={<Index />} />

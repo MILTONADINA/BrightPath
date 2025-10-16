@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { usePricingTiers } from "@/hooks/usePricingTiers";
+import { CustomPlanBuilder } from "@/components/pricing/CustomPlanBuilder";
 import { Loader2 } from "lucide-react";
 import { 
   GraduationCap, 
@@ -375,26 +376,13 @@ const Index = () => {
                       <div className="text-left">
                         <h3 className="text-xl font-semibold">Enterprise & Custom Plans</h3>
                         <p className="text-sm text-muted-foreground mt-1">
-                          Tailored solutions for your specific needs
+                          Build your own plan with the features you need
                         </p>
                       </div>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
-                    <div className="text-center py-8 space-y-4">
-                      <p className="text-muted-foreground max-w-2xl mx-auto">
-                        Need a custom solution? We offer flexible plans tailored to your institution's unique requirements, 
-                        including dedicated support, custom integrations, and volume discounts.
-                      </p>
-                      <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                        <Button size="lg" onClick={() => navigate("/school-admin/signup")}>
-                          Contact Sales
-                        </Button>
-                        <Button size="lg" variant="outline" onClick={() => navigate("/auth")}>
-                          Sign in to Discuss
-                        </Button>
-                      </div>
-                    </div>
+                    <CustomPlanBuilder />
                   </AccordionContent>
                 </AccordionItem>
               </Accordion>

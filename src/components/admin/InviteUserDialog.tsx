@@ -51,9 +51,10 @@ type InviteFormData = z.infer<typeof inviteSchema>;
 interface InviteUserDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSuccess?: () => void;
 }
 
-export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) {
+export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDialogProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [inviteLink, setInviteLink] = useState<string | null>(null);
@@ -124,6 +125,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
     setTempPassword(null);
     setRole("");
     onOpenChange(false);
+    onSuccess?.();
   };
 
   return (

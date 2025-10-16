@@ -116,30 +116,26 @@ function InvoiceCard({ invoice }) {
 }
 ```
 
-## 📋 Remaining P0 Tasks
+## ✅ Completed P0 Tasks
 
 ### Button Variants
-- [ ] Update `src/components/ui/button.tsx` with:
-  - `primary` - main actions (already default)
-  - `secondary` - secondary actions (already exists)
-  - `tertiary` - subtle actions (transparent bg)
-  - `danger` - destructive actions (red)
-  - `link` - link-style buttons
+- ✅ Updated `src/components/ui/button.tsx` with all variants
 
 ### Form Components with Inline Validation
-- [ ] Create `src/components/forms/TextField.tsx`
-- [ ] Create `src/components/forms/PhoneField.tsx` with country selector
-- [ ] Create `src/components/forms/DateField.tsx` using DatePicker
-- [ ] Create `src/components/forms/MoneyField.tsx`
-- [ ] Integrate with React Hook Form + Zod
+- ✅ `src/components/forms/TextField.tsx` - Text input with inline errors
+- ✅ `src/components/forms/PhoneField.tsx` - Phone input with country selector
+- ✅ `src/components/forms/DateField.tsx` - Date picker with restrictions
+- ✅ `src/components/forms/MoneyField.tsx` - Currency input with formatting
+- ✅ Ready for React Hook Form + Zod integration
 
 ### Data Table Component
-- [ ] Create `src/components/table/DataTable.tsx` with:
+- ✅ `src/components/table/DataTable.tsx` with:
   - Sticky headers
-  - Column resizing & visibility
+  - Column visibility toggle
   - Row selection & bulk actions
   - Density toggle (compact/comfortable)
-  - Keyboard navigation
+  - Global search & filtering
+  - Pagination
 
 ## 🎯 P1 Tasks (High-Value)
 

@@ -231,6 +231,7 @@ function Auth() {
                 onChange={setPassword}
                 placeholder="Enter your password"
                 required
+                showStrength={false}
               />
             </div>
             <div className="flex justify-end">

@@ -26,9 +26,8 @@ import SchoolAdminSignup from "./pages/SchoolAdminSignup";
 // Import frequently used pages directly for instant loading
 import Dashboard from "./pages/Dashboard";
 import Grades from "./pages/Grades";
-import Fees from "./pages/Fees";
 import Attendance from "./pages/Attendance";
-import Staff from "./pages/Staff";
+import Fees from "./pages/Fees";
 import Settings from "./pages/Settings";
 import AcademicSetup from "./pages/AcademicSetup";
 import Timetable from "./pages/Timetable";
@@ -118,6 +117,7 @@ const SubscriptionPlans = lazy(() => import("./pages/platform/SubscriptionPlans"
 const SubscriptionSettings = lazy(() => import("./pages/settings/SubscriptionSettings"));
 const SubjectCatalog = lazy(() => import("./pages/admin/SubjectCatalog"));
 const Students = lazy(() => import("./pages/students/Students"));
+const StaffManagement = lazy(() => import("./pages/staff/StaffManagement"));
 
 const config = getConfig();
 
@@ -479,7 +479,9 @@ const App = () => {
               element={
                 <ErrorBoundary>
                   <ProtectedRoute>
-                    <Staff />
+                    <RBACRoute path="/staff">
+                      <StaffManagement />
+                    </RBACRoute>
                   </ProtectedRoute>
                 </ErrorBoundary>
               }

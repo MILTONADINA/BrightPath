@@ -187,7 +187,7 @@ const Index = () => {
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b">
         <div className="container relative mx-auto px-4 py-24 md:py-40">
-          <div className="mx-auto max-w-5xl text-center">
+          <div className="mx-auto max-w-6xl text-center">
             <div className="space-y-8 flex flex-col items-center">
               <h1 className="text-5xl font-bold tracking-tight md:text-7xl lg:text-8xl">
                 Modern school
@@ -239,7 +239,7 @@ const Index = () => {
       {/* Features Grid */}
       <section id="features" className="border-b py-24 md:py-32">
         <div className="container mx-auto px-4">
-          <div className="mb-20 max-w-2xl mx-auto text-center">
+          <div className="mb-16 max-w-3xl mx-auto text-center">
             <h2 className="mb-4 text-4xl font-bold tracking-tight md:text-5xl">
               Everything you need
             </h2>
@@ -265,7 +265,7 @@ const Index = () => {
       {/* Pricing Section */}
       <section id="pricing" className="border-b py-24 md:py-32">
         <div className="container mx-auto px-4">
-          <div className="mb-12 max-w-2xl mx-auto text-center">
+          <div className="mb-16 max-w-3xl mx-auto text-center">
             <h2 className="mb-4 text-4xl font-bold tracking-tight md:text-5xl">
               Pricing
             </h2>
@@ -276,7 +276,7 @@ const Index = () => {
             </p>
           </div>
 
-          <div className="max-w-4xl mx-auto">
+          <div className="max-w-6xl mx-auto">
             {pricingLoading ? (
               <div className="flex justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin" />
@@ -462,7 +462,7 @@ const Index = () => {
       {/* CTA Section */}
       <section className="border-b py-24 md:py-32">
         <div className="container mx-auto px-4">
-          <div className="mx-auto max-w-4xl text-center">
+          <div className="mx-auto max-w-3xl text-center">
             <h2 className="mb-6 text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl">
               Ready to get started?
             </h2>
@@ -471,7 +471,7 @@ const Index = () => {
             </p>
             <Button 
               size="lg" 
-              className="h-12 px-8 text-base mt-3 flex-shrink-0"
+              className="h-12 px-8 text-base"
               onClick={() => navigate("/school-admin/signup")}
             >
               Get Started

@@ -91,40 +91,32 @@ export function useStaffMember(staffId: string) {
 
 export function useCreateStaff() {
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (data: {
-      profile: {
-        full_name: string;
-        email: string;
-        phone?: string;
-      };
-      staff: Omit<StaffInsert, "profile_id">;
+      full_name: string;
+      email: string;
+      phone: string;
+      department_id: string | null;
+      hire_date: string;
     }) => {
-      if (!profile?.tenant_id || !profile?.school_id) {
-        throw new Error("Missing tenant or school information");
-      }
-
-      // Create a temporary profile ID (in real app, would need proper user creation)
-      const tempProfileId = crypto.randomUUID();
-      
-      const { data: newStaff, error: staffError } = await supabase
-        .from("staff")
-        .insert({
-          ...data.staff,
-          profile_id: tempProfileId,
+      const { data: result, error } = await supabase
+        .rpc("create_staff_with_profile", {
+          p_full_name: data.full_name,
+          p_email: data.email,
+          p_phone: data.phone,
+          p_department_id: data.department_id,
+          p_hire_date: data.hire_date,
         })
-        .select()
-        .maybeSingle();
+        .single();
 
-      if (staffError) throw staffError;
-      if (!newStaff) throw new Error("Failed to create staff member");
-      return newStaff;
+      if (error) throw error;
+      if (!result) throw new Error("Failed to create staff member");
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["staff"] });
-      toast.success("Staff member created");
+      toast.success("Staff member created successfully");
     },
     onError: (error: Error) => {
       toast.error(`Failed to create staff: ${error.message}`);

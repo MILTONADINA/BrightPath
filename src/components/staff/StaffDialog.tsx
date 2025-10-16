@@ -128,8 +128,11 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
         });
       } else {
         await createMutation.mutateAsync({
-          staff: staffData,
-          profile: profileData,
+          full_name: formData.full_name,
+          email: formData.email,
+          phone: formData.phone || "",
+          department_id: formData.department_id || null,
+          hire_date: formData.hire_date || new Date().toISOString().split('T')[0],
         });
       }
       onOpenChange(false);

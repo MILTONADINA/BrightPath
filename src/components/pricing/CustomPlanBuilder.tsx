@@ -278,8 +278,7 @@ export function CustomPlanBuilder() {
           </div>
 
           <Button 
-            size="lg" 
-            className="w-full"
+            className="w-full mt-3 flex-shrink-0"
             onClick={handleContinue}
           >
             Continue to Sign Up

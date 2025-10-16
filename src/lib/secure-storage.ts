@@ -116,24 +116,18 @@ export const secureStorage = {
    * @param ttlMinutes Time to live in minutes (optional)
    */
   async setItem(key: string, value: any, ttlMinutes?: number): Promise<void> {
-    const storageData: StorageData = {
-      value,
-      timestamp: Date.now(),
-      expiry: ttlMinutes ? Date.now() + ttlMinutes * 60 * 1000 : undefined,
-    };
     try {
+      const storageData: StorageData = {
+        value,
+        timestamp: Date.now(),
+        expiry: ttlMinutes ? Date.now() + ttlMinutes * 60 * 1000 : undefined,
+      };
+      
       const encrypted = await storageImpl.encrypt(JSON.stringify(storageData));
       localStorage.setItem(key, encrypted);
     } catch (error) {
       const { prodConsole } = await import('./production-logger');
       prodConsole.error('Secure storage write failed:', error);
-      // Fallback: store unencrypted JSON to ensure functionality in preview/non-secure envs
-      try {
-        localStorage.setItem(key, JSON.stringify(storageData));
-        prodConsole.warn?.('Secure storage unavailable. Falling back to plain storage for key:', key);
-      } catch (e) {
-        // noop - preserve original error logging
-      }
     }
   },
 
@@ -148,19 +142,7 @@ export const secureStorage = {
       if (!encrypted) return null;
 
       const decrypted = await storageImpl.decrypt(encrypted);
-      if (!decrypted) {
-        // Fallback: value might be stored in plain JSON
-        try {
-          const plain: StorageData = JSON.parse(encrypted);
-          if (plain.expiry && Date.now() > plain.expiry) {
-            this.removeItem(key);
-            return null;
-          }
-          return plain.value as T;
-        } catch {
-          return null;
-        }
-      }
+      if (!decrypted) return null;
 
       const storageData: StorageData = JSON.parse(decrypted);
 

@@ -27,13 +27,20 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 
 const Index = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [pricingTiers, setPricingTiers] = useState<any[]>([]);
+  const [planTemplates, setPlanTemplates] = useState<any[]>([]);
+  const [groupPricing, setGroupPricing] = useState<Record<string, number>>({});
   const [pricingLoading, setPricingLoading] = useState(true);
+  const [expandedPlan, setExpandedPlan] = useState<string | null>(null);
 
   const features = [
     {
@@ -68,48 +75,55 @@ const Index = () => {
     }
   ];
 
-  // Load pricing tiers (has standalone + group separation)
+  // Load plan templates (rich features) and group pricing
   useEffect(() => {
-    const loadTiers = async () => {
+    const loadData = async () => {
       try {
-        const { data, error } = await supabase
-          .from('pricing_tiers')
+        // Load plan templates with rich features
+        const { data: templates, error: templatesError } = await supabase
+          .from('plan_templates')
           .select('*')
-          .eq('is_active', true)
-          .order('display_order', { ascending: true});
+          .eq('status', 'active')
+          .order('pricing->base_monthly', { ascending: true });
 
-        if (error) throw error;
-        setPricingTiers(data || []);
+        if (templatesError) throw templatesError;
+        setPlanTemplates(templates || []);
+
+        // Load group pricing from pricing_tiers
+        const { data: tiers, error: tiersError } = await supabase
+          .from('pricing_tiers')
+          .select('name, price_monthly')
+          .like('name', 'group_%')
+          .eq('is_active', true);
+
+        if (tiersError) throw tiersError;
+        
+        // Map group pricing by plan name
+        const pricingMap: Record<string, number> = {};
+        (tiers || []).forEach((tier: any) => {
+          const planName = tier.name.replace('group_', '');
+          pricingMap[planName] = tier.price_monthly;
+        });
+        setGroupPricing(pricingMap);
+
       } catch (error) {
-        console.error("Error loading pricing tiers:", error);
+        console.error("Error loading plans:", error);
       } finally {
         setPricingLoading(false);
       }
     };
-    loadTiers();
+    loadData();
   }, []);
 
-  const standalonePlans = pricingTiers
-    .filter(t => !t.name.toLowerCase().includes('group'))
-    .map((tier, idx) => ({
-      id: tier.id,
-      name: tier.display_name,
-      price: tier.price_monthly,
-      features: Array.isArray(tier.features) ? tier.features : [],
-      maxStudents: tier.max_students,
-      popular: idx === 1,
-    }));
+  const getFeatureDisplay = (featureKey: string, featureValue: any) => {
+    if (typeof featureValue === 'string') {
+      return featureKey.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
+    }
+    return featureKey.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
+  };
 
-  const groupPlans = pricingTiers
-    .filter(t => t.name.toLowerCase().includes('group'))
-    .map((tier) => ({
-      id: tier.id,
-      name: tier.display_name,
-      price: tier.price_monthly,
-      features: Array.isArray(tier.features) ? tier.features : [],
-      maxStudents: tier.max_students,
-      popular: false,
-    }));
+  const standalonePlans = planTemplates.filter(p => !p.name.toLowerCase().includes('custom'));
+  const groupPlans = planTemplates.filter(p => !p.name.toLowerCase().includes('custom'));
   return (
     <div className="min-h-screen bg-background">
       {/* Navigation */}
@@ -283,38 +297,61 @@ const Index = () => {
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
-                      {standalonePlans.map((plan) => (
+                      {standalonePlans.map((plan, idx) => (
                         <Card key={plan.id} className="p-6 hover:shadow-lg transition-shadow h-[400px] flex flex-col">
-                          <div className="mb-4 flex-shrink-0">
+                          <div className="mb-3 flex-shrink-0">
                             <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>
                             <div className="flex items-baseline gap-1">
                               <span className="text-3xl font-bold">
-                                {plan.price === 0 ? "Free" : `KES ${plan.price.toLocaleString()}`}
+                                {(plan.pricing?.base_monthly || 0) === 0 ? "Free" : `KES ${(plan.pricing?.base_monthly || 0).toLocaleString()}`}
                               </span>
-                              {plan.price > 0 && (
+                              {(plan.pricing?.base_monthly || 0) > 0 && (
                                 <span className="text-muted-foreground text-sm">/month</span>
                               )}
                             </div>
-                            {plan.maxStudents && (
-                              <p className="text-sm text-muted-foreground mt-1">
-                                Up to {plan.maxStudents.toLocaleString()} students
-                              </p>
-                            )}
                           </div>
-                          <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-2 mb-4">
-                            {plan.features.map((feature: string, idx: number) => (
-                              <div key={idx} className="flex items-start gap-2">
+                          <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-2 min-h-0">
+                            {Object.entries(plan.features || {}).slice(0, 4).map(([key, value]) => (
+                              <div key={key} className="flex items-start gap-2">
                                 <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
-                                <span className="text-sm">{feature}</span>
+                                <span className="text-sm">{getFeatureDisplay(key, value)}</span>
                               </div>
                             ))}
+                            {Object.keys(plan.features || {}).length > 4 && (
+                              <Collapsible 
+                                open={expandedPlan === `standalone-${plan.id}`}
+                                onOpenChange={(open) => setExpandedPlan(open ? `standalone-${plan.id}` : null)}
+                              >
+                                <CollapsibleContent className="space-y-2 mt-2">
+                                  {Object.entries(plan.features || {}).slice(4).map(([key, value]) => (
+                                    <div key={key} className="flex items-start gap-2">
+                                      <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
+                                      <span className="text-sm">{getFeatureDisplay(key, value)}</span>
+                                    </div>
+                                  ))}
+                                </CollapsibleContent>
+                                <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline w-full mt-2">
+                                  {expandedPlan === `standalone-${plan.id}` ? (
+                                    <>
+                                      <ChevronDown className="h-3 w-3 rotate-180" />
+                                      Show less
+                                    </>
+                                  ) : (
+                                    <>
+                                      <ChevronDown className="h-3 w-3" />
+                                      +{Object.keys(plan.features || {}).length - 4} more
+                                    </>
+                                  )}
+                                </CollapsibleTrigger>
+                              </Collapsible>
+                            )}
                           </div>
                           <Button 
-                            variant={plan.popular ? "default" : "outline"}
-                            className="w-full mt-auto flex-shrink-0"
+                            variant={idx === 1 ? "default" : "outline"}
+                            className="w-full mt-3 flex-shrink-0"
                             onClick={() => navigate("/school-admin/signup")}
                           >
-                            {plan.price === 0 ? "Start Free" : "Get Started"}
+                            {(plan.pricing?.base_monthly || 0) === 0 ? "Start Free" : "Get Started"}
                           </Button>
                         </Card>
                       ))}
@@ -336,41 +373,68 @@ const Index = () => {
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
-                      {groupPlans.map((plan) => (
-                        <Card key={plan.id} className="p-6 hover:shadow-lg transition-shadow h-[400px] flex flex-col">
-                          <div className="mb-4 flex-shrink-0">
-                            <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>
-                            <div className="flex items-baseline gap-1">
-                              <span className="text-3xl font-bold">
-                                {plan.price === 0 ? "Contact Sales" : `KES ${plan.price.toLocaleString()}`}
-                              </span>
-                              {plan.price > 0 && (
-                                <span className="text-muted-foreground text-sm">/month</span>
+                      {groupPlans.map((plan) => {
+                        const planKey = plan.name.toLowerCase();
+                        const groupPrice = groupPricing[planKey] || 0;
+                        return (
+                          <Card key={`group-${plan.id}`} className="p-6 hover:shadow-lg transition-shadow h-[400px] flex flex-col">
+                            <div className="mb-3 flex-shrink-0">
+                              <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>
+                              <div className="flex items-baseline gap-1">
+                                <span className="text-3xl font-bold">
+                                  {groupPrice === 0 ? "Contact Sales" : `KES ${groupPrice.toLocaleString()}`}
+                                </span>
+                                {groupPrice > 0 && (
+                                  <span className="text-muted-foreground text-sm">/month</span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-2 min-h-0">
+                              {Object.entries(plan.features || {}).slice(0, 4).map(([key, value]) => (
+                                <div key={key} className="flex items-start gap-2">
+                                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
+                                  <span className="text-sm">{getFeatureDisplay(key, value)}</span>
+                                </div>
+                              ))}
+                              {Object.keys(plan.features || {}).length > 4 && (
+                                <Collapsible 
+                                  open={expandedPlan === `group-${plan.id}`}
+                                  onOpenChange={(open) => setExpandedPlan(open ? `group-${plan.id}` : null)}
+                                >
+                                  <CollapsibleContent className="space-y-2 mt-2">
+                                    {Object.entries(plan.features || {}).slice(4).map(([key, value]) => (
+                                      <div key={key} className="flex items-start gap-2">
+                                        <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
+                                        <span className="text-sm">{getFeatureDisplay(key, value)}</span>
+                                      </div>
+                                    ))}
+                                  </CollapsibleContent>
+                                  <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline w-full mt-2">
+                                    {expandedPlan === `group-${plan.id}` ? (
+                                      <>
+                                        <ChevronDown className="h-3 w-3 rotate-180" />
+                                        Show less
+                                      </>
+                                    ) : (
+                                      <>
+                                        <ChevronDown className="h-3 w-3" />
+                                        +{Object.keys(plan.features || {}).length - 4} more
+                                      </>
+                                    )}
+                                  </CollapsibleTrigger>
+                                </Collapsible>
                               )}
                             </div>
-                            {plan.maxStudents && (
-                              <p className="text-sm text-muted-foreground mt-1">
-                                Up to {plan.maxStudents.toLocaleString()} students per school
-                              </p>
-                            )}
-                          </div>
-                          <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-2 mb-4">
-                            {plan.features.map((feature: string, idx: number) => (
-                              <div key={idx} className="flex items-start gap-2">
-                                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
-                                <span className="text-sm">{feature}</span>
-                              </div>
-                            ))}
-                          </div>
-                          <Button 
-                            variant="outline"
-                            className="w-full mt-auto flex-shrink-0"
-                            onClick={() => navigate("/school-admin/signup")}
-                          >
-                            {plan.price === 0 ? "Contact Sales" : "Get Started"}
-                          </Button>
-                        </Card>
-                      ))}
+                            <Button 
+                              variant="outline"
+                              className="w-full mt-3 flex-shrink-0"
+                              onClick={() => navigate("/school-admin/signup")}
+                            >
+                              {groupPrice === 0 ? "Contact Sales" : "Get Started"}
+                            </Button>
+                          </Card>
+                        );
+                      })}
                     </div>
                   </AccordionContent>
                 </AccordionItem>

@@ -106,16 +106,23 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     // Students, parents, and other staff should contact their admin
     return (
       <div className="flex items-center justify-center min-h-screen p-4" role="alert">
-        <Alert variant="destructive" className="max-w-md">
+        <Alert variant="destructive" className="max-w-md" aria-live="assertive">
           <AlertDescription className="text-center space-y-4">
-            <h2 className="text-2xl font-bold">Account Setup Incomplete</h2>
+            <h2 className="text-2xl font-bold">Account Setup Pending</h2>
             <p className="text-muted-foreground">
-              Your account has not been properly set up by your institution's administrator.
-              Please contact your school's IT department or administration to complete your account setup.
+              Your institution hasn’t completed your account setup yet. This can take a few minutes after first sign-in.
             </p>
             <p className="text-sm text-muted-foreground">
-              Staff members should be added by administrators with proper school and role assignments.
+              If this continues, contact your school’s IT or administrator to finalize your school and role assignment.
             </p>
+            <div className="flex items-center justify-center gap-4 pt-2">
+              <button onClick={() => window.location.reload()} className="text-primary hover:underline">
+                Try again
+              </button>
+              <a href="/onboarding" className="text-primary hover:underline">
+                Open Setup Wizard
+              </a>
+            </div>
           </AlertDescription>
         </Alert>
       </div>

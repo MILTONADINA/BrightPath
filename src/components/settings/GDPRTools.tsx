@@ -180,7 +180,7 @@ export function GDPRTools() {
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
-                  onClick={() => deleteTenantData.mutate()}
+                  onClick={() => deleteTenantData.mutate("User requested full data deletion")}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 >
                   Submit Deletion Request

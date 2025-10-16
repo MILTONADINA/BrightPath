@@ -181,6 +181,9 @@ export function SetupWizard() {
           .eq('id', result.tenant_id);
       }
 
+      // Wait a moment for database to propagate
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
       toast.success("Setup complete! Your school is configured with country-specific settings.");
       navigate("/dashboard");
       window.location.reload();

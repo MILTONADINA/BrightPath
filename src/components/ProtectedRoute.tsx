@@ -51,7 +51,7 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   useEffect(() => {
     if (!user) { setShowSetupError(false); return; }
     if (!profile?.tenant_id || !profile?.school_id) {
-      const t = setTimeout(() => setShowSetupError(true), 1500);
+      const t = setTimeout(() => setShowSetupError(true), 3000);
       return () => clearTimeout(t);
     }
     setShowSetupError(false);

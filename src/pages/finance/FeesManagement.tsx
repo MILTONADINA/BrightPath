@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, Search, DollarSign } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { InvoicesTable } from "@/components/finance/InvoicesTable";
-import { PaymentsTable } from "@/components/finance/PaymentsTable";
+import InvoicesTable from "@/components/finance/InvoicesTable";
+import PaymentsTable from "@/components/finance/PaymentsTable";
 import { FeeStructuresTable } from "@/components/finance/FeeStructuresTable";
-import { CreateInvoiceDialog } from "@/components/finance/CreateInvoiceDialog";
+import CreateInvoiceDialog from "@/components/finance/CreateInvoiceDialog";
 import { CreateFeeStructureDialog } from "@/components/finance/CreateFeeStructureDialog";
 import { FinanceSummaryCards } from "@/components/finance/FinanceSummaryCards";
 import { useAuth } from "@/contexts/AuthContext";
@@ -15,7 +15,6 @@ import { useAuth } from "@/contexts/AuthContext";
 const FeesManagement = () => {
   const { hasRole } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
-  const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
   const [isFeeStructureDialogOpen, setIsFeeStructureDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("invoices");
 
@@ -40,10 +39,7 @@ const FeesManagement = () => {
                 <DollarSign className="mr-2 h-4 w-4" />
                 Fee Structure
               </Button>
-              <Button onClick={() => setIsInvoiceDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Create Invoice
-              </Button>
+              <CreateInvoiceDialog />
             </div>
           )}
         </div>
@@ -81,11 +77,6 @@ const FeesManagement = () => {
             <FeeStructuresTable searchQuery={searchQuery} />
           </TabsContent>
         </Tabs>
-
-        <CreateInvoiceDialog
-          open={isInvoiceDialogOpen}
-          onOpenChange={setIsInvoiceDialogOpen}
-        />
 
         <CreateFeeStructureDialog
           open={isFeeStructureDialogOpen}

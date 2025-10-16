@@ -105,6 +105,10 @@ const AdvancedScheduling = lazy(() => import("./pages/scheduling/AdvancedSchedul
 const SecurityDashboardPage = lazy(() => import("./pages/security/SecurityDashboard"));
 const TwoFactorSetup = lazy(() => import("./pages/security/TwoFactorSetup"));
 const AuditLogs = lazy(() => import("./pages/security/AuditLogs"));
+const About = lazy(() => import("./pages/About"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const Terms = lazy(() => import("./pages/Terms"));
+const SecurityPage = lazy(() => import("./pages/Security"));
 
 const config = getConfig();
 
@@ -136,6 +140,10 @@ const App = () => {
       <Routes>
         <Route path="/" element={<Index />} />
         <Route path="/auth" element={<Auth />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/security-info" element={<SecurityPage />} />
         <Route path="/accept-invitation" element={<AcceptInvitation />} />
         <Route path="/school-admin/signup" element={<SchoolAdminSignup />} />
             <Route path="/reset-password" element={<ResetPassword />} />

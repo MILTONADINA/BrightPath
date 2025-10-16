@@ -119,6 +119,7 @@ const Students = lazy(() => import("./pages/students/Students"));
 const StaffManagement = lazy(() => import("./pages/staff/StaffManagement"));
 const FeesManagement = lazy(() => import("./pages/finance/FeesManagement"));
 const AttendanceManagement = lazy(() => import("./pages/attendance/AttendanceManagement"));
+const CoursesManagement = lazy(() => import("./pages/courses/CoursesManagement"));
 
 const config = getConfig();
 
@@ -452,6 +453,18 @@ const App = () => {
                   <ProtectedRoute>
                     <RBACRoute path="/attendance">
                       <AttendanceManagement />
+                    </RBACRoute>
+                  </ProtectedRoute>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/courses"
+              element={
+                <ErrorBoundary>
+                  <ProtectedRoute>
+                    <RBACRoute path="/courses">
+                      <CoursesManagement />
                     </RBACRoute>
                   </ProtectedRoute>
                 </ErrorBoundary>

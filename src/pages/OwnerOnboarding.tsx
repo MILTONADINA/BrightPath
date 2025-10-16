@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { OWNER_ONBOARDING_STEPS } from "@/types/onboarding";
 import { OrgBasicsStep } from "@/components/onboarding/steps/OrgBasicsStep";
@@ -12,6 +14,8 @@ import { OnboardingSuccessStep } from "@/components/onboarding/steps/OnboardingS
 import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { Loader2 } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 // Placeholder components for steps not yet implemented
@@ -97,6 +101,50 @@ const allSteps = [
 ];
 
 export default function OwnerOnboarding() {
+  const navigate = useNavigate();
+  const [isChecking, setIsChecking] = useState(true);
+
+  useEffect(() => {
+    const checkOnboardingCompletion = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          navigate("/auth");
+          return;
+        }
+
+        // Check if user has already completed school admin onboarding
+        const { data: existingState } = await supabase
+          .from("onboarding_state")
+          .select("completed_at")
+          .eq("user_id", user.id)
+          .eq("persona", "school_admin")
+          .maybeSingle();
+
+        if (existingState?.completed_at) {
+          // Already completed, redirect to dashboard
+          navigate("/dashboard", { replace: true });
+          return;
+        }
+
+        setIsChecking(false);
+      } catch (error) {
+        console.error("Error checking onboarding status:", error);
+        setIsChecking(false);
+      }
+    };
+
+    checkOnboardingCompletion();
+  }, [navigate]);
+
+  if (isChecking) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <OnboardingFlow
       persona="school_admin"

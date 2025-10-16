@@ -19,7 +19,8 @@ const FEATURE_PRICING = {
   dedicated_account_manager: { name: "Dedicated Account Manager", price: 8000, included: false },
 };
 
-const PARAMETER_PRICING = {
+// Pricing differs: group plans are 3x more expensive
+const STANDALONE_PRICING = {
   seats: {
     name: "Student Capacity",
     basePrice: 10000,
@@ -38,16 +39,56 @@ const PARAMETER_PRICING = {
     max: 1000,
     step: 10,
   },
+};
+
+const GROUP_PRICING = {
+  seats: {
+    name: "Student Capacity",
+    basePrice: 30000,
+    pricePerUnit: 45,
+    unit: "students",
+    min: 100,
+    max: 10000,
+    step: 50,
+  },
+  storage: {
+    name: "Storage",
+    basePrice: 6000,
+    pricePerUnit: 1500,
+    unit: "GB",
+    min: 10,
+    max: 1000,
+    step: 10,
+  },
   schools: {
     name: "Number of Schools",
     basePrice: 0,
     pricePerUnit: 0,
     unit: "schools",
-    min: 1,
+    min: 2,
     max: 100,
     step: 1,
   },
 };
+
+// Countries with their currencies
+const COUNTRIES = [
+  { code: "KE", name: "Kenya", currency: "KES" },
+  { code: "UG", name: "Uganda", currency: "UGX" },
+  { code: "TZ", name: "Tanzania", currency: "TZS" },
+  { code: "RW", name: "Rwanda", currency: "RWF" },
+  { code: "NG", name: "Nigeria", currency: "NGN" },
+  { code: "GH", name: "Ghana", currency: "GHS" },
+  { code: "ZA", name: "South Africa", currency: "ZAR" },
+];
+
+// School levels from the system
+const SCHOOL_LEVELS = [
+  { value: "primary", label: "Primary School" },
+  { value: "secondary", label: "Secondary School" },
+  { value: "tvet", label: "TVET (Technical & Vocational)" },
+  { value: "university", label: "University" },
+];
 
 export function CustomPlanBuilder() {
   const navigate = useNavigate();
@@ -60,12 +101,24 @@ export function CustomPlanBuilder() {
   });
   const [orgDetails, setOrgDetails] = useState({
     country: "KE",
+    currency: "KES",
     level: "secondary",
   });
+
+  // Get pricing based on plan type
+  const getPricing = () => {
+    return planType === "group" ? GROUP_PRICING : STANDALONE_PRICING;
+  };
+
+  const getCurrency = () => {
+    const country = COUNTRIES.find(c => c.code === orgDetails.country);
+    return country?.currency || "KES";
+  };
 
   const calculatePrice = () => {
     let featureCost = 0;
     let capacityCost = 0;
+    const pricing = getPricing();
 
     // Add feature costs (same regardless of plan type)
     Object.entries(features).forEach(([key, enabled]) => {
@@ -77,7 +130,7 @@ export function CustomPlanBuilder() {
     // Calculate capacity costs (seats + storage)
     Object.entries(parameters).forEach(([key, value]) => {
       if (key === "schools") return; // handled as multiplier for group plans
-      const param = PARAMETER_PRICING[key as keyof typeof PARAMETER_PRICING];
+      const param = pricing[key as keyof typeof pricing];
       if (param) {
         const cost = param.basePrice + Math.floor((value as number) / param.step) * param.pricePerUnit;
         capacityCost += cost;
@@ -100,7 +153,8 @@ export function CustomPlanBuilder() {
 
   const handleParameterChange = (paramKey: string, value: string) => {
     const numValue = parseInt(value) || 0;
-    const param = PARAMETER_PRICING[paramKey as keyof typeof PARAMETER_PRICING];
+    const pricing = getPricing();
+    const param = pricing[paramKey as keyof typeof pricing];
     
     if (param) {
       const clampedValue = Math.max(param.min, Math.min(param.max, numValue));
@@ -170,7 +224,7 @@ export function CustomPlanBuilder() {
                     {feature.name}
                   </Label>
                   <p className="text-sm text-muted-foreground mt-1">
-                    +KES {feature.price.toLocaleString()}/month
+                    +{getCurrency()} {feature.price.toLocaleString()}/month
                   </p>
                 </div>
               </div>
@@ -183,7 +237,7 @@ export function CustomPlanBuilder() {
       <div>
         <h4 className="text-lg font-semibold mb-4">Capacity Limits</h4>
         <div className="grid gap-4 md:grid-cols-2">
-          {Object.entries(PARAMETER_PRICING)
+          {Object.entries(getPricing())
             .filter(([key]) => key !== "schools" || planType === "group")
             .map(([key, param]) => (
               <Card key={key} className="p-4">
@@ -205,7 +259,7 @@ export function CustomPlanBuilder() {
                 </div>
                 {key !== "schools" && (
                   <p className="text-sm text-muted-foreground mt-2">
-                    Base: KES {param.basePrice.toLocaleString()} + KES {param.pricePerUnit}/{param.step} {param.unit}
+                    Base: {getCurrency()} {param.basePrice.toLocaleString()} + {getCurrency()} {param.pricePerUnit}/{param.step} {param.unit}
                   </p>
                 )}
               </Card>
@@ -223,11 +277,20 @@ export function CustomPlanBuilder() {
               id="country"
               className="mt-2 w-full border rounded-md p-2 bg-background text-foreground"
               value={orgDetails.country}
-              onChange={(e) => setOrgDetails((prev) => ({ ...prev, country: e.target.value }))}
+              onChange={(e) => {
+                const country = COUNTRIES.find(c => c.code === e.target.value);
+                setOrgDetails((prev) => ({ 
+                  ...prev, 
+                  country: e.target.value,
+                  currency: country?.currency || "KES"
+                }));
+              }}
             >
-              <option value="KE">Kenya</option>
-              <option value="UG">Uganda</option>
-              <option value="TZ">Tanzania</option>
+              {COUNTRIES.map(country => (
+                <option key={country.code} value={country.code}>
+                  {country.name} ({country.currency})
+                </option>
+              ))}
             </select>
           </div>
           <div>
@@ -238,9 +301,11 @@ export function CustomPlanBuilder() {
               value={orgDetails.level}
               onChange={(e) => setOrgDetails((prev) => ({ ...prev, level: e.target.value }))}
             >
-              <option value="primary">Primary</option>
-              <option value="secondary">Secondary</option>
-              <option value="tertiary">Tertiary</option>
+              {SCHOOL_LEVELS.map(level => (
+                <option key={level.value} value={level.value}>
+                  {level.label}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -253,7 +318,7 @@ export function CustomPlanBuilder() {
             <h4 className="text-lg font-semibold">Estimated Monthly Cost</h4>
             <div className="text-right">
               <div className="text-3xl font-bold">
-                KES {estimatedPrice.toLocaleString()}
+                {getCurrency()} {estimatedPrice.toLocaleString()}
               </div>
               <p className="text-sm text-muted-foreground">per month</p>
             </div>

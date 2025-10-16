@@ -38,6 +38,15 @@ const PARAMETER_PRICING = {
     max: 1000,
     step: 10,
   },
+  schools: {
+    name: "Number of Schools",
+    basePrice: 0,
+    pricePerUnit: 0,
+    unit: "schools",
+    min: 1,
+    max: 100,
+    step: 1,
+  },
 };
 
 export function CustomPlanBuilder() {
@@ -47,25 +56,42 @@ export function CustomPlanBuilder() {
   const [parameters, setParameters] = useState({
     seats: 500,
     storage: 50,
+    schools: 2,
+  });
+  const [orgDetails, setOrgDetails] = useState({
+    country: "KE",
+    level: "secondary",
   });
 
   const calculatePrice = () => {
     let total = 0;
+    let capacityCost = 0; // seats + storage cost that may scale by schools for group plans
 
-    // Add feature costs
+    // Add feature costs (one-time regardless of plan type)
     Object.entries(features).forEach(([key, enabled]) => {
       if (enabled && FEATURE_PRICING[key as keyof typeof FEATURE_PRICING]) {
         total += FEATURE_PRICING[key as keyof typeof FEATURE_PRICING].price;
       }
     });
 
-    // Add parameter costs
+    // Add parameter costs (schools handled separately as a multiplier for group)
     Object.entries(parameters).forEach(([key, value]) => {
+      if (key === "schools") return; // handled as multiplier below
       const param = PARAMETER_PRICING[key as keyof typeof PARAMETER_PRICING];
       if (param) {
-        total += param.basePrice + Math.floor(value / param.step) * param.pricePerUnit;
+        const cost = param.basePrice + Math.floor((value as number) / param.step) * param.pricePerUnit;
+        total += cost;
+        if (key === "seats" || key === "storage") {
+          capacityCost += cost;
+        }
       }
     });
+
+    // If group plan, scale capacity costs by number of schools (features are not multiplied)
+    const schoolCount = Math.max(1, parameters.schools || 1);
+    if (planType === "group" && schoolCount > 1) {
+      total += capacityCost * (schoolCount - 1);
+    }
 
     return total;
   };
@@ -102,6 +128,7 @@ export function CustomPlanBuilder() {
           type: planType,
           features: selectedFeatures,
           parameters,
+          orgDetails,
           estimatedPrice: calculatePrice(),
         },
       },
@@ -161,31 +188,68 @@ export function CustomPlanBuilder() {
       <div>
         <h4 className="text-lg font-semibold mb-4">Capacity Limits</h4>
         <div className="grid gap-4 md:grid-cols-2">
-          {Object.entries(PARAMETER_PRICING).map(([key, param]) => (
-            <Card key={key} className="p-4">
-              <Label htmlFor={key} className="font-medium">
-                {param.name}
-              </Label>
-              <div className="mt-2 flex items-center gap-2">
-                <Input
-                  id={key}
-                  type="number"
-                  min={param.min}
-                  max={param.max}
-                  step={param.step}
-                  value={parameters[key as keyof typeof parameters]}
-                  onChange={(e) => handleParameterChange(key, e.target.value)}
-                  className="w-32"
-                />
-                <span className="text-sm text-muted-foreground">{param.unit}</span>
-              </div>
-              <p className="text-sm text-muted-foreground mt-2">
-                Base: KES {param.basePrice.toLocaleString()} + KES {param.pricePerUnit}/{param.step} {param.unit}
-              </p>
-            </Card>
-          ))}
+          {Object.entries(PARAMETER_PRICING)
+            .filter(([key]) => key !== "schools" || planType === "group")
+            .map(([key, param]) => (
+              <Card key={key} className="p-4">
+                <Label htmlFor={key} className="font-medium">
+                  {param.name}
+                </Label>
+                <div className="mt-2 flex items-center gap-2">
+                  <Input
+                    id={key}
+                    type="number"
+                    min={param.min}
+                    max={param.max}
+                    step={param.step}
+                    value={parameters[key as keyof typeof parameters]}
+                    onChange={(e) => handleParameterChange(key, e.target.value)}
+                    className="w-32"
+                  />
+                  <span className="text-sm text-muted-foreground">{param.unit}</span>
+                </div>
+                {key !== "schools" && (
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Base: KES {param.basePrice.toLocaleString()} + KES {param.pricePerUnit}/{param.step} {param.unit}
+                  </p>
+                )}
+              </Card>
+            ))}
         </div>
       </div>
+
+      {/* Organization Details */}
+      <Card className="p-4">
+        <Label className="text-lg font-semibold mb-4 block">Organization Details</Label>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <Label htmlFor="country" className="font-medium">Country</Label>
+            <select
+              id="country"
+              className="mt-2 w-full border rounded-md p-2 bg-background text-foreground"
+              value={orgDetails.country}
+              onChange={(e) => setOrgDetails((prev) => ({ ...prev, country: e.target.value }))}
+            >
+              <option value="KE">Kenya</option>
+              <option value="UG">Uganda</option>
+              <option value="TZ">Tanzania</option>
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="level" className="font-medium">School Level</Label>
+            <select
+              id="level"
+              className="mt-2 w-full border rounded-md p-2 bg-background text-foreground"
+              value={orgDetails.level}
+              onChange={(e) => setOrgDetails((prev) => ({ ...prev, level: e.target.value }))}
+            >
+              <option value="primary">Primary</option>
+              <option value="secondary">Secondary</option>
+              <option value="tertiary">Tertiary</option>
+            </select>
+          </div>
+        </div>
+      </Card>
 
       {/* Price Summary */}
       <Card className="p-6 bg-muted/50">

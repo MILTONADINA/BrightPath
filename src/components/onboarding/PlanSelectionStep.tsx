@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { PlanTemplate } from "@/types/common";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { GROUP_BASE_PRICES, STANDALONE_BASE_PRICES } from "@/lib/pricing/constants";
 
 interface PlanSelectionStepProps {
   onNext: (planId: string, isCustom?: boolean) => void;
@@ -53,34 +54,15 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     }
   };
 
-  const calculateGroupPricing = (basePrice: number): number => {
-    if (!groupConfig) return basePrice;
-
-    const { totals } = groupConfig;
-    const totalUsers = totals.students + totals.staff;
-    
-    // Volume-based pricing multipliers
-    let multiplier = 1;
-    
-    // School count multiplier
-    if (totals.schools >= 10) {
-      multiplier *= totals.schools * 0.85; // 15% discount per school
-    } else if (totals.schools >= 5) {
-      multiplier *= totals.schools * 0.90; // 10% discount per school
-    } else {
-      multiplier *= totals.schools;
-    }
-    
-    // User volume multiplier (base per-user cost)
-    const perUserCost = totalUsers >= 5000 ? 0.8 : totalUsers >= 2000 ? 1 : totalUsers >= 1000 ? 1.2 : 1.5;
-    multiplier *= perUserCost;
-    
-    return Math.round(basePrice * multiplier);
-  };
-
   const getPlanPrice = (plan: PlanTemplate): number => {
-    const basePrice = plan.pricing.base_monthly || plan.pricing.monthly || 0;
-    return groupConfig ? calculateGroupPricing(basePrice) : basePrice;
+    const planKey = plan.name.toLowerCase() as keyof typeof STANDALONE_BASE_PRICES;
+    
+    // Use GROUP_BASE_PRICES for group configurations, STANDALONE_BASE_PRICES for standalone
+    if (groupConfig) {
+      return (GROUP_BASE_PRICES as Record<string, number>)[planKey] || 0;
+    } else {
+      return (STANDALONE_BASE_PRICES as Record<string, number>)[planKey] || 0;
+    }
   };
 
   const loadPlans = async () => {

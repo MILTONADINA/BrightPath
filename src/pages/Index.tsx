@@ -347,7 +347,6 @@ const Index = () => {
                             )}
                           </div>
                           <Button 
-                            variant="outline"
                             className="w-full mt-3 flex-shrink-0"
                             onClick={() => navigate("/school-admin/signup")}
                           >
@@ -426,7 +425,6 @@ const Index = () => {
                               )}
                             </div>
                             <Button 
-                              variant="outline"
                               className="w-full mt-3 flex-shrink-0"
                               onClick={() => navigate("/school-admin/signup")}
                             >
@@ -472,7 +470,6 @@ const Index = () => {
               Join schools across Africa using SchoolHub
             </p>
             <Button 
-              variant="outline"
               size="lg" 
               className="h-12 px-8 text-base mt-3 flex-shrink-0"
               onClick={() => navigate("/school-admin/signup")}

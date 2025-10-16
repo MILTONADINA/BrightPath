@@ -1,0 +1,171 @@
+/**
+ * Role Context Service
+ * Phase 2.1: Multi-role support with department/title context
+ */
+
+import { supabase } from "@/integrations/supabase/client";
+
+export interface RoleContext {
+  id: string;
+  user_id: string;
+  tenant_id: string;
+  role: string;
+  department_id?: string;
+  title?: string;
+  is_acting: boolean;
+  effective_from: string;
+  effective_to?: string;
+  reports_to?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateRoleContextData {
+  user_id: string;
+  role: string;
+  department_id?: string;
+  title?: string;
+  is_acting?: boolean;
+  effective_from?: string;
+  effective_to?: string;
+  reports_to?: string;
+}
+
+/**
+ * Get effective roles for a user
+ */
+export async function getEffectiveRoles(
+  userId: string,
+  atTime?: string
+): Promise<RoleContext[]> {
+  const { data, error } = await (supabase as any).rpc('get_effective_roles', {
+    p_user_id: userId,
+    p_at_time: atTime || new Date().toISOString()
+  });
+
+  if (error) throw error;
+  return data || [];
+}
+
+/**
+ * Get all role contexts for a user
+ */
+export async function getUserRoleContexts(userId: string): Promise<RoleContext[]> {
+  const { data, error } = await (supabase as any)
+    .from('role_context')
+    .select('*')
+    .eq('user_id', userId)
+    .order('effective_from', { ascending: false });
+
+  if (error) throw error;
+  return data || [];
+}
+
+/**
+ * Create a new role context
+ */
+export async function createRoleContext(
+  roleData: CreateRoleContextData
+): Promise<{ success: boolean; roleContext?: RoleContext; error?: string }> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return { success: false, error: 'Not authenticated' };
+    }
+
+    // Get current user's tenant
+    const { data: profile } = await (supabase as any)
+      .from('profiles')
+      .select('tenant_id')
+      .eq('id', user.id)
+      .single();
+
+    if (!profile) {
+      return { success: false, error: 'User profile not found' };
+    }
+
+    const { data, error } = await (supabase as any)
+      .from('role_context')
+      .insert({
+        ...roleData,
+        tenant_id: profile.tenant_id
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    return { success: true, roleContext: data };
+  } catch (error: any) {
+    console.error('Create role context error:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Update a role context
+ */
+export async function updateRoleContext(
+  roleContextId: string,
+  updates: Partial<CreateRoleContextData>
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { error } = await (supabase as any)
+      .from('role_context')
+      .update(updates)
+      .eq('id', roleContextId);
+
+    if (error) throw error;
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('Update role context error:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * End a role context (set effective_to)
+ */
+export async function endRoleContext(
+  roleContextId: string,
+  endDate?: string
+): Promise<{ success: boolean; error?: string }> {
+  return updateRoleContext(roleContextId, {
+    effective_to: endDate || new Date().toISOString()
+  });
+}
+
+/**
+ * Delete a role context
+ */
+export async function deleteRoleContext(
+  roleContextId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { error } = await (supabase as any)
+      .from('role_context')
+      .delete()
+      .eq('id', roleContextId);
+
+    if (error) throw error;
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('Delete role context error:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * List role contexts for tenant
+ */
+export async function listTenantRoleContexts(): Promise<RoleContext[]> {
+  const { data, error } = await (supabase as any)
+    .from('role_context')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return data || [];
+}

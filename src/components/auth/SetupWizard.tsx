@@ -16,6 +16,7 @@ import { getErrorMessage } from "@/lib/error-utils";
 export function SetupWizard() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const isGroup = ((user?.user_metadata as any)?.setup_type === 'group');
   const [step, setStep] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCountry, setSelectedCountry] = useState("");
@@ -203,7 +204,7 @@ export function SetupWizard() {
         <CardHeader>
           <CardTitle>Complete Your Setup</CardTitle>
           <CardDescription>
-            Step {step + 1} of 3 - {step === 0 ? "Country" : step === 1 ? "Plan" : "School Details"}
+            Step {step + 1} of 3 - {step === 0 ? "Country" : step === 1 ? "Plan" : (isGroup ? "Organization Details" : "School Details")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -221,27 +222,31 @@ export function SetupWizard() {
                   <Input id="lastName" value={formData.lastName} onChange={(e) => setFormData({ ...formData, lastName: e.target.value })} required />
                 </div>
               </div>
-              <div>
-                <Label htmlFor="schoolName">School Name</Label>
-                <Input id="schoolName" value={formData.schoolName} onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })} required />
-              </div>
-              <div>
-                <Label htmlFor="schoolType">School Type</Label>
-                <Select value={formData.schoolType} onValueChange={(value) => setFormData({ ...formData, schoolType: value })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent className="bg-background z-50">
-                    <SelectItem value="kindergarten">Kindergarten</SelectItem>
-                    <SelectItem value="preschool">Preschool</SelectItem>
-                    <SelectItem value="primary">Primary School</SelectItem>
-                    <SelectItem value="middle">Middle School</SelectItem>
-                    <SelectItem value="secondary">Secondary School / High School</SelectItem>
-                    <SelectItem value="college">College</SelectItem>
-                    <SelectItem value="university">University</SelectItem>
-                    <SelectItem value="vocational">Vocational / Technical School</SelectItem>
-                    <SelectItem value="postgraduate">Postgraduate Institution</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              {!isGroup && (
+                <>
+                  <div>
+                    <Label htmlFor="schoolName">School Name</Label>
+                    <Input id="schoolName" value={formData.schoolName} onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })} required />
+                  </div>
+                  <div>
+                    <Label htmlFor="schoolType">School Type</Label>
+                    <Select value={formData.schoolType} onValueChange={(value) => setFormData({ ...formData, schoolType: value })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent className="bg-background z-50">
+                        <SelectItem value="kindergarten">Kindergarten</SelectItem>
+                        <SelectItem value="preschool">Preschool</SelectItem>
+                        <SelectItem value="primary">Primary School</SelectItem>
+                        <SelectItem value="middle">Middle School</SelectItem>
+                        <SelectItem value="secondary">Secondary School / High School</SelectItem>
+                        <SelectItem value="college">College</SelectItem>
+                        <SelectItem value="university">University</SelectItem>
+                        <SelectItem value="vocational">Vocational / Technical School</SelectItem>
+                        <SelectItem value="postgraduate">Postgraduate Institution</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </>
+              )}
               <div className="flex gap-4">
                 <Button type="button" variant="outline" onClick={() => setStep(1)}>Back</Button>
                 <Button type="submit" disabled={isLoading} className="flex-1">

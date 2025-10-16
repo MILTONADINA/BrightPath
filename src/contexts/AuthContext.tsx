@@ -197,7 +197,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signIn = async (email: string, password: string) => {
-    const emailKey = email.toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
+    const emailKey = normalizedEmail;
     
     // Check rate limit
     const rateLimitResult = await loginRateLimiter.isAllowed(emailKey);
@@ -208,7 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const { error } = await supabase.auth.signInWithPassword({
-      email,
+      email: normalizedEmail,
       password,
     });
 

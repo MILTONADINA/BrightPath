@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { CustomPlanBuilder } from "@/components/pricing/CustomPlanBuilder";
+import { STANDALONE_BASE_PRICES, GROUP_BASE_PRICES } from "@/lib/pricing/constants";
 import { Loader2 } from "lucide-react";
 import { 
   GraduationCap, 
@@ -89,13 +90,13 @@ const Index = () => {
         if (templatesError) throw templatesError;
         setPlanTemplates(templates || []);
 
-        // Set group pricing multiplier (3x standalone)
+        // Set group pricing from centralized constants
         const pricingMap: Record<string, number> = {
-          'free': 0,
-          'bronze': 90000,
-          'silver': 150000,
-          'gold': 250000,
-          'platinum': 350000,
+          free: 0,
+          bronze: GROUP_BASE_PRICES.bronze,
+          silver: GROUP_BASE_PRICES.silver,
+          gold: GROUP_BASE_PRICES.gold,
+          platinum: GROUP_BASE_PRICES.platinum,
         };
         setGroupPricing(pricingMap);
 
@@ -291,16 +292,11 @@ const Index = () => {
                   <AccordionContent className="px-6 pb-6">
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
                       {standalonePlans.map((plan, idx) => {
-                        const planKey = plan.name.toLowerCase();
-                        const standalonePricing: Record<string, number> = {
-                          'free': 0,
-                          'bronze': 30000,
-                          'silver': 50000,
-                          'gold': 90000,
-                          'platinum': 150000,
-                        };
-                        const standalonePrice = standalonePricing[planKey] || 0;
-                        return (
+                         const planKey = plan.name.toLowerCase();
+                         const standalonePrice = planKey === 'free' 
+                           ? 0 
+                           : ((STANDALONE_BASE_PRICES as unknown as Record<string, number>)[planKey] ?? 0);
+                         return (
                         <Card key={plan.id} className="p-6 hover:shadow-lg transition-shadow h-[400px] flex flex-col">
                           <div className="mb-3 flex-shrink-0">
                             <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>

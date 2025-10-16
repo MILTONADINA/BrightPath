@@ -1,0 +1,119 @@
+/**
+ * Centralized Pricing Constants
+ * Used across landing page and signup flow for consistency
+ */
+
+// Standalone plan pricing (individual schools)
+export const STANDALONE_BASE_PRICES = {
+  bronze: 30000,
+  silver: 50000,
+  gold: 90000,
+  platinum: 150000,
+} as const;
+
+// Group plan pricing (networks, multi-school)
+export const GROUP_BASE_PRICES = {
+  bronze: 90000,
+  silver: 150000,
+  gold: 250000,
+  platinum: 350000,
+} as const;
+
+// Feature pricing for standalone plans
+export const STANDALONE_FEATURE_PRICING = {
+  advanced_analytics: { name: "Advanced Analytics", price: 5000, included: false },
+  mobile_money: { name: "Mobile Money Integration", price: 3000, included: false },
+  sms_notifications: { name: "SMS Notifications", price: 2000, included: false },
+  whatsapp_integration: { name: "WhatsApp Integration", price: 2500, included: false },
+  custom_reports: { name: "Custom Reports", price: 4000, included: false },
+  api_access: { name: "API Access", price: 6000, included: false },
+  priority_support: { name: "Priority Support", price: 3500, included: false },
+  dedicated_account_manager: { name: "Dedicated Account Manager", price: 8000, included: false },
+} as const;
+
+// Feature pricing for group plans (3x standalone)
+export const GROUP_FEATURE_PRICING = {
+  advanced_analytics: { name: "Advanced Analytics", price: 15000, included: false },
+  mobile_money: { name: "Mobile Money Integration", price: 9000, included: false },
+  sms_notifications: { name: "SMS Notifications", price: 6000, included: false },
+  whatsapp_integration: { name: "WhatsApp Integration", price: 7500, included: false },
+  custom_reports: { name: "Custom Reports", price: 12000, included: false },
+  api_access: { name: "API Access", price: 18000, included: false },
+  priority_support: { name: "Priority Support", price: 10500, included: false },
+  dedicated_account_manager: { name: "Dedicated Account Manager", price: 24000, included: false },
+} as const;
+
+// Capacity parameter pricing for standalone
+export const STANDALONE_PRICING = {
+  seats: {
+    name: "Student Capacity",
+    basePrice: 10000,
+    pricePerUnit: 15,
+    unit: "students",
+    min: 100,
+    max: 10000,
+    step: 50,
+  },
+  storage: {
+    name: "Storage",
+    basePrice: 2000,
+    pricePerUnit: 500,
+    unit: "GB",
+    min: 10,
+    max: 1000,
+    step: 10,
+  },
+} as const;
+
+// Capacity parameter pricing for group plans (3x standalone)
+export const GROUP_PRICING = {
+  seats: {
+    name: "Student Capacity",
+    basePrice: 30000,
+    pricePerUnit: 45,
+    unit: "students",
+    min: 100,
+    max: 10000,
+    step: 50,
+  },
+  storage: {
+    name: "Storage",
+    basePrice: 6000,
+    pricePerUnit: 1500,
+    unit: "GB",
+    min: 10,
+    max: 1000,
+    step: 10,
+  },
+  schools: {
+    name: "Number of Schools",
+    basePrice: 0,
+    pricePerUnit: 0,
+    unit: "schools",
+    min: 2,
+    max: 100,
+    step: 1,
+  },
+} as const;
+
+// Countries with their currencies
+export const COUNTRIES = [
+  { code: "KE", name: "Kenya", currency: "KES" },
+  { code: "UG", name: "Uganda", currency: "UGX" },
+  { code: "TZ", name: "Tanzania", currency: "TZS" },
+  { code: "RW", name: "Rwanda", currency: "RWF" },
+  { code: "NG", name: "Nigeria", currency: "NGN" },
+  { code: "GH", name: "Ghana", currency: "GHS" },
+  { code: "ZA", name: "South Africa", currency: "ZAR" },
+] as const;
+
+// School levels from the system
+export const SCHOOL_LEVELS = [
+  { value: "primary", label: "Primary School" },
+  { value: "secondary", label: "Secondary School" },
+  { value: "tvet", label: "TVET (Technical & Vocational)" },
+  { value: "university", label: "University" },
+] as const;
+
+export type PlanType = "standalone" | "group";
+export type PlanTier = keyof typeof STANDALONE_BASE_PRICES;

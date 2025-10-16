@@ -111,9 +111,17 @@ export default {
         smooth: "var(--transition-smooth)",
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        sm: "0.375rem", // 6px
+        md: "0.75rem",  // 12px
+        lg: "1rem",     // 16px
+        xl: "1.5rem",   // 24px
+        "2xl": "2rem",  // 32px - for cards
+      },
+      spacing: {
+        18: "4.5rem",   // 72px (8*9)
+        22: "5.5rem",   // 88px (8*11)
+        26: "6.5rem",   // 104px (8*13)
+        30: "7.5rem",   // 120px (8*15)
       },
       keyframes: {
         "accordion-down": {

@@ -212,53 +212,34 @@ const Index = () => {
       {/* Pricing Section */}
       <section id="pricing" className="border-b py-24 md:py-32">
         <div className="container mx-auto px-4">
-          <div className="mb-20 max-w-2xl mx-auto text-center">
+          <div className="max-w-2xl mx-auto text-center">
             <h2 className="mb-4 text-4xl font-bold tracking-tight md:text-5xl">
               Pricing
             </h2>
-            <p className="text-xl text-muted-foreground">
-              Simple, transparent pricing that scales with your school
-            </p>
-          </div>
-          {pricingLoading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin" />
-            </div>
-          ) : (
-            <div className="grid gap-6 md:grid-cols-3 max-w-5xl mx-auto">
-              {formattedTiers.map((tier, index) => (
-              <div 
-                key={index} 
-                className={`group rounded-lg border bg-card p-8 transition-all hover:shadow-lg ${
-                  tier.popular ? "border-foreground shadow-md" : ""
-                }`}
-              >
-                <div className="mb-8">
-                  <h3 className="mb-1 text-lg font-semibold">{tier.name}</h3>
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-bold tracking-tight">{tier.price}</span>
-                    <span className="text-muted-foreground">{tier.period}</span>
-                  </div>
-                </div>
-                <ul className="mb-8 space-y-3">
-                  {tier.features.map((feature, fIndex) => (
-                    <li key={fIndex} className="flex items-start gap-3 text-sm">
-                      <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
+            {user ? (
+              <div className="space-y-6">
+                <p className="text-xl text-muted-foreground">
+                  Affordable, competitive pricing that scales with your school
+                </p>
+                <p className="text-lg text-muted-foreground">
+                  Contact your account manager or visit your dashboard for pricing details tailored to your needs.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                <p className="text-xl text-muted-foreground">
+                  Simple, transparent pricing that scales with your school
+                </p>
                 <Button 
-                  variant={tier.popular ? "default" : "outline"} 
-                  className="w-full"
+                  size="lg" 
+                  className="h-12 px-8 text-base"
                   onClick={() => navigate("/school-admin/signup")}
                 >
-                  Sign up
+                  View Pricing & Sign Up
                 </Button>
               </div>
-              ))}
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </section>
 

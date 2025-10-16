@@ -22,6 +22,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
   const [expandedPlan, setExpandedPlan] = useState<string | null>(null);
   const [featureLevels, setFeatureLevels] = useState<Record<string, any>>({});
   const [groupConfig, setGroupConfig] = useState<any>(null);
+  const [isGroup, setIsGroup] = useState(false);
   const [showAllPlans, setShowAllPlans] = useState(false);
   const { toast } = useToast();
 
@@ -36,14 +37,24 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
+      // Determine if this onboarding is for a group based on auth metadata
+      const setupType = (user.user_metadata as any)?.setup_type;
+      if (setupType === 'group') {
+        setIsGroup(true);
+      }
+
+      // Load any saved group configuration from onboarding state (optional)
       const { data, error } = await supabase
         .from('onboarding_state')
         .select('metadata')
         .eq('user_id', user.id)
         .eq('persona', 'owner')
-        .single();
+        .maybeSingle();
 
-      if (error) throw error;
+      if (error) {
+        console.warn("onboarding_state not found or error:", error);
+        return;
+      }
       
       const metadata = data?.metadata as any;
       if (metadata?.group_configuration) {
@@ -53,12 +64,11 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
       console.error("Error loading group configuration:", error);
     }
   };
-
   const getPlanPrice = (plan: PlanTemplate): number => {
     const planKey = plan.name.toLowerCase() as keyof typeof STANDALONE_BASE_PRICES;
     
-    // Use GROUP_BASE_PRICES for group configurations, STANDALONE_BASE_PRICES for standalone
-    if (groupConfig) {
+    // Use GROUP_BASE_PRICES when user selected the group route, otherwise standalone
+    if (isGroup) {
       return (GROUP_BASE_PRICES as Record<string, number>)[planKey] || 0;
     } else {
       return (STANDALONE_BASE_PRICES as Record<string, number>)[planKey] || 0;

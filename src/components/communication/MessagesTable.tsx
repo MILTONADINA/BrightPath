@@ -1,0 +1,118 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Eye, Trash2 } from "lucide-react";
+import { format } from "date-fns";
+import { useAuth } from "@/contexts/AuthContext";
+
+interface MessagesTableProps {
+  searchQuery: string;
+  messageType: "inbox" | "sent";
+}
+
+export default function MessagesTable({ searchQuery, messageType }: MessagesTableProps) {
+  const { user } = useAuth();
+
+  const { data: messages, isLoading } = useQuery({
+    queryKey: ["messages", messageType, searchQuery, user?.id],
+    queryFn: async () => {
+      let query = supabase
+        .from("messages")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (messageType === "sent") {
+        query = query.eq("sender_id", user?.id || "");
+      } else {
+        query = query.filter("recipient_ids", "cs", `{${user?.id}}`);
+      }
+
+      if (searchQuery) {
+        query = query.or(`subject.ilike.%${searchQuery}%,body.ilike.%${searchQuery}%`);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user?.id,
+  });
+
+  const getPriorityBadge = (priority?: string) => {
+    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+      high: "destructive",
+      normal: "secondary",
+      low: "outline",
+    };
+    return <Badge variant={variants[priority || "normal"]}>{priority || "normal"}</Badge>;
+  };
+
+  if (isLoading) {
+    return <div className="text-center py-8">Loading messages...</div>;
+  }
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{messageType === "sent" ? "To" : "From"}</TableHead>
+          <TableHead>Subject</TableHead>
+          <TableHead>Priority</TableHead>
+          <TableHead>Date</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead className="text-right">Actions</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {messages?.map((message) => (
+          <TableRow key={message.id} className={!message.read ? "font-semibold" : ""}>
+            <TableCell>
+              {messageType === "sent"
+                ? `${message.recipient_ids?.length || 0} recipient(s)`
+                : "System"}
+            </TableCell>
+            <TableCell className="max-w-md truncate">{message.subject}</TableCell>
+            <TableCell>{getPriorityBadge(message.priority)}</TableCell>
+            <TableCell>
+              {message.created_at ? format(new Date(message.created_at), "PP p") : "-"}
+            </TableCell>
+            <TableCell>
+              {message.read ? (
+                <Badge variant="outline">Read</Badge>
+              ) : (
+                <Badge>Unread</Badge>
+              )}
+            </TableCell>
+            <TableCell className="text-right">
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" size="icon">
+                  <Eye className="h-4 w-4" />
+                </Button>
+                <Button variant="ghost" size="icon">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+        {messages?.length === 0 && (
+          <TableRow>
+            <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+              No messages found
+            </TableCell>
+          </TableRow>
+        )}
+      </TableBody>
+    </Table>
+  );
+}

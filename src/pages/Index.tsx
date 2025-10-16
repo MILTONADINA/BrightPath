@@ -17,8 +17,15 @@ import {
   CheckCircle2,
   ArrowRight,
   Menu,
-  X
+  X,
+  ChevronDown
 } from "lucide-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -212,32 +219,166 @@ const Index = () => {
       {/* Pricing Section */}
       <section id="pricing" className="border-b py-24 md:py-32">
         <div className="container mx-auto px-4">
-          <div className="max-w-2xl mx-auto text-center">
+          <div className="mb-12 max-w-2xl mx-auto text-center">
             <h2 className="mb-4 text-4xl font-bold tracking-tight md:text-5xl">
               Pricing
             </h2>
-            {user ? (
-              <div className="space-y-6">
-                <p className="text-xl text-muted-foreground">
-                  Affordable, competitive pricing that scales with your school
-                </p>
-                <p className="text-lg text-muted-foreground">
-                  Contact your account manager or visit your dashboard for pricing details tailored to your needs.
-                </p>
+            <p className="text-xl text-muted-foreground">
+              {user 
+                ? "Affordable, competitive pricing that scales with your school" 
+                : "Simple, transparent pricing that scales with your school"}
+            </p>
+          </div>
+
+          <div className="max-w-4xl mx-auto">
+            {pricingLoading ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin" />
               </div>
             ) : (
-              <div className="space-y-6">
-                <p className="text-xl text-muted-foreground">
-                  Simple, transparent pricing that scales with your school
-                </p>
-                <Button 
-                  size="lg" 
-                  className="h-12 px-8 text-base"
-                  onClick={() => navigate("/school-admin/signup")}
-                >
-                  View Pricing & Sign Up
-                </Button>
-              </div>
+              <Accordion type="single" collapsible className="w-full space-y-4">
+                {/* Standalone Plans */}
+                <AccordionItem value="standalone" className="border rounded-lg bg-card">
+                  <AccordionTrigger className="px-6 hover:no-underline">
+                    <div className="flex items-center justify-between w-full pr-4">
+                      <div className="text-left">
+                        <h3 className="text-xl font-semibold">Standalone School Plans</h3>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Perfect for individual schools
+                        </p>
+                      </div>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent className="px-6 pb-6">
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
+                      {formattedTiers
+                        .filter((tier) => !tier.name?.toLowerCase().includes('group'))
+                        .map((tier, index) => (
+                        <Card key={index} className="p-6">
+                          <div className="mb-6">
+                            <h4 className="text-lg font-semibold mb-2">{tier.name}</h4>
+                            <div className="flex items-baseline gap-1">
+                              <span className="text-3xl font-bold">{tier.price}</span>
+                              <span className="text-muted-foreground text-sm">{tier.period}</span>
+                            </div>
+                            {tier.maxStudents && (
+                              <p className="text-sm text-muted-foreground mt-2">
+                                Up to {tier.maxStudents} students
+                              </p>
+                            )}
+                          </div>
+                          <ul className="space-y-2 mb-6">
+                            {tier.features.map((feature, fIndex) => (
+                              <li key={fIndex} className="flex items-start gap-2 text-sm">
+                                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
+                                <span>{feature}</span>
+                              </li>
+                            ))}
+                          </ul>
+                          <Button 
+                            variant="outline"
+                            className="w-full"
+                            onClick={() => navigate("/school-admin/signup")}
+                          >
+                            Get Started
+                          </Button>
+                        </Card>
+                      ))}
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+
+                {/* Group/Organization Plans */}
+                <AccordionItem value="group" className="border rounded-lg bg-card">
+                  <AccordionTrigger className="px-6 hover:no-underline">
+                    <div className="flex items-center justify-between w-full pr-4">
+                      <div className="text-left">
+                        <h3 className="text-xl font-semibold">Group & Network Plans</h3>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          For school groups, networks, and multi-tenant organizations
+                        </p>
+                      </div>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent className="px-6 pb-6">
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
+                      {formattedTiers
+                        .filter((tier) => tier.name?.toLowerCase().includes('group'))
+                        .map((tier, index) => (
+                        <Card key={index} className="p-6">
+                          <div className="mb-6">
+                            <h4 className="text-lg font-semibold mb-2">{tier.name}</h4>
+                            <div className="flex items-baseline gap-1">
+                              <span className="text-3xl font-bold">{tier.price}</span>
+                              <span className="text-muted-foreground text-sm">{tier.period}</span>
+                            </div>
+                            {tier.maxStudents && (
+                              <p className="text-sm text-muted-foreground mt-2">
+                                Up to {tier.maxStudents} students per school
+                              </p>
+                            )}
+                          </div>
+                          <ul className="space-y-2 mb-6">
+                            {tier.features.map((feature, fIndex) => (
+                              <li key={fIndex} className="flex items-start gap-2 text-sm">
+                                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
+                                <span>{feature}</span>
+                              </li>
+                            ))}
+                          </ul>
+                          <Button 
+                            variant="outline"
+                            className="w-full"
+                            onClick={() => navigate("/school-admin/signup")}
+                          >
+                            Contact Sales
+                          </Button>
+                        </Card>
+                      ))}
+                    </div>
+                    {formattedTiers.filter((tier) => tier.name?.toLowerCase().includes('group')).length === 0 && (
+                      <div className="text-center py-8">
+                        <p className="text-muted-foreground mb-4">
+                          Custom pricing available for school networks and organizations
+                        </p>
+                        <Button onClick={() => navigate("/school-admin/signup")}>
+                          Contact Sales
+                        </Button>
+                      </div>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
+
+                {/* Custom Plans */}
+                <AccordionItem value="custom" className="border rounded-lg bg-card">
+                  <AccordionTrigger className="px-6 hover:no-underline">
+                    <div className="flex items-center justify-between w-full pr-4">
+                      <div className="text-left">
+                        <h3 className="text-xl font-semibold">Enterprise & Custom Plans</h3>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Tailored solutions for your specific needs
+                        </p>
+                      </div>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent className="px-6 pb-6">
+                    <div className="text-center py-8 space-y-4">
+                      <p className="text-muted-foreground max-w-2xl mx-auto">
+                        Need a custom solution? We offer flexible plans tailored to your institution's unique requirements, 
+                        including dedicated support, custom integrations, and volume discounts.
+                      </p>
+                      <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                        <Button size="lg" onClick={() => navigate("/school-admin/signup")}>
+                          Contact Sales
+                        </Button>
+                        <Button size="lg" variant="outline" onClick={() => navigate("/auth")}>
+                          Sign in to Discuss
+                        </Button>
+                      </div>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
             )}
           </div>
         </div>

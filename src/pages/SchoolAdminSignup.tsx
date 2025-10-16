@@ -141,6 +141,25 @@ function SchoolAdminSignup() {
 
         if (setupError) throw setupError;
 
+        // Verify profile is set up before redirecting
+        // Wait for profile to be available with retry logic
+        let retries = 0;
+        const maxRetries = 10;
+        while (retries < maxRetries) {
+          const { data: profileCheck } = await supabase
+            .from('profiles')
+            .select('tenant_id, school_id')
+            .eq('id', authData.user.id)
+            .maybeSingle();
+          
+          if (profileCheck?.tenant_id && profileCheck?.school_id) {
+            break;
+          }
+          
+          await new Promise(resolve => setTimeout(resolve, 200));
+          retries++;
+        }
+
         // Defer toast to avoid render-phase update warning
         setTimeout(() => {
           toast({

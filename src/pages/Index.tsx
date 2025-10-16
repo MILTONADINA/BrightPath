@@ -276,7 +276,7 @@ const Index = () => {
                 <Loader2 className="h-8 w-8 animate-spin" />
               </div>
             ) : (
-              <Accordion type="single" collapsible defaultValue="group" className="w-full space-y-4">
+              <Accordion type="single" collapsible className="w-full space-y-4">
                 {/* Standalone Plans */}
                 <AccordionItem value="standalone" className="border rounded-lg bg-card">
                   <AccordionTrigger className="px-6 hover:no-underline">

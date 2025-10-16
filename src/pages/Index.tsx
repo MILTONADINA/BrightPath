@@ -290,15 +290,25 @@ const Index = () => {
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
-                      {standalonePlans.map((plan, idx) => (
+                      {standalonePlans.map((plan, idx) => {
+                        const planKey = plan.name.toLowerCase();
+                        const standalonePricing: Record<string, number> = {
+                          'free': 0,
+                          'bronze': 30000,
+                          'silver': 50000,
+                          'gold': 90000,
+                          'platinum': 150000,
+                        };
+                        const standalonePrice = standalonePricing[planKey] || 0;
+                        return (
                         <Card key={plan.id} className="p-6 hover:shadow-lg transition-shadow h-[400px] flex flex-col">
                           <div className="mb-3 flex-shrink-0">
                             <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>
                             <div className="flex items-baseline gap-1">
                               <span className="text-3xl font-bold">
-                                {(plan.pricing?.base_monthly || 0) === 0 ? "Free" : `KES ${(plan.pricing?.base_monthly || 0).toLocaleString()}`}
+                                {standalonePrice === 0 ? "Free" : `KES ${standalonePrice.toLocaleString()}`}
                               </span>
-                              {(plan.pricing?.base_monthly || 0) > 0 && (
+                              {standalonePrice > 0 && (
                                 <span className="text-muted-foreground text-sm">/month</span>
                               )}
                             </div>
@@ -343,10 +353,11 @@ const Index = () => {
                             className="w-full mt-3 flex-shrink-0"
                             onClick={() => navigate("/school-admin/signup")}
                           >
-                            {(plan.pricing?.base_monthly || 0) === 0 ? "Start Free" : "Get Started"}
+                            {standalonePrice === 0 ? "Start Free" : "Get Started"}
                           </Button>
                         </Card>
-                      ))}
+                        );
+                      })}
                     </div>
                   </AccordionContent>
                 </AccordionItem>

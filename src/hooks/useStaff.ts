@@ -115,16 +115,16 @@ export function useCreateStaff() {
       if (error) {
         // Log to database for debugging
         await supabase.from("error_logs").insert({
-          tenant_id: profile?.tenant_id,
-          user_id: profile?.id,
+          tenant_id: profile?.tenant_id || null,
+          user_id: profile?.id || null,
           error_type: "staff_creation_failed",
-          severity: "error",
+          severity: "high" as const,
           message: error.message,
           stack_trace: error.stack || null,
           context: {
             function: "create_staff_with_profile",
             data: { full_name: data.full_name, email: data.email },
-          },
+          } as any,
         }).then(({ error: logError }) => {
           if (logError) prodConsole.error("Failed to log error:", logError);
         });

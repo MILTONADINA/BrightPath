@@ -131,7 +131,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
           full_name: formData.full_name,
           email: formData.email,
           phone: formData.phone || "",
-          department_id: formData.department_id || null,
+          department_id: formData.department_id && formData.department_id !== "" ? formData.department_id : null,
           hire_date: formData.hire_date || new Date().toISOString().split('T')[0],
         });
       }
@@ -240,18 +240,19 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="department_id">Department *</Label>
+                  <Label htmlFor="department_id">Department (Optional)</Label>
                   <Select
                     value={formData.department_id}
                     onValueChange={(value) => setFormData({ ...formData, department_id: value })}
                   >
                     <SelectTrigger className="bg-background">
-                      <SelectValue placeholder="Select department" />
+                      <SelectValue placeholder="Select department (optional)" />
                     </SelectTrigger>
                     <SelectContent className="bg-popover z-50">
+                      <SelectItem value="">None (assign later)</SelectItem>
                       {departments?.length === 0 ? (
                         <div className="p-2 text-sm text-muted-foreground">
-                          No departments found. Create departments first.
+                          No departments found. You can create departments from the Staff page.
                         </div>
                       ) : (
                         departments?.map((dept: any) => (
@@ -266,7 +267,9 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground">
-                    Assign staff to a department for better organization
+                    {departments?.length === 0 
+                      ? "Create departments from the Staff page to organize staff members"
+                      : "Assign staff to a department for better organization"}
                   </p>
                 </div>
                 <div className="space-y-2">

@@ -110,7 +110,22 @@ export function useCreateStaff() {
         })
         .single();
 
-      if (error) throw error;
+      if (error) {
+        // Provide user-friendly error messages for common issues
+        if (error.message?.includes('foreign key constraint')) {
+          if (error.message?.includes('department_id')) {
+            throw new Error("Invalid department selected. Please choose a valid department or leave it blank.");
+          }
+          if (error.message?.includes('school_id') || error.message?.includes('tenant_id')) {
+            throw new Error("Your account setup is incomplete. Please contact support.");
+          }
+          throw new Error("Data validation error. Please check all fields and try again.");
+        }
+        if (error.message?.includes('duplicate key') || error.message?.includes('already exists')) {
+          throw new Error("A staff member with this email or employee number already exists.");
+        }
+        throw error;
+      }
       if (!result) throw new Error("Failed to create staff member");
       return result;
     },
@@ -119,7 +134,7 @@ export function useCreateStaff() {
       toast.success("Staff member created successfully");
     },
     onError: (error: Error) => {
-      toast.error(`Failed to create staff: ${error.message}`);
+      toast.error(error.message || "Failed to create staff");
     },
   });
 }

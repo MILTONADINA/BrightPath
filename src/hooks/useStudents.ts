@@ -166,6 +166,24 @@ export function useCreateStudent() {
 
       if (error) {
         prodConsole.error("Student creation error:", error);
+        
+        // Provide user-friendly error messages
+        if (error.message?.includes('foreign key constraint')) {
+          if (error.message?.includes('school_id') || error.message?.includes('tenant_id')) {
+            throw new Error("Your account setup is incomplete. Please contact support.");
+          }
+          throw new Error("Data validation error. Please check all fields and try again.");
+        }
+        if (error.message?.includes('duplicate key') || error.message?.includes('already exists')) {
+          if (error.message?.includes('admission_number')) {
+            throw new Error("A student with this admission number already exists.");
+          }
+          throw new Error("A student with this email or admission number already exists.");
+        }
+        if (error.message?.includes('User profile not found')) {
+          throw new Error("Your account is not properly set up. Please log out and log back in, or contact support.");
+        }
+        
         throw new Error(`Failed to create student: ${error.message}`);
       }
 

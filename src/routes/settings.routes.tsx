@@ -1,0 +1,26 @@
+/**
+ * Settings and preferences routes
+ */
+
+import { Route } from "react-router-dom";
+import { lazy } from "react";
+
+const MFASettings = lazy(() => import("@/pages/MFASettings"));
+const MessagingPreferences = lazy(() => import("@/pages/MessagingPreferences"));
+const LocaleSettings = lazy(() => import("@/pages/LocaleSettings"));
+const AccessibilitySettings = lazy(() => import("@/pages/AccessibilitySettings"));
+const AdmissionNumberSettings = lazy(() => import("@/pages/settings/AdmissionNumberSettings"));
+const ContractOverrides = lazy(() => import("@/pages/settings/ContractOverrides"));
+const SubscriptionSettings = lazy(() => import("@/pages/settings/SubscriptionSettings"));
+
+export const settingsRoutes = (
+  <>
+    <Route path="/settings/mfa" element={<MFASettings />} />
+    <Route path="/settings/messaging" element={<MessagingPreferences />} />
+    <Route path="/settings/locale" element={<LocaleSettings />} />
+    <Route path="/settings/accessibility" element={<AccessibilitySettings />} />
+    <Route path="/settings/admission-numbers" element={<AdmissionNumberSettings />} />
+    <Route path="/settings/contract-overrides" element={<ContractOverrides />} />
+    <Route path="/settings/subscription" element={<SubscriptionSettings />} />
+  </>
+);

@@ -1,0 +1,54 @@
+/**
+ * Main routing configuration
+ * Delegates to sub-routers for better organization
+ */
+
+import { Routes, Route } from "react-router-dom";
+import { Suspense } from "react";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
+
+// Public routes
+import Index from "@/pages/Index";
+import Auth from "@/pages/Auth";
+import { publicRoutes } from "./public.routes";
+
+// Protected route modules
+import { dashboardRoutes } from "./dashboard.routes";
+import { adminRoutes } from "./admin.routes";
+import { onboardingRoutes } from "./onboarding.routes";
+import { settingsRoutes } from "./settings.routes";
+import { financeRoutes } from "./finance.routes";
+import { analyticsRoutes } from "./analytics.routes";
+import { communicationRoutes } from "./communication.routes";
+import { platformRoutes } from "./platform.routes";
+import { securityRoutes } from "./security.routes";
+
+export function AppRoutes() {
+  return (
+    <Suspense fallback={<LoadingSpinner size="lg" text="Loading..." className="min-h-screen" />}>
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/" element={<Index />} />
+        <Route path="/auth" element={<Auth />} />
+        {publicRoutes}
+
+        {/* Protected Routes */}
+        <Route element={<ErrorBoundary><ProtectedRoute><></></ProtectedRoute></ErrorBoundary>}>
+          {dashboardRoutes}
+          {adminRoutes}
+          {onboardingRoutes}
+          {settingsRoutes}
+          {financeRoutes}
+          {analyticsRoutes}
+          {communicationRoutes}
+          {securityRoutes}
+        </Route>
+
+        {/* Platform Routes (Vendor/Owner only) */}
+        {platformRoutes}
+      </Routes>
+    </Suspense>
+  );
+}

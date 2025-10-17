@@ -172,6 +172,10 @@ export default {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: ".5" },
         },
+        "bounce-subtle": {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-2px)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -186,8 +190,12 @@ export default {
         "slide-up": "slide-up 0.4s ease-out",
         "shimmer": "shimmer 2s infinite",
         "pulse": "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+        "bounce-subtle": "bounce-subtle 2s ease-in-out infinite",
         "enter": "fade-in 0.3s ease-out, scale-in 0.2s ease-out",
         "exit": "fade-out 0.3s ease-out, scale-out 0.2s ease-out",
+      },
+      scale: {
+        '102': '1.02',
       },
     },
   },

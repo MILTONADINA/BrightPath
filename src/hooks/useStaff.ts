@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Database } from "@/integrations/supabase/types";
 import { toast } from "sonner";
+import { prodConsole } from "@/lib/production-logger";
 
 type Staff = Database["public"]["Tables"]["staff"]["Row"];
 type StaffInsert = Database["public"]["Tables"]["staff"]["Insert"];
@@ -91,6 +92,7 @@ export function useStaffMember(staffId: string) {
 
 export function useCreateStaff() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (data: {
@@ -111,6 +113,22 @@ export function useCreateStaff() {
         .single();
 
       if (error) {
+        // Log to database for debugging
+        await supabase.from("error_logs").insert({
+          tenant_id: profile?.tenant_id,
+          user_id: profile?.id,
+          error_type: "staff_creation_failed",
+          severity: "error",
+          message: error.message,
+          stack_trace: error.stack || null,
+          context: {
+            function: "create_staff_with_profile",
+            data: { full_name: data.full_name, email: data.email },
+          },
+        }).then(({ error: logError }) => {
+          if (logError) prodConsole.error("Failed to log error:", logError);
+        });
+
         // Provide user-friendly error messages for common issues
         if (error.message?.includes('foreign key constraint')) {
           if (error.message?.includes('department_id')) {

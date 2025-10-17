@@ -30,14 +30,24 @@ export function useAccessibility() {
   const { data: preferences, isLoading } = useQuery({
     queryKey: ["accessibility-preferences", profile?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("accessibility_preferences" as any)
-        .select("*")
-        .eq("user_id", profile?.id!)
-        .single();
+      try {
+        const { data, error } = await supabase
+          .from("accessibility_preferences" as any)
+          .select("*")
+          .eq("user_id", profile?.id!)
+          .single();
 
-      if (error && error.code !== 'PGRST116') throw error;
-      return data as unknown as AccessibilityPreferences | null;
+        if (error && error.code !== 'PGRST116') {
+          // Table doesn't exist, return defaults
+          if (error.message?.includes('not find the table')) {
+            return null;
+          }
+          throw error;
+        }
+        return data as unknown as AccessibilityPreferences | null;
+      } catch {
+        return null;
+      }
     },
     enabled: !!profile?.id,
   });

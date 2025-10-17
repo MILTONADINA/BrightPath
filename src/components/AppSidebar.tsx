@@ -136,35 +136,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" className="border-r">
-      <SidebarHeader className="border-b p-3 sm:p-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md bg-foreground shrink-0">
-              <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6 text-background" />
-            </div>
-            {!collapsed && (
-              <div className="flex flex-col min-w-0">
-                <span className="text-sm sm:text-base font-bold truncate">SchoolHub</span>
-                <span className="text-xs text-muted-foreground truncate">{tenantName}</span>
-              </div>
-            )}
-          </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              onClick={toggleSidebar}
-            >
-              {collapsed ? (
-                <ChevronRight className="h-4 w-4" />
-              ) : (
-                <ChevronLeft className="h-4 w-4" />
-              )}
-            </Button>
-        </div>
-      </SidebarHeader>
-
-      <SidebarContent className="overflow-y-auto">
+      <SidebarContent className="overflow-y-auto pt-4">
         <SidebarGroup>
           <SidebarGroupLabel className="text-xs sm:text-sm">Main Menu</SidebarGroupLabel>
           <SidebarGroupContent>

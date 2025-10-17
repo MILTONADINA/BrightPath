@@ -56,14 +56,11 @@ const getMenuItems = (institutionLevel: string) => {
     { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap, roles: ["admin", "principal"] },
     { title: "Subject Catalog", url: "/admin/subjects", icon: BookOpen, roles: ["admin", "principal"] },
     { title: "User Invitations", url: "/admin/invitations", icon: Mail, roles: ["admin", "principal"] },
-    { title: "Integrations", url: "/integrations", icon: Plug, roles: ["admin", "school_admin"] },
     { title: "Platform Admin Console", url: "/platform-admin", icon: Building, roles: ["platform_admin"] },
-    { title: "Subscription Plans", url: "/platform/subscription-plans", icon: DollarSign, roles: ["platform_admin", "vendor"] },
     { title: "Tenant Management", url: "/tenants", icon: Building, roles: ["school_admin"] },
     { title: "My Institutions", url: "/school-admin/institutions", icon: Building2, roles: ["school_admin"] },
     { title: "Parent Dashboard", url: "/parent-dashboard", icon: Home, roles: ["parent"] },
     { title: "Student Details", url: "/parent-portal", icon: UserCheck, roles: ["parent"] },
-    { title: "Subscription", url: "/settings/subscription", icon: Package, roles: ["admin", "principal", "school_admin"] },
     { title: "Logout", url: "#", icon: LogOut, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"], isLogout: true },
   ];
 };

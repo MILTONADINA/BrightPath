@@ -123,7 +123,7 @@ export function SetupWizard() {
 
       // Initialize tenant and school
       const fullName = `${formData.firstName} ${formData.lastName}`.trim();
-      const schoolName = isGroup ? "Organization Setup" : formData.schoolName;
+      const schoolName = formData.schoolName; // Use actual name for both standalone and group setups
       const schoolType = isGroup ? "secondary" : formData.schoolType;
       
       const { data, error } = await supabase.rpc("initialize_tenant_for_signup", {

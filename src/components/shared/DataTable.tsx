@@ -89,7 +89,7 @@ export function DataTable<T extends { id: string }>({
                 </TableRow>
               ) : (
                 paginatedData.map((row) => (
-                  <TableRow key={row.id}>
+                  <TableRow key={row.id} className="hover:bg-muted/50 transition-colors duration-200 cursor-pointer">
                     {columns.map((column, index) => (
                       <TableCell key={index}>
                         {column.render

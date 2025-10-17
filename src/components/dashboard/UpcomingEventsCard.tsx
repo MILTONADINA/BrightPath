@@ -103,10 +103,10 @@ export function UpcomingEventsCard() {
                 <div
                   key={event.id}
                   onClick={() => handleEventClick(event.id)}
-                  className="group flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 hover:border-primary/50 transition-all cursor-pointer"
+                  className="group flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 hover:border-primary/50 hover:shadow-md transition-all duration-300 cursor-pointer hover:-translate-y-0.5"
                 >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                    <Calendar className="h-6 w-6 text-primary" />
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-all duration-300 group-hover:scale-105">
+                    <Calendar className="h-6 w-6 text-primary transition-transform duration-300 group-hover:scale-110" />
                   </div>
                   <div className="flex-1 space-y-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">

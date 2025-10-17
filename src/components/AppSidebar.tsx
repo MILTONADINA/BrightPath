@@ -41,7 +41,6 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { ThemeToggle } from "@/components/theme-toggle";
 
 const getMenuItems = (institutionLevel: string): Array<{
   title: string;
@@ -150,26 +149,18 @@ export function AppSidebar() {
               </div>
             )}
           </div>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                onClick={toggleSidebar}
-              >
-                {collapsed ? (
-                  <ChevronRight className="h-4 w-4" />
-                ) : (
-                  <ChevronLeft className="h-4 w-4" />
-                )}
-              </Button>
-              <Button variant="ghost" size="icon" asChild>
-                <NavLink to="/settings" aria-label="Settings">
-                  <Settings className="h-4 w-4" />
-                </NavLink>
-              </Button>
-              <ThemeToggle />
-            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={toggleSidebar}
+            >
+              {collapsed ? (
+                <ChevronRight className="h-4 w-4" />
+              ) : (
+                <ChevronLeft className="h-4 w-4" />
+              )}
+            </Button>
         </div>
       </SidebarHeader>
 

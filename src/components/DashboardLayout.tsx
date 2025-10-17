@@ -1,8 +1,9 @@
 import { ReactNode, useState } from "react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
-import { Bell } from "lucide-react";
+import { Bell, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { NavLink } from "react-router-dom";
 import {
   Sheet,
   SheetContent,
@@ -71,6 +72,16 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 )}
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-9 w-9 sm:h-10 sm:w-10 touch-manipulation"
+                asChild
+              >
+                <NavLink to="/settings" aria-label="Settings">
+                  <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
+                </NavLink>
               </Button>
             </div>
           </header>

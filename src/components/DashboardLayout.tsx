@@ -21,6 +21,7 @@ import { FloatingMenu } from "./FloatingMenu";
 import { AppSidebar } from "./AppSidebar";
 import { SidebarProvider, SidebarTrigger } from "./ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { BottomNav } from "@/components/mobile/BottomNav";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -127,6 +128,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </Sheet>
           <PWAInstallPrompt />
         </div>
+        
+        {/* Mobile Bottom Navigation */}
+        <BottomNav />
       </div>
     </SidebarProvider>
   );

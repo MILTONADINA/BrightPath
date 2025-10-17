@@ -8,10 +8,12 @@ import { Upload, Download, FileText, CheckCircle, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { parseCSV, bulkImportStudents, bulkImportStaff } from "@/lib/csvParser";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
-type EntityType = "students" | "staff" | "fees" | "grades";
+type EntityType = "students" | "staff";
 
-interface ImportResult {
+interface LocalImportResult {
   success: number;
   failed: number;
   errors: string[];
@@ -22,7 +24,7 @@ export function CSVImportWizard() {
   const [file, setFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [result, setResult] = useState<ImportResult | null>(null);
+  const [result, setResult] = useState<LocalImportResult | null>(null);
   const { toast } = useToast();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -44,24 +46,45 @@ export function CSVImportWizard() {
 
     setImporting(true);
     setProgress(0);
+    setResult(null);
 
     try {
-      // Simulate import process
-      for (let i = 0; i <= 100; i += 10) {
-        setProgress(i);
-        await new Promise((resolve) => setTimeout(resolve, 200));
+      // Parse CSV
+      const data = await parseCSV(file);
+      
+      if (data.length === 0) {
+        throw new Error("No data found in CSV file");
       }
 
-      // Mock result
+      // Import based on entity type
+      let importResult;
+      
+      if (entityType === "students") {
+        importResult = await bulkImportStudents(data, (prog, current, total) => {
+          setProgress(prog);
+        });
+      } else if (entityType === "staff") {
+        importResult = await bulkImportStaff(data, (prog, current, total) => {
+          setProgress(prog);
+        });
+      } else {
+        throw new Error(`Bulk import not yet implemented for ${entityType}`);
+      }
+
+      // Format errors for display
+      const formattedErrors = importResult.errors.map(err => 
+        `Row ${err.row}: ${err.error} (${JSON.stringify(err.data)})`
+      );
+
       setResult({
-        success: 45,
-        failed: 2,
-        errors: ["Row 12: Invalid email format", "Row 23: Missing required field"],
+        success: importResult.success,
+        failed: importResult.failed,
+        errors: formattedErrors,
       });
 
       toast({
         title: "Import Complete",
-        description: `Successfully imported 45 records with 2 errors`,
+        description: `Successfully imported ${importResult.success} ${entityType}${importResult.failed > 0 ? ` with ${importResult.failed} errors` : ''}`,
       });
     } catch (error) {
       toast({
@@ -69,17 +92,21 @@ export function CSVImportWizard() {
         description: error instanceof Error ? error.message : "An error occurred during import",
         variant: "destructive",
       });
+      setResult({
+        success: 0,
+        failed: 0,
+        errors: [error instanceof Error ? error.message : "Unknown error"],
+      });
     } finally {
       setImporting(false);
+      setProgress(100);
     }
   };
 
   const downloadTemplate = () => {
     const templates = {
-      students: "full_name,email,admission_number,date_of_birth,guardian_name,guardian_phone\nJohn Doe,john@example.com,2024001,2010-01-15,Jane Doe,+1234567890",
-      staff: "full_name,email,phone,role,department\nJohn Smith,john.smith@school.com,+1234567890,teacher,Mathematics",
-      fees: "student_admission_number,amount,description,due_date\n2024001,500,Tuition Fee,2024-12-31",
-      grades: "student_admission_number,course_code,score,grade,term\n2024001,MATH101,85,A,Term 1",
+      students: "full_name,email,phone,date_of_birth,gender,admission_number,admission_date,guardian_name,guardian_phone,guardian_email,guardian_relationship,medical_info\nJohn Doe,john@example.com,+254712345678,2010-01-15,male,STU-2025-001,2025-01-17,Jane Doe,+254723456789,jane@example.com,Mother,No known allergies",
+      staff: "full_name,email,phone,department_id,hire_date\nJohn Smith,john.smith@school.com,+254712345678,,2025-01-17",
     };
 
     const content = templates[entityType];
@@ -89,6 +116,11 @@ export function CSVImportWizard() {
     a.href = url;
     a.download = `${entityType}_template.csv`;
     a.click();
+    
+    toast({
+      title: "Template Downloaded",
+      description: `${entityType} CSV template has been downloaded`,
+    });
   };
 
   return (
@@ -110,8 +142,6 @@ export function CSVImportWizard() {
               <SelectContent>
                 <SelectItem value="students">Students</SelectItem>
                 <SelectItem value="staff">Staff</SelectItem>
-                <SelectItem value="fees">Fees</SelectItem>
-                <SelectItem value="grades">Grades</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -154,11 +184,13 @@ export function CSVImportWizard() {
                         <XCircle className="h-4 w-4 text-destructive" />
                         <span className="font-medium">{result.failed} records failed</span>
                       </div>
-                      <div className="ml-6 space-y-1">
-                        {result.errors.map((error, i) => (
-                          <p key={i} className="text-sm text-muted-foreground">{error}</p>
-                        ))}
-                      </div>
+                      <ScrollArea className="h-32 w-full rounded border p-2 mt-2">
+                        <div className="space-y-1">
+                          {result.errors.map((error, i) => (
+                            <p key={i} className="text-xs text-muted-foreground font-mono">{error}</p>
+                          ))}
+                        </div>
+                      </ScrollArea>
                     </>
                   )}
                 </div>

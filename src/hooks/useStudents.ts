@@ -170,16 +170,16 @@ export function useCreateStudent() {
         
         // Log to database for debugging
         await supabase.from("error_logs").insert({
-          tenant_id: profile?.tenant_id,
-          user_id: profile?.id,
+          tenant_id: profile?.tenant_id || null,
+          user_id: profile?.id || null,
           error_type: "student_creation_failed",
-          severity: "error",
+          severity: "high" as const,
           message: error.message,
           stack_trace: error.stack || null,
           context: {
             function: "create_student_with_profile",
             data: { full_name: studentData.full_name, email: studentData.email, admission_number: studentData.admission_number },
-          },
+          } as any,
         }).then(({ error: logError }) => {
           if (logError) prodConsole.error("Failed to log error:", logError);
         });

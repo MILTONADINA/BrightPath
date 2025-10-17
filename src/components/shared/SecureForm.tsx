@@ -4,7 +4,7 @@
 
 import { FormEvent, ReactNode } from 'react';
 import { sanitizeObject } from '@/lib/input-sanitization';
-import { addCSRFHeader } from '@/lib/csrf-protection';
+import { addCSRFHeader } from '@/lib/csrf';
 import { useRateLimiter } from '@/hooks/useRateLimiter';
 
 interface SecureFormProps {

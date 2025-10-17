@@ -34,11 +34,11 @@ export function MobileNav() {
             <Link
               key={item.url}
               to={item.url}
-              className={`flex flex-col items-center gap-1 p-2 ${
-                isActive ? "text-primary" : "text-muted-foreground"
+              className={`flex flex-col items-center gap-1 p-2 transition-all duration-200 hover-scale ${
+                isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Icon className="h-5 w-5" />
+              <Icon className="h-5 w-5 icon-pulse" />
               <span className="text-xs">{item.title}</span>
             </Link>
           );
@@ -68,13 +68,13 @@ export function MobileNav() {
                       key={item.url}
                       to={item.url}
                       onClick={() => setOpen(false)}
-                      className={`flex items-center gap-3 p-3 rounded-lg ${
+                      className={`flex items-center gap-3 p-3 rounded-lg transition-all duration-300 ${
                         isActive
-                          ? "bg-primary text-primary-foreground"
-                          : "hover:bg-muted"
+                          ? "bg-primary text-primary-foreground shadow-md"
+                          : "hover:bg-muted hover:shadow-md hover:-translate-y-0.5"
                       }`}
                     >
-                      <Icon className="h-5 w-5" />
+                      <Icon className="h-5 w-5 icon-pulse" />
                       <span className="font-medium">{item.title}</span>
                     </Link>
                   );

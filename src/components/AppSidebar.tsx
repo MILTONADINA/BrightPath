@@ -114,11 +114,11 @@ export function AppSidebar() {
   return (
     <Sidebar 
       collapsible="icon" 
-      className="border-r bg-sidebar flex flex-col group relative"
+      className="border-r bg-sidebar flex flex-col group/sidebar relative"
       aria-label="Main navigation sidebar"
     >
       {/* Expandable border hover indicator */}
-      <div className="absolute right-0 top-0 h-full w-1 z-20 bg-border/50 group-hover:bg-primary/30 transition-colors pointer-events-none" />
+      <div className="absolute right-0 top-0 h-full w-1 bg-transparent group-hover/sidebar:bg-primary/20 transition-colors cursor-pointer" />
       
       <div className="flex items-center justify-between h-14 sm:h-16 border-b px-3 shrink-0">
         <SidebarTrigger className="hover-scale-sm hover:bg-accent rounded-md p-2 transition-colors" aria-label="Toggle sidebar">

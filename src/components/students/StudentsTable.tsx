@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -12,17 +13,34 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Eye, Edit, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useNavigate } from "react-router-dom";
+import { useIsMobile } from "@/hooks/useMediaQuery";
+import { StudentCard } from "./StudentCard";
+import { StudentsTableSkeleton } from "./StudentsTableSkeleton";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface StudentsTableProps {
   searchQuery: string;
+  selectedStudents?: string[];
+  onSelectionChange?: (selected: string[]) => void;
 }
 
-export function StudentsTable({ searchQuery }: StudentsTableProps) {
+export function StudentsTable({ 
+  searchQuery, 
+  selectedStudents = [],
+  onSelectionChange 
+}: StudentsTableProps) {
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const isMobile = useIsMobile();
+  const [localSelected, setLocalSelected] = useState<string[]>(selectedStudents);
 
   const { data: students, isLoading } = useQuery({
     queryKey: ["students", searchQuery],
@@ -105,72 +123,148 @@ export function StudentsTable({ searchQuery }: StudentsTableProps) {
     );
   };
 
+  const handleSelect = (id: string, checked: boolean) => {
+    const newSelected = checked
+      ? [...localSelected, id]
+      : localSelected.filter((s) => s !== id);
+    
+    setLocalSelected(newSelected);
+    onSelectionChange?.(newSelected);
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    const newSelected = checked ? students?.map((s) => s.id) || [] : [];
+    setLocalSelected(newSelected);
+    onSelectionChange?.(newSelected);
+  };
+
   if (isLoading) {
-    return <LoadingSpinner size="lg" className="min-h-[400px]" />;
+    return <StudentsTableSkeleton isMobile={isMobile} />;
   }
 
+  // Mobile card view
+  if (isMobile) {
+    return (
+      <div className="space-y-3">
+        {students?.map((student) => (
+          <StudentCard
+            key={student.id}
+            student={student}
+            isSelected={localSelected.includes(student.id)}
+            onSelect={handleSelect}
+            onDelete={(id) => deleteMutation.mutate(id)}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  // Desktop table view
   return (
     <div className="border rounded-lg">
       <Table>
         <TableHeader>
           <TableRow>
+            {onSelectionChange && (
+              <TableHead className="w-[50px]">
+                <Checkbox
+                  checked={localSelected.length === students?.length && students.length > 0}
+                  onCheckedChange={handleSelectAll}
+                  aria-label="Select all"
+                />
+              </TableHead>
+            )}
             <TableHead>Admission No.</TableHead>
             <TableHead>Name</TableHead>
             <TableHead>Email</TableHead>
-            <TableHead>Phone</TableHead>
+            <TableHead className="hidden lg:table-cell">Phone</TableHead>
             <TableHead>Class</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {students?.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                No students found
+          {students?.map((student) => (
+            <TableRow key={student.id} className="hover:bg-muted/50">
+              {onSelectionChange && (
+                <TableCell>
+                  <Checkbox
+                    checked={localSelected.includes(student.id)}
+                    onCheckedChange={(checked) => handleSelect(student.id, checked as boolean)}
+                    aria-label={`Select ${student.profile?.full_name}`}
+                  />
+                </TableCell>
+              )}
+              <TableCell className="font-medium">
+                {student.admission_number}
+              </TableCell>
+              <TableCell>{student.profile?.full_name}</TableCell>
+              <TableCell className="max-w-[200px] truncate">
+                {student.profile?.email}
+              </TableCell>
+              <TableCell className="hidden lg:table-cell">
+                {student.profile?.phone}
+              </TableCell>
+              <TableCell>
+                {student.enrollments?.[0]?.class_section?.name || "N/A"}
+              </TableCell>
+              <TableCell>{getStatusBadge(student.status)}</TableCell>
+              <TableCell className="text-right">
+                <TooltipProvider>
+                  <div className="flex justify-end gap-1">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 hover-scale-sm"
+                          onClick={() => navigate(`/students/${student.id}`)}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>View Details (V)</p>
+                      </TooltipContent>
+                    </Tooltip>
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 hover-scale-sm"
+                          onClick={() => navigate(`/students/${student.id}/edit`)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Edit Student (E)</p>
+                      </TooltipContent>
+                    </Tooltip>
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 hover-scale-sm"
+                          onClick={() => deleteMutation.mutate(student.id)}
+                          disabled={deleteMutation.isPending}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Delete Student</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                </TooltipProvider>
               </TableCell>
             </TableRow>
-          ) : (
-            students?.map((student) => (
-              <TableRow key={student.id}>
-                <TableCell className="font-medium">
-                  {student.admission_number}
-                </TableCell>
-                <TableCell>{student.profile?.full_name}</TableCell>
-                <TableCell>{student.profile?.email}</TableCell>
-                <TableCell>{student.profile?.phone}</TableCell>
-                <TableCell>
-                  {student.enrollments?.[0]?.class_section?.name || "N/A"}
-                </TableCell>
-                <TableCell>{getStatusBadge(student.status)}</TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => navigate(`/students/${student.id}`)}
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => navigate(`/students/${student.id}/edit`)}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => deleteMutation.mutate(student.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
+          ))}
         </TableBody>
       </Table>
     </div>

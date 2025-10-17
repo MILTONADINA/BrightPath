@@ -43,7 +43,13 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-const getMenuItems = (institutionLevel: string) => {
+const getMenuItems = (institutionLevel: string): Array<{
+  title: string;
+  url: string;
+  icon: any;
+  roles: string[];
+  isLogout?: boolean;
+}> => {
   // Determine appropriate label for library based on institution type
   const libraryLabel = (() => {
     if (["primary", "secondary", "high_school"].includes(institutionLevel)) {
@@ -81,6 +87,7 @@ const getMenuItems = (institutionLevel: string) => {
     { title: "Student Details", url: "/parent-portal", icon: UserCheck, roles: ["parent"] },
     { title: "Subscription", url: "/settings/subscription", icon: Package, roles: ["admin", "principal", "school_admin"] },
     { title: "Settings", url: "/settings", icon: Settings, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"] },
+    { title: "Logout", url: "#", icon: LogOut, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"], isLogout: true },
   ];
 };
 
@@ -91,23 +98,27 @@ export function AppSidebar() {
   const collapsed = state === "collapsed";
 
   const [institutionLevel, setInstitutionLevel] = useState<string>("secondary");
+  const [tenantName, setTenantName] = useState<string>("SchoolHub");
 
   useEffect(() => {
-    const fetchInstitutionLevel = async () => {
+    const fetchTenantInfo = async () => {
       if (!profile?.tenant_id) return;
       
       const { data } = await supabase
         .from("tenants")
-        .select("institution_level")
+        .select("institution_level, name")
         .eq("id", profile.tenant_id)
         .single();
       
       if (data?.institution_level) {
         setInstitutionLevel(data.institution_level);
       }
+      if (data?.name) {
+        setTenantName(data.name);
+      }
     };
     
-    fetchInstitutionLevel();
+    fetchTenantInfo();
   }, [profile?.tenant_id]);
 
   const isActive = (url: string) => location.pathname === url;
@@ -128,7 +139,7 @@ export function AppSidebar() {
             {!collapsed && (
               <div className="flex flex-col min-w-0">
                 <span className="text-sm sm:text-base font-bold truncate">SchoolHub</span>
-                <span className="text-xs text-muted-foreground truncate">Green Valley</span>
+                <span className="text-xs text-muted-foreground truncate">{tenantName}</span>
               </div>
             )}
           </div>
@@ -144,15 +155,25 @@ export function AppSidebar() {
               {visibleMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton
-                    asChild
+                    asChild={!item.isLogout}
                     isActive={isActive(item.url)}
                     tooltip={item.title}
-                    className="min-h-[44px] touch-manipulation"
+                    className={`min-h-[44px] touch-manipulation ${
+                      item.isLogout ? "text-destructive hover:text-destructive hover:bg-destructive/10" : ""
+                    }`}
+                    onClick={item.isLogout ? signOut : undefined}
                   >
-                    <NavLink to={item.url} preventScrollReset>
-                      <item.icon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-                      <span className="truncate text-sm sm:text-base">{item.title}</span>
-                    </NavLink>
+                    {item.isLogout ? (
+                      <>
+                        <item.icon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+                        <span className="truncate text-sm sm:text-base">{item.title}</span>
+                      </>
+                    ) : (
+                      <NavLink to={item.url} preventScrollReset>
+                        <item.icon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+                        <span className="truncate text-sm sm:text-base">{item.title}</span>
+                      </NavLink>
+                    )}
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -163,19 +184,11 @@ export function AppSidebar() {
 
       <SidebarFooter className="border-t p-3 sm:p-4">
         {profile && !collapsed && (
-          <div className="px-2 py-2 mb-2 text-sm border-b min-w-0">
+          <div className="px-2 py-2 text-sm min-w-0">
             <p className="font-medium truncate text-sm sm:text-base">{profile.full_name}</p>
             <p className="text-xs text-muted-foreground truncate">{profile.email}</p>
           </div>
         )}
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 min-h-[44px] touch-manipulation"
-          onClick={signOut}
-        >
-          <LogOut className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-          {!collapsed && <span className="ml-2 text-sm sm:text-base">Logout</span>}
-        </Button>
       </SidebarFooter>
     </Sidebar>
   );

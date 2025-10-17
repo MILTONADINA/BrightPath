@@ -117,8 +117,6 @@ export function AppSidebar() {
       className="border-r bg-sidebar flex flex-col group/sidebar relative"
       aria-label="Main navigation sidebar"
     >
-      {/* Left edge indicator strip - fixed to viewport */}
-      <div className="fixed left-0 top-0 h-screen w-1 bg-primary/20 z-40 pointer-events-none" />
       
       <div className="flex items-center justify-between h-14 sm:h-16 border-b px-3 shrink-0">
         <SidebarTrigger className="hover-scale-sm hover:bg-accent rounded-md p-2 transition-colors" aria-label="Toggle sidebar">

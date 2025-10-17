@@ -133,19 +133,19 @@ const Index = () => {
 
             {/* Desktop Navigation */}
             <div className="hidden items-center gap-6 md:flex">
-              <a href="#features" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+              <a href="#features" className="text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover-lift">
                 Features
               </a>
-              <a href="#pricing" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+              <a href="#pricing" className="text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover-lift">
                 Pricing
               </a>
-              <a href="#about" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+              <a href="#about" className="text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover-lift">
                 About
               </a>
-              <Button variant="ghost" size="sm" onClick={() => navigate("/auth")}>
+              <Button variant="ghost" size="sm" onClick={() => navigate("/auth")} className="hover-scale">
                 Sign in
               </Button>
-              <Button size="sm" onClick={() => navigate("/school-admin/signup")}>
+              <Button size="sm" onClick={() => navigate("/school-admin/signup")} className="hover-glow">
                 Sign up
               </Button>
             </div>
@@ -197,7 +197,7 @@ const Index = () => {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center justify-center">
                 <Button 
                   size="lg" 
-                  className="h-12 px-8 text-base"
+                  className="h-12 px-8 text-base hover-glow"
                   onClick={() => navigate("/school-admin/signup")}
                 >
                   Sign up
@@ -205,7 +205,7 @@ const Index = () => {
                 <Button 
                   size="lg" 
                   variant="outline"
-                  className="h-12 px-8 text-base"
+                  className="h-12 px-8 text-base hover-3d"
                   onClick={() => navigate("/auth")}
                 >
                   Sign in
@@ -245,10 +245,10 @@ const Index = () => {
             {features.map((feature, index) => (
               <div 
                 key={index} 
-                className="group bg-background p-8 transition-colors hover:bg-muted/50"
+                className="group bg-background p-8 transition-all duration-300 hover:bg-muted/50 hover:shadow-lg hover:-translate-y-1 cursor-pointer"
               >
-                <feature.icon className="mb-6 h-8 w-8 text-muted-foreground transition-colors group-hover:text-foreground" />
-                <h3 className="mb-3 text-lg font-semibold">{feature.title}</h3>
+                <feature.icon className="mb-6 h-8 w-8 text-muted-foreground transition-all duration-300 group-hover:text-foreground group-hover:scale-110" />
+                <h3 className="mb-3 text-lg font-semibold transition-colors group-hover:text-primary">{feature.title}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
               </div>
             ))}
@@ -297,7 +297,7 @@ const Index = () => {
                            ? 0 
                            : ((STANDALONE_BASE_PRICES as unknown as Record<string, number>)[planKey] ?? 0);
                          return (
-                        <Card key={plan.id} className="p-6 hover:shadow-lg transition-shadow h-[400px] flex flex-col">
+                        <Card key={plan.id} className="p-6 card-interactive h-[400px] flex flex-col">
                           <div className="mb-3 flex-shrink-0">
                             <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>
                             <div className="flex items-baseline gap-1">
@@ -379,7 +379,7 @@ const Index = () => {
                         const planKey = plan.name.toLowerCase();
                         const groupPrice = groupPricing[planKey] || 0;
                         return (
-                          <Card key={`group-${plan.id}`} className="p-6 hover:shadow-lg transition-shadow h-[400px] flex flex-col">
+                          <Card key={`group-${plan.id}`} className="p-6 card-interactive h-[400px] flex flex-col">
                             <div className="mb-3 flex-shrink-0">
                               <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>
                               <div className="flex items-baseline gap-1">
@@ -474,7 +474,7 @@ const Index = () => {
             </p>
             <Button 
               size="lg" 
-              className="h-12 px-8 text-base"
+              className="h-12 px-8 text-base hover-glow"
               onClick={() => navigate("/school-admin/signup")}
             >
               Get Started
@@ -501,25 +501,25 @@ const Index = () => {
             <div>
               <h4 className="mb-4 text-sm font-semibold">Product</h4>
               <ul className="space-y-3 text-sm text-muted-foreground">
-                <li><a href="#features" className="hover:text-foreground transition-colors">Features</a></li>
-                <li><a href="#pricing" className="hover:text-foreground transition-colors">Pricing</a></li>
-                <li><a href="#features" className="hover:text-foreground transition-colors">Demo</a></li>
+                <li><a href="#features" className="hover:text-foreground transition-all duration-200 link-animated">Features</a></li>
+                <li><a href="#pricing" className="hover:text-foreground transition-all duration-200 link-animated">Pricing</a></li>
+                <li><a href="#features" className="hover:text-foreground transition-all duration-200 link-animated">Demo</a></li>
               </ul>
             </div>
             <div>
               <h4 className="mb-4 text-sm font-semibold">Company</h4>
               <ul className="space-y-3 text-sm text-muted-foreground">
-                <li><a href="/about" className="hover:text-foreground transition-colors">About</a></li>
-                <li><a href="#about" className="hover:text-foreground transition-colors">Contact</a></li>
-                <li><a href="#about" className="hover:text-foreground transition-colors">Careers</a></li>
+                <li><a href="/about" className="hover:text-foreground transition-all duration-200 link-animated">About</a></li>
+                <li><a href="#about" className="hover:text-foreground transition-all duration-200 link-animated">Contact</a></li>
+                <li><a href="#about" className="hover:text-foreground transition-all duration-200 link-animated">Careers</a></li>
               </ul>
             </div>
             <div>
               <h4 className="mb-4 text-sm font-semibold">Legal</h4>
               <ul className="space-y-3 text-sm text-muted-foreground">
-                <li><a href="/privacy" className="hover:text-foreground transition-colors">Privacy</a></li>
-                <li><a href="/terms" className="hover:text-foreground transition-colors">Terms</a></li>
-                <li><a href="/security-info" className="hover:text-foreground transition-colors">Security</a></li>
+                <li><a href="/privacy" className="hover:text-foreground transition-all duration-200 link-animated">Privacy</a></li>
+                <li><a href="/terms" className="hover:text-foreground transition-all duration-200 link-animated">Terms</a></li>
+                <li><a href="/security-info" className="hover:text-foreground transition-all duration-200 link-animated">Security</a></li>
               </ul>
             </div>
           </div>

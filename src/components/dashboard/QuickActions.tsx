@@ -163,11 +163,11 @@ export function QuickActions() {
                   <Button
                     key={index}
                     variant="outline"
-                    className="group h-auto flex-col items-start gap-2 p-4 hover:border-primary/50 hover:bg-primary/5 transition-all"
+                    className="group h-auto flex-col items-start gap-2 p-4 hover:border-primary/50 hover:bg-primary/5 hover-3d btn-interactive"
                     onClick={action.onClick}
                   >
                     <div className="flex items-center justify-between w-full">
-                      <Icon className={`h-5 w-5 ${action.color}`} />
+                      <Icon className={`h-5 w-5 ${action.color} icon-pulse`} />
                       <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
                     </div>
                     <div className="text-left w-full">

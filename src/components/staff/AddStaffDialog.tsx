@@ -11,6 +11,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -91,8 +92,11 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                 <FormItem>
                   <FormLabel>Full Name</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input placeholder="e.g., John Smith" {...field} />
                   </FormControl>
+                  <FormDescription>
+                    Staff member's full legal name
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -105,8 +109,11 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input type="email" {...field} />
+                    <Input type="email" placeholder="john.smith@school.com" {...field} />
                   </FormControl>
+                  <FormDescription>
+                    Official work email address for system login
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -119,8 +126,11 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                 <FormItem>
                   <FormLabel>Phone (Optional)</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input placeholder="+254712345678 or 0712345678" {...field} />
                   </FormControl>
+                  <FormDescription>
+                    Include country code if international
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

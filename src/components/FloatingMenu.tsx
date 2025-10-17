@@ -122,10 +122,10 @@ export function FloatingMenu() {
                   <Button
                     key={item.title}
                     variant={isActive ? "secondary" : "ghost"}
-                    className="w-full justify-start gap-3 h-11"
+                    className="w-full justify-start gap-3 h-11 btn-interactive"
                     onClick={() => handleItemClick(item)}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
+                    <Icon className="h-4 w-4 shrink-0 icon-pulse" />
                     <span className="truncate">{item.title}</span>
                   </Button>
                 );

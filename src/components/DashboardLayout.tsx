@@ -52,7 +52,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   });
 
   return (
-    <SidebarProvider defaultOpen={true}>
+    <SidebarProvider defaultOpen={false}>
       <div className="flex min-h-screen w-full">
         {/* Desktop Sidebar - Always visible on desktop with icons */}
         {!isMobile && <AppSidebar />}
@@ -61,12 +61,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           {/* Header - Full width glass effect */}
           <header className="sticky top-0 z-50 flex h-14 sm:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm px-3 sm:px-4 md:px-6 gap-3 w-full">
             <div className="flex items-center gap-3">
-              {/* Mobile: FloatingMenu | Desktop: SidebarTrigger */}
-              {isMobile ? (
-                <FloatingMenu />
-              ) : (
-                <SidebarTrigger className="hover-scale-sm" aria-label="Toggle sidebar" />
-              )}
+              {/* Mobile: FloatingMenu */}
+              {isMobile && <FloatingMenu />}
               
               <div className="flex items-center gap-2 sm:gap-3 hover-scale-sm cursor-pointer" onClick={() => navigate("/dashboard")}>
                 <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-foreground shrink-0 transition-all duration-200">

@@ -289,6 +289,113 @@ All colors MUST be HSL.
       scroll-behavior: auto !important;
     }
   }
+
+  /* Consistent hover effects system-wide */
+  .hover-lift {
+    @apply transition-all duration-300 ease-out;
+  }
+
+  .hover-lift:hover {
+    @apply -translate-y-1 shadow-lg;
+  }
+
+  .hover-lift-sm {
+    @apply transition-all duration-200 ease-out;
+  }
+
+  .hover-lift-sm:hover {
+    @apply -translate-y-0.5 shadow-md;
+  }
+
+  .hover-glow {
+    @apply transition-all duration-300 ease-out;
+  }
+
+  .hover-glow:hover {
+    @apply shadow-glow;
+  }
+
+  .hover-scale {
+    @apply transition-transform duration-200 ease-out;
+  }
+
+  .hover-scale:hover {
+    @apply scale-105;
+  }
+
+  .hover-scale-sm {
+    @apply transition-transform duration-200 ease-out;
+  }
+
+  .hover-scale-sm:hover {
+    @apply scale-102;
+  }
+
+  .hover-3d {
+    @apply transition-all duration-300 ease-out;
+    transform-style: preserve-3d;
+  }
+
+  .hover-3d:hover {
+    transform: perspective(1000px) rotateX(2deg) translateY(-4px);
+    @apply shadow-xl;
+  }
+
+  .hover-brightness {
+    @apply transition-all duration-200 ease-out;
+  }
+
+  .hover-brightness:hover {
+    filter: brightness(1.05);
+  }
+
+  .hover-border-glow {
+    @apply transition-all duration-300 ease-out border;
+  }
+
+  .hover-border-glow:hover {
+    @apply border-primary shadow-glow;
+  }
+
+  /* Interactive button effects */
+  .btn-interactive {
+    @apply transition-all duration-200 ease-out active:scale-95;
+  }
+
+  .btn-interactive:hover {
+    @apply shadow-md -translate-y-0.5;
+  }
+
+  /* Card hover effects */
+  .card-interactive {
+    @apply transition-all duration-300 ease-out;
+  }
+
+  .card-interactive:hover {
+    @apply shadow-lg -translate-y-1 border-primary/30;
+  }
+
+  /* Link underline animation */
+  .link-animated {
+    @apply relative inline-block;
+  }
+
+  .link-animated::after {
+    @apply absolute bottom-0 left-0 w-full h-0.5 bg-primary origin-bottom-right;
+    content: '';
+    transform: scaleX(0);
+    transition: transform 0.3s ease-out;
+  }
+
+  .link-animated:hover::after {
+    transform: scaleX(1);
+    transform-origin: bottom-left;
+  }
+
+  /* Icon pulse on hover */
+  .icon-pulse:hover {
+    animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
 }
 
 /* Better focus visible styles for accessibility */

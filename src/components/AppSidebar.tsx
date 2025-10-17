@@ -124,9 +124,10 @@ export function AppSidebar() {
   const isActive = (url: string) => location.pathname === url;
 
   const menuItems = getMenuItems(institutionLevel);
-  const visibleMenuItems = menuItems.filter((item) =>
-    item.roles.some((role) => hasRole(role))
-  );
+  const excludedTopLevel = new Set(["Settings", "Integrations", "Subscription", "Subscription Plans"]);
+  const visibleMenuItems = menuItems
+    .filter((item) => item.roles.some((role) => hasRole(role)))
+    .filter((item) => !excludedTopLevel.has(item.title));
 
   return (
     <Sidebar collapsible="icon" className="border-r">
@@ -143,7 +144,26 @@ export function AppSidebar() {
               </div>
             )}
           </div>
-          <ThemeToggle />
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                onClick={toggleSidebar}
+              >
+                {collapsed ? (
+                  <ChevronRight className="h-4 w-4" />
+                ) : (
+                  <ChevronLeft className="h-4 w-4" />
+                )}
+              </Button>
+              <Button variant="ghost" size="icon" asChild>
+                <NavLink to="/settings" aria-label="Settings">
+                  <Settings className="h-4 w-4" />
+                </NavLink>
+              </Button>
+              <ThemeToggle />
+            </div>
         </div>
       </SidebarHeader>
 
@@ -166,12 +186,16 @@ export function AppSidebar() {
                     {item.isLogout ? (
                       <>
                         <item.icon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-                        <span className="truncate text-sm sm:text-base">{item.title}</span>
+                        {!collapsed && (
+                          <span className="truncate text-sm sm:text-base">{item.title}</span>
+                        )}
                       </>
                     ) : (
                       <NavLink to={item.url} preventScrollReset>
                         <item.icon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-                        <span className="truncate text-sm sm:text-base">{item.title}</span>
+                        {!collapsed && (
+                          <span className="truncate text-sm sm:text-base">{item.title}</span>
+                        )}
                       </NavLink>
                     )}
                   </SidebarMenuButton>
@@ -182,14 +206,7 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="border-t p-3 sm:p-4">
-        {profile && !collapsed && (
-          <div className="px-2 py-2 text-sm min-w-0">
-            <p className="font-medium truncate text-sm sm:text-base">{profile.full_name}</p>
-            <p className="text-xs text-muted-foreground truncate">{profile.email}</p>
-          </div>
-        )}
-      </SidebarFooter>
+      <SidebarFooter className="border-t p-3 sm:p-4"></SidebarFooter>
     </Sidebar>
   );
 }

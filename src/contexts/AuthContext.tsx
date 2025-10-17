@@ -3,6 +3,7 @@ import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { RateLimiter } from "@/lib/rate-limiter";
+import { prodConsole } from "@/lib/production-logger";
 
 interface Profile {
   id: string;
@@ -213,22 +214,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // If username, look up email
     if (!isEmail) {
-      const { data: identity } = await (supabase as any)
-        .from('user_identity')
-        .select('user_id')
-        .eq('canonical_username', identifier.toLowerCase())
-        .maybeSingle();
+      try {
+        const { data: identity } = await (supabase as any)
+          .from('user_identity')
+          .select('user_id')
+          .eq('canonical_username', identifier.toLowerCase())
+          .maybeSingle();
 
-      if (identity) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('email')
-          .eq('id', identity.user_id)
-          .single();
+        if (identity) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('email')
+            .eq('id', identity.user_id)
+            .single();
 
-        if (profile?.email) {
-          email = profile.email;
+          if (profile?.email) {
+            email = profile.email;
+          }
         }
+      } catch (err) {
+        // user_identity table doesn't exist, skip username lookup
+        prodConsole.debug("Username lookup skipped - table not found");
       }
     }
 
@@ -238,13 +244,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     if (!error) {
-      // Update last reauth timestamp
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        await (supabase as any)
-          .from('user_identity')
-          .update({ last_reauth_at: new Date().toISOString() })
-          .eq('user_id', user.id);
+      // Update last reauth timestamp (if table exists)
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          await (supabase as any)
+            .from('user_identity')
+            .update({ last_reauth_at: new Date().toISOString() })
+            .eq('user_id', user.id);
+        }
+      } catch (err) {
+        // user_identity table doesn't exist, skip
+        prodConsole.debug("Reauth timestamp update skipped");
       }
       
       // Reset rate limit on successful login

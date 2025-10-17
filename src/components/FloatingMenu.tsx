@@ -64,7 +64,6 @@ const getMenuItems = (institutionLevel: string) => {
     { title: "Parent Dashboard", url: "/parent-dashboard", icon: Home, roles: ["parent"] },
     { title: "Student Details", url: "/parent-portal", icon: UserCheck, roles: ["parent"] },
     { title: "Subscription", url: "/settings/subscription", icon: Package, roles: ["admin", "principal", "school_admin"] },
-    { title: "Settings", url: "/settings", icon: Settings, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"] },
     { title: "Logout", url: "#", icon: LogOut, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"], isLogout: true },
   ];
 };

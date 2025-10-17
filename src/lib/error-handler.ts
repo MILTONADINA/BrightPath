@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 import { logger } from "./logger";
 import { getErrorMessage, getErrorCode, getErrorDetails, isError, hasCode } from "./error-utils";
+import { supabase } from "@/integrations/supabase/client";
 
 export type ErrorType =
   | "network"
@@ -95,6 +96,36 @@ export class ErrorHandler {
   static async handleAndNotify(error: unknown, context?: string, customMessage?: string): Promise<AppError> {
     const appError = await this.handle(error, context);
     this.notify(appError, customMessage);
+    
+    // Log to database
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('tenant_id')
+        .eq('id', user?.id)
+        .maybeSingle();
+
+      await supabase.from('error_logs').insert({
+        tenant_id: profile?.tenant_id || null,
+        user_id: user?.id || null,
+        error_type: appError.type,
+        severity: (appError.type === 'network' || appError.type === 'validation' ? 'medium' : 
+                  appError.type === 'auth' || appError.type === 'permission' ? 'high' : 'critical') as 'low' | 'medium' | 'high' | 'critical',
+        message: customMessage || appError.message,
+        stack_trace: isError(error) ? error.stack || null : null,
+        context: {
+          originalContext: context,
+          errorDetails: appError.details,
+          timestamp: appError.timestamp.toISOString(),
+        } as any,
+      });
+    } catch (logError) {
+      // Silent fail for logging errors - don't interrupt user flow
+      const { prodConsole } = await import('./production-logger');
+      prodConsole.error('Failed to log error to database:', logError);
+    }
+    
     return appError;
   }
 

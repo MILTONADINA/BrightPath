@@ -83,11 +83,11 @@ export function AlertsWidget() {
                   <div
                     key={alert.id}
                     onClick={() => handleAlertClick(alert.id)}
-                    className="group flex items-start gap-2 sm:gap-3 p-2 sm:p-3 border rounded-lg hover:bg-muted/50 hover:border-primary/50 transition-all cursor-pointer"
+                    className="group flex items-start gap-2 sm:gap-3 p-2 sm:p-3 border rounded-lg hover:bg-muted/50 hover:border-primary/50 hover:shadow-md transition-all duration-300 cursor-pointer hover:-translate-y-0.5"
                   >
                     <AlertCircle
                       className={cn(
-                        "h-4 w-4 sm:h-5 sm:w-5 mt-0.5 shrink-0",
+                        "h-4 w-4 sm:h-5 sm:w-5 mt-0.5 shrink-0 transition-transform duration-300 group-hover:scale-110",
                         alert.severity === "high" && "text-destructive",
                         alert.severity === "medium" && "text-warning",
                         alert.severity === "low" && "text-blue-500"

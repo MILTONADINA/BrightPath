@@ -19,6 +19,8 @@ import {
   Mail,
   Library,
   DollarSign,
+  PanelLeftOpen,
+  PanelLeftClose,
 } from "lucide-react";
 import {
   Sidebar,
@@ -112,14 +114,20 @@ export function AppSidebar() {
   return (
     <Sidebar 
       collapsible="icon" 
-      className="border-r bg-sidebar flex flex-col"
+      className="border-r bg-sidebar flex flex-col group/sidebar relative"
       aria-label="Main navigation sidebar"
     >
-      <div className="flex items-center justify-between h-14 sm:h-16 border-b px-2 shrink-0">
-        <SidebarTrigger className="hover-scale-sm" aria-label="Toggle sidebar" />
+      {/* Expandable border hover indicator */}
+      <div className="absolute right-0 top-0 h-full w-1 bg-transparent group-hover/sidebar:bg-primary/20 transition-colors cursor-pointer" />
+      
+      <div className="flex items-center justify-between h-14 sm:h-16 border-b px-3 shrink-0">
+        <SidebarTrigger className="hover-scale-sm hover:bg-accent rounded-md p-2 transition-colors" aria-label="Toggle sidebar">
+          {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+        </SidebarTrigger>
       </div>
-      <ScrollArea className="flex-1 px-1">
-        <SidebarContent className="py-2">
+      <div className="flex-1 overflow-hidden">
+        <ScrollArea className="h-full">
+          <SidebarContent className="py-2 px-2 pr-3">
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu className="gap-1">
@@ -171,10 +179,11 @@ export function AppSidebar() {
                   );
                 })}
               </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarContent>
-      </ScrollArea>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
+        </ScrollArea>
+      </div>
 
       {!collapsed && (
         <>

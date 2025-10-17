@@ -32,7 +32,7 @@ import { Separator } from "@/components/ui/separator";
 const getMenuItems = (institutionLevel: string) => {
   const libraryLabel = (() => {
     if (["primary", "secondary", "high_school"].includes(institutionLevel)) {
-      return "Library & Classes";
+      return "Library & Resources";
     } else if (["university", "college"].includes(institutionLevel)) {
       return "Library & Courses";
     } else if (institutionLevel === "tvet") {
@@ -44,23 +44,18 @@ const getMenuItems = (institutionLevel: string) => {
   return [
     { title: "Dashboard", url: "/dashboard", icon: Home, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"] },
     { title: "Students", url: "/students", icon: Users, roles: ["admin", "principal", "teacher"] },
+    { title: "Academic Management", url: "/academic-setup", icon: GraduationCap, roles: ["admin", "principal"] },
     { title: "Grades & Exams", url: "/grades", icon: BookOpen, roles: ["admin", "teacher", "exam_officer", "hod", "student"] },
-    { title: "Analytics & Reports", url: "/analytics", icon: BarChart3, roles: ["admin", "principal", "teacher"] },
-    { title: "Fee Management", url: "/fees", icon: CreditCard, roles: ["admin", "finance", "student", "parent"] },
+    { title: "Schedule & Calendar", url: "/calendar", icon: Calendar, roles: ["admin", "teacher", "student"] },
     { title: "Attendance", url: "/attendance", icon: UserCheck, roles: ["admin", "teacher", "student"] },
-    { title: "Staff", url: "/staff", icon: UserCog, roles: ["admin", "principal"] },
-    { title: "Timetable", url: "/timetable", icon: Calendar, roles: ["admin", "teacher", "student"] },
+    { title: "Fee Management", url: "/fees", icon: CreditCard, roles: ["admin", "finance", "student", "parent"] },
+    { title: "Analytics & Reports", url: "/analytics", icon: BarChart3, roles: ["admin", "principal", "teacher"] },
+    { title: "Staff & Team", url: "/staff", icon: UserCog, roles: ["admin", "principal"] },
     { title: "Communication", url: "/communication", icon: MessageSquare, roles: ["admin", "teacher"] },
     { title: libraryLabel, url: "/library", icon: Library, roles: ["admin", "librarian", "student", "teacher", "hod"] },
-    { title: "Calendar", url: "/calendar", icon: Calendar, roles: ["admin", "teacher", "student"] },
-    { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap, roles: ["admin", "principal"] },
-    { title: "Subject Catalog", url: "/admin/subjects", icon: BookOpen, roles: ["admin", "principal"] },
-    { title: "User Invitations", url: "/admin/invitations", icon: Mail, roles: ["admin", "principal"] },
-    { title: "Platform Admin Console", url: "/platform-admin", icon: Building, roles: ["platform_admin"] },
-    { title: "Tenant Management", url: "/tenants", icon: Building, roles: ["school_admin"] },
-    { title: "My Institutions", url: "/school-admin/institutions", icon: Building2, roles: ["school_admin"] },
-    { title: "Parent Dashboard", url: "/parent-dashboard", icon: Home, roles: ["parent"] },
-    { title: "Student Details", url: "/parent-portal", icon: UserCheck, roles: ["parent"] },
+    { title: "Platform Administration", url: "/platform-admin", icon: Building, roles: ["platform_admin"] },
+    { title: "School Management", url: "/school-admin/institutions", icon: Building2, roles: ["school_admin"] },
+    { title: "Parent Portal", url: "/parent-dashboard", icon: Home, roles: ["parent"] },
     { title: "Logout", url: "#", icon: LogOut, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"], isLogout: true },
   ];
 };

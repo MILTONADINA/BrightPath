@@ -1,7 +1,7 @@
 import { ReactNode, useState } from "react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
-import { Bell, Settings } from "lucide-react";
+import { Bell, Settings, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NavLink } from "react-router-dom";
 import {
@@ -52,9 +52,20 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       <div className="flex min-h-screen w-full">
         <AppSidebar />
         <div className="flex flex-1 flex-col min-w-0">
-          {/* Header - Fully responsive with safe touch targets */}
-          <header className="sticky top-0 z-40 flex h-14 sm:h-16 items-center justify-between border-b bg-background/95 backdrop-blur-lg px-3 sm:px-4 md:px-6 gap-3">
-            <SidebarTrigger className="h-9 w-9 sm:h-10 sm:w-10 touch-manipulation" />
+          {/* Header - Landing page style with backdrop blur */}
+          <header className="sticky top-0 z-50 flex h-14 sm:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm px-3 sm:px-4 md:px-6 gap-3">
+            <div className="flex items-center gap-3">
+              <SidebarTrigger className="h-9 w-9 sm:h-10 sm:w-10 touch-manipulation" />
+              
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-foreground shrink-0">
+                  <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5 text-background" />
+                </div>
+                <div className="flex flex-col min-w-0 hidden sm:block">
+                  <span className="text-sm sm:text-base font-bold truncate">SchoolHub</span>
+                </div>
+              </div>
+            </div>
             
             <div className="flex items-center gap-2 sm:gap-3">
               <OfflineIndicator />

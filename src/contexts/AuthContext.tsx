@@ -260,7 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       // Reset rate limit on successful login
       await loginRateLimiter.reset(identifierKey);
-      navigate("/dashboard");
+      // Don't navigate here - let Auth page handle routing after state updates
     }
 
     return { error: error || null };

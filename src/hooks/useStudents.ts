@@ -145,6 +145,7 @@ export function useStudent(studentId: string) {
 
 export function useCreateStudent() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (studentData: StudentFormData) => {
@@ -166,6 +167,22 @@ export function useCreateStudent() {
 
       if (error) {
         prodConsole.error("Student creation error:", error);
+        
+        // Log to database for debugging
+        await supabase.from("error_logs").insert({
+          tenant_id: profile?.tenant_id,
+          user_id: profile?.id,
+          error_type: "student_creation_failed",
+          severity: "error",
+          message: error.message,
+          stack_trace: error.stack || null,
+          context: {
+            function: "create_student_with_profile",
+            data: { full_name: studentData.full_name, email: studentData.email, admission_number: studentData.admission_number },
+          },
+        }).then(({ error: logError }) => {
+          if (logError) prodConsole.error("Failed to log error:", logError);
+        });
         
         // Provide user-friendly error messages
         if (error.message?.includes('foreign key constraint')) {

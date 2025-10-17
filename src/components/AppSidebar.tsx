@@ -92,15 +92,10 @@ const getMenuItems = (institutionLevel: string): Array<{
 
 export function AppSidebar() {
   const location = useLocation();
-  const { state, toggleSidebar } = useSidebar();
-  const { signOut, profile, roles, hasRole } = useAuth();
+  const { state } = useSidebar();
+  const { signOut, profile, hasRole } = useAuth();
   const collapsed = state === "collapsed";
 
-  const handleMenuItemClick = () => {
-    if (!collapsed) {
-      toggleSidebar();
-    }
-  };
 
   const [institutionLevel, setInstitutionLevel] = useState<string>("secondary");
   const [tenantName, setTenantName] = useState<string>("SchoolHub");
@@ -135,36 +130,58 @@ export function AppSidebar() {
     .filter((item) => !excludedTopLevel.has(item.title));
 
   return (
-    <Sidebar collapsible="icon" className="border-r">
-      <SidebarContent className="overflow-y-auto pt-4">
+    <Sidebar collapsible="icon" className="border-r bg-sidebar">
+      {/* Header with branding */}
+      <SidebarHeader className="border-b p-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <GraduationCap className="h-5 w-5" />
+          </div>
+          {!collapsed && (
+            <div className="flex flex-col">
+              <span className="text-sm font-semibold">{tenantName}</span>
+              <span className="text-xs text-muted-foreground">School Management</span>
+            </div>
+          )}
+        </div>
+      </SidebarHeader>
+
+      <SidebarContent className="px-2 py-4">
         <SidebarGroup>
-          <SidebarGroupLabel className="text-xs sm:text-sm">Main Menu</SidebarGroupLabel>
-          <SidebarGroupContent>
+          <SidebarGroupLabel className="px-2 text-xs font-medium text-muted-foreground">
+            Navigation
+          </SidebarGroupLabel>
+          <SidebarGroupContent className="mt-2">
             <SidebarMenu>
               {visibleMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton
                     asChild={!item.isLogout}
                     isActive={isActive(item.url)}
-                    tooltip={item.title}
-                    className={`min-h-[44px] touch-manipulation ${
-                      item.isLogout ? "text-destructive hover:text-destructive hover:bg-destructive/10" : ""
-                    }`}
-                    onClick={item.isLogout ? signOut : handleMenuItemClick}
+                    tooltip={collapsed ? item.title : undefined}
+                    className={`
+                      group/item relative transition-all duration-200
+                      ${isActive(item.url) 
+                        ? "bg-primary/10 text-primary font-medium shadow-sm" 
+                        : "hover:bg-accent hover:text-accent-foreground"
+                      }
+                      ${item.isLogout 
+                        ? "text-destructive hover:bg-destructive/10 hover:text-destructive" 
+                        : ""
+                      }
+                      hover:shadow-md hover:-translate-y-0.5
+                    `}
+                    onClick={item.isLogout ? signOut : undefined}
                   >
                     {item.isLogout ? (
                       <>
-                        <item.icon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-                        {!collapsed && (
-                          <span className="truncate text-sm sm:text-base">{item.title}</span>
-                        )}
+                        <item.icon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover/item:scale-110" />
+                        <span className="truncate">{item.title}</span>
                       </>
                     ) : (
-                      <NavLink to={item.url} preventScrollReset>
-                        <item.icon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-                        {!collapsed && (
-                          <span className="truncate text-sm sm:text-base">{item.title}</span>
-                        )}
+                      <NavLink to={item.url} className="flex items-center gap-2 w-full">
+                        <item.icon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover/item:scale-110" />
+                        <span className="truncate">{item.title}</span>
                       </NavLink>
                     )}
                   </SidebarMenuButton>
@@ -175,7 +192,13 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="border-t p-3 sm:p-4"></SidebarFooter>
+      <SidebarFooter className="border-t p-3">
+        {!collapsed && (
+          <div className="text-xs text-muted-foreground text-center">
+            © 2025 {tenantName}
+          </div>
+        )}
+      </SidebarFooter>
     </Sidebar>
   );
 }

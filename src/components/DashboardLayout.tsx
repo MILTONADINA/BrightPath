@@ -47,7 +47,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   });
 
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={false}>
       <div className="flex min-h-screen w-full">
         <AppSidebar />
         <div className="flex flex-1 flex-col min-w-0">

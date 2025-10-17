@@ -97,6 +97,12 @@ export function AppSidebar() {
   const { signOut, profile, roles, hasRole } = useAuth();
   const collapsed = state === "collapsed";
 
+  const handleMenuItemClick = () => {
+    if (!collapsed) {
+      toggleSidebar();
+    }
+  };
+
   const [institutionLevel, setInstitutionLevel] = useState<string>("secondary");
   const [tenantName, setTenantName] = useState<string>("SchoolHub");
 
@@ -181,7 +187,7 @@ export function AppSidebar() {
                     className={`min-h-[44px] touch-manipulation ${
                       item.isLogout ? "text-destructive hover:text-destructive hover:bg-destructive/10" : ""
                     }`}
-                    onClick={item.isLogout ? signOut : undefined}
+                    onClick={item.isLogout ? signOut : handleMenuItemClick}
                   >
                     {item.isLogout ? (
                       <>

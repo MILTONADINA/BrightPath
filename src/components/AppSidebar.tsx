@@ -28,6 +28,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
@@ -111,14 +112,17 @@ export function AppSidebar() {
   return (
     <Sidebar 
       collapsible="icon" 
-      className="border-r bg-sidebar"
+      className="border-r bg-sidebar flex flex-col"
       aria-label="Main navigation sidebar"
     >
-      <ScrollArea className="h-full">
-        <SidebarContent className="pt-4">
+      <div className="flex items-center justify-between h-14 sm:h-16 border-b px-2 shrink-0">
+        <SidebarTrigger className="hover-scale-sm" aria-label="Toggle sidebar" />
+      </div>
+      <ScrollArea className="flex-1 px-1">
+        <SidebarContent className="py-2">
           <SidebarGroup>
             <SidebarGroupContent>
-              <SidebarMenu className="gap-1 px-2">
+              <SidebarMenu className="gap-1">
                 {visibleMenuItems.map((item) => {
                   const Icon = item.icon;
                   const active = isActive(item.url);
@@ -175,7 +179,7 @@ export function AppSidebar() {
       {!collapsed && (
         <>
           <Separator />
-          <div className="p-4 text-xs text-muted-foreground">
+          <div className="p-4 text-xs text-muted-foreground shrink-0">
             <p className="font-medium">SchoolHub</p>
             <p className="mt-1">School Management System</p>
           </div>

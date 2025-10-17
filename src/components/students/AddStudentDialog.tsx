@@ -13,6 +13,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -153,8 +154,11 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     <FormItem>
                       <FormLabel>Admission Number</FormLabel>
                       <FormControl>
-                        <Input placeholder="ADM001" {...field} />
+                        <Input placeholder="e.g., ADM2025001, STU-001" {...field} />
                       </FormControl>
+                      <FormDescription>
+                        Unique identifier for the student
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -183,8 +187,11 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     <FormItem>
                       <FormLabel>Phone</FormLabel>
                       <FormControl>
-                        <Input placeholder="+1234567890" {...field} />
+                        <Input placeholder="+254712345678 or 0712345678" {...field} />
                       </FormControl>
+                      <FormDescription>
+                        Include country code if international
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -270,8 +277,11 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     <FormItem>
                       <FormLabel>Relationship</FormLabel>
                       <FormControl>
-                        <Input placeholder="Mother" {...field} />
+                        <Input placeholder="e.g., Mother, Father, Aunt, Uncle" {...field} />
                       </FormControl>
+                      <FormDescription>
+                        Guardian's relationship to student
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -300,8 +310,11 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     <FormItem>
                       <FormLabel>Guardian Phone</FormLabel>
                       <FormControl>
-                        <Input placeholder="+1234567890" {...field} />
+                        <Input placeholder="+254712345678 or 0712345678" {...field} />
                       </FormControl>
+                      <FormDescription>
+                        Primary contact number for guardian
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

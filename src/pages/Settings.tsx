@@ -19,6 +19,7 @@ import { IntegrationSettings } from "@/components/settings/IntegrationSettings";
 import { PlanSettings } from "@/components/settings/PlanSettings";
 import { CountrySettingsCard } from "@/components/settings/CountrySettingsCard";
 import { UserGuideSection } from "@/components/settings/UserGuideSection";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Settings, User, Bell, Shield, Building2, CheckCircle, UserCog, Database, FileText, Lock, Package } from "lucide-react";
 import { ProtectedFeature } from "@/lib/rbac";
 import { useAuth } from "@/contexts/AuthContext";
@@ -139,7 +140,25 @@ const SettingsPage = () => {
           </TabsContent>
 
           <TabsContent value="user">
-            <UserSettings />
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Appearance</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Theme</p>
+                      <p className="text-sm text-muted-foreground">
+                        Choose your preferred color theme
+                      </p>
+                    </div>
+                    <ThemeToggle />
+                  </div>
+                </CardContent>
+              </Card>
+              <UserSettings />
+            </div>
           </TabsContent>
 
           <TabsContent value="notifications">

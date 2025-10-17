@@ -268,7 +268,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     // Clear CSRF token
-    const { clearCSRFToken } = await import('@/lib/csrf-protection');
+    const { clearCSRFToken } = await import('@/lib/csrf');
     await clearCSRFToken();
     
     // Sign out from Supabase

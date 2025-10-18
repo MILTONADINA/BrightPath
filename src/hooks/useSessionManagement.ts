@@ -41,16 +41,17 @@ export function useSessionManagement() {
             id,
             user_id,
             tenant_id,
-            session_token,
             device_info,
             ip_address,
-            last_active,
+            user_agent,
+            last_activity,
             created_at,
-            revoked_at
+            revoked_at,
+            expires_at
           `)
           .eq("user_id", user.id)
           .is("revoked_at", null)
-          .order("last_active", { ascending: false })
+          .order("last_activity", { ascending: false })
           .limit(50);
 
         if (error) {
@@ -63,16 +64,16 @@ export function useSessionManagement() {
         return (data || []).map((s: any) => ({
           id: s.id,
           user_id: s.user_id,
-          device_type: s.device_type,
-          device_name: s.device_name,
-          ip_address: s.ip_address,
-          user_agent: s.user_agent,
-          last_active: s.last_active,
+          device_type: s.device_info?.type || 'Unknown',
+          device_name: s.device_info?.name || 'Unknown Device',
+          ip_address: s.ip_address || 'Unknown',
+          user_agent: s.user_agent || '',
+          last_active: s.last_activity,
           created_at: s.created_at,
-          is_current: s.is_current,
+          is_current: false, // Would need additional logic to determine
           revoked_at: s.revoked_at,
-          location_country: s.location_country,
-          location_city: s.location_city,
+          location_country: s.device_info?.location?.country || null,
+          location_city: s.device_info?.location?.city || null,
         })) as UserSession[];
       } catch (err) {
         import('@/lib/production-logger').then(({ prodConsole }) => {

@@ -125,7 +125,7 @@ export function IconSidebar({ isExpanded, setIsExpanded }: IconSidebarProps) {
                 className={`
                   group/icon flex items-center rounded-lg 
                   transition-all duration-200 hover-scale-sm
-                  text-muted-foreground hover:bg-muted hover:text-foreground
+                  text-destructive hover:bg-destructive/10
                   ${isExpanded ? 'w-full h-12 px-3 gap-3' : 'w-12 h-12 justify-center'}
                 `}
                 aria-label={item.title}

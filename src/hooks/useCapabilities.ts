@@ -330,9 +330,16 @@ export function useCapabilities() {
   const { hasFeature } = useEntitlements();
 
   const capabilities = useMemo(() => {
-    const userRoles = roles.map((r) => r.role);
+    const userRolesRaw = roles.map((r) => r.role);
+
+    // Role precedence: owner and platform_admin are exclusive UIs
+    const userRoles = (() => {
+      if (userRolesRaw.includes("owner")) return ["owner"];
+      if (userRolesRaw.includes("platform_admin")) return ["platform_admin"];
+      return userRolesRaw;
+    })();
     
-    // Merge capabilities from all user roles
+    // Merge capabilities from selected user roles
     const merged: RoleCapabilities = {
       routes: [],
       features: [],

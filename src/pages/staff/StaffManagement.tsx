@@ -2,7 +2,7 @@ import { useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Upload } from "lucide-react";
+import { Plus, Search, Upload, Download } from "lucide-react";
 import { StaffTable } from "@/components/staff/StaffTable";
 import { AddStaffDialog } from "@/components/staff/AddStaffDialog";
 import { useAuth } from "@/contexts/AuthContext";
@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { bulkImportStaff } from "@/lib/csvParser";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { utils, writeFile } from "xlsx";
 
 const StaffManagement = () => {
   const { hasRole } = useAuth();
@@ -23,6 +24,46 @@ const StaffManagement = () => {
   const [filterRole, setFilterRole] = useState<string>("all");
 
   const canManageStaff = hasRole("admin") || hasRole("principal");
+
+  const downloadTemplate = () => {
+    const templateData = [
+      {
+        full_name: "John Doe",
+        email: "john.doe@school.com",
+        phone: "+254712345678",
+        role: "teacher",
+        department_name: "Mathematics",
+        hire_date: "2024-01-15",
+      },
+      {
+        full_name: "Jane Smith",
+        email: "jane.smith@school.com",
+        phone: "+254723456789",
+        role: "hod",
+        department_name: "Science, Mathematics",
+        hire_date: "2023-09-01",
+      },
+      {
+        full_name: "Michael Johnson",
+        email: "michael.j@school.com",
+        phone: "+254734567890",
+        role: "principal",
+        department_name: "",
+        hire_date: "2020-06-01",
+      },
+    ];
+
+    const ws = utils.json_to_sheet(templateData);
+    const wb = utils.book_new();
+    utils.book_append_sheet(wb, ws, "Staff Template");
+    
+    writeFile(wb, "Staff_Import_Template.xlsx");
+    
+    toast({
+      title: "Template Downloaded",
+      description: "Fill in the template with your staff data and upload to import",
+    });
+  };
 
   const handleImport = async (data: any[]) => {
     const result = await bulkImportStaff(data);
@@ -59,6 +100,10 @@ const StaffManagement = () => {
           </div>
           {canManageStaff && (
             <div className="flex gap-2">
+              <Button variant="outline" onClick={downloadTemplate}>
+                <Download className="mr-2 h-4 w-4" />
+                Download Template
+              </Button>
               <Button variant="outline" onClick={() => setIsImportDialogOpen(true)}>
                 <Upload className="mr-2 h-4 w-4" />
                 Import Staff

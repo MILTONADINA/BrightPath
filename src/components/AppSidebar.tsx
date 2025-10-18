@@ -126,11 +126,11 @@ export function AppSidebar() {
       {/* Keep content pinned to top in all states */}
       <SidebarContent
         className="
-          flex-1 px-0 pt-2 pr-3 gap-0
+          flex-1 px-0 pr-3 gap-0
           flex flex-col !justify-start !items-start
+          pt-[68px] sm:pt-[80px] md:pt-[84px] lg:pt-[88px]
           data-[collapsible=icon]:!justify-start
           data-[collapsible=icon]:!items-start
-          data-[collapsible=icon]:pt-2
         "
       >
         <SidebarGroup className="p-0 m-0 !items-start">

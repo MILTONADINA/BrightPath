@@ -125,7 +125,7 @@ export function AppSidebar() {
       </div>
       <div className="flex-1 overflow-hidden">
         <ScrollArea className="h-full">
-          <SidebarContent className="py-2 pr-3">
+          <SidebarContent className={`py-2 ${collapsed ? 'pl-1 pr-2' : 'pr-3'}`}>
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu className="gap-1">
@@ -140,9 +140,8 @@ export function AppSidebar() {
                         isActive={active}
                         tooltip={collapsed ? item.title : undefined}
                         className={`
-                          min-h-[48px] group relative
-                          transition-all duration-200
-                          pl-3 sm:pl-4 md:pl-6
+                          min-h-[48px] group relative transition-all duration-200
+                          ${collapsed ? 'pl-1' : 'pl-3 sm:pl-4 md:pl-6'}
                           ${active 
                             ? "bg-accent text-accent-foreground shadow-sm" 
                             : "hover:bg-accent/50"
@@ -164,7 +163,7 @@ export function AppSidebar() {
                         ) : (
                           <NavLink 
                             to={item.url} 
-                            className="flex items-center gap-3 w-full"
+                            className={`flex items-center ${collapsed ? 'gap-0' : 'gap-3'} w-full`}
                             aria-label={item.title}
                           >
                             <Icon className="h-5 w-5 shrink-0 transition-transform group-hover:scale-110" />

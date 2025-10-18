@@ -137,10 +137,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           } else {
             normalized.push({ role: raw as unknown as UserRole['role'] });
           }
-          // Ensure owners inherit school_admin capabilities
-          if (raw === 'owner') {
-            normalized.push({ role: 'school_admin' });
-          }
         });
         setRoles(normalized);
       }

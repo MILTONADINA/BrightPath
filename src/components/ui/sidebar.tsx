@@ -187,7 +187,7 @@ const Sidebar = React.forwardRef<
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
             ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)_+_theme(spacing.4))]"
-            : "group-data-[collapsible=icon]:w-[--sidebar-width-icon]",
+            : "group-data-[collapsible=icon]:w-0",
         )}
       />
       <div
@@ -207,7 +207,7 @@ const Sidebar = React.forwardRef<
          <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-full w-[2px] bg-primary/20" />
          <div
            data-sidebar="sidebar"
-           className="flex h-full w-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow"
+           className="flex h-full w-full flex-col bg-sidebar group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow"
          >
            {children}
          </div>

@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, GraduationCap } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
@@ -14,6 +14,7 @@ import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 function Auth() {
   const { signIn, user, hasRole } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   
   // Login state
@@ -28,7 +29,14 @@ function Auth() {
   useEffect(() => {
     const checkOnboardingStatus = async () => {
       if (user) {
-        // Check if user has incomplete onboarding
+        // If redirected from a protected route, go back there first
+        const from = (location as any)?.state?.from?.pathname as string | undefined;
+        if (from) {
+          navigate(from, { replace: true });
+          return;
+        }
+
+        // Otherwise, check onboarding
         const { data: onboardingState } = await supabase
           .from("onboarding_state")
           .select("*")
@@ -45,18 +53,18 @@ function Auth() {
           }
         } else {
           if (hasRole("owner")) {
-            navigate("/owner");
+            navigate("/owner", { replace: true });
           } else if (hasRole("platform_admin")) {
-            navigate("/platform");
+            navigate("/platform", { replace: true });
           } else {
-            navigate("/dashboard");
+            navigate("/dashboard", { replace: true });
           }
         }
       }
     };
 
     checkOnboardingStatus();
-  }, [user, navigate]);
+  }, [user, navigate, location, hasRole]);
 
   // Handle login
   const handleLogin = async (e: React.FormEvent) => {
@@ -77,6 +85,11 @@ function Auth() {
         }, 0);
         return;
       }
+      
+      // Successful login: redirect back if came from a protected page
+      const from = (location as any)?.state?.from?.pathname as string | undefined;
+      const target = from || (hasRole("owner") ? "/owner" : "/dashboard");
+      navigate(target, { replace: true });
       
       // Defer toast to avoid render-phase update warning
       setTimeout(() => {

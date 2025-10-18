@@ -80,7 +80,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               </div>
             )}
             
-            <div className={`flex items-center gap-3 flex-1 px-3 sm:px-4 md:px-6 ${!isMobile ? 'ml-16' : ''}`}>
+            <div className={`flex items-center gap-3 flex-1 px-3 sm:px-4 md:px-6 ${!isMobile ? (sidebarExpanded ? 'ml-56' : 'ml-16') : ''} transition-all duration-300`}>
               {/* Mobile: FloatingMenu */}
               {isMobile && <FloatingMenu />}
               
@@ -125,7 +125,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </header>
 
           {/* Main Content - Full width */}
-          <main className={`flex-1 overflow-y-auto overflow-x-hidden bg-muted/30 p-3 sm:p-4 md:p-5 lg:p-6 w-full ${!isMobile ? 'ml-16' : ''}`}>
+          <main className={`flex-1 overflow-y-auto overflow-x-hidden bg-muted/30 p-3 sm:p-4 md:p-5 lg:p-6 w-full ${!isMobile ? (sidebarExpanded ? 'ml-56' : 'ml-16') : ''} transition-all duration-300`}>
             <div className="mx-auto w-full max-w-full sm:max-w-[95%] md:max-w-6xl lg:max-w-7xl xl:max-w-[90rem] space-y-4 sm:space-y-5 md:space-y-6">
               {children}
             </div>

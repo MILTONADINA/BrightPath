@@ -118,7 +118,7 @@ export function IconSidebar() {
                     className={`
                       group/icon flex items-center justify-center w-12 h-12 rounded-lg 
                       transition-all duration-200 hover-scale-sm
-                      text-destructive hover:bg-destructive/10 hover:text-destructive
+                      text-muted-foreground hover:bg-muted hover:text-foreground
                     `}
                     aria-label={item.title}
                   >
@@ -141,8 +141,8 @@ export function IconSidebar() {
                     group/icon flex items-center justify-center w-12 h-12 rounded-lg 
                     transition-all duration-200 hover-scale-sm
                     ${active 
-                      ? "bg-accent text-accent-foreground shadow-sm" 
-                      : "hover:bg-accent/50 text-muted-foreground hover:text-foreground"
+                      ? "bg-muted text-foreground shadow-sm" 
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     }
                   `}
                   aria-label={item.title}

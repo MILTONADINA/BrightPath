@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import {
   Home,
   Users,
@@ -63,6 +64,7 @@ const getMenuItems = (institutionLevel: string) => {
 export function FloatingMenu() {
   const [open, setOpen] = useState(false);
   const { signOut, profile, roles } = useAuth();
+  const { canAccessRoute } = useCapabilities();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -70,9 +72,20 @@ export function FloatingMenu() {
   const menuItems = getMenuItems(institutionLevel);
 
   const userRoles = (roles?.map((r) => r.role) || []) as string[];
-  const filteredItems = menuItems.filter((item) =>
-    item.roles.some((role) => userRoles.includes(role))
-  );
+  
+  // Strict filtering: only show items user can access
+  const filteredItems = menuItems.filter((item) => {
+    // Check role match
+    const hasRole = item.roles.some((role) => userRoles.includes(role));
+    if (!hasRole) return false;
+    
+    // Check route access capability
+    if (item.url !== "#") {
+      return canAccessRoute(item.url);
+    }
+    
+    return true;
+  });
 
   const handleItemClick = async (item: typeof menuItems[0]) => {
     if (item.isLogout) {

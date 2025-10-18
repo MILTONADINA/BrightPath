@@ -105,9 +105,13 @@ const SettingsPage = () => {
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
-          <div className="relative -mx-2 md:mx-0">
-            <ScrollArea className="w-full">
-              <TabsList className="inline-flex w-max min-w-full md:w-auto justify-start px-2 md:px-0">
+          <div className="relative">
+            {/* Fade indicators for scrollability */}
+            <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none rounded-l-lg md:hidden" />
+            <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none rounded-r-lg md:hidden" />
+            
+            <ScrollArea className="w-full rounded-lg">
+              <TabsList className="inline-flex w-max md:w-auto justify-start gap-1 p-1">{/* Removed min-w-full to prevent stretching */}
               <TabsTrigger value="plan" className="text-xs md:text-sm">
                 <Package className="mr-1 md:mr-2 h-3 w-3 md:h-4 md:w-4" />
                 <span className="hidden sm:inline">Plan & Usage</span>
@@ -160,7 +164,7 @@ const SettingsPage = () => {
                 </TabsTrigger>
               </ProtectedFeature>
             </TabsList>
-            <ScrollBar orientation="horizontal" className="h-2" />
+            <ScrollBar orientation="horizontal" className="h-2.5 md:h-2" />
           </ScrollArea>
           </div>
 

@@ -5,7 +5,7 @@ import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
 import { SetupWizard } from "@/components/auth/SetupWizard";
 import { ChangePasswordPrompt } from "@/components/auth/ChangePasswordPrompt";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useEffect, useState } from "react";
+import { useEffect, useState, Children } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface ProtectedRouteProps {
@@ -137,6 +137,7 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     );
   }
 
-  // Render nested routes when used as a layout wrapper
-  return children ? <>{children}</> : <Outlet />;
+  // Render nested routes when used as a layout wrapper or with direct children
+  const hasAnyChildren = Children.count(children) > 0;
+  return hasAnyChildren ? <>{children}</> : <Outlet />;
 }

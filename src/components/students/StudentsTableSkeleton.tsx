@@ -17,28 +17,28 @@ interface StudentsTableSkeletonProps {
 export function StudentsTableSkeleton({ isMobile, count = 5 }: StudentsTableSkeletonProps) {
   if (isMobile) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-2 sm:space-y-3">
         {Array.from({ length: count }).map((_, i) => (
-          <Card key={i} className="p-4 animate-pulse">
-            <div className="flex items-start gap-3">
-              <Skeleton className="h-5 w-5 rounded" />
-              <div className="flex-1 space-y-3">
+          <Card key={i} className="p-3 sm:p-4 animate-pulse">
+            <div className="flex items-start gap-2 sm:gap-3">
+              <Skeleton className="h-6 w-6 sm:h-5 sm:w-5 rounded" />
+              <div className="flex-1 space-y-2 sm:space-y-3">
                 <div className="flex items-start justify-between">
-                  <div className="space-y-2 flex-1">
-                    <Skeleton className="h-5 w-3/4" />
-                    <Skeleton className="h-4 w-1/2" />
+                  <div className="space-y-1.5 sm:space-y-2 flex-1">
+                    <Skeleton className="h-5 sm:h-5 w-3/4" />
+                    <Skeleton className="h-4 sm:h-4 w-1/2" />
                   </div>
-                  <Skeleton className="h-6 w-16 rounded-full" />
+                  <Skeleton className="h-6 sm:h-6 w-16 sm:w-16 rounded-full" />
                 </div>
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-2/3" />
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Skeleton className="h-4 sm:h-4 w-full" />
+                  <Skeleton className="h-4 sm:h-4 w-full" />
+                  <Skeleton className="h-4 sm:h-4 w-2/3" />
                 </div>
-                <div className="flex gap-2">
-                  <Skeleton className="h-10 flex-1" />
-                  <Skeleton className="h-10 flex-1" />
-                  <Skeleton className="h-10 w-10" />
+                <div className="flex gap-1.5 sm:gap-2">
+                  <Skeleton className="h-11 sm:h-10 flex-1" />
+                  <Skeleton className="h-11 sm:h-10 flex-1" />
+                  <Skeleton className="h-11 sm:h-10 w-11 sm:w-10" />
                 </div>
               </div>
             </div>
@@ -72,10 +72,10 @@ export function StudentsTableSkeleton({ isMobile, count = 5 }: StudentsTableSkel
               <TableCell><Skeleton className="h-4 w-20" /></TableCell>
               <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
               <TableCell>
-                <div className="flex justify-end gap-2">
-                  <Skeleton className="h-8 w-8" />
-                  <Skeleton className="h-8 w-8" />
-                  <Skeleton className="h-8 w-8" />
+                <div className="flex justify-end gap-1 sm:gap-2">
+                  <Skeleton className="h-9 w-9 sm:h-8 sm:w-8" />
+                  <Skeleton className="h-9 w-9 sm:h-8 sm:w-8" />
+                  <Skeleton className="h-9 w-9 sm:h-8 sm:w-8" />
                 </div>
               </TableCell>
             </TableRow>

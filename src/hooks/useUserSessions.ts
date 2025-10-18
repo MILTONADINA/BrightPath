@@ -6,13 +6,12 @@ export interface UserSession {
   id: string;
   user_id: string;
   tenant_id?: string;
-  session_token: string;
   ip_address?: string;
   user_agent?: string;
   device_info?: any;
-  last_activity_at: string;
+  last_activity: string;
   expires_at: string;
-  is_active: boolean;
+  revoked_at: string | null;
   created_at: string;
 }
 
@@ -26,8 +25,8 @@ export function useUserSessions() {
       const { data, error } = await supabase
         .from("user_sessions" as any)
         .select("*")
-        .eq("is_active", true)
-        .order("last_activity_at", { ascending: false });
+        .is("revoked_at", null)
+        .order("last_activity", { ascending: false });
 
       if (error) throw error;
       return (data || []) as unknown as UserSession[];
@@ -38,7 +37,7 @@ export function useUserSessions() {
     mutationFn: async (sessionId: string) => {
       const { data, error } = await supabase
         .from("user_sessions" as any)
-        .update({ is_active: false })
+        .update({ revoked_at: new Date().toISOString() })
         .eq("id", sessionId)
         .select()
         .single();
@@ -69,9 +68,9 @@ export function useUserSessions() {
 
       const { data, error } = await supabase
         .from("user_sessions" as any)
-        .update({ is_active: false })
+        .update({ revoked_at: new Date().toISOString() })
         .eq("user_id", user.user.id)
-        .eq("is_active", true);
+        .is("revoked_at", null);
 
       if (error) throw error;
       return data;

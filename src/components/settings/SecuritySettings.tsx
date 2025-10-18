@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Shield, Key, Smartphone, Eye, EyeOff, Save, AlertTriangle, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -231,12 +232,20 @@ export function SecuritySettings() {
               <>
                 <Separator />
                 <div className="space-y-2">
-                  <Label htmlFor="twoFactorMethod">2FA Method</Label>
-                <Input
-                  id="twoFactorMethod"
-                  value={settings.twoFactorMethod}
-                  onChange={(e) => setSettings({ ...settings, twoFactorMethod: e.target.value as 'sms' | 'email' | 'authenticator' })}
-                />
+                  <Label htmlFor="twoFactorMethod" className="text-sm md:text-base">2FA Method</Label>
+                  <Select
+                    value={settings.twoFactorMethod}
+                    onValueChange={(value) => setSettings({ ...settings, twoFactorMethod: value as 'sms' | 'email' | 'authenticator' })}
+                  >
+                    <SelectTrigger id="twoFactorMethod" className="h-10 md:h-11">
+                      <SelectValue placeholder="Select 2FA method" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-popover z-50">
+                      <SelectItem value="sms">SMS</SelectItem>
+                      <SelectItem value="email">Email</SelectItem>
+                      <SelectItem value="authenticator">Authenticator App</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </>
             )}
@@ -300,12 +309,20 @@ export function SecuritySettings() {
         <CardContent className="space-y-4">
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="profileVisibility">Profile Visibility</Label>
-                <Input
-                  id="profileVisibility"
-                  value={settings.profileVisibility}
-                  onChange={(e) => setSettings({ ...settings, profileVisibility: e.target.value as 'private' | 'school' | 'public' })}
-                />
+              <Label htmlFor="profileVisibility" className="text-sm md:text-base">Profile Visibility</Label>
+              <Select
+                value={settings.profileVisibility}
+                onValueChange={(value) => setSettings({ ...settings, profileVisibility: value as 'private' | 'school' | 'public' })}
+              >
+                <SelectTrigger id="profileVisibility" className="h-10 md:h-11">
+                  <SelectValue placeholder="Select visibility" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-50">
+                  <SelectItem value="private">Private</SelectItem>
+                  <SelectItem value="school">School Only</SelectItem>
+                  <SelectItem value="public">Public</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             
             <div className="flex items-center justify-between">

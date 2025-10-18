@@ -60,27 +60,27 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       
       <div className="flex flex-1 flex-col w-full">
           {/* Header - Full width glass effect */}
-          <header className={`sticky top-0 z-50 flex h-14 sm:h-16 items-center border-b bg-background/80 backdrop-blur-sm gap-3 w-full ${!isMobile ? 'ml-16' : ''}`}>
-            <div className="flex items-center gap-3 flex-1 px-3 sm:px-4 md:px-6">
-              {/* Desktop: Sidebar Toggle - Aligned with sidebar */}
-              {!isMobile && (
-                <div className="fixed left-0 w-16 flex items-center justify-center">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setSidebarExpanded(!sidebarExpanded)}
-                    className="h-9 w-9 sm:h-10 sm:w-10 hover-scale-sm"
-                    aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
-                  >
-                    {sidebarExpanded ? (
-                      <PanelLeftClose className="h-5 w-5" />
-                    ) : (
-                      <PanelLeftOpen className="h-5 w-5" />
-                    )}
-                  </Button>
-                </div>
-              )}
-              
+          <header className={`sticky top-0 z-50 flex h-14 sm:h-16 items-center border-b bg-background/80 backdrop-blur-sm gap-3 w-full`}>
+            {/* Desktop: Sidebar Toggle - Aligned with sidebar */}
+            {!isMobile && (
+              <div className="fixed left-0 w-16 h-14 sm:h-16 flex items-center justify-center bg-background/80 backdrop-blur-sm border-r z-50">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setSidebarExpanded(!sidebarExpanded)}
+                  className="h-9 w-9 sm:h-10 sm:w-10 hover-scale-sm"
+                  aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+                >
+                  {sidebarExpanded ? (
+                    <PanelLeftClose className="h-5 w-5" />
+                  ) : (
+                    <PanelLeftOpen className="h-5 w-5" />
+                  )}
+                </Button>
+              </div>
+            )}
+            
+            <div className={`flex items-center gap-3 flex-1 px-3 sm:px-4 md:px-6 ${!isMobile ? 'ml-16' : ''}`}>
               {/* Mobile: FloatingMenu */}
               {isMobile && <FloatingMenu />}
               
@@ -94,7 +94,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               </div>
             </div>
             
-            <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 md:px-6">
+            <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 md:px-6 ml-auto">
               <OfflineIndicator />
               <LanguageSelector />
               <AccessibilityMenu />

@@ -71,15 +71,14 @@ export function PaymentGatewaySettings() {
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
-      if (mpesa && typeof mpesa === 'object' && !('error' in mpesa)) {
-        const settings = mpesa as any;
+      if (mpesa && !Array.isArray(mpesa)) {
         setMpesaSettings({
-          shortcode: settings.shortcode || "",
-          consumer_key: settings.consumer_key || "",
-          consumer_secret: settings.consumer_secret || "",
-          passkey: settings.passkey || "",
-          is_sandbox: settings.is_sandbox ?? true,
-          is_enabled: settings.is_enabled ?? false
+          shortcode: (mpesa as any)?.shortcode || "",
+          consumer_key: (mpesa as any)?.consumer_key || "",
+          consumer_secret: (mpesa as any)?.consumer_secret || "",
+          passkey: (mpesa as any)?.passkey || "",
+          is_sandbox: (mpesa as any)?.is_sandbox ?? true,
+          is_enabled: (mpesa as any)?.is_enabled ?? false
         });
       }
 
@@ -90,14 +89,13 @@ export function PaymentGatewaySettings() {
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
-      if (stripe && typeof stripe === 'object' && !('error' in stripe)) {
-        const settings = stripe as any;
+      if (stripe && !Array.isArray(stripe)) {
         setStripeSettings({
-          secret_key: settings.secret_key || "",
-          publishable_key: settings.publishable_key || "",
-          webhook_secret: settings.webhook_secret || "",
-          is_test_mode: settings.is_test_mode ?? true,
-          is_enabled: settings.is_enabled ?? false
+          secret_key: (stripe as any)?.secret_key || "",
+          publishable_key: (stripe as any)?.publishable_key || "",
+          webhook_secret: (stripe as any)?.webhook_secret || "",
+          is_test_mode: (stripe as any)?.is_test_mode ?? true,
+          is_enabled: (stripe as any)?.is_enabled ?? false
         });
       }
     } catch (error) {

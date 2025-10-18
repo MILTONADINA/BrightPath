@@ -97,7 +97,8 @@ export function IconSidebar() {
                 <NavLink
                   to={item.url}
                   className={`
-                    flex items-center justify-center w-12 h-12 rounded-lg transition-all duration-200
+                    group/icon flex items-center justify-center w-12 h-12 rounded-lg 
+                    transition-all duration-200 hover-scale-sm
                     ${active 
                       ? "bg-accent text-accent-foreground shadow-sm" 
                       : "hover:bg-accent/50 text-muted-foreground hover:text-foreground"
@@ -105,7 +106,7 @@ export function IconSidebar() {
                   `}
                   aria-label={item.title}
                 >
-                  <Icon className="h-5 w-5 shrink-0" />
+                  <Icon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover/icon:scale-110" />
                 </NavLink>
               </TooltipTrigger>
               <TooltipContent side="right" className="font-medium">

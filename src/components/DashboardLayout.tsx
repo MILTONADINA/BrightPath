@@ -59,28 +59,30 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       {!isMobile && <IconSidebar isExpanded={sidebarExpanded} setIsExpanded={setSidebarExpanded} />}
       
       <div className="flex flex-1 flex-col w-full">
+          {/* Sidebar Toggle Button - Desktop Only */}
+          {!isMobile && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setSidebarExpanded(!sidebarExpanded)}
+              className={`fixed top-3 sm:top-4 z-50 h-8 w-8 sm:h-10 sm:w-10 hover-scale-sm transition-all duration-300 ${
+                sidebarExpanded ? 'left-[210px]' : 'left-[50px]'
+              }`}
+              aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+            >
+              {sidebarExpanded ? (
+                <PanelLeftClose className="h-4 w-4 sm:h-5 sm:w-5" />
+              ) : (
+                <PanelLeftOpen className="h-4 w-4 sm:h-5 sm:w-5" />
+              )}
+            </Button>
+          )}
+
           {/* Header - Full width glass effect */}
           <header className={`sticky top-0 z-50 flex h-14 sm:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm px-3 sm:px-4 md:px-6 gap-3 w-full ${!isMobile ? 'ml-16' : ''}`}>
             <div className="flex items-center gap-3">
               {/* Mobile: FloatingMenu */}
               {isMobile && <FloatingMenu />}
-              
-              {/* Desktop: Sidebar Toggle */}
-              {!isMobile && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setSidebarExpanded(!sidebarExpanded)}
-                  className="h-9 w-9 hover-scale-sm"
-                  aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
-                >
-                  {sidebarExpanded ? (
-                    <PanelLeftClose className="h-5 w-5" />
-                  ) : (
-                    <PanelLeftOpen className="h-5 w-5" />
-                  )}
-                </Button>
-              )}
               
               <div className="flex items-center gap-2 sm:gap-3 hover-scale-sm cursor-pointer" onClick={() => navigate("/dashboard")}>
                 <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-foreground shrink-0 transition-all duration-200">

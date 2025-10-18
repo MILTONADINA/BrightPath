@@ -125,7 +125,7 @@ export function AppSidebar() {
       </div>
       <div className="flex-1 overflow-hidden">
         <ScrollArea className="h-full">
-          <SidebarContent className="py-2 px-2 pr-3">
+          <SidebarContent className="py-2 pl-3 sm:pl-4 md:pl-6 pr-3">
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu className="gap-1">

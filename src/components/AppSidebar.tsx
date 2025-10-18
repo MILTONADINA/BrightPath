@@ -39,8 +39,8 @@ const getMenuItems = (): Array<{
 }> => {
   return [
     // Owner
-    { title: "Organization Console", url: "/owner/console", icon: Building },
     { title: "Org Dashboard", url: "/owner/dashboard", icon: Home },
+    { title: "Organization Console", url: "/owner/console", icon: Building },
     { title: "Schools & Tenants", url: "/owner/institutions", icon: Building2 },
     { title: "Network Overview", url: "/owner/network", icon: BarChart3 },
     { title: "Transfer Requests", url: "/owner/transfers", icon: UserCheck },

@@ -30,7 +30,6 @@ const getMenuItems = (): Array<{
     { title: "Organization Console", url: "/owner/console", icon: Building },
     { title: "Org Dashboard", url: "/owner/dashboard", icon: Home },
     { title: "Schools & Tenants", url: "/owner/institutions", icon: Building2 },
-    { title: "Billing & Plans", url: "/owner/billing", icon: CreditCard },
     
     // Platform Admin
     { title: "Platform Dashboard", url: "/platform-admin/dashboard", icon: Home },

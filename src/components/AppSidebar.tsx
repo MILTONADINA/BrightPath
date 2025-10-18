@@ -43,7 +43,6 @@ const getMenuItems = (): Array<{
     { title: "Org Dashboard", url: "/owner/dashboard", icon: Home },
     { title: "Schools & Tenants", url: "/owner/institutions", icon: Building2 },
     { title: "Network Overview", url: "/owner/network", icon: BarChart3 },
-    { title: "Billing & Plans", url: "/owner/billing", icon: CreditCard },
     { title: "Transfer Requests", url: "/owner/transfers", icon: UserCheck },
     { title: "Org Settings", url: "/owner/settings", icon: UserCog },
     

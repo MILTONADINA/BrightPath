@@ -6378,6 +6378,14 @@ export type Database = {
         Args: { p_email: string; p_user_type: string }
         Returns: Json
       }
+      is_network_admin: {
+        Args: { p_network_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      is_org_admin: {
+        Args: { p_org_id: string; p_user_id: string }
+        Returns: boolean
+      }
       mark_email_used: {
         Args: { p_email: string }
         Returns: undefined

@@ -45,56 +45,56 @@ export function AppHeader() {
           {/* Language Switcher */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-10 sm:w-10 touch-manipulation">
-                <Globe className="h-4 w-4 sm:h-5 sm:w-5" />
+              <Button variant="ghost" size="icon" className="h-10 w-10 sm:h-10 sm:w-10 touch-manipulation">
+                <Globe className="h-5 w-5 sm:h-5 sm:w-5" />
                 <span className="sr-only">Language</span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48 bg-background z-50">
-              <DropdownMenuLabel className="text-sm">Language</DropdownMenuLabel>
+            <DropdownMenuContent align="end" className="w-48 sm:w-48 bg-popover z-50">
+              <DropdownMenuLabel className="text-sm sm:text-sm">Language</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-sm cursor-pointer">English</DropdownMenuItem>
-              <DropdownMenuItem className="text-sm cursor-pointer">Français</DropdownMenuItem>
-              <DropdownMenuItem className="text-sm cursor-pointer">Kiswahili</DropdownMenuItem>
+              <DropdownMenuItem className="text-base sm:text-sm cursor-pointer touch-manipulation">English</DropdownMenuItem>
+              <DropdownMenuItem className="text-base sm:text-sm cursor-pointer touch-manipulation">Français</DropdownMenuItem>
+              <DropdownMenuItem className="text-base sm:text-sm cursor-pointer touch-manipulation">Kiswahili</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
           {/* Notifications */}
-          <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-10 sm:w-10 touch-manipulation">
-            <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
+          <Button variant="ghost" size="icon" className="h-10 w-10 sm:h-10 sm:w-10 touch-manipulation">
+            <Bell className="h-5 w-5 sm:h-5 sm:w-5" />
             <span className="sr-only">Notifications</span>
           </Button>
 
           {/* Profile Menu */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-full touch-manipulation">
-                <Avatar className="h-9 w-9 sm:h-10 sm:w-10">
+              <Button variant="ghost" className="relative h-10 w-10 sm:h-10 sm:w-10 rounded-full touch-manipulation">
+                <Avatar className="h-10 w-10 sm:h-10 sm:w-10">
                   <AvatarImage src={profile?.avatar_url || undefined} />
-                  <AvatarFallback className="text-xs sm:text-sm">{initials}</AvatarFallback>
+                  <AvatarFallback className="text-sm sm:text-sm">{initials}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 sm:w-64 bg-background z-50">
+            <DropdownMenuContent align="end" className="w-64 sm:w-64 bg-popover z-50">
               <DropdownMenuLabel>
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none truncate">
+                  <p className="text-sm sm:text-sm font-medium leading-none truncate">
                     {profile?.full_name || 'User'}
                   </p>
-                  <p className="text-xs leading-none text-muted-foreground truncate">
+                  <p className="text-xs sm:text-xs leading-none text-muted-foreground truncate">
                     {profile?.email}
                   </p>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate('/profile')} className="cursor-pointer">
+              <DropdownMenuItem onClick={() => navigate('/profile')} className="cursor-pointer touch-manipulation">
                 <User className="mr-2 h-4 w-4" />
-                <span className="text-sm">My Account</span>
+                <span className="text-base sm:text-sm">My Account</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer text-destructive focus:text-destructive">
+              <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer text-destructive focus:text-destructive touch-manipulation">
                 <LogOut className="mr-2 h-4 w-4" />
-                <span className="text-sm">Sign Out</span>
+                <span className="text-base sm:text-sm">Sign Out</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 
 function Auth() {
-  const { signIn, user } = useAuth();
+  const { signIn, user, hasRole } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   
@@ -44,7 +44,13 @@ function Auth() {
             navigate("/onboarding/user");
           }
         } else {
-          navigate("/dashboard");
+          if (hasRole("owner")) {
+            navigate("/owner");
+          } else if (hasRole("platform_admin")) {
+            navigate("/platform");
+          } else {
+            navigate("/dashboard");
+          }
         }
       }
     };

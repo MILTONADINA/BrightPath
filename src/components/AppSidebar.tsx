@@ -30,7 +30,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
@@ -117,12 +116,6 @@ export function AppSidebar() {
       className="border-r bg-sidebar flex flex-col group/sidebar relative"
       aria-label="Main navigation sidebar"
     >
-      
-      <div className="flex items-center justify-between h-14 sm:h-16 border-b px-3 shrink-0">
-        <SidebarTrigger className="hover-scale-sm hover:bg-accent rounded-md p-2 transition-colors" aria-label="Toggle sidebar">
-          {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
-        </SidebarTrigger>
-      </div>
       <div className="flex-1 overflow-hidden">
         <ScrollArea className="h-full">
           <SidebarContent className="py-2 pr-3">

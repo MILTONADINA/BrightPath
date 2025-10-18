@@ -36,7 +36,7 @@ const staffSchema = z.object({
   email: z.string().email("Invalid email"),
   phone: z.string().optional(),
   role: z.string().min(1, "Role is required"),
-  department_id: z.string().optional(),
+  department_id: z.string().optional().nullable(),
   hire_date: z.string().min(1, "Hire date is required"),
 });
 
@@ -222,14 +222,13 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Department (Optional)</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value || undefined}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select department" />
+                        <SelectValue placeholder="Select department (optional)" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="">None</SelectItem>
                       {departments.map((dept) => (
                         <SelectItem key={dept.id} value={dept.id}>
                           {dept.name} ({dept.code})

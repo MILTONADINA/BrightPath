@@ -36,7 +36,7 @@ export const platformRoutes = (
     <Route path="/platform/plans" element={<RBACRoute path="/platform/plans"><PlanManagement /></RBACRoute>} />
     <Route path="/platform/subscription-plans" element={<RBACRoute path="/platform/subscription-plans"><SubscriptionPlans /></RBACRoute>} />
     <Route path="/vendor/subscriptions" element={<RBACRoute path="/vendor/subscriptions"><VendorSubscriptionManagement /></RBACRoute>} />
-    <Route path="/owner" element={<RBACRoute path="/owner"><OwnerDashboard /></RBACRoute>} />
+    
     <Route path="/owner/policies" element={<RBACRoute path="/owner/policies"><OwnerPolicies /></RBACRoute>} />
     <Route path="/owner/network" element={<RBACRoute path="/owner/network"><NetworkDashboard /></RBACRoute>} />
     <Route path="/owner/institutions" element={<RBACRoute path="/owner/institutions"><NetworkInstitutions /></RBACRoute>} />

@@ -1,181 +1,159 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Activity, Users, MessageSquare, Phone, Database, TrendingUp } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { UsageMetricsCard } from "./usage/UsageMetricsCard";
-import { UsageHistoryChart } from "./usage/UsageHistoryChart";
-import { UsageAlertsCard } from "./usage/UsageAlertsCard";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { UsageSnapshot } from "@/types/common";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { Users, GraduationCap, DollarSign, AlertCircle } from "lucide-react";
+
+interface UsageData {
+  school_id: string;
+  school_name: string;
+  students_count: number;
+  staff_count: number;
+  plan_tier: string;
+  quota_students: number;
+  quota_staff: number;
+}
 
 export function UsageMonitoringTab() {
   const { profile } = useAuth();
-  
-  const { data: tenantUsage, isLoading } = useQuery({
-    queryKey: ["tenant-usage-overview"],
+
+  const { data: usageData, isLoading } = useQuery({
+    queryKey: ["network-usage", profile?.tenant_id],
     queryFn: async () => {
-      // Get latest snapshots for all tenants
-      const { data, error } = await supabase
-        .from("usage_snapshots_daily")
-        .select(`
-          *,
-          tenants (
-            name
-          )
-        `)
-        .order("snapshot_date", { ascending: false });
+      if (!profile?.tenant_id) return [];
 
-      if (error) throw error;
-
-      // Group by tenant and get latest
-      const tenantMap = new Map<string, typeof data[0]>();
-      data?.forEach((snapshot) => {
-        if (!tenantMap.has(snapshot.tenant_id)) {
-          tenantMap.set(snapshot.tenant_id, snapshot);
-        }
+      const { data, error } = await supabase.functions.invoke("get-network-usage", {
+        body: { tenant_id: profile.tenant_id },
       });
 
-      return Array.from(tenantMap.values());
+      if (error) {
+        console.error("Usage fetch error:", error);
+        return [];
+      }
+
+      return (data || []) as UsageData[];
     },
+    enabled: !!profile?.tenant_id,
   });
 
   if (isLoading) {
-    return <div className="animate-pulse space-y-4">
-      <div className="h-32 bg-muted rounded-lg" />
-      <div className="h-32 bg-muted rounded-lg" />
-    </div>;
+    return <LoadingSpinner />;
   }
 
-  const totalStats = tenantUsage?.reduce(
-    (acc, t) => ({
-      seats: acc.seats + (t.seats_used || 0),
-      staff: acc.staff + (('staff_count' in t ? t.staff_count : 0) as number),
-      sms: acc.sms + (t.sms_sent || 0),
-      whatsapp: acc.whatsapp + (t.whatsapp_sent || 0),
-    }),
-    { seats: 0, staff: 0, sms: 0, whatsapp: 0 }
-  );
+  const totalStudents = usageData?.reduce((sum, s) => sum + s.students_count, 0) || 0;
+  const totalStaff = usageData?.reduce((sum, s) => sum + s.staff_count, 0) || 0;
+  const totalQuotaStudents = usageData?.reduce((sum, s) => sum + s.quota_students, 0) || 0;
+  const totalQuotaStaff = usageData?.reduce((sum, s) => sum + s.quota_staff, 0) || 0;
 
-  if (!profile?.tenant_id) {
-    return (
-      <div className="p-8 text-center text-muted-foreground">
-        No organization found
-      </div>
-    );
-  }
+  const studentUsagePercent = totalQuotaStudents > 0 ? (totalStudents / totalQuotaStudents) * 100 : 0;
+  const staffUsagePercent = totalQuotaStaff > 0 ? (totalStaff / totalQuotaStaff) * 100 : 0;
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Usage Monitoring"
-        description="Track your organization's usage against plan limits"
-      />
-
-      {/* Enhanced Metrics */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <UsageMetricsCard organizationId={profile.tenant_id} />
-        <UsageAlertsCard organizationId={profile.tenant_id} />
-      </div>
-
-      <UsageHistoryChart organizationId={profile.tenant_id} />
-
-      {/* Overview Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      {/* Network-wide Summary */}
+      <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Seats</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+            <GraduationCap className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{totalStudents}</div>
+            <Progress value={studentUsagePercent} className="mt-2" />
+            <p className="text-xs text-muted-foreground mt-1">
+              {totalStudents} of {totalQuotaStudents} ({studentUsagePercent.toFixed(1)}%)
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Staff</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalStats?.seats || 0}</div>
-            <p className="text-xs text-muted-foreground">Active students</p>
+            <div className="text-2xl font-bold">{totalStaff}</div>
+            <Progress value={staffUsagePercent} className="mt-2" />
+            <p className="text-xs text-muted-foreground mt-1">
+              {totalStaff} of {totalQuotaStaff} ({staffUsagePercent.toFixed(1)}%)
+            </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Staff Count</CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Active Schools</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalStats?.staff || 0}</div>
-            <p className="text-xs text-muted-foreground">Active staff</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">SMS Sent Today</CardTitle>
-            <MessageSquare className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalStats?.sms || 0}</div>
-            <p className="text-xs text-muted-foreground">Messages delivered</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">WhatsApp Sent</CardTitle>
-            <Phone className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalStats?.whatsapp || 0}</div>
-            <p className="text-xs text-muted-foreground">Messages today</p>
+            <div className="text-2xl font-bold">{usageData?.length || 0}</div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Institutions in network
+            </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Per-Tenant Usage */}
+      {/* Per-School Breakdown */}
       <Card>
         <CardHeader>
-          <CardTitle>Tenant Usage Details</CardTitle>
-          <CardDescription>Real-time usage across all tenants</CardDescription>
+          <CardTitle>School-by-School Usage</CardTitle>
+          <CardDescription>
+            Monitor quota usage across your network
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-6">
-            {tenantUsage?.map((tenant) => (
-              <div key={tenant.tenant_id} className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="font-medium">{tenant.tenants?.name || 'Unknown Tenant'}</div>
-                  <div className="text-sm text-muted-foreground">
-                    Last updated: {new Date(tenant.snapshot_date).toLocaleDateString()}
+          <div className="space-y-4">
+            {usageData?.map((school) => {
+              const studentPct = school.quota_students > 0 
+                ? (school.students_count / school.quota_students) * 100 
+                : 0;
+              const staffPct = school.quota_staff > 0 
+                ? (school.staff_count / school.quota_staff) * 100 
+                : 0;
+              const isNearLimit = studentPct > 85 || staffPct > 85;
+
+              return (
+                <div key={school.school_id} className="space-y-2 border-b pb-4 last:border-0">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="font-semibold">{school.school_name}</h4>
+                      <Badge variant="outline" className="mt-1">
+                        {school.plan_tier}
+                      </Badge>
+                    </div>
+                    {isNearLimit && (
+                      <AlertCircle className="h-5 w-5 text-destructive" />
+                    )}
+                  </div>
+
+                  <div className="grid gap-2 md:grid-cols-2">
+                    <div>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="text-muted-foreground">Students</span>
+                        <span className="font-medium">
+                          {school.students_count} / {school.quota_students}
+                        </span>
+                      </div>
+                      <Progress value={studentPct} />
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="text-muted-foreground">Staff</span>
+                        <span className="font-medium">
+                          {school.staff_count} / {school.quota_staff}
+                        </span>
+                      </div>
+                      <Progress value={staffPct} />
+                    </div>
                   </div>
                 </div>
-                <div className="grid gap-4 md:grid-cols-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-sm">
-                      <span>Seats</span>
-                      <span className="font-medium">{tenant.seats_used}</span>
-                    </div>
-                    <Progress value={(tenant.seats_used / 1000) * 100} className="h-2" />
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-sm">
-                      <span>Staff</span>
-                      <span className="font-medium">{('staff_count' in tenant ? tenant.staff_count : 0) as number}</span>
-                    </div>
-                    <Progress value={(('staff_count' in tenant ? tenant.staff_count : 0) as number / 100) * 100} className="h-2" />
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-sm">
-                      <span>SMS</span>
-                      <span className="font-medium">{tenant.sms_sent}</span>
-                    </div>
-                    <Progress value={(tenant.sms_sent / 1000) * 100} className="h-2" />
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-sm">
-                      <span>WhatsApp</span>
-                      <span className="font-medium">{tenant.whatsapp_sent}</span>
-                    </div>
-                    <Progress value={(tenant.whatsapp_sent / 1000) * 100} className="h-2" />
-                  </div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </CardContent>
       </Card>

@@ -20,11 +20,11 @@ interface QuickStatsProps {
 export function QuickStats({ stats, isLoading }: QuickStatsProps) {
   if (isLoading) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         {[1, 2, 3, 4].map((i) => (
           <Card key={i}>
-            <CardContent className="p-6">
-              <Skeleton className="h-20 w-full" />
+            <CardContent className="p-4 sm:p-5 lg:p-6">
+              <Skeleton className="h-16 sm:h-20 w-full" />
             </CardContent>
           </Card>
         ))}
@@ -33,16 +33,16 @@ export function QuickStats({ stats, isLoading }: QuickStatsProps) {
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
       {stats.map((stat, index) => {
         const Icon = stat.icon;
         return (
           <Card key={index} className="hover:shadow-md transition-shadow">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground">{stat.label}</p>
-                  <p className="text-2xl font-bold">{stat.value}</p>
+            <CardContent className="p-4 sm:p-5 lg:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0 flex-1">
+                  <p className="text-xs sm:text-sm text-muted-foreground truncate">{stat.label}</p>
+                  <p className="text-xl sm:text-2xl font-bold truncate">{stat.value}</p>
                   {stat.trend && (
                     <p
                       className={cn(
@@ -57,11 +57,11 @@ export function QuickStats({ stats, isLoading }: QuickStatsProps) {
                 </div>
                 <div
                   className={cn(
-                    "p-3 rounded-full",
+                    "p-2 sm:p-3 rounded-full shrink-0",
                     stat.color || "bg-primary/10"
                   )}
                 >
-                  <Icon className={cn("h-6 w-6", stat.color || "text-primary")} />
+                  <Icon className={cn("h-5 w-5 sm:h-6 sm:w-6", stat.color || "text-primary")} />
                 </div>
               </div>
             </CardContent>

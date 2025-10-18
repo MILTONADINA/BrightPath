@@ -33,7 +33,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 const getMenuItems = (institutionLevel: string): Array<{
   title: string;
@@ -116,13 +115,11 @@ export function AppSidebar() {
       className="border-r bg-sidebar flex flex-col group/sidebar relative"
       aria-label="Main navigation sidebar"
     >
-      <div className="flex-1 overflow-hidden">
-        <ScrollArea key={`sidebar-${location.pathname}-${state}`} className="h-full">
-          <SidebarContent className="pr-3 pt-0 gap-0 justify-start">
-            <SidebarGroup className="p-0 items-start">
-            <SidebarGroupContent>
-              <SidebarMenu className="gap-1 justify-start">
-                {visibleMenuItems.map((item) => {
+      <SidebarContent className="flex-1 pr-3 pt-0 px-0 gap-0 mt-0 justify-start group-data-[collapsible=icon]:overflow-auto">
+        <SidebarGroup className="p-0 m-0 items-start">
+          <SidebarGroupContent>
+            <SidebarMenu className="gap-1 justify-start">
+              {visibleMenuItems.map((item) => {
                   const Icon = item.icon;
                   const active = isActive(item.url);
 
@@ -169,12 +166,10 @@ export function AppSidebar() {
                     </SidebarMenuItem>
                   );
                 })}
-              </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          </SidebarContent>
-        </ScrollArea>
-      </div>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
 
       {!collapsed && (
         <>

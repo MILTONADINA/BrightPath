@@ -60,7 +60,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       
       <div className={`flex flex-1 flex-col w-full min-w-0 transition-all duration-300 ${!isMobile ? (sidebarExpanded ? 'ml-56' : 'ml-16') : ''}`}>
           {/* Header - Full width glass effect */}
-          <header className="sticky top-0 z-50 flex h-14 sm:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm px-3 sm:px-4 md:px-6 gap-3 w-full">
+          <header className="fixed top-0 inset-x-0 z-50 flex h-14 sm:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm px-3 sm:px-4 md:px-6 gap-3 w-full">
             <div className="flex items-center gap-3">
               {/* Desktop: Sidebar Toggle */}
               {!isMobile && (
@@ -123,7 +123,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </header>
 
           {/* Main Content - Full width */}
-          <main className="flex-1 overflow-y-auto overflow-x-hidden bg-muted/30 p-3 sm:p-4 md:p-5 lg:p-6 w-full">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden bg-muted/30 pt-14 sm:pt-16 p-3 sm:p-4 md:p-5 lg:p-6 w-full">
             <div className="mx-auto w-full space-y-4 sm:space-y-5 md:space-y-6 max-w-[calc(100vw-4rem)] sm:max-w-[calc(100vw-5rem)] md:max-w-[calc(100vw-8rem)]">
               {children}
             </div>

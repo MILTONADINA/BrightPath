@@ -31,26 +31,35 @@ const Grades = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         {/* Header */}
         <div>
-          <h1 className="text-3xl font-bold">Grades & Assessments</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold">Grades & Assessments</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
             Manage exams, tests, and student grades
           </p>
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="assessments" className="space-y-6">
-          <TabsList>
+        <Tabs defaultValue="assessments" className="space-y-4 sm:space-y-6">
+          <TabsList className="w-full sm:w-auto">
             <ProtectedFeature permission="create_assessments">
-              <TabsTrigger value="assessments">Assessments</TabsTrigger>
+              <TabsTrigger value="assessments" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation flex-1 sm:flex-initial">
+                <span className="hidden sm:inline">Assessments</span>
+                <span className="sm:hidden">Tests</span>
+              </TabsTrigger>
             </ProtectedFeature>
             <ProtectedFeature permission="enter_grades">
-              <TabsTrigger value="grade-entry">Grade Entry</TabsTrigger>
+              <TabsTrigger value="grade-entry" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation flex-1 sm:flex-initial">
+                <span className="hidden sm:inline">Grade Entry</span>
+                <span className="sm:hidden">Entry</span>
+              </TabsTrigger>
             </ProtectedFeature>
             <ProtectedFeature permission="view_own_grades">
-              <TabsTrigger value="my-grades">My Grades</TabsTrigger>
+              <TabsTrigger value="my-grades" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation flex-1 sm:flex-initial">
+                <span className="hidden sm:inline">My Grades</span>
+                <span className="sm:hidden">Grades</span>
+              </TabsTrigger>
             </ProtectedFeature>
           </TabsList>
 

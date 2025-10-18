@@ -13,66 +13,69 @@ const Attendance = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         {/* Header */}
         <div>
-          <h1 className="text-3xl font-bold">Attendance Management</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold">Attendance Management</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
             Mark and track student attendance
           </p>
         </div>
 
         {/* Today's Statistics Cards */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <div className="grid gap-3 sm:gap-4 grid-cols-2 md:grid-cols-4">
           <Card>
-            <CardHeader className="pb-2">
-              <p className="text-sm text-muted-foreground">Sessions Today</p>
+            <CardHeader className="pb-2 sm:pb-3">
+              <p className="text-xs sm:text-sm text-muted-foreground">Sessions Today</p>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{stats?.totalSessions || 0}</p>
+              <p className="text-xl sm:text-2xl font-bold">{stats?.totalSessions || 0}</p>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
+            <CardHeader className="pb-2 sm:pb-3">
               <div className="flex items-center gap-2">
-                <UserCheck className="h-4 w-4 text-success" />
-                <p className="text-sm text-muted-foreground">Present</p>
+                <UserCheck className="h-5 w-5 sm:h-4 sm:w-4 text-success" />
+                <p className="text-xs sm:text-sm text-muted-foreground">Present</p>
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-success">{stats?.present || 0}</p>
+              <p className="text-xl sm:text-2xl font-bold text-success">{stats?.present || 0}</p>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
+            <CardHeader className="pb-2 sm:pb-3">
               <div className="flex items-center gap-2">
-                <UserX className="h-4 w-4 text-destructive" />
-                <p className="text-sm text-muted-foreground">Absent</p>
+                <UserX className="h-5 w-5 sm:h-4 sm:w-4 text-destructive" />
+                <p className="text-xs sm:text-sm text-muted-foreground">Absent</p>
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-destructive">{stats?.absent || 0}</p>
+              <p className="text-xl sm:text-2xl font-bold text-destructive">{stats?.absent || 0}</p>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
+            <CardHeader className="pb-2 sm:pb-3">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-warning" />
-                <p className="text-sm text-muted-foreground">Attendance Rate</p>
+                <Clock className="h-5 w-5 sm:h-4 sm:w-4 text-warning" />
+                <p className="text-xs sm:text-sm text-muted-foreground">Attendance Rate</p>
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{stats?.attendanceRate.toFixed(1) || 0}%</p>
+              <p className="text-xl sm:text-2xl font-bold">{stats?.attendanceRate.toFixed(1) || 0}%</p>
             </CardContent>
           </Card>
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="mark" className="space-y-6">
-          <TabsList>
-            <TabsTrigger value="mark">Mark Attendance</TabsTrigger>
-            <TabsTrigger value="sessions">Sessions</TabsTrigger>
-            <TabsTrigger value="reports">Reports</TabsTrigger>
+        <Tabs defaultValue="mark" className="space-y-4 sm:space-y-6">
+          <TabsList className="w-full sm:w-auto">
+            <TabsTrigger value="mark" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation flex-1 sm:flex-initial">
+              <span className="hidden sm:inline">Mark Attendance</span>
+              <span className="sm:hidden">Mark</span>
+            </TabsTrigger>
+            <TabsTrigger value="sessions" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation flex-1 sm:flex-initial">Sessions</TabsTrigger>
+            <TabsTrigger value="reports" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation flex-1 sm:flex-initial">Reports</TabsTrigger>
           </TabsList>
 
           <TabsContent value="mark">

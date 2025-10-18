@@ -34,137 +34,137 @@ const SettingsPage = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 md:space-y-6 px-2 md:px-0">
+      <div className="space-y-4 sm:space-y-6 px-2 md:px-0">
         {/* Header */}
-        <div className="space-y-1 md:space-y-2">
-          <h1 className="text-2xl md:text-3xl font-bold">Settings & Configuration</h1>
-          <p className="text-sm md:text-base text-muted-foreground">
+        <div className="space-y-2">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold">Settings & Configuration</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
             Manage your school settings, user preferences, and system configuration
           </p>
         </div>
 
         {/* Quick Settings Cards */}
-        <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
           <Card 
-            className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary"
+            className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary touch-manipulation"
             onClick={() => setActiveTab("school")}
           >
-            <CardHeader className="pb-2 p-4 md:p-6">
+            <CardHeader className="pb-2 sm:pb-3 p-3 sm:p-4 md:p-6">
               <div className="flex items-center gap-2">
-                <Building2 className="h-4 w-4 md:h-5 md:w-5 text-primary" />
-                <p className="text-xs md:text-sm text-muted-foreground">School</p>
+                <Building2 className="h-5 w-5 sm:h-4 sm:w-4 md:h-5 md:w-5 text-primary" />
+                <p className="text-xs sm:text-xs text-muted-foreground">School</p>
               </div>
             </CardHeader>
-            <CardContent className="p-4 pt-0 md:p-6 md:pt-0">
-              <p className="text-lg md:text-2xl font-bold">Settings</p>
+            <CardContent className="p-3 pt-0 sm:p-4 sm:pt-0 md:p-6 md:pt-0">
+              <p className="text-lg sm:text-xl md:text-2xl font-bold">Settings</p>
             </CardContent>
           </Card>
           <Card 
-            className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary"
+            className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary touch-manipulation"
             onClick={() => setActiveTab("user")}
           >
-            <CardHeader className="pb-2 p-4 md:p-6">
+            <CardHeader className="pb-2 sm:pb-3 p-3 sm:p-4 md:p-6">
               <div className="flex items-center gap-2">
-                <User className="h-4 w-4 md:h-5 md:w-5 text-success" />
-                <p className="text-xs md:text-sm text-muted-foreground">Profile</p>
+                <User className="h-5 w-5 sm:h-4 sm:w-4 md:h-5 md:w-5 text-success" />
+                <p className="text-xs sm:text-xs text-muted-foreground">Profile</p>
               </div>
             </CardHeader>
-            <CardContent className="p-4 pt-0 md:p-6 md:pt-0">
-              <p className="text-lg md:text-2xl font-bold">User</p>
+            <CardContent className="p-3 pt-0 sm:p-4 sm:pt-0 md:p-6 md:pt-0">
+              <p className="text-lg sm:text-xl md:text-2xl font-bold">User</p>
             </CardContent>
           </Card>
           <Card 
-            className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary"
+            className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary touch-manipulation"
             onClick={() => setActiveTab("notifications")}
           >
-            <CardHeader className="pb-2 p-4 md:p-6">
+            <CardHeader className="pb-2 sm:pb-3 p-3 sm:p-4 md:p-6">
               <div className="flex items-center gap-2">
-                <Bell className="h-4 w-4 md:h-5 md:w-5 text-warning" />
-                <p className="text-xs md:text-sm text-muted-foreground">Notifications</p>
+                <Bell className="h-5 w-5 sm:h-4 sm:w-4 md:h-5 md:w-5 text-warning" />
+                <p className="text-xs sm:text-xs text-muted-foreground">Notifications</p>
               </div>
             </CardHeader>
-            <CardContent className="p-4 pt-0 md:p-6 md:pt-0">
-              <p className="text-lg md:text-2xl font-bold">Alerts</p>
+            <CardContent className="p-3 pt-0 sm:p-4 sm:pt-0 md:p-6 md:pt-0">
+              <p className="text-lg sm:text-xl md:text-2xl font-bold">Alerts</p>
             </CardContent>
           </Card>
           <Card 
-            className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary"
+            className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary touch-manipulation"
             onClick={() => setActiveTab("security")}
           >
-            <CardHeader className="pb-2 p-4 md:p-6">
+            <CardHeader className="pb-2 sm:pb-3 p-3 sm:p-4 md:p-6">
               <div className="flex items-center gap-2">
-                <Shield className="h-4 w-4 md:h-5 md:w-5 text-blue-500" />
-                <p className="text-xs md:text-sm text-muted-foreground">Security</p>
+                <Shield className="h-5 w-5 sm:h-4 sm:w-4 md:h-5 md:w-5 text-blue-500" />
+                <p className="text-xs sm:text-xs text-muted-foreground">Security</p>
               </div>
             </CardHeader>
-            <CardContent className="p-4 pt-0 md:p-6 md:pt-0">
-              <p className="text-lg md:text-2xl font-bold">Privacy</p>
+            <CardContent className="p-3 pt-0 sm:p-4 sm:pt-0 md:p-6 md:pt-0">
+              <p className="text-lg sm:text-xl md:text-2xl font-bold">Privacy</p>
             </CardContent>
           </Card>
         </div>
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
           <div className="relative">
             {/* Fade indicators for scrollability */}
             <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none rounded-l-lg md:hidden" />
             <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none rounded-r-lg md:hidden" />
             
             <ScrollArea className="w-full rounded-lg">
-              <TabsList className="inline-flex w-max md:w-auto justify-start gap-1 p-1">{/* Removed min-w-full to prevent stretching */}
-              <TabsTrigger value="plan" className="text-xs md:text-sm">
-                <Package className="mr-1 md:mr-2 h-3 w-3 md:h-4 md:w-4" />
+              <TabsList className="inline-flex w-max md:w-auto justify-start gap-1 p-1">
+              <TabsTrigger value="plan" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation">
+                <Package className="mr-1 md:mr-2 h-4 w-4 sm:h-3 sm:w-3 md:h-4 md:w-4" />
                 <span className="hidden sm:inline">Plan & Usage</span>
                 <span className="sm:hidden">Plan</span>
               </TabsTrigger>
-              <TabsTrigger value="school" className="text-xs md:text-sm">
-                <Building2 className="mr-1 md:mr-2 h-3 w-3 md:h-4 md:w-4" />
+              <TabsTrigger value="school" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation">
+                <Building2 className="mr-1 md:mr-2 h-4 w-4 sm:h-3 sm:w-3 md:h-4 md:w-4" />
                 <span className="hidden sm:inline">School Settings</span>
                 <span className="sm:hidden">School</span>
               </TabsTrigger>
-              <TabsTrigger value="user" className="text-xs md:text-sm">
-                <User className="mr-1 md:mr-2 h-3 w-3 md:h-4 md:w-4" />
+              <TabsTrigger value="user" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation">
+                <User className="mr-1 md:mr-2 h-4 w-4 sm:h-3 sm:w-3 md:h-4 md:w-4" />
                 <span className="hidden sm:inline">User Profile</span>
                 <span className="sm:hidden">User</span>
               </TabsTrigger>
-              <TabsTrigger value="notifications" className="text-xs md:text-sm">
-                <Bell className="mr-1 md:mr-2 h-3 w-3 md:h-4 md:w-4" />
+              <TabsTrigger value="notifications" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation">
+                <Bell className="mr-1 md:mr-2 h-4 w-4 sm:h-3 sm:w-3 md:h-4 md:w-4" />
                 <span className="hidden sm:inline">Notifications</span>
                 <span className="sm:hidden">Alerts</span>
               </TabsTrigger>
-              <TabsTrigger value="security" className="text-xs md:text-sm">
-                <Shield className="mr-1 md:mr-2 h-3 w-3 md:h-4 md:w-4" />
+              <TabsTrigger value="security" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation">
+                <Shield className="mr-1 md:mr-2 h-4 w-4 sm:h-3 sm:w-3 md:h-4 md:w-4" />
                 Security
               </TabsTrigger>
-              <TabsTrigger value="integrations" className="text-xs md:text-sm">Integrations</TabsTrigger>
-              <TabsTrigger value="monitoring" className="text-xs md:text-sm">Monitoring</TabsTrigger>
-              <TabsTrigger value="backup" className="text-xs md:text-sm">
+              <TabsTrigger value="integrations" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation">Integrations</TabsTrigger>
+              <TabsTrigger value="monitoring" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation">Monitoring</TabsTrigger>
+              <TabsTrigger value="backup" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation">
                 <span className="hidden sm:inline">Backup & Restore</span>
                 <span className="sm:hidden">Backup</span>
               </TabsTrigger>
-              <TabsTrigger value="audit" className="text-xs md:text-sm">
+              <TabsTrigger value="audit" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation">
                 <span className="hidden sm:inline">Audit Log</span>
                 <span className="sm:hidden">Audit</span>
               </TabsTrigger>
-              <TabsTrigger value="channels" className="text-xs md:text-sm">
+              <TabsTrigger value="channels" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation">
                 <span className="hidden sm:inline">Notification Channels</span>
                 <span className="sm:hidden">Channels</span>
               </TabsTrigger>
-              <TabsTrigger value="privacy" className="text-xs md:text-sm">
+              <TabsTrigger value="privacy" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation">
                 <span className="hidden sm:inline">Data Privacy</span>
                 <span className="sm:hidden">Privacy</span>
               </TabsTrigger>
               <ProtectedFeature permission="request_principal_transfer">
-                <TabsTrigger value="ownership" className="text-xs md:text-sm">Ownership</TabsTrigger>
+                <TabsTrigger value="ownership" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation">Ownership</TabsTrigger>
               </ProtectedFeature>
               <ProtectedFeature permission="manage_system_settings">
-                <TabsTrigger value="validation" className="text-xs md:text-sm">
+                <TabsTrigger value="validation" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation">
                   <span className="hidden sm:inline">Validation Rules</span>
                   <span className="sm:hidden">Validation</span>
                 </TabsTrigger>
               </ProtectedFeature>
             </TabsList>
-            <ScrollBar orientation="horizontal" className="h-2.5 md:h-2" />
+            <ScrollBar orientation="horizontal" className="h-3 sm:h-2.5 md:h-2" />
           </ScrollArea>
           </div>
 
@@ -183,16 +183,16 @@ const SettingsPage = () => {
           </TabsContent>
 
           <TabsContent value="user">
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Appearance</CardTitle>
+                  <CardTitle className="text-lg sm:text-xl">Appearance</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="font-medium">Theme</p>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="font-medium text-base sm:text-base">Theme</p>
+                      <p className="text-sm sm:text-sm text-muted-foreground">
                         Choose your preferred color theme
                       </p>
                     </div>

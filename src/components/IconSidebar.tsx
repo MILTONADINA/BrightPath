@@ -17,8 +17,6 @@ import {
   MessageSquare,
   Library,
   LogOut,
-  PanelLeftOpen,
-  PanelLeftClose,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -75,11 +73,15 @@ const getMenuItems = (institutionLevel: string): Array<{
   ];
 };
 
-export function IconSidebar() {
+interface IconSidebarProps {
+  isExpanded: boolean;
+  setIsExpanded: (expanded: boolean) => void;
+}
+
+export function IconSidebar({ isExpanded, setIsExpanded }: IconSidebarProps) {
   const location = useLocation();
   const { profile, roles, signOut } = useAuth();
   const [institutionLevel, setInstitutionLevel] = useState<string>("primary");
-  const [isExpanded, setIsExpanded] = useState(false);
 
   useEffect(() => {
     const fetchTenantInfo = async () => {
@@ -112,26 +114,6 @@ export function IconSidebar() {
           isExpanded ? 'w-56' : 'w-16'
         } ${isExpanded ? 'items-start px-3' : 'items-center'}`}
       >
-        {/* Toggle Button */}
-        <button
-          onClick={() => setIsExpanded(!isExpanded)}
-          className={`
-            group/toggle flex items-center justify-center rounded-lg 
-            transition-all duration-200 hover-scale-sm mb-2
-            text-muted-foreground hover:bg-muted hover:text-foreground
-            ${isExpanded ? 'w-full h-12 px-3' : 'w-12 h-12'}
-          `}
-          aria-label={isExpanded ? "Collapse sidebar" : "Expand sidebar"}
-        >
-          {isExpanded ? (
-            <>
-              <PanelLeftClose className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover/toggle:scale-110" />
-              <span className="ml-3 text-sm font-medium">Collapse</span>
-            </>
-          ) : (
-            <PanelLeftOpen className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover/toggle:scale-110" />
-          )}
-        </button>
         {visibleMenuItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.url);

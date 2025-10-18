@@ -125,8 +125,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </header>
 
           {/* Main Content - Full width */}
-          <main className={`flex-1 overflow-y-auto overflow-x-hidden bg-muted/30 p-3 sm:p-4 md:p-5 lg:p-6 w-full transition-all duration-300 ${!isMobile ? (sidebarExpanded ? 'ml-56' : 'ml-16') : ''}`}>
-            <div className="mx-auto w-full max-w-full sm:max-w-[95%] md:max-w-6xl lg:max-w-7xl xl:max-w-[90rem] space-y-4 sm:space-y-5 md:space-y-6">
+          <main className={`flex-1 overflow-y-auto overflow-x-hidden bg-muted/30 p-3 sm:p-4 md:p-5 lg:p-6 transition-all duration-300 ${!isMobile ? (sidebarExpanded ? 'ml-56' : 'ml-16') : ''}`}>
+            <div className="mx-auto w-full space-y-4 sm:space-y-5 md:space-y-6 max-w-[calc(100vw-4rem)] sm:max-w-[calc(100vw-5rem)] md:max-w-[calc(100vw-8rem)]">
               {children}
             </div>
           </main>

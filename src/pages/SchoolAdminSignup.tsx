@@ -205,43 +205,43 @@ function SchoolAdminSignup() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-      <div className="absolute top-4 right-4">
+    <div className="flex min-h-screen items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+      <div className="absolute top-2 right-2 sm:top-4 sm:right-4">
         <CleanupTestUsers />
       </div>
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1 text-center">
-          <div className="flex justify-center mb-4">
-            <GraduationCap className="h-12 w-12 text-primary" />
+      <Card className="w-full max-w-md shadow-lg">
+        <CardHeader className="space-y-2 sm:space-y-3 text-center px-4 sm:px-6 pt-6 sm:pt-8">
+          <div className="flex justify-center mb-3 sm:mb-4">
+            <GraduationCap className="h-10 w-10 sm:h-12 sm:w-12 text-primary" />
           </div>
-          <CardTitle className="text-2xl font-bold">Setup Your School</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-xl sm:text-2xl font-bold">Setup Your School</CardTitle>
+          <CardDescription className="text-sm sm:text-base">
             Create your school administrator account to get started
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-4 sm:px-6 pb-6 sm:pb-8">
           {!setupType ? (
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground text-center mb-6">
+            <div className="space-y-4 sm:space-y-5">
+              <p className="text-sm sm:text-base text-muted-foreground text-center mb-4 sm:mb-6">
                 Choose how you want to set up your account
               </p>
               
-              <div className="grid gap-4">
+              <div className="grid gap-3 sm:gap-4">
                 <Card 
                   className={cn(
-                    "cursor-pointer transition-all hover:border-primary hover:shadow-md",
+                    "cursor-pointer transition-all hover:border-primary hover:shadow-md touch-manipulation",
                     "border-2"
                   )}
                   onClick={() => setSetupType('standalone')}
                 >
-                  <CardContent className="p-6">
-                    <div className="flex items-start gap-4">
-                      <div className="p-3 rounded-lg bg-primary/10">
-                        <Building className="h-6 w-6 text-primary" />
+                  <CardContent className="p-4 sm:p-6">
+                    <div className="flex items-start gap-3 sm:gap-4">
+                      <div className="p-2 sm:p-3 rounded-lg bg-primary/10 shrink-0">
+                        <Building className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                       </div>
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-lg mb-2">Standalone School</h3>
-                        <p className="text-sm text-muted-foreground">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">Standalone School</h3>
+                        <p className="text-xs sm:text-sm text-muted-foreground">
                           Perfect for individual schools. Set up and manage a single school with full administrative control.
                         </p>
                       </div>
@@ -251,19 +251,19 @@ function SchoolAdminSignup() {
 
                 <Card 
                   className={cn(
-                    "cursor-pointer transition-all hover:border-primary hover:shadow-md",
+                    "cursor-pointer transition-all hover:border-primary hover:shadow-md touch-manipulation",
                     "border-2"
                   )}
                   onClick={() => setSetupType('group')}
                 >
-                  <CardContent className="p-6">
-                    <div className="flex items-start gap-4">
-                      <div className="p-3 rounded-lg bg-primary/10">
-                        <Building2 className="h-6 w-6 text-primary" />
+                  <CardContent className="p-4 sm:p-6">
+                    <div className="flex items-start gap-3 sm:gap-4">
+                      <div className="p-2 sm:p-3 rounded-lg bg-primary/10 shrink-0">
+                        <Building2 className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                       </div>
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-lg mb-2">Group of Schools</h3>
-                        <p className="text-sm text-muted-foreground">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">Group of Schools</h3>
+                        <p className="text-xs sm:text-sm text-muted-foreground">
                           Ideal for managing multiple schools under one organization with centralized oversight and reporting.
                         </p>
                       </div>
@@ -272,10 +272,11 @@ function SchoolAdminSignup() {
                 </Card>
               </div>
 
-              <div className="mt-6 text-center">
+              <div className="mt-4 sm:mt-6 text-center">
                 <Button
                   type="button"
                   variant="link"
+                  className="text-sm sm:text-base min-h-[44px] touch-manipulation"
                   onClick={() => navigate("/auth")}
                 >
                   Already have an account? Sign in
@@ -284,50 +285,51 @@ function SchoolAdminSignup() {
             </div>
           ) : (
             <>
-              <div className="mb-4 flex items-center justify-between">
+              <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   onClick={() => setSetupType(null)}
+                  className="min-h-[44px] touch-manipulation"
                 >
                   ← Change Setup Type
                 </Button>
-                <span className="text-sm text-muted-foreground">
+                <span className="text-xs sm:text-sm text-muted-foreground">
                   {setupType === 'standalone' ? 'Standalone School' : 'Group of Schools'}
                 </span>
               </div>
               
-              <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-3 sm:space-y-4">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => handleSocialSignup('google')}
-                className="w-full"
+                className="w-full h-11 sm:h-12 text-sm sm:text-base touch-manipulation"
               >
-                <FcGoogle className="mr-2 h-5 w-5" />
-                Google
+                <FcGoogle className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" />
+                <span className="hidden sm:inline">Google</span>
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => handleSocialSignup('azure')}
-                className="w-full"
+                className="w-full h-11 sm:h-12 text-sm sm:text-base touch-manipulation"
               >
-                <FaMicrosoft className="mr-2 h-4 w-4 text-[#00A4EF]" />
-                Microsoft
+                <FaMicrosoft className="mr-1 sm:mr-2 h-4 w-4 text-[#00A4EF]" />
+                <span className="hidden sm:inline">Microsoft</span>
               </Button>
             </div>
             
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => handleSocialSignup('facebook')}
-                className="w-full"
+                className="w-full h-11 sm:h-12 touch-manipulation"
               >
-                <FaFacebook className="h-5 w-5 text-[#1877F2]" />
+                <FaFacebook className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2]" />
               </Button>
               <Button
                 type="button"
@@ -336,17 +338,17 @@ function SchoolAdminSignup() {
                   title: "Coming Soon",
                   description: "Instagram login will be available soon",
                 })}
-                className="w-full"
+                className="w-full h-11 sm:h-12 touch-manipulation"
               >
-                <FaInstagram className="h-5 w-5 text-[#E4405F]" />
+                <FaInstagram className="h-4 w-4 sm:h-5 sm:w-5 text-[#E4405F]" />
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => handleSocialSignup('twitter')}
-                className="w-full"
+                className="w-full h-11 sm:h-12 touch-manipulation"
               >
-                <FaXTwitter className="h-5 w-5" />
+                <FaXTwitter className="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
             </div>
 
@@ -363,50 +365,53 @@ function SchoolAdminSignup() {
           </div>
 
           <form onSubmit={handleSignup} className="space-y-4 mt-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label htmlFor="firstName">First Name *</Label>
+                <Label htmlFor="firstName" className="text-sm sm:text-base">First Name *</Label>
                 <Input
                   id="firstName"
                   type="text"
                   placeholder="John"
                   value={formData.firstName}
                   onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                  className="h-11 sm:h-12 text-base touch-manipulation"
                   required
                 />
                 {errors.firstName && (
-                  <p className="text-sm text-destructive">{errors.firstName}</p>
+                  <p className="text-xs sm:text-sm text-destructive">{errors.firstName}</p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="lastName">Last Name *</Label>
+                <Label htmlFor="lastName" className="text-sm sm:text-base">Last Name *</Label>
                 <Input
                   id="lastName"
                   type="text"
                   placeholder="Doe"
                   value={formData.lastName}
                   onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                  className="h-11 sm:h-12 text-base touch-manipulation"
                   required
                 />
                 {errors.lastName && (
-                  <p className="text-sm text-destructive">{errors.lastName}</p>
+                  <p className="text-xs sm:text-sm text-destructive">{errors.lastName}</p>
                 )}
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email Address *</Label>
+              <Label htmlFor="email" className="text-sm sm:text-base">Email Address *</Label>
               <Input
                 id="email"
                 type="email"
                 placeholder="admin@yourschool.edu"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className="h-11 sm:h-12 text-base touch-manipulation"
                 required
               />
               {errors.email && (
-                <p className="text-sm text-destructive">{errors.email}</p>
+                <p className="text-xs sm:text-sm text-destructive">{errors.email}</p>
               )}
             </div>
 
@@ -434,38 +439,40 @@ function SchoolAdminSignup() {
 
             {setupType === 'standalone' && (
               <div className="space-y-2">
-                <Label htmlFor="schoolName">School Name *</Label>
+                <Label htmlFor="schoolName" className="text-sm sm:text-base">School Name *</Label>
                 <Input
                   id="schoolName"
                   type="text"
                   placeholder="Green Valley High School"
                   value={formData.schoolName}
                   onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })}
+                  className="h-11 sm:h-12 text-base touch-manipulation"
                   required
                 />
                 {errors.schoolName && (
-                  <p className="text-sm text-destructive">{errors.schoolName}</p>
+                  <p className="text-xs sm:text-sm text-destructive">{errors.schoolName}</p>
                 )}
               </div>
             )}
 
-            <Button type="submit" className="w-full" disabled={isLoading}>
+            <Button type="submit" className="w-full h-11 sm:h-12 text-base touch-manipulation" disabled={isLoading}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Create Account & Continue
             </Button>
           </form>
 
-          <div className="mt-6 text-center">
+          <div className="mt-5 sm:mt-6 text-center">
             <Button
               type="button"
               variant="link"
+              className="text-sm sm:text-base min-h-[44px] touch-manipulation"
               onClick={() => navigate("/auth")}
             >
               Already have an account? Sign in
             </Button>
           </div>
 
-              <div className="mt-2 text-center text-xs text-muted-foreground">
+              <div className="mt-2 text-center text-xs sm:text-sm text-muted-foreground">
                 <p>By creating an account, you agree to our Terms of Service</p>
               </div>
             </>

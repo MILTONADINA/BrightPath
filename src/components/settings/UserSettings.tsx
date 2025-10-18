@@ -65,32 +65,32 @@ export function UserSettings() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Profile Information */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <User className="h-5 w-5" />
+        <CardHeader className="p-4 md:p-6">
+          <CardTitle className="flex items-center gap-2 text-lg md:text-xl">
+            <User className="h-4 w-4 md:h-5 md:w-5" />
             Profile Information
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center gap-4">
-            <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center">
-              <User className="h-10 w-10 text-primary" />
+        <CardContent className="space-y-4 p-4 md:p-6">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+            <div className="h-16 w-16 md:h-20 md:w-20 rounded-full bg-primary/10 flex items-center justify-center">
+              <User className="h-8 w-8 md:h-10 md:w-10 text-primary" />
             </div>
-            <div>
-              <Button variant="outline" size="sm">
+            <div className="text-center sm:text-left">
+              <Button variant="outline" size="sm" className="h-9 md:h-10">
                 <Camera className="h-4 w-4 mr-2" />
                 Change Photo
               </Button>
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="text-xs md:text-sm text-muted-foreground mt-1">
                 JPG, PNG or GIF. Max size 2MB.
               </p>
             </div>
           </div>
           
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="fullName">Full Name</Label>
               <Input
@@ -125,11 +125,11 @@ export function UserSettings() {
 
       {/* Preferences */}
       <Card>
-        <CardHeader>
-          <CardTitle>Preferences</CardTitle>
+        <CardHeader className="p-4 md:p-6">
+          <CardTitle className="text-lg md:text-xl">Preferences</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
+        <CardContent className="space-y-4 p-4 md:p-6">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="language">Language</Label>
               <Select
@@ -342,8 +342,8 @@ export function UserSettings() {
       </Card>
 
       {/* Save Button */}
-      <div className="flex justify-end">
-        <Button onClick={handleSave}>
+      <div className="flex justify-end sticky bottom-0 py-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <Button onClick={handleSave} className="w-full sm:w-auto h-11 md:h-10">
           <Save className="h-4 w-4 mr-2" />
           Save Settings
         </Button>

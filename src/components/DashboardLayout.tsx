@@ -68,7 +68,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   variant="ghost"
                   size="icon"
                   onClick={() => setSidebarExpanded(!sidebarExpanded)}
-                  className="h-9 w-9 sm:h-10 sm:w-10 hover-scale-sm ml-1"
+                  className="h-9 w-9 sm:h-10 sm:w-10 hover-scale-sm -ml-2"
                   aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
                 >
                   {sidebarExpanded ? (

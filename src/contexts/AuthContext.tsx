@@ -16,7 +16,7 @@ interface Profile {
 }
 
 interface UserRole {
-  role: "platform_admin" | "school_admin" | "admin" | "principal" | "exam_officer" | "finance" | "teacher" | "student" | "parent" | "hod" | "librarian";
+  role: "platform_admin" | "owner" | "school_admin" | "admin" | "principal" | "exam_officer" | "finance" | "teacher" | "student" | "parent" | "hod" | "librarian";
 }
 
 interface TenantSetupData {
@@ -128,13 +128,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         prodConsole.error('Failed to fetch user roles:', rolesError);
         setRoles([]);
       } else {
-        // Map legacy role names to new names for backward compatibility
-        const mappedRoles = (rolesData || []).map((r: any) => ({
-          role: r.role === 'owner' ? 'school_admin' : 
-                r.role === 'vendor' ? 'platform_admin' : 
-                r.role
-        }));
-        setRoles(mappedRoles);
+        // Normalize roles preserving 'owner' and adding backward-compatible aliases
+        const normalized: UserRole[] = [];
+        (rolesData || []).forEach((r: any) => {
+          const raw = String(r.role);
+          if (raw === 'vendor') {
+            normalized.push({ role: 'platform_admin' });
+          } else {
+            normalized.push({ role: raw as unknown as UserRole['role'] });
+          }
+          // Ensure owners inherit school_admin capabilities
+          if (raw === 'owner') {
+            normalized.push({ role: 'school_admin' });
+          }
+        });
+        setRoles(normalized);
       }
     } catch (error) {
       const { prodConsole } = await import('@/lib/production-logger');

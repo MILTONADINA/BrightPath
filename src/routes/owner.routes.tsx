@@ -8,19 +8,14 @@ import { Route } from "react-router-dom";
 import { RBACRoute } from "@/components/RBACRoute";
 
 const OwnerDashboard = lazy(() => import("@/pages/owner/OwnerDashboard"));
-const OwnerConsole = lazy(() => import("@/pages/OwnerConsole"));
-const NetworkInstitutions = lazy(() => import("@/pages/owner/NetworkInstitutions"));
+const SchoolsDirectory = lazy(() => import("@/pages/owner/SchoolsDirectory"));
+const AssignPrincipals = lazy(() => import("@/pages/owner/AssignPrincipals"));
+const TransferRequests = lazy(() => import("@/pages/owner/TransferRequests"));
+const OrganizationBilling = lazy(() => import("@/pages/owner/OrganizationBilling"));
+const OrganizationSettings = lazy(() => import("@/pages/owner/OrganizationSettings"));
 
 export const ownerRoutes = (
   <>
-    <Route
-      path="/owner/console"
-      element={
-        <RBACRoute path="/owner/console">
-          <OwnerConsole />
-        </RBACRoute>
-      }
-    />
     <Route
       path="/owner/dashboard"
       element={
@@ -30,10 +25,42 @@ export const ownerRoutes = (
       }
     />
     <Route
-      path="/owner/institutions"
+      path="/owner/schools"
       element={
-        <RBACRoute path="/owner/institutions">
-          <NetworkInstitutions />
+        <RBACRoute path="/owner/schools">
+          <SchoolsDirectory />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/owner/assign-principals"
+      element={
+        <RBACRoute path="/owner/assign-principals">
+          <AssignPrincipals />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/owner/transfer-requests"
+      element={
+        <RBACRoute path="/owner/transfer-requests">
+          <TransferRequests />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/owner/billing"
+      element={
+        <RBACRoute path="/owner/billing">
+          <OrganizationBilling />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/owner/settings"
+      element={
+        <RBACRoute path="/owner/settings">
+          <OrganizationSettings />
         </RBACRoute>
       }
     />

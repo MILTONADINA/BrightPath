@@ -1,0 +1,90 @@
+import { Route } from "react-router-dom";
+import { lazy } from "react";
+import { RBACRoute } from "@/components/RBACRoute";
+
+const TeacherHome = lazy(() => import("@/pages/teacher/TeacherHome"));
+const MyClasses = lazy(() => import("@/pages/teacher/MyClasses"));
+const TeacherAttendance = lazy(() => import("@/pages/teacher/TeacherAttendance"));
+const TeacherAssessments = lazy(() => import("@/pages/teacher/TeacherAssessments"));
+const GradeEntry = lazy(() => import("@/pages/teacher/GradeEntry"));
+const Materials = lazy(() => import("@/pages/teacher/Materials"));
+const TeacherTimetable = lazy(() => import("@/pages/teacher/TeacherTimetable"));
+const TeacherMessages = lazy(() => import("@/pages/teacher/TeacherMessages"));
+const TeacherAnalytics = lazy(() => import("@/pages/teacher/TeacherAnalytics"));
+
+export const teacherRoutes = (
+  <>
+    <Route
+      path="/teacher/home"
+      element={
+        <RBACRoute path="/teacher/home">
+          <TeacherHome />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/teacher/my-classes"
+      element={
+        <RBACRoute path="/teacher/my-classes">
+          <MyClasses />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/teacher/attendance"
+      element={
+        <RBACRoute path="/teacher/attendance">
+          <TeacherAttendance />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/teacher/assessments"
+      element={
+        <RBACRoute path="/teacher/assessments">
+          <TeacherAssessments />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/teacher/grade-entry"
+      element={
+        <RBACRoute path="/teacher/grade-entry">
+          <GradeEntry />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/teacher/materials"
+      element={
+        <RBACRoute path="/teacher/materials">
+          <Materials />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/teacher/timetable"
+      element={
+        <RBACRoute path="/teacher/timetable">
+          <TeacherTimetable />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/teacher/messages"
+      element={
+        <RBACRoute path="/teacher/messages">
+          <TeacherMessages />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/teacher/analytics"
+      element={
+        <RBACRoute path="/teacher/analytics">
+          <TeacherAnalytics />
+        </RBACRoute>
+      }
+    />
+  </>
+);

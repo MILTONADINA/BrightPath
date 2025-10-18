@@ -105,8 +105,9 @@ const SettingsPage = () => {
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
-          <ScrollArea className="w-full whitespace-nowrap">
-            <TabsList className="inline-flex w-full md:w-auto justify-start">
+          <div className="relative -mx-2 md:mx-0">
+            <ScrollArea className="w-full">
+              <TabsList className="inline-flex w-max min-w-full md:w-auto justify-start px-2 md:px-0">
               <TabsTrigger value="plan" className="text-xs md:text-sm">
                 <Package className="mr-1 md:mr-2 h-3 w-3 md:h-4 md:w-4" />
                 <span className="hidden sm:inline">Plan & Usage</span>
@@ -159,8 +160,9 @@ const SettingsPage = () => {
                 </TabsTrigger>
               </ProtectedFeature>
             </TabsList>
-            <ScrollBar orientation="horizontal" />
+            <ScrollBar orientation="horizontal" className="h-2" />
           </ScrollArea>
+          </div>
 
           <TabsContent value="plan">
             <PlanSettings />

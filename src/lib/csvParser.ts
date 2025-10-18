@@ -28,6 +28,11 @@ export interface ImportResult {
   success: number;
   failed: number;
   errors: Array<{ row: number; error: string; data: any }>;
+  credentials?: Array<{
+    email: string;
+    name: string;
+    temporaryPassword: string;
+  }>;
 }
 
 /**
@@ -147,7 +152,8 @@ export async function bulkImportStaff(
   const result: ImportResult = {
     success: 0,
     failed: 0,
-    errors: []
+    errors: [],
+    credentials: []
   };
 
   // Valid roles
@@ -229,6 +235,13 @@ export async function bulkImportStaff(
 
       if (inviteError) throw inviteError;
       if (!invitationId) throw new Error("Failed to create invitation");
+
+      // Store credentials for display
+      result.credentials!.push({
+        email: row.email,
+        name: row.full_name,
+        temporaryPassword: tempPassword
+      });
 
       result.success++;
     } catch (error: any) {

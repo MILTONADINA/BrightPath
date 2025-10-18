@@ -54,11 +54,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   });
 
   return (
-    <div className="flex min-h-screen w-full">
+    <div className="flex min-h-screen w-full overflow-hidden">
       {/* Desktop Icon Sidebar */}
       {!isMobile && <IconSidebar isExpanded={sidebarExpanded} setIsExpanded={setSidebarExpanded} />}
       
-      <div className="flex flex-1 flex-col w-full">
+      <div className="flex flex-1 flex-col w-full min-w-0">
           {/* Header - Full width glass effect */}
           <header className={`sticky top-0 z-50 flex h-14 sm:h-16 items-center border-b bg-background/80 backdrop-blur-sm gap-3 w-full`}>
             {/* Desktop: Sidebar Toggle - Aligned with sidebar */}
@@ -125,7 +125,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </header>
 
           {/* Main Content - Full width */}
-          <main className={`flex-1 overflow-y-auto overflow-x-hidden bg-muted/30 p-3 sm:p-4 md:p-5 lg:p-6 w-full ${!isMobile ? (sidebarExpanded ? 'ml-56' : 'ml-16') : ''} transition-all duration-300`}>
+          <main className={`flex-1 overflow-y-auto overflow-x-hidden bg-muted/30 p-3 sm:p-4 md:p-5 lg:p-6 w-full transition-all duration-300 ${!isMobile ? (sidebarExpanded ? 'ml-56' : 'ml-16') : ''}`}>
             <div className="mx-auto w-full max-w-full sm:max-w-[95%] md:max-w-6xl lg:max-w-7xl xl:max-w-[90rem] space-y-4 sm:space-y-5 md:space-y-6">
               {children}
             </div>

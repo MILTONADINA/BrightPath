@@ -244,17 +244,24 @@ export function useCapabilities() {
   };
 
   const getHomeRoute = (): string => {
+    // Check roles in priority order (highest to lowest)
     if (hasRole("vendor")) return "/platform-admin";
     if (hasRole("platform_admin")) return "/platform-admin";
     if (hasRole("owner")) return "/owner/dashboard";
-    if (hasRole("admin")) return "/dashboard";
-    if (hasRole("principal")) return "/dashboard";
-    if (hasRole("exam_officer")) return "/assessments";
-    if (hasRole("hod")) return "/department";
-    if (hasRole("finance")) return "/finance";
-    if (hasRole("teacher")) return "/my-classes";
-    if (hasRole("parent")) return "/children";
-    if (hasRole("student")) return "/my-grades";
+    
+    // Standalone Principal (Admin + Principal) gets admin dashboard
+    if (hasRole("admin") && hasRole("principal")) return "/admin/dashboard";
+    if (hasRole("admin")) return "/admin/dashboard";
+    if (hasRole("principal")) return "/principal/dashboard";
+    
+    if (hasRole("exam_officer")) return "/exam/dashboard";
+    if (hasRole("hod")) return "/hod/dashboard";
+    if (hasRole("finance")) return "/finance/dashboard";
+    if (hasRole("teacher")) return "/teacher/home";
+    if (hasRole("parent")) return "/parent/home";
+    if (hasRole("student")) return "/student/home";
+    
+    // Fallback to generic dashboard
     return "/dashboard";
   };
 

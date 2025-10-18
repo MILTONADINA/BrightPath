@@ -62,20 +62,28 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     setShowSetupError(false);
   }, [user, profile]);
 
-  // Capability-based route access check
+  // Capability-based route access check - STRICT soft redirect
   useEffect(() => {
     if (!isLoading && user && profile?.tenant_id && profile?.school_id) {
       const currentPath = location.pathname;
-      // Skip check for auth-related paths
-      if (currentPath.startsWith('/onboarding') || currentPath === '/auth') {
+      
+      // Skip check for auth-related paths and profile page
+      if (currentPath.startsWith('/onboarding') || 
+          currentPath === '/auth' || 
+          currentPath === '/profile') {
         return;
       }
       
+      // CRITICAL: Block access if no capability match
       if (!canAccessRoute(currentPath)) {
         const homeRoute = getHomeRoute();
+        
+        // Soft redirect with toast (no 403 page)
         toast.info("You don't have access to that page", {
-          description: "Redirecting to your dashboard",
+          description: "Redirecting to your home",
         });
+        
+        // Replace history to prevent back button issues
         navigate(homeRoute, { replace: true });
       }
     }
@@ -152,11 +160,16 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     return <Navigate to={homeRoute} replace />;
   }
 
-  // Block render if no access (prevent network calls)
-  if (!canAccessRoute(location.pathname)) {
+  // CRITICAL: Block render if no access (prevent network calls before redirect)
+  const currentPath = location.pathname;
+  const skipPaths = ['/onboarding', '/auth', '/profile'];
+  const shouldSkipCheck = skipPaths.some(path => currentPath.startsWith(path)) || currentPath === '/profile';
+  
+  if (!shouldSkipCheck && !canAccessRoute(currentPath)) {
+    // Return null to prevent any component mounting or network requests
     return null;
   }
 
-  // Always render nested routes via Outlet; do not rely on passed children wrappers
+  // Always render nested routes via Outlet
   return <Outlet />;
 }

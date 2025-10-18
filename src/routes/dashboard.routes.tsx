@@ -14,6 +14,14 @@ import Settings from "@/pages/Settings";
 import AcademicSetup from "@/pages/AcademicSetup";
 import Timetable from "@/pages/Timetable";
 
+// Role-specific dashboards
+const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
+const PrincipalDashboard = lazy(() => import("@/pages/principal/PrincipalDashboard"));
+const TeacherHome = lazy(() => import("@/pages/teacher/TeacherHome"));
+const FinanceDashboard = lazy(() => import("@/pages/finance/FinanceDashboard"));
+const ParentHome = lazy(() => import("@/pages/parent/ParentHome"));
+const StudentHome = lazy(() => import("@/pages/student/StudentHome"));
+
 // Lazy loaded pages
 const Students = lazy(() => import("@/pages/students/Students"));
 const StaffManagement = lazy(() => import("@/pages/staff/StaffManagement"));
@@ -44,7 +52,17 @@ const AdvancedScheduling = lazy(() => import("@/pages/scheduling/AdvancedSchedul
 
 export const dashboardRoutes = (
   <>
+    {/* Generic fallback dashboard */}
     <Route path="/dashboard" element={<Dashboard />} />
+    
+    {/* Role-specific dashboards */}
+    <Route path="/admin/dashboard" element={<AdminDashboard />} />
+    <Route path="/principal/dashboard" element={<PrincipalDashboard />} />
+    <Route path="/teacher/home" element={<TeacherHome />} />
+    <Route path="/finance/dashboard" element={<FinanceDashboard />} />
+    <Route path="/parent/home" element={<ParentHome />} />
+    <Route path="/student/home" element={<StudentHome />} />
+    
     <Route path="/students" element={<RBACRoute path="/students"><Students /></RBACRoute>} />
     <Route path="/staff" element={<RBACRoute path="/staff"><StaffManagement /></RBACRoute>} />
     <Route path="/grades" element={<Grades />} />

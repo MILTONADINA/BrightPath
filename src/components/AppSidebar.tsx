@@ -31,56 +31,106 @@ import {
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 
-const getMenuItems = (
-  institutionLevel: string,
-): Array<{
+const getMenuItems = (): Array<{
   title: string;
   url: string;
   icon: any;
-  roles: string[];
   isLogout?: boolean;
 }> => {
-  const libraryLabel = (() => {
-    if (["primary", "secondary", "high_school"].includes(institutionLevel)) {
-      return "Library & Resources";
-    } else if (["university", "college"].includes(institutionLevel)) {
-      return "Library & Courses";
-    } else if (institutionLevel === "tvet") {
-      return "Library & Programs";
-    }
-    return "Library & Resources";
-  })();
-
   return [
-    {
-      title: "Dashboard",
-      url: "/dashboard",
-      icon: Home,
-      roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"],
-    },
-    { title: "Students", url: "/students", icon: Users, roles: ["admin", "principal", "teacher"] },
-    { title: "Academic Management", url: "/academic-setup", icon: GraduationCap, roles: ["admin", "principal"] },
-    {
-      title: "Grades & Exams",
-      url: "/grades",
-      icon: BookOpen,
-      roles: ["admin", "teacher", "exam_officer", "hod", "student"],
-    },
-    { title: "Schedule & Calendar", url: "/calendar", icon: Calendar, roles: ["admin", "teacher", "student"] },
-    { title: "Attendance", url: "/attendance", icon: UserCheck, roles: ["admin", "teacher", "student"] },
-    { title: "Fee Management", url: "/fees", icon: CreditCard, roles: ["admin", "finance", "student", "parent"] },
-    { title: "Analytics & Reports", url: "/analytics", icon: BarChart3, roles: ["admin", "principal", "teacher"] },
-    { title: "Staff & Team", url: "/staff", icon: UserCog, roles: ["admin", "principal"] },
-    { title: "Communication", url: "/communication", icon: MessageSquare, roles: ["admin", "teacher"] },
-    { title: libraryLabel, url: "/library", icon: Library, roles: ["admin", "librarian", "student", "teacher", "hod"] },
-    { title: "Platform Administration", url: "/platform-admin", icon: Building, roles: ["platform_admin"] },
-    { title: "School Management", url: "/school-admin/institutions", icon: Building2, roles: ["school_admin"] },
-    { title: "Parent Portal", url: "/parent-dashboard", icon: Home, roles: ["parent"] },
+    // Owner
+    { title: "Organization Console", url: "/owner/console", icon: Building },
+    { title: "Org Dashboard", url: "/owner/dashboard", icon: Home },
+    { title: "Schools & Tenants", url: "/owner/institutions", icon: Building2 },
+    { title: "Network Overview", url: "/owner/network", icon: BarChart3 },
+    { title: "Billing & Plans", url: "/owner/billing", icon: CreditCard },
+    { title: "Transfer Requests", url: "/owner/transfers", icon: UserCheck },
+    { title: "Org Settings", url: "/owner/settings", icon: UserCog },
+    
+    // Platform Admin
+    { title: "Platform Dashboard", url: "/platform-admin/dashboard", icon: Home },
+    { title: "Tenant Directory", url: "/platform-admin/tenants", icon: Building },
+    { title: "Subscriptions", url: "/platform-admin/subscriptions", icon: CreditCard },
+    { title: "Principal Transfers", url: "/platform-admin/transfers", icon: UserCheck },
+    { title: "Country Presets", url: "/platform-admin/presets", icon: UserCog },
+    { title: "Feature Flags", url: "/platform-admin/feature-flags", icon: BookOpen },
+    { title: "System Settings", url: "/platform-admin/settings", icon: UserCog },
+    
+    // Admin
+    { title: "Dashboard", url: "/dashboard", icon: Home },
+    { title: "Users & Roles", url: "/user-management", icon: Users },
+    { title: "School Settings", url: "/settings", icon: UserCog },
+    { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap },
+    { title: "Staff Management", url: "/staff", icon: UserCog },
+    { title: "Student Management", url: "/students", icon: Users },
+    { title: "Integrations", url: "/integrations", icon: BookOpen },
+    { title: "Comms Settings", url: "/communication/settings", icon: MessageSquare },
+    { title: "Data Tools", url: "/data-tools", icon: BookOpen },
+    
+    // Principal
+    { title: "Analytics", url: "/analytics", icon: BarChart3 },
+    { title: "Reports", url: "/reports", icon: BookOpen },
+    { title: "Approvals", url: "/approvals", icon: UserCheck },
+    { title: "Grade Release", url: "/grades/release", icon: BookOpen },
+    { title: "Broadcast Comms", url: "/communication/broadcast", icon: MessageSquare },
+    
+    // Exam Officer
+    { title: "Assessments", url: "/assessments/manage", icon: BookOpen },
+    { title: "Verification", url: "/assessments/verification", icon: UserCheck },
+    { title: "Exam Schedule", url: "/exams/schedule", icon: Calendar },
+    { title: "Exam Reports", url: "/exams/reports", icon: BarChart3 },
+    
+    // HOD
+    { title: "Department Dashboard", url: "/department/courses", icon: Home },
+    { title: "Dept Staff", url: "/department/staff", icon: Users },
+    { title: "Dept Grades", url: "/department/grades", icon: BookOpen },
+    { title: "Dept Comms", url: "/department/communication", icon: MessageSquare },
+    
+    // Finance
+    { title: "Finance Dashboard", url: "/dashboard", icon: Home },
+    { title: "Fee Profiles", url: "/fees/profiles", icon: CreditCard },
+    { title: "Invoices", url: "/invoices", icon: BookOpen },
+    { title: "Bulk Invoices", url: "/invoices/bulk", icon: BookOpen },
+    { title: "Payments", url: "/payments", icon: CreditCard },
+    { title: "Reconciliation", url: "/payments/reconcile", icon: UserCheck },
+    { title: "Aging Reports", url: "/reports/aging", icon: BarChart3 },
+    { title: "Finance Reports", url: "/reports/finance", icon: BarChart3 },
+    
+    // Teacher
+    { title: "My Classes", url: "/my-classes", icon: Users },
+    { title: "Attendance", url: "/attendance", icon: UserCheck },
+    { title: "Assessments", url: "/assessments", icon: BookOpen },
+    { title: "Grades", url: "/grades", icon: BookOpen },
+    { title: "Materials", url: "/materials", icon: Library },
+    { title: "My Calendar", url: "/calendar", icon: Calendar },
+    { title: "Communication", url: "/communication", icon: MessageSquare },
+    
+    // Parent
+    { title: "Parent Home", url: "/parent-dashboard", icon: Home },
+    { title: "Child Grades", url: "/child/grades", icon: BookOpen },
+    { title: "Child Attendance", url: "/child/attendance", icon: UserCheck },
+    { title: "Fees & Payment", url: "/fees", icon: CreditCard },
+    { title: "Messages", url: "/communication", icon: MessageSquare },
+    { title: "Profile", url: "/profile", icon: Users },
+    
+    // Student
+    { title: "Student Home", url: "/dashboard", icon: Home },
+    { title: "My Grades", url: "/grades", icon: BookOpen },
+    { title: "My Attendance", url: "/attendance", icon: UserCheck },
+    { title: "My Schedule", url: "/calendar", icon: Calendar },
+    { title: "Course Materials", url: "/courses/materials", icon: Library },
+    { title: "My Fees", url: "/fees", icon: CreditCard },
+    { title: "Messages", url: "/messages", icon: MessageSquare },
+    
+    // School Admin
+    { title: "School Network", url: "/school-admin/institutions", icon: Building2 },
+    { title: "Network Dashboard", url: "/school-admin/dashboard", icon: Home },
+    
+    // Logout (all roles)
     {
       title: "Logout",
       url: "#",
       icon: LogOut,
-      roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin", "owner"],
       isLogout: true,
     },
   ];
@@ -89,43 +139,25 @@ const getMenuItems = (
 export function AppSidebar() {
   const location = useLocation();
   const { state } = useSidebar();
-  const { signOut, profile, roles } = useAuth();
+  const { signOut } = useAuth();
   const { canAccessRoute } = useCapabilities();
   const collapsed = state === "collapsed";
 
-  const [institutionLevel, setInstitutionLevel] = useState<string>("primary");
-
-  useEffect(() => {
-    const fetchTenantInfo = async () => {
-      if (!profile?.tenant_id) return;
-
-      const { data } = await supabase.from("tenants").select("institution_level").eq("id", profile.tenant_id).single();
-
-      if (data?.institution_level) {
-        setInstitutionLevel(data.institution_level);
-      }
-    };
-
-    fetchTenantInfo();
-  }, [profile?.tenant_id]);
-
   const isActive = (url: string) => location.pathname === url;
 
-  const menuItems = getMenuItems(institutionLevel);
-  const userRoles = (roles?.map((r) => r.role) || []) as string[];
+  const menuItems = getMenuItems();
   
-  // Strict filtering: only show items user can access
+  // Strict filtering: only show items user can access via capabilities
   const visibleMenuItems = menuItems.filter((item) => {
-    // Check role match
-    const hasRole = item.roles.some((role) => userRoles.includes(role));
-    if (!hasRole) return false;
+    // Always show logout
+    if (item.isLogout) return true;
     
     // Check route access capability
     if (item.url !== "#") {
       return canAccessRoute(item.url);
     }
     
-    return true;
+    return false;
   });
 
   const handleLogout = async () => {

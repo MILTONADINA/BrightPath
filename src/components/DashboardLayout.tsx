@@ -123,7 +123,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </header>
 
           {/* Main Content - Full width */}
-          <main className="flex-1 overflow-y-auto overflow-x-hidden bg-muted/30 pt-14 sm:pt-16 p-3 sm:p-4 md:p-5 lg:p-6 w-full">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden bg-muted/30 pt-[calc(3.5rem+0.75rem)] sm:pt-[calc(4rem+1rem)] md:pt-[calc(4rem+1.25rem)] lg:pt-[calc(4rem+1.5rem)] px-3 sm:px-4 md:px-5 lg:px-6 pb-3 sm:pb-4 md:pb-5 lg:pb-6 w-full">
             <div className="mx-auto w-full space-y-4 sm:space-y-5 md:space-y-6 max-w-[calc(100vw-4rem)] sm:max-w-[calc(100vw-5rem)] md:max-w-[calc(100vw-8rem)]">
               {children}
             </div>

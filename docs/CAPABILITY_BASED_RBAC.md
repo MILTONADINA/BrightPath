@@ -143,8 +143,8 @@ Each role has explicitly defined:
 - [x] Only logout visible for unauthorized features
 
 ### UI Elements
-- [ ] Dashboard tiles gated by capabilities
-- [ ] Action buttons (Add, Import, Export) gated
+- [x] Dashboard tiles gated by capabilities
+- [x] Action buttons (Add, Import, Export) gated
 - [ ] Tabs gated by capabilities
 - [ ] Context menus filtered
 - [ ] Search results filtered

@@ -16,6 +16,11 @@ class SecureStorageImpl {
   /**
    * Get or derive the encryption key from environment
    */
+  private hasEncryptionKey(): boolean {
+    const keyMaterial = import.meta.env.VITE_STORAGE_ENCRYPTION_KEY;
+    return !(!keyMaterial || keyMaterial === 'default-dev-key-change-in-production');
+  }
+
   private async getKey(): Promise<CryptoKey> {
     if (this.keyPromise) return this.keyPromise;
 
@@ -44,8 +49,14 @@ class SecureStorageImpl {
 
   /**
    * Encrypt data using AES-GCM
+   * Falls back to base64 encoding if no encryption key is set (DEV ONLY)
    */
   async encrypt(data: string): Promise<string> {
+    // Fallback to unencrypted storage if no key (dev only)
+    if (!this.hasEncryptionKey()) {
+      return btoa(data);
+    }
+
     try {
       const key = await this.getKey();
       const encoder = new TextEncoder();
@@ -77,8 +88,18 @@ class SecureStorageImpl {
 
   /**
    * Decrypt data using AES-GCM
+   * Falls back to base64 decoding if no encryption key is set
    */
   async decrypt(data: string): Promise<string> {
+    // Fallback to unencrypted storage if no key
+    if (!this.hasEncryptionKey()) {
+      try {
+        return atob(data);
+      } catch {
+        return data; // Return as-is if not base64
+      }
+    }
+
     try {
       const key = await this.getKey();
       

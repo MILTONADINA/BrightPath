@@ -85,12 +85,16 @@ interface IconSidebarProps {
 
 export function IconSidebar({ isExpanded, setIsExpanded }: IconSidebarProps) {
   const location = useLocation();
-  const { signOut } = useAuth();
-  const { canAccessRoute } = useCapabilities();
+  const { signOut, roles } = useAuth();
+  const { canAccessRoute, capabilities } = useCapabilities();
 
   const isActive = (url: string) => location.pathname === url;
 
   const menuItems = getMenuItems();
+  
+  // Debug logging for owner role
+  console.log('IconSidebar - User roles:', roles?.map(r => r.role));
+  console.log('IconSidebar - Allowed routes:', capabilities.routes);
   
   // Strict filtering: only show items user can access via capabilities
   const visibleMenuItems = menuItems.filter((item) => {
@@ -99,11 +103,17 @@ export function IconSidebar({ isExpanded, setIsExpanded }: IconSidebarProps) {
     
     // Check route access capability
     if (item.url !== "#") {
-      return canAccessRoute(item.url);
+      const canAccess = canAccessRoute(item.url);
+      if (canAccess) {
+        console.log(`✓ Showing: ${item.title} (${item.url})`);
+      }
+      return canAccess;
     }
     
     return false;
   });
+  
+  console.log('IconSidebar - Visible menu items:', visibleMenuItems.map(i => i.title));
 
   const handleLogout = async () => {
     await signOut();

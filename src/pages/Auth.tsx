@@ -30,10 +30,20 @@ function Auth() {
     const checkOnboardingStatus = async () => {
       if (!user || isLoading) return;
       if (user) {
-        // If redirected from a protected route, go back there first
+        // If redirected from a protected route, prefer role-based landing for owners
         const s: any = location.state || {};
         const from = s?.from?.pathname || s?.from;
-        if (from && typeof from === 'string') {
+        if (hasRole("owner")) {
+          // If coming from an owner path, honor it, otherwise send to owner console
+          if (from && typeof from === "string" && from.startsWith("/owner")) {
+            navigate(from, { replace: true });
+          } else {
+            navigate("/owner/console", { replace: true });
+          }
+          return;
+        }
+        // Non-owners: if redirected from a protected route, go back there
+        if (from && typeof from === "string") {
           navigate(from, { replace: true });
           return;
         }
@@ -88,12 +98,7 @@ function Auth() {
         return;
       }
       
-      // Successful login: redirect back if came from a protected page
-      const s: any = location.state || {};
-      const from = s?.from?.pathname || s?.from;
-      if (from && typeof from === 'string') {
-        navigate(from, { replace: true });
-      }
+      // Successful login: let the auth state effect handle role-based redirection
       
       // Defer toast to avoid render-phase update warning
       setTimeout(() => {

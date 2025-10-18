@@ -125,7 +125,7 @@ export function AppSidebar() {
       </div>
       <div className="flex-1 overflow-hidden">
         <ScrollArea className="h-full">
-          <SidebarContent className="py-2 pl-3 sm:pl-4 md:pl-6 pr-3">
+          <SidebarContent className="py-2 pr-3">
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu className="gap-1">
@@ -142,6 +142,7 @@ export function AppSidebar() {
                         className={`
                           min-h-[48px] group relative
                           transition-all duration-200
+                          pl-3 sm:pl-4 md:pl-6
                           ${active 
                             ? "bg-accent text-accent-foreground shadow-sm" 
                             : "hover:bg-accent/50"

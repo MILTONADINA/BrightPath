@@ -117,7 +117,7 @@ export function AppSidebar() {
       aria-label="Main navigation sidebar"
     >
       <div className="flex-1 overflow-hidden">
-        <ScrollArea className="h-full">
+        <ScrollArea key={`sidebar-${location.pathname}-${state}`} className="h-full">
           <SidebarContent className="pr-3 pt-0 gap-0">
             <SidebarGroup className="p-0">
             <SidebarGroupContent>
@@ -134,7 +134,7 @@ export function AppSidebar() {
                         tooltip={collapsed ? item.title : undefined}
                         className={`
                           min-h-[48px] group relative transition-all duration-200
-                          pl-3 sm:pl-4 md:pl-6
+                          ${collapsed ? "pl-0" : "pl-3 sm:pl-4 md:pl-6"}
                           ${active 
                             ? "bg-accent text-accent-foreground shadow-sm" 
                             : "hover:bg-accent/50"

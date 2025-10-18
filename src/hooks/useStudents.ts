@@ -219,6 +219,12 @@ export function useCreateStudent() {
       return data;
     },
     onSuccess: () => {
+      // Increment usage counter after successful creation
+      if (profile?.tenant_id) {
+        import("@/lib/entitlements/quotaService").then(({ incrementUsage }) => {
+          incrementUsage(profile.tenant_id!, "max_students", 1).catch(console.error);
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ["students"] });
       toast.success("Student created successfully");
     },

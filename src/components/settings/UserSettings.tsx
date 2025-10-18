@@ -7,10 +7,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { User, Mail, Phone, MapPin, Save, Camera } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { AFRICAN_CURRENCIES, AFRICAN_TIMEZONES, AFRICAN_LANGUAGES } from "@/lib/constants/african-countries";
 
 export function UserSettings() {
   const { user, profile } = useAuth();
@@ -131,38 +133,42 @@ export function UserSettings() {
         <CardContent className="space-y-4 p-4 md:p-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="language">Language</Label>
+              <Label htmlFor="language" className="text-sm md:text-base">Language</Label>
               <Select
                 value={settings.language}
                 onValueChange={(value) => setSettings({ ...settings, language: value })}
               >
-                <SelectTrigger id="language">
+                <SelectTrigger id="language" className="h-10 md:h-11">
                   <SelectValue placeholder="Select language" />
                 </SelectTrigger>
                 <SelectContent className="bg-popover z-50">
-                  <SelectItem value="English">English</SelectItem>
-                  <SelectItem value="Swahili">Swahili</SelectItem>
-                  <SelectItem value="French">French</SelectItem>
-                  <SelectItem value="Arabic">Arabic</SelectItem>
-                  <SelectItem value="Portuguese">Portuguese</SelectItem>
+                  <ScrollArea className="h-[200px]">
+                    {AFRICAN_LANGUAGES.map((lang) => (
+                      <SelectItem key={lang.code} value={lang.name}>
+                        {lang.name}
+                      </SelectItem>
+                    ))}
+                  </ScrollArea>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="timezone">Timezone</Label>
+              <Label htmlFor="timezone" className="text-sm md:text-base">Timezone</Label>
               <Select
                 value={settings.timezone}
                 onValueChange={(value) => setSettings({ ...settings, timezone: value })}
               >
-                <SelectTrigger id="timezone">
+                <SelectTrigger id="timezone" className="h-10 md:h-11">
                   <SelectValue placeholder="Select timezone" />
                 </SelectTrigger>
                 <SelectContent className="bg-popover z-50">
-                  <SelectItem value="Africa/Nairobi">East Africa (EAT)</SelectItem>
-                  <SelectItem value="Africa/Lagos">West Africa (WAT)</SelectItem>
-                  <SelectItem value="Africa/Cairo">Egypt (EET)</SelectItem>
-                  <SelectItem value="Africa/Johannesburg">South Africa (SAST)</SelectItem>
-                  <SelectItem value="Africa/Casablanca">Morocco (WET)</SelectItem>
+                  <ScrollArea className="h-[300px]">
+                    {AFRICAN_TIMEZONES.map((tz) => (
+                      <SelectItem key={tz.value} value={tz.value}>
+                        {tz.label}
+                      </SelectItem>
+                    ))}
+                  </ScrollArea>
                 </SelectContent>
               </Select>
             </div>
@@ -187,23 +193,22 @@ export function UserSettings() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="currency">Currency</Label>
+              <Label htmlFor="currency" className="text-sm md:text-base">Currency</Label>
               <Select
                 value={settings.currency}
                 onValueChange={(value) => setSettings({ ...settings, currency: value })}
               >
-                <SelectTrigger id="currency">
+                <SelectTrigger id="currency" className="h-10 md:h-11">
                   <SelectValue placeholder="Select currency" />
                 </SelectTrigger>
                 <SelectContent className="bg-popover z-50">
-                  <SelectItem value="KES">KES - Kenyan Shilling</SelectItem>
-                  <SelectItem value="UGX">UGX - Uganda Shilling</SelectItem>
-                  <SelectItem value="TZS">TZS - Tanzanian Shilling</SelectItem>
-                  <SelectItem value="NGN">NGN - Nigerian Naira</SelectItem>
-                  <SelectItem value="GHS">GHS - Ghanaian Cedi</SelectItem>
-                  <SelectItem value="ZAR">ZAR - South African Rand</SelectItem>
-                  <SelectItem value="USD">USD - US Dollar</SelectItem>
-                  <SelectItem value="EUR">EUR - Euro</SelectItem>
+                  <ScrollArea className="h-[300px]">
+                    {AFRICAN_CURRENCIES.map((currency) => (
+                      <SelectItem key={currency.code} value={currency.code}>
+                        {currency.code} - {currency.name}
+                      </SelectItem>
+                    ))}
+                  </ScrollArea>
                 </SelectContent>
               </Select>
             </div>

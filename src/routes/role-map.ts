@@ -5,9 +5,10 @@
 
 export const routeRoles: Record<string, string | undefined> = {
   // Owner-only routes
-  "/owner/institutions": "owner",
-  "/owner/network": "owner",
-  "/owner/onboarding": "owner",
+  "/owner/dashboard": "school_admin",
+  "/owner/institutions": "school_admin",
+  "/owner/network": "school_admin",
+  "/owner/onboarding": "school_admin",
   
   // Admin routes
   "/settings": "admin",

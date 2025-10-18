@@ -198,7 +198,11 @@ export function AssessmentsTab() {
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => navigate(`/grades/enter/${assessment.id}`)}>
                             <Eye className="mr-2 h-4 w-4" />
-                            Enter Grades
+                            View Details
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => navigate(`/grades/assessment/${assessment.id}`)}>
+                            <FileText className="mr-2 h-4 w-4" />
+                            Manage Workflow
                           </DropdownMenuItem>
                           {canManageAssessments && (
                             <>

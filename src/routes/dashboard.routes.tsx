@@ -18,6 +18,7 @@ import Timetable from "@/pages/Timetable";
 const Students = lazy(() => import("@/pages/students/Students"));
 const StaffManagement = lazy(() => import("@/pages/staff/StaffManagement"));
 const GradeEntry = lazy(() => import("@/pages/GradeEntry"));
+const AssessmentDetail = lazy(() => import("@/pages/grades/AssessmentDetail"));
 const StudentGrades = lazy(() => import("@/pages/StudentGrades"));
 const StudentFees = lazy(() => import("@/pages/StudentFees"));
 const InvoiceDetail = lazy(() => import("@/pages/InvoiceDetail"));
@@ -47,6 +48,7 @@ export const dashboardRoutes = (
     <Route path="/students" element={<RBACRoute path="/students"><Students /></RBACRoute>} />
     <Route path="/staff" element={<RBACRoute path="/staff"><StaffManagement /></RBACRoute>} />
     <Route path="/grades" element={<Grades />} />
+    <Route path="/grades/assessment/:id" element={<AssessmentDetail />} />
     <Route path="/grades/entry" element={<GradeEntry />} />
     <Route path="/student-grades" element={<StudentGrades />} />
     <Route path="/fees" element={<Fees />} />

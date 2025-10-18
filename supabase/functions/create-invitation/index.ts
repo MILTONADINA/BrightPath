@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import * as bcrypt from "https://deno.land/x/bcrypt@v0.4.1/mod.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -52,12 +53,8 @@ serve(async (req) => {
       throw new Error('User profile not found');
     }
 
-    // Hash password using bcrypt (via crypto for Deno)
-    const encoder = new TextEncoder();
-    const data = encoder.encode(temp_password);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const temp_password_hash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    // Hash password using bcrypt with automatic salting
+    const temp_password_hash = await bcrypt.hash(temp_password);
 
     // Create invitation
     const { data: invitation, error: inviteError } = await supabaseClient

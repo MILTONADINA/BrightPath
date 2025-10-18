@@ -10,8 +10,8 @@ export function ResponsiveContainer({ children, className }: ResponsiveContainer
   return (
     <div
       className={cn(
-        "w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
-        "pb-20 md:pb-0", // Extra padding on mobile for bottom nav
+        "w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8",
+        "pb-24 md:pb-0", // Extra padding on mobile for bottom nav
         className
       )}
     >

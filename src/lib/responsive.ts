@@ -25,13 +25,13 @@ export const isDesktop = () => {
 };
 
 export const getTruncateLength = () => {
-  if (isMobile()) return 20;
-  if (isTablet()) return 40;
-  return 60;
+  if (isMobile()) return 25;
+  if (isTablet()) return 45;
+  return 70;
 };
 
 export const getItemsPerPage = () => {
-  if (isMobile()) return 10;
-  if (isTablet()) return 20;
+  if (isMobile()) return 15;
+  if (isTablet()) return 25;
   return 50;
 };

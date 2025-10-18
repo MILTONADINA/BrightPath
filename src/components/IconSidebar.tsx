@@ -16,10 +16,17 @@ import {
   UserCheck,
   MessageSquare,
   Library,
+  LogOut,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-const getMenuItems = (institutionLevel: string) => {
+const getMenuItems = (institutionLevel: string): Array<{
+  title: string;
+  url: string;
+  icon: any;
+  roles: string[];
+  isLogout?: boolean;
+}> => {
   const libraryLabel = (() => {
     if (["primary", "secondary", "high_school"].includes(institutionLevel)) {
       return "Library & Resources";
@@ -56,12 +63,19 @@ const getMenuItems = (institutionLevel: string) => {
     { title: "Platform Administration", url: "/platform-admin", icon: Building, roles: ["platform_admin"] },
     { title: "School Management", url: "/school-admin/institutions", icon: Building2, roles: ["school_admin"] },
     { title: "Parent Portal", url: "/parent-dashboard", icon: Home, roles: ["parent"] },
+    {
+      title: "Logout",
+      url: "#",
+      icon: LogOut,
+      roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"],
+      isLogout: true,
+    },
   ];
 };
 
 export function IconSidebar() {
   const location = useLocation();
-  const { profile, roles } = useAuth();
+  const { profile, roles, signOut } = useAuth();
   const [institutionLevel, setInstitutionLevel] = useState<string>("primary");
 
   useEffect(() => {
@@ -84,12 +98,39 @@ export function IconSidebar() {
   const userRoles = (roles?.map((r) => r.role) || []) as string[];
   const visibleMenuItems = menuItems.filter((item) => item.roles.some((role) => userRoles.includes(role)));
 
+  const handleLogout = async () => {
+    await signOut();
+  };
+
   return (
     <TooltipProvider delayDuration={0}>
       <aside className="fixed left-0 top-14 sm:top-16 bottom-0 w-16 bg-sidebar border-r border-border z-40 flex flex-col items-center py-4 gap-2 overflow-y-auto">
         {visibleMenuItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.url);
+
+          if (item.isLogout) {
+            return (
+              <Tooltip key={item.title}>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={handleLogout}
+                    className={`
+                      group/icon flex items-center justify-center w-12 h-12 rounded-lg 
+                      transition-all duration-200 hover-scale-sm
+                      text-destructive hover:bg-destructive/10 hover:text-destructive
+                    `}
+                    aria-label={item.title}
+                  >
+                    <Icon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover/icon:scale-110" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="right" className="font-medium">
+                  {item.title}
+                </TooltipContent>
+              </Tooltip>
+            );
+          }
 
           return (
             <Tooltip key={item.title}>

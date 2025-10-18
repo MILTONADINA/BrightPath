@@ -1,8 +1,9 @@
-import { ReactNode } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { ReactNode, useEffect } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { getRequiredRole } from "@/routes/role-map";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import { LoadingSpinner } from "./shared/LoadingSpinner";
+import { toast } from "sonner";
 
 interface RBACRouteProps {
   children: ReactNode;
@@ -10,13 +11,26 @@ interface RBACRouteProps {
 }
 
 /**
- * Route wrapper that enforces role-based access control
- * Uses the role-map to determine required roles for each route
+ * Route wrapper with strict role-based access control
+ * Soft redirects unauthorized access with toast (no 403 page)
  */
 export function RBACRoute({ children, path }: RBACRouteProps) {
-  const { user, isLoading, hasRole, roles } = useAuth();
+  const { user, isLoading } = useAuth();
+  const { canAccessRoute, getHomeRoute } = useCapabilities();
   const location = useLocation();
-  const requiredRole = getRequiredRole(path);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // Only check after loading complete and if user exists
+    if (!isLoading && user && !canAccessRoute(path)) {
+      // Soft redirect with friendly message
+      const homeRoute = getHomeRoute();
+      toast.info("You don't have access to that page", {
+        description: "Redirecting to your dashboard",
+      });
+      navigate(homeRoute, { replace: true });
+    }
+  }, [isLoading, user, path, canAccessRoute, navigate, getHomeRoute]);
 
   if (isLoading) {
     return <LoadingSpinner size="lg" text="Checking permissions..." className="min-h-screen" />;
@@ -26,28 +40,9 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
     return <Navigate to="/auth" state={{ from: location }} replace />;
   }
 
-  // If no role required, allow access
-  if (!requiredRole) {
-    return <>{children}</>;
-  }
-
-  // Check if user has required role - if not, redirect to appropriate dashboard
-  if (!hasRole(requiredRole)) {
-    // Determine where to redirect based on user's actual roles
-    const userRolesList = roles?.map(r => r.role) || [];
-    
-    let redirectPath = "/dashboard";
-    if (userRolesList.includes("owner")) {
-      redirectPath = "/owner/console";
-    } else if (userRolesList.includes("platform_admin")) {
-      redirectPath = "/platform-admin";
-    } else if (userRolesList.includes("school_admin")) {
-      redirectPath = "/school-admin/institutions";
-    } else if (userRolesList.includes("parent")) {
-      redirectPath = "/parent-dashboard";
-    }
-    
-    return <Navigate to={redirectPath} replace />;
+  // Block render if no access (prevent network calls)
+  if (!canAccessRoute(path)) {
+    return null;
   }
 
   return <>{children}</>;

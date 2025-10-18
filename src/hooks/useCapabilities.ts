@@ -53,6 +53,7 @@ const ROLE_CAPABILITIES: Record<string, RoleCapabilities> = {
   },
   owner: {
     routes: [
+      '/owner',
       '/owner/dashboard',
       '/owner/schools',
       '/owner/assign-principals',

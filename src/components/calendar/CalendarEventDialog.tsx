@@ -178,17 +178,17 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
             {event ? "Edit Event" : "Create New Event"}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-sm">
             {event ? "Update the event details below" : "Fill in the details to create a new calendar event"}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
           <div className="space-y-2">
             <Label htmlFor="title">Event Title</Label>
             <Input
@@ -226,7 +226,7 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
             </Select>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div className="space-y-2">
               <Label>Start Date</Label>
               <Popover>
@@ -234,11 +234,11 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
                   <Button
                     variant="outline"
                     className={cn(
-                      "w-full justify-start text-left font-normal",
+                      "w-full justify-start text-left font-normal min-h-[44px] sm:min-h-[40px] text-base sm:text-sm",
                       !formData.start_date && "text-muted-foreground"
                     )}
                   >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    <CalendarIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                     {formData.start_date ? format(formData.start_date, "PPP") : "Pick a date"}
                   </Button>
                 </PopoverTrigger>
@@ -259,11 +259,11 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
                   <Button
                     variant="outline"
                     className={cn(
-                      "w-full justify-start text-left font-normal",
+                      "w-full justify-start text-left font-normal min-h-[44px] sm:min-h-[40px] text-base sm:text-sm",
                       !formData.end_date && "text-muted-foreground"
                     )}
                   >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    <CalendarIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                     {formData.end_date ? format(formData.end_date, "PPP") : "Pick a date"}
                   </Button>
                 </PopoverTrigger>
@@ -279,10 +279,10 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
           </div>
 
           {/* Meeting Integration */}
-          <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+          <div className="space-y-3 sm:space-y-4 p-3 sm:p-4 border rounded-lg bg-muted/30">
             <div className="flex items-center gap-2">
-              <Link2 className="h-4 w-4" />
-              <Label className="text-sm font-medium">Meeting Integration (Optional)</Label>
+              <Link2 className="h-5 w-5 sm:h-4 sm:w-4" />
+              <Label className="text-sm sm:text-sm font-medium">Meeting Integration (Optional)</Label>
             </div>
             
             <div className="space-y-2">
@@ -319,10 +319,10 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
           </div>
 
           {/* Reminder Settings */}
-          <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+          <div className="space-y-3 sm:space-y-4 p-3 sm:p-4 border rounded-lg bg-muted/30">
             <div className="flex items-center gap-2">
-              <Bell className="h-4 w-4" />
-              <Label className="text-sm font-medium">Reminder Settings</Label>
+              <Bell className="h-5 w-5 sm:h-4 sm:w-4" />
+              <Label className="text-sm sm:text-sm font-medium">Reminder Settings</Label>
             </div>
 
             <div className="flex items-center justify-between">
@@ -360,10 +360,10 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
 
           {/* Attendees (only for new events) */}
           {!event && (
-            <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+            <div className="space-y-3 sm:space-y-4 p-3 sm:p-4 border rounded-lg bg-muted/30">
               <div className="flex items-center gap-2">
-                <Users className="h-4 w-4" />
-                <Label className="text-sm font-medium">Who Should Receive Reminders?</Label>
+                <Users className="h-5 w-5 sm:h-4 sm:w-4" />
+                <Label className="text-sm sm:text-sm font-medium">Who Should Receive Reminders?</Label>
               </div>
 
               <div className="space-y-2">
@@ -492,14 +492,19 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => onOpenChange(false)}
+              className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
+            >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isLoading}
               style={{ backgroundColor: selectedType?.color }}
-              className="text-white"
+              className="text-white min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
             >
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {event ? "Update Event" : "Create Event"}

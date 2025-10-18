@@ -79,7 +79,7 @@ const getMenuItems = (
       title: "Logout",
       url: "#",
       icon: LogOut,
-      roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"],
+      roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin", "owner"],
       isLogout: true,
     },
   ];

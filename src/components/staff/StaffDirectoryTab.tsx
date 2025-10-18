@@ -49,21 +49,24 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
       member.profiles?.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       member.employee_number.toLowerCase().includes(searchQuery.toLowerCase());
     
+    // Get department names
+    const deptNames = member.departments?.map(d => d.department_name.toLowerCase()) || [];
+    
     // Map filter categories to department patterns
     let matchesRole = true;
     if (roleFilter !== "all") {
-      const dept = member.department?.toLowerCase() || "";
       if (roleFilter === "teacher") {
-        matchesRole = dept.includes("teaching") || dept === "academic";
+        matchesRole = deptNames.some(d => d.includes("teaching") || d === "academic");
       } else if (roleFilter === "admin") {
-        matchesRole = dept.includes("admin");
+        matchesRole = deptNames.some(d => d.includes("admin"));
       } else if (roleFilter === "support") {
         // Support is everything that's not teaching or admin
-        matchesRole = !dept.includes("teaching") && dept !== "academic" && !dept.includes("admin");
+        matchesRole = !deptNames.some(d => d.includes("teaching") || d === "academic" || d.includes("admin"));
       }
     }
     
-    const matchesDepartment = departmentFilter === "all" || member.department === departmentFilter;
+    const matchesDepartment = departmentFilter === "all" || 
+      member.departments?.some(d => d.department_name === departmentFilter);
     return matchesSearch && matchesRole && matchesDepartment;
   });
 
@@ -204,11 +207,27 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="default">
-                        {member.department || "N/A"}
-                      </Badge>
+                      <div className="flex flex-wrap gap-1">
+                        {member.departments && member.departments.length > 0 ? (
+                          member.departments.map((dept, idx) => (
+                            <Badge 
+                              key={idx}
+                              variant={dept.is_primary ? "default" : "outline"}
+                            >
+                              {dept.department_name}
+                              {dept.is_primary && " (Primary)"}
+                            </Badge>
+                          ))
+                        ) : (
+                          <Badge variant="outline">N/A</Badge>
+                        )}
+                      </div>
                     </TableCell>
-                    <TableCell>{member.department || "N/A"}</TableCell>
+                    <TableCell>
+                      {member.departments && member.departments.length > 0
+                        ? member.departments.map(d => d.department_name).join(", ")
+                        : "N/A"}
+                    </TableCell>
                     <TableCell>
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 text-sm">

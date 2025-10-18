@@ -18,8 +18,7 @@ import { AccessibilityMenu } from "./accessibility/AccessibilityMenu";
 import { OfflineIndicator } from "./pwa/OfflineIndicator";
 import { PWAInstallPrompt } from "./pwa/PWAInstallPrompt";
 import { FloatingMenu } from "./FloatingMenu";
-import { AppSidebar } from "./AppSidebar";
-import { SidebarProvider, SidebarTrigger } from "./ui/sidebar";
+import { IconSidebar } from "./IconSidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { BottomNav } from "@/components/mobile/BottomNav";
 
@@ -53,9 +52,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   });
 
   return (
-    <SidebarProvider defaultOpen={false}>
-      <div className="flex min-h-screen w-full">
-        <div className="flex flex-1 flex-col w-full">
+    <div className="flex min-h-screen w-full">
+      {/* Desktop Icon Sidebar */}
+      {!isMobile && <IconSidebar />}
+      
+      <div className={`flex flex-1 flex-col w-full ${!isMobile ? 'ml-16' : ''}`}>
           {/* Header - Full width glass effect */}
           <header className="sticky top-0 z-50 flex h-14 sm:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm px-3 sm:px-4 md:px-6 gap-3 w-full">
             <div className="flex items-center gap-3">
@@ -126,9 +127,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           <PWAInstallPrompt />
         </div>
         
-        {/* Mobile Bottom Navigation */}
-        <BottomNav />
-      </div>
-    </SidebarProvider>
+      {/* Mobile Bottom Navigation */}
+      <BottomNav />
+    </div>
   );
 }

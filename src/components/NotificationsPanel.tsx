@@ -91,17 +91,17 @@ export function NotificationsPanel() {
   if (!notifications || notifications.length === 0) {
     return (
       <div className="space-y-4">
-        <div className="flex flex-col items-center justify-center py-8 text-center">
-          <Bell className="h-12 w-12 text-muted-foreground mb-3" />
-          <p className="text-sm text-muted-foreground mb-2">No notifications yet</p>
-          <p className="text-xs text-muted-foreground max-w-[250px]">
+        <div className="flex flex-col items-center justify-center py-6 sm:py-8 text-center">
+          <Bell className="h-12 w-12 sm:h-14 sm:w-14 text-muted-foreground mb-3" />
+          <p className="text-sm sm:text-sm text-muted-foreground mb-2">No notifications yet</p>
+          <p className="text-xs sm:text-xs text-muted-foreground max-w-[250px]">
             You'll see important updates and messages here
           </p>
         </div>
         <Separator />
         <Button 
           variant="outline" 
-          className="w-full"
+          className="w-full min-h-[44px] sm:min-h-[40px]"
           onClick={handleViewAll}
         >
           <Send className="mr-2 h-4 w-4" />
@@ -113,42 +113,43 @@ export function NotificationsPanel() {
 
   return (
     <>
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="space-y-3 sm:space-y-4">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Badge variant="secondary">{notifications.length} notifications</Badge>
+            <Badge variant="secondary" className="text-xs sm:text-xs">{notifications.length} notifications</Badge>
           </div>
           <Button 
             variant="ghost" 
             size="sm"
+            className="min-h-[36px] sm:min-h-[32px] text-sm"
             onClick={handleViewAll}
           >
             View All
           </Button>
         </div>
 
-        <ScrollArea className="h-[400px] pr-4">
-          <div className="space-y-3">
+        <ScrollArea className="h-[350px] sm:h-[400px] pr-2 sm:pr-4">
+          <div className="space-y-2 sm:space-y-3">
             {notifications.map((notification, index) => (
               <div key={notification.id}>
-                <div className="space-y-2 p-3 rounded-lg hover:bg-muted/50 transition-colors">
+                <div className="space-y-2 p-3 sm:p-4 rounded-lg hover:bg-muted/50 transition-colors touch-manipulation">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-3 flex-1 min-w-0">
+                    <div className="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
                       <div className={`mt-1 ${getStatusColor(notification.status)}`}>
                         {getIcon(notification.channel)}
                       </div>
-                      <div className="flex-1 min-w-0 space-y-1">
-                        <p className="text-sm font-medium leading-tight">
+                      <div className="flex-1 min-w-0 space-y-1 sm:space-y-2">
+                        <p className="text-sm sm:text-sm font-medium leading-tight">
                           {notification.subject || "Message"}
                         </p>
-                        <p className="text-xs text-muted-foreground line-clamp-2">
+                        <p className="text-xs sm:text-xs text-muted-foreground line-clamp-2">
                           {notification.body}
                         </p>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-[10px] sm:text-xs">
                             {notification.channel.toUpperCase()}
                           </Badge>
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-xs sm:text-xs text-muted-foreground">
                             {formatDistanceToNow(new Date(notification.created_at), { 
                               addSuffix: true 
                             })}
@@ -167,10 +168,10 @@ export function NotificationsPanel() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="w-full h-8 text-xs"
+                      className="w-full h-9 sm:h-8 text-sm sm:text-xs touch-manipulation"
                       onClick={() => handleReply(notification)}
                     >
-                      <Send className="mr-1 h-3 w-3" />
+                      <Send className="mr-1 h-4 w-4 sm:h-3 sm:w-3" />
                       Reply
                     </Button>
                   )}
@@ -186,18 +187,20 @@ export function NotificationsPanel() {
         <div className="flex gap-2">
           <Button 
             variant="outline" 
-            className="flex-1"
+            className="flex-1 min-h-[44px] sm:min-h-[40px] text-sm"
             onClick={handleViewAll}
           >
             <MessageSquare className="mr-2 h-4 w-4" />
-            View All Messages
+            <span className="hidden sm:inline">View All Messages</span>
+            <span className="sm:hidden">All</span>
           </Button>
           <Button 
-            className="flex-1"
+            className="flex-1 min-h-[44px] sm:min-h-[40px] text-sm"
             onClick={() => setShowReplyDialog(true)}
           >
             <Send className="mr-2 h-4 w-4" />
-            Send New
+            <span className="hidden sm:inline">Send New</span>
+            <span className="sm:hidden">New</span>
           </Button>
         </div>
       </div>

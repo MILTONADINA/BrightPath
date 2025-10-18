@@ -200,25 +200,7 @@ export async function bulkImportStaff(
         });
       }
 
-      // Create staff profile
-      const { data: created, error } = await supabase.rpc('create_staff_with_profile', {
-        p_full_name: row.full_name,
-        p_email: row.email,
-        p_phone: row.phone || '',
-        p_department_id: departmentIds.length > 0 ? departmentIds[0].id : null,
-        p_hire_date: row.hire_date || new Date().toISOString().split('T')[0],
-      });
-
-      if (error) throw error;
-
-      if (!created || !created[0]) {
-        throw new Error("Failed to create staff member");
-      }
-
-      const staffId = created[0].staff_id;
-      const profileId = created[0].profile_id;
-
-      // Get user's tenant and school
+      // Get user's tenant and school for invitation
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
@@ -230,32 +212,23 @@ export async function bulkImportStaff(
 
       if (!profile) throw new Error("Profile not found");
 
-      // Assign role to user
-      const { error: roleError } = await supabase
-        .from('user_roles')
-        .insert({
-          user_id: profileId,
-          tenant_id: profile.tenant_id,
-          school_id: profile.school_id,
-          role: normalizedRole
-        });
+      // Generate temporary password
+      const tempPassword = Math.random().toString(36).slice(-8) + Math.random().toString(36).slice(-8).toUpperCase();
 
-      if (roleError) throw roleError;
+      // Create invitation for staff member
+      const { data: invitationId, error: inviteError } = await supabase.rpc('create_user_invitation', {
+        p_tenant_id: profile.tenant_id,
+        p_school_id: profile.school_id,
+        p_email: row.email,
+        p_full_name: row.full_name,
+        p_phone: row.phone || '',
+        p_role: normalizedRole,
+        p_temporary_password: tempPassword,
+        p_invited_by: user.id
+      });
 
-      // Assign additional departments if any
-      if (departmentIds.length > 1) {
-        const deptInserts = departmentIds.slice(1).map(dept => ({
-          staff_id: staffId,
-          department_id: dept.id,
-          is_primary: dept.is_primary
-        }));
-
-        const { error: deptError } = await supabase
-          .from('staff_departments')
-          .insert(deptInserts);
-
-        if (deptError) throw deptError;
-      }
+      if (inviteError) throw inviteError;
+      if (!invitationId) throw new Error("Failed to create invitation");
 
       result.success++;
     } catch (error: any) {

@@ -13,15 +13,37 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Users, BookOpen, DollarSign, TrendingUp, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 const Dashboard = () => {
   const { profile, user } = useAuth();
   const { data: dashboardStats, isLoading } = useDashboardStats();
   const { data: overview } = useDashboardOverview();
   const navigate = useNavigate();
+  const [schoolName, setSchoolName] = useState<string>("");
   
   // Enable real-time notifications
   useRealtimeNotifications(user?.id);
+
+  // Fetch school/institution name
+  useEffect(() => {
+    const fetchSchoolName = async () => {
+      if (!profile?.tenant_id) return;
+
+      const { data } = await supabase
+        .from("tenants")
+        .select("name")
+        .eq("id", profile.tenant_id)
+        .single();
+
+      if (data?.name) {
+        setSchoolName(data.name);
+      }
+    };
+
+    fetchSchoolName();
+  }, [profile?.tenant_id]);
 
   const stats = [
     { 
@@ -66,7 +88,9 @@ const Dashboard = () => {
           <h1 className="text-xl sm:text-2xl md:text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
             Welcome back{profile?.full_name ? `, ${profile.full_name}` : ""}
           </h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">Here's what's happening at your school today</p>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">
+            {schoolName ? `Here's what's happening at ${schoolName} today` : "Here's what's happening at your school today"}
+          </p>
         </div>
 
         {/* Stats Grid with Staggered Animation */}

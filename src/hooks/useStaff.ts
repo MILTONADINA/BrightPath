@@ -191,6 +191,12 @@ export function useCreateStaff() {
       return result;
     },
     onSuccess: () => {
+      // Increment usage counter after successful creation
+      if (profile?.tenant_id) {
+        import("@/lib/entitlements/quotaService").then(({ incrementUsage }) => {
+          incrementUsage(profile.tenant_id!, "max_staff", 1).catch(console.error);
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ["staff"] });
       toast.success("Staff member created successfully");
     },

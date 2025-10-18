@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Plug, Check, X, Settings } from "lucide-react";
+import { Plug, Check, X, Settings, CreditCard } from "lucide-react";
+import { PaymentGatewaySettings } from "./PaymentGatewaySettings";
+import { useState } from "react";
 
 interface Integration {
   id: string;
@@ -16,6 +18,7 @@ interface Integration {
 }
 
 export function IntegrationSettings() {
+  const [showPaymentSettings, setShowPaymentSettings] = useState(false);
   const integrations: Integration[] = [
     // AI Assistants
     {
@@ -127,6 +130,32 @@ export function IntegrationSettings() {
 
   return (
     <div className="space-y-6">
+      {/* Payment Gateway Settings Section */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <CreditCard className="h-5 w-5" />
+                Payment Gateways
+              </CardTitle>
+              <CardDescription>
+                Configure M-Pesa and Stripe for online payments
+              </CardDescription>
+            </div>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowPaymentSettings(!showPaymentSettings)}
+            >
+              {showPaymentSettings ? "Hide" : "Configure"}
+            </Button>
+          </div>
+        </CardHeader>
+      </Card>
+
+      {showPaymentSettings && <PaymentGatewaySettings />}
+
+      {/* Other Integrations */}
       {categories.map((category) => (
         <div key={category} className="space-y-4">
           <h3 className="text-lg font-semibold">{category}</h3>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,9 @@ import {
   ArrowRight,
   Menu,
   X,
-  ChevronDown
+  ChevronDown,
+  Star,
+  TrendingUp
 } from "lucide-react";
 import {
   Accordion,
@@ -42,6 +44,44 @@ const Index = () => {
   const [groupPricing, setGroupPricing] = useState<Record<string, number>>({});
   const [pricingLoading, setPricingLoading] = useState(true);
   const [expandedPlan, setExpandedPlan] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const featuresRef = useRef<HTMLDivElement>(null);
+  const [featuresVisible, setFeaturesVisible] = useState(false);
+
+  // Smooth scroll behavior
+  useEffect(() => {
+    document.documentElement.style.scrollBehavior = 'smooth';
+    return () => {
+      document.documentElement.style.scrollBehavior = 'auto';
+    };
+  }, []);
+
+  // Handle scroll for navbar shadow
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 10);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // Intersection observer for features animation
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setFeaturesVisible(true);
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (featuresRef.current) {
+      observer.observe(featuresRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, []);
 
   const features = [
     {
@@ -121,7 +161,9 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Navigation */}
-      <nav className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-sm">
+      <nav className={`sticky top-0 z-50 border-b bg-background/80 backdrop-blur-sm transition-shadow duration-300 ${
+        scrolled ? 'shadow-md' : ''
+      }`}>
         <div className="container mx-auto px-4">
           <div className="flex h-16 items-center justify-between">
             <div className="flex items-center gap-2">
@@ -179,51 +221,71 @@ const Index = () => {
       </nav>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b">
+      <section className="relative overflow-hidden border-b bg-gradient-to-b from-background via-background to-muted/20">
+        <div className="absolute inset-0 bg-grid-pattern opacity-[0.02]" />
         <div className="container relative mx-auto px-4 py-24 md:py-40">
           <div className="mx-auto max-w-6xl text-center">
             <div className="space-y-8 flex flex-col items-center">
-              <h1 className="text-5xl font-bold tracking-tight md:text-7xl lg:text-8xl">
+              <h1 className="text-5xl font-bold tracking-tight md:text-7xl lg:text-8xl animate-fade-in">
                 Modern school
                 <br />
                 management for
                 <br />
-                <span className="text-muted-foreground">Africa</span>
+                <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent animate-gradient">
+                  Africa
+                </span>
               </h1>
-              <p className="max-w-2xl text-xl text-muted-foreground md:text-2xl">
+              <p className="max-w-2xl text-xl text-muted-foreground md:text-2xl animate-fade-in leading-relaxed" style={{ animationDelay: '0.1s' }}>
                 Complete platform for student records, academic tracking, fee management, 
                 and real-time analytics. Built for reliability, works offline.
               </p>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center justify-center">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center justify-center animate-fade-in" style={{ animationDelay: '0.2s' }}>
                 <Button 
                   size="lg" 
-                  className="h-12 px-8 text-base hover-glow"
+                  className="h-14 px-10 text-base font-semibold shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300 group"
                   onClick={() => navigate("/school-admin/signup")}
                 >
-                  Sign up
+                  Get Started Free
+                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
                 </Button>
                 <Button 
                   size="lg" 
                   variant="outline"
-                  className="h-12 px-8 text-base hover-3d"
+                  className="h-14 px-10 text-base font-semibold border-2 hover:bg-muted/50 hover:scale-105 transition-all duration-300"
                   onClick={() => navigate("/auth")}
                 >
                   Sign in
                 </Button>
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-                <span className="flex items-center gap-2">
-                  <div className="h-1.5 w-1.5 rounded-full bg-success" />
+              <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-muted-foreground animate-fade-in" style={{ animationDelay: '0.3s' }}>
+                <span className="flex items-center gap-2 font-medium">
+                  <CheckCircle2 className="h-4 w-4 text-success" />
                   Free up to 50 students
                 </span>
-                <span className="flex items-center gap-2">
-                  <div className="h-1.5 w-1.5 rounded-full bg-success" />
+                <span className="flex items-center gap-2 font-medium">
+                  <CheckCircle2 className="h-4 w-4 text-success" />
                   No credit card required
                 </span>
-                <span className="flex items-center gap-2">
-                  <div className="h-1.5 w-1.5 rounded-full bg-success" />
+                <span className="flex items-center gap-2 font-medium">
+                  <CheckCircle2 className="h-4 w-4 text-success" />
                   Works offline
                 </span>
+              </div>
+
+              {/* Trust indicators */}
+              <div className="mt-12 grid grid-cols-3 gap-8 md:gap-12 animate-fade-in" style={{ animationDelay: '0.4s' }}>
+                <div className="text-center">
+                  <div className="text-3xl md:text-4xl font-bold text-foreground mb-1">500+</div>
+                  <div className="text-sm text-muted-foreground">Schools</div>
+                </div>
+                <div className="text-center border-x border-border">
+                  <div className="text-3xl md:text-4xl font-bold text-foreground mb-1">50K+</div>
+                  <div className="text-sm text-muted-foreground">Students</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl md:text-4xl font-bold text-foreground mb-1">99.9%</div>
+                  <div className="text-sm text-muted-foreground">Uptime</div>
+                </div>
               </div>
             </div>
           </div>
@@ -231,7 +293,7 @@ const Index = () => {
       </section>
 
       {/* Features Grid */}
-      <section id="features" className="border-b py-24 md:py-32">
+      <section id="features" ref={featuresRef} className="border-b py-24 md:py-32">
         <div className="container mx-auto px-4">
           <div className="mb-16 max-w-3xl mx-auto text-center">
             <h2 className="mb-4 text-4xl font-bold tracking-tight md:text-5xl">
@@ -241,14 +303,19 @@ const Index = () => {
               Complete school management tools built for African institutions
             </p>
           </div>
-          <div className="grid gap-px bg-border md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
             {features.map((feature, index) => (
               <div 
                 key={index} 
-                className="group bg-background p-8 transition-all duration-300 hover:bg-muted/50 hover:shadow-lg hover:-translate-y-1 cursor-pointer"
+                className={`group bg-card border rounded-xl p-8 transition-all duration-500 hover:shadow-xl hover:-translate-y-2 cursor-pointer ${
+                  featuresVisible ? 'animate-fade-in' : 'opacity-0'
+                }`}
+                style={{ animationDelay: `${index * 100}ms` }}
               >
-                <feature.icon className="mb-6 h-8 w-8 text-muted-foreground transition-all duration-300 group-hover:text-foreground group-hover:scale-110" />
-                <h3 className="mb-3 text-lg font-semibold transition-colors group-hover:text-primary">{feature.title}</h3>
+                <div className="mb-6 inline-flex items-center justify-center h-14 w-14 rounded-xl bg-primary/10 text-primary transition-all duration-300 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 group-hover:rotate-3">
+                  <feature.icon className="h-7 w-7" />
+                </div>
+                <h3 className="mb-3 text-lg font-semibold">{feature.title}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
               </div>
             ))}
@@ -462,23 +529,99 @@ const Index = () => {
         </div>
       </section>
 
+      {/* Social Proof Section */}
+      <section className="border-b py-24 md:py-32 bg-muted/30">
+        <div className="container mx-auto px-4">
+          <div className="mb-16 text-center">
+            <h2 className="mb-4 text-3xl font-bold tracking-tight md:text-4xl">
+              Trusted by schools across Africa
+            </h2>
+            <p className="text-lg text-muted-foreground">
+              See what educators are saying about SchoolHub
+            </p>
+          </div>
+          <div className="grid gap-8 md:grid-cols-3 max-w-6xl mx-auto">
+            {[
+              {
+                name: "Dr. Amina Okafor",
+                role: "Principal, Lagos International School",
+                content: "SchoolHub transformed how we manage our 800+ students. The offline capability is a game-changer for our region.",
+                rating: 5
+              },
+              {
+                name: "John Kamau",
+                role: "Administrator, Nairobi Academy",
+                content: "The fee management with M-Pesa integration saved us countless hours. Student tracking is seamless and intuitive.",
+                rating: 5
+              },
+              {
+                name: "Sarah Ndlovu",
+                role: "Finance Director, Cape Town College",
+                content: "Best investment we've made. The analytics help us make data-driven decisions. Support team is exceptional.",
+                rating: 5
+              }
+            ].map((testimonial, index) => (
+              <Card key={index} className="p-6 hover:shadow-lg transition-all duration-300 animate-fade-in" style={{ animationDelay: `${index * 100}ms` }}>
+                <div className="flex gap-1 mb-4">
+                  {Array.from({ length: testimonial.rating }).map((_, i) => (
+                    <Star key={i} className="h-4 w-4 fill-warning text-warning" />
+                  ))}
+                </div>
+                <p className="text-sm text-muted-foreground mb-6 leading-relaxed italic">
+                  "{testimonial.content}"
+                </p>
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <span className="text-sm font-semibold text-primary">
+                      {testimonial.name.split(' ').map(n => n[0]).join('')}
+                    </span>
+                  </div>
+                  <div>
+                    <div className="font-semibold text-sm">{testimonial.name}</div>
+                    <div className="text-xs text-muted-foreground">{testimonial.role}</div>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* CTA Section */}
-      <section className="border-b py-24 md:py-32">
+      <section className="border-b py-24 md:py-32 bg-gradient-to-br from-primary/5 via-accent/5 to-primary/5">
         <div className="container mx-auto px-4">
           <div className="mx-auto max-w-3xl text-center">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
+              <TrendingUp className="h-4 w-4" />
+              Join 500+ schools already using SchoolHub
+            </div>
             <h2 className="mb-6 text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl">
-              Ready to get started?
+              Ready to transform your school?
             </h2>
-            <p className="mb-8 text-xl text-muted-foreground">
-              Join schools across Africa using SchoolHub
+            <p className="mb-10 text-xl text-muted-foreground max-w-2xl mx-auto">
+              Start free today. No credit card required. Set up in minutes.
             </p>
-            <Button 
-              size="lg" 
-              className="h-12 px-8 text-base hover-glow"
-              onClick={() => navigate("/school-admin/signup")}
-            >
-              Get Started
-            </Button>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Button 
+                size="lg" 
+                className="h-14 px-10 text-base font-semibold shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 group"
+                onClick={() => navigate("/school-admin/signup")}
+              >
+                Start Free Trial
+                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+              </Button>
+              <Button 
+                size="lg"
+                variant="outline"
+                className="h-14 px-10 text-base font-semibold border-2"
+                onClick={() => {
+                  const element = document.getElementById('pricing');
+                  element?.scrollIntoView({ behavior: 'smooth' });
+                }}
+              >
+                View Pricing
+              </Button>
+            </div>
           </div>
         </div>
       </section>

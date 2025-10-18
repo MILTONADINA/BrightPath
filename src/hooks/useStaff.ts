@@ -8,12 +8,20 @@ import { prodConsole } from "@/lib/production-logger";
 type Staff = Database["public"]["Tables"]["staff"]["Row"];
 type StaffInsert = Database["public"]["Tables"]["staff"]["Insert"];
 
+export interface StaffDepartment {
+  department_id: string;
+  department_name: string;
+  department_code: string;
+  is_primary: boolean;
+}
+
 export interface StaffWithDetails extends Staff {
   profiles: {
     full_name: string;
     email: string;
     phone: string | null;
   } | null;
+  departments?: StaffDepartment[];
   _count?: {
     timetable_slots: number;
   };
@@ -43,8 +51,30 @@ export function useStaff() {
 
       if (error) throw error;
 
-      const staffWithCounts = await Promise.all(
+      // Fetch departments and timetable counts for each staff member
+      const staffWithDetails = await Promise.all(
         (data || []).map(async (staffMember) => {
+          // Get departments
+          const { data: depts } = await supabase
+            .from("staff_departments")
+            .select(`
+              department_id,
+              is_primary,
+              departments!inner(
+                name,
+                code
+              )
+            `)
+            .eq("staff_id", staffMember.id);
+
+          const departments = depts?.map(d => ({
+            department_id: d.department_id,
+            department_name: (d.departments as any).name,
+            department_code: (d.departments as any).code,
+            is_primary: d.is_primary || false,
+          })) || [];
+
+          // Get timetable count
           const { count } = await supabase
             .from("timetable_slots")
             .select("*", { count: "exact", head: true })
@@ -52,6 +82,7 @@ export function useStaff() {
 
           return {
             ...staffMember,
+            departments,
             _count: {
               timetable_slots: count || 0,
             },
@@ -59,7 +90,7 @@ export function useStaff() {
         })
       );
 
-      return staffWithCounts as unknown as StaffWithDetails[];
+      return staffWithDetails as unknown as StaffWithDetails[];
     },
     enabled: !!profile?.school_id,
   });
@@ -233,10 +264,11 @@ export function useStaffStats() {
     queryFn: async () => {
       if (!profile?.school_id) return null;
 
+      // Get all staff for this school
       const { data: staff, error } = await supabase
         .from("staff")
         .select(`
-          department,
+          id,
           profiles!inner(id, school_id)
         `)
         .eq("profiles.school_id", profile.school_id);
@@ -244,8 +276,17 @@ export function useStaffStats() {
       if (error) throw error;
 
       const totalStaff = staff.length;
-      const teachers = staff.filter((s) => s.department?.toLowerCase().includes("teaching") || s.department === "Academic").length;
-      const admin = staff.filter((s) => s.department?.toLowerCase().includes("admin")).length;
+
+      // Get role distribution from user_roles
+      const staffIds = staff.map(s => s.profiles!.id);
+      
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .in("user_id", staffIds);
+
+      const teachers = roles?.filter(r => r.role === "teacher").length || 0;
+      const admin = roles?.filter(r => r.role === "admin" || r.role === "principal").length || 0;
       const support = totalStaff - teachers - admin;
 
       return { totalStaff, teachers, admin, support };

@@ -174,19 +174,30 @@ export async function bulkImportStaff(
         throw new Error(`Invalid role: ${row.role}. Must be one of: ${validRoles.join(', ')}`);
       }
 
-      // Get department_id if department_name provided
-      let departmentId = null;
-      if (row.department_name) {
+      // Parse department names (can be comma-separated for multiple departments)
+      const departmentNames = row.department_name 
+        ? row.department_name.split(',').map((d: string) => d.trim()).filter(Boolean)
+        : [];
+
+      // Get department IDs
+      const departmentIds: { id: string; is_primary: boolean }[] = [];
+      
+      for (let idx = 0; idx < departmentNames.length; idx++) {
+        const deptName = departmentNames[idx];
         const { data: dept, error: deptError } = await supabase
           .from('departments')
           .select('id')
-          .ilike('name', row.department_name)
+          .ilike('name', deptName)
           .single();
         
         if (deptError || !dept) {
-          throw new Error(`Department not found: ${row.department_name}`);
+          throw new Error(`Department not found: ${deptName}`);
         }
-        departmentId = dept.id;
+        
+        departmentIds.push({
+          id: dept.id,
+          is_primary: idx === 0 // First department is primary
+        });
       }
 
       // Create staff profile
@@ -194,7 +205,7 @@ export async function bulkImportStaff(
         p_full_name: row.full_name,
         p_email: row.email,
         p_phone: row.phone || '',
-        p_department_id: departmentId,
+        p_department_id: departmentIds.length > 0 ? departmentIds[0].id : null,
         p_hire_date: row.hire_date || new Date().toISOString().split('T')[0],
       });
 
@@ -204,6 +215,7 @@ export async function bulkImportStaff(
         throw new Error("Failed to create staff member");
       }
 
+      const staffId = created[0].staff_id;
       const profileId = created[0].profile_id;
 
       // Get user's tenant and school
@@ -229,6 +241,21 @@ export async function bulkImportStaff(
         });
 
       if (roleError) throw roleError;
+
+      // Assign additional departments if any
+      if (departmentIds.length > 1) {
+        const deptInserts = departmentIds.slice(1).map(dept => ({
+          staff_id: staffId,
+          department_id: dept.id,
+          is_primary: dept.is_primary
+        }));
+
+        const { error: deptError } = await supabase
+          .from('staff_departments')
+          .insert(deptInserts);
+
+        if (deptError) throw deptError;
+      }
 
       result.success++;
     } catch (error: any) {

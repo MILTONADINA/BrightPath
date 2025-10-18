@@ -2,19 +2,50 @@ import { useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Upload } from "lucide-react";
 import { StaffTable } from "@/components/staff/StaffTable";
 import { AddStaffDialog } from "@/components/staff/AddStaffDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ImportWizard } from "@/components/import/ImportWizard";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { bulkImportStaff } from "@/lib/csvParser";
+import { useToast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
 
 const StaffManagement = () => {
   const { hasRole } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [filterRole, setFilterRole] = useState<string>("all");
 
   const canManageStaff = hasRole("admin") || hasRole("principal");
+
+  const handleImport = async (data: any[]) => {
+    const result = await bulkImportStaff(data);
+    
+    if (result.success > 0) {
+      queryClient.invalidateQueries({ queryKey: ["staff"] });
+      toast({
+        title: "Import Successful",
+        description: `${result.success} staff members imported successfully${result.failed > 0 ? `, ${result.failed} failed` : ''}`,
+      });
+    }
+    
+    if (result.failed > 0 && result.errors && result.errors.length > 0) {
+      toast({
+        title: "Import Completed with Errors",
+        description: `${result.failed} records failed. Check console for details.`,
+        variant: "destructive",
+      });
+      console.error("Import errors:", result.errors);
+    }
+
+    return result;
+  };
 
   return (
     <DashboardLayout>
@@ -27,10 +58,16 @@ const StaffManagement = () => {
             </p>
           </div>
           {canManageStaff && (
-            <Button onClick={() => setIsAddDialogOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Staff Member
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setIsImportDialogOpen(true)}>
+                <Upload className="mr-2 h-4 w-4" />
+                Import Staff
+              </Button>
+              <Button onClick={() => setIsAddDialogOpen(true)}>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Staff Member
+              </Button>
+            </div>
           )}
         </div>
 
@@ -64,6 +101,29 @@ const StaffManagement = () => {
           open={isAddDialogOpen}
           onOpenChange={setIsAddDialogOpen}
         />
+
+        <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Import Staff Members</DialogTitle>
+              <DialogDescription>
+                Upload a CSV or Excel file to bulk import staff members
+              </DialogDescription>
+            </DialogHeader>
+            <ImportWizard
+              title="Staff Import"
+              description="Import multiple staff members at once"
+              requiredFields={["full_name", "email", "phone", "department_name", "hire_date"]}
+              fieldAliases={{
+                full_name: ["name", "full name", "staff name"],
+                department_name: ["department", "dept", "department name"],
+                hire_date: ["date hired", "employment date", "start date"],
+              }}
+              onImport={handleImport}
+              onComplete={() => setIsImportDialogOpen(false)}
+            />
+          </DialogContent>
+        </Dialog>
       </div>
     </DashboardLayout>
   );

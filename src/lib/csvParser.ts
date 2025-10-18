@@ -19,7 +19,8 @@ export interface StaffCSVRow {
   full_name: string;
   email: string;
   phone: string;
-  department_id?: string;
+  role: string; // admin, principal, teacher, finance, exam_officer, hod
+  department_name?: string;
   hire_date?: string;
 }
 
@@ -149,14 +150,17 @@ export async function bulkImportStaff(
     errors: []
   };
 
+  // Valid roles
+  const validRoles = ['admin', 'principal', 'teacher', 'finance', 'exam_officer', 'hod'];
+
   for (let i = 0; i < data.length; i++) {
     const row = data[i];
     const rowNum = row._rowNumber || i + 2;
 
     try {
       // Validate required fields
-      if (!row.full_name || !row.email) {
-        throw new Error("Missing required fields: full_name, email");
+      if (!row.full_name || !row.email || !row.role) {
+        throw new Error("Missing required fields: full_name, email, role");
       }
 
       // Validate email format
@@ -164,16 +168,67 @@ export async function bulkImportStaff(
         throw new Error(`Invalid email format: ${row.email}`);
       }
 
-      // Call RPC function
+      // Validate role
+      const normalizedRole = row.role.toLowerCase().trim();
+      if (!validRoles.includes(normalizedRole)) {
+        throw new Error(`Invalid role: ${row.role}. Must be one of: ${validRoles.join(', ')}`);
+      }
+
+      // Get department_id if department_name provided
+      let departmentId = null;
+      if (row.department_name) {
+        const { data: dept, error: deptError } = await supabase
+          .from('departments')
+          .select('id')
+          .ilike('name', row.department_name)
+          .single();
+        
+        if (deptError || !dept) {
+          throw new Error(`Department not found: ${row.department_name}`);
+        }
+        departmentId = dept.id;
+      }
+
+      // Create staff profile
       const { data: created, error } = await supabase.rpc('create_staff_with_profile', {
         p_full_name: row.full_name,
         p_email: row.email,
         p_phone: row.phone || '',
-        p_department_id: row.department_id || null,
+        p_department_id: departmentId,
         p_hire_date: row.hire_date || new Date().toISOString().split('T')[0],
       });
 
       if (error) throw error;
+
+      if (!created || !created[0]) {
+        throw new Error("Failed to create staff member");
+      }
+
+      const profileId = created[0].profile_id;
+
+      // Get user's tenant and school
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('tenant_id, school_id')
+        .eq('id', user.id)
+        .single();
+
+      if (!profile) throw new Error("Profile not found");
+
+      // Assign role to user
+      const { error: roleError } = await supabase
+        .from('user_roles')
+        .insert({
+          user_id: profileId,
+          tenant_id: profile.tenant_id,
+          school_id: profile.school_id,
+          role: normalizedRole
+        });
+
+      if (roleError) throw roleError;
 
       result.success++;
     } catch (error: any) {
@@ -181,7 +236,7 @@ export async function bulkImportStaff(
       result.errors.push({
         row: rowNum,
         error: error.message || "Unknown error",
-        data: { name: row.full_name, email: row.email }
+        data: { name: row.full_name, email: row.email, role: row.role }
       });
     }
 

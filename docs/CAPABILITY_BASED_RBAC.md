@@ -64,29 +64,69 @@ Each role has explicitly defined:
 - **features**: Array of feature keys
 - **actions**: Array of permitted actions
 
-### Owner
-- Routes: `/owner/*`
-- Features: Organization management, network overview, billing
-- Actions: Manage schools, assign principals
-- **Cannot see**: Students, staff, grades, attendance, teacher tools
+### Owner (Organization/Group)
+- Routes: `/owner/*` (console, dashboard, institutions, network, settings, billing, transfers)
+- Features: Organization management, tenants/schools list, principal assignment, transfer requests, org billing/plans
+- Actions: View org dashboard, manage schools, assign principals, request transfers, manage org plans
+- **Cannot see**: Students, staff, academic setup, attendance, grades, assessments, timetables, materials/LMS, HOD/Exam tools, school finance, school comms, teacher tools
 
 ### Platform Admin (Vendor)
-- Routes: `/platform-admin/*`
-- Features: Tenant management, subscription management
-- Actions: Manage tenants, approve transfers
+- Routes: `/platform-admin/*` (dashboard, tenants, subscriptions, transfers, presets, settings, feature-flags, support)
+- Features: Platform dashboard, tenant directory, subscription management, transfer approval, country presets, system settings, feature flags, support/impersonate
+- Actions: View platform metrics, manage tenants, approve transfers, manage subscriptions, update presets, toggle feature flags, impersonate read-only
+- **Cannot see**: All school-ops modules (same as Owner restrictions)
 
 ### Admin (School IT)
-- Routes: Most school management routes
-- Features: User management, school settings, academic setup
-- Actions: Manage users, staff, students, bulk import
+- Routes: `/dashboard`, `/settings`, `/user-management`, `/roles`, `/staff`, `/students`, `/academic-setup`, `/integrations`, `/communication/settings`, `/data-tools`
+- Features: School admin dashboard, user/role management, school settings, academic structure, enrollment management, integrations/API, communication settings, data import/export
+- Actions: Invite users, assign roles, create classes, import students/staff, configure channels, manage integrations, bulk operations
+- **Cannot see**: Teacher/HOD/Exam tools, grade entry/release, classroom attendance, materials authoring, school finance (unless also Finance role), parent/student portals
 
 ### Principal
-- Routes: Analytics, reports, students, staff
-- Features: School analytics, grade release, broadcast comms
-- Actions: View analytics, release grades, send broadcasts
+- Routes: `/dashboard`, `/analytics`, `/reports`, `/approvals`, `/grades/release`, `/communication/broadcast`
+- Features: Principal dashboard, school analytics, approvals management, grade release, broadcast communications, school reports
+- Actions: View school analytics, approve assessments, release grades, send broadcast, view reports
+- **Cannot see**: User/role management, academic setup (if reserved for Admin), finance management, staff HR, imports
 
-### Other Roles
-See `ROLE_CAPABILITIES` in `useCapabilities.ts` for complete mapping.
+### Exam Officer
+- Routes: `/dashboard`, `/assessments`, `/assessments/manage`, `/assessments/verification`, `/exams/schedule`, `/exams/reports`
+- Features: Assessment management, completeness verification, exam schedules, exam reports, exam verification
+- Actions: Create assessments, verify completeness, mark exam verified, manage exam schedule, view exam reports
+- **Cannot see**: Student/staff management, academic setup (structural), grade release, finance, comms outside exam notices, teacher tools
+
+### HOD (Department)
+- Routes: `/dashboard`, `/department/courses`, `/department/staff`, `/department/grades`, `/department/communication`
+- Features: Department dashboard, department data, dept grade verification, dept communication
+- Actions: Verify dept grades, manage dept data, message dept staff, message dept students
+- **Cannot see**: Cross-department data, school-wide releases, finance, user/role assignment, imports, teacher tools outside own teaching scope
+
+### Finance Officer
+- Routes: `/dashboard`, `/fees`, `/fees/profiles`, `/invoices`, `/invoices/bulk`, `/payments`, `/payments/reconcile`, `/reports/aging`, `/reports/finance`
+- Features: Finance dashboard, fee management, invoice management, payment tracking, reconciliation, aging reports, finance exports
+- Actions: Create fee profiles, create invoices, bulk invoices, record payments, reconcile payments, run aging reports, export finance data
+- **Cannot see**: Academic modules (students/staff lists for academic purposes, grades, attendance), teacher/HOD/Exam tools, classroom comms
+
+### Teacher
+- Routes: `/dashboard`, `/my-classes`, `/attendance`, `/assessments`, `/grades`, `/materials`, `/calendar`, `/communication`
+- Features: Teacher home, my classes, attendance marking, assessment creation, grade entry, materials upload, my timetable, class communication, limited analytics
+- Actions: Mark attendance, create assessments (own), enter grades (own), upload materials, message own students, message own parents, view own analytics
+- **Cannot see**: Other teachers' classes, school admin, academic setup, finance, HOD/Exam officer tools (unless combined role)
+
+### Parent/Guardian
+- Routes: `/parent-dashboard`, `/child/grades`, `/child/attendance`, `/fees`, `/fees/pay`, `/communication`, `/profile`
+- Features: Parent home, view child grades, view child attendance, view child fees, pay fees, parent communication, update guardian info
+- Actions: View own children, view child data, pay child fees, message teacher, message principal, update contacts
+- **Cannot see**: Any student list, staff, academic setup, assessments, teacher tools, finance management, bulk comms
+
+### Student
+- Routes: `/dashboard`, `/grades`, `/attendance`, `/calendar`, `/courses/materials`, `/fees`, `/messages`
+- Features: Student home, view own grades, view own attendance, view own timetable, view materials, view own fees, read announcements
+- Actions: View grades, view attendance, view timetable, download materials, view fees, pay fees (if enabled), read messages
+- **Cannot see**: Other students, staff, academic setup, attendance marking, grade entry, assessment authoring, HOD/Exam/Principal/Admin/Owner/Platform modules, finance management
+
+### Standalone Principal (Combined Admin + Principal)
+- Combines all routes, features, and actions from both Admin and Principal roles
+- Full school management + academic leadership capabilities
 
 ## Implementation Checklist
 

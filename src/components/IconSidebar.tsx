@@ -1,5 +1,6 @@
 import { useLocation, NavLink } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useEffect } from "react";
 import {
@@ -81,6 +82,7 @@ interface IconSidebarProps {
 export function IconSidebar({ isExpanded, setIsExpanded }: IconSidebarProps) {
   const location = useLocation();
   const { profile, roles, signOut } = useAuth();
+  const { canAccessRoute } = useCapabilities();
   const [institutionLevel, setInstitutionLevel] = useState<string>("primary");
 
   useEffect(() => {
@@ -101,7 +103,20 @@ export function IconSidebar({ isExpanded, setIsExpanded }: IconSidebarProps) {
 
   const menuItems = getMenuItems(institutionLevel);
   const userRoles = (roles?.map((r) => r.role) || []) as string[];
-  const visibleMenuItems = menuItems.filter((item) => item.roles.some((role) => userRoles.includes(role)));
+  
+  // Strict filtering: only show items user can access
+  const visibleMenuItems = menuItems.filter((item) => {
+    // Check role match
+    const hasRole = item.roles.some((role) => userRoles.includes(role));
+    if (!hasRole) return false;
+    
+    // Check route access capability
+    if (item.url !== "#") {
+      return canAccessRoute(item.url);
+    }
+    
+    return true;
+  });
 
   const handleLogout = async () => {
     await signOut();

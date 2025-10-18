@@ -4394,6 +4394,33 @@ export type Database = {
           },
         ]
       }
+      role_descriptions: {
+        Row: {
+          created_at: string
+          description: string
+          display_name: string
+          hierarchy_level: number
+          permissions: Json | null
+          role: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          display_name: string
+          hierarchy_level: number
+          permissions?: Json | null
+          role: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          display_name?: string
+          hierarchy_level?: number
+          permissions?: Json | null
+          role?: string
+        }
+        Relationships: []
+      }
       role_permissions: {
         Row: {
           action: string
@@ -4604,7 +4631,6 @@ export type Database = {
       staff: {
         Row: {
           created_at: string
-          department: string | null
           department_id: string | null
           employee_number: string
           hire_date: string | null
@@ -4615,7 +4641,6 @@ export type Database = {
         }
         Insert: {
           created_at?: string
-          department?: string | null
           department_id?: string | null
           employee_number: string
           hire_date?: string | null
@@ -4626,7 +4651,6 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          department?: string | null
           department_id?: string | null
           employee_number?: string
           hire_date?: string | null
@@ -4648,6 +4672,45 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_departments: {
+        Row: {
+          created_at: string
+          department_id: string
+          id: string
+          is_primary: boolean | null
+          staff_id: string
+        }
+        Insert: {
+          created_at?: string
+          department_id: string
+          id?: string
+          is_primary?: boolean | null
+          staff_id: string
+        }
+        Update: {
+          created_at?: string
+          department_id?: string
+          id?: string
+          is_primary?: boolean | null
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_departments_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_departments_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
             referencedColumns: ["id"]
           },
         ]
@@ -6196,6 +6259,15 @@ export type Database = {
           total_amount: number
         }[]
       }
+      get_staff_departments: {
+        Args: { p_staff_id: string }
+        Returns: {
+          department_code: string
+          department_id: string
+          department_name: string
+          is_primary: boolean
+        }[]
+      }
       get_tenant_entitlements: {
         Args: { p_tenant_id: string }
         Returns: {
@@ -6221,6 +6293,10 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      has_role_in_department: {
+        Args: { p_department_id: string; p_role: string; p_user_id: string }
         Returns: boolean
       }
       initialize_communication_permissions: {

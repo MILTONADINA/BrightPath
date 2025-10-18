@@ -36,6 +36,9 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<{ error: unknown }>;
   signOut: () => Promise<void>;
   hasRole: (role: string) => boolean;
+  hasAnyRole: (roles: string[]) => boolean;
+  hasPermission: (permission: string) => boolean;
+  getRoleHierarchy: () => number;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -288,6 +291,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return roles.some((r) => r.role === role);
   };
 
+  const hasAnyRole = (roleList: string[]) => {
+    return roles.some((r) => roleList.includes(r.role));
+  };
+
+  const hasPermission = (permission: string) => {
+    // Admins and platform admins have all permissions
+    if (hasRole("admin") || hasRole("platform_admin") || hasRole("owner")) {
+      return true;
+    }
+    
+    // Role-based permission mapping
+    const rolePermissions: Record<string, string[]> = {
+      principal: ["view_schools", "manage_academic_years", "manage_programs", "view_students", "release_grades", "view_analytics", "send_communications"],
+      exam_officer: ["manage_assessments", "verify_grades_exam", "view_grades", "view_students", "view_academic_setup", "view_analytics"],
+      hod: ["verify_grades_hod", "manage_department_data", "view_staff", "view_grades", "view_academic_setup", "department_communications"],
+      finance: ["manage_fee_profiles", "create_invoices", "record_payments", "view_financial_data", "view_students"],
+      teacher: ["mark_attendance", "enter_grades", "create_assessments", "manage_courses", "view_students", "view_timetable", "send_communications", "view_limited_analytics"],
+      parent: ["view_own_student_data", "view_own_grades", "view_own_attendance", "view_own_fees", "view_communications", "limited_communication"],
+      student: ["view_own_student_data", "view_own_grades", "view_own_attendance", "view_own_fees", "view_timetable", "view_communications"],
+    };
+
+    return roles.some((r) => {
+      const perms = rolePermissions[r.role] || [];
+      return perms.includes(permission);
+    });
+  };
+
+  const getRoleHierarchy = () => {
+    const hierarchyLevels: Record<string, number> = {
+      platform_admin: 11,
+      owner: 10,
+      admin: 9,
+      principal: 8,
+      exam_officer: 7,
+      hod: 7,
+      finance: 6,
+      teacher: 5,
+      parent: 3,
+      student: 2,
+    };
+
+    return Math.max(...roles.map((r) => hierarchyLevels[r.role] || 0));
+  };
+
   const value = {
     user,
     session,
@@ -298,6 +345,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signIn,
     signOut,
     hasRole,
+    hasAnyRole,
+    hasPermission,
+    getRoleHierarchy,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,12 +1,14 @@
-import { Navigate, useLocation, Outlet } from "react-router-dom";
+import { Navigate, useLocation, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import { Loader2 } from "lucide-react";
 import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
 import { SetupWizard } from "@/components/auth/SetupWizard";
 import { ChangePasswordPrompt } from "@/components/auth/ChangePasswordPrompt";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useEffect, useState, Children } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -15,10 +17,13 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
   const { user, profile, isLoading, hasRole, roles } = useAuth();
+  const { canAccessRoute, getHomeRoute } = useCapabilities();
   const location = useLocation();
+  const navigate = useNavigate();
   const [mustChangePassword, setMustChangePassword] = useState<boolean | null>(null);
   const [checkingPassword, setCheckingPassword] = useState(true);
   const [showSetupError, setShowSetupError] = useState(false);
+  
   // Check if user must change password
   useEffect(() => {
     async function checkPasswordStatus() {
@@ -56,6 +61,25 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     }
     setShowSetupError(false);
   }, [user, profile]);
+
+  // Capability-based route access check
+  useEffect(() => {
+    if (!isLoading && user && profile?.tenant_id && profile?.school_id) {
+      const currentPath = location.pathname;
+      // Skip check for auth-related paths
+      if (currentPath.startsWith('/onboarding') || currentPath === '/auth') {
+        return;
+      }
+      
+      if (!canAccessRoute(currentPath)) {
+        const homeRoute = getHomeRoute();
+        toast.info("You don't have access to that page", {
+          description: "Redirecting to your dashboard",
+        });
+        navigate(homeRoute, { replace: true });
+      }
+    }
+  }, [isLoading, user, profile, location.pathname, canAccessRoute, navigate, getHomeRoute]);
 
   if (isLoading || checkingPassword) {
     return (
@@ -123,21 +147,14 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   }
 
   if (requiredRole && !hasRole(requiredRole)) {
-    // Redirect to appropriate dashboard based on user's actual roles
-    const userRolesList = roles?.map(r => r.role) || [];
-    
-    let redirectPath = "/dashboard";
-    if (userRolesList.includes("owner")) {
-      redirectPath = "/owner/console";
-    } else if (userRolesList.includes("platform_admin")) {
-      redirectPath = "/platform-admin";
-    } else if (userRolesList.includes("school_admin")) {
-      redirectPath = "/school-admin/institutions";
-    } else if (userRolesList.includes("parent")) {
-      redirectPath = "/parent-dashboard";
-    }
-    
-    return <Navigate to={redirectPath} replace />;
+    // Soft redirect with friendly message
+    const homeRoute = getHomeRoute();
+    return <Navigate to={homeRoute} replace />;
+  }
+
+  // Block render if no access (prevent network calls)
+  if (!canAccessRoute(location.pathname)) {
+    return null;
   }
 
   // Always render nested routes via Outlet; do not rely on passed children wrappers

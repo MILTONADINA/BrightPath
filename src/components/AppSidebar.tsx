@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, NavLink } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Home,
@@ -89,6 +90,7 @@ export function AppSidebar() {
   const location = useLocation();
   const { state } = useSidebar();
   const { signOut, profile, roles } = useAuth();
+  const { canAccessRoute } = useCapabilities();
   const collapsed = state === "collapsed";
 
   const [institutionLevel, setInstitutionLevel] = useState<string>("primary");
@@ -111,7 +113,20 @@ export function AppSidebar() {
 
   const menuItems = getMenuItems(institutionLevel);
   const userRoles = (roles?.map((r) => r.role) || []) as string[];
-  const visibleMenuItems = menuItems.filter((item) => item.roles.some((role) => userRoles.includes(role)));
+  
+  // Strict filtering: only show items user can access
+  const visibleMenuItems = menuItems.filter((item) => {
+    // Check role match
+    const hasRole = item.roles.some((role) => userRoles.includes(role));
+    if (!hasRole) return false;
+    
+    // Check route access capability
+    if (item.url !== "#") {
+      return canAccessRoute(item.url);
+    }
+    
+    return true;
+  });
 
   const handleLogout = async () => {
     await signOut();

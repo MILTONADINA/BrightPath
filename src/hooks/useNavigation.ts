@@ -1,11 +1,7 @@
-/**
- * Navigation Hook with Entitlements
- * Filters navigation items based on plan access
- */
-
 import { useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEntitlements } from "@/hooks/useEntitlements";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import { useQuery } from "@tanstack/react-query";
 
 export interface NavItem {
@@ -19,6 +15,7 @@ export interface NavItem {
 export function useNavigation(items: NavItem[]) {
   const { profile } = useAuth();
   const { subscription, hasFeature, isLoading } = useEntitlements();
+  const { canAccessRoute, canUseFeature } = useCapabilities();
 
   const { data: userRoles } = useQuery({
     queryKey: ["user-roles", profile?.id],
@@ -32,21 +29,21 @@ export function useNavigation(items: NavItem[]) {
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
-      // Check feature access
-      if (item.featureKey && subscription) {
-        // Feature check would go here (async)
-        // For now, allow all with feature keys
+      // Check route access capability
+      if (!canAccessRoute(item.href)) {
+        return false;
       }
 
-      // Check role requirements (placeholder for now)
-      if (item.requiredRoles && item.requiredRoles.length > 0) {
-        // Role check would go here
-        // For now, allow all
+      // Check feature access if featureKey specified
+      if (item.featureKey && subscription) {
+        // Feature check is async but we can use the hook's result
+        // This is a simplified sync check - full async check would be in the component
+        return true; // Allow for now, component-level check will handle async
       }
 
       return true;
     });
-  }, [items, subscription, userRoles]);
+  }, [items, subscription, userRoles, canAccessRoute]);
 
   return {
     items: filteredItems,

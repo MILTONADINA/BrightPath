@@ -1,38 +1,48 @@
 /**
- * 3-step import wizard: Upload → Map → Validate → Import
- * Supports CSV, TSV, XLSX with auto-detection and row-level validation
+ * 4-step import wizard: Upload → Map → Preview/Edit → Validate → Import
+ * Supports CSV, TSV, XLSX with auto-detection, data cleaning, and row-level validation
  */
 
 import { useState } from "react";
-import { read, utils } from "xlsx";
+import { read, utils, writeFile } from "xlsx";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Upload, ArrowRight, CheckCircle, AlertCircle, Download } from "lucide-react";
+import { Upload, ArrowRight, CheckCircle, AlertCircle, Download, FileSpreadsheet, Edit2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
-type Step = "upload" | "map" | "validate" | "complete";
+type Step = "upload" | "map" | "preview" | "validate" | "complete";
 
 interface ImportWizardProps {
   title: string;
   description: string;
   requiredFields: string[];
+  optionalFields?: string[];
   fieldAliases?: Record<string, string[]>;
+  templateData?: Record<string, any>[];
   onImport: (data: any[]) => Promise<{ success: number; failed: number; errors?: any[] }>;
   onComplete?: () => void;
+  dataCleaners?: Record<string, (value: any) => any>;
 }
 
 export function ImportWizard({
   title,
   description,
   requiredFields,
+  optionalFields = [],
   fieldAliases = {},
+  templateData = [],
   onImport,
   onComplete,
+  dataCleaners = {},
 }: ImportWizardProps) {
   const [step, setStep] = useState<Step>("upload");
   const [file, setFile] = useState<File | null>(null);
   const [rows, setRows] = useState<any[]>([]);
+  const [editedRows, setEditedRows] = useState<any[]>([]);
   const [headers, setHeaders] = useState<string[]>([]);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [validationErrors, setValidationErrors] = useState<any[]>([]);
@@ -57,6 +67,51 @@ export function ImportWizard({
     }
     
     return null;
+  };
+
+  const cleanData = (data: any[]): any[] => {
+    return data.map(row => {
+      const cleaned: any = {};
+      Object.entries(row).forEach(([key, value]) => {
+        let cleanedValue = value;
+        
+        // Trim strings
+        if (typeof value === 'string') {
+          cleanedValue = value.trim();
+        }
+        
+        // Apply custom cleaners
+        if (dataCleaners[key]) {
+          cleanedValue = dataCleaners[key](cleanedValue);
+        }
+        
+        cleaned[key] = cleanedValue;
+      });
+      return cleaned;
+    });
+  };
+
+  const downloadTemplate = () => {
+    const allFields = [...requiredFields, ...optionalFields];
+    const templateRows = templateData.length > 0 
+      ? templateData 
+      : [
+          allFields.reduce((acc, field) => {
+            acc[field] = `Sample ${field.replace(/_/g, ' ')}`;
+            return acc;
+          }, {} as Record<string, string>)
+        ];
+
+    const ws = utils.json_to_sheet(templateRows);
+    const wb = utils.book_new();
+    utils.book_append_sheet(wb, ws, "Template");
+    
+    writeFile(wb, `${title.replace(/\s+/g, '_')}_Template.xlsx`);
+    
+    toast({
+      title: "Template downloaded",
+      description: "Fill in the template and upload it to import data",
+    });
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -87,7 +142,10 @@ export function ImportWizard({
         return;
       }
 
-      const detectedHeaders = Object.keys(jsonData[0]);
+      // Clean data
+      const cleanedData = cleanData(jsonData);
+
+      const detectedHeaders = Object.keys(cleanedData[0]);
       const autoMapping: Record<string, string> = {};
 
       // Auto-detect mapping
@@ -99,7 +157,8 @@ export function ImportWizard({
       });
 
       setFile(uploadedFile);
-      setRows(jsonData);
+      setRows(cleanedData);
+      setEditedRows(cleanedData);
       setHeaders(detectedHeaders);
       setMapping(autoMapping);
       setStep("map");
@@ -112,8 +171,7 @@ export function ImportWizard({
     }
   };
 
-  const handleValidate = () => {
-    const errors: any[] = [];
+  const handleMappingNext = () => {
     const missingFields = requiredFields.filter((field) => !mapping[field]);
 
     if (missingFields.length > 0) {
@@ -125,8 +183,23 @@ export function ImportWizard({
       return;
     }
 
-    // Validate each row
-    rows.forEach((row, index) => {
+    setStep("preview");
+  };
+
+  const updateRowValue = (rowIndex: number, field: string, value: any) => {
+    const updated = [...editedRows];
+    const headerName = mapping[field];
+    if (headerName) {
+      updated[rowIndex][headerName] = value;
+    }
+    setEditedRows(updated);
+  };
+
+  const handleValidate = () => {
+    const errors: any[] = [];
+
+    // Validate each edited row
+    editedRows.forEach((row, index) => {
       const rowErrors: string[] = [];
       requiredFields.forEach((field) => {
         const headerName = mapping[field];
@@ -150,7 +223,7 @@ export function ImportWizard({
   };
 
   const handleImport = async () => {
-    const validRows = rows
+    const validRows = editedRows
       .filter((_, idx) => !validationErrors.some((e) => e.row === idx + 2))
       .map((row) => {
         const mapped: any = {};
@@ -200,14 +273,15 @@ export function ImportWizard({
   };
 
   const stepProgress = {
-    upload: 25,
-    map: 50,
-    validate: 75,
+    upload: 20,
+    map: 40,
+    preview: 60,
+    validate: 80,
     complete: 100,
   };
 
   return (
-    <Card className="w-full max-w-3xl mx-auto">
+    <Card className="w-full max-w-6xl mx-auto">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         <p className="text-sm text-muted-foreground">{description}</p>
@@ -216,23 +290,42 @@ export function ImportWizard({
 
       <CardContent className="space-y-6">
         {step === "upload" && (
-          <div className="border-2 border-dashed rounded-lg p-12 text-center">
-            <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-            <p className="text-sm text-muted-foreground mb-4">
-              Upload CSV, TSV, or Excel file
-            </p>
-            <input
-              type="file"
-              accept=".csv,.tsv,.xlsx,.xls"
-              onChange={handleFileUpload}
-              className="hidden"
-              id="file-upload"
-            />
-            <label htmlFor="file-upload">
-              <Button asChild>
-                <span>Choose file</span>
-              </Button>
-            </label>
+          <div className="space-y-6">
+            <div className="border-2 border-dashed rounded-lg p-12 text-center">
+              <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+              <p className="text-sm text-muted-foreground mb-4">
+                Upload CSV, TSV, or Excel file
+              </p>
+              <input
+                type="file"
+                accept=".csv,.tsv,.xlsx,.xls"
+                onChange={handleFileUpload}
+                className="hidden"
+                id="file-upload"
+              />
+              <label htmlFor="file-upload">
+                <Button asChild>
+                  <span>Choose file</span>
+                </Button>
+              </label>
+            </div>
+
+            <div className="border rounded-lg p-6 bg-muted/30">
+              <div className="flex items-start gap-4">
+                <FileSpreadsheet className="h-8 w-8 text-primary mt-1" />
+                <div className="flex-1">
+                  <h3 className="font-medium mb-2">Need a template?</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Download our Excel template with pre-filled examples and required columns.
+                    Fill it in and upload to import your data.
+                  </p>
+                  <Button variant="outline" size="sm" onClick={downloadTemplate}>
+                    <Download className="h-4 w-4 mr-2" />
+                    Download Template
+                  </Button>
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
@@ -247,12 +340,12 @@ export function ImportWizard({
 
             {requiredFields.map((field) => (
               <div key={field} className="flex items-center gap-4">
-                <span className="text-sm font-medium w-32">{field}</span>
+                <span className="text-sm font-medium w-32">{field} *</span>
                 <ArrowRight className="h-4 w-4 text-muted-foreground" />
                 <select
                   value={mapping[field] || ""}
                   onChange={(e) => setMapping({ ...mapping, [field]: e.target.value })}
-                  className="flex-1 border rounded-md px-3 py-2 text-sm"
+                  className="flex-1 border rounded-md px-3 py-2 text-sm bg-background"
                 >
                   <option value="">-- Select column --</option>
                   {headers.map((h) => (
@@ -264,9 +357,100 @@ export function ImportWizard({
               </div>
             ))}
 
+            {optionalFields.length > 0 && (
+              <div className="pt-4 border-t">
+                <p className="text-sm font-medium mb-4 text-muted-foreground">Optional fields</p>
+                {optionalFields.map((field) => (
+                  <div key={field} className="flex items-center gap-4 mb-3">
+                    <span className="text-sm w-32">{field}</span>
+                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                    <select
+                      value={mapping[field] || ""}
+                      onChange={(e) => setMapping({ ...mapping, [field]: e.target.value })}
+                      className="flex-1 border rounded-md px-3 py-2 text-sm bg-background"
+                    >
+                      <option value="">-- Skip --</option>
+                      {headers.map((h) => (
+                        <option key={h} value={h}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="flex gap-3 pt-4">
               <Button variant="outline" onClick={() => setStep("upload")}>
                 Back
+              </Button>
+              <Button onClick={handleMappingNext}>
+                Next: Preview Data
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {step === "preview" && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium flex items-center gap-2">
+                  <Edit2 className="h-4 w-4" />
+                  Preview and Edit Data
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Review and edit {editedRows.length} rows before validation
+                </p>
+              </div>
+            </div>
+
+            <ScrollArea className="h-[400px] border rounded-lg">
+              <Table>
+                <TableHeader className="sticky top-0 bg-background z-10">
+                  <TableRow>
+                    <TableHead className="w-12">#</TableHead>
+                    {requiredFields.map((field) => (
+                      <TableHead key={field} className="min-w-[150px]">
+                        {field.replace(/_/g, " ")} *
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {editedRows.slice(0, 50).map((row, idx) => (
+                    <TableRow key={idx}>
+                      <TableCell className="font-medium text-muted-foreground">
+                        {idx + 1}
+                      </TableCell>
+                      {requiredFields.map((field) => {
+                        const headerName = mapping[field];
+                        return (
+                          <TableCell key={field}>
+                            <Input
+                              value={row[headerName] || ""}
+                              onChange={(e) => updateRowValue(idx, field, e.target.value)}
+                              className="h-8"
+                            />
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </ScrollArea>
+
+            {editedRows.length > 50 && (
+              <p className="text-xs text-muted-foreground text-center">
+                Showing first 50 rows. All {editedRows.length} rows will be validated.
+              </p>
+            )}
+
+            <div className="flex gap-3 pt-4">
+              <Button variant="outline" onClick={() => setStep("map")}>
+                Back to mapping
               </Button>
               <Button onClick={handleValidate}>
                 Next: Validate
@@ -317,8 +501,8 @@ export function ImportWizard({
             )}
 
             <div className="flex gap-3 pt-4">
-              <Button variant="outline" onClick={() => setStep("map")}>
-                Back to mapping
+              <Button variant="outline" onClick={() => setStep("preview")}>
+                Back to preview
               </Button>
               <Button onClick={handleImport} disabled={rows.length === validationErrors.length}>
                 Import {rows.length - validationErrors.length} rows
@@ -341,6 +525,7 @@ export function ImportWizard({
               setStep("upload");
               setFile(null);
               setRows([]);
+              setEditedRows([]);
               setHeaders([]);
               setMapping({});
               setValidationErrors([]);

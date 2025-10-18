@@ -142,7 +142,18 @@ serve(async (req) => {
       console.log("Created profile for new user");
     }
 
-    // Step 3: Atomic role swap
+    // Step 3: Get the actual school_id from the request's target school
+    const { data: targetSchool } = await supabaseClient
+      .from("schools")
+      .select("id")
+      .eq("tenant_id", request.tenant_id)
+      .single();
+
+    if (!targetSchool) {
+      throw new Error("Target school not found");
+    }
+
+    // Step 3a: Atomic role swap
     // Remove any existing principal roles for new user (cleanup)
     await supabaseClient
       .from("user_roles")
@@ -150,11 +161,24 @@ serve(async (req) => {
       .eq("user_id", newUserId)
       .eq("role", "principal");
 
-    // Grant principal role to new user
+    // Grant principal role to new user (use actual school_id, not tenant_id)
     const { error: grantError } = await supabaseClient.from("user_roles").insert({
       user_id: newUserId,
       role: "principal",
-      school_id: request.tenant.id,
+      tenant_id: request.tenant_id,
+      school_id: targetSchool.id,
+    });
+
+    if (grantError) {
+      console.error("Failed to grant principal role:", grantError);
+      throw new Error("Failed to grant principal role");
+    }
+
+    // Add to user_schools table
+    await supabaseClient.from("user_schools").insert({
+      user_id: newUserId,
+      school_id: targetSchool.id,
+      tenant_id: request.tenant_id,
     });
 
     if (grantError) {
@@ -183,11 +207,12 @@ serve(async (req) => {
 
         console.log("Retired previous principal (removed all roles)");
       } else {
-        // Demote to admin
+        // Demote to admin (use actual school_id)
         await supabaseClient.from("user_roles").insert({
           user_id: currentPrincipalRole.user_id,
           role: "admin",
-          school_id: request.tenant.id,
+          tenant_id: request.tenant_id,
+          school_id: targetSchool.id,
         });
 
         console.log("Demoted previous principal to admin");

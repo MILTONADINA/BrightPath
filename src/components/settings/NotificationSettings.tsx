@@ -84,27 +84,28 @@ export function NotificationSettings() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Email Notifications */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Mail className="h-5 w-5" />
+        <CardHeader className="p-4 md:p-6">
+          <CardTitle className="flex items-center gap-2 text-lg md:text-xl">
+            <Mail className="h-4 w-4 md:h-5 md:w-5" />
             Email Notifications
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 p-4 md:p-6">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Grade Updates</Label>
-                <p className="text-sm text-muted-foreground">
+            <div className="flex items-start md:items-center justify-between gap-4">
+              <div className="space-y-0.5 flex-1">
+                <Label className="text-sm md:text-base">Grade Updates</Label>
+                <p className="text-xs md:text-sm text-muted-foreground">
                   Get notified when grades are posted
                 </p>
               </div>
               <Switch
                 checked={settings.emailGrades}
                 onCheckedChange={(checked) => setSettings({ ...settings, emailGrades: checked })}
+                className="mt-1"
               />
             </div>
             
@@ -430,8 +431,8 @@ export function NotificationSettings() {
       </Card>
 
       {/* Save Button */}
-      <div className="flex justify-end">
-        <Button onClick={handleSave}>
+      <div className="flex justify-end sticky bottom-0 py-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <Button onClick={handleSave} className="w-full sm:w-auto h-11 md:h-10">
           <Save className="h-4 w-4 mr-2" />
           Save Notification Settings
         </Button>

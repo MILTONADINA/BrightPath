@@ -52,23 +52,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginRateLimiter = new RateLimiter('login', 5, 15 * 60 * 1000);
 
   useEffect(() => {
-    // Set up auth state listener
+    // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      (event, session) => {
+        // Only synchronous state updates here to prevent deadlock
         setSession(session);
         setUser(session?.user ?? null);
 
+        // Defer Supabase calls with setTimeout to prevent blocking auth refresh
         if (session?.user) {
-          // Fetch profile and roles immediately
-          fetchUserData(session.user.id);
+          setTimeout(() => {
+            fetchUserData(session.user.id);
+          }, 0);
         } else {
           setProfile(null);
           setRoles([]);
+          setIsLoading(false);
         }
       }
     );
 
-    // Check for existing session
+    // THEN check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);

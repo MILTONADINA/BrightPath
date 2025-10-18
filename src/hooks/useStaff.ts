@@ -133,6 +133,18 @@ export function useCreateStaff() {
       department_id: string | null;
       hire_date: string;
     }) => {
+      // Check quota before creating staff
+      if (!profile?.tenant_id) {
+        throw new Error("User not authenticated");
+      }
+
+      const { checkQuotaAvailable, incrementUsage } = await import("@/lib/entitlements/quotaService");
+      const quotaCheck = await checkQuotaAvailable(profile.tenant_id, "max_staff", 1);
+      
+      if (!quotaCheck.allowed) {
+        throw new Error(quotaCheck.reason || "Staff limit reached. Please upgrade your plan.");
+      }
+
       const { data: result, error } = await supabase
         .rpc("create_staff_with_profile", {
           p_full_name: data.full_name,

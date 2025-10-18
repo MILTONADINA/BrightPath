@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 
 function Auth() {
-  const { signIn, user, hasRole } = useAuth();
+  const { signIn, user, hasRole, isLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -20,7 +20,7 @@ function Auth() {
   // Login state
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPasswordReset, setShowPasswordReset] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
@@ -28,6 +28,7 @@ function Auth() {
   // Redirect if already logged in
   useEffect(() => {
     const checkOnboardingStatus = async () => {
+      if (!user || isLoading) return;
       if (user) {
         // If redirected from a protected route, go back there first
         const s: any = location.state || {};
@@ -54,7 +55,7 @@ function Auth() {
           }
         } else {
           if (hasRole("owner")) {
-            navigate("/owner", { replace: true });
+            navigate("/owner/console", { replace: true });
           } else if (hasRole("platform_admin")) {
             navigate("/platform", { replace: true });
           } else {
@@ -65,12 +66,12 @@ function Auth() {
     };
 
     checkOnboardingStatus();
-  }, [user, navigate, location, hasRole]);
+  }, [user, isLoading, navigate, location, hasRole]);
 
   // Handle login
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
+    setIsSubmitting(true);
     
     try {
       const { error } = await signIn(email, password);
@@ -111,7 +112,7 @@ function Auth() {
         });
       }, 0);
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -269,8 +270,8 @@ function Auth() {
                 Forgot password?
               </Button>
             </div>
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Sign In
             </Button>
           </form>

@@ -70,10 +70,34 @@ const StaffManagement = () => {
     
     if (result.success > 0) {
       queryClient.invalidateQueries({ queryKey: ["staff"] });
-      toast({
-        title: "Import Successful",
-        description: `${result.success} staff members imported successfully${result.failed > 0 ? `, ${result.failed} failed` : ''}`,
-      });
+      
+      // Display credentials if available
+      if (result.credentials && result.credentials.length > 0) {
+        const credentialsList = result.credentials
+          .map(c => `${c.name} (${c.email}): ${c.temporaryPassword}`)
+          .join('\n');
+        
+        toast({
+          title: "Import Successful",
+          description: (
+            <div className="space-y-2">
+              <p>{result.success} staff members invited{result.failed > 0 ? `, ${result.failed} failed` : ''}</p>
+              <div className="text-xs mt-2">
+                <p className="font-semibold mb-1">Temporary Passwords:</p>
+                <pre className="whitespace-pre-wrap bg-muted p-2 rounded text-xs max-h-40 overflow-y-auto">
+                  {credentialsList}
+                </pre>
+              </div>
+            </div>
+          ),
+          duration: 10000, // Show for 10 seconds
+        });
+      } else {
+        toast({
+          title: "Import Successful",
+          description: `${result.success} staff members imported${result.failed > 0 ? `, ${result.failed} failed` : ''}`,
+        });
+      }
     }
     
     if (result.failed > 0 && result.errors && result.errors.length > 0) {

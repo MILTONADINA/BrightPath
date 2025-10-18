@@ -7,8 +7,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Building2 } from "lucide-react";
+import { Plus, Building2, ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useNavigate } from "react-router-dom";
 
 export default function NetworkInstitutions() {
   const [open, setOpen] = useState(false);
@@ -19,6 +20,7 @@ export default function NetworkInstitutions() {
   });
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const { data: institutions } = useQuery({
     queryKey: ["owner-institutions"],
@@ -78,6 +80,14 @@ export default function NetworkInstitutions() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
+          <Button
+            variant="ghost"
+            onClick={() => navigate(-1)}
+            className="mb-4"
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back
+          </Button>
           <h1 className="text-3xl font-bold">Institutions</h1>
           <p className="text-muted-foreground">Manage your network institutions</p>
         </div>

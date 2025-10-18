@@ -17,6 +17,14 @@ const OrganizationSettings = lazy(() => import("@/pages/owner/OrganizationSettin
 export const ownerRoutes = (
   <>
     <Route
+      path="/owner"
+      element={
+        <RBACRoute path="/owner">
+          <OwnerDashboard />
+        </RBACRoute>
+      }
+    />
+    <Route
       path="/owner/dashboard"
       element={
         <RBACRoute path="/owner/dashboard">

@@ -122,16 +122,16 @@ export function SecuritySettings() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Password Settings */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Key className="h-5 w-5" />
+        <CardHeader className="p-4 md:p-6">
+          <CardTitle className="flex items-center gap-2 text-lg md:text-xl">
+            <Key className="h-4 w-4 md:h-5 md:w-5" />
             Password Settings
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 p-4 md:p-6">
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="currentPassword">Current Password</Label>
@@ -196,7 +196,7 @@ export function SecuritySettings() {
               </div>
             </div>
             
-            <Button onClick={handlePasswordChange} className="w-full">
+            <Button onClick={handlePasswordChange} className="w-full h-11 md:h-10">
               <Key className="h-4 w-4 mr-2" />
               Change Password
             </Button>
@@ -396,8 +396,8 @@ export function SecuritySettings() {
       </Card>
 
       {/* Save Button */}
-      <div className="flex justify-end">
-        <Button onClick={handleSave}>
+      <div className="flex justify-end sticky bottom-0 py-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <Button onClick={handleSave} className="w-full sm:w-auto h-11 md:h-10">
           <Save className="h-4 w-4 mr-2" />
           Save Security Settings
         </Button>

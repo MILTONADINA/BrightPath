@@ -80,30 +80,30 @@ export function PlanSettings() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Current Plan Card */}
       <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
+        <CardHeader className="p-4 md:p-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                <Package className="h-5 w-5 text-primary" />
+              <div className="h-8 w-8 md:h-10 md:w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Package className="h-4 w-4 md:h-5 md:w-5 text-primary" />
               </div>
               <div>
-                <CardTitle>{planInstance?.template?.name || "Free Plan"}</CardTitle>
-                <CardDescription>Your current subscription plan</CardDescription>
+                <CardTitle className="text-lg md:text-xl">{planInstance?.template?.name || "Free Plan"}</CardTitle>
+                <CardDescription className="text-xs md:text-sm">Your current subscription plan</CardDescription>
               </div>
             </div>
-            <Button onClick={() => setIsUpgradeDialogOpen(true)}>
-              <TrendingUp className="mr-2 h-4 w-4" />
-              Request Upgrade
+            <Button onClick={() => setIsUpgradeDialogOpen(true)} className="w-full sm:w-auto h-10 md:h-9">
+              <TrendingUp className="mr-2 h-3 w-3 md:h-4 md:w-4" />
+              <span className="text-sm">Request Upgrade</span>
             </Button>
           </div>
         </CardHeader>
 
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
           {/* Plan Info */}
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-1">
               <div className="text-sm text-muted-foreground">Status</div>
               <Badge variant={planInstance?.status === "active" ? "default" : "secondary"}>

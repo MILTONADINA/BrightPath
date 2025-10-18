@@ -17,10 +17,17 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 const Dashboard = () => {
-  const { profile, user } = useAuth();
+  const { profile, user, hasRole, isLoading: authLoading } = useAuth();
   const { data: dashboardStats, isLoading } = useDashboardStats();
   const { data: overview } = useDashboardOverview();
   const navigate = useNavigate();
+  // Owners should not see tenant dashboard; redirect to owner console
+  useEffect(() => {
+    if (authLoading) return;
+    if (hasRole('owner')) {
+      navigate('/owner/console', { replace: true });
+    }
+  }, [authLoading, hasRole, navigate]);
   const [schoolName, setSchoolName] = useState<string>("");
   
   // Enable real-time notifications

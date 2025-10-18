@@ -81,11 +81,65 @@ const handler = async (req: Request): Promise<Response> => {
     const { error: roleError } = await supabaseAdmin.from("user_roles").insert({
       user_id: authData.user.id,
       role: verifyData.role,
+      tenant_id: verifyData.tenant_id,
       school_id: verifyData.school_id,
     });
 
     if (roleError) {
       console.error("Error assigning role:", roleError);
+    }
+
+    // If this is a staff role, create staff record and departments
+    const staffRoles = ['teacher', 'hod', 'admin', 'principal', 'finance', 'exam_officer'];
+    if (staffRoles.includes(verifyData.role)) {
+      // Get invitation metadata for departments
+      const { data: invitation } = await supabaseAdmin
+        .from('user_invitations')
+        .select('metadata')
+        .eq('id', verifyData.invitation_id)
+        .single();
+
+      const metadata = invitation?.metadata as any || {};
+      const departmentIds = metadata.department_ids || [];
+      const hireDate = metadata.hire_date || new Date().toISOString().split('T')[0];
+
+      // Create staff record using RPC (if primary department exists) or direct insert
+      if (departmentIds.length > 0 && metadata.primary_department_id) {
+        const { error: staffError } = await supabaseAdmin.rpc('create_staff_with_profile', {
+          p_full_name: verifyData.full_name,
+          p_email: email,
+          p_phone: '',
+          p_department_id: metadata.primary_department_id,
+          p_hire_date: hireDate
+        });
+
+        if (staffError) {
+          console.error('Error creating staff via RPC:', staffError);
+        } else {
+          // Get the created staff record
+          const { data: staffRecord } = await supabaseAdmin
+            .from('staff')
+            .select('id')
+            .eq('profile_id', authData.user.id)
+            .single();
+
+          // Create staff_departments entries for all departments
+          if (staffRecord && departmentIds.length > 0) {
+            const staffDeptEntries = departmentIds.map((deptId: string, idx: number) => ({
+              staff_id: staffRecord.id,
+              department_id: deptId,
+              is_primary: idx === 0
+            }));
+
+            await supabaseAdmin
+              .from('staff_departments')
+              .insert(staffDeptEntries);
+          }
+        }
+      } else {
+        // No department specified, create basic staff record
+        console.log('No departments specified for staff member, skipping staff record creation');
+      }
     }
 
     // Add to user_schools

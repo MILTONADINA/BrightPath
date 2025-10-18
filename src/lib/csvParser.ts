@@ -236,6 +236,24 @@ export async function bulkImportStaff(
       if (inviteError) throw inviteError;
       if (!invitationId) throw new Error("Failed to create invitation");
 
+      // Update invitation with department metadata if departments were specified
+      if (departmentIds.length > 0) {
+        const { error: metadataError } = await supabase
+          .from('user_invitations')
+          .update({
+            metadata: {
+              department_ids: departmentIds.map(d => d.id),
+              primary_department_id: departmentIds[0].id,
+              hire_date: row.hire_date || new Date().toISOString().split('T')[0]
+            }
+          })
+          .eq('id', invitationId);
+
+        if (metadataError) {
+          console.warn('Failed to update invitation metadata:', metadataError);
+        }
+      }
+
       // Store credentials for display
       result.credentials!.push({
         email: row.email,

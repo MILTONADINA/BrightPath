@@ -59,28 +59,28 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       {!isMobile && <IconSidebar isExpanded={sidebarExpanded} setIsExpanded={setSidebarExpanded} />}
       
       <div className="flex flex-1 flex-col w-full">
-          {/* Sidebar Toggle Button - Desktop Only */}
-          {!isMobile && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setSidebarExpanded(!sidebarExpanded)}
-              className={`fixed top-3 sm:top-4 z-50 h-8 w-8 sm:h-10 sm:w-10 hover-scale-sm transition-all duration-300 ${
-                sidebarExpanded ? 'left-[210px]' : 'left-[50px]'
-              }`}
-              aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
-            >
-              {sidebarExpanded ? (
-                <PanelLeftClose className="h-4 w-4 sm:h-5 sm:w-5" />
-              ) : (
-                <PanelLeftOpen className="h-4 w-4 sm:h-5 sm:w-5" />
-              )}
-            </Button>
-          )}
-
           {/* Header - Full width glass effect */}
-          <header className={`sticky top-0 z-50 flex h-14 sm:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm px-3 sm:px-4 md:px-6 gap-3 w-full ${!isMobile ? 'ml-16' : ''}`}>
-            <div className="flex items-center gap-3">
+          <header className={`sticky top-0 z-50 flex h-14 sm:h-16 items-center border-b bg-background/80 backdrop-blur-sm gap-3 w-full ${!isMobile ? 'ml-16' : ''}`}>
+            <div className="flex items-center gap-3 flex-1 px-3 sm:px-4 md:px-6">
+              {/* Desktop: Sidebar Toggle - Aligned with sidebar */}
+              {!isMobile && (
+                <div className="fixed left-0 w-16 flex items-center justify-center">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setSidebarExpanded(!sidebarExpanded)}
+                    className="h-9 w-9 sm:h-10 sm:w-10 hover-scale-sm"
+                    aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+                  >
+                    {sidebarExpanded ? (
+                      <PanelLeftClose className="h-5 w-5" />
+                    ) : (
+                      <PanelLeftOpen className="h-5 w-5" />
+                    )}
+                  </Button>
+                </div>
+              )}
+              
               {/* Mobile: FloatingMenu */}
               {isMobile && <FloatingMenu />}
               
@@ -94,7 +94,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               </div>
             </div>
             
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 md:px-6">
               <OfflineIndicator />
               <LanguageSelector />
               <AccessibilityMenu />

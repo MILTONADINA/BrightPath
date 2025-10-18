@@ -66,7 +66,7 @@ export function ActiveSessionsList() {
                       {session.ip_address || "Unknown IP"}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Last active {formatDistanceToNow(new Date(session.last_activity_at), { addSuffix: true })}
+                      Last active {formatDistanceToNow(new Date(session.last_activity), { addSuffix: true })}
                     </p>
                   </div>
                 </div>

@@ -17,6 +17,8 @@ import {
   MessageSquare,
   Library,
   LogOut,
+  PanelLeftOpen,
+  PanelLeftClose,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -77,6 +79,7 @@ export function IconSidebar() {
   const location = useLocation();
   const { profile, roles, signOut } = useAuth();
   const [institutionLevel, setInstitutionLevel] = useState<string>("primary");
+  const [isExpanded, setIsExpanded] = useState(false);
 
   useEffect(() => {
     const fetchTenantInfo = async () => {
@@ -104,26 +107,60 @@ export function IconSidebar() {
 
   return (
     <TooltipProvider delayDuration={0}>
-      <aside className="fixed left-0 top-14 sm:top-16 bottom-0 w-16 bg-sidebar border-r border-border z-40 flex flex-col items-center py-4 gap-2 overflow-y-auto">
+      <aside 
+        className={`fixed left-0 top-14 sm:top-16 bottom-0 bg-sidebar border-r border-border z-40 flex flex-col py-4 gap-2 overflow-y-auto transition-all duration-300 ${
+          isExpanded ? 'w-56' : 'w-16'
+        } ${isExpanded ? 'items-start px-3' : 'items-center'}`}
+      >
+        {/* Toggle Button */}
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          className={`
+            group/toggle flex items-center justify-center rounded-lg 
+            transition-all duration-200 hover-scale-sm mb-2
+            text-muted-foreground hover:bg-muted hover:text-foreground
+            ${isExpanded ? 'w-full h-12 px-3' : 'w-12 h-12'}
+          `}
+          aria-label={isExpanded ? "Collapse sidebar" : "Expand sidebar"}
+        >
+          {isExpanded ? (
+            <>
+              <PanelLeftClose className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover/toggle:scale-110" />
+              <span className="ml-3 text-sm font-medium">Collapse</span>
+            </>
+          ) : (
+            <PanelLeftOpen className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover/toggle:scale-110" />
+          )}
+        </button>
         {visibleMenuItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.url);
 
           if (item.isLogout) {
+            const logoutButton = (
+              <button
+                onClick={handleLogout}
+                className={`
+                  group/icon flex items-center rounded-lg 
+                  transition-all duration-200 hover-scale-sm
+                  text-muted-foreground hover:bg-muted hover:text-foreground
+                  ${isExpanded ? 'w-full h-12 px-3 gap-3' : 'w-12 h-12 justify-center'}
+                `}
+                aria-label={item.title}
+              >
+                <Icon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover/icon:scale-110" />
+                {isExpanded && <span className="text-sm font-medium truncate">{item.title}</span>}
+              </button>
+            );
+
+            if (isExpanded) {
+              return <div key={item.title}>{logoutButton}</div>;
+            }
+
             return (
               <Tooltip key={item.title}>
                 <TooltipTrigger asChild>
-                  <button
-                    onClick={handleLogout}
-                    className={`
-                      group/icon flex items-center justify-center w-12 h-12 rounded-lg 
-                      transition-all duration-200 hover-scale-sm
-                      text-muted-foreground hover:bg-muted hover:text-foreground
-                    `}
-                    aria-label={item.title}
-                  >
-                    <Icon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover/icon:scale-110" />
-                  </button>
+                  {logoutButton}
                 </TooltipTrigger>
                 <TooltipContent side="right" className="font-medium">
                   {item.title}
@@ -132,23 +169,33 @@ export function IconSidebar() {
             );
           }
 
+          const navLink = (
+            <NavLink
+              to={item.url}
+              className={`
+                group/icon flex items-center rounded-lg 
+                transition-all duration-200 hover-scale-sm
+                ${isExpanded ? 'w-full h-12 px-3 gap-3' : 'w-12 h-12 justify-center'}
+                ${active 
+                  ? "bg-muted text-foreground shadow-sm" 
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }
+              `}
+              aria-label={item.title}
+            >
+              <Icon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover/icon:scale-110" />
+              {isExpanded && <span className="text-sm font-medium truncate">{item.title}</span>}
+            </NavLink>
+          );
+
+          if (isExpanded) {
+            return <div key={item.title}>{navLink}</div>;
+          }
+
           return (
             <Tooltip key={item.title}>
               <TooltipTrigger asChild>
-                <NavLink
-                  to={item.url}
-                  className={`
-                    group/icon flex items-center justify-center w-12 h-12 rounded-lg 
-                    transition-all duration-200 hover-scale-sm
-                    ${active 
-                      ? "bg-muted text-foreground shadow-sm" 
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                    }
-                  `}
-                  aria-label={item.title}
-                >
-                  <Icon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover/icon:scale-110" />
-                </NavLink>
+                {navLink}
               </TooltipTrigger>
               <TooltipContent side="right" className="font-medium">
                 {item.title}

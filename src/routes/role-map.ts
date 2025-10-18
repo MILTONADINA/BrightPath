@@ -4,41 +4,97 @@
  */
 
 export const routeRoles: Record<string, string | undefined> = {
-  // Owner-only routes
+  // Platform Admin routes
+  "/platform-admin": "platform_admin",
+  "/platform-admin/dashboard": "platform_admin",
+  "/platform-admin/tenants": "platform_admin",
+  "/platform-admin/subscriptions": "platform_admin",
+  "/platform-admin/transfers": "platform_admin",
+  "/platform-admin/presets": "platform_admin",
+  "/platform-admin/feature-flags": "platform_admin",
+  "/platform-admin/deployments": "platform_admin",
+  "/platform-admin/audit-logs": "platform_admin",
+  
+  // Owner routes
   "/owner": "owner",
-  "/owner/console": "owner",
   "/owner/dashboard": "owner",
-  "/owner/institutions": "owner",
-  "/owner/network": "owner",
-  "/owner/onboarding": "owner",
+  "/owner/schools": "owner",
+  "/owner/assign-principals": "owner",
+  "/owner/transfer-requests": "owner",
+  "/owner/billing": "owner",
+  "/owner/settings": "owner",
   
   // Admin routes
+  "/admin/dashboard": "admin",
+  "/admin/users-roles": "admin",
+  "/admin/school-settings": "admin",
+  "/admin/academic-structure": "admin",
+  "/admin/enrollment": "admin",
+  "/admin/integrations": "admin",
+  "/admin/communications-policies": "admin",
+  "/admin/data-tools": "admin",
   "/settings": "admin",
-  "/system-settings": "admin",
-  "/user-management": "admin",
-  "/roles": "admin",
-  
-  // Finance routes
-  "/fees": "finance",
-  "/payments": "finance",
-  "/invoices": "finance",
-  "/financial-reports": "finance",
+  "/students": "admin",
+  "/staff": "admin",
+  "/departments": "admin",
   
   // Principal routes
+  "/principal/dashboard": "principal",
+  "/principal/approvals": "principal",
+  "/principal/grade-release": "principal",
+  "/principal/broadcast": "principal",
+  "/principal/reports": "principal",
   "/analytics": "principal",
   "/reports": "principal",
   
-  // Exam officer routes
-  "/grades": "exam_officer",
-  "/assessments": "exam_officer",
-  "/exams": "exam_officer",
+  // Exam Officer routes
+  "/exam/dashboard": "exam_officer",
+  "/exam/assessments-manager": "exam_officer",
+  "/exam/completeness": "exam_officer",
+  "/exam/timetable": "exam_officer",
+  "/exam/reports": "exam_officer",
   
-  // Teacher routes (or higher)
-  "/attendance": "teacher",
-  "/courses": "teacher",
-  "/class-management": "teacher",
-  "/students": "teacher",
-  "/staff": "admin",
+  // HOD routes
+  "/hod/dashboard": "hod",
+  "/hod/department-courses": "hod",
+  "/hod/department-grades": "hod",
+  "/hod/department-communications": "hod",
+  
+  // Finance routes
+  "/finance/dashboard": "finance",
+  "/finance/fee-profiles": "finance",
+  "/finance/invoices": "finance",
+  "/finance/payments-receipts": "finance",
+  "/finance/reconciliation": "finance",
+  "/finance/reports": "finance",
+  
+  // Teacher routes
+  "/teacher/home": "teacher",
+  "/teacher/my-classes": "teacher",
+  "/teacher/attendance": "teacher",
+  "/teacher/assessments": "teacher",
+  "/teacher/grade-entry": "teacher",
+  "/teacher/materials": "teacher",
+  "/teacher/timetable": "teacher",
+  "/teacher/messages": "teacher",
+  "/teacher/analytics": "teacher",
+  
+  // Parent routes
+  "/parent/home": "parent",
+  "/parent/child-grades": "parent",
+  "/parent/child-attendance": "parent",
+  "/parent/child-fees": "parent",
+  "/parent/messages": "parent",
+  "/parent/profile": "parent",
+  
+  // Student routes
+  "/student/home": "student",
+  "/student/grades": "student",
+  "/student/attendance": "student",
+  "/student/timetable": "student",
+  "/student/materials": "student",
+  "/student/fees": "student",
+  "/student/announcements": "student",
   
   // Public routes (no role required)
   "/": undefined,

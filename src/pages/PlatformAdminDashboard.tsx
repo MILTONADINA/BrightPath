@@ -1,6 +1,8 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { VendorDashboard as VendorDashboardComponent } from "@/components/vendors/VendorDashboard";
 import { VendorTransferRequests } from "@/components/vendors/VendorTransferRequests";
+import { PrincipalTransferRequests } from "@/components/platform/PrincipalTransferRequests";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const PlatformAdminDashboard = () => {
   return (
@@ -13,8 +15,25 @@ const PlatformAdminDashboard = () => {
           </p>
         </div>
 
-        <VendorTransferRequests />
-        <VendorDashboardComponent />
+        <Tabs defaultValue="transfers" className="space-y-6">
+          <TabsList>
+            <TabsTrigger value="transfers">Transfer Requests</TabsTrigger>
+            <TabsTrigger value="vendors">Vendor Requests</TabsTrigger>
+            <TabsTrigger value="tenants">Tenant Management</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="transfers">
+            <PrincipalTransferRequests />
+          </TabsContent>
+
+          <TabsContent value="vendors">
+            <VendorTransferRequests />
+          </TabsContent>
+
+          <TabsContent value="tenants">
+            <VendorDashboardComponent />
+          </TabsContent>
+        </Tabs>
       </div>
     </DashboardLayout>
   );

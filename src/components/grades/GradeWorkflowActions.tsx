@@ -1,222 +1,308 @@
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
+/**
+ * Grade Workflow Actions Component
+ * State machine controls for grade progression
+ */
+
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useRoleHierarchy } from "@/hooks/useRoleHierarchy";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle, XCircle, Send, AlertTriangle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import {
+  CheckCircle2,
+  ShieldCheck,
+  Send,
+  AlertCircle,
+  Clock,
+} from "lucide-react";
+
+type GradeStatus =
+  | "draft"
+  | "submitted"
+  | "hod_verified"
+  | "exam_verified"
+  | "released";
 
 interface GradeWorkflowActionsProps {
   assessmentId: string;
-  currentStatus: string;
-  userRole: string;
-  canProgress: boolean;
-  blockers?: string[];
+  currentStatus: GradeStatus;
+  courseId: string;
+  departmentId?: string;
+  onStatusChange?: () => void;
 }
+
+const STATUS_CONFIG: Record<
+  GradeStatus,
+  {
+    label: string;
+    color: string;
+    icon: any;
+    description: string;
+  }
+> = {
+  draft: {
+    label: "Draft",
+    color: "bg-gray-500",
+    icon: Clock,
+    description: "Grades being entered",
+  },
+  submitted: {
+    label: "Submitted",
+    color: "bg-blue-500",
+    icon: Send,
+    description: "Awaiting HOD verification",
+  },
+  hod_verified: {
+    label: "HOD Verified",
+    color: "bg-purple-500",
+    icon: CheckCircle2,
+    description: "Awaiting Exam Officer verification",
+  },
+  exam_verified: {
+    label: "Exam Verified",
+    color: "bg-orange-500",
+    icon: ShieldCheck,
+    description: "Awaiting Principal release",
+  },
+  released: {
+    label: "Released",
+    color: "bg-green-500",
+    icon: CheckCircle2,
+    description: "Visible to students",
+  },
+};
 
 export function GradeWorkflowActions({
   assessmentId,
   currentStatus,
-  userRole,
-  canProgress,
-  blockers = [],
+  courseId,
+  departmentId,
+  onStatusChange,
 }: GradeWorkflowActionsProps) {
-  const [comments, setComments] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { isHODOfDepartment, hasRole, canVerifyGrades, canReleaseGrades } =
+    useRoleHierarchy();
 
-  const progressWorkflow = useMutation({
-    mutationFn: async ({ action, comments }: { action: string; comments?: string }) => {
-      const updates: Record<string, string | undefined> = { updated_at: new Date().toISOString() };
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [comments, setComments] = useState("");
+  const [nextAction, setNextAction] = useState<{
+    status: GradeStatus;
+    label: string;
+  } | null>(null);
 
-      switch (action) {
-        case "submit":
-          updates.workflow_status = "submitted";
-          break;
-        case "hod_verify":
-          updates.workflow_status = "hod_verified";
-          updates.hod_verified_by = (await supabase.auth.getUser()).data.user?.id;
-          updates.hod_verified_at = new Date().toISOString();
-          updates.hod_comments = comments;
-          break;
-        case "exam_verify":
-          updates.workflow_status = "exam_verified";
-          updates.exam_verified_by = (await supabase.auth.getUser()).data.user?.id;
-          updates.exam_verified_at = new Date().toISOString();
-          updates.exam_comments = comments;
-          break;
-        case "release":
-          updates.workflow_status = "released";
-          updates.released_by = (await supabase.auth.getUser()).data.user?.id;
-          updates.released_at = new Date().toISOString();
-          updates.release_comments = comments;
-          break;
-        case "reject":
-          updates.workflow_status = "draft";
-          break;
+  const statusMutation = useMutation({
+    mutationFn: async ({
+      newStatus,
+      comments,
+    }: {
+      newStatus: GradeStatus;
+      comments: string;
+    }) => {
+      const updateData: any = { grade_status: newStatus };
+
+      // Set appropriate timestamp and comment fields
+      if (newStatus === "submitted") {
+        updateData.submitted_at = new Date().toISOString();
+      } else if (newStatus === "hod_verified") {
+        updateData.hod_verified_at = new Date().toISOString();
+        updateData.hod_comments = comments;
+      } else if (newStatus === "exam_verified") {
+        updateData.exam_verified_at = new Date().toISOString();
+        updateData.exam_comments = comments;
+      } else if (newStatus === "released") {
+        updateData.released_at = new Date().toISOString();
+        updateData.release_comments = comments;
       }
 
       const { error } = await supabase
-        .from('assessments')
-        .update(updates)
-        .eq('id', assessmentId);
+        .from("assessments")
+        .update(updateData)
+        .eq("id", assessmentId);
 
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['assessment', assessmentId] });
-      queryClient.invalidateQueries({ queryKey: ['assessments'] });
       toast({
-        title: 'Workflow updated',
-        description: 'Assessment status has been updated successfully',
+        title: "Status Updated",
+        description: `Assessment moved to ${nextAction?.label}`,
       });
+      queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      queryClient.invalidateQueries({ queryKey: ["assessment", assessmentId] });
+      setDialogOpen(false);
       setComments("");
+      onStatusChange?.();
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast({
-        title: 'Failed to update workflow',
+        title: "Error",
         description: error.message,
-        variant: 'destructive',
+        variant: "destructive",
       });
     },
   });
 
-  const getStatusBadge = (status: string) => {
-    const config = {
-      draft: { variant: "secondary" as const, label: "Draft" },
-      submitted: { variant: "default" as const, label: "Submitted" },
-      hod_verified: { variant: "default" as const, label: "HOD Verified" },
-      exam_verified: { variant: "default" as const, label: "Exam Verified" },
-      released: { variant: "default" as const, label: "Released" },
-    };
-
-    const { variant, label } = config[status as keyof typeof config] || config.draft;
-    return <Badge variant={variant}>{label}</Badge>;
+  const openDialog = (status: GradeStatus, label: string) => {
+    setNextAction({ status, label });
+    setDialogOpen(true);
   };
 
-  const getAvailableActions = () => {
-    const actions = [];
+  const handleConfirm = () => {
+    if (!nextAction) return;
+    statusMutation.mutate({
+      newStatus: nextAction.status,
+      comments,
+    });
+  };
 
-    if (currentStatus === "draft" && userRole === "teacher") {
+  // Determine available actions based on current status and user role
+  const getAvailableActions = () => {
+    const actions: Array<{
+      status: GradeStatus;
+      label: string;
+      description: string;
+      variant: any;
+      icon: any;
+      canPerform: boolean;
+    }> = [];
+
+    if (currentStatus === "draft") {
       actions.push({
-        action: "submit",
-        label: "Submit for Verification",
+        status: "submitted",
+        label: "Submit for Review",
+        description: "Submit to HOD for verification",
+        variant: "default",
         icon: Send,
-        variant: "default" as const,
+        canPerform: true,
       });
     }
 
-    if (currentStatus === "submitted" && userRole === "hod") {
-      actions.push(
-        {
-          action: "hod_verify",
-          label: "Approve (HOD)",
-          icon: CheckCircle,
-          variant: "default" as const,
-        },
-        {
-          action: "reject",
-          label: "Send Back",
-          icon: XCircle,
-          variant: "outline" as const,
-        }
-      );
+    if (currentStatus === "submitted" && departmentId) {
+      actions.push({
+        status: "hod_verified",
+        label: "HOD Verify",
+        description: "Verify as Head of Department",
+        variant: "default",
+        icon: CheckCircle2,
+        canPerform: isHODOfDepartment(departmentId),
+      });
     }
 
-    if (currentStatus === "hod_verified" && userRole === "exam_officer") {
-      actions.push(
-        {
-          action: "exam_verify",
-          label: "Verify (Exam Officer)",
-          icon: CheckCircle,
-          variant: "default" as const,
-        },
-        {
-          action: "reject",
-          label: "Send Back",
-          icon: XCircle,
-          variant: "outline" as const,
-        }
-      );
+    if (currentStatus === "hod_verified") {
+      actions.push({
+        status: "exam_verified",
+        label: "Exam Verify",
+        description: "Verify as Exam Officer",
+        variant: "default",
+        icon: ShieldCheck,
+        canPerform: hasRole("exam_officer") || canVerifyGrades(),
+      });
     }
 
-    if (currentStatus === "exam_verified" && userRole === "principal") {
-      actions.push(
-        {
-          action: "release",
-          label: "Release Results",
-          icon: Send,
-          variant: "default" as const,
-        },
-        {
-          action: "reject",
-          label: "Send Back",
-          icon: XCircle,
-          variant: "outline" as const,
-        }
-      );
+    if (currentStatus === "exam_verified") {
+      actions.push({
+        status: "released",
+        label: "Release Grades",
+        description: "Make visible to students",
+        variant: "default",
+        icon: CheckCircle2,
+        canPerform: hasRole("principal") || canReleaseGrades(),
+      });
     }
 
     return actions;
   };
 
-  const actions = getAvailableActions();
-
-  if (actions.length === 0) {
-    return null;
-  }
+  const availableActions = getAvailableActions();
+  const config = STATUS_CONFIG[currentStatus];
+  const Icon = config.icon;
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle>Workflow Actions</CardTitle>
-          {getStatusBadge(currentStatus)}
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {!canProgress && blockers.length > 0 && (
-          <div className="p-3 border border-warning bg-warning/10 rounded-lg">
-            <div className="flex items-start gap-2">
-              <AlertTriangle className="h-5 w-5 text-warning mt-0.5" />
-              <div>
-                <p className="font-medium text-sm">Cannot progress workflow:</p>
-                <ul className="list-disc list-inside text-sm text-muted-foreground mt-1">
-                  {blockers.map((blocker, i) => (
-                    <li key={i}>{blocker}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        )}
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <Badge className={`${config.color} text-white`}>
+          <Icon className="h-3 w-3 mr-1" />
+          {config.label}
+        </Badge>
+        <span className="text-sm text-muted-foreground">
+          {config.description}
+        </span>
+      </div>
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Comments (optional)</label>
+      {availableActions.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {availableActions.map((action) => {
+            const ActionIcon = action.icon;
+            return (
+              <Button
+                key={action.status}
+                onClick={() => openDialog(action.status, action.label)}
+                disabled={!action.canPerform || statusMutation.isPending}
+                variant={action.variant}
+                size="sm"
+              >
+                <ActionIcon className="h-4 w-4 mr-2" />
+                {action.label}
+              </Button>
+            );
+          })}
+        </div>
+      )}
+
+      {availableActions.some((a) => !a.canPerform) && (
+        <div className="flex items-start gap-2 p-3 bg-muted rounded-md">
+          <AlertCircle className="h-4 w-4 text-muted-foreground mt-0.5" />
+          <div className="text-sm text-muted-foreground">
+            <p className="font-medium">Permissions Required</p>
+            <p>
+              You don't have the required role to perform the next action in
+              the workflow.
+            </p>
+          </div>
+        </div>
+      )}
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{nextAction?.label}</DialogTitle>
+            <DialogDescription>
+              Add comments about this verification (optional)
+            </DialogDescription>
+          </DialogHeader>
+
           <Textarea
-            placeholder="Add comments for this workflow action..."
             value={comments}
             onChange={(e) => setComments(e.target.value)}
-            rows={3}
+            placeholder="Enter any comments or notes..."
+            rows={4}
           />
-        </div>
 
-        <div className="flex gap-2">
-          {actions.map(({ action, label, icon: Icon, variant }) => (
+          <DialogFooter>
             <Button
-              key={action}
-              variant={variant}
-              onClick={() => progressWorkflow.mutate({ action, comments })}
-              disabled={!canProgress || progressWorkflow.isPending}
+              variant="outline"
+              onClick={() => setDialogOpen(false)}
+              disabled={statusMutation.isPending}
             >
-              <Icon className="mr-2 h-4 w-4" />
-              {label}
+              Cancel
             </Button>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+            <Button onClick={handleConfirm} disabled={statusMutation.isPending}>
+              {statusMutation.isPending ? "Processing..." : "Confirm"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }

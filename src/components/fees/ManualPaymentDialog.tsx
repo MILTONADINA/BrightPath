@@ -61,22 +61,21 @@ export function ManualPaymentDialog({
   });
 
   // Verify receipt number uniqueness
-  const verifyReceipt = async (receiptNumber: string, receiptType: string) => {
+  const verifyReceipt = async (receiptNumber: string) => {
     if (!receiptNumber || receiptNumber.length < 3) return;
 
     setVerificationStatus('checking');
-    const { data, error } = await supabase.rpc('verify_receipt_uniqueness' as any, {
-      p_tenant_id: profile?.tenant_id,
+    const { data, error } = await supabase.rpc('verify_receipt_uniqueness', {
       p_receipt_number: receiptNumber,
-      p_receipt_type: receiptType,
-    }) as any;
+    });
 
     if (error) {
       console.error("Receipt verification error:", error);
+      setVerificationStatus(null);
       return;
     }
 
-    setVerificationStatus(data?.is_unique ? 'valid' : 'duplicate');
+    setVerificationStatus(data ? 'valid' : 'duplicate');
   };
 
   const createPaymentMutation = useMutation({
@@ -101,23 +100,12 @@ export function ManualPaymentDialog({
 
       // Create receipt record
       const { error: receiptError } = await supabase
-        .from("payment_receipts" as any)
+        .from("receipts")
         .insert({
-          tenant_id: profile?.tenant_id,
-          payment_id: payment.id,
-          invoice_id: invoiceId,
           receipt_number: data.receipt_number,
-          receipt_type: data.receipt_type,
-          amount: data.amount,
-          payer_name: data.payer_name,
-          payer_phone: data.payer_phone,
-          payer_account: data.payer_account,
-          bank_name: data.bank_name,
-          branch_name: data.branch_name,
-          transaction_date: data.transaction_date,
-          verification_status: 'pending',
-          verification_notes: data.verification_notes,
-          created_by: profile?.id,
+          payment_id: payment.id,
+          issued_by: profile?.id,
+          issued_at: new Date().toISOString(),
         } as any);
 
       if (receiptError) throw receiptError;
@@ -131,7 +119,13 @@ export function ManualPaymentDialog({
 
       if (invoice) {
         const newPaidAmount = (invoice.paid_amount || 0) + data.amount;
-        const newStatus = newPaidAmount >= invoice.total_amount ? 'paid' : 'pending';
+        let newStatus: 'paid' | 'partial' | 'pending' = 'pending';
+        
+        if (newPaidAmount >= invoice.total_amount) {
+          newStatus = 'paid';
+        } else if (newPaidAmount > 0) {
+          newStatus = 'partial';
+        }
 
         await supabase
           .from("invoices")
@@ -220,7 +214,7 @@ export function ManualPaymentDialog({
               <Input
                 id="receipt_number"
                 {...form.register("receipt_number")}
-                onBlur={(e) => verifyReceipt(e.target.value, form.watch("receipt_type"))}
+                onBlur={(e) => verifyReceipt(e.target.value)}
               />
               {verificationStatus === 'checking' && (
                 <Badge variant="outline">Checking...</Badge>
@@ -314,7 +308,7 @@ export function ManualPaymentDialog({
           <Alert>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              This payment will be marked as <strong>pending verification</strong>. An admin will need to verify the receipt details before it's fully processed.
+              This payment will be recorded immediately and the invoice status will be updated.
             </AlertDescription>
           </Alert>
 

@@ -5776,6 +5776,7 @@ export type Database = {
           full_name: string
           id: string
           invited_by: string | null
+          metadata: Json | null
           phone: string | null
           role: Database["public"]["Enums"]["app_role"]
           school_id: string
@@ -5791,6 +5792,7 @@ export type Database = {
           full_name: string
           id?: string
           invited_by?: string | null
+          metadata?: Json | null
           phone?: string | null
           role: Database["public"]["Enums"]["app_role"]
           school_id: string
@@ -5806,6 +5808,7 @@ export type Database = {
           full_name?: string
           id?: string
           invited_by?: string | null
+          metadata?: Json | null
           phone?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           school_id?: string

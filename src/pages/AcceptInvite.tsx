@@ -122,11 +122,11 @@ export default function AcceptInvite() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
-        <Card className="w-full max-w-md">
-          <CardContent className="pt-6 flex flex-col items-center gap-4">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-muted-foreground">Loading invitation...</p>
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4 sm:p-6">
+        <Card className="w-full max-w-md shadow-lg">
+          <CardContent className="pt-6 sm:pt-8 flex flex-col items-center gap-4">
+            <Loader2 className="h-8 w-8 sm:h-10 sm:w-10 animate-spin text-primary" />
+            <p className="text-sm sm:text-base text-muted-foreground">Loading invitation...</p>
           </CardContent>
         </Card>
       </div>
@@ -135,19 +135,19 @@ export default function AcceptInvite() {
 
   if (error && !invitation) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader>
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4 sm:p-6">
+        <Card className="w-full max-w-md shadow-lg">
+          <CardHeader className="px-4 sm:px-6 pt-6 sm:pt-8">
             <div className="flex items-center gap-2 text-destructive">
-              <XCircle className="h-5 w-5" />
-              <CardTitle>Invalid Invitation</CardTitle>
+              <XCircle className="h-5 w-5 sm:h-6 sm:w-6" />
+              <CardTitle className="text-lg sm:text-xl">Invalid Invitation</CardTitle>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 px-4 sm:px-6 pb-6 sm:pb-8">
             <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
+              <AlertDescription className="text-sm sm:text-base">{error}</AlertDescription>
             </Alert>
-            <Button onClick={() => navigate("/auth")} className="w-full">
+            <Button onClick={() => navigate("/auth")} className="w-full h-11 sm:h-12 text-base touch-manipulation">
               Go to Login
             </Button>
           </CardContent>
@@ -157,44 +157,44 @@ export default function AcceptInvite() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-primary" />
-            <CardTitle>Accept Invitation</CardTitle>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4 sm:p-6">
+      <Card className="w-full max-w-md shadow-lg">
+        <CardHeader className="px-4 sm:px-6 pt-6 sm:pt-8">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+            <CardTitle className="text-lg sm:text-xl">Accept Invitation</CardTitle>
           </div>
-          <CardDescription>
+          <CardDescription className="text-sm sm:text-base mt-2">
             Complete your account setup to get started
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-4 sm:px-6 pb-6 sm:pb-8">
           {invitation && (
-            <div className="mb-6 p-4 bg-muted rounded-lg space-y-2">
-              <div>
-                <span className="text-sm font-medium">Username:</span>
-                <span className="ml-2 font-mono">{invitation.username}</span>
+            <div className="mb-5 sm:mb-6 p-3 sm:p-4 bg-muted rounded-lg space-y-2">
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="text-xs sm:text-sm font-medium">Username:</span>
+                <span className="text-xs sm:text-sm font-mono break-all">{invitation.username}</span>
               </div>
-              <div>
-                <span className="text-sm font-medium">Display Name:</span>
-                <span className="ml-2">{invitation.display_name}</span>
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="text-xs sm:text-sm font-medium">Display Name:</span>
+                <span className="text-xs sm:text-sm break-words">{invitation.display_name}</span>
               </div>
-              <div>
-                <span className="text-sm font-medium">Role:</span>
-                <span className="ml-2 capitalize">{invitation.role.replace('_', ' ')}</span>
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="text-xs sm:text-sm font-medium">Role:</span>
+                <span className="text-xs sm:text-sm capitalize">{invitation.role.replace('_', ' ')}</span>
               </div>
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 sm:space-y-5">
             {error && (
               <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
+                <AlertDescription className="text-sm sm:text-base">{error}</AlertDescription>
               </Alert>
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="temp_password">
+              <Label htmlFor="temp_password" className="text-sm sm:text-base">
                 Temporary Password <span className="text-destructive">*</span>
               </Label>
               <Input
@@ -203,17 +203,18 @@ export default function AcceptInvite() {
                 {...register("temp_password")}
                 placeholder="Enter the temporary password you received"
                 disabled={isSubmitting}
+                className="h-11 sm:h-12 text-base touch-manipulation"
               />
               {errors.temp_password && (
-                <p className="text-sm text-destructive">{errors.temp_password.message}</p>
+                <p className="text-xs sm:text-sm text-destructive">{errors.temp_password.message}</p>
               )}
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 This was provided to you by your administrator
               </p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="new_password">
+              <Label htmlFor="new_password" className="text-sm sm:text-base">
                 New Password <span className="text-destructive">*</span>
               </Label>
               <PasswordInput
@@ -227,12 +228,12 @@ export default function AcceptInvite() {
                 showStrength
               />
               {errors.new_password && (
-                <p className="text-sm text-destructive">{errors.new_password.message}</p>
+                <p className="text-xs sm:text-sm text-destructive">{errors.new_password.message}</p>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirm_password">
+              <Label htmlFor="confirm_password" className="text-sm sm:text-base">
                 Confirm Password <span className="text-destructive">*</span>
               </Label>
               <Input
@@ -241,19 +242,20 @@ export default function AcceptInvite() {
                 {...register("confirm_password")}
                 placeholder="Re-enter your new password"
                 disabled={isSubmitting}
+                className="h-11 sm:h-12 text-base touch-manipulation"
               />
               {errors.confirm_password && (
-                <p className="text-sm text-destructive">{errors.confirm_password.message}</p>
+                <p className="text-xs sm:text-sm text-destructive">{errors.confirm_password.message}</p>
               )}
             </div>
 
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
+            <Button type="submit" className="w-full h-11 sm:h-12 text-base touch-manipulation" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Create Account
             </Button>
           </form>
 
-          <div className="mt-6 text-center text-sm text-muted-foreground">
+          <div className="mt-5 sm:mt-6 text-center text-xs sm:text-sm text-muted-foreground">
             <p>After creating your account, you'll be redirected to login</p>
           </div>
         </CardContent>

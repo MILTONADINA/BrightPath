@@ -118,8 +118,8 @@ export function AppSidebar() {
     >
       <div className="flex-1 overflow-hidden">
         <ScrollArea className="h-full">
-          <SidebarContent className="py-2 pr-3">
-          <SidebarGroup>
+          <SidebarContent className="pr-3">
+          <SidebarGroup className="p-0">
             <SidebarGroupContent>
               <SidebarMenu className="gap-1">
                 {visibleMenuItems.map((item) => {

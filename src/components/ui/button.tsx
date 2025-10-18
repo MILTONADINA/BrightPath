@@ -47,10 +47,10 @@ const buttonVariants = cva(
         accent: "bg-gradient-accent text-accent-foreground shadow-accent hover:shadow-lg hover:-translate-y-0.5",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 px-3 text-xs",
-        lg: "h-12 px-8 text-base",
-        icon: "h-10 w-10",
+        default: "h-10 sm:h-10 px-3 sm:px-4 py-2 min-h-[44px] touch-manipulation",
+        sm: "h-9 px-2 sm:px-3 text-xs min-h-[36px] touch-manipulation",
+        lg: "h-12 sm:h-12 px-6 sm:px-8 text-base min-h-[48px] touch-manipulation",
+        icon: "h-10 w-10 sm:h-10 sm:w-10 min-h-[44px] min-w-[44px] touch-manipulation",
       },
     },
     defaultVariants: {

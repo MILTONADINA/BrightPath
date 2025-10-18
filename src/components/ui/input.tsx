@@ -8,7 +8,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
       <input
         type={type}
         className={cn(
-          "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background",
+          "flex h-11 sm:h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background",
           "text-foreground",
           "transition-all duration-200",
           "hover:border-primary/50 hover:shadow-sm",
@@ -19,6 +19,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
           "md:text-sm",
           "[-webkit-appearance:none] [appearance:none]",
           "[&:not(:focus-visible)]:shadow-none",
+          "touch-manipulation",
           className,
         )}
         ref={ref}

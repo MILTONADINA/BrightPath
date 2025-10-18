@@ -6188,6 +6188,16 @@ export type Database = {
         Args: { p_term_id: string }
         Returns: undefined
       }
+      create_invoice_with_items: {
+        Args: {
+          p_due_date: string
+          p_items: Json
+          p_notes: string
+          p_student_id: string
+          p_term_id: string
+        }
+        Returns: Json
+      }
       create_staff_with_profile: {
         Args: {
           p_department_id: string
@@ -6337,6 +6347,10 @@ export type Database = {
         }
         Returns: Json
       }
+      verify_receipt_uniqueness: {
+        Args: { p_receipt_number: string }
+        Returns: boolean
+      }
       verify_student_pin: {
         Args: {
           p_admission_number: string
@@ -6372,7 +6386,13 @@ export type Database = {
       billing_cycle: "weekly" | "monthly" | "yearly"
       feature_type: "capability" | "parameter" | "addon"
       institution_level: "primary" | "secondary" | "tvet" | "university"
-      invoice_status: "draft" | "pending" | "paid" | "overdue" | "cancelled"
+      invoice_status:
+        | "draft"
+        | "pending"
+        | "paid"
+        | "overdue"
+        | "cancelled"
+        | "partial"
       org_role: "org_admin" | "org_billing" | "school_admin"
       payment_method:
         | "mpesa"
@@ -6562,7 +6582,14 @@ export const Constants = {
       billing_cycle: ["weekly", "monthly", "yearly"],
       feature_type: ["capability", "parameter", "addon"],
       institution_level: ["primary", "secondary", "tvet", "university"],
-      invoice_status: ["draft", "pending", "paid", "overdue", "cancelled"],
+      invoice_status: [
+        "draft",
+        "pending",
+        "paid",
+        "overdue",
+        "cancelled",
+        "partial",
+      ],
       org_role: ["org_admin", "org_billing", "school_admin"],
       payment_method: [
         "mpesa",

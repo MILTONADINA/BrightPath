@@ -17,9 +17,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCreateInvoice, useFeeProfiles } from "@/hooks/useFees";
+import { useCreateInvoice } from "@/hooks/useInvoices";
 import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
+import { useFeeProfiles } from "@/hooks/useFees";
 import { Plus, Trash2 } from "lucide-react";
 import type { FeeProfile } from "@/types/database";
 
@@ -71,20 +72,15 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const totalAmount = items.reduce((sum, item) => sum + item.amount, 0);
-    const invoiceNumber = `INV-${new Date().getFullYear()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+    if (!formData.student_id || !formData.term_id || items.length === 0) {
+      return;
+    }
 
     await createMutation.mutateAsync({
-      invoice: {
-        invoice_number: invoiceNumber,
-        student_id: formData.student_id,
-        term_id: formData.term_id,
-        total_amount: totalAmount,
-        paid_amount: 0,
-        due_date: formData.due_date || null,
-        status: "pending",
-        notes: formData.notes || null,
-      },
+      student_id: formData.student_id,
+      term_id: formData.term_id,
+      due_date: formData.due_date,
+      notes: formData.notes,
       items,
     });
 

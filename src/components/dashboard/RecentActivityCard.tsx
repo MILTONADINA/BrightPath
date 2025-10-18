@@ -10,10 +10,10 @@ export function RecentActivityCard() {
 
   if (isLoading) {
     return (
-      <Card>
+    <Card>
         <CardHeader>
-          <CardTitle>Recent Activity</CardTitle>
-          <CardDescription>Latest actions in the system</CardDescription>
+          <CardTitle className="text-base sm:text-lg">Recent Activity</CardTitle>
+          <CardDescription className="text-xs sm:text-sm">Latest actions in the system</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
@@ -32,34 +32,34 @@ export function RecentActivityCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Recent Activity</CardTitle>
-        <CardDescription>Latest actions in the system</CardDescription>
+        <CardTitle className="text-base sm:text-lg">Recent Activity</CardTitle>
+        <CardDescription className="text-xs sm:text-sm">Latest actions in the system</CardDescription>
       </CardHeader>
       <CardContent>
         {!hasActivities ? (
-          <p className="text-sm text-muted-foreground text-center py-4">
+          <p className="text-sm sm:text-sm text-muted-foreground text-center py-4 sm:py-6">
             No recent activity
           </p>
         ) : (
-          <ScrollArea className={activityCount > 5 ? "h-[400px]" : ""}>
-            <div className="space-y-4">
+          <ScrollArea className={activityCount > 5 ? "h-[350px] sm:h-[400px]" : ""}>
+            <div className="space-y-3 sm:space-y-4">
               {activities?.map((activity) => (
                 <div
                   key={activity.id}
-                  className="flex items-start gap-3 pb-3 border-b last:border-0"
+                  className="flex items-start gap-2 sm:gap-3 pb-3 border-b last:border-0"
                 >
-                  <div className="flex-1 space-y-1">
-                    <p className="text-sm font-medium leading-none">
+                  <div className="flex-1 space-y-1 min-w-0">
+                    <p className="text-sm sm:text-sm font-medium leading-none">
                       {activity.metadata?.description || "Activity"}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs sm:text-xs text-muted-foreground">
                       {activity.profiles?.full_name || "System"} •{" "}
                       {formatDistanceToNow(new Date(activity.created_at), {
                         addSuffix: true,
                       })}
                     </p>
                   </div>
-                  <Badge variant="outline" className="text-xs">
+                  <Badge variant="outline" className="text-[10px] sm:text-xs shrink-0">
                     {activity.entity_type}
                   </Badge>
                 </div>

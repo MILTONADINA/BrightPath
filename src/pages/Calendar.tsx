@@ -78,30 +78,33 @@ const Calendar = () => {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold flex items-center gap-2">
-              <CalendarIcon className="h-8 w-8" />
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold flex items-center gap-2">
+              <CalendarIcon className="h-7 w-7 sm:h-8 sm:w-8" />
               School Calendar
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-sm sm:text-base text-muted-foreground mt-1">
               View holidays, exams, events, and important dates
             </p>
           </div>
           {canManage && (
-            <Button onClick={handleCreateEvent}>
+            <Button 
+              onClick={handleCreateEvent}
+              className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
+            >
               <Plus className="mr-2 h-4 w-4" />
               Add Event
             </Button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
           {/* Calendar View */}
           <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle>Calendar</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-lg sm:text-xl">Calendar</CardTitle>
+              <CardDescription className="text-sm sm:text-sm">
                 Select a date to view events. {calendarSettings && (
                   <span className="flex items-center gap-1 mt-1">
                     <Globe className="h-3 w-3" />
@@ -139,24 +142,24 @@ const Calendar = () => {
           {/* Events List */}
           <Card>
             <CardHeader>
-              <CardTitle>
+              <CardTitle className="text-base sm:text-lg md:text-xl">
                 {selectedDate ? format(selectedDate, "MMMM d, yyyy") : "Select a date"}
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="text-sm">
                 {selectedDateEvents.length} event{selectedDateEvents.length !== 1 ? "s" : ""}
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-2 sm:space-y-3">
               {selectedDateEvents.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <CalendarIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                  <p className="text-sm">No events on this date</p>
+                <div className="text-center py-6 sm:py-8 text-muted-foreground">
+                  <CalendarIcon className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm sm:text-sm">No events on this date</p>
                 </div>
               ) : (
                 selectedDateEvents.map((event) => (
                   <div
                     key={event.id}
-                    className="p-3 border rounded-lg space-y-2 hover:bg-accent transition-colors"
+                    className="p-3 sm:p-4 border rounded-lg space-y-2 hover:bg-accent transition-colors"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1">
@@ -164,7 +167,7 @@ const Calendar = () => {
                           <div
                             className={`w-3 h-3 rounded-full ${getEventTypeColor(event.event_type)}`}
                           />
-                          <h4 className="font-semibold">{event.title}</h4>
+                          <h4 className="font-semibold text-sm sm:text-base">{event.title}</h4>
                         </div>
                         {event.description && (
                           <p className="text-sm text-muted-foreground mt-1">
@@ -192,6 +195,7 @@ const Calendar = () => {
                           <Button
                             size="sm"
                             variant="ghost"
+                            className="min-h-[36px] min-w-[36px] sm:min-h-[32px] sm:min-w-[32px]"
                             onClick={() => handleEditEvent(event)}
                           >
                             <Edit className="h-4 w-4" />
@@ -199,6 +203,7 @@ const Calendar = () => {
                           <Button
                             size="sm"
                             variant="ghost"
+                            className="min-h-[36px] min-w-[36px] sm:min-h-[32px] sm:min-w-[32px]"
                             onClick={() => setDeleteConfirm(event.id)}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -216,8 +221,8 @@ const Calendar = () => {
         {/* Upcoming Events */}
         <Card>
           <CardHeader>
-            <CardTitle>All Events This Month</CardTitle>
-            <CardDescription>
+            <CardTitle className="text-lg sm:text-xl">All Events This Month</CardTitle>
+            <CardDescription className="text-sm">
               {events.length} event{events.length !== 1 ? "s" : ""} in {format(selectedMonth, "MMMM yyyy")}
             </CardDescription>
           </CardHeader>

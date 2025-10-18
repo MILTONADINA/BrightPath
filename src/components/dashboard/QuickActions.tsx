@@ -147,32 +147,32 @@ export function QuickActions() {
     <>
       <Card>
         <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
-          <CardDescription>Common tasks and shortcuts for your role</CardDescription>
+          <CardTitle className="text-lg sm:text-xl">Quick Actions</CardTitle>
+          <CardDescription className="text-sm sm:text-sm">Common tasks and shortcuts for your role</CardDescription>
         </CardHeader>
         <CardContent>
           {availableActions.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <p>No quick actions available for your role</p>
+            <div className="text-center py-6 sm:py-8 text-muted-foreground">
+              <p className="text-sm sm:text-base">No quick actions available for your role</p>
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
               {availableActions.map((action, index) => {
                 const Icon = action.icon;
                 return (
                   <Button
                     key={index}
                     variant="outline"
-                    className="group h-auto flex-col items-start gap-2 p-4 hover:border-primary/50 hover:bg-primary/5 hover-3d btn-interactive"
+                    className="group h-auto flex-col items-start gap-2 sm:gap-3 p-4 sm:p-5 hover:border-primary/50 hover:bg-primary/5 hover-3d btn-interactive min-h-[88px] sm:min-h-[80px] touch-manipulation"
                     onClick={action.onClick}
                   >
                     <div className="flex items-center justify-between w-full">
-                      <Icon className={`h-5 w-5 ${action.color} icon-pulse`} />
-                      <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                      <Icon className={`h-6 w-6 sm:h-5 sm:w-5 ${action.color} icon-pulse`} />
+                      <ArrowRight className="h-5 w-5 sm:h-4 sm:w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
                     </div>
                     <div className="text-left w-full">
-                      <p className="font-semibold text-sm">{action.label}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="font-semibold text-base sm:text-sm">{action.label}</p>
+                      <p className="text-sm sm:text-xs text-muted-foreground">
                         {action.description}
                       </p>
                     </div>
@@ -209,11 +209,15 @@ export function QuickActions() {
             <div className="flex gap-2 justify-end">
               <Button
                 variant="outline"
+                className="min-h-[44px] sm:min-h-[40px]"
                 onClick={() => setAttendanceDialogOpen(false)}
               >
                 Cancel
               </Button>
-              <Button onClick={handleAttendanceSubmit}>
+              <Button 
+                onClick={handleAttendanceSubmit}
+                className="min-h-[44px] sm:min-h-[40px]"
+              >
                 Continue
               </Button>
             </div>

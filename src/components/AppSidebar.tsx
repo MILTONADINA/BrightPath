@@ -115,10 +115,10 @@ export function AppSidebar() {
       className="border-r bg-sidebar flex flex-col group/sidebar relative"
       aria-label="Main navigation sidebar"
     >
-      <SidebarContent className="flex-1 pr-3 pt-0 px-0 gap-0 mt-0 justify-start group-data-[collapsible=icon]:overflow-auto">
+      <SidebarContent className="flex-1 px-0 pt-0 mt-0 gap-0 pr-3 justify-start group-data-[collapsible=icon]:!overflow-auto">
         <SidebarGroup className="p-0 m-0 items-start">
           <SidebarGroupContent>
-            <SidebarMenu className="gap-1 justify-start">
+            <SidebarMenu className="gap-1 justify-start mt-0">
               {visibleMenuItems.map((item) => {
                   const Icon = item.icon;
                   const active = isActive(item.url);

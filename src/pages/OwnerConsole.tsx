@@ -19,11 +19,26 @@ export default function OwnerConsole() {
     <DashboardLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold">Owner Console</h1>
-          <p className="text-muted-foreground">
-            Manage organizations, plans, billing, and customer requests
+          <h1 className="text-4xl font-bold tracking-tight">Organization Owner Console</h1>
+          <p className="text-muted-foreground text-lg">
+            Manage your school network, organizations, billing, and subscriptions
           </p>
         </div>
+
+        {/* Owner Access Notice */}
+        <Card className="border-l-4 border-l-primary bg-primary/5">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Building2 className="h-5 w-5" />
+              Organization Owner Access
+            </CardTitle>
+            <CardDescription className="text-base">
+              You have full access to organization-level features. This includes managing organizations,
+              schools in your network, billing, plans, and subscriptions. You do not have direct access
+              to school-specific operations like students, grades, attendance, or teacher tools.
+            </CardDescription>
+          </CardHeader>
+        </Card>
 
         {/* Quick Stats */}
         <div className="grid gap-4 md:grid-cols-4">

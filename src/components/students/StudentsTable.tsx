@@ -217,7 +217,7 @@ export function StudentsTable({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 hover-scale-sm"
+                          className="h-9 w-9 sm:h-8 sm:w-8 hover-scale-sm touch-manipulation"
                           onClick={() => navigate(`/students/${student.id}`)}
                         >
                           <Eye className="h-4 w-4" />
@@ -233,7 +233,7 @@ export function StudentsTable({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 hover-scale-sm"
+                          className="h-9 w-9 sm:h-8 sm:w-8 hover-scale-sm touch-manipulation"
                           onClick={() => navigate(`/students/${student.id}/edit`)}
                         >
                           <Edit className="h-4 w-4" />
@@ -249,7 +249,7 @@ export function StudentsTable({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 hover-scale-sm"
+                          className="h-9 w-9 sm:h-8 sm:w-8 hover-scale-sm touch-manipulation"
                           onClick={() => deleteMutation.mutate(student.id)}
                           disabled={deleteMutation.isPending}
                         >

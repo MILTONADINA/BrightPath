@@ -13,10 +13,10 @@ const OwnerConsole = lazy(() => import("@/pages/OwnerConsole"));
 export const ownerRoutes = (
   <>
     <Route
-      path="/owner/dashboard"
+      path="/owner"
       element={
-        <RBACRoute path="/owner/dashboard">
-          <OwnerDashboard />
+        <RBACRoute path="/owner">
+          <OwnerConsole />
         </RBACRoute>
       }
     />
@@ -25,6 +25,14 @@ export const ownerRoutes = (
       element={
         <RBACRoute path="/owner/console">
           <OwnerConsole />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/owner/dashboard"
+      element={
+        <RBACRoute path="/owner/dashboard">
+          <OwnerDashboard />
         </RBACRoute>
       }
     />

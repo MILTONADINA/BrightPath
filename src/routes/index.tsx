@@ -26,6 +26,12 @@ import { communicationRoutes } from "./communication.routes";
 import { platformRoutes } from "./platform.routes";
 import { securityRoutes } from "./security.routes";
 import { ownerRoutes } from "./owner.routes";
+import { teacherRoutes } from "./teacher.routes";
+import { hodRoutes } from "./hod.routes";
+import { examRoutes } from "./exam.routes";
+import { principalRoutes } from "./principal.routes";
+import { parentRoutes } from "./parent.routes";
+import { studentRoutes } from "./student.routes";
 
 export function AppRoutes() {
   return (
@@ -41,6 +47,12 @@ export function AppRoutes() {
           <Route element={<RoleBasedLayout />}>
             {dashboardRoutes}
             {adminRoutes}
+            {principalRoutes}
+            {teacherRoutes}
+            {hodRoutes}
+            {examRoutes}
+            {parentRoutes}
+            {studentRoutes}
             {onboardingRoutes}
             {settingsRoutes}
             {financeRoutes}

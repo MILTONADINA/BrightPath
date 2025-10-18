@@ -7,10 +7,14 @@ import { lazy } from "react";
 import { RBACRoute } from "@/components/RBACRoute";
 
 // New Admin pages
+const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
 const UsersRoles = lazy(() => import("@/pages/admin/UsersRoles"));
 const SchoolSettings = lazy(() => import("@/pages/admin/SchoolSettings"));
 const DataTools = lazy(() => import("@/pages/admin/DataTools"));
 const AdminIntegrations = lazy(() => import("@/pages/admin/Integrations"));
+const AcademicStructure = lazy(() => import("@/pages/admin/AcademicStructure"));
+const Enrollment = lazy(() => import("@/pages/admin/Enrollment"));
+const CommunicationsPolicies = lazy(() => import("@/pages/admin/CommunicationsPolicies"));
 
 // Legacy admin pages
 const TenantManagement = lazy(() => import("@/pages/TenantManagement"));
@@ -28,6 +32,16 @@ const GoogleSSOSetup = lazy(() => import("@/pages/integrations/GoogleSSOSetup"))
 export const adminRoutes = (
   <>
     {/* New Admin Routes */}
+    <Route path="/admin/dashboard" element={<RBACRoute path="/admin/dashboard"><AdminDashboard /></RBACRoute>} />
+    <Route path="/admin/users-roles" element={<RBACRoute path="/admin/users-roles"><UsersRoles /></RBACRoute>} />
+    <Route path="/admin/school-settings" element={<RBACRoute path="/admin/school-settings"><SchoolSettings /></RBACRoute>} />
+    <Route path="/admin/academic-structure" element={<RBACRoute path="/admin/academic-structure"><AcademicStructure /></RBACRoute>} />
+    <Route path="/admin/enrollment" element={<RBACRoute path="/admin/enrollment"><Enrollment /></RBACRoute>} />
+    <Route path="/admin/integrations" element={<RBACRoute path="/admin/integrations"><AdminIntegrations /></RBACRoute>} />
+    <Route path="/admin/communications-policies" element={<RBACRoute path="/admin/communications-policies"><CommunicationsPolicies /></RBACRoute>} />
+    <Route path="/admin/data-tools" element={<RBACRoute path="/admin/data-tools"><DataTools /></RBACRoute>} />
+    
+    {/* Legacy shortcuts */}
     <Route path="/users" element={<UsersRoles />} />
     <Route path="/settings" element={<SchoolSettings />} />
     <Route path="/data-tools" element={<DataTools />} />

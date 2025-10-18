@@ -30,8 +30,9 @@ function Auth() {
     const checkOnboardingStatus = async () => {
       if (user) {
         // If redirected from a protected route, go back there first
-        const from = (location as any)?.state?.from?.pathname as string | undefined;
-        if (from) {
+        const s: any = location.state || {};
+        const from = s?.from?.pathname || s?.from;
+        if (from && typeof from === 'string') {
           navigate(from, { replace: true });
           return;
         }
@@ -87,9 +88,11 @@ function Auth() {
       }
       
       // Successful login: redirect back if came from a protected page
-      const from = (location as any)?.state?.from?.pathname as string | undefined;
-      const target = from || (hasRole("owner") ? "/owner" : "/dashboard");
-      navigate(target, { replace: true });
+      const s: any = location.state || {};
+      const from = s?.from?.pathname || s?.from;
+      if (from && typeof from === 'string') {
+        navigate(from, { replace: true });
+      }
       
       // Defer toast to avoid render-phase update warning
       setTimeout(() => {

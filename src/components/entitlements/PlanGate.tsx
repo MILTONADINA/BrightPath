@@ -6,7 +6,7 @@
 
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { EntitlementsService } from "@/lib/entitlements/EntitlementsService";
+import { hasFeatureAccess } from "@/lib/entitlements/entitlementsService";
 import { UpgradeCTA } from "./UpgradeCTA";
 
 interface PlanGateProps {
@@ -31,7 +31,7 @@ export function PlanGate({
       return;
     }
 
-    EntitlementsService.hasFeature(profile.tenant_id, featureKey).then(
+    hasFeatureAccess(profile.tenant_id, featureKey).then(
       setHasAccess
     );
   }, [profile?.tenant_id, featureKey]);

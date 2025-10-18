@@ -3,7 +3,7 @@
  * Enforces plan-based feature access in API calls
  */
 
-import { EntitlementsService } from "@/lib/entitlements/EntitlementsService";
+import { hasFeatureAccess, getFeatureLimit, checkFeatureAccess } from "@/lib/entitlements/entitlementsService";
 
 export interface EntitlementError {
   code: "ENTITLEMENT_REQUIRED";
@@ -22,15 +22,14 @@ export class EntitlementsMiddleware {
     tenantId: string,
     featureKey: string
   ): Promise<void> {
-    const hasAccess = await EntitlementsService.hasFeature(tenantId, featureKey);
+    const hasAccess = await hasFeatureAccess(tenantId, featureKey);
     
     if (!hasAccess) {
-      const plan = await EntitlementsService.getTenantPlan(tenantId);
       const error: EntitlementError = {
         code: "ENTITLEMENT_REQUIRED",
         message: `Your current plan does not include access to ${featureKey}. Please upgrade to continue.`,
         featureKey,
-        currentPlan: plan?.tier || "unknown",
+        currentPlan: "unknown", // Can be enhanced to fetch actual plan
       };
       throw error;
     }
@@ -42,22 +41,22 @@ export class EntitlementsMiddleware {
    */
   static async requireWithinLimit(
     tenantId: string,
-    paramKey: string,
+    featureKey: string,
     currentUsage: number
   ): Promise<void> {
-    const result = await EntitlementsService.canPerformAction(
-      tenantId,
-      paramKey,
-      currentUsage
-    );
-
-    if (!result.allowed) {
-      const plan = await EntitlementsService.getTenantPlan(tenantId);
+    const limit = await getFeatureLimit(tenantId, featureKey);
+    
+    // null = unlimited
+    if (limit === null) {
+      return;
+    }
+    
+    if (currentUsage >= limit) {
       const error: EntitlementError = {
         code: "ENTITLEMENT_REQUIRED",
-        message: result.reason || "Usage limit exceeded",
-        featureKey: paramKey,
-        currentPlan: plan?.tier || "unknown",
+        message: `Usage limit exceeded for ${featureKey}. Current: ${currentUsage}, Limit: ${limit}`,
+        featureKey,
+        currentPlan: "unknown",
       };
       throw error;
     }
@@ -71,11 +70,23 @@ export class EntitlementsMiddleware {
     featureKey: string
   ): Promise<{ enabled: boolean; reason?: string }> {
     try {
-      const hasAccess = await EntitlementsService.hasFeature(tenantId, featureKey);
+      const hasAccess = await hasFeatureAccess(tenantId, featureKey);
       return { enabled: hasAccess };
     } catch (error) {
       console.error("Error checking feature status:", error);
       return { enabled: false, reason: "Error checking entitlements" };
     }
+  }
+
+  /**
+   * Check feature access with full result (non-throwing)
+   */
+  static async checkAccess(
+    tenantId: string,
+    userId: string | null,
+    featureKey: string,
+    requestedAction?: string
+  ) {
+    return checkFeatureAccess(tenantId, userId, featureKey, requestedAction);
   }
 }

@@ -20,14 +20,22 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { usePrograms, useCreateProgram, useUpdateProgram, useDeleteProgram } from "@/hooks/useAcademicData";
 import { Program, ProgramFormData } from "@/types/database";
+import { useCountryPreset } from "@/hooks/useCountryPreset";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function ProgramsTab() {
+  const { profile } = useAuth();
   const { data: programs, isLoading } = usePrograms();
+  const { getEducationLevels } = useCountryPreset(profile?.tenant_id || "");
   const createMutation = useCreateProgram();
   const updateMutation = useUpdateProgram();
   const deleteMutation = useDeleteProgram();
+
+  const educationLevels = getEducationLevels();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProgram, setEditingProgram] = useState<Program | null>(null);
@@ -179,16 +187,38 @@ export function ProgramsTab() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="level">Level *</Label>
-                <Input
-                  id="level"
-                  placeholder="e.g., Secondary, Primary, University"
+                <Label htmlFor="level" className="text-sm md:text-base">Level *</Label>
+                <Select
                   value={formData.level}
-                  onChange={(e) =>
-                    setFormData({ ...formData, level: e.target.value })
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, level: value })
                   }
                   required
-                />
+                >
+                  <SelectTrigger id="level" className="h-10 md:h-11">
+                    <SelectValue placeholder="Select educational level" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover z-50">
+                    <ScrollArea className="h-[200px]">
+                      {educationLevels.length > 0 ? (
+                        educationLevels.map((level: any) => (
+                          <SelectItem key={level.key} value={level.label}>
+                            {level.label}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <>
+                          <SelectItem value="Pre-Primary">Pre-Primary</SelectItem>
+                          <SelectItem value="Primary School">Primary School</SelectItem>
+                          <SelectItem value="Secondary School">Secondary School</SelectItem>
+                          <SelectItem value="High School">High School</SelectItem>
+                          <SelectItem value="University">University</SelectItem>
+                          <SelectItem value="Vocational">Vocational</SelectItem>
+                        </>
+                      )}
+                    </ScrollArea>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="duration_years">Duration (Years)</Label>

@@ -112,12 +112,13 @@ const StaffManagement = () => {
             </DialogHeader>
             <ImportWizard
               title="Staff Import"
-              description="Import multiple staff members at once"
-              requiredFields={["full_name", "email", "phone", "department_name", "hire_date"]}
+              description="Import multiple staff members at once. Role must be one of: admin, principal, teacher, finance, exam_officer, hod"
+              requiredFields={["full_name", "email", "role"]}
               fieldAliases={{
                 full_name: ["name", "full name", "staff name"],
                 department_name: ["department", "dept", "department name"],
                 hire_date: ["date hired", "employment date", "start date"],
+                role: ["user role", "staff role", "position"],
               }}
               onImport={handleImport}
               onComplete={() => setIsImportDialogOpen(false)}

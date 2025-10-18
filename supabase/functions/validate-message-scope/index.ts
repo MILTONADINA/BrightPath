@@ -1,11 +1,22 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
 };
+
+// Input validation schema
+const requestSchema = z.object({
+  senderId: z.string().uuid(),
+  senderRole: z.string().min(1).max(50),
+  recipientIds: z.array(z.string().uuid()).min(1).max(1000),
+  messageType: z.enum(["direct", "bulk", "announcement"]),
+  scopeType: z.enum(["individual", "class", "department", "school", "grade_level"]).optional(),
+  scopeId: z.string().uuid().optional(),
+});
 
 interface ValidateMessageRequest {
   senderId: string;
@@ -27,6 +38,24 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    const body = await req.json();
+    
+    // Validate input
+    const validation = requestSchema.safeParse(body);
+    if (!validation.success) {
+      return new Response(
+        JSON.stringify({
+          allowed: false,
+          reason: "Invalid request format",
+          errors: validation.error.errors,
+        }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
     const {
       senderId,
       senderRole,
@@ -34,7 +63,7 @@ serve(async (req) => {
       messageType,
       scopeType,
       scopeId,
-    }: ValidateMessageRequest = await req.json();
+    } = validation.data;
 
     console.log("Validating message:", {
       senderId,

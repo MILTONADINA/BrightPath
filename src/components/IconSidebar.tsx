@@ -111,7 +111,7 @@ export function IconSidebar({ isExpanded, setIsExpanded }: IconSidebarProps) {
     <TooltipProvider delayDuration={0}>
       <aside 
         className={`fixed left-0 top-14 sm:top-16 bottom-0 bg-sidebar border-r border-border z-40 flex flex-col py-4 gap-2 overflow-y-auto transition-all duration-300 ${
-          isExpanded ? 'w-56' : 'w-14'
+          isExpanded ? 'w-56' : 'w-12'
         } ${isExpanded ? 'items-start px-3' : 'items-center'}`}
       >
         {visibleMenuItems.map((item) => {

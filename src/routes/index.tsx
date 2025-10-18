@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { RoleBasedLayout } from "@/components/layout/RoleBasedLayout";
 
 // Public routes
 import Index from "@/pages/Index";
@@ -35,17 +36,19 @@ export function AppRoutes() {
         <Route path="/auth" element={<Auth />} />
         {publicRoutes}
 
-        {/* Protected Routes */}
+        {/* Protected Routes with Role-Based Layout */}
         <Route element={<ErrorBoundary><ProtectedRoute><></></ProtectedRoute></ErrorBoundary>}>
-          {dashboardRoutes}
-          {adminRoutes}
-          {onboardingRoutes}
-          {settingsRoutes}
-          {financeRoutes}
-          {analyticsRoutes}
-          {communicationRoutes}
-          {securityRoutes}
-          {ownerRoutes}
+          <Route element={<RoleBasedLayout />}>
+            {dashboardRoutes}
+            {adminRoutes}
+            {onboardingRoutes}
+            {settingsRoutes}
+            {financeRoutes}
+            {analyticsRoutes}
+            {communicationRoutes}
+            {securityRoutes}
+            {ownerRoutes}
+          </Route>
         </Route>
 
         {/* Platform Routes (Vendor/Owner only) */}

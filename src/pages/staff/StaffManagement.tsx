@@ -114,11 +114,35 @@ const StaffManagement = () => {
               title="Staff Import"
               description="Import multiple staff members at once. Role must be one of: admin, principal, teacher, finance, exam_officer, hod"
               requiredFields={["full_name", "email", "role"]}
+              optionalFields={["phone", "department_name", "hire_date"]}
               fieldAliases={{
                 full_name: ["name", "full name", "staff name"],
-                department_name: ["department", "dept", "department name"],
+                department_name: ["department", "dept", "department name", "departments"],
                 hire_date: ["date hired", "employment date", "start date"],
                 role: ["user role", "staff role", "position"],
+              }}
+              templateData={[
+                {
+                  full_name: "John Doe",
+                  email: "john.doe@school.com",
+                  phone: "+254712345678",
+                  role: "teacher",
+                  department_name: "Mathematics",
+                  hire_date: "2024-01-15",
+                },
+                {
+                  full_name: "Jane Smith",
+                  email: "jane.smith@school.com",
+                  phone: "+254723456789",
+                  role: "hod",
+                  department_name: "Science, Mathematics",
+                  hire_date: "2023-09-01",
+                },
+              ]}
+              dataCleaners={{
+                email: (value) => value.toLowerCase().trim(),
+                role: (value) => value.toLowerCase().trim(),
+                department_name: (value) => typeof value === 'string' ? value.trim() : value,
               }}
               onImport={handleImport}
               onComplete={() => setIsImportDialogOpen(false)}

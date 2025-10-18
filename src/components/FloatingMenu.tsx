@@ -37,14 +37,11 @@ const getMenuItems = (): Array<{
   isLogout?: boolean;
 }> => {
   return [
-    // Owner
-    { title: "Org Dashboard", url: "/owner/dashboard", icon: Home },
-    { title: "Organization Console", url: "/owner/console", icon: Building },
-    { title: "Schools & Tenants", url: "/owner/institutions", icon: Building2 },
-    
     // Platform Admin
     { title: "Platform Dashboard", url: "/platform-admin/dashboard", icon: Home },
     { title: "Tenant Directory", url: "/platform-admin/tenants", icon: Building },
+    
+    // Owner
     
     // Admin
     { title: "Dashboard", url: "/dashboard", icon: Home },

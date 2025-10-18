@@ -38,17 +38,11 @@ const getMenuItems = (): Array<{
   isLogout?: boolean;
 }> => {
   return [
-    // Owner
-    { title: "Org Dashboard", url: "/owner/dashboard", icon: Home },
-    { title: "Organization Console", url: "/owner/console", icon: Building },
-    { title: "Schools & Tenants", url: "/owner/institutions", icon: Building2 },
-    { title: "Network Overview", url: "/owner/network", icon: BarChart3 },
-    { title: "Transfer Requests", url: "/owner/transfers", icon: UserCheck },
-    { title: "Org Settings", url: "/owner/settings", icon: UserCog },
-    
     // Platform Admin
     { title: "Platform Dashboard", url: "/platform-admin/dashboard", icon: Home },
     { title: "Tenant Directory", url: "/platform-admin/tenants", icon: Building },
+    
+    // Owner
     { title: "Subscriptions", url: "/platform-admin/subscriptions", icon: CreditCard },
     { title: "Principal Transfers", url: "/platform-admin/transfers", icon: UserCheck },
     { title: "Country Presets", url: "/platform-admin/presets", icon: UserCog },

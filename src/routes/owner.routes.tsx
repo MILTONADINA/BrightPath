@@ -14,14 +14,6 @@ const NetworkInstitutions = lazy(() => import("@/pages/owner/NetworkInstitutions
 export const ownerRoutes = (
   <>
     <Route
-      path="/owner"
-      element={
-        <RBACRoute path="/owner">
-          <OwnerDashboard />
-        </RBACRoute>
-      }
-    />
-    <Route
       path="/owner/console"
       element={
         <RBACRoute path="/owner/console">

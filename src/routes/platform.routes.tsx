@@ -29,6 +29,7 @@ export const platformRoutes = (
   <>
     <Route path="/platform-admin" element={<RBACRoute path="/platform-admin"><PlatformAdminDashboard /></RBACRoute>} />
     <Route path="/platform-admin/dashboard" element={<RBACRoute path="/platform-admin/dashboard"><PlatformAdminDashboard /></RBACRoute>} />
+    <Route path="/platform-admin/tenants" element={<RBACRoute path="/platform-admin/tenants"><TenantDirectory /></RBACRoute>} />
     <Route path="/platform" element={<RBACRoute path="/platform"><PlatformAdminDashboard /></RBACRoute>} />
     <Route path="/platform/layout" element={<RBACRoute path="/platform/layout"><PlatformLayout /></RBACRoute>} />
     <Route path="/platform/tenants" element={<RBACRoute path="/platform/tenants"><TenantDirectory /></RBACRoute>} />

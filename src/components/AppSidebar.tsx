@@ -16,11 +16,7 @@ import {
   GraduationCap,
   UserCheck,
   MessageSquare,
-  Mail,
   Library,
-  DollarSign,
-  PanelLeftOpen,
-  PanelLeftClose,
 } from "lucide-react";
 import {
   Sidebar,
@@ -34,7 +30,9 @@ import {
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 
-const getMenuItems = (institutionLevel: string): Array<{
+const getMenuItems = (
+  institutionLevel: string,
+): Array<{
   title: string;
   url: string;
   icon: any;
@@ -53,10 +51,20 @@ const getMenuItems = (institutionLevel: string): Array<{
   })();
 
   return [
-    { title: "Dashboard", url: "/dashboard", icon: Home, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"] },
+    {
+      title: "Dashboard",
+      url: "/dashboard",
+      icon: Home,
+      roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"],
+    },
     { title: "Students", url: "/students", icon: Users, roles: ["admin", "principal", "teacher"] },
     { title: "Academic Management", url: "/academic-setup", icon: GraduationCap, roles: ["admin", "principal"] },
-    { title: "Grades & Exams", url: "/grades", icon: BookOpen, roles: ["admin", "teacher", "exam_officer", "hod", "student"] },
+    {
+      title: "Grades & Exams",
+      url: "/grades",
+      icon: BookOpen,
+      roles: ["admin", "teacher", "exam_officer", "hod", "student"],
+    },
     { title: "Schedule & Calendar", url: "/calendar", icon: Calendar, roles: ["admin", "teacher", "student"] },
     { title: "Attendance", url: "/attendance", icon: UserCheck, roles: ["admin", "teacher", "student"] },
     { title: "Fee Management", url: "/fees", icon: CreditCard, roles: ["admin", "finance", "student", "parent"] },
@@ -67,7 +75,13 @@ const getMenuItems = (institutionLevel: string): Array<{
     { title: "Platform Administration", url: "/platform-admin", icon: Building, roles: ["platform_admin"] },
     { title: "School Management", url: "/school-admin/institutions", icon: Building2, roles: ["school_admin"] },
     { title: "Parent Portal", url: "/parent-dashboard", icon: Home, roles: ["parent"] },
-    { title: "Logout", url: "#", icon: LogOut, roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"], isLogout: true },
+    {
+      title: "Logout",
+      url: "#",
+      icon: LogOut,
+      roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"],
+      isLogout: true,
+    },
   ];
 };
 
@@ -82,18 +96,14 @@ export function AppSidebar() {
   useEffect(() => {
     const fetchTenantInfo = async () => {
       if (!profile?.tenant_id) return;
-      
-      const { data } = await supabase
-        .from("tenants")
-        .select("institution_level")
-        .eq("id", profile.tenant_id)
-        .single();
-      
+
+      const { data } = await supabase.from("tenants").select("institution_level").eq("id", profile.tenant_id).single();
+
       if (data?.institution_level) {
         setInstitutionLevel(data.institution_level);
       }
     };
-    
+
     fetchTenantInfo();
   }, [profile?.tenant_id]);
 
@@ -101,71 +111,74 @@ export function AppSidebar() {
 
   const menuItems = getMenuItems(institutionLevel);
   const userRoles = (roles?.map((r) => r.role) || []) as string[];
-  const visibleMenuItems = menuItems.filter((item) =>
-    item.roles.some((role) => userRoles.includes(role))
-  );
+  const visibleMenuItems = menuItems.filter((item) => item.roles.some((role) => userRoles.includes(role)));
 
   const handleLogout = async () => {
     await signOut();
   };
 
   return (
-    <Sidebar 
-      collapsible="icon" 
-      className="border-r bg-sidebar flex flex-col group/sidebar relative"
+    <Sidebar
+      collapsible="icon"
+      className="border-r bg-sidebar flex flex-col group/sidebar relative h-full"
       aria-label="Main navigation sidebar"
     >
-      <SidebarContent className="flex-1 px-0 pt-0 mt-0 gap-0 pr-3 justify-start group-data-[collapsible=icon]:!overflow-auto">
-        <SidebarGroup className="p-0 m-0 items-start">
+      {/* Keep content pinned to top in all states */}
+      <SidebarContent
+        className="
+          flex-1 px-0 pt-2 pr-3 gap-0
+          flex flex-col !justify-start !items-start
+          data-[collapsible=icon]:!justify-start
+          data-[collapsible=icon]:!items-start
+          data-[collapsible=icon]:pt-2
+        "
+      >
+        <SidebarGroup className="p-0 m-0 !items-start">
           <SidebarGroupContent>
-            <SidebarMenu className="gap-1 justify-start mt-0">
+            <SidebarMenu
+              className="
+                gap-1 mt-0
+                !justify-start
+                data-[collapsible=icon]:!justify-start
+              "
+            >
               {visibleMenuItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = isActive(item.url);
+                const Icon = item.icon;
+                const active = isActive(item.url);
 
-                  return (
-                    <SidebarMenuItem key={item.title}>
-                      <SidebarMenuButton
-                        asChild={!item.isLogout}
-                        isActive={active}
-                        tooltip={collapsed ? item.title : undefined}
-                        className={`
-                          min-h-[48px] group relative transition-all duration-200
-                          ${collapsed ? "pl-0" : "pl-3 sm:pl-4 md:pl-6"}
-                          ${active 
-                            ? "bg-accent text-accent-foreground shadow-sm" 
-                            : "hover:bg-accent/50"
-                          }
-                          ${item.isLogout 
-                            ? "text-destructive hover:text-destructive hover:bg-destructive/10" 
-                            : ""
-                          }
-                        `}
-                        onClick={item.isLogout ? handleLogout : undefined}
-                      >
-                        {item.isLogout ? (
-                          <>
-                            <Icon className="h-5 w-5 shrink-0 transition-transform group-hover:scale-110" />
-                            {!collapsed && (
-                              <span className="truncate text-sm font-medium">{item.title}</span>
-                            )}
-                          </>
-                        ) : (
-                          <NavLink 
-                            to={item.url} 
-                            className={`flex items-center ${collapsed ? 'gap-0' : 'gap-3'} w-full`}
-                            aria-label={item.title}
-                          >
-                            <Icon className="h-5 w-5 shrink-0 transition-transform group-hover:scale-110" />
-                            {!collapsed && (
-                              <span className="truncate text-sm font-medium">{item.title}</span>
-                            )}
-                          </NavLink>
-                        )}
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild={!item.isLogout}
+                      isActive={active}
+                      tooltip={collapsed ? item.title : undefined}
+                      className={`
+                        min-h-[48px] group relative transition-all duration-200
+                        ${collapsed ? "pl-0" : "pl-3 sm:pl-4 md:pl-6"}
+                        ${active ? "bg-accent text-accent-foreground shadow-sm" : "hover:bg-accent/50"}
+                        ${item.isLogout ? "text-destructive hover:text-destructive hover:bg-destructive/10" : ""}
+                      `}
+                      onClick={item.isLogout ? handleLogout : undefined}
+                    >
+                      {item.isLogout ? (
+                        <>
+                          <Icon className="h-5 w-5 shrink-0 transition-transform group-hover:scale-110" />
+                          {!collapsed && <span className="truncate text-sm font-medium">{item.title}</span>}
+                        </>
+                      ) : (
+                        <NavLink
+                          to={item.url}
+                          className={`flex items-center ${collapsed ? "gap-0" : "gap-3"} w-full`}
+                          aria-label={item.title}
+                        >
+                          <Icon className="h-5 w-5 shrink-0 transition-transform group-hover:scale-110" />
+                          {!collapsed && <span className="truncate text-sm font-medium">{item.title}</span>}
+                        </NavLink>
+                      )}
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

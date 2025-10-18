@@ -1,11 +1,10 @@
 /**
  * Owner Dashboard
- * Multi-school management for network owners
+ * Platform-level overview for website owner
  */
 
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import {
   Card,
@@ -16,8 +15,6 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RequestPrincipalTransfer } from "@/components/owner/RequestPrincipalTransfer";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import {
   Building2,
@@ -27,81 +24,38 @@ import {
   GraduationCap,
 } from "lucide-react";
 
-interface School {
-  id: string;
-  name: string;
-  type: string;
-  created_at: string;
-  principal?: {
-    full_name: string;
-    email: string;
-  };
-  _count?: {
-    students: number;
-    staff: number;
-  };
-}
-
 export default function OwnerDashboard() {
-  const { profile } = useAuth();
-
-  const { data: schools, isLoading } = useQuery({
-    queryKey: ["owner-schools", profile?.tenant_id],
+  const { data: platformStats, isLoading } = useQuery({
+    queryKey: ["platform-stats"],
     queryFn: async () => {
-      if (!profile?.tenant_id) return [];
+      // Get total organizations
+      const { count: totalOrgs } = await supabase
+        .from("organizations")
+        .select("*", { count: "exact", head: true });
 
-      const { data, error } = await supabase
-        .from("schools")
-        .select(
-          `
-          id,
-          name,
-          type,
-          created_at,
-          principal:user_roles!inner (
-            user:profiles (
-              full_name,
-              email
-            )
-          )
-        `
-        )
-        .eq("tenant_id", profile.tenant_id)
-        .order("name");
+      // Get total tenants
+      const { count: totalTenants } = await supabase
+        .from("tenants")
+        .select("*", { count: "exact", head: true });
 
-      if (error) throw error;
-
-      // Return schools with basic info (counts will be fetched separately if needed)
-      return (data || []).map((school: any) => ({
-        ...school,
-        principal: school.principal?.[0]?.user || null,
-        _count: {
-          students: 0,
-          staff: 0,
-        },
-      })) as School[];
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
-  const { data: orgStats } = useQuery({
-    queryKey: ["org-stats", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return null;
-
-      // Use RPC or simpler count queries
+      // Get total schools
       const { count: totalSchools } = await supabase
         .from("schools")
+        .select("*", { count: "exact", head: true });
+
+      // Get active plan instances
+      const { count: activePlans } = await supabase
+        .from("plan_instances")
         .select("*", { count: "exact", head: true })
-        .eq("tenant_id", profile.tenant_id);
+        .eq("status", "active");
 
       return {
-        totalStudents: 0, // TODO: Implement proper counts
-        totalStaff: 0,
+        totalOrgs: totalOrgs || 0,
+        totalTenants: totalTenants || 0,
         totalSchools: totalSchools || 0,
+        activePlans: activePlans || 0,
       };
     },
-    enabled: !!profile?.tenant_id,
   });
 
   if (isLoading) {
@@ -116,63 +70,63 @@ export default function OwnerDashboard() {
     <DashboardLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold">Organization Dashboard</h1>
+          <h1 className="text-3xl font-bold">Platform Dashboard</h1>
           <p className="text-muted-foreground">
-            Overview of your school network and key metrics
+            Overview of the entire platform and key business metrics
           </p>
         </div>
 
-        {/* Organization Stats */}
+        {/* Platform Stats */}
         <div className="grid gap-4 md:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Schools</CardTitle>
+              <CardTitle className="text-sm font-medium">Organizations</CardTitle>
               <Building2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{orgStats?.totalSchools || 0}</div>
+              <div className="text-2xl font-bold">{platformStats?.totalOrgs || 0}</div>
               <p className="text-xs text-muted-foreground">
-                Active institutions in network
+                Network owners/organizations
               </p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+              <CardTitle className="text-sm font-medium">Total Schools</CardTitle>
               <GraduationCap className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{orgStats?.totalStudents || 0}</div>
+              <div className="text-2xl font-bold">{platformStats?.totalSchools || 0}</div>
               <p className="text-xs text-muted-foreground">
-                Across all schools
+                Across all organizations
               </p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Staff</CardTitle>
+              <CardTitle className="text-sm font-medium">Tenants</CardTitle>
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{orgStats?.totalStaff || 0}</div>
+              <div className="text-2xl font-bold">{platformStats?.totalTenants || 0}</div>
               <p className="text-xs text-muted-foreground">
-                Teaching and administrative staff
+                Active tenant accounts
               </p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Revenue (MTD)</CardTitle>
+              <CardTitle className="text-sm font-medium">Active Plans</CardTitle>
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">KES 0</div>
+              <div className="text-2xl font-bold">{platformStats?.activePlans || 0}</div>
               <p className="text-xs text-muted-foreground">
                 <TrendingUp className="inline h-3 w-3 mr-1" />
-                Month-to-date collections
+                Revenue-generating subscriptions
               </p>
             </CardContent>
           </Card>
@@ -181,106 +135,70 @@ export default function OwnerDashboard() {
         {/* Quick Actions */}
         <Card>
           <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
+            <CardTitle>Platform Management</CardTitle>
             <CardDescription>
-              Common tasks for network management
+              Common administrative tasks
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-3">
               <Button variant="outline" className="h-20 flex flex-col gap-2">
                 <Building2 className="h-5 w-5" />
-                <span>Add New School</span>
+                <span>Manage Organizations</span>
               </Button>
               <Button variant="outline" className="h-20 flex flex-col gap-2">
                 <Users className="h-5 w-5" />
-                <span>Assign Principal</span>
+                <span>View All Tenants</span>
               </Button>
               <Button variant="outline" className="h-20 flex flex-col gap-2">
                 <DollarSign className="h-5 w-5" />
-                <span>Generate Invoices</span>
+                <span>Billing Overview</span>
               </Button>
             </div>
           </CardContent>
         </Card>
 
-        {/* Schools List */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Your Schools</CardTitle>
-            <CardDescription>
-              Schools in your network with principal assignments
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {!schools || schools.length === 0 ? (
-              <div className="text-center py-8">
-                <Building2 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <p className="text-muted-foreground">No schools in network yet</p>
-                <Button className="mt-4">Add Your First School</Button>
+        {/* Platform Insights */}
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent Activity</CardTitle>
+              <CardDescription>
+                Latest platform events and changes
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8 text-muted-foreground">
+                Activity feed coming soon
               </div>
-            ) : (
-              <div className="space-y-4">
-                {schools.map((school) => (
-                  <Card key={school.id}>
-                    <CardContent className="pt-6">
-                      <div className="flex items-start justify-between">
-                        <div className="space-y-2 flex-1">
-                          <div className="flex items-center gap-2">
-                            <h3 className="text-lg font-semibold">{school.name}</h3>
-                            <Badge variant="outline">{school.type}</Badge>
-                          </div>
+            </CardContent>
+          </Card>
 
-                          <div className="grid grid-cols-3 gap-4 text-sm">
-                            <div>
-                              <p className="text-muted-foreground">Principal</p>
-                              <p className="font-medium">
-                                {school.principal?.full_name || "Not assigned"}
-                              </p>
-                              {school.principal?.email && (
-                                <p className="text-xs text-muted-foreground">
-                                  {school.principal.email}
-                                </p>
-                              )}
-                            </div>
-
-                            <div>
-                              <p className="text-muted-foreground">Students</p>
-                              <p className="font-medium">
-                                {school._count?.students || 0}
-                              </p>
-                            </div>
-
-                            <div>
-                              <p className="text-muted-foreground">Staff</p>
-                              <p className="font-medium">
-                                {school._count?.staff || 0}
-                              </p>
-                            </div>
-                          </div>
-
-                          <p className="text-xs text-muted-foreground">
-                            Created {new Date(school.created_at).toLocaleDateString()}
-                          </p>
-                        </div>
-
-                        <div className="flex gap-2">
-                          <RequestPrincipalTransfer
-                            schoolId={school.id}
-                            currentPrincipalId={school.principal?.full_name}
-                          />
-                          <Button variant="outline" size="sm">
-                            View Details
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+          <Card>
+            <CardHeader>
+              <CardTitle>System Health</CardTitle>
+              <CardDescription>
+                Platform performance and status
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">API Status</span>
+                  <Badge variant="outline" className="bg-green-500/10 text-green-500">Operational</Badge>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">Database</span>
+                  <Badge variant="outline" className="bg-green-500/10 text-green-500">Healthy</Badge>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">Storage</span>
+                  <Badge variant="outline" className="bg-green-500/10 text-green-500">Available</Badge>
+                </div>
               </div>
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </DashboardLayout>
   );

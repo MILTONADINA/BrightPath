@@ -14,7 +14,7 @@ interface RBACRouteProps {
  * Uses the role-map to determine required roles for each route
  */
 export function RBACRoute({ children, path }: RBACRouteProps) {
-  const { user, isLoading, hasRole } = useAuth();
+  const { user, isLoading, hasRole, roles } = useAuth();
   const location = useLocation();
   const requiredRole = getRequiredRole(path);
 
@@ -31,27 +31,23 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
     return <>{children}</>;
   }
 
-  // Check if user has required role
+  // Check if user has required role - if not, redirect to appropriate dashboard
   if (!hasRole(requiredRole)) {
-    return (
-      <div className="flex min-h-screen items-center justify-center p-4">
-        <div className="text-center space-y-4">
-          <h1 className="text-2xl font-bold text-destructive">Access Denied</h1>
-          <p className="text-muted-foreground">
-            You do not have permission to access this page.
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Required role: <span className="font-medium">{requiredRole}</span>
-          </p>
-          <button
-            onClick={() => window.history.back()}
-            className="text-primary hover:underline"
-          >
-            Go back
-          </button>
-        </div>
-      </div>
-    );
+    // Determine where to redirect based on user's actual roles
+    const userRolesList = roles?.map(r => r.role) || [];
+    
+    let redirectPath = "/dashboard";
+    if (userRolesList.includes("owner")) {
+      redirectPath = "/owner/console";
+    } else if (userRolesList.includes("platform_admin")) {
+      redirectPath = "/platform-admin";
+    } else if (userRolesList.includes("school_admin")) {
+      redirectPath = "/school-admin/institutions";
+    } else if (userRolesList.includes("parent")) {
+      redirectPath = "/parent-dashboard";
+    }
+    
+    return <Navigate to={redirectPath} replace />;
   }
 
   return <>{children}</>;

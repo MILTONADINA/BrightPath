@@ -14,7 +14,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
-  const { user, profile, isLoading, hasRole } = useAuth();
+  const { user, profile, isLoading, hasRole, roles } = useAuth();
   const location = useLocation();
   const [mustChangePassword, setMustChangePassword] = useState<boolean | null>(null);
   const [checkingPassword, setCheckingPassword] = useState(true);
@@ -123,18 +123,21 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   }
 
   if (requiredRole && !hasRole(requiredRole)) {
-    return (
-      <div className="flex items-center justify-center min-h-screen p-4" role="alert">
-        <Alert variant="destructive" className="max-w-md">
-          <AlertDescription className="text-center">
-            <h2 className="text-2xl font-bold mb-2">Access Denied</h2>
-            <p className="text-muted-foreground">
-              You don't have permission to access this page. Required role: {requiredRole}
-            </p>
-          </AlertDescription>
-        </Alert>
-      </div>
-    );
+    // Redirect to appropriate dashboard based on user's actual roles
+    const userRolesList = roles?.map(r => r.role) || [];
+    
+    let redirectPath = "/dashboard";
+    if (userRolesList.includes("owner")) {
+      redirectPath = "/owner/console";
+    } else if (userRolesList.includes("platform_admin")) {
+      redirectPath = "/platform-admin";
+    } else if (userRolesList.includes("school_admin")) {
+      redirectPath = "/school-admin/institutions";
+    } else if (userRolesList.includes("parent")) {
+      redirectPath = "/parent-dashboard";
+    }
+    
+    return <Navigate to={redirectPath} replace />;
   }
 
   // Always render nested routes via Outlet; do not rely on passed children wrappers

@@ -137,7 +137,6 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     );
   }
 
-  // Render nested routes when used as a layout wrapper or with direct children
-  const hasAnyChildren = Children.count(children) > 0;
-  return hasAnyChildren ? <>{children}</> : <Outlet />;
+  // Always render nested routes via Outlet; do not rely on passed children wrappers
+  return <Outlet />;
 }

@@ -35,3 +35,15 @@ verify_jwt = false
 
 [functions.cleanup-test-users]
 verify_jwt = false
+
+[functions.test-mpesa-connection]
+verify_jwt = true
+
+[functions.test-stripe-connection]
+verify_jwt = true
+
+[functions.create-stripe-payment-intent]
+verify_jwt = true
+
+[functions.stripe-webhook]
+verify_jwt = false

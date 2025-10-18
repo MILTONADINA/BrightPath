@@ -60,10 +60,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       
       <div className="flex flex-1 flex-col w-full min-w-0">
           {/* Header - Full width glass effect */}
-          <header className={`sticky top-0 z-50 flex h-14 sm:h-16 items-center border-b bg-background/80 backdrop-blur-sm gap-3 w-full`}>
-            {/* Desktop: Sidebar Toggle - Aligned with sidebar */}
-            {!isMobile && (
-              <div className="fixed left-0 w-16 h-14 sm:h-16 flex items-center justify-center bg-background/80 backdrop-blur-sm border-r z-50">
+          <header className={`sticky top-0 z-50 flex h-14 sm:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm px-3 sm:px-4 md:px-6 gap-3 w-full transition-all duration-300 ${!isMobile ? (sidebarExpanded ? 'ml-56' : 'ml-16') : ''}`}>
+            <div className="flex items-center gap-3">
+              {/* Desktop: Sidebar Toggle */}
+              {!isMobile && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -77,10 +77,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                     <PanelLeftOpen className="h-5 w-5" />
                   )}
                 </Button>
-              </div>
-            )}
-            
-            <div className={`flex items-center gap-3 flex-1 px-3 sm:px-4 md:px-6 ${!isMobile ? (sidebarExpanded ? 'ml-56' : 'ml-16') : ''} transition-all duration-300`}>
+              )}
+              
               {/* Mobile: FloatingMenu */}
               {isMobile && <FloatingMenu />}
               
@@ -94,7 +92,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               </div>
             </div>
             
-            <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 md:px-6 ml-auto">
+            <div className="flex items-center gap-2 sm:gap-3">
               <OfflineIndicator />
               <LanguageSelector />
               <AccessibilityMenu />

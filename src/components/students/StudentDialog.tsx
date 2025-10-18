@@ -68,19 +68,19 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Add New Student</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-lg sm:text-xl">Add New Student</DialogTitle>
+          <DialogDescription className="text-sm">
             Enter the student's information. All fields marked with * are required.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="space-y-4 py-4">
+          <div className="space-y-4 sm:space-y-5 py-4">
             {/* Student Information */}
-            <div className="space-y-2">
-              <h3 className="font-semibold">Student Information</h3>
-              <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-3">
+              <h3 className="font-semibold text-base sm:text-base">Student Information</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="full_name">Full Name *</Label>
                   <Input
@@ -157,9 +157,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
             </div>
 
             {/* Guardian Information */}
-            <div className="space-y-2">
-              <h3 className="font-semibold">Guardian Information</h3>
-              <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-3">
+              <h3 className="font-semibold text-base sm:text-base">Guardian Information</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="guardian_name">Guardian Name</Label>
                   <Input
@@ -224,10 +224,15 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
+              className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={createMutation.isPending}>
+            <Button 
+              type="submit" 
+              disabled={createMutation.isPending}
+              className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
+            >
               {createMutation.isPending ? "Creating..." : "Create Student"}
             </Button>
           </DialogFooter>

@@ -9,7 +9,6 @@ import { RBACRoute } from "@/components/RBACRoute";
 
 const OwnerDashboard = lazy(() => import("@/pages/owner/OwnerDashboard"));
 const OwnerConsole = lazy(() => import("@/pages/OwnerConsole"));
-const OwnerBilling = lazy(() => import("@/pages/owner/OwnerBilling"));
 const NetworkInstitutions = lazy(() => import("@/pages/owner/NetworkInstitutions"));
 
 export const ownerRoutes = (
@@ -35,14 +34,6 @@ export const ownerRoutes = (
       element={
         <RBACRoute path="/owner/dashboard">
           <OwnerDashboard />
-        </RBACRoute>
-      }
-    />
-    <Route
-      path="/owner/billing"
-      element={
-        <RBACRoute path="/owner/billing">
-          <OwnerBilling />
         </RBACRoute>
       }
     />

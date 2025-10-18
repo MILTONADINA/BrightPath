@@ -29,7 +29,6 @@ const ROLE_CAPABILITIES: Record<string, RoleCapabilities> = {
       "/owner/institutions",
       "/owner/network",
       "/owner/settings",
-      "/owner/billing",
       "/owner/transfers",
     ],
     features: [

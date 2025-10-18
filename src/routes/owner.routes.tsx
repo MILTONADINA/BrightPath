@@ -17,7 +17,7 @@ export const ownerRoutes = (
       path="/owner"
       element={
         <RBACRoute path="/owner">
-          <OwnerConsole />
+          <OwnerDashboard />
         </RBACRoute>
       }
     />

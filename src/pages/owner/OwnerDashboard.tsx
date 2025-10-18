@@ -116,14 +116,14 @@ export default function OwnerDashboard() {
     <DashboardLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold">Network Overview</h1>
+          <h1 className="text-3xl font-bold">Organization Dashboard</h1>
           <p className="text-muted-foreground">
-            Manage your school network and view consolidated analytics
+            Overview of your school network and key metrics
           </p>
         </div>
 
         {/* Organization Stats */}
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Total Schools</CardTitle>
@@ -162,126 +162,125 @@ export default function OwnerDashboard() {
               </p>
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Revenue (MTD)</CardTitle>
+              <DollarSign className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">KES 0</div>
+              <p className="text-xs text-muted-foreground">
+                <TrendingUp className="inline h-3 w-3 mr-1" />
+                Month-to-date collections
+              </p>
+            </CardContent>
+          </Card>
         </div>
 
-        <Tabs defaultValue="schools" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="schools">Schools</TabsTrigger>
-            <TabsTrigger value="analytics">Analytics</TabsTrigger>
-            <TabsTrigger value="billing">Billing</TabsTrigger>
-          </TabsList>
+        {/* Quick Actions */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Quick Actions</CardTitle>
+            <CardDescription>
+              Common tasks for network management
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-3">
+              <Button variant="outline" className="h-20 flex flex-col gap-2">
+                <Building2 className="h-5 w-5" />
+                <span>Add New School</span>
+              </Button>
+              <Button variant="outline" className="h-20 flex flex-col gap-2">
+                <Users className="h-5 w-5" />
+                <span>Assign Principal</span>
+              </Button>
+              <Button variant="outline" className="h-20 flex flex-col gap-2">
+                <DollarSign className="h-5 w-5" />
+                <span>Generate Invoices</span>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
-          <TabsContent value="schools" className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>School Management</CardTitle>
-                <CardDescription>
-                  Manage schools, principals, and view school-level metrics
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {!schools || schools.length === 0 ? (
-                  <div className="text-center py-8">
-                    <Building2 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                    <p className="text-muted-foreground">No schools in network</p>
-                    <Button className="mt-4">Add School</Button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {schools.map((school) => (
-                      <Card key={school.id}>
-                        <CardContent className="pt-6">
-                          <div className="flex items-start justify-between">
-                            <div className="space-y-2 flex-1">
-                              <div className="flex items-center gap-2">
-                                <h3 className="text-lg font-semibold">{school.name}</h3>
-                                <Badge variant="outline">{school.type}</Badge>
-                              </div>
+        {/* Schools List */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Your Schools</CardTitle>
+            <CardDescription>
+              Schools in your network with principal assignments
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {!schools || schools.length === 0 ? (
+              <div className="text-center py-8">
+                <Building2 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                <p className="text-muted-foreground">No schools in network yet</p>
+                <Button className="mt-4">Add Your First School</Button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {schools.map((school) => (
+                  <Card key={school.id}>
+                    <CardContent className="pt-6">
+                      <div className="flex items-start justify-between">
+                        <div className="space-y-2 flex-1">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-lg font-semibold">{school.name}</h3>
+                            <Badge variant="outline">{school.type}</Badge>
+                          </div>
 
-                              <div className="grid grid-cols-3 gap-4 text-sm">
-                                <div>
-                                  <p className="text-muted-foreground">Principal</p>
-                                  <p className="font-medium">
-                                    {school.principal?.full_name || "Not assigned"}
-                                  </p>
-                                  {school.principal?.email && (
-                                    <p className="text-xs text-muted-foreground">
-                                      {school.principal.email}
-                                    </p>
-                                  )}
-                                </div>
+                          <div className="grid grid-cols-3 gap-4 text-sm">
+                            <div>
+                              <p className="text-muted-foreground">Principal</p>
+                              <p className="font-medium">
+                                {school.principal?.full_name || "Not assigned"}
+                              </p>
+                              {school.principal?.email && (
+                                <p className="text-xs text-muted-foreground">
+                                  {school.principal.email}
+                                </p>
+                              )}
+                            </div>
 
-                                <div>
-                                  <p className="text-muted-foreground">Students</p>
-                                  <p className="font-medium">
-                                    {school._count?.students || 0}
-                                  </p>
-                                </div>
-
-                                <div>
-                                  <p className="text-muted-foreground">Staff</p>
-                                  <p className="font-medium">
-                                    {school._count?.staff || 0}
-                                  </p>
-                                </div>
-                              </div>
-
-                              <p className="text-xs text-muted-foreground">
-                                Created {new Date(school.created_at).toLocaleDateString()}
+                            <div>
+                              <p className="text-muted-foreground">Students</p>
+                              <p className="font-medium">
+                                {school._count?.students || 0}
                               </p>
                             </div>
 
-                            <div className="flex gap-2">
-                              <RequestPrincipalTransfer
-                                schoolId={school.id}
-                                currentPrincipalId={school.principal?.full_name}
-                              />
-                              <Button variant="outline" size="sm">
-                                View Details
-                              </Button>
+                            <div>
+                              <p className="text-muted-foreground">Staff</p>
+                              <p className="font-medium">
+                                {school._count?.staff || 0}
+                              </p>
                             </div>
                           </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
 
-          <TabsContent value="analytics">
-            <Card>
-              <CardHeader>
-                <CardTitle>Network Analytics</CardTitle>
-                <CardDescription>
-                  Consolidated performance metrics across all schools
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8 text-muted-foreground">
-                  Coming soon: Network-wide analytics dashboard
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+                          <p className="text-xs text-muted-foreground">
+                            Created {new Date(school.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
 
-          <TabsContent value="billing">
-            <Card>
-              <CardHeader>
-                <CardTitle>Billing & Subscriptions</CardTitle>
-                <CardDescription>
-                  Manage organization-wide billing and plan details
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8 text-muted-foreground">
-                  Coming soon: Billing management interface
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+                        <div className="flex gap-2">
+                          <RequestPrincipalTransfer
+                            schoolId={school.id}
+                            currentPrincipalId={school.principal?.full_name}
+                          />
+                          <Button variant="outline" size="sm">
+                            View Details
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </DashboardLayout>
   );

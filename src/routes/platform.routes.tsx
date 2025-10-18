@@ -6,7 +6,7 @@ import { Route } from "react-router-dom";
 import { lazy } from "react";
 import { RBACRoute } from "@/components/RBACRoute";
 
-const PlatformAdminDashboard = lazy(() => import("@/pages/PlatformAdminDashboard"));
+const PlatformDashboard = lazy(() => import("@/pages/platform/PlatformDashboard"));
 const TenantsDirectory = lazy(() => import("@/pages/platform/TenantsDirectory"));
 const PlatformSubscriptions = lazy(() => import("@/pages/platform/PlatformSubscriptions"));
 const PlatformTransfers = lazy(() => import("@/pages/platform/PlatformTransfers"));
@@ -17,8 +17,8 @@ const PlatformAuditLogs = lazy(() => import("@/pages/platform/PlatformAuditLogs"
 
 export const platformRoutes = (
   <>
-    <Route path="/platform-admin" element={<RBACRoute path="/platform-admin"><PlatformAdminDashboard /></RBACRoute>} />
-    <Route path="/platform-admin/dashboard" element={<RBACRoute path="/platform-admin/dashboard"><PlatformAdminDashboard /></RBACRoute>} />
+    <Route path="/platform-admin" element={<RBACRoute path="/platform-admin"><PlatformDashboard /></RBACRoute>} />
+    <Route path="/platform-admin/dashboard" element={<RBACRoute path="/platform-admin/dashboard"><PlatformDashboard /></RBACRoute>} />
     <Route path="/platform-admin/tenants" element={<RBACRoute path="/platform-admin/tenants"><TenantsDirectory /></RBACRoute>} />
     <Route path="/platform-admin/subscriptions" element={<RBACRoute path="/platform-admin/subscriptions"><PlatformSubscriptions /></RBACRoute>} />
     <Route path="/platform-admin/transfers" element={<RBACRoute path="/platform-admin/transfers"><PlatformTransfers /></RBACRoute>} />

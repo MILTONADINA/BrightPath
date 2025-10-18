@@ -1,0 +1,120 @@
+import { useLocation, NavLink } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useState, useEffect } from "react";
+import {
+  Home,
+  Users,
+  BookOpen,
+  CreditCard,
+  UserCog,
+  Calendar,
+  Building,
+  Building2,
+  BarChart3,
+  GraduationCap,
+  UserCheck,
+  MessageSquare,
+  Library,
+} from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
+const getMenuItems = (institutionLevel: string) => {
+  const libraryLabel = (() => {
+    if (["primary", "secondary", "high_school"].includes(institutionLevel)) {
+      return "Library & Resources";
+    } else if (["university", "college"].includes(institutionLevel)) {
+      return "Library & Courses";
+    } else if (institutionLevel === "tvet") {
+      return "Library & Programs";
+    }
+    return "Library & Resources";
+  })();
+
+  return [
+    {
+      title: "Dashboard",
+      url: "/dashboard",
+      icon: Home,
+      roles: ["admin", "principal", "teacher", "finance", "student", "parent", "school_admin", "platform_admin"],
+    },
+    { title: "Students", url: "/students", icon: Users, roles: ["admin", "principal", "teacher"] },
+    { title: "Academic Management", url: "/academic-setup", icon: GraduationCap, roles: ["admin", "principal"] },
+    {
+      title: "Grades & Exams",
+      url: "/grades",
+      icon: BookOpen,
+      roles: ["admin", "teacher", "exam_officer", "hod", "student"],
+    },
+    { title: "Schedule & Calendar", url: "/calendar", icon: Calendar, roles: ["admin", "teacher", "student"] },
+    { title: "Attendance", url: "/attendance", icon: UserCheck, roles: ["admin", "teacher", "student"] },
+    { title: "Fee Management", url: "/fees", icon: CreditCard, roles: ["admin", "finance", "student", "parent"] },
+    { title: "Analytics & Reports", url: "/analytics", icon: BarChart3, roles: ["admin", "principal", "teacher"] },
+    { title: "Staff & Team", url: "/staff", icon: UserCog, roles: ["admin", "principal"] },
+    { title: "Communication", url: "/communication", icon: MessageSquare, roles: ["admin", "teacher"] },
+    { title: libraryLabel, url: "/library", icon: Library, roles: ["admin", "librarian", "student", "teacher", "hod"] },
+    { title: "Platform Administration", url: "/platform-admin", icon: Building, roles: ["platform_admin"] },
+    { title: "School Management", url: "/school-admin/institutions", icon: Building2, roles: ["school_admin"] },
+    { title: "Parent Portal", url: "/parent-dashboard", icon: Home, roles: ["parent"] },
+  ];
+};
+
+export function IconSidebar() {
+  const location = useLocation();
+  const { profile, roles } = useAuth();
+  const [institutionLevel, setInstitutionLevel] = useState<string>("primary");
+
+  useEffect(() => {
+    const fetchTenantInfo = async () => {
+      if (!profile?.tenant_id) return;
+
+      const { data } = await supabase.from("tenants").select("institution_level").eq("id", profile.tenant_id).single();
+
+      if (data?.institution_level) {
+        setInstitutionLevel(data.institution_level);
+      }
+    };
+
+    fetchTenantInfo();
+  }, [profile?.tenant_id]);
+
+  const isActive = (url: string) => location.pathname === url;
+
+  const menuItems = getMenuItems(institutionLevel);
+  const userRoles = (roles?.map((r) => r.role) || []) as string[];
+  const visibleMenuItems = menuItems.filter((item) => item.roles.some((role) => userRoles.includes(role)));
+
+  return (
+    <TooltipProvider delayDuration={0}>
+      <aside className="fixed left-0 top-14 sm:top-16 bottom-0 w-16 bg-sidebar border-r border-border z-40 flex flex-col items-center py-4 gap-2 overflow-y-auto">
+        {visibleMenuItems.map((item) => {
+          const Icon = item.icon;
+          const active = isActive(item.url);
+
+          return (
+            <Tooltip key={item.title}>
+              <TooltipTrigger asChild>
+                <NavLink
+                  to={item.url}
+                  className={`
+                    flex items-center justify-center w-12 h-12 rounded-lg transition-all duration-200
+                    ${active 
+                      ? "bg-accent text-accent-foreground shadow-sm" 
+                      : "hover:bg-accent/50 text-muted-foreground hover:text-foreground"
+                    }
+                  `}
+                  aria-label={item.title}
+                >
+                  <Icon className="h-5 w-5 shrink-0" />
+                </NavLink>
+              </TooltipTrigger>
+              <TooltipContent side="right" className="font-medium">
+                {item.title}
+              </TooltipContent>
+            </Tooltip>
+          );
+        })}
+      </aside>
+    </TooltipProvider>
+  );
+}

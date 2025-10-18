@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { UserPlus, FileText, DollarSign, Calendar, BookOpen, Users, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import { toast } from "@/hooks/use-toast";
 import { useState } from "react";
 import {
@@ -24,7 +24,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export function QuickActions() {
   const navigate = useNavigate();
-  const { hasRole } = useAuth();
+  const { canPerformAction } = useCapabilities();
   const [attendanceDialogOpen, setAttendanceDialogOpen] = useState(false);
   const [selectedClass, setSelectedClass] = useState<string>("");
 
@@ -40,7 +40,7 @@ export function QuickActions() {
       if (error) throw error;
       return data;
     },
-    enabled: hasRole("teacher") || hasRole("admin"),
+    enabled: canPerformAction("mark_attendance"),
   });
 
   const handleMarkAttendance = () => {
@@ -94,7 +94,7 @@ export function QuickActions() {
       description: "Register new student",
       onClick: handleAddStudent,
       color: "text-blue-500",
-      roles: ["admin", "principal"],
+      action: "manage_students",
     },
     {
       icon: Calendar,
@@ -102,7 +102,7 @@ export function QuickActions() {
       description: "Record today's attendance",
       onClick: handleMarkAttendance,
       color: "text-green-500",
-      roles: ["teacher", "admin"],
+      action: "mark_attendance",
     },
     {
       icon: FileText,
@@ -110,7 +110,7 @@ export function QuickActions() {
       description: "Generate fee invoice",
       onClick: handleCreateInvoice,
       color: "text-yellow-500",
-      roles: ["finance", "admin"],
+      action: "create_invoices",
     },
     {
       icon: BookOpen,
@@ -118,7 +118,7 @@ export function QuickActions() {
       description: "Record student grades",
       onClick: handleEnterGrades,
       color: "text-purple-500",
-      roles: ["teacher", "admin"],
+      action: "enter_grades_own",
     },
     {
       icon: DollarSign,
@@ -126,7 +126,7 @@ export function QuickActions() {
       description: "Log fee payment",
       onClick: handleRecordPayment,
       color: "text-emerald-500",
-      roles: ["finance", "admin"],
+      action: "record_payments",
     },
     {
       icon: Users,
@@ -134,13 +134,13 @@ export function QuickActions() {
       description: "Access reports & insights",
       onClick: () => navigate("/analytics"),
       color: "text-orange-500",
-      roles: ["admin", "principal", "teacher"],
+      action: "view_school_analytics",
     },
   ];
 
-  // Filter actions based on user roles
+  // Filter actions based on user capabilities
   const availableActions = actions.filter(action => 
-    action.roles.some(role => hasRole(role))
+    canPerformAction(action.action)
   );
 
   return (

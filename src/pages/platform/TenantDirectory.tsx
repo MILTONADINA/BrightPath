@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Building2, Users, Calendar } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { DashboardLayout } from "@/components/DashboardLayout";
 
 export default function TenantDirectory() {
   const { data: tenants, isLoading } = useQuery({
@@ -47,14 +48,17 @@ export default function TenantDirectory() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </DashboardLayout>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <DashboardLayout>
+      <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Tenant Directory</h1>
         <p className="text-muted-foreground">Manage all institutions on the platform</p>
@@ -139,5 +143,6 @@ export default function TenantDirectory() {
         </CardContent>
       </Card>
     </div>
+    </DashboardLayout>
   );
 }

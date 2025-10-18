@@ -78,20 +78,21 @@ export function UpcomingEventsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Upcoming Events</CardTitle>
-        <CardDescription>Important dates and schedules</CardDescription>
+        <CardTitle className="text-base sm:text-lg">Upcoming Events</CardTitle>
+        <CardDescription className="text-xs sm:text-sm">Important dates and schedules</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           {events.length === 0 ? (
-            <div className="text-center py-8 space-y-2">
-              <Calendar className="h-12 w-12 mx-auto text-muted-foreground/50" />
-              <p className="text-sm text-muted-foreground">
+            <div className="text-center py-6 sm:py-8 space-y-2">
+              <Calendar className="h-10 w-10 sm:h-12 sm:w-12 mx-auto text-muted-foreground/50" />
+              <p className="text-sm sm:text-sm text-muted-foreground">
                 No upcoming events
               </p>
               <Button 
                 variant="outline" 
                 size="sm"
+                className="min-h-[36px] sm:min-h-[32px]"
                 onClick={() => navigate("/calendar")}
               >
                 View Calendar
@@ -103,53 +104,53 @@ export function UpcomingEventsCard() {
                 <div
                   key={event.id}
                   onClick={() => handleEventClick(event.id)}
-                  className="group flex items-start gap-3 p-3 border rounded-lg hover:bg-muted/50 hover:border-primary/50 hover:shadow-md transition-all duration-300 cursor-pointer hover:-translate-y-0.5"
+                  className="group flex items-start gap-3 sm:gap-4 p-3 sm:p-4 border rounded-lg hover:bg-muted/50 hover:border-primary/50 hover:shadow-md transition-all duration-300 cursor-pointer hover:-translate-y-0.5 touch-manipulation"
                 >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-all duration-300 group-hover:scale-105">
-                    <Calendar className="h-6 w-6 text-primary transition-transform duration-300 group-hover:scale-110" />
+                  <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-all duration-300 group-hover:scale-105">
+                    <Calendar className="h-6 w-6 sm:h-7 sm:w-7 text-primary transition-transform duration-300 group-hover:scale-110" />
                   </div>
-                  <div className="flex-1 space-y-1 min-w-0">
+                  <div className="flex-1 space-y-1 sm:space-y-2 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="font-semibold text-sm group-hover:text-primary transition-colors">
+                      <h4 className="font-semibold text-base sm:text-sm group-hover:text-primary transition-colors">
                         {event.title}
                       </h4>
                       {getEventBadge(event.type)}
                     </div>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
+                    <div className="flex items-center gap-2 sm:gap-3 text-sm sm:text-xs text-muted-foreground flex-wrap">
                       <div className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3" />
+                        <Calendar className="h-4 w-4 sm:h-3 sm:w-3" />
                         <span>{format(event.date, "MMM dd, yyyy")}</span>
                       </div>
                       <div className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
+                        <Clock className="h-4 w-4 sm:h-3 sm:w-3" />
                         <span>{event.time}</span>
                       </div>
                     </div>
                     {event.location && (
-                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <MapPin className="h-3 w-3" />
+                      <div className="flex items-center gap-1 text-sm sm:text-xs text-muted-foreground">
+                        <MapPin className="h-4 w-4 sm:h-3 sm:w-3" />
                         <span>{event.location}</span>
                       </div>
                     )}
                   </div>
-                  <div className="flex flex-col items-end gap-1 shrink-0">
+                  <div className="flex flex-col items-end gap-1 sm:gap-2 shrink-0">
                     <Badge 
                       variant="outline" 
                       className={cn(
-                        "text-xs",
+                        "text-xs sm:text-xs",
                         isToday(event.date) && "border-primary text-primary"
                       )}
                     >
                       {getDaysUntil(event.date)}
                     </Badge>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                    <ArrowRight className="h-5 w-5 sm:h-4 sm:w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
                   </div>
                 </div>
               ))}
               
               <Button 
                 variant="outline" 
-                className="w-full group"
+                className="w-full group min-h-[44px] sm:min-h-[40px]"
                 onClick={() => navigate("/calendar")}
               >
                 View All Events

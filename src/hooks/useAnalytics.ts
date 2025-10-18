@@ -283,14 +283,17 @@ export function useStaffAnalytics() {
       });
 
       // Get department distribution
-      const { data: staff } = await supabase
-        .from("staff")
-        .select("department");
+      const { data: staffDepts } = await supabase
+        .from("staff_departments")
+        .select(`
+          departments!inner(name)
+        `);
 
       const departmentDistribution: Record<string, number> = {};
-      staff?.forEach((s) => {
-        if (s.department) {
-          departmentDistribution[s.department] = (departmentDistribution[s.department] || 0) + 1;
+      staffDepts?.forEach((sd) => {
+        const deptName = (sd.departments as any)?.name;
+        if (deptName) {
+          departmentDistribution[deptName] = (departmentDistribution[deptName] || 0) + 1;
         }
       });
 

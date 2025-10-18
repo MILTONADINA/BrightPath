@@ -4715,6 +4715,50 @@ export type Database = {
           },
         ]
       }
+      stripe_settings: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_enabled: boolean | null
+          is_test_mode: boolean | null
+          publishable_key: string
+          secret_key: string
+          tenant_id: string
+          updated_at: string | null
+          webhook_secret: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_enabled?: boolean | null
+          is_test_mode?: boolean | null
+          publishable_key: string
+          secret_key: string
+          tenant_id: string
+          updated_at?: string | null
+          webhook_secret?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_enabled?: boolean | null
+          is_test_mode?: boolean | null
+          publishable_key?: string
+          secret_key?: string
+          tenant_id?: string
+          updated_at?: string | null
+          webhook_secret?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stripe_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_pin_verification: {
         Row: {
           created_at: string

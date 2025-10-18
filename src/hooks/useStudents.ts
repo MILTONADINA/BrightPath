@@ -149,6 +149,18 @@ export function useCreateStudent() {
 
   return useMutation({
     mutationFn: async (studentData: StudentFormData) => {
+      // Check quota before creating student
+      if (!profile?.tenant_id) {
+        throw new Error("User not authenticated");
+      }
+
+      const { checkQuotaAvailable, incrementUsage } = await import("@/lib/entitlements/quotaService");
+      const quotaCheck = await checkQuotaAvailable(profile.tenant_id, "max_students", 1);
+      
+      if (!quotaCheck.allowed) {
+        throw new Error(quotaCheck.reason || "Student limit reached. Please upgrade your plan.");
+      }
+
       // Use RPC function to create student with profile atomically
       const { data, error } = await supabase.rpc('create_student_with_profile', {
         p_full_name: studentData.full_name,

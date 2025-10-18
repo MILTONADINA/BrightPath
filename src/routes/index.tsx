@@ -24,6 +24,7 @@ import { analyticsRoutes } from "./analytics.routes";
 import { communicationRoutes } from "./communication.routes";
 import { platformRoutes } from "./platform.routes";
 import { securityRoutes } from "./security.routes";
+import { ownerRoutes } from "./owner.routes";
 
 export function AppRoutes() {
   return (
@@ -44,6 +45,7 @@ export function AppRoutes() {
           {analyticsRoutes}
           {communicationRoutes}
           {securityRoutes}
+          {ownerRoutes}
         </Route>
 
         {/* Platform Routes (Vendor/Owner only) */}

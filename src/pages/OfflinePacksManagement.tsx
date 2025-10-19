@@ -99,28 +99,28 @@ export default function OfflinePacksManagement() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Offline Content Packs</h1>
-          <p className="text-muted-foreground">
+    <div className="space-y-8 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 sm:gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-5xl sm:text-3xl font-bold">Offline Content Packs</h1>
+          <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
             Download course materials for offline access
           </p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
+            <Button className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto shrink-0">
+              <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
               Create Pack
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-w-2xl sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Create Offline Pack</DialogTitle>
+              <DialogTitle className="text-3xl sm:text-lg">Create Offline Pack</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="name">Pack Name</Label>
+            <div className="space-y-6 sm:space-y-4">
+              <div className="space-y-3 sm:space-y-2">
+                <Label htmlFor="name" className="text-lg sm:text-sm">Pack Name</Label>
                 <Input
                   id="name"
                   value={formData.name}
@@ -128,11 +128,12 @@ export default function OfflinePacksManagement() {
                     setFormData({ ...formData, name: e.target.value })
                   }
                   placeholder="e.g., Mathematics Term 1"
+                  className="min-h-[56px] sm:min-h-[44px] text-lg sm:text-base"
                 />
               </div>
 
-              <div>
-                <Label htmlFor="description">Description</Label>
+              <div className="space-y-3 sm:space-y-2">
+                <Label htmlFor="description" className="text-lg sm:text-sm">Description</Label>
                 <Textarea
                   id="description"
                   value={formData.description}

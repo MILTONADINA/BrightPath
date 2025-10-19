@@ -103,10 +103,10 @@ export default function ConsentManagement() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-8 sm:space-y-6">
         <div>
-          <h1 className="text-3xl font-bold">Communication Preferences</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-5xl sm:text-3xl font-bold">Communication Preferences</h1>
+          <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
             Control how you receive messages and notifications
           </p>
         </div>
@@ -118,9 +118,9 @@ export default function ConsentManagement() {
               Choose which channels you'd like to receive messages on
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-8 sm:space-y-6">
             {isLoading ? (
-              <p className="text-sm text-muted-foreground">Loading preferences...</p>
+              <p className="text-lg sm:text-sm text-muted-foreground">Loading preferences...</p>
             ) : (
               Object.entries(channelConfig).map(([channel, config]) => {
                 const consent = consents?.find((c) => c.channel === channel);
@@ -129,17 +129,17 @@ export default function ConsentManagement() {
                 return (
                   <div
                     key={channel}
-                    className="flex items-center justify-between space-x-4 p-4 rounded-lg border"
+                    className="flex items-center justify-between space-x-6 sm:space-x-4 p-6 sm:p-4 rounded-lg border"
                   >
-                    <div className="flex items-center space-x-4">
-                      <div className="p-2 rounded-lg bg-primary/10">
-                        <Icon className="h-5 w-5 text-primary" />
+                    <div className="flex items-center space-x-6 sm:space-x-4 flex-1 min-w-0">
+                      <div className="p-3 sm:p-2 rounded-lg bg-primary/10 shrink-0">
+                        <Icon className="h-8 w-8 sm:h-5 sm:w-5 text-primary" />
                       </div>
-                      <div>
-                        <Label htmlFor={channel} className="font-medium">
+                      <div className="min-w-0">
+                        <Label htmlFor={channel} className="font-medium text-lg sm:text-base">
                           {config.label}
                         </Label>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-base sm:text-sm text-muted-foreground">
                           {config.description}
                         </p>
                       </div>
@@ -154,6 +154,7 @@ export default function ConsentManagement() {
                         })
                       }
                       disabled={toggleMutation.isPending}
+                      className="touch-manipulation"
                     />
                   </div>
                 );
@@ -169,7 +170,7 @@ export default function ConsentManagement() {
               Your privacy and preferences matter to us
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2 text-sm text-muted-foreground">
+          <CardContent className="space-y-3 sm:space-y-2 text-base sm:text-sm text-muted-foreground">
             <p>
               • You control which channels you receive messages on
             </p>

@@ -45,34 +45,34 @@ export default function ResourceLibrary() {
   );
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      <div className="mb-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">Resource Library</h1>
-            <p className="text-muted-foreground mt-2">
+    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-7xl">
+      <div className="mb-8 sm:mb-6">
+        <div className="flex flex-col sm:flex-row items-start justify-between gap-5 sm:gap-4">
+          <div className="flex-1">
+            <h1 className="text-5xl sm:text-3xl font-bold">Resource Library</h1>
+            <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
               Access shared resources from across your organization
             </p>
           </div>
-          <Button>
-            <Plus className="h-4 w-4 mr-2" />
+          <Button className="touch-manipulation min-h-[56px] sm:min-h-[44px] shrink-0">
+            <Plus className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
             Share Resource
           </Button>
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-4 mb-6">
+      <div className="flex flex-col md:flex-row gap-5 sm:gap-4 mb-8 sm:mb-6">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-4 sm:left-3 top-1/2 transform -translate-y-1/2 h-6 w-6 sm:h-4 sm:w-4 text-muted-foreground" />
           <Input
             placeholder="Search resources..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
+            className="pl-12 sm:pl-10 text-lg sm:text-base min-h-[56px] sm:min-h-[44px]"
           />
         </div>
         <Select value={selectedType} onValueChange={setSelectedType}>
-          <SelectTrigger className="w-full md:w-[200px]">
+          <SelectTrigger className="w-full md:w-[240px] sm:md:w-[200px] min-h-[56px] sm:min-h-[44px] text-lg sm:text-base">
             <SelectValue placeholder="Filter by type" />
           </SelectTrigger>
           <SelectContent>
@@ -87,15 +87,15 @@ export default function ResourceLibrary() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">
+        <div className="text-center py-16 sm:py-12 text-xl sm:text-base text-muted-foreground">
           Loading resources...
         </div>
       ) : filteredResources.length === 0 ? (
         <Card>
-          <CardContent className="text-center py-12">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No resources found</h3>
-            <p className="text-muted-foreground">
+          <CardContent className="text-center py-16 sm:py-12">
+            <FolderOpen className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-6 sm:mb-4" />
+            <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No resources found</h3>
+            <p className="text-lg sm:text-base text-muted-foreground">
               {searchQuery || selectedType !== "all"
                 ? "Try adjusting your filters"
                 : "Be the first to share a resource with your organization"}
@@ -104,23 +104,23 @@ export default function ResourceLibrary() {
         </Card>
       ) : (
         <>
-          <div className="mb-4 flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
+          <div className="mb-6 sm:mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-2">
+            <p className="text-lg sm:text-sm text-muted-foreground">
               {filteredResources.length} resources found
             </p>
-            <div className="flex gap-2">
-              <Badge variant="outline">
+            <div className="flex flex-wrap gap-3 sm:gap-2">
+              <Badge variant="outline" className="text-base sm:text-sm">
                 {resources.filter(r => r.resource_type === 'course_material').length} Materials
               </Badge>
-              <Badge variant="outline">
+              <Badge variant="outline" className="text-base sm:text-sm">
                 {resources.filter(r => r.resource_type === 'assessment').length} Assessments
               </Badge>
-              <Badge variant="outline">
+              <Badge variant="outline" className="text-base sm:text-sm">
                 {resources.filter(r => r.resource_type === 'lesson_plan').length} Lesson Plans
               </Badge>
             </div>
           </div>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
             {filteredResources.map((resource) => (
               <SharedResourceCard
                 key={resource.id}

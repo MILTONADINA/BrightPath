@@ -116,16 +116,16 @@ export default function TenantManagement() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">Tenant Management</h1>
-            <p className="text-muted-foreground">Manage all tenants and their configurations</p>
+      <div className="space-y-8 sm:space-y-6">
+        <div className="flex flex-col sm:flex-row items-start justify-between gap-5 sm:gap-4">
+          <div className="flex-1">
+            <h1 className="text-5xl sm:text-3xl font-bold">Tenant Management</h1>
+            <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">Manage all tenants and their configurations</p>
           </div>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
-              <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
+              <Button onClick={() => setIsCreateDialogOpen(true)} className="touch-manipulation min-h-[56px] sm:min-h-[44px] shrink-0">
+                <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
                 Create Tenant
               </Button>
             </DialogTrigger>
@@ -208,11 +208,11 @@ export default function TenantManagement() {
                 </div>
               </div>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+                <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
                   Cancel
                 </Button>
-                <Button onClick={handleCreate} disabled={createTenant.isPending}>
-                  {createTenant.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                <Button onClick={handleCreate} disabled={createTenant.isPending} className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
+                  {createTenant.isPending && <Loader2 className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
                   Create
                 </Button>
               </DialogFooter>
@@ -222,13 +222,13 @@ export default function TenantManagement() {
 
         <Card>
           <CardHeader>
-            <CardTitle>All Tenants</CardTitle>
-            <CardDescription>View and manage all tenants in the system</CardDescription>
+            <CardTitle className="text-2xl sm:text-xl">All Tenants</CardTitle>
+            <CardDescription className="text-lg sm:text-base">View and manage all tenants in the system</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              <div className="flex justify-center py-16 sm:py-12">
+                <Loader2 className="h-12 w-12 sm:h-8 sm:w-8 animate-spin text-muted-foreground" />
               </div>
             ) : (
               <Table>
@@ -266,20 +266,22 @@ export default function TenantManagement() {
                         {new Date(tenant.created_at).toLocaleDateString()}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
+                        <div className="flex justify-end gap-3 sm:gap-2">
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => openEditDialog(tenant)}
+                            className="touch-manipulation min-h-[48px] min-w-[48px] sm:min-h-[36px] sm:min-w-[36px]"
                           >
-                            <Pencil className="h-4 w-4" />
+                            <Pencil className="h-6 w-6 sm:h-4 sm:w-4" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => openDeleteDialog(tenant)}
+                            className="touch-manipulation min-h-[48px] min-w-[48px] sm:min-h-[36px] sm:min-w-[36px]"
                           >
-                            <Trash2 className="h-4 w-4 text-destructive" />
+                            <Trash2 className="h-6 w-6 sm:h-4 sm:w-4 text-destructive" />
                           </Button>
                         </div>
                       </TableCell>
@@ -370,11 +372,11 @@ export default function TenantManagement() {
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+              <Button variant="outline" onClick={() => setIsEditDialogOpen(false)} className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
                 Cancel
               </Button>
-              <Button onClick={handleEdit} disabled={updateTenant.isPending}>
-                {updateTenant.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Button onClick={handleEdit} disabled={updateTenant.isPending} className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
+                {updateTenant.isPending && <Loader2 className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
                 Save Changes
               </Button>
             </DialogFooter>
@@ -391,11 +393,11 @@ export default function TenantManagement() {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)}>
+              <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)} className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
                 Cancel
               </AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                {deleteTenant.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 touch-manipulation min-h-[56px] sm:min-h-[44px]">
+                {deleteTenant.isPending && <Loader2 className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
                 Delete
               </AlertDialogAction>
             </AlertDialogFooter>

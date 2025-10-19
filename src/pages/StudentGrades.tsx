@@ -79,11 +79,11 @@ export default function StudentGrades() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-8 sm:space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold">My Grades</h1>
-            <p className="text-muted-foreground">View your academic performance and statistics</p>
+            <h1 className="text-5xl sm:text-3xl font-bold">My Grades</h1>
+            <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">View your academic performance and statistics</p>
           </div>
         </div>
 

@@ -97,45 +97,45 @@ export default function StudentFees() {
   ) || 0;
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 space-y-8 sm:space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">My Fees</h1>
-          <p className="text-muted-foreground">View your fee statements and payments</p>
+          <h1 className="text-5xl sm:text-3xl font-bold">My Fees</h1>
+          <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">View your fee statements and payments</p>
         </div>
       </div>
 
       {/* Stats Overview */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-6 sm:gap-4 md:grid-cols-3">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
-            <DollarSign className="h-4 w-4 text-success" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-2">
+            <CardTitle className="text-lg sm:text-sm font-medium">Total Paid</CardTitle>
+            <DollarSign className="h-8 w-8 sm:h-4 sm:w-4 text-success" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-success">
+            <div className="text-4xl sm:text-2xl font-bold text-success">
               {formatCurrency(totalPaid, "KES")}
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Balance</CardTitle>
-            <AlertCircle className="h-4 w-4 text-warning" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-2">
+            <CardTitle className="text-lg sm:text-sm font-medium">Balance</CardTitle>
+            <AlertCircle className="h-8 w-8 sm:h-4 sm:w-4 text-warning" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-warning">
+            <div className="text-4xl sm:text-2xl font-bold text-warning">
               {formatCurrency(totalOwed, "KES")}
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Invoices</CardTitle>
-            <Receipt className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-2">
+            <CardTitle className="text-lg sm:text-sm font-medium">Total Invoices</CardTitle>
+            <Receipt className="h-8 w-8 sm:h-4 sm:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{invoices?.length || 0}</div>
+            <div className="text-4xl sm:text-2xl font-bold">{invoices?.length || 0}</div>
           </CardContent>
         </Card>
       </div>
@@ -143,61 +143,61 @@ export default function StudentFees() {
       {/* Invoices List */}
       <Card>
         <CardHeader>
-          <CardTitle>Fee Statements</CardTitle>
-          <CardDescription>Your invoices and payment history</CardDescription>
+          <CardTitle className="text-2xl sm:text-xl">Fee Statements</CardTitle>
+          <CardDescription className="text-lg sm:text-base">Your invoices and payment history</CardDescription>
         </CardHeader>
         <CardContent>
           {!invoices || invoices.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
+            <div className="text-center py-16 sm:py-12 text-xl sm:text-base text-muted-foreground">
               No invoices found
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-6 sm:space-y-4">
               {invoices.map((invoice) => {
                 const balance = Number(invoice.total_amount) - Number(invoice.paid_amount || 0);
                 return (
                   <div
                     key={invoice.id}
-                    className="border rounded-lg p-4 space-y-3"
+                    className="border rounded-lg p-6 sm:p-4 space-y-5 sm:space-y-3"
                   >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="font-semibold">{invoice.invoice_number}</h3>
-                        <p className="text-sm text-muted-foreground">
+                    <div className="flex items-center justify-between gap-4 sm:gap-2">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-xl sm:text-base font-semibold">{invoice.invoice_number}</h3>
+                        <p className="text-base sm:text-sm text-muted-foreground mt-1">
                           {invoice.terms?.name} • Due: {new Date(invoice.due_date).toLocaleDateString()}
                         </p>
                       </div>
-                      <Badge variant={invoice.status === "paid" ? "default" : "secondary"}>
+                      <Badge variant={invoice.status === "paid" ? "default" : "secondary"} className="shrink-0">
                         {invoice.status}
                       </Badge>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-4 text-sm">
+                    <div className="grid grid-cols-3 gap-6 sm:gap-4 text-base sm:text-sm">
                       <div>
                         <p className="text-muted-foreground">Total Amount</p>
-                        <p className="font-semibold">
+                        <p className="text-xl sm:text-base font-semibold mt-1">
                           {formatCurrency(Number(invoice.total_amount), "KES")}
                         </p>
                       </div>
                       <div>
                         <p className="text-muted-foreground">Paid</p>
-                        <p className="font-semibold text-success">
+                        <p className="text-xl sm:text-base font-semibold text-success mt-1">
                           {formatCurrency(Number(invoice.paid_amount || 0), "KES")}
                         </p>
                       </div>
                       <div>
                         <p className="text-muted-foreground">Balance</p>
-                        <p className="font-semibold text-warning">
+                        <p className="text-xl sm:text-base font-semibold text-warning mt-1">
                           {formatCurrency(balance, "KES")}
                         </p>
                       </div>
                     </div>
 
                     {/* Invoice Items */}
-                    <div className="border-t pt-3 space-y-2">
-                      <p className="text-sm font-medium">Items:</p>
+                    <div className="border-t pt-5 sm:pt-3 space-y-3 sm:space-y-2">
+                      <p className="text-base sm:text-sm font-medium">Items:</p>
                       {invoice.invoice_items?.map((item, idx) => (
-                        <div key={idx} className="flex justify-between text-sm">
+                        <div key={idx} className="flex justify-between text-base sm:text-sm">
                           <span className="text-muted-foreground">{item.description}</span>
                           <span>{formatCurrency(Number(item.amount), "KES")}</span>
                         </div>
@@ -206,18 +206,18 @@ export default function StudentFees() {
 
                     {/* Payment History */}
                     {invoice.payments && invoice.payments.length > 0 && (
-                      <div className="border-t pt-3 space-y-2">
-                        <p className="text-sm font-medium flex items-center gap-2">
-                          <CreditCard className="h-4 w-4" />
+                      <div className="border-t pt-5 sm:pt-3 space-y-3 sm:space-y-2">
+                        <p className="text-base sm:text-sm font-medium flex items-center gap-2">
+                          <CreditCard className="h-6 w-6 sm:h-4 sm:w-4" />
                           Payment History:
                         </p>
                         {invoice.payments.map((payment) => (
-                          <div key={payment.id} className="flex justify-between text-sm">
+                          <div key={payment.id} className="flex justify-between text-base sm:text-sm">
                             <div>
                               <span className="text-muted-foreground">
                                 {new Date(payment.paid_at).toLocaleDateString()} • {payment.method}
                               </span>
-                              <p className="text-xs text-muted-foreground">
+                              <p className="text-sm sm:text-xs text-muted-foreground mt-1">
                                 Ref: {payment.payment_reference}
                               </p>
                             </div>
@@ -231,15 +231,15 @@ export default function StudentFees() {
 
                     {/* Payment Actions */}
                     {balance > 0 && (
-                      <div className="border-t pt-3">
+                      <div className="border-t pt-5 sm:pt-3">
                         <Button
-                          className="w-full"
+                          className="w-full touch-manipulation min-h-[56px] sm:min-h-[44px]"
                           onClick={() => {
                             setSelectedInvoice(invoice);
                             setMpesaDialogOpen(true);
                           }}
                         >
-                          <Smartphone className="mr-2 h-4 w-4" />
+                          <Smartphone className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
                           Pay with M-Pesa
                         </Button>
                       </div>

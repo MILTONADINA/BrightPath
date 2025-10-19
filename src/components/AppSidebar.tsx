@@ -166,9 +166,9 @@ export function AppSidebar() {
       {/* Keep content pinned to top in all states */}
       <SidebarContent
         className="
-          flex-1 px-0 pr-3 gap-0
+          flex-1 px-0 pr-4 sm:pr-3 gap-0
           flex flex-col !justify-start !items-start
-          pt-[68px] sm:pt-[80px] md:pt-[84px] lg:pt-[88px]
+          pt-[72px] sm:pt-[80px] md:pt-[84px] lg:pt-[88px]
           data-[collapsible=icon]:!justify-start
           data-[collapsible=icon]:!items-start
         "
@@ -177,7 +177,7 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu
               className="
-                gap-1 mt-0
+                gap-1.5 sm:gap-1 mt-0
                 !justify-start
                 data-[collapsible=icon]:!justify-start
               "
@@ -193,8 +193,8 @@ export function AppSidebar() {
                       isActive={active}
                       tooltip={collapsed ? item.title : undefined}
                       className={`
-                        min-h-[48px] group relative transition-all duration-200
-                        ${collapsed ? "pl-0" : "pl-3 sm:pl-4 md:pl-6"}
+                        min-h-[52px] sm:min-h-[48px] group relative transition-all duration-200 touch-manipulation
+                        ${collapsed ? "pl-0" : "pl-4 sm:pl-3 md:pl-4 lg:pl-6"}
                         ${active ? "bg-accent text-accent-foreground shadow-sm" : "hover:bg-accent/50"}
                         ${item.isLogout ? "text-destructive hover:text-destructive hover:bg-destructive/10" : ""}
                       `}
@@ -202,17 +202,17 @@ export function AppSidebar() {
                     >
                       {item.isLogout ? (
                         <>
-                          <Icon className="h-5 w-5 shrink-0 transition-transform group-hover:scale-110" />
-                          {!collapsed && <span className="truncate text-sm font-medium">{item.title}</span>}
+                          <Icon className="h-6 w-6 sm:h-5 sm:w-5 shrink-0 transition-transform group-hover:scale-110" />
+                          {!collapsed && <span className="truncate text-base sm:text-sm font-medium">{item.title}</span>}
                         </>
                       ) : (
                         <NavLink
                           to={item.url}
-                          className={`flex items-center ${collapsed ? "gap-0" : "gap-3"} w-full`}
+                          className={`flex items-center ${collapsed ? "gap-0" : "gap-3 sm:gap-3"} w-full`}
                           aria-label={item.title}
                         >
-                          <Icon className="h-5 w-5 shrink-0 transition-transform group-hover:scale-110" />
-                          {!collapsed && <span className="truncate text-sm font-medium">{item.title}</span>}
+                          <Icon className="h-6 w-6 sm:h-5 sm:w-5 shrink-0 transition-transform group-hover:scale-110" />
+                          {!collapsed && <span className="truncate text-base sm:text-sm font-medium">{item.title}</span>}
                         </NavLink>
                       )}
                     </SidebarMenuButton>
@@ -227,9 +227,9 @@ export function AppSidebar() {
       {!collapsed && (
         <>
           <Separator />
-          <div className="p-4 text-xs text-muted-foreground shrink-0">
+          <div className="p-5 sm:p-4 text-sm sm:text-xs text-muted-foreground shrink-0">
             <p className="font-medium">SchoolHub</p>
-            <p className="mt-1">School Management System</p>
+            <p className="mt-1.5 sm:mt-1">School Management System</p>
           </div>
         </>
       )}

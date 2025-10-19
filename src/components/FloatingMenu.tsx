@@ -123,30 +123,30 @@ export function FloatingMenu() {
         variant="ghost"
         size="icon"
         onClick={() => setOpen(true)}
-        className="h-10 w-10 sm:h-10 sm:w-10 touch-manipulation"
+        className="h-11 w-11 sm:h-10 sm:w-10 min-h-[44px] sm:min-h-[40px] min-w-[44px] sm:min-w-[40px] touch-manipulation"
         aria-label="Open menu"
       >
-        <Menu className="h-6 w-6 sm:h-5 sm:w-5" />
+        <Menu className="h-7 w-7 sm:h-6 sm:w-6" />
       </Button>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-[85vw] max-w-[320px] sm:w-[320px] p-0">
-          <SheetHeader className="border-b p-4 sm:p-5">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-md bg-foreground shrink-0">
-                <GraduationCap className="h-6 w-6 sm:h-5 sm:w-5 text-background" />
+        <SheetContent side="left" className="w-[85vw] max-w-[340px] sm:max-w-[320px] sm:w-[320px] p-0">
+          <SheetHeader className="border-b p-5 sm:p-4">
+            <div className="flex items-center gap-4 sm:gap-3">
+              <div className="flex h-12 w-12 sm:h-10 sm:w-10 items-center justify-center rounded-md bg-foreground shrink-0">
+                <GraduationCap className="h-7 w-7 sm:h-6 sm:w-6 text-background" />
               </div>
               <div className="flex flex-col min-w-0">
-                <SheetTitle className="text-lg sm:text-base font-bold truncate">SchoolHub</SheetTitle>
-                <span className="text-sm sm:text-xs text-muted-foreground truncate">
+                <SheetTitle className="text-xl sm:text-lg font-bold truncate">SchoolHub</SheetTitle>
+                <span className="text-base sm:text-sm text-muted-foreground truncate">
                   Management Portal
                 </span>
               </div>
             </div>
           </SheetHeader>
 
-          <ScrollArea className="h-[calc(100vh-88px)] sm:h-[calc(100vh-80px)]">
-            <div className="flex flex-col gap-1 p-3 sm:p-4">
+          <ScrollArea className="h-[calc(100vh-96px)] sm:h-[calc(100vh-88px)]">
+            <div className="flex flex-col gap-1.5 sm:gap-1 p-4 sm:p-3">
               {filteredItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = location.pathname === item.url;
@@ -155,10 +155,10 @@ export function FloatingMenu() {
                   <Button
                     key={item.title}
                     variant={isActive ? "secondary" : "ghost"}
-                    className="w-full justify-start gap-3 h-12 sm:h-11 btn-interactive text-base sm:text-sm touch-manipulation"
+                    className="w-full justify-start gap-4 sm:gap-3 h-14 sm:h-12 min-h-[56px] sm:min-h-[48px] btn-interactive text-base sm:text-sm touch-manipulation"
                     onClick={() => handleItemClick(item)}
                   >
-                    <Icon className="h-5 w-5 sm:h-4 sm:w-4 shrink-0 icon-pulse" />
+                    <Icon className="h-6 w-6 sm:h-5 sm:w-5 shrink-0 icon-pulse" />
                     <span className="truncate">{item.title}</span>
                   </Button>
                 );

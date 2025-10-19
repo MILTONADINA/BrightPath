@@ -73,57 +73,57 @@ export function TeacherDashboardView() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8 sm:space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Teacher Dashboard</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-5xl sm:text-3xl font-bold">Teacher Dashboard</h1>
+        <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-1">
           Welcome back, Mr. Ochieng! Here's your overview for today.
         </p>
       </div>
 
       {/* Quick Stats */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="pt-8 sm:pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Classes Teaching</p>
-                <p className="text-2xl font-bold mt-1">{teacherStats.classesTeaching}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-lg sm:text-sm text-muted-foreground">Classes Teaching</p>
+                <p className="text-4xl sm:text-2xl font-bold mt-2 sm:mt-1">{teacherStats.classesTeaching}</p>
+                <p className="text-base sm:text-xs text-muted-foreground mt-1">
                   {teacherStats.totalStudents} total students
                 </p>
               </div>
-              <BookOpen className="h-8 w-8 text-primary" />
+              <BookOpen className="h-12 w-12 sm:h-8 sm:w-8 text-primary" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="pt-8 sm:pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Pending Assessments</p>
-                <p className="text-2xl font-bold text-warning mt-1">
+                <p className="text-lg sm:text-sm text-muted-foreground">Pending Assessments</p>
+                <p className="text-4xl sm:text-2xl font-bold text-warning mt-2 sm:mt-1">
                   {teacherStats.pendingAssessments}
                 </p>
-                <p className="text-xs text-muted-foreground">Need grading</p>
+                <p className="text-base sm:text-xs text-muted-foreground mt-1">Need grading</p>
               </div>
-              <ClipboardCheck className="h-8 w-8 text-warning" />
+              <ClipboardCheck className="h-12 w-12 sm:h-8 sm:w-8 text-warning" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="pt-8 sm:pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Attendance to Mark</p>
-                <p className="text-2xl font-bold text-destructive mt-1">
+                <p className="text-lg sm:text-sm text-muted-foreground">Attendance to Mark</p>
+                <p className="text-4xl sm:text-2xl font-bold text-destructive mt-2 sm:mt-1">
                   {teacherStats.attendanceToMark}
                 </p>
-                <p className="text-xs text-muted-foreground">Classes today</p>
+                <p className="text-base sm:text-xs text-muted-foreground mt-1">Classes today</p>
               </div>
-              <Calendar className="h-8 w-8 text-destructive" />
+              <Calendar className="h-12 w-12 sm:h-8 sm:w-8 text-destructive" />
             </div>
           </CardContent>
         </Card>
@@ -132,54 +132,54 @@ export function TeacherDashboardView() {
       {/* Today's Schedule */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Clock className="h-5 w-5" />
+          <CardTitle className="flex items-center gap-3 sm:gap-2 text-2xl sm:text-xl">
+            <Clock className="h-8 w-8 sm:h-5 sm:w-5" />
             Today's Schedule
           </CardTitle>
-          <CardDescription>Your lessons for today</CardDescription>
+          <CardDescription className="text-lg sm:text-base">Your lessons for today</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-3">
+          <div className="space-y-5 sm:space-y-3">
             {todaySchedule.map((lesson, index) => (
               <div
                 key={index}
-                className="flex items-center justify-between p-3 border rounded-lg"
+                className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-5 sm:p-3 border rounded-lg gap-4 sm:gap-3"
               >
-                <div className="flex items-center gap-3">
-                  <div className="text-sm font-medium bg-primary/10 px-3 py-2 rounded">
+                <div className="flex items-center gap-4 sm:gap-3 w-full sm:w-auto">
+                  <div className="text-base sm:text-sm font-medium bg-primary/10 px-4 py-3 sm:px-3 sm:py-2 rounded shrink-0">
                     {lesson.time}
                   </div>
-                  <div>
-                    <p className="font-medium">{lesson.subject}</p>
-                    <p className="text-sm text-muted-foreground">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-lg sm:text-base font-medium">{lesson.subject}</p>
+                    <p className="text-base sm:text-sm text-muted-foreground mt-1">
                       {lesson.class} • {lesson.room}
                     </p>
                   </div>
                 </div>
-                <Badge variant="outline">{lesson.type}</Badge>
+                <Badge variant="outline" className="text-base sm:text-sm shrink-0">{lesson.type}</Badge>
               </div>
             ))}
           </div>
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-8 sm:gap-6 md:grid-cols-2">
         {/* Class Performance */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
+            <CardTitle className="flex items-center gap-3 sm:gap-2 text-2xl sm:text-xl">
+              <TrendingUp className="h-8 w-8 sm:h-5 sm:w-5" />
               Class Performance
             </CardTitle>
-            <CardDescription>Average performance by class</CardDescription>
+            <CardDescription className="text-lg sm:text-base">Average performance by class</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-6 sm:space-y-4">
             {classPerformance.map((cls, index) => (
-              <div key={index} className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">{cls.class}</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold">{cls.average}%</span>
+              <div key={index} className="space-y-3 sm:space-y-2">
+                <div className="flex items-center justify-between gap-3 sm:gap-2">
+                  <span className="text-lg sm:text-sm font-medium">{cls.class}</span>
+                  <div className="flex items-center gap-3 sm:gap-2">
+                    <span className="text-lg sm:text-sm font-bold">{cls.average}%</span>
                     <Badge
                       variant={
                         cls.trend === "up"
@@ -188,13 +188,14 @@ export function TeacherDashboardView() {
                           ? "destructive"
                           : "outline"
                       }
+                      className="text-base sm:text-sm"
                     >
                       {cls.change > 0 ? "+" : ""}
                       {cls.change}%
                     </Badge>
                   </div>
                 </div>
-                <Progress value={cls.average} className="h-2" />
+                <Progress value={cls.average} className="h-3 sm:h-2" />
               </div>
             ))}
           </CardContent>
@@ -203,20 +204,20 @@ export function TeacherDashboardView() {
         {/* Recent Activity */}
         <Card>
           <CardHeader>
-            <CardTitle>Recent Activity</CardTitle>
-            <CardDescription>Your recent actions</CardDescription>
+            <CardTitle className="text-2xl sm:text-xl">Recent Activity</CardTitle>
+            <CardDescription className="text-lg sm:text-base">Your recent actions</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
+            <div className="space-y-5 sm:space-y-3">
               {recentActivity.map((activity, index) => (
                 <div
                   key={index}
-                  className="flex items-start gap-3 pb-3 border-b last:border-0"
+                  className="flex items-start gap-4 sm:gap-3 pb-5 sm:pb-3 border-b last:border-0"
                 >
-                  <div className="h-2 w-2 rounded-full bg-primary mt-2" />
-                  <div className="flex-1">
-                    <p className="text-sm">{activity.message}</p>
-                    <p className="text-xs text-muted-foreground mt-1">
+                  <div className="h-3 w-3 sm:h-2 sm:w-2 rounded-full bg-primary mt-2 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-base sm:text-sm">{activity.message}</p>
+                    <p className="text-sm sm:text-xs text-muted-foreground mt-2 sm:mt-1">
                       {activity.time}
                     </p>
                   </div>
@@ -230,26 +231,26 @@ export function TeacherDashboardView() {
       {/* Quick Actions */}
       <Card>
         <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
-          <CardDescription>Common tasks for today</CardDescription>
+          <CardTitle className="text-2xl sm:text-xl">Quick Actions</CardTitle>
+          <CardDescription className="text-lg sm:text-base">Common tasks for today</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-4">
-            <Button variant="outline" className="h-auto py-4 flex-col gap-2">
-              <Calendar className="h-6 w-6" />
-              <span>Mark Attendance</span>
+          <div className="grid gap-6 sm:gap-4 grid-cols-2 md:grid-cols-4">
+            <Button variant="outline" className="h-auto py-8 sm:py-4 flex-col gap-4 sm:gap-2 touch-manipulation">
+              <Calendar className="h-10 w-10 sm:h-6 sm:w-6" />
+              <span className="text-base sm:text-sm">Mark Attendance</span>
             </Button>
-            <Button variant="outline" className="h-auto py-4 flex-col gap-2">
-              <ClipboardCheck className="h-6 w-6" />
-              <span>Enter Grades</span>
+            <Button variant="outline" className="h-auto py-8 sm:py-4 flex-col gap-4 sm:gap-2 touch-manipulation">
+              <ClipboardCheck className="h-10 w-10 sm:h-6 sm:w-6" />
+              <span className="text-base sm:text-sm">Enter Grades</span>
             </Button>
-            <Button variant="outline" className="h-auto py-4 flex-col gap-2">
-              <BookOpen className="h-6 w-6" />
-              <span>Create Assessment</span>
+            <Button variant="outline" className="h-auto py-8 sm:py-4 flex-col gap-4 sm:gap-2 touch-manipulation">
+              <BookOpen className="h-10 w-10 sm:h-6 sm:w-6" />
+              <span className="text-base sm:text-sm">Create Assessment</span>
             </Button>
-            <Button variant="outline" className="h-auto py-4 flex-col gap-2">
-              <Users className="h-6 w-6" />
-              <span>View Classes</span>
+            <Button variant="outline" className="h-auto py-8 sm:py-4 flex-col gap-4 sm:gap-2 touch-manipulation">
+              <Users className="h-10 w-10 sm:h-6 sm:w-6" />
+              <span className="text-base sm:text-sm">View Classes</span>
             </Button>
           </div>
         </CardContent>

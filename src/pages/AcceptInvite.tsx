@@ -122,11 +122,11 @@ export default function AcceptInvite() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-6 sm:p-6">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-8 sm:p-6">
         <Card className="w-full max-w-md shadow-lg">
-          <CardContent className="pt-8 sm:pt-8 flex flex-col items-center gap-5 sm:gap-4">
-            <Loader2 className="h-12 w-12 sm:h-10 sm:w-10 animate-spin text-primary" />
-            <p className="text-lg sm:text-base text-muted-foreground">Loading invitation...</p>
+          <CardContent className="pt-10 sm:pt-8 flex flex-col items-center gap-6 sm:gap-4">
+            <Loader2 className="h-14 w-14 sm:h-10 sm:w-10 animate-spin text-primary" />
+            <p className="text-xl sm:text-base text-muted-foreground">Loading invitation...</p>
           </CardContent>
         </Card>
       </div>
@@ -135,19 +135,19 @@ export default function AcceptInvite() {
 
   if (error && !invitation) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-6 sm:p-6">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-8 sm:p-6">
         <Card className="w-full max-w-md shadow-lg">
-          <CardHeader className="px-6 sm:px-6 pt-8 sm:pt-8">
-            <div className="flex items-center gap-3 sm:gap-2 text-destructive">
-              <XCircle className="h-7 w-7 sm:h-6 sm:w-6" />
-              <CardTitle className="text-2xl sm:text-xl">Invalid Invitation</CardTitle>
+          <CardHeader className="px-8 sm:px-6 pt-10 sm:pt-8">
+            <div className="flex items-center gap-4 sm:gap-2 text-destructive">
+              <XCircle className="h-9 w-9 sm:h-6 sm:w-6" />
+              <CardTitle className="text-3xl sm:text-xl">Invalid Invitation</CardTitle>
             </div>
           </CardHeader>
-          <CardContent className="space-y-5 sm:space-y-4 px-6 sm:px-6 pb-8 sm:pb-8">
+          <CardContent className="space-y-6 sm:space-y-4 px-8 sm:px-6 pb-10 sm:pb-8">
             <Alert variant="destructive">
-              <AlertDescription className="text-base sm:text-base">{error}</AlertDescription>
+              <AlertDescription className="text-lg sm:text-base">{error}</AlertDescription>
             </Alert>
-            <Button onClick={() => navigate("/auth")} className="w-full text-lg sm:text-base touch-manipulation">
+            <Button onClick={() => navigate("/auth")} className="w-full text-xl sm:text-base touch-manipulation">
               Go to Login
             </Button>
           </CardContent>

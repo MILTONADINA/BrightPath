@@ -54,14 +54,14 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(
     };
 
     return (
-      <div className="space-y-2">
-        <Label htmlFor={props.id} className="text-sm font-medium">
+      <div className="space-y-2.5 sm:space-y-2">
+        <Label htmlFor={props.id} className="text-base sm:text-sm font-medium">
           {label}
           {required && <span className="text-destructive ml-1">*</span>}
         </Label>
-        <div className="flex gap-2">
+        <div className="flex gap-2 sm:gap-2">
           <Select value={currency} onValueChange={handleCurrencyChange}>
-            <SelectTrigger className="w-[110px]">
+            <SelectTrigger className="w-[130px] sm:w-[110px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -73,7 +73,7 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(
             </SelectContent>
           </Select>
           <div className="relative flex-1">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-base sm:text-sm">
               {selectedCurrency.symbol}
             </span>
             <Input
@@ -85,7 +85,7 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(
               onBlur={handleBlur}
               placeholder="0.00"
               className={cn(
-                "pl-8",
+                "pl-9 sm:pl-8 h-12 sm:h-10 text-base sm:text-sm touch-manipulation",
                 error && "border-destructive focus-visible:ring-destructive",
                 className
               )}
@@ -96,12 +96,12 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(
           </div>
         </div>
         {hint && !error && (
-          <p id={`${props.id}-hint`} className="text-xs text-muted-foreground">
+          <p id={`${props.id}-hint`} className="text-sm sm:text-xs text-muted-foreground">
             {hint}
           </p>
         )}
         {error && (
-          <p id={`${props.id}-error`} className="text-xs text-destructive">
+          <p id={`${props.id}-error`} className="text-sm sm:text-xs text-destructive">
             {error}
           </p>
         )}

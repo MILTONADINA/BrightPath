@@ -41,25 +41,25 @@ export function RecentActivityCard() {
             No recent activity
           </p>
         ) : (
-          <ScrollArea className={activityCount > 5 ? "h-[350px] sm:h-[400px]" : ""}>
-            <div className="space-y-3 sm:space-y-4">
+          <ScrollArea className={activityCount > 5 ? "h-[400px] sm:h-[400px]" : ""}>
+            <div className="space-y-4 sm:space-y-4">
               {activities?.map((activity) => (
                 <div
                   key={activity.id}
-                  className="flex items-start gap-2 sm:gap-3 pb-3 border-b last:border-0"
+                  className="flex items-start gap-3 sm:gap-3 pb-3 sm:pb-3 border-b last:border-0"
                 >
-                  <div className="flex-1 space-y-1 min-w-0">
-                    <p className="text-sm sm:text-sm font-medium leading-none">
+                  <div className="flex-1 space-y-1.5 sm:space-y-1 min-w-0">
+                    <p className="text-base sm:text-sm font-medium leading-none">
                       {activity.metadata?.description || "Activity"}
                     </p>
-                    <p className="text-xs sm:text-xs text-muted-foreground">
+                    <p className="text-sm sm:text-xs text-muted-foreground">
                       {activity.profiles?.full_name || "System"} •{" "}
                       {formatDistanceToNow(new Date(activity.created_at), {
                         addSuffix: true,
                       })}
                     </p>
                   </div>
-                  <Badge variant="outline" className="text-[10px] sm:text-xs shrink-0">
+                  <Badge variant="outline" className="text-xs sm:text-xs shrink-0">
                     {activity.entity_type}
                   </Badge>
                 </div>

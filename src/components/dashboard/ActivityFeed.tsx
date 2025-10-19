@@ -47,14 +47,14 @@ export function ActivityFeed() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <Activity className="h-5 w-5" />
+        <div className="flex items-center justify-between gap-2 sm:gap-3 flex-wrap">
+          <CardTitle className="flex items-center gap-2 text-xl sm:text-lg">
+            <Activity className="h-6 w-6 sm:h-5 sm:w-5" />
             Recent Activity
           </CardTitle>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 sm:gap-2">
             <Select value={filter} onValueChange={setFilter}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-[200px] sm:w-[180px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -70,53 +70,54 @@ export function ActivityFeed() {
               size="icon"
               onClick={() => refetch()}
               disabled={isLoading}
+              className="h-11 w-11 sm:h-10 sm:w-10 touch-manipulation"
             >
-              <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-5 w-5 sm:h-4 sm:w-4 ${isLoading ? "animate-spin" : ""}`} />
             </Button>
           </div>
         </div>
       </CardHeader>
       <CardContent>
-        <ScrollArea className="h-[400px]">
+        <ScrollArea className="h-[450px] sm:h-[400px]">
           {isLoading ? (
             <div className="flex items-center justify-center h-32">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
           ) : filteredActivities.length === 0 ? (
-            <div className="text-center py-8">
-              <Activity className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">No recent activity</p>
+            <div className="text-center py-10 sm:py-8">
+              <Activity className="h-14 w-14 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-base sm:text-sm text-muted-foreground">No recent activity</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-4 sm:space-y-4">
               {filteredActivities.map((activity, index) => (
                 <div key={activity.id}>
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-3 sm:gap-3">
                     <div className="flex-shrink-0">
-                      <Avatar className="h-8 w-8">
+                      <Avatar className="h-10 w-10 sm:h-8 sm:w-8">
                         <AvatarImage src={activity.profiles?.avatar_url || ""} />
-                        <AvatarFallback className="text-xs">
+                        <AvatarFallback className="text-sm sm:text-xs">
                           {getInitials(activity.profiles?.full_name || "N/A")}
                         </AvatarFallback>
                       </Avatar>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-lg">
+                      <div className="flex items-center gap-2 mb-1 flex-wrap">
+                        <span className="text-xl sm:text-lg">
                           {getActivityIcon(activity.type)}
                         </span>
-                        <span className={`text-sm font-medium ${getActivityColor(activity.type)}`}>
+                        <span className={`text-base sm:text-sm font-medium ${getActivityColor(activity.type)}`}>
                           {activity.type.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase())}
                         </span>
-                        <Badge variant="outline" className="text-xs">
+                        <Badge variant="outline" className="text-xs sm:text-xs">
                           {formatDistanceToNow(new Date(activity.created_at), { addSuffix: true })}
                         </Badge>
                       </div>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-base sm:text-sm text-muted-foreground">
                         {formatActivityDescription(activity)}
                       </p>
                       {activity.metadata && (
-                        <div className="mt-2 text-xs text-muted-foreground">
+                        <div className="mt-2 text-sm sm:text-xs text-muted-foreground">
                           {Object.entries(activity.metadata).map(([key, value]) => (
                             <span key={key} className="mr-4">
                               <strong>{key}:</strong> {String(value)}
@@ -127,7 +128,7 @@ export function ActivityFeed() {
                     </div>
                   </div>
                   {index < filteredActivities.length - 1 && (
-                    <Separator className="mt-4" />
+                    <Separator className="mt-4 sm:mt-4" />
                   )}
                 </div>
               ))}

@@ -77,46 +77,46 @@ export function StudentEngagementCard() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>Student Engagement Index</CardTitle>
-            <CardDescription>
+        <div className="flex items-center justify-between gap-4 sm:gap-3">
+          <div className="min-w-0 flex-1">
+            <CardTitle className="text-2xl sm:text-xl md:text-lg">Student Engagement Index</CardTitle>
+            <CardDescription className="text-base sm:text-sm">
               Overall student participation and involvement metrics
             </CardDescription>
           </div>
-          <div className="text-center">
-            <div className={`text-3xl font-bold ${getScoreColor(overallEngagement)}`}>
+          <div className="text-center shrink-0">
+            <div className={`text-5xl sm:text-4xl md:text-3xl font-bold ${getScoreColor(overallEngagement)}`}>
               {overallEngagement}%
             </div>
-            <p className="text-xs text-muted-foreground">Overall Score</p>
+            <p className="text-sm sm:text-xs text-muted-foreground mt-1">Overall Score</p>
           </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="space-y-4">
+      <CardContent className="space-y-8 sm:space-y-7 md:space-y-6">
+        <div className="space-y-6 sm:space-y-5 md:space-y-4">
           {engagementMetrics.map((metric, index) => (
-            <div key={index} className="space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium">{metric.category}</span>
+            <div key={index} className="space-y-2.5 sm:space-y-2">
+              <div className="flex items-center justify-between gap-4 sm:gap-3">
+                <div className="flex items-center gap-3 sm:gap-2">
+                  <span className="font-medium text-lg sm:text-base">{metric.category}</span>
                   {getTrendIcon(metric.trend)}
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className={`font-bold ${getScoreColor(metric.score)}`}>
+                <div className="flex items-center gap-3 sm:gap-2">
+                  <span className={`font-bold text-xl sm:text-lg md:text-base ${getScoreColor(metric.score)}`}>
                     {metric.score}%
                   </span>
                   {getTrendBadge(metric.change, metric.trend)}
                 </div>
               </div>
-              <Progress value={metric.score} className="h-2" />
-              <p className="text-xs text-muted-foreground">{metric.description}</p>
+              <Progress value={metric.score} className="h-3 sm:h-2.5 md:h-2" />
+              <p className="text-sm sm:text-xs text-muted-foreground">{metric.description}</p>
             </div>
           ))}
         </div>
 
-        <div className="rounded-lg bg-muted p-4">
-          <h4 className="font-medium mb-2">Engagement Status</h4>
-          <p className="text-sm text-muted-foreground">
+        <div className="rounded-lg bg-muted p-6 sm:p-5 md:p-4">
+          <h4 className="font-medium mb-3 sm:mb-2 text-lg sm:text-base">Engagement Status</h4>
+          <p className="text-base sm:text-sm text-muted-foreground">
             {overallEngagement >= 90
               ? "Excellent engagement! Student is highly active and participating well."
               : overallEngagement >= 75

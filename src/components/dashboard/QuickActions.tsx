@@ -146,33 +146,33 @@ export function QuickActions() {
   return (
     <>
       <Card>
-        <CardHeader>
-          <CardTitle className="text-3xl sm:text-2xl font-bold">Quick Actions</CardTitle>
-          <CardDescription className="text-lg sm:text-sm">Common tasks and shortcuts for your role</CardDescription>
+        <CardHeader className="pb-5 sm:pb-4">
+          <CardTitle className="text-4xl sm:text-3xl md:text-2xl font-bold">Quick Actions</CardTitle>
+          <CardDescription className="text-xl sm:text-lg md:text-sm">Common tasks and shortcuts for your role</CardDescription>
         </CardHeader>
         <CardContent>
           {availableActions.length === 0 ? (
-            <div className="text-center py-12 sm:py-10 text-muted-foreground">
-              <p className="text-lg sm:text-base">No quick actions available for your role</p>
+            <div className="text-center py-16 sm:py-12 md:py-10 text-muted-foreground">
+              <p className="text-2xl sm:text-xl md:text-lg lg:text-base">No quick actions available for your role</p>
             </div>
           ) : (
-            <div className="grid gap-5 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 sm:gap-5 md:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
               {availableActions.map((action, index) => {
                 const Icon = action.icon;
                 return (
                   <Button
                     key={index}
                     variant="outline"
-                    className="group h-auto flex-col items-start gap-4 sm:gap-3 p-6 sm:p-5 hover:border-primary/50 hover:bg-primary/5 hover-3d btn-interactive min-h-[120px] sm:min-h-[88px] touch-manipulation"
+                    className="group h-auto flex-col items-start gap-5 sm:gap-4 md:gap-3 p-8 sm:p-7 md:p-6 lg:p-5 hover:border-primary/50 hover:bg-primary/5 hover-3d btn-interactive min-h-[140px] sm:min-h-[120px] md:min-h-[100px] lg:min-h-[88px] touch-manipulation"
                     onClick={action.onClick}
                   >
                     <div className="flex items-center justify-between w-full">
-                      <Icon className={`h-9 w-9 sm:h-6 sm:w-6 ${action.color} icon-pulse`} />
-                      <ArrowRight className="h-7 w-7 sm:h-5 sm:w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                      <Icon className={`h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 lg:h-6 lg:w-6 ${action.color} icon-pulse`} />
+                      <ArrowRight className="h-9 w-9 sm:h-8 sm:w-8 md:h-7 md:w-7 lg:h-5 lg:w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
                     </div>
                     <div className="text-left w-full">
-                      <p className="font-semibold text-xl sm:text-base">{action.label}</p>
-                      <p className="text-lg sm:text-sm text-muted-foreground">
+                      <p className="font-semibold text-2xl sm:text-xl md:text-lg lg:text-base">{action.label}</p>
+                      <p className="text-xl sm:text-lg md:text-base lg:text-sm text-muted-foreground mt-2 sm:mt-1.5 md:mt-1">
                         {action.description}
                       </p>
                     </div>
@@ -186,37 +186,37 @@ export function QuickActions() {
 
       {/* Attendance Class Selection Dialog */}
       <Dialog open={attendanceDialogOpen} onOpenChange={setAttendanceDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-lg sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Mark Attendance</DialogTitle>
-            <DialogDescription className="text-base sm:text-sm">
+            <DialogTitle className="text-3xl sm:text-2xl md:text-xl">Mark Attendance</DialogTitle>
+            <DialogDescription className="text-xl sm:text-lg md:text-base lg:text-sm">
               Select a class to mark attendance for today
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-5 sm:space-y-4 py-5 sm:py-4">
+          <div className="space-y-6 sm:space-y-5 md:space-y-4 py-6 sm:py-5 md:py-4">
             <Select value={selectedClass} onValueChange={setSelectedClass}>
-              <SelectTrigger className="min-h-[48px] sm:min-h-[40px]">
+              <SelectTrigger className="min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] text-xl sm:text-lg md:text-base">
                 <SelectValue placeholder="Select a class" />
               </SelectTrigger>
               <SelectContent>
                 {classes?.map((cls) => (
-                  <SelectItem key={cls.id} value={cls.id}>
+                  <SelectItem key={cls.id} value={cls.id} className="text-xl sm:text-lg md:text-base py-4 sm:py-3 md:py-2">
                     {cls.name}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <div className="flex gap-3 sm:gap-2 justify-end">
+            <div className="flex flex-col sm:flex-row gap-4 sm:gap-3 md:gap-2 justify-end">
               <Button
                 variant="outline"
-                className="min-h-[48px] sm:min-h-[40px] px-5 sm:px-4"
+                className="min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] px-8 sm:px-6 md:px-5 lg:px-4 text-xl sm:text-lg md:text-base w-full sm:w-auto touch-manipulation"
                 onClick={() => setAttendanceDialogOpen(false)}
               >
                 Cancel
               </Button>
               <Button 
                 onClick={handleAttendanceSubmit}
-                className="min-h-[48px] sm:min-h-[40px] px-5 sm:px-4"
+                className="min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] px-8 sm:px-6 md:px-5 lg:px-4 text-xl sm:text-lg md:text-base w-full sm:w-auto touch-manipulation"
               >
                 Continue
               </Button>

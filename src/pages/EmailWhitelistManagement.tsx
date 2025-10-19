@@ -147,19 +147,19 @@ export default function EmailWhitelistManagement() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold">Email Whitelist Management</h1>
-            <p className="text-muted-foreground mt-1">
+      <div className="space-y-8 sm:space-y-6">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-6 sm:gap-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-5xl sm:text-3xl font-bold truncate">Email Whitelist Management</h1>
+            <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-1">
               Manage pre-approved institutional emails for staff and students
             </p>
           </div>
 
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
+              <Button className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto shrink-0">
+                <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
                 Add Email
               </Button>
             </DialogTrigger>
@@ -171,8 +171,8 @@ export default function EmailWhitelistManagement() {
                 </DialogDescription>
               </DialogHeader>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
+              <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-4">
+                <div className="space-y-3 sm:space-y-2">
                   <Label htmlFor="user_type">User Type</Label>
                   <Select
                     value={formData.user_type}
@@ -188,7 +188,7 @@ export default function EmailWhitelistManagement() {
                   </Select>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-3 sm:space-y-2">
                   <Label htmlFor="email">Institutional Email</Label>
                   <Input
                     id="email"
@@ -200,8 +200,8 @@ export default function EmailWhitelistManagement() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-4">
+                  <div className="space-y-3 sm:space-y-2">
                     <Label htmlFor="first_name">First Name</Label>
                     <Input
                       id="first_name"
@@ -211,7 +211,7 @@ export default function EmailWhitelistManagement() {
                       required
                     />
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-3 sm:space-y-2">
                     <Label htmlFor="last_name">Last Name</Label>
                     <Input
                       id="last_name"
@@ -223,7 +223,7 @@ export default function EmailWhitelistManagement() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-3 sm:space-y-2">
                   <Label htmlFor="expires_days">Expiry (days)</Label>
                   <Input
                     id="expires_days"
@@ -234,17 +234,26 @@ export default function EmailWhitelistManagement() {
                     value={formData.expires_days}
                     onChange={(e) => setFormData({ ...formData, expires_days: e.target.value })}
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm sm:text-xs text-muted-foreground">
                     Leave blank for no expiry
                   </p>
                 </div>
 
-                <DialogFooter>
-                  <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                <DialogFooter className="gap-3 sm:gap-2">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={() => setIsDialogOpen(false)}
+                    className="touch-manipulation min-h-[56px] sm:min-h-[44px] flex-1 sm:flex-initial"
+                  >
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={addEmailMutation.isPending}>
-                    {addEmailMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  <Button 
+                    type="submit" 
+                    disabled={addEmailMutation.isPending}
+                    className="touch-manipulation min-h-[56px] sm:min-h-[44px] flex-1 sm:flex-initial"
+                  >
+                    {addEmailMutation.isPending && <Loader2 className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
                     Add Email
                   </Button>
                 </DialogFooter>
@@ -262,63 +271,66 @@ export default function EmailWhitelistManagement() {
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="h-8 w-8 animate-spin" />
+              <div className="flex justify-center py-12 sm:py-8">
+                <Loader2 className="h-12 w-12 sm:h-8 sm:w-8 animate-spin" />
               </div>
             ) : whitelistedEmails && whitelistedEmails.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Expires</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {whitelistedEmails.map((email) => (
-                    <TableRow key={email.id}>
-                      <TableCell className="font-medium">{email.email}</TableCell>
-                      <TableCell>
-                        {email.first_name} {email.last_name}
-                      </TableCell>
-                      <TableCell className="capitalize">{email.user_type}</TableCell>
-                      <TableCell>
-                        {email.used ? (
-                          <span className="flex items-center gap-1 text-green-600">
-                            <CheckCircle className="h-4 w-4" />
-                            Used
-                          </span>
-                        ) : (
-                          <span className="flex items-center gap-1 text-blue-600">
-                            <XCircle className="h-4 w-4" />
-                            Available
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {email.expires_at
-                          ? new Date(email.expires_at).toLocaleDateString()
-                          : "Never"}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => deleteEmailMutation.mutate(email.id)}
-                          disabled={deleteEmailMutation.isPending}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
+              <div className="overflow-x-auto -mx-8 sm:-mx-6">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-lg sm:text-sm">Email</TableHead>
+                      <TableHead className="text-lg sm:text-sm">Name</TableHead>
+                      <TableHead className="text-lg sm:text-sm">Type</TableHead>
+                      <TableHead className="text-lg sm:text-sm">Status</TableHead>
+                      <TableHead className="text-lg sm:text-sm">Expires</TableHead>
+                      <TableHead className="text-right text-lg sm:text-sm">Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {whitelistedEmails.map((email) => (
+                      <TableRow key={email.id}>
+                        <TableCell className="font-medium text-base sm:text-sm">{email.email}</TableCell>
+                        <TableCell className="text-base sm:text-sm">
+                          {email.first_name} {email.last_name}
+                        </TableCell>
+                        <TableCell className="capitalize text-base sm:text-sm">{email.user_type}</TableCell>
+                        <TableCell>
+                          {email.used ? (
+                            <span className="flex items-center gap-2 sm:gap-1 text-green-600 text-base sm:text-sm">
+                              <CheckCircle className="h-6 w-6 sm:h-4 sm:w-4" />
+                              Used
+                            </span>
+                          ) : (
+                            <span className="flex items-center gap-2 sm:gap-1 text-blue-600 text-base sm:text-sm">
+                              <XCircle className="h-6 w-6 sm:h-4 sm:w-4" />
+                              Available
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-base sm:text-sm">
+                          {email.expires_at
+                            ? new Date(email.expires_at).toLocaleDateString()
+                            : "Never"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deleteEmailMutation.mutate(email.id)}
+                            disabled={deleteEmailMutation.isPending}
+                            className="touch-manipulation min-h-[48px] min-w-[48px] sm:min-h-[36px] sm:min-w-[36px]"
+                          >
+                            <Trash2 className="h-6 w-6 sm:h-4 sm:w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             ) : (
-              <div className="text-center py-8 text-muted-foreground">
+              <div className="text-center py-12 sm:py-8 text-xl sm:text-base text-muted-foreground">
                 No whitelisted emails yet. Add one to get started.
               </div>
             )}

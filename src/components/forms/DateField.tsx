@@ -48,8 +48,8 @@ export const DateField = forwardRef<HTMLButtonElement, DateFieldProps>(
     };
 
     return (
-      <div className="space-y-2">
-        <Label htmlFor={id} className="text-sm font-medium">
+      <div className="space-y-2.5 sm:space-y-2">
+        <Label htmlFor={id} className="text-base sm:text-sm font-medium">
           {label}
           {required && <span className="text-destructive ml-1">*</span>}
         </Label>
@@ -61,15 +61,15 @@ export const DateField = forwardRef<HTMLButtonElement, DateFieldProps>(
               variant="outline"
               disabled={disabled}
               className={cn(
-                "w-full justify-start text-left font-normal",
+                "w-full justify-start text-left font-normal h-12 sm:h-10 text-base sm:text-sm touch-manipulation",
                 !value && "text-muted-foreground",
                 error && "border-destructive focus-visible:ring-destructive"
               )}
               aria-invalid={!!error}
               aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
             >
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {value ? format(value, "PPP") : <span>{placeholder}</span>}
+              <CalendarIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+              {value ? format(value, "PPP") : <span className="text-base sm:text-sm">{placeholder}</span>}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
@@ -79,17 +79,17 @@ export const DateField = forwardRef<HTMLButtonElement, DateFieldProps>(
               onSelect={onChange}
               disabled={isDateDisabled}
               initialFocus
-              className="p-3 pointer-events-auto"
+              className="p-4 sm:p-3 pointer-events-auto"
             />
           </PopoverContent>
         </Popover>
         {hint && !error && (
-          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+          <p id={`${id}-hint`} className="text-sm sm:text-xs text-muted-foreground">
             {hint}
           </p>
         )}
         {error && (
-          <p id={`${id}-error`} className="text-xs text-destructive">
+          <p id={`${id}-error`} className="text-sm sm:text-xs text-destructive">
             {error}
           </p>
         )}

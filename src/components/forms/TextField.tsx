@@ -13,14 +13,15 @@ interface TextFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
   ({ label, error, hint, required, className, ...props }, ref) => {
     return (
-      <div className="space-y-2">
-        <Label htmlFor={props.id} className="text-sm font-medium">
+      <div className="space-y-2.5 sm:space-y-2">
+        <Label htmlFor={props.id} className="text-base sm:text-sm font-medium">
           {label}
           {required && <span className="text-destructive ml-1">*</span>}
         </Label>
         <Input
           ref={ref}
           className={cn(
+            "h-12 sm:h-10 text-base sm:text-sm touch-manipulation",
             error && "border-destructive focus-visible:ring-destructive",
             className
           )}
@@ -29,12 +30,12 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
           {...props}
         />
         {hint && !error && (
-          <p id={`${props.id}-hint`} className="text-xs text-muted-foreground">
+          <p id={`${props.id}-hint`} className="text-sm sm:text-xs text-muted-foreground">
             {hint}
           </p>
         )}
         {error && (
-          <p id={`${props.id}-error`} className="text-xs text-destructive">
+          <p id={`${props.id}-error`} className="text-sm sm:text-xs text-destructive">
             {error}
           </p>
         )}

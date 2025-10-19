@@ -161,70 +161,72 @@ export function StudentsTable({
 
   // Desktop table view
   return (
-    <div className="border rounded-lg">
+    <div className="border rounded-lg overflow-hidden">
       <Table>
         <TableHeader>
           <TableRow>
             {onSelectionChange && (
-              <TableHead className="w-[50px]">
+              <TableHead className="w-[70px] sm:w-[60px] md:w-[50px]">
                 <Checkbox
                   checked={localSelected.length === students?.length && students.length > 0}
                   onCheckedChange={handleSelectAll}
                   aria-label="Select all"
+                  className="h-6 w-6 sm:h-5 sm:w-5"
                 />
               </TableHead>
             )}
-            <TableHead>Admission No.</TableHead>
-            <TableHead>Name</TableHead>
-            <TableHead>Email</TableHead>
-            <TableHead className="hidden lg:table-cell">Phone</TableHead>
-            <TableHead>Class</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead className="text-lg sm:text-base md:text-sm">Admission No.</TableHead>
+            <TableHead className="text-lg sm:text-base md:text-sm">Name</TableHead>
+            <TableHead className="text-lg sm:text-base md:text-sm">Email</TableHead>
+            <TableHead className="hidden lg:table-cell text-lg sm:text-base md:text-sm">Phone</TableHead>
+            <TableHead className="text-lg sm:text-base md:text-sm">Class</TableHead>
+            <TableHead className="text-lg sm:text-base md:text-sm">Status</TableHead>
+            <TableHead className="text-right text-lg sm:text-base md:text-sm">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {students?.map((student) => (
-            <TableRow key={student.id} className="hover:bg-muted/50">
+            <TableRow key={student.id} className="hover:bg-muted/50 min-h-[72px] sm:min-h-[64px] md:min-h-[auto]">
               {onSelectionChange && (
                 <TableCell>
                   <Checkbox
                     checked={localSelected.includes(student.id)}
                     onCheckedChange={(checked) => handleSelect(student.id, checked as boolean)}
                     aria-label={`Select ${student.profile?.full_name}`}
+                    className="h-6 w-6 sm:h-5 sm:w-5"
                   />
                 </TableCell>
               )}
-              <TableCell className="font-medium">
+              <TableCell className="font-medium text-lg sm:text-base md:text-sm">
                 {student.admission_number}
               </TableCell>
-              <TableCell>{student.profile?.full_name}</TableCell>
-              <TableCell className="max-w-[200px] truncate">
+              <TableCell className="text-lg sm:text-base md:text-sm">{student.profile?.full_name}</TableCell>
+              <TableCell className="max-w-[200px] truncate text-lg sm:text-base md:text-sm">
                 {student.profile?.email}
               </TableCell>
-              <TableCell className="hidden lg:table-cell">
+              <TableCell className="hidden lg:table-cell text-lg sm:text-base md:text-sm">
                 {student.profile?.phone}
               </TableCell>
-              <TableCell>
+              <TableCell className="text-lg sm:text-base md:text-sm">
                 {student.enrollments?.[0]?.class_section?.name || "N/A"}
               </TableCell>
               <TableCell>{getStatusBadge(student.status)}</TableCell>
               <TableCell className="text-right">
                 <TooltipProvider>
-                  <div className="flex justify-end gap-1">
+                  <div className="flex justify-end gap-2 sm:gap-1.5 md:gap-1">
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-9 w-9 sm:h-8 sm:w-8 hover-scale-sm touch-manipulation"
+                          className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
                           onClick={() => navigate(`/students/${student.id}`)}
                         >
-                          <Eye className="h-4 w-4" />
+                          <Eye className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>View Details (V)</p>
+                        <p className="text-base sm:text-sm">View Details (V)</p>
                       </TooltipContent>
                     </Tooltip>
 
@@ -233,14 +235,14 @@ export function StudentsTable({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-9 w-9 sm:h-8 sm:w-8 hover-scale-sm touch-manipulation"
+                          className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
                           onClick={() => navigate(`/students/${student.id}/edit`)}
                         >
-                          <Edit className="h-4 w-4" />
+                          <Edit className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>Edit Student (E)</p>
+                        <p className="text-base sm:text-sm">Edit Student (E)</p>
                       </TooltipContent>
                     </Tooltip>
 
@@ -249,15 +251,15 @@ export function StudentsTable({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-9 w-9 sm:h-8 sm:w-8 hover-scale-sm touch-manipulation"
+                          className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
                           onClick={() => deleteMutation.mutate(student.id)}
                           disabled={deleteMutation.isPending}
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>Delete Student</p>
+                        <p className="text-base sm:text-sm">Delete Student</p>
                       </TooltipContent>
                     </Tooltip>
                   </div>

@@ -41,22 +41,22 @@ const Grades = () => {
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="assessments" className="space-y-4 sm:space-y-6">
+        <Tabs defaultValue="assessments" className="space-y-5 sm:space-y-6">
           <TabsList className="w-full sm:w-auto">
             <ProtectedFeature permission="create_assessments">
-              <TabsTrigger value="assessments" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation flex-1 sm:flex-initial">
+              <TabsTrigger value="assessments" className="flex-1 sm:flex-initial">
                 <span className="hidden sm:inline">Assessments</span>
                 <span className="sm:hidden">Tests</span>
               </TabsTrigger>
             </ProtectedFeature>
             <ProtectedFeature permission="enter_grades">
-              <TabsTrigger value="grade-entry" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation flex-1 sm:flex-initial">
+              <TabsTrigger value="grade-entry" className="flex-1 sm:flex-initial">
                 <span className="hidden sm:inline">Grade Entry</span>
                 <span className="sm:hidden">Entry</span>
               </TabsTrigger>
             </ProtectedFeature>
             <ProtectedFeature permission="view_own_grades">
-              <TabsTrigger value="my-grades" className="text-xs sm:text-sm min-h-[40px] sm:min-h-[36px] touch-manipulation flex-1 sm:flex-initial">
+              <TabsTrigger value="my-grades" className="flex-1 sm:flex-initial">
                 <span className="hidden sm:inline">My Grades</span>
                 <span className="sm:hidden">Grades</span>
               </TabsTrigger>

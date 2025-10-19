@@ -89,42 +89,42 @@ const Dashboard = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 sm:space-y-6">
+      <div className="space-y-5 sm:space-y-6">
         {/* Welcome Section */}
         <div className="animate-fade-in">
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+          <h1 className="text-3xl sm:text-3xl md:text-4xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
             Welcome back{profile?.full_name ? `, ${profile.full_name}` : ""}
           </h1>
-          <p className="text-base sm:text-lg text-muted-foreground mt-2">
+          <p className="text-base sm:text-lg text-muted-foreground mt-2.5 sm:mt-2">
             {schoolName ? `Here's what's happening at ${schoolName} today` : "Here's what's happening at your school today"}
           </p>
         </div>
 
         {/* Stats Grid with Staggered Animation */}
-        <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((stat, index) => (
             <Card 
               key={index} 
-              className="group transition-all duration-300 hover:shadow-lg hover:-translate-y-1 animate-fade-in cursor-pointer"
+              className="group transition-all duration-300 hover:shadow-lg hover:-translate-y-1 animate-fade-in cursor-pointer touch-manipulation"
               style={{ animationDelay: `${index * 100}ms` }}
               onClick={stat.onClick}
             >
-              <CardHeader className="flex flex-row items-center justify-between pb-2 sm:pb-3">
+              <CardHeader className="flex flex-row items-center justify-between pb-3 sm:pb-3">
                 <CardTitle className="text-base sm:text-sm font-medium text-muted-foreground transition-colors group-hover:text-foreground">
                   {stat.label}
                 </CardTitle>
-                <div className="h-12 w-12 sm:h-10 sm:w-10 rounded-lg bg-primary/10 flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/20">
-                  <stat.icon className={`h-6 w-6 sm:h-5 sm:w-5 ${stat.color} transition-transform duration-300 group-hover:scale-110`} />
+                <div className="h-14 w-14 sm:h-10 sm:w-10 min-h-[56px] sm:min-h-[40px] min-w-[56px] sm:min-w-[40px] rounded-lg bg-primary/10 flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/20">
+                  <stat.icon className={`h-7 w-7 sm:h-5 sm:w-5 ${stat.color} transition-transform duration-300 group-hover:scale-110`} />
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl sm:text-3xl font-bold transition-colors">{stat.value}</div>
-                <p className="text-sm sm:text-sm text-muted-foreground mt-2 flex items-center gap-1 flex-wrap">
+                <div className="text-3xl sm:text-3xl font-bold transition-colors">{stat.value}</div>
+                <p className="text-base sm:text-sm text-muted-foreground mt-2.5 sm:mt-2 flex items-center gap-1 flex-wrap">
                   <span className={cn(
                     "font-medium inline-flex items-center gap-0.5",
                     stat.change.startsWith("+") ? "text-success" : stat.change.startsWith("-") ? "text-destructive" : ""
                   )}>
-                    <span className="text-base leading-none">
+                    <span className="text-lg sm:text-base leading-none">
                       {stat.change.startsWith("+") ? "↑" : stat.change.startsWith("-") ? "↓" : ""}
                     </span>
                     {stat.change}
@@ -136,7 +136,7 @@ const Dashboard = () => {
           ))}
         </div>
 
-        <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
           {/* Quick Actions */}
           <div className="md:col-span-2 lg:col-span-2 animate-slide-up" style={{ animationDelay: "400ms" }}>
             <QuickActions />

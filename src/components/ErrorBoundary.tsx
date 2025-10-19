@@ -66,15 +66,15 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="flex items-center justify-center min-h-screen p-4">
+        <div className="flex items-center justify-center min-h-screen p-5 sm:p-4">
           <Alert variant="destructive" className="max-w-md">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Something went wrong</AlertTitle>
-            <AlertDescription className="mt-2">
-              <p className="mb-4">
+            <AlertTriangle className="h-6 w-6 sm:h-5 sm:w-5" />
+            <AlertTitle className="text-lg sm:text-base">Something went wrong</AlertTitle>
+            <AlertDescription className="mt-3 sm:mt-2">
+              <p className="mb-5 sm:mb-4 text-base sm:text-sm">
                 {this.state.error?.message || 'An unexpected error occurred'}
               </p>
-              <Button onClick={this.handleReset} variant="outline" size="sm">
+              <Button onClick={this.handleReset} variant="outline" className="min-h-[44px] sm:min-h-[40px] text-base sm:text-sm touch-manipulation">
                 Try again
               </Button>
             </AlertDescription>

@@ -44,22 +44,22 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
   const breadcrumbs = items || routeToBreadcrumbs(location.pathname);
 
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center space-x-1 text-sm text-muted-foreground">
+    <nav aria-label="Breadcrumb" className="flex items-center space-x-1.5 sm:space-x-1 text-base sm:text-sm text-muted-foreground">
       <Link
         to="/dashboard"
-        className="flex items-center hover:text-foreground transition-colors"
+        className="flex items-center hover:text-foreground transition-colors touch-manipulation min-h-[44px] sm:min-h-0"
         aria-label="Home"
       >
-        <Home className="h-4 w-4" />
+        <Home className="h-5 w-5 sm:h-4 sm:w-4" />
       </Link>
 
       {breadcrumbs.slice(1).map((item, index) => (
         <Fragment key={item.label}>
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-5 w-5 sm:h-4 sm:w-4" />
           {item.href ? (
             <Link
               to={item.href}
-              className="hover:text-foreground transition-colors"
+              className="hover:text-foreground transition-colors touch-manipulation min-h-[44px] sm:min-h-0 flex items-center"
             >
               {item.label}
             </Link>

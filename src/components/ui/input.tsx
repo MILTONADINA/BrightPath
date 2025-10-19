@@ -8,7 +8,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
       <input
         type={type}
         className={cn(
-          "flex h-11 sm:h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background",
+          "flex h-12 sm:h-10 w-full rounded-md border border-input bg-background px-4 sm:px-3 py-2 text-base ring-offset-background min-h-[48px] sm:min-h-[40px]",
           "text-foreground",
           "transition-all duration-200",
           "hover:border-primary/50 hover:shadow-sm",

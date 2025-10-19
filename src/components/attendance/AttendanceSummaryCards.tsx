@@ -90,16 +90,16 @@ export function AttendanceSummaryCards() {
   ];
 
   return (
-    <div className="grid gap-4 md:grid-cols-4">
+    <div className="grid gap-5 sm:gap-4 md:grid-cols-4">
       {cards.map((card) => (
         <Card key={card.title}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
-            <card.icon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 sm:pb-2">
+            <CardTitle className="text-base sm:text-sm font-medium">{card.title}</CardTitle>
+            <card.icon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{card.value}</div>
-            <p className="text-xs text-muted-foreground">{card.description}</p>
+            <div className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{card.value}</div>
+            <p className="text-sm sm:text-xs text-muted-foreground mt-2 sm:mt-1">{card.description}</p>
           </CardContent>
         </Card>
       ))}

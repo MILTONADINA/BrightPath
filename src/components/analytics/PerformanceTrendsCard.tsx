@@ -26,9 +26,9 @@ export function PerformanceTrendsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Performance Trends</CardTitle>
+        <CardTitle className="text-2xl sm:text-xl md:text-lg">Performance Trends</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-6 sm:p-5 md:p-4">
         <TrendChart
           title="Academic Performance Over Time"
           data={chartData}

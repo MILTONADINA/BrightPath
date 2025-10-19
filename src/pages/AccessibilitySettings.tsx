@@ -18,15 +18,15 @@ export default function AccessibilitySettings() {
   };
 
   return (
-    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-4xl">
-      <div className="mb-8 sm:mb-6">
-        <h1 className="text-4xl sm:text-3xl font-bold">Accessibility Settings</h1>
-        <p className="text-lg sm:text-base text-muted-foreground mt-3 sm:mt-2">
+    <div className="container mx-auto px-8 sm:px-4 py-12 sm:py-8 max-w-4xl">
+      <div className="mb-10 sm:mb-6">
+        <h1 className="text-5xl sm:text-3xl font-bold">Accessibility Settings</h1>
+        <p className="text-xl sm:text-base text-muted-foreground mt-4 sm:mt-2">
           Configure the interface to meet your accessibility needs
         </p>
       </div>
 
-      <div className="space-y-8 sm:space-y-6">
+      <div className="space-y-10 sm:space-y-6">
         <Card>
           <CardHeader>
             <CardTitle>Visual Preferences</CardTitle>
@@ -34,13 +34,13 @@ export default function AccessibilitySettings() {
               Adjust visual elements for better readability
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-8 sm:space-y-6">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center space-x-4 sm:space-x-3 flex-1">
-                <Eye className="h-7 w-7 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
+          <CardContent className="space-y-10 sm:space-y-6">
+            <div className="flex items-center justify-between gap-6 sm:gap-4">
+              <div className="flex items-center space-x-6 sm:space-x-3 flex-1">
+                <Eye className="h-10 w-10 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
                 <div className="min-w-0">
-                  <Label htmlFor="high-contrast" className="text-base sm:text-sm">High Contrast Mode</Label>
-                  <p className="text-base sm:text-sm text-muted-foreground">
+                  <Label htmlFor="high-contrast" className="text-lg sm:text-sm">High Contrast Mode</Label>
+                  <p className="text-lg sm:text-sm text-muted-foreground">
                     Increase contrast between text and background
                   </p>
                 </div>
@@ -50,15 +50,16 @@ export default function AccessibilitySettings() {
                 checked={preferences?.high_contrast || false}
                 onCheckedChange={() => toggleSetting('high_contrast')}
                 disabled={isUpdating}
+                className="touch-manipulation"
               />
             </div>
 
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center space-x-4 sm:space-x-3 flex-1">
-                <Type className="h-7 w-7 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
+            <div className="flex items-center justify-between gap-6 sm:gap-4">
+              <div className="flex items-center space-x-6 sm:space-x-3 flex-1">
+                <Type className="h-10 w-10 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
                 <div className="min-w-0">
-                  <Label htmlFor="large-text" className="text-base sm:text-sm">Large Text</Label>
-                  <p className="text-base sm:text-sm text-muted-foreground">
+                  <Label htmlFor="large-text" className="text-lg sm:text-sm">Large Text</Label>
+                  <p className="text-lg sm:text-sm text-muted-foreground">
                     Increase font size throughout the interface
                   </p>
                 </div>
@@ -68,6 +69,7 @@ export default function AccessibilitySettings() {
                 checked={preferences?.large_text || false}
                 onCheckedChange={() => toggleSetting('large_text')}
                 disabled={isUpdating}
+                className="touch-manipulation"
               />
             </div>
           </CardContent>
@@ -81,12 +83,12 @@ export default function AccessibilitySettings() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center space-x-4 sm:space-x-3 flex-1">
-                <Zap className="h-7 w-7 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
+            <div className="flex items-center justify-between gap-6 sm:gap-4">
+              <div className="flex items-center space-x-6 sm:space-x-3 flex-1">
+                <Zap className="h-10 w-10 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
                 <div className="min-w-0">
-                  <Label htmlFor="reduced-motion" className="text-base sm:text-sm">Reduced Motion</Label>
-                  <p className="text-base sm:text-sm text-muted-foreground">
+                  <Label htmlFor="reduced-motion" className="text-lg sm:text-sm">Reduced Motion</Label>
+                  <p className="text-lg sm:text-sm text-muted-foreground">
                     Minimize animations and transitions
                   </p>
                 </div>
@@ -96,6 +98,7 @@ export default function AccessibilitySettings() {
                 checked={preferences?.reduced_motion || false}
                 onCheckedChange={() => toggleSetting('reduced_motion')}
                 disabled={isUpdating}
+                className="touch-manipulation"
               />
             </div>
           </CardContent>
@@ -108,13 +111,13 @@ export default function AccessibilitySettings() {
               Customize how you interact with the interface
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-8 sm:space-y-6">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center space-x-4 sm:space-x-3 flex-1">
-                <Focus className="h-7 w-7 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
+          <CardContent className="space-y-10 sm:space-y-6">
+            <div className="flex items-center justify-between gap-6 sm:gap-4">
+              <div className="flex items-center space-x-6 sm:space-x-3 flex-1">
+                <Focus className="h-10 w-10 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
                 <div className="min-w-0">
-                  <Label htmlFor="focus-indicators" className="text-base sm:text-sm">Focus Indicators</Label>
-                  <p className="text-base sm:text-sm text-muted-foreground">
+                  <Label htmlFor="focus-indicators" className="text-lg sm:text-sm">Focus Indicators</Label>
+                  <p className="text-lg sm:text-sm text-muted-foreground">
                     Show visible outlines around focused elements
                   </p>
                 </div>
@@ -124,15 +127,16 @@ export default function AccessibilitySettings() {
                 checked={preferences?.focus_indicators || true}
                 onCheckedChange={() => toggleSetting('focus_indicators')}
                 disabled={isUpdating}
+                className="touch-manipulation"
               />
             </div>
 
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center space-x-4 sm:space-x-3 flex-1">
-                <Keyboard className="h-7 w-7 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
+            <div className="flex items-center justify-between gap-6 sm:gap-4">
+              <div className="flex items-center space-x-6 sm:space-x-3 flex-1">
+                <Keyboard className="h-10 w-10 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
                 <div className="min-w-0">
-                  <Label htmlFor="keyboard-nav" className="text-base sm:text-sm">Enhanced Keyboard Navigation</Label>
-                  <p className="text-base sm:text-sm text-muted-foreground">
+                  <Label htmlFor="keyboard-nav" className="text-lg sm:text-sm">Enhanced Keyboard Navigation</Label>
+                  <p className="text-lg sm:text-sm text-muted-foreground">
                     Enable keyboard shortcuts and navigation aids
                   </p>
                 </div>
@@ -142,15 +146,16 @@ export default function AccessibilitySettings() {
                 checked={preferences?.keyboard_navigation || true}
                 onCheckedChange={() => toggleSetting('keyboard_navigation')}
                 disabled={isUpdating}
+                className="touch-manipulation"
               />
             </div>
 
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center space-x-4 sm:space-x-3 flex-1">
-                <Volume2 className="h-7 w-7 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
+            <div className="flex items-center justify-between gap-6 sm:gap-4">
+              <div className="flex items-center space-x-6 sm:space-x-3 flex-1">
+                <Volume2 className="h-10 w-10 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
                 <div className="min-w-0">
-                  <Label htmlFor="screen-reader" className="text-base sm:text-sm">Screen Reader Optimizations</Label>
-                  <p className="text-base sm:text-sm text-muted-foreground">
+                  <Label htmlFor="screen-reader" className="text-lg sm:text-sm">Screen Reader Optimizations</Label>
+                  <p className="text-lg sm:text-sm text-muted-foreground">
                     Optimize interface for screen reader users
                   </p>
                 </div>
@@ -160,6 +165,7 @@ export default function AccessibilitySettings() {
                 checked={preferences?.screen_reader_mode || false}
                 onCheckedChange={() => toggleSetting('screen_reader_mode')}
                 disabled={isUpdating}
+                className="touch-manipulation"
               />
             </div>
           </CardContent>

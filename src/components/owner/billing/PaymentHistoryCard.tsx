@@ -38,50 +38,50 @@ export function PaymentHistoryCard({ payments }: { payments: Payment[] }) {
             <CardTitle>Payment History</CardTitle>
             <CardDescription>All subscription payments</CardDescription>
           </div>
-          <DollarSign className="h-5 w-5 text-muted-foreground" />
+          <DollarSign className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 text-muted-foreground" />
         </div>
       </CardHeader>
 
       <CardContent>
-        <div className="rounded-md border">
+        <div className="rounded-md border overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Reference</TableHead>
-                <TableHead>Method</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Transaction</TableHead>
+                <TableHead className="text-base sm:text-sm">Date</TableHead>
+                <TableHead className="text-base sm:text-sm">Reference</TableHead>
+                <TableHead className="text-base sm:text-sm">Method</TableHead>
+                <TableHead className="text-base sm:text-sm">Amount</TableHead>
+                <TableHead className="text-base sm:text-sm">Status</TableHead>
+                <TableHead className="text-base sm:text-sm">Transaction</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {payments.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="text-center text-muted-foreground text-base sm:text-sm py-8 sm:py-6">
                     No payments found
                   </TableCell>
                 </TableRow>
               ) : (
                 payments.map((payment) => (
                   <TableRow key={payment.id}>
-                    <TableCell>
+                    <TableCell className="text-base sm:text-sm">
                       {payment.paid_at
                         ? format(new Date(payment.paid_at), "MMM dd, yyyy")
                         : format(new Date(payment.created_at), "MMM dd, yyyy")}
                     </TableCell>
-                    <TableCell className="font-medium">{payment.payment_reference}</TableCell>
-                    <TableCell>{getPaymentMethodLabel((payment as PaymentWithInvoice).payment_method || payment.method)}</TableCell>
-                    <TableCell>KES {payment.amount.toLocaleString()}</TableCell>
+                    <TableCell className="font-medium text-base sm:text-sm">{payment.payment_reference}</TableCell>
+                    <TableCell className="text-base sm:text-sm">{getPaymentMethodLabel((payment as PaymentWithInvoice).payment_method || payment.method)}</TableCell>
+                    <TableCell className="text-base sm:text-sm">KES {payment.amount.toLocaleString()}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 sm:gap-1.5">
                         {getStatusIcon(payment.status)}
-                        <Badge variant={payment.status === "completed" ? "default" : "secondary"}>
+                        <Badge variant={payment.status === "completed" ? "default" : "secondary"} className="text-sm sm:text-xs">
                           {payment.status}
                         </Badge>
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell className="text-base sm:text-sm text-muted-foreground">
                       {payment.transaction_ref || "-"}
                     </TableCell>
                   </TableRow>

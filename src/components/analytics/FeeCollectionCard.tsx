@@ -46,30 +46,31 @@ export function FeeCollectionCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Fee Collection Analysis</CardTitle>
-        <CardDescription>Collection rates and breakdown</CardDescription>
+        <CardTitle className="text-2xl sm:text-xl md:text-lg">Fee Collection Analysis</CardTitle>
+        <CardDescription className="text-base sm:text-sm">Collection rates and breakdown</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+      <CardContent className="space-y-6 sm:space-y-5 md:space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-5 md:gap-4">
           <div>
-            <p className="text-sm text-muted-foreground">Total Invoiced</p>
-            <p className="text-2xl font-bold">{formatCurrency(collection.totalInvoiced)}</p>
+            <p className="text-base sm:text-sm text-muted-foreground mb-2 sm:mb-1.5">Total Invoiced</p>
+            <p className="text-3xl sm:text-2xl md:text-xl font-bold">{formatCurrency(collection.totalInvoiced)}</p>
           </div>
           <div>
-            <p className="text-sm text-muted-foreground">Collection Rate</p>
-            <p className="text-2xl font-bold text-success">{collection.collectionRate.toFixed(1)}%</p>
+            <p className="text-base sm:text-sm text-muted-foreground mb-2 sm:mb-1.5">Collection Rate</p>
+            <p className="text-3xl sm:text-2xl md:text-xl font-bold text-success">{collection.collectionRate.toFixed(1)}%</p>
           </div>
         </div>
-        <ResponsiveContainer width="100%" height={200}>
+        <ResponsiveContainer width="100%" height={240}>
           <BarChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-            <XAxis dataKey="name" className="text-xs" />
-            <YAxis className="text-xs" />
+            <XAxis dataKey="name" className="text-sm sm:text-xs" />
+            <YAxis className="text-sm sm:text-xs" />
             <Tooltip 
               contentStyle={{ 
                 backgroundColor: "hsl(var(--background))",
                 border: "1px solid hsl(var(--border))",
-                borderRadius: "var(--radius)"
+                borderRadius: "var(--radius)",
+                fontSize: "14px"
               }}
             />
             <Bar dataKey="value" radius={[8, 8, 0, 0]} />

@@ -70,29 +70,29 @@ export function EnrollStudentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Enroll Student</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-2xl sm:text-xl font-bold">Enroll Student</DialogTitle>
+          <DialogDescription className="text-lg sm:text-sm">
             Enroll <strong>{studentName}</strong> in a class section
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="space-y-4 py-4">
+          <div className="space-y-5 sm:space-y-4 py-5 sm:py-4">
             {!academicYears || academicYears.length === 0 ? (
-              <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4">
-                <p className="text-sm text-destructive">
+              <div className="rounded-md border border-destructive/50 bg-destructive/10 p-5 sm:p-4">
+                <p className="text-base sm:text-sm text-destructive">
                   No academic years found. Please create an academic year first in Academic Setup.
                 </p>
               </div>
             ) : !classSections || classSections.length === 0 ? (
-              <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4">
-                <p className="text-sm text-destructive">
+              <div className="rounded-md border border-destructive/50 bg-destructive/10 p-5 sm:p-4">
+                <p className="text-base sm:text-sm text-destructive">
                   No class sections found. Please create class sections first in Academic Setup.
                 </p>
               </div>
             ) : (
               <>
-                <div className="space-y-2">
-                  <Label htmlFor="class_section_id">Class Section *</Label>
+                <div className="space-y-2.5 sm:space-y-2">
+                  <Label htmlFor="class_section_id" className="text-base sm:text-sm">Class Section *</Label>
                   <Select
                     value={formData.class_section_id}
                     onValueChange={(value) =>
@@ -156,6 +156,7 @@ export function EnrollStudentDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
+              className="min-h-[52px] sm:min-h-[40px] text-lg sm:text-sm w-full sm:w-auto touch-manipulation"
             >
               Cancel
             </Button>
@@ -168,6 +169,7 @@ export function EnrollStudentDialog({
                 !classSections ||
                 classSections.length === 0
               }
+              className="min-h-[52px] sm:min-h-[40px] text-lg sm:text-sm w-full sm:w-auto touch-manipulation"
             >
               {createEnrollment.isPending ? "Enrolling..." : "Enroll Student"}
             </Button>

@@ -165,55 +165,55 @@ const Index = () => {
         scrolled ? 'shadow-md' : ''
       }`}>
         <div className="container mx-auto px-4 sm:px-6">
-          <div className="flex h-14 sm:h-16 items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-md bg-foreground">
-                <GraduationCap className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-background" />
+          <div className="flex h-18 sm:h-16 items-center justify-between">
+            <div className="flex items-center gap-3 sm:gap-2">
+              <div className="flex h-10 w-10 sm:h-7 sm:w-7 items-center justify-center rounded-md bg-foreground">
+                <GraduationCap className="h-6 w-6 sm:h-4 sm:w-4 text-background" />
               </div>
-              <span className="text-sm sm:text-base font-semibold">SchoolHub</span>
+              <span className="text-lg sm:text-base font-semibold">SchoolHub</span>
             </div>
 
             {/* Desktop Navigation */}
-            <div className="hidden items-center gap-4 lg:gap-6 md:flex">
-              <a href="#features" className="text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover-lift min-h-[44px] flex items-center">
+            <div className="hidden items-center gap-5 lg:gap-6 md:flex">
+              <a href="#features" className="text-base sm:text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover-lift min-h-[44px] flex items-center">
                 Features
               </a>
-              <a href="#pricing" className="text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover-lift min-h-[44px] flex items-center">
+              <a href="#pricing" className="text-base sm:text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover-lift min-h-[44px] flex items-center">
                 Pricing
               </a>
-              <a href="#about" className="text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover-lift min-h-[44px] flex items-center">
+              <a href="#about" className="text-base sm:text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover-lift min-h-[44px] flex items-center">
                 About
               </a>
-              <Button variant="ghost" size="sm" onClick={() => navigate("/auth")} className="hover-scale min-h-[44px]">
+              <Button variant="ghost" size="sm" onClick={() => navigate("/auth")} className="hover-scale min-h-[48px] sm:min-h-[44px]">
                 Sign in
               </Button>
-              <Button size="sm" onClick={() => navigate("/school-admin/signup")} className="hover-glow min-h-[44px]">
+              <Button size="sm" onClick={() => navigate("/school-admin/signup")} className="hover-glow min-h-[48px] sm:min-h-[44px]">
                 Sign up
               </Button>
             </div>
 
             {/* Mobile Menu Button */}
             <button
-              className="md:hidden min-h-[44px] min-w-[44px] flex items-center justify-center touch-manipulation"
+              className="md:hidden min-h-[48px] min-w-[48px] flex items-center justify-center touch-manipulation"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle menu"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileMenuOpen ? <X className="h-7 w-7 sm:h-5 sm:w-5" /> : <Menu className="h-7 w-7 sm:h-5 sm:w-5" />}
             </button>
           </div>
         </div>
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="border-t bg-background p-4 md:hidden">
-            <div className="flex flex-col gap-2">
-              <a href="#features" className="text-sm py-3 min-h-[44px] flex items-center touch-manipulation">Features</a>
-              <a href="#pricing" className="text-sm py-3 min-h-[44px] flex items-center touch-manipulation">Pricing</a>
-              <a href="#about" className="text-sm py-3 min-h-[44px] flex items-center touch-manipulation">About</a>
-              <Button variant="ghost" size="sm" className="w-full justify-start min-h-[44px] touch-manipulation" onClick={() => navigate("/auth")}>
+          <div className="border-t bg-background p-5 sm:p-4 md:hidden">
+            <div className="flex flex-col gap-3 sm:gap-2">
+              <a href="#features" className="text-lg sm:text-sm py-4 sm:py-3 min-h-[56px] sm:min-h-[44px] flex items-center touch-manipulation">Features</a>
+              <a href="#pricing" className="text-lg sm:text-sm py-4 sm:py-3 min-h-[56px] sm:min-h-[44px] flex items-center touch-manipulation">Pricing</a>
+              <a href="#about" className="text-lg sm:text-sm py-4 sm:py-3 min-h-[56px] sm:min-h-[44px] flex items-center touch-manipulation">About</a>
+              <Button variant="ghost" size="sm" className="w-full justify-start min-h-[56px] sm:min-h-[44px] text-lg sm:text-base touch-manipulation" onClick={() => navigate("/auth")}>
                 Sign in
               </Button>
-              <Button size="sm" className="w-full min-h-[44px] touch-manipulation" onClick={() => navigate("/school-admin/signup")}>
+              <Button size="sm" className="w-full min-h-[56px] sm:min-h-[44px] text-lg sm:text-base touch-manipulation" onClick={() => navigate("/school-admin/signup")}>
                 Sign up
               </Button>
             </div>
@@ -227,7 +227,7 @@ const Index = () => {
         <div className="container relative mx-auto px-4 sm:px-6 py-16 sm:py-20 md:py-32 lg:py-40">
           <div className="mx-auto max-w-6xl text-center">
             <div className="space-y-6 sm:space-y-8 flex flex-col items-center">
-              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl xl:text-8xl font-bold tracking-tight animate-fade-in leading-tight">
+               <h1 className="text-4xl sm:text-4xl md:text-5xl lg:text-7xl xl:text-8xl font-bold tracking-tight animate-fade-in leading-tight">
                 Modern school
                 <br className="hidden sm:block" />
                 <span className="sm:inline"> </span>management for
@@ -236,56 +236,56 @@ const Index = () => {
                   Africa
                 </span>
               </h1>
-              <p className="max-w-2xl text-base sm:text-lg md:text-xl lg:text-2xl text-muted-foreground animate-fade-in leading-relaxed px-4" style={{ animationDelay: '0.1s' }}>
+              <p className="max-w-2xl text-lg sm:text-lg md:text-xl lg:text-2xl text-muted-foreground animate-fade-in leading-relaxed px-4" style={{ animationDelay: '0.1s' }}>
                 Complete platform for student records, academic tracking, fee management, 
                 and real-time analytics. Built for reliability, works offline.
               </p>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center justify-center animate-fade-in w-full sm:w-auto px-4" style={{ animationDelay: '0.2s' }}>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center justify-center animate-fade-in w-full sm:w-auto px-4" style={{ animationDelay: '0.2s' }}>
                 <Button 
                   size="lg" 
-                  className="h-12 sm:h-14 px-8 sm:px-10 text-sm sm:text-base font-semibold shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300 group min-h-[44px] touch-manipulation w-full sm:w-auto"
+                  className="h-16 sm:h-14 px-10 sm:px-10 text-lg sm:text-base font-semibold shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300 group min-h-[64px] sm:min-h-[44px] touch-manipulation w-full sm:w-auto"
                   onClick={() => navigate("/school-admin/signup")}
                 >
                   Get Started Free
-                  <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="ml-3 sm:ml-2 h-6 w-6 sm:h-5 sm:w-5 group-hover:translate-x-1 transition-transform" />
                 </Button>
                 <Button 
                   size="lg" 
                   variant="outline"
-                  className="h-12 sm:h-14 px-8 sm:px-10 text-sm sm:text-base font-semibold border-2 hover:bg-muted/50 hover:scale-105 transition-all duration-300 min-h-[44px] touch-manipulation w-full sm:w-auto"
+                  className="h-16 sm:h-14 px-10 sm:px-10 text-lg sm:text-base font-semibold border-2 hover:bg-muted/50 hover:scale-105 transition-all duration-300 min-h-[64px] sm:min-h-[44px] touch-manipulation w-full sm:w-auto"
                   onClick={() => navigate("/auth")}
                 >
                   Sign in
                 </Button>
               </div>
-              <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4 sm:gap-x-8 sm:gap-y-3 text-xs sm:text-sm text-muted-foreground animate-fade-in px-4" style={{ animationDelay: '0.3s' }}>
-                <span className="flex items-center gap-2 font-medium min-h-[44px] sm:min-h-0">
-                  <CheckCircle2 className="h-4 w-4 text-success flex-shrink-0" />
+              <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-5 sm:gap-x-8 sm:gap-y-3 text-sm sm:text-sm text-muted-foreground animate-fade-in px-4" style={{ animationDelay: '0.3s' }}>
+                <span className="flex items-center gap-3 sm:gap-2 font-medium min-h-[48px] sm:min-h-0">
+                  <CheckCircle2 className="h-6 w-6 sm:h-4 sm:w-4 text-success flex-shrink-0" />
                   Free up to 50 students
                 </span>
-                <span className="flex items-center gap-2 font-medium min-h-[44px] sm:min-h-0">
-                  <CheckCircle2 className="h-4 w-4 text-success flex-shrink-0" />
+                <span className="flex items-center gap-3 sm:gap-2 font-medium min-h-[48px] sm:min-h-0">
+                  <CheckCircle2 className="h-6 w-6 sm:h-4 sm:w-4 text-success flex-shrink-0" />
                   No credit card required
                 </span>
-                <span className="flex items-center gap-2 font-medium min-h-[44px] sm:min-h-0">
-                  <CheckCircle2 className="h-4 w-4 text-success flex-shrink-0" />
+                <span className="flex items-center gap-3 sm:gap-2 font-medium min-h-[48px] sm:min-h-0">
+                  <CheckCircle2 className="h-6 w-6 sm:h-4 sm:w-4 text-success flex-shrink-0" />
                   Works offline
                 </span>
               </div>
 
               {/* Trust indicators */}
-              <div className="mt-8 sm:mt-12 grid grid-cols-3 gap-4 sm:gap-8 md:gap-12 animate-fade-in w-full px-4" style={{ animationDelay: '0.4s' }}>
+              <div className="mt-10 sm:mt-12 grid grid-cols-3 gap-6 sm:gap-8 md:gap-12 animate-fade-in w-full px-4" style={{ animationDelay: '0.4s' }}>
                 <div className="text-center">
-                  <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground mb-1">500+</div>
-                  <div className="text-xs sm:text-sm text-muted-foreground">Schools</div>
+                  <div className="text-3xl sm:text-3xl md:text-4xl font-bold text-foreground mb-2 sm:mb-1">500+</div>
+                  <div className="text-sm sm:text-sm text-muted-foreground">Schools</div>
                 </div>
                 <div className="text-center border-x border-border">
-                  <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground mb-1">50K+</div>
-                  <div className="text-xs sm:text-sm text-muted-foreground">Students</div>
+                  <div className="text-3xl sm:text-3xl md:text-4xl font-bold text-foreground mb-2 sm:mb-1">50K+</div>
+                  <div className="text-sm sm:text-sm text-muted-foreground">Students</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground mb-1">99.9%</div>
-                  <div className="text-xs sm:text-sm text-muted-foreground">Uptime</div>
+                  <div className="text-3xl sm:text-3xl md:text-4xl font-bold text-foreground mb-2 sm:mb-1">99.9%</div>
+                  <div className="text-sm sm:text-sm text-muted-foreground">Uptime</div>
                 </div>
               </div>
             </div>
@@ -296,28 +296,28 @@ const Index = () => {
       {/* Features Grid */}
       <section id="features" ref={featuresRef} className="border-b py-12 sm:py-16 md:py-24 lg:py-32">
         <div className="container mx-auto px-4 sm:px-6">
-          <div className="mb-10 sm:mb-12 md:mb-16 max-w-3xl mx-auto text-center">
-            <h2 className="mb-3 sm:mb-4 text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight">
+          <div className="mb-12 sm:mb-12 md:mb-16 max-w-3xl mx-auto text-center">
+            <h2 className="mb-4 sm:mb-4 text-3xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight">
               Everything you need
             </h2>
-            <p className="text-base sm:text-lg md:text-xl text-muted-foreground px-4">
+            <p className="text-lg sm:text-lg md:text-xl text-muted-foreground px-4">
               Complete school management tools built for African institutions
             </p>
           </div>
-          <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
+          <div className="grid gap-6 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
             {features.map((feature, index) => (
               <div 
                 key={index} 
-                className={`group bg-card border rounded-lg sm:rounded-xl p-6 sm:p-8 transition-all duration-500 hover:shadow-xl hover:-translate-y-1 sm:hover:-translate-y-2 cursor-pointer touch-manipulation ${
+                className={`group bg-card border rounded-xl sm:rounded-xl p-8 sm:p-8 transition-all duration-500 hover:shadow-xl hover:-translate-y-1 sm:hover:-translate-y-2 cursor-pointer touch-manipulation ${
                   featuresVisible ? 'animate-fade-in' : 'opacity-0'
                 }`}
                 style={{ animationDelay: `${index * 100}ms` }}
               >
-                <div className="mb-4 sm:mb-6 inline-flex items-center justify-center h-12 w-12 sm:h-14 sm:w-14 rounded-lg sm:rounded-xl bg-primary/10 text-primary transition-all duration-300 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 group-hover:rotate-3">
-                  <feature.icon className="h-6 w-6 sm:h-7 sm:w-7" />
+                <div className="mb-6 sm:mb-6 inline-flex items-center justify-center h-16 w-16 sm:h-14 sm:w-14 rounded-xl sm:rounded-xl bg-primary/10 text-primary transition-all duration-300 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 group-hover:rotate-3">
+                  <feature.icon className="h-8 w-8 sm:h-7 sm:w-7" />
                 </div>
-                <h3 className="mb-2 sm:mb-3 text-base sm:text-lg font-semibold">{feature.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
+                <h3 className="mb-3 sm:mb-3 text-xl sm:text-lg font-semibold">{feature.title}</h3>
+                <p className="text-base sm:text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
               </div>
             ))}
           </div>
@@ -327,11 +327,11 @@ const Index = () => {
       {/* Pricing Section */}
       <section id="pricing" className="border-b py-12 sm:py-16 md:py-24 lg:py-32">
         <div className="container mx-auto px-4 sm:px-6">
-          <div className="mb-10 sm:mb-12 md:mb-16 max-w-3xl mx-auto text-center">
-            <h2 className="mb-3 sm:mb-4 text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight">
+          <div className="mb-12 sm:mb-12 md:mb-16 max-w-3xl mx-auto text-center">
+            <h2 className="mb-4 sm:mb-4 text-3xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight">
               Pricing
             </h2>
-            <p className="text-base sm:text-lg md:text-xl text-muted-foreground px-4">
+            <p className="text-lg sm:text-lg md:text-xl text-muted-foreground px-4">
               {user 
                 ? "Affordable, competitive pricing that scales with your school" 
                 : "Simple, transparent pricing that scales with your school"}

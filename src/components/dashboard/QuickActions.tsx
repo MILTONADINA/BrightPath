@@ -147,32 +147,32 @@ export function QuickActions() {
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl sm:text-2xl">Quick Actions</CardTitle>
-          <CardDescription className="text-base sm:text-sm">Common tasks and shortcuts for your role</CardDescription>
+          <CardTitle className="text-3xl sm:text-2xl font-bold">Quick Actions</CardTitle>
+          <CardDescription className="text-lg sm:text-sm">Common tasks and shortcuts for your role</CardDescription>
         </CardHeader>
         <CardContent>
           {availableActions.length === 0 ? (
-            <div className="text-center py-10 sm:py-10 text-muted-foreground">
-              <p className="text-base sm:text-base">No quick actions available for your role</p>
+            <div className="text-center py-12 sm:py-10 text-muted-foreground">
+              <p className="text-lg sm:text-base">No quick actions available for your role</p>
             </div>
           ) : (
-            <div className="grid gap-4 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
               {availableActions.map((action, index) => {
                 const Icon = action.icon;
                 return (
                   <Button
                     key={index}
                     variant="outline"
-                    className="group h-auto flex-col items-start gap-3.5 sm:gap-3 p-5 sm:p-5 hover:border-primary/50 hover:bg-primary/5 hover-3d btn-interactive min-h-[110px] sm:min-h-[88px] touch-manipulation"
+                    className="group h-auto flex-col items-start gap-4 sm:gap-3 p-6 sm:p-5 hover:border-primary/50 hover:bg-primary/5 hover-3d btn-interactive min-h-[120px] sm:min-h-[88px] touch-manipulation"
                     onClick={action.onClick}
                   >
                     <div className="flex items-center justify-between w-full">
-                      <Icon className={`h-8 w-8 sm:h-6 sm:w-6 ${action.color} icon-pulse`} />
-                      <ArrowRight className="h-6 w-6 sm:h-5 sm:w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                      <Icon className={`h-9 w-9 sm:h-6 sm:w-6 ${action.color} icon-pulse`} />
+                      <ArrowRight className="h-7 w-7 sm:h-5 sm:w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
                     </div>
                     <div className="text-left w-full">
-                      <p className="font-semibold text-lg sm:text-base">{action.label}</p>
-                      <p className="text-base sm:text-sm text-muted-foreground">
+                      <p className="font-semibold text-xl sm:text-base">{action.label}</p>
+                      <p className="text-lg sm:text-sm text-muted-foreground">
                         {action.description}
                       </p>
                     </div>

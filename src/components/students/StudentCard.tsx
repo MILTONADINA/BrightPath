@@ -31,21 +31,21 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
   };
 
   return (
-    <Card className="p-3 sm:p-4 hover:shadow-md transition-shadow animate-fade-in">
-      <div className="flex items-start gap-2 sm:gap-3">
+    <Card className="p-4 sm:p-4 hover:shadow-md transition-shadow animate-fade-in">
+      <div className="flex items-start gap-3 sm:gap-3">
         {onSelect && (
           <Checkbox
             checked={isSelected}
             onCheckedChange={(checked) => onSelect(student.id, checked as boolean)}
-            className="mt-1 min-h-[28px] min-w-[28px] sm:min-h-[24px] sm:min-w-[24px]"
+            className="mt-1 min-h-[32px] min-w-[32px] sm:min-h-[24px] sm:min-w-[24px]"
           />
         )}
         
         <div className="flex-1 min-w-0">
           {/* Header */}
-          <div className="flex items-start justify-between gap-2 mb-2 sm:mb-3">
+          <div className="flex items-start justify-between gap-2 mb-3 sm:mb-3">
             <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-base sm:text-base truncate">
+              <h3 className="font-semibold text-lg sm:text-base truncate">
                 {student.profile?.full_name}
               </h3>
               <p className="text-sm sm:text-sm text-muted-foreground">
@@ -56,9 +56,9 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
           </div>
 
           {/* Details */}
-          <div className="space-y-1.5 sm:space-y-2 mb-3 sm:mb-4">
+          <div className="space-y-2 sm:space-y-2 mb-4 sm:mb-4">
             <div className="flex items-center gap-2 text-sm sm:text-sm">
-              <GraduationCap className="h-4 w-4 sm:h-4 sm:w-4 text-muted-foreground shrink-0" />
+              <GraduationCap className="h-5 w-5 sm:h-4 sm:w-4 text-muted-foreground shrink-0" />
               <span className="text-muted-foreground">Class:</span>
               <span className="font-medium truncate">
                 {student.enrollments?.[0]?.class_section?.name || "Not assigned"}
@@ -67,7 +67,7 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
             
             {student.profile?.email && (
               <div className="flex items-center gap-2 text-sm sm:text-sm">
-                <Mail className="h-4 w-4 sm:h-4 sm:w-4 text-muted-foreground shrink-0" />
+                <Mail className="h-5 w-5 sm:h-4 sm:w-4 text-muted-foreground shrink-0" />
                 <a 
                   href={`mailto:${student.profile.email}`}
                   className="text-primary hover:underline truncate touch-manipulation"
@@ -80,7 +80,7 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
             
             {student.profile?.phone && (
               <div className="flex items-center gap-2 text-sm sm:text-sm">
-                <Phone className="h-4 w-4 sm:h-4 sm:w-4 text-muted-foreground shrink-0" />
+                <Phone className="h-5 w-5 sm:h-4 sm:w-4 text-muted-foreground shrink-0" />
                 <a 
                   href={`tel:${student.profile.phone}`}
                   className="text-primary hover:underline touch-manipulation"
@@ -93,7 +93,7 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
           </div>
 
           {/* Actions */}
-          <div className="flex gap-1.5 sm:gap-2">
+          <div className="flex gap-2 sm:gap-2">
             <Button
               size="sm"
               variant="outline"

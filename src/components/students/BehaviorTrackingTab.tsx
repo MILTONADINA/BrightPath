@@ -91,81 +91,81 @@ export function BehaviorTrackingTab() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Behavior Tracking</h2>
-          <p className="text-muted-foreground">
+          <h2 className="text-2xl sm:text-3xl font-bold">Behavior Tracking</h2>
+          <p className="text-base sm:text-base text-muted-foreground">
             Monitor and record student behavior and conduct
           </p>
         </div>
-        <Button onClick={() => setCreateDialogOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" />
+        <Button onClick={() => setCreateDialogOpen(true)} className="min-h-[44px] sm:min-h-[40px]">
+          <Plus className="h-5 w-5 sm:h-4 sm:w-4 mr-2" />
           Record Behavior
         </Button>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-5">
+      <div className="grid gap-4 sm:gap-4 md:grid-cols-5">
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="pt-6 sm:pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Total Records</p>
-                <p className="text-2xl font-bold mt-1">{behaviorSummary.totalRecords}</p>
+                <p className="text-sm sm:text-sm text-muted-foreground">Total Records</p>
+                <p className="text-2xl sm:text-3xl font-bold mt-1">{behaviorSummary.totalRecords}</p>
               </div>
-              <TrendingUp className="h-8 w-8 text-primary" />
+              <TrendingUp className="h-8 w-8 sm:h-10 sm:w-10 text-primary" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="pt-6 sm:pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Positive</p>
-                <p className="text-2xl font-bold text-success mt-1">
+                <p className="text-sm sm:text-sm text-muted-foreground">Positive</p>
+                <p className="text-2xl sm:text-3xl font-bold text-success mt-1">
                   {behaviorSummary.positiveCount}
                 </p>
               </div>
-              <CheckCircle className="h-8 w-8 text-success" />
+              <CheckCircle className="h-8 w-8 sm:h-10 sm:w-10 text-success" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="pt-6 sm:pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Negative</p>
-                <p className="text-2xl font-bold text-destructive mt-1">
+                <p className="text-sm sm:text-sm text-muted-foreground">Negative</p>
+                <p className="text-2xl sm:text-3xl font-bold text-destructive mt-1">
                   {behaviorSummary.negativeCount}
                 </p>
               </div>
-              <AlertTriangle className="h-8 w-8 text-destructive" />
+              <AlertTriangle className="h-8 w-8 sm:h-10 sm:w-10 text-destructive" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="pt-6 sm:pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Neutral</p>
-                <p className="text-2xl font-bold mt-1">{behaviorSummary.neutralCount}</p>
+                <p className="text-sm sm:text-sm text-muted-foreground">Neutral</p>
+                <p className="text-2xl sm:text-3xl font-bold mt-1">{behaviorSummary.neutralCount}</p>
               </div>
-              <Award className="h-8 w-8 text-muted-foreground" />
+              <Award className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="pt-6 sm:pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Avg Score</p>
-                <p className="text-2xl font-bold text-primary mt-1">
+                <p className="text-sm sm:text-sm text-muted-foreground">Avg Score</p>
+                <p className="text-2xl sm:text-3xl font-bold text-primary mt-1">
                   {behaviorSummary.averageScore}
                 </p>
               </div>
-              <TrendingUp className="h-8 w-8 text-primary" />
+              <TrendingUp className="h-8 w-8 sm:h-10 sm:w-10 text-primary" />
             </div>
           </CardContent>
         </Card>
@@ -174,8 +174,8 @@ export function BehaviorTrackingTab() {
       {/* Recent Records */}
       <Card>
         <CardHeader>
-          <CardTitle>Recent Behavior Records</CardTitle>
-          <CardDescription>Latest recorded student behavior incidents</CardDescription>
+          <CardTitle className="text-xl sm:text-2xl">Recent Behavior Records</CardTitle>
+          <CardDescription className="text-sm sm:text-sm">Latest recorded student behavior incidents</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>

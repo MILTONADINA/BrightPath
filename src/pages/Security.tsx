@@ -6,22 +6,22 @@ import { ArrowLeft, Shield, Lock, Key, Database, Eye, AlertTriangle } from "luci
 export default function Security() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
+      <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-4xl">
         <Button
           variant="ghost"
-          className="mb-6"
+          className="mb-10 sm:mb-6 touch-manipulation min-h-[56px] sm:min-h-[44px]"
           asChild
         >
           <Link to="/">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Home
+            <ArrowLeft className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+            <span className="text-lg sm:text-base">Back to Home</span>
           </Link>
         </Button>
 
-        <div className="space-y-8">
-          <div className="text-center space-y-4">
-            <h1 className="text-4xl font-bold tracking-tight">Security Overview</h1>
-            <p className="text-xl text-muted-foreground">
+        <div className="space-y-10 sm:space-y-8">
+          <div className="text-center space-y-5 sm:space-y-4">
+            <h1 className="text-6xl sm:text-4xl font-bold tracking-tight">Security Overview</h1>
+            <p className="text-2xl sm:text-xl text-muted-foreground">
               How we protect your data and ensure platform security
             </p>
           </div>

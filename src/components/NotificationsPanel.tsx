@@ -90,21 +90,21 @@ export function NotificationsPanel() {
 
   if (!notifications || notifications.length === 0) {
     return (
-      <div className="space-y-5 sm:space-y-4">
-        <div className="flex flex-col items-center justify-center py-10 sm:py-8 text-center">
-          <Bell className="h-16 w-16 sm:h-14 sm:w-14 text-muted-foreground mb-4 sm:mb-3" />
-          <p className="text-base sm:text-sm text-muted-foreground mb-2">No notifications yet</p>
-          <p className="text-sm sm:text-xs text-muted-foreground max-w-[250px]">
+      <div className="space-y-6 sm:space-y-4">
+        <div className="flex flex-col items-center justify-center py-12 sm:py-8 text-center">
+          <Bell className="h-20 w-20 sm:h-14 sm:w-14 text-muted-foreground mb-5 sm:mb-3" />
+          <p className="text-lg sm:text-sm text-muted-foreground mb-2.5 sm:mb-2">No notifications yet</p>
+          <p className="text-base sm:text-xs text-muted-foreground max-w-[250px]">
             You'll see important updates and messages here
           </p>
         </div>
         <Separator />
         <Button 
           variant="outline" 
-          className="w-full text-lg sm:text-sm"
+          className="w-full text-xl sm:text-sm min-h-[52px] sm:min-h-[40px] touch-manipulation"
           onClick={handleViewAll}
         >
-          <Send className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+          <Send className="mr-2.5 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
           Send New Communication
         </Button>
       </div>
@@ -113,52 +113,52 @@ export function NotificationsPanel() {
 
   return (
     <>
-      <div className="space-y-5 sm:space-y-4">
-        <div className="flex items-center justify-between gap-3 sm:gap-2">
-          <div className="flex items-center gap-3 sm:gap-2">
-            <Badge variant="secondary" className="text-sm sm:text-xs">{notifications.length} notifications</Badge>
+      <div className="space-y-6 sm:space-y-4">
+        <div className="flex items-center justify-between gap-4 sm:gap-2">
+          <div className="flex items-center gap-4 sm:gap-2">
+            <Badge variant="secondary" className="text-base sm:text-xs px-3 sm:px-2.5 py-1.5 sm:py-1">{notifications.length} notifications</Badge>
           </div>
           <Button 
             variant="ghost" 
             size="sm"
-            className="text-base sm:text-sm"
+            className="text-lg sm:text-sm min-h-[44px] sm:min-h-[36px] touch-manipulation"
             onClick={handleViewAll}
           >
             View All
           </Button>
         </div>
 
-        <ScrollArea className="h-[400px] sm:h-[400px] pr-3 sm:pr-4">
-          <div className="space-y-3 sm:space-y-3">
+        <ScrollArea className="h-[480px] sm:h-[400px] pr-4 sm:pr-4">
+          <div className="space-y-4 sm:space-y-3">
             {notifications.map((notification, index) => (
               <div key={notification.id}>
-                <div className="space-y-3 sm:space-y-2 p-5 sm:p-4 rounded-lg hover:bg-muted/50 transition-colors touch-manipulation">
-                  <div className="flex items-start justify-between gap-3 sm:gap-2">
-                    <div className="flex items-start gap-3 sm:gap-3 flex-1 min-w-0">
+                <div className="space-y-4 sm:space-y-2 p-6 sm:p-4 rounded-lg hover:bg-muted/50 transition-colors touch-manipulation">
+                  <div className="flex items-start justify-between gap-4 sm:gap-2">
+                    <div className="flex items-start gap-4 sm:gap-3 flex-1 min-w-0">
                       <div className={`mt-1 ${getStatusColor(notification.status)}`}>
                         {getIcon(notification.channel)}
                       </div>
-                      <div className="flex-1 min-w-0 space-y-2 sm:space-y-2">
-                        <p className="text-base sm:text-sm font-medium leading-tight">
+                      <div className="flex-1 min-w-0 space-y-2.5 sm:space-y-2">
+                        <p className="text-lg sm:text-sm font-medium leading-tight">
                           {notification.subject || "Message"}
                         </p>
-                        <p className="text-sm sm:text-xs text-muted-foreground line-clamp-2">
+                        <p className="text-base sm:text-xs text-muted-foreground line-clamp-2">
                           {notification.body}
                         </p>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Badge variant="outline" className="text-xs sm:text-xs">
+                        <div className="flex items-center gap-2.5 sm:gap-2 flex-wrap">
+                          <Badge variant="outline" className="text-sm sm:text-xs px-2.5 sm:px-2 py-1 sm:py-0.5">
                             {notification.channel.toUpperCase()}
                           </Badge>
-                          <span className="text-sm sm:text-xs text-muted-foreground">
+                          <span className="text-base sm:text-xs text-muted-foreground">
                             {formatDistanceToNow(new Date(notification.created_at), { 
                               addSuffix: true 
                             })}
                           </span>
                           {notification.status === "sent" && (
-                            <CheckCircle2 className="h-4 w-4 sm:h-3 sm:w-3 text-success" />
+                            <CheckCircle2 className="h-5 w-5 sm:h-3 sm:w-3 text-success" />
                           )}
                           {notification.status === "failed" && (
-                            <AlertCircle className="h-4 w-4 sm:h-3 sm:w-3 text-destructive" />
+                            <AlertCircle className="h-5 w-5 sm:h-3 sm:w-3 text-destructive" />
                           )}
                         </div>
                       </div>
@@ -168,10 +168,10 @@ export function NotificationsPanel() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="w-full text-base sm:text-xs touch-manipulation"
+                      className="w-full text-lg sm:text-xs min-h-[48px] sm:min-h-[32px] touch-manipulation"
                       onClick={() => handleReply(notification)}
                     >
-                      <Send className="mr-2 h-5 w-5 sm:h-3 sm:w-3" />
+                      <Send className="mr-2.5 sm:mr-2 h-6 w-6 sm:h-3 sm:w-3" />
                       Reply
                     </Button>
                   )}
@@ -184,21 +184,21 @@ export function NotificationsPanel() {
 
         <Separator />
 
-        <div className="flex gap-3 sm:gap-2">
+        <div className="flex gap-4 sm:gap-2">
           <Button 
             variant="outline" 
-            className="flex-1 text-lg sm:text-sm"
+            className="flex-1 text-xl sm:text-sm min-h-[52px] sm:min-h-[40px] touch-manipulation"
             onClick={handleViewAll}
           >
-            <MessageSquare className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+            <MessageSquare className="mr-2.5 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
             <span className="hidden sm:inline">View All Messages</span>
             <span className="sm:hidden">All</span>
           </Button>
           <Button 
-            className="flex-1 text-lg sm:text-sm"
+            className="flex-1 text-xl sm:text-sm min-h-[52px] sm:min-h-[40px] touch-manipulation"
             onClick={() => setShowReplyDialog(true)}
           >
-            <Send className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+            <Send className="mr-2.5 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
             <span className="hidden sm:inline">Send New</span>
             <span className="sm:hidden">New</span>
           </Button>

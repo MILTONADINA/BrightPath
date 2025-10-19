@@ -19,7 +19,7 @@ export function BottomNav() {
 
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t z-50 safe-area-pb">
-      <div className="flex justify-around items-center h-18 sm:h-16 px-2.5 sm:px-2">
+      <div className="flex justify-around items-center h-20 sm:h-16 px-3 sm:px-2">
         {navItems.map(({ icon: Icon, label, path }) => (
           <Button
             key={path}
@@ -33,12 +33,12 @@ export function BottomNav() {
               }
             }}
             className={cn(
-              "flex flex-col items-center gap-1.5 sm:gap-1 h-auto py-2.5 sm:py-2 px-3.5 sm:px-3 min-h-[56px] sm:min-h-[44px] min-w-[56px] sm:min-w-[44px] touch-manipulation",
+              "flex flex-col items-center gap-2 sm:gap-1 h-auto py-3 sm:py-2 px-4 sm:px-3 min-h-[64px] sm:min-h-[44px] min-w-[64px] sm:min-w-[44px] touch-manipulation",
               isActive(path) && "text-primary bg-primary/10"
             )}
           >
-            <Icon className={cn("h-6 w-6 sm:h-5 sm:w-5", isActive(path) && "text-primary")} />
-            <span className="text-[11px] sm:text-[10px] font-medium">{label}</span>
+            <Icon className={cn("h-7 w-7 sm:h-5 sm:w-5", isActive(path) && "text-primary")} />
+            <span className="text-xs sm:text-[10px] font-medium">{label}</span>
           </Button>
         ))}
       </div>

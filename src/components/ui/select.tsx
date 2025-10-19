@@ -17,14 +17,14 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-12 sm:h-10 w-full items-center justify-between rounded-md border border-input bg-background px-4 sm:px-3 py-2 text-base sm:text-sm ring-offset-background placeholder:text-muted-foreground transition-all duration-200 hover:border-primary/50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-input disabled:hover:shadow-none [&>span]:line-clamp-1 touch-manipulation",
+      "flex h-14 sm:h-10 w-full items-center justify-between rounded-md border border-input bg-background px-5 sm:px-3 py-2 text-lg sm:text-sm ring-offset-background placeholder:text-muted-foreground transition-all duration-200 hover:border-primary/50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-input disabled:hover:shadow-none [&>span]:line-clamp-1 touch-manipulation min-h-[56px] sm:min-h-[40px]",
       className,
     )}
     {...props}
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown className="h-5 w-5 sm:h-4 sm:w-4 opacity-50" />
+      <ChevronDown className="h-6 w-6 sm:h-4 sm:w-4 opacity-50" />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ));
@@ -39,7 +39,7 @@ const SelectScrollUpButton = React.forwardRef<
     className={cn("flex cursor-default items-center justify-center py-1", className)}
     {...props}
   >
-    <ChevronUp className="h-4 w-4" />
+    <ChevronUp className="h-5 w-5 sm:h-4 sm:w-4" />
   </SelectPrimitive.ScrollUpButton>
 ));
 SelectScrollUpButton.displayName = SelectPrimitive.ScrollUpButton.displayName;
@@ -53,7 +53,7 @@ const SelectScrollDownButton = React.forwardRef<
     className={cn("flex cursor-default items-center justify-center py-1", className)}
     {...props}
   >
-    <ChevronDown className="h-4 w-4" />
+    <ChevronDown className="h-5 w-5 sm:h-4 sm:w-4" />
   </SelectPrimitive.ScrollDownButton>
 ));
 SelectScrollDownButton.displayName = SelectPrimitive.ScrollDownButton.displayName;
@@ -95,7 +95,7 @@ const SelectLabel = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Label>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
 >(({ className, ...props }, ref) => (
-  <SelectPrimitive.Label ref={ref} className={cn("py-2 sm:py-1.5 pl-9 sm:pl-8 pr-2 text-base sm:text-sm font-semibold", className)} {...props} />
+  <SelectPrimitive.Label ref={ref} className={cn("py-3 sm:py-1.5 pl-11 sm:pl-8 pr-2 text-lg sm:text-sm font-semibold", className)} {...props} />
 ));
 SelectLabel.displayName = SelectPrimitive.Label.displayName;
 
@@ -106,14 +106,14 @@ const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex w-full cursor-default select-none items-center rounded-sm py-2.5 sm:py-1.5 pl-9 sm:pl-8 pr-2 text-base sm:text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 focus:bg-accent focus:text-accent-foreground min-h-[44px] sm:min-h-0 touch-manipulation transition-colors",
+      "relative flex w-full cursor-default select-none items-center rounded-sm py-3.5 sm:py-1.5 pl-11 sm:pl-8 pr-2 text-lg sm:text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 focus:bg-accent focus:text-accent-foreground min-h-[52px] sm:min-h-0 touch-manipulation transition-colors",
       className,
     )}
     {...props}
   >
-    <span className="absolute left-2 flex h-4 w-4 sm:h-3.5 sm:w-3.5 items-center justify-center">
+    <span className="absolute left-2.5 sm:left-2 flex h-5 w-5 sm:h-3.5 sm:w-3.5 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
-        <Check className="h-5 w-5 sm:h-4 sm:w-4" />
+        <Check className="h-6 w-6 sm:h-4 sm:w-4" />
       </SelectPrimitive.ItemIndicator>
     </span>
 

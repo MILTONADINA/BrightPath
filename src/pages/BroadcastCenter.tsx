@@ -62,27 +62,27 @@ export default function BroadcastCenter() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold">Broadcast Center</h1>
-        <p className="text-muted-foreground mt-2">
+    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-7xl">
+      <div className="mb-8 sm:mb-6">
+        <h1 className="text-5xl sm:text-3xl font-bold">Broadcast Center</h1>
+        <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
           Send messages to multiple schools and track delivery
         </p>
       </div>
 
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
         <TabsList>
-          <TabsTrigger value="compose">
-            <Send className="h-4 w-4 mr-2" />
+          <TabsTrigger value="compose" className="touch-manipulation">
+            <Send className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
             Compose
           </TabsTrigger>
-          <TabsTrigger value="history">
-            <History className="h-4 w-4 mr-2" />
+          <TabsTrigger value="history" className="touch-manipulation">
+            <History className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
             History
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="compose" className="space-y-6 mt-6">
+        <TabsContent value="compose" className="space-y-8 sm:space-y-6 mt-8 sm:mt-6">
           <Card>
             <CardHeader>
               <CardTitle>New Broadcast</CardTitle>
@@ -91,8 +91,8 @@ export default function BroadcastCenter() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
+              <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-4">
+                <div className="space-y-3 sm:space-y-2">
                   <Label htmlFor="broadcast_type">Broadcast Scope</Label>
                   <Select
                     value={formData.broadcast_type}
@@ -110,7 +110,7 @@ export default function BroadcastCenter() {
                 </div>
 
                 {templates.length > 0 && (
-                  <div className="space-y-2">
+                  <div className="space-y-3 sm:space-y-2">
                     <Label htmlFor="template_id">Use Template (Optional)</Label>
                     <Select
                       value={formData.template_id}
@@ -141,7 +141,7 @@ export default function BroadcastCenter() {
                   </div>
                 )}
 
-                <div className="space-y-2">
+                <div className="space-y-3 sm:space-y-2">
                   <Label htmlFor="subject">Subject</Label>
                   <Input
                     id="subject"
@@ -152,7 +152,7 @@ export default function BroadcastCenter() {
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-3 sm:space-y-2">
                   <Label htmlFor="content">Message Content</Label>
                   <Textarea
                     id="content"
@@ -161,17 +161,18 @@ export default function BroadcastCenter() {
                     placeholder="Your message here..."
                     rows={8}
                     required
+                    className="text-lg sm:text-base"
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-3 sm:space-y-2">
                   <Label>Channels</Label>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-3 sm:gap-2">
                     {['email', 'sms', 'in_app', 'push'].map((channel) => (
                       <Badge
                         key={channel}
                         variant={formData.channels.includes(channel) ? "default" : "outline"}
-                        className="cursor-pointer"
+                        className="cursor-pointer touch-manipulation min-h-[48px] sm:min-h-[36px] px-5 sm:px-3 text-base sm:text-sm"
                         onClick={() => toggleChannel(channel)}
                       >
                         {channel.toUpperCase().replace('_', ' ')}
@@ -180,7 +181,7 @@ export default function BroadcastCenter() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-3 sm:space-y-2">
                   <Label htmlFor="recipient_count">Estimated Recipients</Label>
                   <Input
                     id="recipient_count"
@@ -192,8 +193,8 @@ export default function BroadcastCenter() {
                   />
                 </div>
 
-                <Button type="submit" className="w-full">
-                  <Radio className="h-4 w-4 mr-2" />
+                <Button type="submit" className="w-full touch-manipulation min-h-[56px] sm:min-h-[44px]">
+                  <Radio className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
                   Send Broadcast
                 </Button>
               </form>
@@ -201,61 +202,61 @@ export default function BroadcastCenter() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="history" className="space-y-4 mt-6">
+        <TabsContent value="history" className="space-y-6 sm:space-y-4 mt-8 sm:mt-6">
           {isLoading ? (
-            <div className="text-center py-12 text-muted-foreground">Loading history...</div>
+            <div className="text-center py-16 sm:py-12 text-xl sm:text-base text-muted-foreground">Loading history...</div>
           ) : logs.length === 0 ? (
             <Card>
-              <CardContent className="text-center py-12">
-                <History className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No broadcast history</h3>
-                <p className="text-muted-foreground">
+              <CardContent className="text-center py-16 sm:py-12">
+                <History className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-6 sm:mb-4" />
+                <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No broadcast history</h3>
+                <p className="text-lg sm:text-base text-muted-foreground">
                   Your broadcast messages will appear here
                 </p>
               </CardContent>
             </Card>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-6 sm:space-y-4">
               {logs.map((log) => (
                 <Card key={log.id}>
                   <CardHeader>
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
+                    <div className="flex items-start justify-between gap-4 sm:gap-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-3 sm:gap-2">
                           {getStatusIcon(log)}
-                          <CardTitle className="text-lg">{log.subject}</CardTitle>
+                          <CardTitle className="text-xl sm:text-lg truncate">{log.subject}</CardTitle>
                         </div>
-                        <CardDescription className="mt-1">
+                        <CardDescription className="mt-2 sm:mt-1 text-base sm:text-sm">
                           {formatDistanceToNow(new Date(log.created_at), { addSuffix: true })}
                         </CardDescription>
                       </div>
-                      <Badge variant="outline">
+                      <Badge variant="outline" className="text-base sm:text-sm shrink-0">
                         {log.broadcast_type.replace('_', ' ')}
                       </Badge>
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-4 mb-6 sm:mb-4">
                       <div>
-                        <p className="text-sm text-muted-foreground">Recipients</p>
-                        <p className="text-lg font-semibold">{log.recipient_count}</p>
+                        <p className="text-base sm:text-sm text-muted-foreground">Recipients</p>
+                        <p className="text-2xl sm:text-lg font-semibold">{log.recipient_count}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Sent</p>
-                        <p className="text-lg font-semibold">{log.sent_count}</p>
+                        <p className="text-base sm:text-sm text-muted-foreground">Sent</p>
+                        <p className="text-2xl sm:text-lg font-semibold">{log.sent_count}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Delivered</p>
-                        <p className="text-lg font-semibold text-green-600">{log.delivered_count}</p>
+                        <p className="text-base sm:text-sm text-muted-foreground">Delivered</p>
+                        <p className="text-2xl sm:text-lg font-semibold text-green-600">{log.delivered_count}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Failed</p>
-                        <p className="text-lg font-semibold text-red-600">{log.failed_count}</p>
+                        <p className="text-base sm:text-sm text-muted-foreground">Failed</p>
+                        <p className="text-2xl sm:text-lg font-semibold text-red-600">{log.failed_count}</p>
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-2 sm:gap-1">
                       {log.channels.map((channel) => (
-                        <Badge key={channel} variant="secondary" className="text-xs">
+                        <Badge key={channel} variant="secondary" className="text-sm sm:text-xs">
                           {channel}
                         </Badge>
                       ))}

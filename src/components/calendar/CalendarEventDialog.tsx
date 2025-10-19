@@ -180,17 +180,17 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100%-2rem)] max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
+          <DialogTitle className="flex items-center gap-2 text-xl sm:text-2xl">
             {event ? "Edit Event" : "Create New Event"}
           </DialogTitle>
-          <DialogDescription className="text-sm">
+          <DialogDescription className="text-sm sm:text-base">
             {event ? "Update the event details below" : "Fill in the details to create a new calendar event"}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="title">Event Title</Label>
+        <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
+          <div className="space-y-2 sm:space-y-2.5">
+            <Label htmlFor="title" className="text-base sm:text-sm">Event Title</Label>
             <Input
               id="title"
               value={formData.title}
@@ -200,8 +200,8 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="event_type">Event Type</Label>
+          <div className="space-y-2 sm:space-y-2.5">
+            <Label htmlFor="event_type" className="text-base sm:text-sm">Event Type</Label>
             <Select
               value={formData.event_type}
               onValueChange={(value: CalendarEvent["event_type"]) => {
@@ -226,9 +226,9 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
             </Select>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div className="space-y-2">
-              <Label>Start Date</Label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-4">
+            <div className="space-y-2 sm:space-y-2.5">
+              <Label className="text-base sm:text-sm">Start Date</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -252,8 +252,8 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
               </Popover>
             </div>
 
-            <div className="space-y-2">
-              <Label>End Date</Label>
+            <div className="space-y-2 sm:space-y-2.5">
+              <Label className="text-base sm:text-sm">End Date</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -279,14 +279,14 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
           </div>
 
           {/* Meeting Integration */}
-          <div className="space-y-3 sm:space-y-4 p-3 sm:p-4 border rounded-lg bg-muted/30">
+          <div className="space-y-4 sm:space-y-4 p-4 sm:p-4 border rounded-lg bg-muted/30">
             <div className="flex items-center gap-2">
-              <Link2 className="h-5 w-5 sm:h-4 sm:w-4" />
-              <Label className="text-sm sm:text-sm font-medium">Meeting Integration (Optional)</Label>
+              <Link2 className="h-5 w-5 sm:h-5 sm:w-5" />
+              <Label className="text-base sm:text-base font-medium">Meeting Integration (Optional)</Label>
             </div>
             
-            <div className="space-y-2">
-              <Label htmlFor="meeting_platform">Platform</Label>
+            <div className="space-y-2 sm:space-y-2.5">
+              <Label htmlFor="meeting_platform" className="text-base sm:text-sm">Platform</Label>
               <Select
                 value={formData.meeting_platform}
                 onValueChange={(value) => setFormData({ ...formData, meeting_platform: value })}
@@ -305,8 +305,8 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
             </div>
 
             {formData.meeting_platform && (
-              <div className="space-y-2">
-                <Label htmlFor="meeting_url">Meeting Link</Label>
+              <div className="space-y-2 sm:space-y-2.5">
+                <Label htmlFor="meeting_url" className="text-base sm:text-sm">Meeting Link</Label>
                 <Input
                   id="meeting_url"
                   value={formData.meeting_url}
@@ -319,14 +319,14 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
           </div>
 
           {/* Reminder Settings */}
-          <div className="space-y-3 sm:space-y-4 p-3 sm:p-4 border rounded-lg bg-muted/30">
+          <div className="space-y-4 sm:space-y-4 p-4 sm:p-4 border rounded-lg bg-muted/30">
             <div className="flex items-center gap-2">
-              <Bell className="h-5 w-5 sm:h-4 sm:w-4" />
-              <Label className="text-sm sm:text-sm font-medium">Reminder Settings</Label>
+              <Bell className="h-5 w-5 sm:h-5 sm:w-5" />
+              <Label className="text-base sm:text-base font-medium">Reminder Settings</Label>
             </div>
 
             <div className="flex items-center justify-between">
-              <Label htmlFor="reminder_enabled" className="text-sm">Enable Reminders</Label>
+              <Label htmlFor="reminder_enabled" className="text-base sm:text-sm">Enable Reminders</Label>
               <Switch
                 id="reminder_enabled"
                 checked={formData.reminder_enabled}
@@ -335,8 +335,8 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
             </div>
 
             {formData.reminder_enabled && (
-              <div className="space-y-2">
-                <Label htmlFor="reminder_hours">Hours Before Event</Label>
+              <div className="space-y-2 sm:space-y-2.5">
+                <Label htmlFor="reminder_hours" className="text-base sm:text-sm">Hours Before Event</Label>
                 <Input
                   id="reminder_hours"
                   type="number"
@@ -349,7 +349,7 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
             )}
 
             <div className="flex items-center justify-between">
-              <Label htmlFor="sync_calendar" className="text-sm">Sync to Google Calendar</Label>
+              <Label htmlFor="sync_calendar" className="text-base sm:text-sm">Sync to Google Calendar</Label>
               <Switch
                 id="sync_calendar"
                 checked={formData.sync_to_calendar}
@@ -360,14 +360,14 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
 
           {/* Attendees (only for new events) */}
           {!event && (
-            <div className="space-y-3 sm:space-y-4 p-3 sm:p-4 border rounded-lg bg-muted/30">
+            <div className="space-y-4 sm:space-y-4 p-4 sm:p-4 border rounded-lg bg-muted/30">
               <div className="flex items-center gap-2">
-                <Users className="h-5 w-5 sm:h-4 sm:w-4" />
-                <Label className="text-sm sm:text-sm font-medium">Who Should Receive Reminders?</Label>
+                <Users className="h-5 w-5 sm:h-5 sm:w-5" />
+                <Label className="text-base sm:text-base font-medium">Who Should Receive Reminders?</Label>
               </div>
 
-              <div className="space-y-2">
-                <Label>Attendee Type</Label>
+              <div className="space-y-2 sm:space-y-2.5">
+                <Label className="text-base sm:text-sm">Attendee Type</Label>
                 <Select
                   value={attendeeSettings.attendee_type}
                   onValueChange={(value: any) =>

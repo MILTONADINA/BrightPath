@@ -98,31 +98,31 @@ export function AttendanceAlertsCard() {
   return (
     <>
       <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5" />
+        <CardHeader className="p-6 sm:p-5 md:p-4">
+          <div className="flex items-center justify-between gap-4">
+            <CardTitle className="flex items-center gap-3 sm:gap-2.5 md:gap-2 text-2xl sm:text-xl md:text-lg">
+              <AlertTriangle className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
               Attendance Alerts
             </CardTitle>
-            <Badge variant="destructive">{alerts.length}</Badge>
+            <Badge variant="destructive" className="text-base sm:text-sm">{alerts.length}</Badge>
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-5 sm:space-y-4 p-6 sm:p-5 md:p-4">
           {alerts.map((alert) => {
             const route = getNotificationRoute(alert);
             return (
-              <Alert key={alert.id} variant={alert.severity === "high" ? "destructive" : "default"}>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-1 flex-1">
-                    <div className="flex items-center gap-2">
-                      <p className="font-semibold">{alert.student}</p>
-                      <Badge variant={getSeverityColor(alert.severity)}>
+              <Alert key={alert.id} variant={alert.severity === "high" ? "destructive" : "default"} className="p-5 sm:p-4">
+                <div className="flex flex-col sm:flex-row items-start justify-between gap-5 sm:gap-4">
+                  <div className="space-y-2 sm:space-y-1.5 md:space-y-1 flex-1">
+                    <div className="flex items-center gap-3 sm:gap-2 flex-wrap">
+                      <p className="font-semibold text-lg sm:text-base">{alert.student}</p>
+                      <Badge variant={getSeverityColor(alert.severity)} className="text-sm sm:text-xs">
                         {alert.severity}
                       </Badge>
                     </div>
-                    <p className="text-sm text-muted-foreground">{alert.class}</p>
-                    <AlertDescription>{alert.issue}</AlertDescription>
-                    <p className="text-xs text-muted-foreground">{alert.date}</p>
+                    <p className="text-base sm:text-sm text-muted-foreground">{alert.class}</p>
+                    <AlertDescription className="text-base sm:text-sm">{alert.issue}</AlertDescription>
+                    <p className="text-sm sm:text-xs text-muted-foreground">{alert.date}</p>
                   </div>
                   <TooltipProvider>
                     <Tooltip>
@@ -131,19 +131,20 @@ export function AttendanceAlertsCard() {
                           size="sm" 
                           variant="outline"
                           onClick={() => handleNotify(alert)}
+                          className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] touch-manipulation text-base sm:text-sm"
                         >
-                          <Bell className="mr-2 h-4 w-4" />
+                          <Bell className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                           Notify
-                          <ArrowRight className="ml-2 h-3 w-3" />
+                          <ArrowRight className="ml-2 h-4 w-4 sm:h-3 sm:w-3" />
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent side="left" className="max-w-xs">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2 font-semibold">
+                        <div className="space-y-2 sm:space-y-1">
+                          <div className="flex items-center gap-3 sm:gap-2 font-semibold text-base sm:text-sm">
                             <span>{route.icon}</span>
                             <span>{route.route}</span>
                           </div>
-                          <p className="text-xs text-muted-foreground">{route.description}</p>
+                          <p className="text-sm sm:text-xs text-muted-foreground">{route.description}</p>
                         </div>
                       </TooltipContent>
                     </Tooltip>

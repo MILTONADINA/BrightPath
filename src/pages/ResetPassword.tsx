@@ -112,22 +112,22 @@ export default function ResetPassword() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-primary/10 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-primary/10 p-6 sm:p-4">
       <Card className="w-full max-w-md">
-        <CardHeader className="space-y-2 text-center">
-          <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-            <GraduationCap className="h-6 w-6 text-primary" />
+        <CardHeader className="space-y-3 sm:space-y-2 text-center">
+          <div className="mx-auto w-16 h-16 sm:w-12 sm:h-12 bg-primary/10 rounded-full flex items-center justify-center mb-3 sm:mb-2">
+            <GraduationCap className="h-8 w-8 sm:h-6 sm:w-6 text-primary" />
           </div>
-          <CardTitle className="text-2xl">Reset Your Password</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-4xl sm:text-2xl">Reset Your Password</CardTitle>
+          <CardDescription className="text-lg sm:text-base">
             Enter your new password below
           </CardDescription>
         </CardHeader>
 
         <CardContent>
-          <form onSubmit={handleResetPassword} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="new-password">New Password</Label>
+          <form onSubmit={handleResetPassword} className="space-y-6 sm:space-y-4">
+            <div className="space-y-3 sm:space-y-2">
+              <Label htmlFor="new-password" className="text-base sm:text-sm">New Password</Label>
               <PasswordInput 
                 id="new-password" 
                 placeholder="Enter new password" 
@@ -136,9 +136,9 @@ export default function ResetPassword() {
                 required 
                 showStrength={true}
               />
-              <div className="text-xs space-y-1 text-muted-foreground">
+              <div className="text-sm sm:text-xs space-y-2 sm:space-y-1 text-muted-foreground">
                 <p className="font-medium">Password must contain:</p>
-                <ul className="space-y-0.5 ml-4 list-disc">
+                <ul className="space-y-1 sm:space-y-0.5 ml-4 list-disc">
                   <li>At least 10 characters</li>
                   <li>One uppercase letter (A-Z)</li>
                   <li>One lowercase letter (a-z)</li>
@@ -148,25 +148,26 @@ export default function ResetPassword() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="confirm-password">Confirm Password</Label>
+            <div className="space-y-3 sm:space-y-2">
+              <Label htmlFor="confirm-password" className="text-base sm:text-sm">Confirm Password</Label>
               <Input
                 id="confirm-password"
                 type="password"
                 placeholder="Re-enter your password" 
                 value={confirmPassword} 
                 onChange={e => setConfirmPassword(e.target.value)} 
-                required 
+                required
+                className="text-lg sm:text-base min-h-[56px] sm:min-h-[44px]"
               />
               {confirmPassword && newPassword !== confirmPassword && (
-                <p className="text-xs text-destructive">
+                <p className="text-sm sm:text-xs text-destructive">
                   Passwords do not match
                 </p>
               )}
             </div>
 
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <Button type="submit" className="w-full touch-manipulation min-h-[56px] sm:min-h-[44px] text-lg sm:text-base" disabled={isLoading}>
+              {isLoading && <Loader2 className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
               Reset Password
             </Button>
 
@@ -174,7 +175,7 @@ export default function ResetPassword() {
               <Button 
                 type="button" 
                 variant="link" 
-                className="text-sm" 
+                className="text-base sm:text-sm touch-manipulation" 
                 onClick={() => navigate("/auth")}
               >
                 Back to login

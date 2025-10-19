@@ -57,46 +57,44 @@ const Students = () => {
     <DashboardLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-5 sm:gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold">Student Management</h1>
-            <p className="text-sm sm:text-base text-muted-foreground mt-1">
+            <h1 className="text-4xl sm:text-3xl md:text-4xl font-bold">Student Management</h1>
+            <p className="text-lg sm:text-base text-muted-foreground mt-2 sm:mt-1">
               Manage student records, enrollments, and information
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-3 sm:gap-2">
             <Button
               variant="outline"
               size="default"
-              className="min-h-[44px] sm:min-h-[40px]"
               onClick={() => exportToCSV(students as unknown as Record<string, unknown>[] || [], "students")}
               disabled={!students?.length}
             >
-              <Download className="mr-2 h-4 w-4" />
+              <Download className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
               <span className="hidden sm:inline">Export</span>
               <span className="sm:hidden">Export</span>
             </Button>
             <Button 
               variant="accent" 
               size="default"
-              className="min-h-[44px] sm:min-h-[40px]"
               onClick={() => setIsAddDialogOpen(true)}
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
               Add Student
             </Button>
           </div>
         </div>
 
         {/* Stats */}
-        <div className="grid gap-3 sm:gap-4 grid-cols-2 md:grid-cols-4">
+        <div className="grid gap-4 sm:gap-4 grid-cols-2 md:grid-cols-4">
           {statsData.map((stat, index) => (
             <Card key={index}>
-              <CardHeader className="pb-2 sm:pb-3">
-                <CardDescription className="text-xs sm:text-sm">{stat.label}</CardDescription>
+              <CardHeader className="pb-3 sm:pb-3">
+                <CardDescription className="text-base sm:text-sm">{stat.label}</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className={`text-2xl sm:text-3xl font-bold ${stat.color}`}>{stat.value}</p>
+                <p className={`text-4xl sm:text-3xl font-bold ${stat.color}`}>{stat.value}</p>
               </CardContent>
             </Card>
           ))}
@@ -105,21 +103,21 @@ const Students = () => {
         {/* Search and Filters */}
         <Card>
           <CardHeader>
-            <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-col gap-4 sm:gap-4 md:flex-row md:items-center md:justify-between">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 h-5 w-5 sm:h-4 sm:w-4 -translate-y-1/2 text-muted-foreground" />
+                <Search className="absolute left-4 sm:left-3 top-1/2 h-6 w-6 sm:h-4 sm:w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   placeholder="Search students by name, ID, or guardian..."
-                  className="pl-10 sm:pl-10 h-11 sm:h-10 text-base sm:text-sm"
+                  className="pl-12 sm:pl-10 text-lg sm:text-sm"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
               <Button 
                 variant="outline"
-                className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
+                className="w-full sm:w-auto"
               >
-                <Filter className="mr-2 h-4 w-4" />
+                <Filter className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
                 Filters
               </Button>
             </div>
@@ -127,17 +125,17 @@ const Students = () => {
 
           <CardContent>
             {isLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <div className="flex items-center justify-center py-12 sm:py-8">
+                <Loader2 className="h-12 w-12 sm:h-8 sm:w-8 animate-spin text-primary" />
               </div>
             ) : error ? (
-              <div className="text-center py-8">
-                <p className="text-destructive">Error loading students: {error.message}</p>
+              <div className="text-center py-12 sm:py-8">
+                <p className="text-destructive text-lg sm:text-base">Error loading students: {error.message}</p>
               </div>
             ) : !students || students.length === 0 ? (
-              <div className="text-center py-8">
-                <p className="text-muted-foreground">No students found.</p>
-                <Button variant="link" onClick={() => setIsAddDialogOpen(true)}>
+              <div className="text-center py-12 sm:py-8">
+                <p className="text-muted-foreground text-lg sm:text-base">No students found.</p>
+                <Button variant="link" onClick={() => setIsAddDialogOpen(true)} className="text-lg sm:text-base">
                   Add your first student
                 </Button>
               </div>

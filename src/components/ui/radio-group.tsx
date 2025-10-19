@@ -8,7 +8,7 @@ const RadioGroup = React.forwardRef<
   React.ElementRef<typeof RadioGroupPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>
 >(({ className, ...props }, ref) => {
-  return <RadioGroupPrimitive.Root className={cn("grid gap-3 sm:gap-2", className)} {...props} ref={ref} />;
+  return <RadioGroupPrimitive.Root className={cn("grid gap-4 sm:gap-2", className)} {...props} ref={ref} />;
 });
 RadioGroup.displayName = RadioGroupPrimitive.Root.displayName;
 
@@ -20,13 +20,13 @@ const RadioGroupItem = React.forwardRef<
     <RadioGroupPrimitive.Item
       ref={ref}
       className={cn(
-        "aspect-square h-6 w-6 sm:h-5 sm:w-5 rounded-full border-2 sm:border border-primary text-primary ring-offset-background hover:border-primary/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 touch-manipulation transition-all duration-200",
+        "aspect-square h-8 w-8 sm:h-5 sm:w-5 min-h-[32px] min-w-[32px] sm:min-h-[20px] sm:min-w-[20px] rounded-full border-2 sm:border border-primary text-primary ring-offset-background hover:border-primary/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 touch-manipulation transition-all duration-200",
         className,
       )}
       {...props}
     >
       <RadioGroupPrimitive.Indicator className="flex items-center justify-center">
-        <Circle className="h-3.5 w-3.5 sm:h-3 sm:w-3 fill-current text-current" />
+        <Circle className="h-5 w-5 sm:h-3 sm:w-3 fill-current text-current" />
       </RadioGroupPrimitive.Indicator>
     </RadioGroupPrimitive.Item>
   );

@@ -70,19 +70,19 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100%-2rem)] max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-lg sm:text-xl">Add New Student</DialogTitle>
-          <DialogDescription className="text-sm">
+          <DialogTitle className="text-2xl sm:text-xl font-bold">Add New Student</DialogTitle>
+          <DialogDescription className="text-lg sm:text-sm">
             Enter the student's information. All fields marked with * are required.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="space-y-4 sm:space-y-5 py-4">
+          <div className="space-y-5 sm:space-y-5 py-5 sm:py-4">
             {/* Student Information */}
-            <div className="space-y-3">
-              <h3 className="font-semibold text-base sm:text-base">Student Information</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="full_name">Full Name *</Label>
+            <div className="space-y-4 sm:space-y-3">
+              <h3 className="font-semibold text-xl sm:text-base">Student Information</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-4">
+                <div className="space-y-2.5 sm:space-y-2">
+                  <Label htmlFor="full_name" className="text-base sm:text-sm">Full Name *</Label>
                   <Input
                     id="full_name"
                     value={formData.full_name}
@@ -157,9 +157,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
             </div>
 
             {/* Guardian Information */}
-            <div className="space-y-3">
-              <h3 className="font-semibold text-base sm:text-base">Guardian Information</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div className="space-y-4 sm:space-y-3">
+              <h3 className="font-semibold text-xl sm:text-base">Guardian Information</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="guardian_name">Guardian Name</Label>
                   <Input
@@ -209,8 +209,8 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
             </div>
 
             {/* Medical Information */}
-            <div className="space-y-2">
-              <Label htmlFor="medical_info">Medical Information</Label>
+            <div className="space-y-2.5 sm:space-y-2">
+              <Label htmlFor="medical_info" className="text-base sm:text-sm">Medical Information</Label>
               <Textarea
                 id="medical_info"
                 placeholder="Any medical conditions, allergies, or special needs..."
@@ -224,14 +224,14 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
+              className="min-h-[52px] sm:min-h-[40px] text-lg sm:text-sm w-full sm:w-auto touch-manipulation"
             >
               Cancel
             </Button>
             <Button 
               type="submit" 
               disabled={createMutation.isPending}
-              className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
+              className="min-h-[52px] sm:min-h-[40px] text-lg sm:text-sm w-full sm:w-auto touch-manipulation"
             >
               {createMutation.isPending ? "Creating..." : "Create Student"}
             </Button>

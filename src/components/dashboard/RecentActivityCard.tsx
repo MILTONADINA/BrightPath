@@ -11,14 +11,14 @@ export function RecentActivityCard() {
   if (isLoading) {
     return (
     <Card>
-        <CardHeader className="pb-4 sm:pb-4">
-          <CardTitle className="text-2xl sm:text-lg font-bold">Recent Activity</CardTitle>
-          <CardDescription className="text-lg sm:text-sm">Latest actions in the system</CardDescription>
+        <CardHeader className="pb-5 sm:pb-4">
+          <CardTitle className="text-3xl sm:text-2xl md:text-lg font-bold">Recent Activity</CardTitle>
+          <CardDescription className="text-xl sm:text-lg md:text-sm">Latest actions in the system</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-5 sm:space-y-3">
+          <div className="space-y-6 sm:space-y-5 md:space-y-3">
             {[1, 2, 3, 4, 5].map((i) => (
-              <Skeleton key={i} className="h-24 sm:h-16 w-full" />
+              <Skeleton key={i} className="h-28 sm:h-24 md:h-16 w-full" />
             ))}
           </div>
         </CardContent>
@@ -31,35 +31,35 @@ export function RecentActivityCard() {
 
   return (
     <Card>
-      <CardHeader className="pb-4 sm:pb-4">
-        <CardTitle className="text-2xl sm:text-lg font-bold">Recent Activity</CardTitle>
-        <CardDescription className="text-lg sm:text-sm">Latest actions in the system</CardDescription>
+      <CardHeader className="pb-5 sm:pb-4">
+        <CardTitle className="text-3xl sm:text-2xl md:text-lg font-bold">Recent Activity</CardTitle>
+        <CardDescription className="text-xl sm:text-lg md:text-sm">Latest actions in the system</CardDescription>
       </CardHeader>
       <CardContent>
         {!hasActivities ? (
-          <p className="text-lg sm:text-sm text-muted-foreground text-center py-8 sm:py-6">
+          <p className="text-2xl sm:text-xl md:text-lg lg:text-sm text-muted-foreground text-center py-12 sm:py-10 md:py-8 lg:py-6">
             No recent activity
           </p>
         ) : (
-          <ScrollArea className={activityCount > 5 ? "h-[520px] sm:h-[400px]" : ""}>
-            <div className="space-y-6 sm:space-y-4">
+          <ScrollArea className={activityCount > 5 ? "h-[600px] sm:h-[520px] md:h-[400px]" : ""}>
+            <div className="space-y-7 sm:space-y-6 md:space-y-4">
               {activities?.map((activity) => (
                 <div
                   key={activity.id}
-                  className="flex items-start gap-5 sm:gap-3 pb-5 sm:pb-3 border-b last:border-0 min-h-[64px] sm:min-h-[auto]"
+                  className="flex items-start gap-6 sm:gap-5 md:gap-3 pb-6 sm:pb-5 md:pb-3 border-b last:border-0 min-h-[80px] sm:min-h-[72px] md:min-h-[64px] lg:min-h-[auto]"
                 >
-                  <div className="flex-1 space-y-2.5 sm:space-y-1 min-w-0">
-                    <p className="text-lg sm:text-sm font-medium leading-relaxed">
+                  <div className="flex-1 space-y-3 sm:space-y-2.5 md:space-y-1 min-w-0">
+                    <p className="text-xl sm:text-lg md:text-sm font-medium leading-relaxed">
                       {activity.metadata?.description || "Activity"}
                     </p>
-                    <p className="text-base sm:text-xs text-muted-foreground">
+                    <p className="text-lg sm:text-base md:text-xs text-muted-foreground">
                       {activity.profiles?.full_name || "System"} •{" "}
                       {formatDistanceToNow(new Date(activity.created_at), {
                         addSuffix: true,
                       })}
                     </p>
                   </div>
-                  <Badge variant="outline" className="text-sm sm:text-xs shrink-0 px-3 sm:px-2 py-1.5 sm:py-0.5">
+                  <Badge variant="outline" className="text-base sm:text-sm md:text-xs shrink-0 px-4 sm:px-3 md:px-2 py-2 sm:py-1.5 md:py-0.5">
                     {activity.entity_type}
                   </Badge>
                 </div>

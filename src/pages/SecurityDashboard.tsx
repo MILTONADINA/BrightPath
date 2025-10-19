@@ -7,50 +7,50 @@ import { ActiveSessionsList } from "@/components/security/ActiveSessionsList";
 
 export default function SecurityDashboard() {
   return (
-    <div className="container mx-auto px-4 py-8 max-w-6xl">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          <Shield className="h-8 w-8" />
+    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-6xl">
+      <div className="mb-8 sm:mb-6">
+        <h1 className="text-5xl sm:text-3xl font-bold flex items-center gap-4 sm:gap-2">
+          <Shield className="h-12 w-12 sm:h-8 sm:w-8" />
           Security Dashboard
         </h1>
-        <p className="text-muted-foreground mt-2">
+        <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
           Manage authentication, monitor activity, and review security events
         </p>
       </div>
 
-      <Tabs defaultValue="mfa" className="space-y-6">
+      <Tabs defaultValue="mfa" className="space-y-8 sm:space-y-6">
         <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="mfa">
-            <Shield className="h-4 w-4 mr-2" />
-            MFA
+          <TabsTrigger value="mfa" className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
+            <Shield className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
+            <span className="hidden sm:inline">MFA</span>
           </TabsTrigger>
-          <TabsTrigger value="sessions">
-            <Laptop className="h-4 w-4 mr-2" />
-            Sessions
+          <TabsTrigger value="sessions" className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
+            <Laptop className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
+            <span className="hidden sm:inline">Sessions</span>
           </TabsTrigger>
-          <TabsTrigger value="events">
-            <AlertTriangle className="h-4 w-4 mr-2" />
-            Events
+          <TabsTrigger value="events" className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
+            <AlertTriangle className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
+            <span className="hidden sm:inline">Events</span>
           </TabsTrigger>
-          <TabsTrigger value="audit">
-            <FileText className="h-4 w-4 mr-2" />
-            Audit Logs
+          <TabsTrigger value="audit" className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
+            <FileText className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
+            <span className="hidden sm:inline">Audit</span>
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="mfa" className="space-y-4">
+        <TabsContent value="mfa" className="space-y-6 sm:space-y-4">
           <MFASetup />
         </TabsContent>
 
-        <TabsContent value="sessions" className="space-y-4">
+        <TabsContent value="sessions" className="space-y-6 sm:space-y-4">
           <ActiveSessionsList />
         </TabsContent>
 
-        <TabsContent value="events" className="space-y-4">
+        <TabsContent value="events" className="space-y-6 sm:space-y-4">
           <SecurityEventsList />
         </TabsContent>
 
-        <TabsContent value="audit" className="space-y-4">
+        <TabsContent value="audit" className="space-y-6 sm:space-y-4">
           <AuditLogViewer />
         </TabsContent>
       </Tabs>

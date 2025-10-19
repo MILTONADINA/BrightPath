@@ -77,22 +77,22 @@ export function UpcomingEventsCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base sm:text-lg">Upcoming Events</CardTitle>
-        <CardDescription className="text-xs sm:text-sm">Important dates and schedules</CardDescription>
+      <CardHeader className="pb-3 sm:pb-4">
+        <CardTitle className="text-xl sm:text-lg">Upcoming Events</CardTitle>
+        <CardDescription className="text-base sm:text-sm">Important dates and schedules</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-2 sm:space-y-3">
+        <div className="space-y-3 sm:space-y-3">
           {events.length === 0 ? (
-            <div className="text-center py-6 sm:py-8 space-y-2">
-              <Calendar className="h-10 w-10 sm:h-12 sm:w-12 mx-auto text-muted-foreground/50" />
-              <p className="text-sm sm:text-sm text-muted-foreground">
+            <div className="text-center py-8 sm:py-8 space-y-3 sm:space-y-2">
+              <Calendar className="h-12 w-12 sm:h-12 sm:w-12 mx-auto text-muted-foreground/50" />
+              <p className="text-base sm:text-sm text-muted-foreground">
                 No upcoming events
               </p>
               <Button 
                 variant="outline" 
                 size="sm"
-                className="min-h-[36px] sm:min-h-[32px]"
+                className="min-h-[44px] sm:min-h-[36px] text-base sm:text-sm touch-manipulation"
                 onClick={() => navigate("/calendar")}
               >
                 View Calendar
@@ -104,40 +104,40 @@ export function UpcomingEventsCard() {
                 <div
                   key={event.id}
                   onClick={() => handleEventClick(event.id)}
-                  className="group flex items-start gap-3 sm:gap-4 p-3 sm:p-4 border rounded-lg hover:bg-muted/50 hover:border-primary/50 hover:shadow-md transition-all duration-300 cursor-pointer hover:-translate-y-0.5 touch-manipulation"
+                  className="group flex items-start gap-4 sm:gap-4 p-4 sm:p-4 border rounded-lg hover:bg-muted/50 hover:border-primary/50 hover:shadow-md transition-all duration-300 cursor-pointer hover:-translate-y-0.5 touch-manipulation min-h-[80px] sm:min-h-[auto]"
                 >
-                  <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-all duration-300 group-hover:scale-105">
-                    <Calendar className="h-6 w-6 sm:h-7 sm:w-7 text-primary transition-transform duration-300 group-hover:scale-110" />
+                  <div className="flex h-14 w-14 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-all duration-300 group-hover:scale-105">
+                    <Calendar className="h-7 w-7 sm:h-7 sm:w-7 text-primary transition-transform duration-300 group-hover:scale-110" />
                   </div>
-                  <div className="flex-1 space-y-1 sm:space-y-2 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex-1 space-y-2 sm:space-y-2 min-w-0">
+                    <div className="flex items-center gap-2.5 sm:gap-2 flex-wrap">
                       <h4 className="font-semibold text-base sm:text-sm group-hover:text-primary transition-colors">
                         {event.title}
                       </h4>
                       {getEventBadge(event.type)}
                     </div>
-                    <div className="flex items-center gap-2 sm:gap-3 text-sm sm:text-xs text-muted-foreground flex-wrap">
-                      <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-3 sm:gap-3 text-sm sm:text-xs text-muted-foreground flex-wrap">
+                      <div className="flex items-center gap-1.5 sm:gap-1">
                         <Calendar className="h-4 w-4 sm:h-3 sm:w-3" />
                         <span>{format(event.date, "MMM dd, yyyy")}</span>
                       </div>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5 sm:gap-1">
                         <Clock className="h-4 w-4 sm:h-3 sm:w-3" />
                         <span>{event.time}</span>
                       </div>
                     </div>
                     {event.location && (
-                      <div className="flex items-center gap-1 text-sm sm:text-xs text-muted-foreground">
+                      <div className="flex items-center gap-1.5 sm:gap-1 text-sm sm:text-xs text-muted-foreground">
                         <MapPin className="h-4 w-4 sm:h-3 sm:w-3" />
                         <span>{event.location}</span>
                       </div>
                     )}
                   </div>
-                  <div className="flex flex-col items-end gap-1 sm:gap-2 shrink-0">
+                  <div className="flex flex-col items-end gap-2 sm:gap-2 shrink-0">
                     <Badge 
                       variant="outline" 
                       className={cn(
-                        "text-xs sm:text-xs",
+                        "text-xs sm:text-xs px-2.5 sm:px-2 py-1 sm:py-0.5",
                         isToday(event.date) && "border-primary text-primary"
                       )}
                     >
@@ -150,11 +150,11 @@ export function UpcomingEventsCard() {
               
               <Button 
                 variant="outline" 
-                className="w-full group min-h-[44px] sm:min-h-[40px]"
+                className="w-full group min-h-[48px] sm:min-h-[40px] text-base sm:text-sm touch-manipulation"
                 onClick={() => navigate("/calendar")}
               >
                 View All Events
-                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="ml-2 h-5 w-5 sm:h-4 sm:w-4 group-hover:translate-x-1 transition-transform" />
               </Button>
             </>
           )}

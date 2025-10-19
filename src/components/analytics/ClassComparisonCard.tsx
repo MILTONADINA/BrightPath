@@ -153,42 +153,42 @@ export function ClassComparisonCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex-1">
-            <CardTitle>
+      <CardHeader className="p-6 sm:p-5 md:p-4">
+        <div className="flex items-start justify-between gap-5 sm:gap-4">
+          <div className="flex-1 min-w-0">
+            <CardTitle className="text-2xl sm:text-xl md:text-lg">
               {comparisonType === "department" ? "Department" : 
                comparisonType === "course" ? "Course" : "Class"} Performance Comparison
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-base sm:text-sm mt-2 sm:mt-1.5 md:mt-1">
               {isHOD ? "Compare performance within your department" :
                isDean ? "Compare performance across departments and courses" :
                "Comparative analysis across the institution"}
             </CardDescription>
           </div>
           
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3 sm:gap-2 flex-wrap">
             {selectedItems.length > 0 && (
-              <Badge variant="secondary">
+              <Badge variant="secondary" className="text-sm sm:text-xs">
                 {selectedItems.length} selected
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-4 w-4 ml-1 p-0"
+                  className="h-5 w-5 sm:h-4 sm:w-4 ml-2 sm:ml-1 p-0 touch-manipulation"
                   onClick={clearSelection}
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-4 w-4 sm:h-3 sm:w-3" />
                 </Button>
               </Badge>
             )}
             
             <Select value={comparisonType} onValueChange={(value: any) => setComparisonType(value)}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-[200px] sm:w-[180px] text-base sm:text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {getAvailableTypes().map((type) => (
-                  <SelectItem key={type.value} value={type.value}>
+                  <SelectItem key={type.value} value={type.value} className="text-base sm:text-sm">
                     {type.label}
                   </SelectItem>
                 ))}
@@ -197,8 +197,8 @@ export function ClassComparisonCard() {
 
             <Popover open={filterOpen} onOpenChange={setFilterOpen}>
               <PopoverTrigger asChild>
-                <Button variant="outline" size="icon">
-                  <Filter className="h-4 w-4" />
+                <Button variant="outline" size="icon" className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation">
+                  <Filter className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-80" align="end">
@@ -282,24 +282,26 @@ export function ClassComparisonCard() {
           </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-8 sm:space-y-7 md:space-y-6 p-6 sm:p-5 md:p-4">
         {topClasses.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
-            <p>No data available for comparison</p>
-            <p className="text-xs mt-2">Select items to compare or wait for data to load</p>
+          <div className="text-center py-12 sm:py-10 md:py-8 text-muted-foreground">
+            <p className="text-lg sm:text-base">No data available for comparison</p>
+            <p className="text-sm sm:text-xs mt-3 sm:mt-2">Select items to compare or wait for data to load</p>
           </div>
         ) : (
           topClasses.map((cls, index) => (
-            <div key={index} className="space-y-3 pb-4 border-b last:border-0">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  {getRankBadge(cls.rank)}
-                  <div>
-                    <h4 className="font-semibold">{cls.class}</h4>
-                    <div className="flex items-center gap-2 mt-1">
+            <div key={index} className="space-y-4 sm:space-y-3 pb-6 sm:pb-5 md:pb-4 border-b last:border-0">
+              <div className="flex items-center justify-between gap-5 sm:gap-4">
+                <div className="flex items-center gap-4 sm:gap-3 flex-1 min-w-0">
+                  <div className="shrink-0">
+                    {getRankBadge(cls.rank)}
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-semibold text-xl sm:text-lg md:text-base truncate">{cls.class}</h4>
+                    <div className="flex items-center gap-3 sm:gap-2 mt-2 sm:mt-1.5 md:mt-1 flex-wrap">
                       {getTrendIcon(cls.trend)}
                       <span
-                        className={`text-sm ${
+                        className={`text-base sm:text-sm ${
                           cls.trend === "up"
                             ? "text-success"
                             : cls.trend === "down"
@@ -313,35 +315,35 @@ export function ClassComparisonCard() {
                     </div>
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-2xl font-bold">{cls.averageScore}%</p>
-                  <p className="text-xs text-muted-foreground">Average</p>
+                <div className="text-right shrink-0">
+                  <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{cls.averageScore}%</p>
+                  <p className="text-sm sm:text-xs text-muted-foreground mt-1">Average</p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-4">
+                <div className="space-y-3 sm:space-y-2">
+                  <div className="flex items-center justify-between text-sm sm:text-xs">
                     <span className="text-muted-foreground">Performance</span>
                     <span className="font-medium">{cls.averageScore}%</span>
                   </div>
-                  <Progress value={cls.averageScore} className="h-2" />
+                  <Progress value={cls.averageScore} className="h-3 sm:h-2.5 md:h-2" />
                 </div>
 
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs">
+                <div className="space-y-3 sm:space-y-2">
+                  <div className="flex items-center justify-between text-sm sm:text-xs">
                     <span className="text-muted-foreground">Attendance</span>
                     <span className="font-medium">{cls.attendance}%</span>
                   </div>
-                  <Progress value={cls.attendance} className="h-2" />
+                  <Progress value={cls.attendance} className="h-3 sm:h-2.5 md:h-2" />
                 </div>
 
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs">
+                <div className="space-y-3 sm:space-y-2">
+                  <div className="flex items-center justify-between text-sm sm:text-xs">
                     <span className="text-muted-foreground">Behavior</span>
                     <span className="font-medium">{cls.behavior}%</span>
                   </div>
-                  <Progress value={cls.behavior} className="h-2" />
+                  <Progress value={cls.behavior} className="h-3 sm:h-2.5 md:h-2" />
                 </div>
               </div>
             </div>

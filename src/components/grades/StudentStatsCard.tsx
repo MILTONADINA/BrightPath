@@ -65,41 +65,41 @@ export function StudentStatsCard({
   return (
     <div className="space-y-4">
       {/* Overview Stats */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Average Score</CardTitle>
-            <Target className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 sm:pb-2">
+            <CardTitle className="text-base sm:text-sm font-medium">Average Score</CardTitle>
+            <Target className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.averagePercentage.toFixed(1)}%</div>
-            <Progress value={stats.averagePercentage} className="mt-2" />
+            <div className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{stats.averagePercentage.toFixed(1)}%</div>
+            <Progress value={stats.averagePercentage} className="mt-3 sm:mt-2 h-3 sm:h-2.5 md:h-2" />
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pass Rate</CardTitle>
-            <Award className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 sm:pb-2">
+            <CardTitle className="text-base sm:text-sm font-medium">Pass Rate</CardTitle>
+            <Award className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.passRate.toFixed(1)}%</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <div className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{stats.passRate.toFixed(1)}%</div>
+            <p className="text-sm sm:text-xs text-muted-foreground mt-2 sm:mt-1">
               {Math.round((stats.passRate / 100) * stats.totalAssessments)}/{stats.totalAssessments} passed
             </p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Performance Trend</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 sm:pb-2">
+            <CardTitle className="text-base sm:text-sm font-medium">Performance Trend</CardTitle>
             {getTrendIcon()}
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold capitalize ${getTrendColor()}`}>
+            <div className={`text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold capitalize ${getTrendColor()}`}>
               {stats.trend}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-sm sm:text-xs text-muted-foreground mt-2 sm:mt-1">
               {stats.trendPercentage > 0 && `${stats.trendPercentage.toFixed(1)}% change`}
             </p>
           </CardContent>
@@ -107,15 +107,15 @@ export function StudentStatsCard({
 
         {showComparison && stats.classComparison && (
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Class Position</CardTitle>
-              <Trophy className="h-4 w-4 text-muted-foreground" />
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 sm:pb-2">
+              <CardTitle className="text-base sm:text-sm font-medium">Class Position</CardTitle>
+              <Trophy className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">
                 {stats.classComparison.position}/{stats.classComparison.totalStudents}
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-sm sm:text-xs text-muted-foreground mt-2 sm:mt-1">
                 Class avg: {stats.classComparison.classAverage.toFixed(1)}%
               </p>
             </CardContent>
@@ -126,31 +126,31 @@ export function StudentStatsCard({
       {/* Subject Performance */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <BookOpen className="h-5 w-5" />
+          <CardTitle className="flex items-center gap-3 sm:gap-2.5 md:gap-2 text-2xl sm:text-xl md:text-lg">
+            <BookOpen className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
             Subject Performance
           </CardTitle>
-          <CardDescription>Average scores across different subjects</CardDescription>
+          <CardDescription className="text-base sm:text-sm">Average scores across different subjects</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <div className="space-y-6 sm:space-y-5 md:space-y-4">
             {stats.subjectStats.map((subject) => (
-              <div key={subject.code} className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium">{subject.name}</span>
-                    <Badge variant="outline">{subject.code}</Badge>
+              <div key={subject.code} className="space-y-3 sm:space-y-2">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3 sm:gap-2 flex-wrap">
+                    <span className="font-medium text-lg sm:text-base">{subject.name}</span>
+                    <Badge variant="outline" className="text-sm sm:text-xs">{subject.code}</Badge>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground">
+                  <div className="flex items-center gap-3 sm:gap-2 shrink-0">
+                    <span className="text-base sm:text-sm text-muted-foreground">
                       {subject.average.toFixed(1)}%
                     </span>
-                    <Badge>{subject.grade}</Badge>
+                    <Badge className="text-sm sm:text-xs">{subject.grade}</Badge>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Progress value={subject.average} className="flex-1" />
-                  <span className="text-xs text-muted-foreground min-w-[80px] text-right">
+                <div className="flex items-center gap-3 sm:gap-2">
+                  <Progress value={subject.average} className="flex-1 h-3 sm:h-2.5 md:h-2" />
+                  <span className="text-sm sm:text-xs text-muted-foreground min-w-[100px] sm:min-w-[80px] text-right">
                     {subject.count} assessment{subject.count !== 1 ? "s" : ""}
                   </span>
                 </div>
@@ -163,30 +163,30 @@ export function StudentStatsCard({
       {/* Recent Assessments */}
       <Card>
         <CardHeader>
-          <CardTitle>Recent Assessments</CardTitle>
-          <CardDescription>Latest assessment results</CardDescription>
+          <CardTitle className="text-2xl sm:text-xl md:text-lg">Recent Assessments</CardTitle>
+          <CardDescription className="text-base sm:text-sm">Latest assessment results</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-3">
+          <div className="space-y-4 sm:space-y-3">
             {stats.recentAssessments.map((assessment) => (
               <div
                 key={assessment.id}
-                className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent/50 transition-colors"
+                className="flex items-center justify-between p-5 sm:p-4 md:p-3 border rounded-lg hover:bg-accent/50 transition-colors touch-manipulation"
               >
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <p className="font-medium text-sm">{assessment.name}</p>
-                    <Badge variant="outline" className="text-xs">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-3 sm:gap-2 mb-2 sm:mb-1.5 md:mb-1 flex-wrap">
+                    <p className="font-medium text-base sm:text-sm">{assessment.name}</p>
+                    <Badge variant="outline" className="text-sm sm:text-xs">
                       {assessment.courseName}
                     </Badge>
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm sm:text-xs text-muted-foreground">
                     {new Date(assessment.date).toLocaleDateString()}
                   </p>
                 </div>
-                <div className="text-right">
-                  <div className="font-bold">{assessment.grade}</div>
-                  <div className="text-sm text-muted-foreground">
+                <div className="text-right ml-4 shrink-0">
+                  <div className="font-bold text-xl sm:text-lg md:text-base">{assessment.grade}</div>
+                  <div className="text-base sm:text-sm text-muted-foreground">
                     {assessment.score}/{assessment.totalMarks}
                   </div>
                 </div>

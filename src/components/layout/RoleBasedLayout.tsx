@@ -16,7 +16,7 @@ export function RoleBasedLayout() {
       <div className="flex flex-col flex-1 overflow-hidden min-w-0">
         <AppHeader />
         
-        <main className="flex-1 overflow-y-auto bg-background p-3 sm:p-4 md:p-5 lg:p-6">
+        <main className="flex-1 overflow-y-auto bg-background p-4 sm:p-4 md:p-5 lg:p-6">
           <div className="mx-auto max-w-7xl w-full">
             <Outlet />
           </div>

@@ -15,20 +15,29 @@ const AcademicSetup = () => {
       <div className="space-y-6">
         {/* Header */}
         <div>
-          <h1 className="text-3xl font-bold">Academic Setup</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-4xl sm:text-3xl md:text-4xl font-bold">Academic Setup</h1>
+          <p className="text-lg sm:text-base text-muted-foreground mt-2 sm:mt-1">
             Manage academic years, terms, programs, classes, and courses
           </p>
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="years" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="years">Academic Years</TabsTrigger>
-            <TabsTrigger value="terms">Terms</TabsTrigger>
-            <TabsTrigger value="programs">Programs</TabsTrigger>
-            <TabsTrigger value="classes">Class Sections</TabsTrigger>
-            <TabsTrigger value="courses">Courses</TabsTrigger>
+        <Tabs defaultValue="years" className="space-y-6 sm:space-y-6">
+          <TabsList className="grid w-full grid-cols-5 gap-1.5 sm:gap-1 h-auto sm:h-10 p-1.5 sm:p-1">
+            <TabsTrigger value="years" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-3 sm:px-2 touch-manipulation">
+              <span className="hidden lg:inline">Academic Years</span>
+              <span className="lg:hidden">Years</span>
+            </TabsTrigger>
+            <TabsTrigger value="terms" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-3 sm:px-2 touch-manipulation">Terms</TabsTrigger>
+            <TabsTrigger value="programs" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-3 sm:px-2 touch-manipulation">
+              <span className="hidden lg:inline">Programs</span>
+              <span className="lg:hidden">Prog</span>
+            </TabsTrigger>
+            <TabsTrigger value="classes" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-3 sm:px-2 touch-manipulation">
+              <span className="hidden lg:inline">Class Sections</span>
+              <span className="lg:hidden">Classes</span>
+            </TabsTrigger>
+            <TabsTrigger value="courses" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-3 sm:px-2 touch-manipulation">Courses</TabsTrigger>
           </TabsList>
 
           <TabsContent value="years">

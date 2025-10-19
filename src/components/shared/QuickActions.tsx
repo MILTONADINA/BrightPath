@@ -62,23 +62,23 @@ export function QuickActions() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl sm:text-2xl">Quick Actions</CardTitle>
-        <CardDescription className="text-sm sm:text-base">Commonly used features for quick access</CardDescription>
+        <CardTitle className="text-2xl sm:text-2xl">Quick Actions</CardTitle>
+        <CardDescription className="text-base sm:text-base">Commonly used features for quick access</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="grid gap-4 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
           {visibleActions.map((action) => (
             <Button
               key={action.title}
               variant="outline"
-              className="h-auto min-h-[88px] sm:min-h-[80px] flex-col items-start gap-3 sm:gap-2 p-5 sm:p-4 touch-manipulation"
+              className="h-auto min-h-[100px] sm:min-h-[88px] flex-col items-start gap-4 sm:gap-3 p-6 sm:p-5 touch-manipulation"
               onClick={action.action}
             >
-              <div className="flex items-center gap-3 sm:gap-2 w-full">
-                <action.icon className="h-6 w-6 sm:h-5 sm:w-5" />
-                <span className="font-semibold text-base sm:text-sm">{action.title}</span>
+              <div className="flex items-center gap-4 sm:gap-3 w-full">
+                <action.icon className="h-7 w-7 sm:h-6 sm:w-6" />
+                <span className="font-semibold text-lg sm:text-base">{action.title}</span>
               </div>
-              <span className="text-sm sm:text-xs text-muted-foreground text-left">
+              <span className="text-base sm:text-sm text-muted-foreground text-left">
                 {action.description}
               </span>
             </Button>

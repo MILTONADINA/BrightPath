@@ -60,21 +60,21 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       
       <div className={`flex flex-1 flex-col w-full min-w-0 transition-all duration-300 ${!isMobile ? (sidebarExpanded ? 'ml-56' : 'ml-12') : ''}`}>
           {/* Header - Full width glass effect */}
-          <header className="fixed top-0 inset-x-0 z-50 flex h-14 sm:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm px-3 sm:px-4 md:px-6 gap-3 w-full">
-            <div className="flex items-center gap-3">
+          <header className="fixed top-0 inset-x-0 z-50 flex h-20 sm:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm px-5 sm:px-4 md:px-6 gap-4 sm:gap-3 w-full">
+            <div className="flex items-center gap-4 sm:gap-3">
               {/* Desktop: Sidebar Toggle */}
               {!isMobile && (
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setSidebarExpanded(!sidebarExpanded)}
-                  className="h-9 w-9 sm:h-10 sm:w-10 hover-scale-sm -ml-4"
+                  className="h-12 w-12 sm:h-10 sm:w-10 hover-scale-sm -ml-4"
                   aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
                 >
                   {sidebarExpanded ? (
-                    <PanelLeftClose className="h-5 w-5" />
+                    <PanelLeftClose className="h-6 w-6 sm:h-5 sm:w-5" />
                   ) : (
-                    <PanelLeftOpen className="h-5 w-5" />
+                    <PanelLeftOpen className="h-6 w-6 sm:h-5 sm:w-5" />
                   )}
                 </Button>
               )}
@@ -82,29 +82,29 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               {/* Mobile: FloatingMenu */}
               {isMobile && <FloatingMenu />}
               
-              <div className="flex items-center gap-2 sm:gap-3 hover-scale-sm cursor-pointer" onClick={() => navigate("/dashboard")}>
-                <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-foreground shrink-0 transition-all duration-200">
-                  <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5 text-background" />
+              <div className="flex items-center gap-3 sm:gap-3 hover-scale-sm cursor-pointer" onClick={() => navigate("/dashboard")}>
+                <div className="flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-foreground shrink-0 transition-all duration-200">
+                  <GraduationCap className="h-6 w-6 sm:h-5 sm:w-5 text-background" />
                 </div>
                 <div className="hidden sm:block">
-                  <span className="text-sm sm:text-base font-semibold">SchoolHub</span>
+                  <span className="text-lg sm:text-base font-semibold">SchoolHub</span>
                 </div>
               </div>
             </div>
             
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-3 sm:gap-3">
               <OfflineIndicator />
               <LanguageSelector />
               <AccessibilityMenu />
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className="relative h-9 w-9 sm:h-10 sm:w-10 touch-manipulation btn-interactive"
+                className="relative h-12 w-12 sm:h-10 sm:w-10 touch-manipulation btn-interactive"
                 onClick={() => setNotificationsOpen(true)}
               >
-                <Bell className="h-4 w-4 sm:h-5 sm:w-5 icon-pulse" />
+                <Bell className="h-6 w-6 sm:h-5 sm:w-5 icon-pulse" />
                 {unreadCount && unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground animate-bounce-subtle">
+                  <span className="absolute -right-1 -top-1 flex h-6 w-6 sm:h-5 sm:w-5 items-center justify-center rounded-full bg-destructive text-xs sm:text-[10px] font-bold text-destructive-foreground animate-bounce-subtle">
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 )}
@@ -112,19 +112,19 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className="h-9 w-9 sm:h-10 sm:w-10 touch-manipulation btn-interactive"
+                className="h-12 w-12 sm:h-10 sm:w-10 touch-manipulation btn-interactive"
                 asChild
               >
                 <NavLink to="/settings" aria-label="Settings">
-                  <Settings className="h-4 w-4 sm:h-5 sm:w-5 icon-pulse" />
+                  <Settings className="h-6 w-6 sm:h-5 sm:w-5 icon-pulse" />
                 </NavLink>
               </Button>
             </div>
           </header>
 
           {/* Main Content - Full width */}
-          <main className="flex-1 overflow-y-auto overflow-x-hidden bg-muted/30 pt-[calc(3.5rem+0.75rem)] sm:pt-[calc(4rem+1rem)] md:pt-[calc(4rem+1.25rem)] lg:pt-[calc(4rem+1.5rem)] px-3 sm:px-4 md:px-5 lg:px-6 pb-3 sm:pb-4 md:pb-5 lg:pb-6 w-full">
-            <div className="mx-auto w-full space-y-4 sm:space-y-5 md:space-y-6 max-w-[calc(100vw-4rem)] sm:max-w-[calc(100vw-5rem)] md:max-w-[calc(100vw-8rem)]">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden bg-muted/30 pt-[calc(5rem+0.75rem)] sm:pt-[calc(4rem+1rem)] md:pt-[calc(4rem+1.25rem)] lg:pt-[calc(4rem+1.5rem)] px-5 sm:px-4 md:px-5 lg:px-6 pb-5 sm:pb-4 md:pb-5 lg:pb-6 w-full">
+            <div className="mx-auto w-full space-y-6 sm:space-y-5 md:space-y-6 max-w-[calc(100vw-5rem)] sm:max-w-[calc(100vw-5rem)] md:max-w-[calc(100vw-8rem)]">
               {children}
             </div>
           </main>
@@ -133,12 +133,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           <Sheet open={notificationsOpen} onOpenChange={setNotificationsOpen}>
             <SheetContent className="w-full sm:w-[400px] sm:max-w-[90vw]">
               <SheetHeader>
-                <SheetTitle className="text-lg sm:text-xl">Notifications</SheetTitle>
-                <SheetDescription className="text-sm">
+                <SheetTitle className="text-2xl sm:text-xl">Notifications</SheetTitle>
+                <SheetDescription className="text-base sm:text-sm">
                   Stay updated with your latest messages and communications
                 </SheetDescription>
               </SheetHeader>
-              <div className="mt-6">
+              <div className="mt-8 sm:mt-6">
                 <NotificationsPanel />
               </div>
             </SheetContent>

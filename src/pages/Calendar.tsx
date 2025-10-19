@@ -77,37 +77,37 @@ const Calendar = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="space-y-8 sm:space-y-6">
+        <div className="flex flex-col gap-4 sm:gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold flex items-center gap-2">
-              <CalendarIcon className="h-7 w-7 sm:h-8 sm:w-8" />
+            <h1 className="text-3xl sm:text-3xl md:text-4xl font-bold flex items-center gap-3 sm:gap-2">
+              <CalendarIcon className="h-9 w-9 sm:h-8 sm:w-8" />
               School Calendar
             </h1>
-            <p className="text-sm sm:text-base text-muted-foreground mt-1">
+            <p className="text-lg sm:text-base text-muted-foreground mt-2 sm:mt-1">
               View holidays, exams, events, and important dates
             </p>
           </div>
           {canManage && (
             <Button 
               onClick={handleCreateEvent}
-              className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
+              className="w-full sm:w-auto text-lg sm:text-sm"
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
               Add Event
             </Button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-6">
           {/* Calendar View */}
           <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle className="text-lg sm:text-xl">Calendar</CardTitle>
-              <CardDescription className="text-sm sm:text-sm">
+              <CardTitle className="text-2xl sm:text-xl">Calendar</CardTitle>
+              <CardDescription className="text-base sm:text-sm">
                 Select a date to view events. {calendarSettings && (
-                  <span className="flex items-center gap-1 mt-1">
-                    <Globe className="h-3 w-3" />
+                  <span className="flex items-center gap-2 sm:gap-1 mt-2 sm:mt-1">
+                    <Globe className="h-4 w-4 sm:h-3 sm:w-3" />
                     Weekends: {calendarSettings.weekend_days.map(d => 
                       ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]
                     ).join(", ")}
@@ -142,71 +142,71 @@ const Calendar = () => {
           {/* Events List */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base sm:text-lg md:text-xl">
+              <CardTitle className="text-xl sm:text-lg md:text-xl">
                 {selectedDate ? format(selectedDate, "MMMM d, yyyy") : "Select a date"}
               </CardTitle>
-              <CardDescription className="text-sm">
+              <CardDescription className="text-base sm:text-sm">
                 {selectedDateEvents.length} event{selectedDateEvents.length !== 1 ? "s" : ""}
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2 sm:space-y-3">
+            <CardContent className="space-y-3 sm:space-y-3">
               {selectedDateEvents.length === 0 ? (
-                <div className="text-center py-6 sm:py-8 text-muted-foreground">
-                  <CalendarIcon className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-2 opacity-50" />
-                  <p className="text-sm sm:text-sm">No events on this date</p>
+                <div className="text-center py-10 sm:py-8 text-muted-foreground">
+                  <CalendarIcon className="h-14 w-14 sm:h-12 sm:w-12 mx-auto mb-3 sm:mb-2 opacity-50" />
+                  <p className="text-base sm:text-sm">No events on this date</p>
                 </div>
               ) : (
                 selectedDateEvents.map((event) => (
                   <div
                     key={event.id}
-                    className="p-3 sm:p-4 border rounded-lg space-y-2 hover:bg-accent transition-colors"
+                    className="p-5 sm:p-4 border rounded-lg space-y-3 sm:space-y-2 hover:bg-accent transition-colors"
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start justify-between gap-3 sm:gap-2">
                       <div className="flex-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-3 sm:gap-2">
                           <div
-                            className={`w-3 h-3 rounded-full ${getEventTypeColor(event.event_type)}`}
+                            className={`w-4 h-4 sm:w-3 sm:h-3 rounded-full ${getEventTypeColor(event.event_type)}`}
                           />
-                          <h4 className="font-semibold text-sm sm:text-base">{event.title}</h4>
+                          <h4 className="font-semibold text-lg sm:text-base">{event.title}</h4>
                         </div>
                         {event.description && (
-                          <p className="text-sm text-muted-foreground mt-1">
+                          <p className="text-base sm:text-sm text-muted-foreground mt-2 sm:mt-1">
                             {event.description}
                           </p>
                         )}
-                        <div className="flex flex-wrap gap-2 mt-2">
-                          <Badge variant="outline" className="text-xs">
+                        <div className="flex flex-wrap gap-2 mt-3 sm:mt-2">
+                          <Badge variant="outline" className="text-sm sm:text-xs">
                             {event.event_type}
                           </Badge>
                           {event.is_public_holiday && (
-                            <Badge variant="destructive" className="text-xs">
+                            <Badge variant="destructive" className="text-sm sm:text-xs">
                               Public Holiday
                             </Badge>
                           )}
                           {event.start_date !== event.end_date && (
-                            <Badge variant="secondary" className="text-xs">
+                            <Badge variant="secondary" className="text-sm sm:text-xs">
                               {format(new Date(event.start_date), "MMM d")} - {format(new Date(event.end_date), "MMM d")}
                             </Badge>
                           )}
                         </div>
                       </div>
                       {canManage && !event.is_public_holiday && (
-                        <div className="flex gap-1">
+                        <div className="flex gap-2 sm:gap-1">
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="min-h-[36px] min-w-[36px] sm:min-h-[32px] sm:min-w-[32px]"
+                            className="touch-manipulation"
                             onClick={() => handleEditEvent(event)}
                           >
-                            <Edit className="h-4 w-4" />
+                            <Edit className="h-5 w-5 sm:h-4 sm:w-4" />
                           </Button>
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="min-h-[36px] min-w-[36px] sm:min-h-[32px] sm:min-w-[32px]"
+                            className="touch-manipulation"
                             onClick={() => setDeleteConfirm(event.id)}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
                           </Button>
                         </div>
                       )}
@@ -221,32 +221,32 @@ const Calendar = () => {
         {/* Upcoming Events */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg sm:text-xl">All Events This Month</CardTitle>
-            <CardDescription className="text-sm">
+            <CardTitle className="text-2xl sm:text-xl">All Events This Month</CardTitle>
+            <CardDescription className="text-base sm:text-sm">
               {events.length} event{events.length !== 1 ? "s" : ""} in {format(selectedMonth, "MMMM yyyy")}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="text-center py-8 text-muted-foreground">Loading...</div>
+              <div className="text-center py-10 sm:py-8 text-muted-foreground">Loading...</div>
             ) : events.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                <CalendarIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+              <div className="text-center py-10 sm:py-8 text-muted-foreground">
+                <CalendarIcon className="h-16 w-16 sm:h-12 sm:w-12 mx-auto mb-3 sm:mb-2 opacity-50" />
                 <p>No events this month</p>
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-3 sm:space-y-2">
                 {events.map((event) => (
                   <div
                     key={event.id}
-                    className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent transition-colors cursor-pointer"
+                    className="flex items-center justify-between p-5 sm:p-3 border rounded-lg hover:bg-accent transition-colors cursor-pointer"
                     onClick={() => setSelectedDate(new Date(event.start_date))}
                   >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-3 h-3 rounded-full ${getEventTypeColor(event.event_type)}`} />
+                    <div className="flex items-center gap-4 sm:gap-3">
+                      <div className={`w-4 h-4 sm:w-3 sm:h-3 rounded-full ${getEventTypeColor(event.event_type)}`} />
                       <div>
-                        <div className="font-medium">{event.title}</div>
-                        <div className="text-sm text-muted-foreground">
+                        <div className="font-medium text-lg sm:text-base">{event.title}</div>
+                        <div className="text-base sm:text-sm text-muted-foreground">
                           {format(new Date(event.start_date), "MMM d")}
                           {event.start_date !== event.end_date && 
                             ` - ${format(new Date(event.end_date), "MMM d")}`}
@@ -254,11 +254,11 @@ const Calendar = () => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-xs">
+                      <Badge variant="outline" className="text-sm sm:text-xs">
                         {event.event_type}
                       </Badge>
                       {event.is_public_holiday && (
-                        <Badge variant="destructive" className="text-xs">
+                        <Badge variant="destructive" className="text-sm sm:text-xs">
                           Holiday
                         </Badge>
                       )}

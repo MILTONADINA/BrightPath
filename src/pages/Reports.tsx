@@ -25,19 +25,34 @@ const Reports = () => {
     <DashboardLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold">Reports</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-4xl sm:text-3xl md:text-4xl font-bold">Reports</h1>
+          <p className="text-lg sm:text-base text-muted-foreground mt-2 sm:mt-1">
             Generate and view comprehensive academic and administrative reports
           </p>
         </div>
 
-        <Tabs defaultValue="student" className="space-y-6">
-          <TabsList>
-            <TabsTrigger value="student">Student Reports</TabsTrigger>
-            <TabsTrigger value="class">Class Reports</TabsTrigger>
-            <TabsTrigger value="bulk">Bulk Reports</TabsTrigger>
-            <TabsTrigger value="financial">Financial Reports</TabsTrigger>
-            <TabsTrigger value="attendance">Attendance Reports</TabsTrigger>
+        <Tabs defaultValue="student" className="space-y-6 sm:space-y-6">
+          <TabsList className="w-full sm:w-auto flex-wrap h-auto gap-2 sm:gap-0 p-1.5 sm:p-1">
+            <TabsTrigger value="student" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation flex-1 sm:flex-initial">
+              <span className="hidden sm:inline">Student Reports</span>
+              <span className="sm:hidden">Student</span>
+            </TabsTrigger>
+            <TabsTrigger value="class" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation flex-1 sm:flex-initial">
+              <span className="hidden sm:inline">Class Reports</span>
+              <span className="sm:hidden">Class</span>
+            </TabsTrigger>
+            <TabsTrigger value="bulk" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation flex-1 sm:flex-initial">
+              <span className="hidden sm:inline">Bulk Reports</span>
+              <span className="sm:hidden">Bulk</span>
+            </TabsTrigger>
+            <TabsTrigger value="financial" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation flex-1 sm:flex-initial">
+              <span className="hidden sm:inline">Financial Reports</span>
+              <span className="sm:hidden">Financial</span>
+            </TabsTrigger>
+            <TabsTrigger value="attendance" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation flex-1 sm:flex-initial">
+              <span className="hidden sm:inline">Attendance Reports</span>
+              <span className="sm:hidden">Attendance</span>
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="student" className="space-y-4">

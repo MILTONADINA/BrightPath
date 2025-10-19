@@ -12,18 +12,18 @@ export default function CSVManagement() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8 sm:space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">CSV Import/Export</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-5xl sm:text-3xl font-bold">CSV Import/Export</h1>
+        <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
           Bulk import and export data using CSV files
         </p>
       </div>
 
       <Tabs defaultValue="import">
         <TabsList>
-          <TabsTrigger value="import">Import</TabsTrigger>
-          <TabsTrigger value="export">Export</TabsTrigger>
+          <TabsTrigger value="import" className="touch-manipulation">Import</TabsTrigger>
+          <TabsTrigger value="export" className="touch-manipulation">Export</TabsTrigger>
         </TabsList>
 
         <TabsContent value="import">
@@ -33,16 +33,16 @@ export default function CSVManagement() {
         <TabsContent value="export">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileSpreadsheet className="h-5 w-5" />
+              <CardTitle className="flex items-center gap-3 sm:gap-2">
+                <FileSpreadsheet className="h-8 w-8 sm:h-5 sm:w-5" />
                 Export Data
               </CardTitle>
               <CardDescription>
                 Download your data in Excel format for external analysis
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-3">
+            <CardContent className="space-y-6 sm:space-y-4">
+              <div className="grid gap-4 sm:gap-3">
                 <CSVExportButton
                   data={mockStudentData}
                   filename="students_export"

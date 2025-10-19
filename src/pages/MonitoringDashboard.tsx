@@ -7,34 +7,34 @@ import { SystemNotificationsList } from "@/components/monitoring/SystemNotificat
 
 export default function MonitoringDashboard() {
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          <Activity className="h-8 w-8" />
+    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-7xl">
+      <div className="mb-8 sm:mb-6">
+        <h1 className="text-5xl sm:text-3xl font-bold flex items-center gap-4 sm:gap-2">
+          <Activity className="h-12 w-12 sm:h-8 sm:w-8" />
           System Monitoring
         </h1>
-        <p className="text-muted-foreground mt-2">
+        <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
           Monitor system health, errors, feature flags, and notifications
         </p>
       </div>
 
-      <Tabs defaultValue="health" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="health">
-            <Activity className="h-4 w-4 mr-2" />
-            Health
+      <Tabs defaultValue="health" className="space-y-8 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-0 h-auto sm:h-10">
+          <TabsTrigger value="health" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
+            <Activity className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+            <span>Health</span>
           </TabsTrigger>
-          <TabsTrigger value="errors">
-            <AlertCircle className="h-4 w-4 mr-2" />
-            Errors
+          <TabsTrigger value="errors" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
+            <AlertCircle className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+            <span>Errors</span>
           </TabsTrigger>
-          <TabsTrigger value="flags">
-            <Flag className="h-4 w-4 mr-2" />
-            Feature Flags
+          <TabsTrigger value="flags" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
+            <Flag className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+            <span>Feature Flags</span>
           </TabsTrigger>
-          <TabsTrigger value="notifications">
-            <Bell className="h-4 w-4 mr-2" />
-            Notifications
+          <TabsTrigger value="notifications" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
+            <Bell className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+            <span>Notifications</span>
           </TabsTrigger>
         </TabsList>
 

@@ -21,21 +21,30 @@ import type { OnboardingStepProps } from "@/types/onboarding";
 // Placeholder components for steps not yet implemented
 function PlaceholderStep({ onNext, onSkip }: OnboardingStepProps) {
   return (
-    <Card className="max-w-2xl mx-auto">
+    <Card className="max-w-4xl sm:max-w-2xl mx-auto">
       <CardHeader>
-        <CardTitle>Coming Soon</CardTitle>
-        <CardDescription>
+        <CardTitle className="text-4xl sm:text-2xl">Coming Soon</CardTitle>
+        <CardDescription className="text-lg sm:text-base">
           This step is under construction. Skip for now to continue.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex gap-2 justify-end">
+      <CardContent className="space-y-6 sm:space-y-4">
+        <div className="flex flex-col sm:flex-row gap-4 sm:gap-2 justify-end">
           {onSkip && (
-            <Button variant="outline" onClick={() => onSkip("Feature under development")}>
+            <Button 
+              variant="outline" 
+              onClick={() => onSkip("Feature under development")}
+              className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto"
+            >
               Skip for Now
             </Button>
           )}
-          <Button onClick={onNext}>Continue</Button>
+          <Button 
+            onClick={onNext}
+            className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto"
+          >
+            Continue
+          </Button>
         </div>
       </CardContent>
     </Card>
@@ -46,13 +55,14 @@ function PlaceholderStep({ onNext, onSkip }: OnboardingStepProps) {
 // Adapt existing plan selection to new interface
 function PlanStepAdapter({ onNext, onSkip }: OnboardingStepProps) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-6 sm:space-y-4">
       <PlanSelectionStep onNext={() => onNext()} onBack={() => {}} />
       {onSkip && (
         <div className="text-center">
           <Button
             variant="ghost"
             onClick={() => onSkip("Will set up billing later")}
+            className="touch-manipulation min-h-[56px] sm:min-h-[44px]"
           >
             Skip for Now
           </Button>
@@ -140,7 +150,7 @@ export default function OwnerOnboarding() {
   if (isChecking) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <Loader2 className="h-12 w-12 sm:h-8 sm:w-8 animate-spin text-primary" />
       </div>
     );
   }

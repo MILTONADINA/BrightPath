@@ -52,12 +52,12 @@ const DialogContent = React.forwardRef<
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col space-y-2 sm:space-y-1.5 text-center sm:text-left", className)} {...props} />
+  <div className={cn("flex flex-col space-y-3 sm:space-y-1.5 text-center sm:text-left", className)} {...props} />
 );
 DialogHeader.displayName = "DialogHeader";
 
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col-reverse gap-3 sm:flex-row sm:justify-end sm:space-x-2 sm:gap-0", className)} {...props} />
+  <div className={cn("flex flex-col-reverse gap-4 sm:flex-row sm:justify-end sm:space-x-2 sm:gap-0", className)} {...props} />
 );
 DialogFooter.displayName = "DialogFooter";
 
@@ -67,7 +67,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-xl sm:text-lg font-semibold leading-none tracking-tight pr-12 sm:pr-8", className)}
+    className={cn("text-2xl sm:text-lg font-semibold leading-none tracking-tight pr-14 sm:pr-8", className)}
     {...props}
   />
 ));

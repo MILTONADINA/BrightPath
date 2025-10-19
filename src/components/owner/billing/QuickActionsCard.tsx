@@ -73,22 +73,22 @@ export function QuickActionsCard({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-2.5">
           {actions.map((action, i) => {
             const Icon = action.icon;
             return (
               <Button
                 key={i}
                 variant="outline"
-                className="h-auto flex-col items-start p-4 hover:bg-muted"
+                className="h-auto flex-col items-start p-6 sm:p-5 md:p-4 hover:bg-muted touch-manipulation min-h-[120px] sm:min-h-[110px] md:min-h-[100px]"
                 onClick={action.onClick}
               >
-                <div className={`mb-2 ${action.color}`}>
-                  <Icon className="h-5 w-5" />
+                <div className={`mb-3 sm:mb-2.5 md:mb-2 ${action.color}`}>
+                  <Icon className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
                 </div>
                 <div className="text-left">
-                  <p className="font-medium text-sm">{action.label}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="font-medium text-base sm:text-sm">{action.label}</p>
+                  <p className="text-sm sm:text-xs text-muted-foreground mt-1.5 sm:mt-1">
                     {action.description}
                   </p>
                 </div>

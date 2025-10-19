@@ -11,16 +11,16 @@ export function AttendanceStatsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Attendance Breakdown</CardTitle>
+        <CardTitle className="text-2xl sm:text-xl md:text-lg">Attendance Breakdown</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-6 sm:space-y-5 md:space-y-4">
         {stats.map((stat) => (
-          <div key={stat.label} className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span>{stat.label}</span>
-              <span className="font-medium">{stat.value}%</span>
+          <div key={stat.label} className="space-y-2.5 sm:space-y-2">
+            <div className="flex justify-between text-base sm:text-sm">
+              <span className="font-medium">{stat.label}</span>
+              <span className="font-bold text-lg sm:text-base">{stat.value}%</span>
             </div>
-            <Progress value={stat.value} className="h-2" />
+            <Progress value={stat.value} className="h-3 sm:h-2.5 md:h-2" />
           </div>
         ))}
       </CardContent>

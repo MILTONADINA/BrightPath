@@ -36,12 +36,12 @@ export function DatePicker({
           variant="outline"
           disabled={disabled}
           className={cn(
-            "w-full justify-start text-left font-normal",
+            "w-full justify-start text-left font-normal h-14 sm:h-10 min-h-[56px] sm:min-h-[40px] text-base sm:text-sm",
             !date && "text-muted-foreground",
             className
           )}
         >
-          <CalendarIcon className="mr-2 h-4 w-4" />
+          <CalendarIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
           {date ? format(date, "PPP") : <span>{placeholder}</span>}
         </Button>
       </PopoverTrigger>
@@ -56,7 +56,7 @@ export function DatePicker({
             if (toDate && date > toDate) return true;
             return false;
           }}
-          className={cn("p-3 pointer-events-auto")}
+          className={cn("p-4 sm:p-3 pointer-events-auto")}
         />
       </PopoverContent>
     </Popover>
@@ -85,12 +85,12 @@ export function DateRangePicker({
           variant="outline"
           disabled={disabled}
           className={cn(
-            "w-full justify-start text-left font-normal",
+            "w-full justify-start text-left font-normal h-14 sm:h-10 min-h-[56px] sm:min-h-[40px] text-base sm:text-sm",
             !dateRange?.from && "text-muted-foreground",
             className
           )}
         >
-          <CalendarIcon className="mr-2 h-4 w-4" />
+          <CalendarIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
           {dateRange?.from ? (
             dateRange.to ? (
               <>
@@ -112,7 +112,7 @@ export function DateRangePicker({
           onSelect={onDateRangeChange}
           initialFocus
           numberOfMonths={2}
-          className={cn("p-3 pointer-events-auto")}
+          className={cn("p-4 sm:p-3 pointer-events-auto")}
         />
       </PopoverContent>
     </Popover>

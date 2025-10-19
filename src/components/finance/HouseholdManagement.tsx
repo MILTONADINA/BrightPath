@@ -46,31 +46,31 @@ export function HouseholdManagement() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">Household Management</h2>
-          <p className="text-muted-foreground">
+    <div className="space-y-8 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 sm:gap-4">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-4xl sm:text-3xl md:text-2xl font-bold">Household Management</h2>
+          <p className="text-xl sm:text-lg md:text-base lg:text-sm text-muted-foreground mt-3 sm:mt-2 md:mt-1">
             Group students by family for consolidated billing
           </p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
+            <Button className="w-full sm:w-auto shrink-0 min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base touch-manipulation">
+              <Plus className="mr-3 sm:mr-2 h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4" />
               New Household
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-w-2xl sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Create Household</DialogTitle>
-              <DialogDescription>
+              <DialogTitle className="text-3xl sm:text-2xl md:text-xl">Create Household</DialogTitle>
+              <DialogDescription className="text-xl sm:text-lg md:text-base lg:text-sm">
                 Add a new family household for billing purposes
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="household_name">Household Name</Label>
+            <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-5 md:space-y-4">
+              <div className="space-y-3 sm:space-y-2">
+                <Label htmlFor="household_name" className="text-lg sm:text-base md:text-sm">Household Name</Label>
                 <Input
                   id="household_name"
                   placeholder="e.g., The Kamau Family"
@@ -79,17 +79,18 @@ export function HouseholdManagement() {
                     setFormData({ ...formData, household_name: e.target.value })
                   }
                   required
+                  className="min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number</Label>
+              <div className="space-y-3 sm:space-y-2">
+                <Label htmlFor="phone" className="text-lg sm:text-base md:text-sm">Phone Number</Label>
                 <div className="relative">
-                  <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Phone className="absolute left-4 sm:left-3 top-5 sm:top-4 md:top-3 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
                   <Input
                     id="phone"
                     type="tel"
-                    className="pl-9"
+                    className="pl-14 sm:pl-12 md:pl-9 min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base"
                     placeholder="+254..."
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -97,14 +98,14 @@ export function HouseholdManagement() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+              <div className="space-y-3 sm:space-y-2">
+                <Label htmlFor="email" className="text-lg sm:text-base md:text-sm">Email</Label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Mail className="absolute left-4 sm:left-3 top-5 sm:top-4 md:top-3 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
                   <Input
                     id="email"
                     type="email"
-                    className="pl-9"
+                    className="pl-14 sm:pl-12 md:pl-9 min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base"
                     placeholder="family@example.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -112,13 +113,13 @@ export function HouseholdManagement() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="address">Address</Label>
+              <div className="space-y-3 sm:space-y-2">
+                <Label htmlFor="address" className="text-lg sm:text-base md:text-sm">Address</Label>
                 <div className="relative">
-                  <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <MapPin className="absolute left-4 sm:left-3 top-5 sm:top-4 md:top-3 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
                   <Input
                     id="address"
-                    className="pl-9"
+                    className="pl-14 sm:pl-12 md:pl-9 min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base"
                     placeholder="123 Main St, Nairobi"
                     value={formData.address}
                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
@@ -126,8 +127,8 @@ export function HouseholdManagement() {
                 </div>
               </div>
 
-              <Button type="submit" disabled={isCreating} className="w-full">
-                {isCreating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Button type="submit" disabled={isCreating} className="w-full min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base touch-manipulation">
+                {isCreating && <Loader2 className="mr-3 sm:mr-2 h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 animate-spin" />}
                 Create Household
               </Button>
             </form>
@@ -135,38 +136,38 @@ export function HouseholdManagement() {
         </Dialog>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 sm:gap-5 md:gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
         {households.map((household) => (
           <Card key={household.id}>
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-2">
-                  <Users className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-lg">{household.household_name}</CardTitle>
+            <CardHeader className="pb-4 sm:pb-3">
+              <div className="flex items-start justify-between gap-3 sm:gap-2">
+                <div className="flex items-center gap-3 sm:gap-2 min-w-0 flex-1">
+                  <Users className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-primary shrink-0" />
+                  <CardTitle className="text-2xl sm:text-xl md:text-lg truncate">{household.household_name}</CardTitle>
                 </div>
-                <Badge variant="secondary">Active</Badge>
+                <Badge variant="secondary" className="text-base sm:text-sm md:text-xs shrink-0">Active</Badge>
               </div>
             </CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent className="space-y-3 sm:space-y-2">
               {household.phone && (
-                <div className="flex items-center gap-2 text-sm">
-                  <Phone className="h-4 w-4 text-muted-foreground" />
+                <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
+                  <Phone className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
                   <span>{household.phone}</span>
                 </div>
               )}
               {household.email && (
-                <div className="flex items-center gap-2 text-sm">
-                  <Mail className="h-4 w-4 text-muted-foreground" />
+                <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
+                  <Mail className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
                   <span className="truncate">{household.email}</span>
                 </div>
               )}
               {household.address && (
-                <div className="flex items-center gap-2 text-sm">
-                  <MapPin className="h-4 w-4 text-muted-foreground" />
+                <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
+                  <MapPin className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
                   <span className="text-muted-foreground">{household.address}</span>
                 </div>
               )}
-              <Button variant="outline" size="sm" className="w-full mt-4">
+              <Button variant="outline" size="sm" className="w-full mt-5 sm:mt-4 md:mt-3 min-h-[52px] sm:min-h-[48px] md:min-h-[36px] text-lg sm:text-base md:text-sm touch-manipulation">
                 View Details
               </Button>
             </CardContent>

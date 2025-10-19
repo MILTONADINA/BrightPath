@@ -31,24 +31,24 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
   };
 
   return (
-    <Card className="p-4 sm:p-4 hover:shadow-md transition-shadow animate-fade-in">
-      <div className="flex items-start gap-3 sm:gap-3">
+    <Card className="p-6 sm:p-5 md:p-4 hover:shadow-md transition-shadow animate-fade-in">
+      <div className="flex items-start gap-4 sm:gap-3">
         {onSelect && (
           <Checkbox
             checked={isSelected}
             onCheckedChange={(checked) => onSelect(student.id, checked as boolean)}
-            className="mt-1 min-h-[32px] min-w-[32px] sm:min-h-[24px] sm:min-w-[24px]"
+            className="mt-1.5 sm:mt-1 min-h-[36px] min-w-[36px] sm:min-h-[28px] sm:min-w-[28px] md:min-h-[24px] md:min-w-[24px]"
           />
         )}
         
         <div className="flex-1 min-w-0">
           {/* Header */}
-          <div className="flex items-start justify-between gap-2 mb-3 sm:mb-3">
+          <div className="flex items-start justify-between gap-3 sm:gap-2 mb-4 sm:mb-3">
             <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-lg sm:text-base truncate">
+              <h3 className="font-semibold text-2xl sm:text-xl md:text-lg lg:text-base truncate">
                 {student.profile?.full_name}
               </h3>
-              <p className="text-sm sm:text-sm text-muted-foreground">
+              <p className="text-lg sm:text-base md:text-sm text-muted-foreground mt-1">
                 {student.admission_number}
               </p>
             </div>
@@ -56,9 +56,9 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
           </div>
 
           {/* Details */}
-          <div className="space-y-2 sm:space-y-2 mb-4 sm:mb-4">
-            <div className="flex items-center gap-2 text-sm sm:text-sm">
-              <GraduationCap className="h-5 w-5 sm:h-4 sm:w-4 text-muted-foreground shrink-0" />
+          <div className="space-y-3 sm:space-y-2 mb-5 sm:mb-4">
+            <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
+              <GraduationCap className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
               <span className="text-muted-foreground">Class:</span>
               <span className="font-medium truncate">
                 {student.enrollments?.[0]?.class_section?.name || "Not assigned"}
@@ -66,11 +66,11 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
             </div>
             
             {student.profile?.email && (
-              <div className="flex items-center gap-2 text-sm sm:text-sm">
-                <Mail className="h-5 w-5 sm:h-4 sm:w-4 text-muted-foreground shrink-0" />
+              <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
+                <Mail className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
                 <a 
                   href={`mailto:${student.profile.email}`}
-                  className="text-primary hover:underline truncate touch-manipulation"
+                  className="text-primary hover:underline truncate touch-manipulation min-h-[44px] sm:min-h-0 flex items-center"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {student.profile.email}
@@ -79,11 +79,11 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
             )}
             
             {student.profile?.phone && (
-              <div className="flex items-center gap-2 text-sm sm:text-sm">
-                <Phone className="h-5 w-5 sm:h-4 sm:w-4 text-muted-foreground shrink-0" />
+              <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
+                <Phone className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
                 <a 
                   href={`tel:${student.profile.phone}`}
-                  className="text-primary hover:underline touch-manipulation"
+                  className="text-primary hover:underline touch-manipulation min-h-[44px] sm:min-h-0 flex items-center"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {student.profile.phone}
@@ -93,33 +93,33 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
           </div>
 
           {/* Actions */}
-          <div className="flex gap-2 sm:gap-2">
+          <div className="flex gap-3 sm:gap-2">
             <Button
               size="sm"
               variant="outline"
-              className="flex-1 min-h-[44px] sm:min-h-[40px] touch-manipulation text-sm"
+              className="flex-1 min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] touch-manipulation text-lg sm:text-base md:text-sm"
               onClick={() => navigate(`/students/${student.id}`)}
             >
-              <Eye className="h-4 w-4 sm:mr-2" />
+              <Eye className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 sm:mr-2 md:mr-2" />
               <span className="hidden sm:inline">View</span>
             </Button>
             <Button
               size="sm"
               variant="outline"
-              className="flex-1 min-h-[44px] sm:min-h-[40px] touch-manipulation text-sm"
+              className="flex-1 min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] touch-manipulation text-lg sm:text-base md:text-sm"
               onClick={() => navigate(`/students/${student.id}/edit`)}
             >
-              <Edit className="h-4 w-4 sm:mr-2" />
+              <Edit className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 sm:mr-2 md:mr-2" />
               <span className="hidden sm:inline">Edit</span>
             </Button>
             {onDelete && (
               <Button
                 size="sm"
                 variant="outline"
-                className="min-h-[44px] sm:min-h-[40px] min-w-[44px] sm:min-w-[40px] touch-manipulation"
+                className="min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] min-w-[56px] sm:min-w-[52px] md:min-w-[48px] lg:min-w-[40px] touch-manipulation"
                 onClick={() => onDelete(student.id)}
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
               </Button>
             )}
           </div>

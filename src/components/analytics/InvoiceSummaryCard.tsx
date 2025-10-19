@@ -14,17 +14,17 @@ export function InvoiceSummaryCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Invoice Summary</CardTitle>
+        <CardTitle className="text-2xl sm:text-xl md:text-lg">Invoice Summary</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-3">
+        <div className="space-y-4 sm:space-y-3">
           {summary.map((item) => (
-            <div key={item.status} className="flex items-center justify-between p-3 border rounded-lg">
+            <div key={item.status} className="flex items-center justify-between p-5 sm:p-4 md:p-3 border rounded-lg">
               <div>
-                <Badge variant={item.color}>{item.status}</Badge>
-                <p className="text-sm text-muted-foreground mt-1">{item.count} invoices</p>
+                <Badge variant={item.color} className="text-sm sm:text-xs">{item.status}</Badge>
+                <p className="text-base sm:text-sm text-muted-foreground mt-2 sm:mt-1.5 md:mt-1">{item.count} invoices</p>
               </div>
-              <p className="text-lg font-bold">{formatCurrency(item.amount)}</p>
+              <p className="text-2xl sm:text-xl md:text-lg font-bold">{formatCurrency(item.amount)}</p>
             </div>
           ))}
         </div>

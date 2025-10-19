@@ -147,12 +147,12 @@ export function QuickActions() {
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl sm:text-2xl">Quick Actions</CardTitle>
-          <CardDescription className="text-sm sm:text-sm">Common tasks and shortcuts for your role</CardDescription>
+          <CardTitle className="text-2xl sm:text-2xl">Quick Actions</CardTitle>
+          <CardDescription className="text-base sm:text-sm">Common tasks and shortcuts for your role</CardDescription>
         </CardHeader>
         <CardContent>
           {availableActions.length === 0 ? (
-            <div className="text-center py-8 sm:py-10 text-muted-foreground">
+            <div className="text-center py-10 sm:py-10 text-muted-foreground">
               <p className="text-base sm:text-base">No quick actions available for your role</p>
             </div>
           ) : (
@@ -163,16 +163,16 @@ export function QuickActions() {
                   <Button
                     key={index}
                     variant="outline"
-                    className="group h-auto flex-col items-start gap-3 sm:gap-3 p-5 sm:p-5 hover:border-primary/50 hover:bg-primary/5 hover-3d btn-interactive min-h-[100px] sm:min-h-[88px] touch-manipulation"
+                    className="group h-auto flex-col items-start gap-3.5 sm:gap-3 p-5 sm:p-5 hover:border-primary/50 hover:bg-primary/5 hover-3d btn-interactive min-h-[110px] sm:min-h-[88px] touch-manipulation"
                     onClick={action.onClick}
                   >
                     <div className="flex items-center justify-between w-full">
-                      <Icon className={`h-7 w-7 sm:h-6 sm:w-6 ${action.color} icon-pulse`} />
-                      <ArrowRight className="h-5 w-5 sm:h-5 sm:w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                      <Icon className={`h-8 w-8 sm:h-6 sm:w-6 ${action.color} icon-pulse`} />
+                      <ArrowRight className="h-6 w-6 sm:h-5 sm:w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
                     </div>
                     <div className="text-left w-full">
-                      <p className="font-semibold text-base sm:text-base">{action.label}</p>
-                      <p className="text-sm sm:text-sm text-muted-foreground">
+                      <p className="font-semibold text-lg sm:text-base">{action.label}</p>
+                      <p className="text-base sm:text-sm text-muted-foreground">
                         {action.description}
                       </p>
                     </div>
@@ -189,13 +189,13 @@ export function QuickActions() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Mark Attendance</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-base sm:text-sm">
               Select a class to mark attendance for today
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="space-y-5 sm:space-y-4 py-5 sm:py-4">
             <Select value={selectedClass} onValueChange={setSelectedClass}>
-              <SelectTrigger>
+              <SelectTrigger className="min-h-[48px] sm:min-h-[40px]">
                 <SelectValue placeholder="Select a class" />
               </SelectTrigger>
               <SelectContent>
@@ -206,17 +206,17 @@ export function QuickActions() {
                 ))}
               </SelectContent>
             </Select>
-            <div className="flex gap-2 justify-end">
+            <div className="flex gap-3 sm:gap-2 justify-end">
               <Button
                 variant="outline"
-                className="min-h-[44px] sm:min-h-[40px]"
+                className="min-h-[48px] sm:min-h-[40px] px-5 sm:px-4"
                 onClick={() => setAttendanceDialogOpen(false)}
               >
                 Cancel
               </Button>
               <Button 
                 onClick={handleAttendanceSubmit}
-                className="min-h-[44px] sm:min-h-[40px]"
+                className="min-h-[48px] sm:min-h-[40px] px-5 sm:px-4"
               >
                 Continue
               </Button>

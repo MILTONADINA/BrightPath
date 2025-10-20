@@ -185,16 +185,16 @@ export default function CreateAssessmentDialog() {
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-3">
               <FormField
                 control={form.control}
                 name="class_section_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Class</FormLabel>
+                    <FormLabel className="text-base sm:text-sm">Class</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation">
                           <SelectValue placeholder="Select class" />
                         </SelectTrigger>
                       </FormControl>
@@ -216,10 +216,10 @@ export default function CreateAssessmentDialog() {
                 name="course_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Course</FormLabel>
+                    <FormLabel className="text-base sm:text-sm">Course</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation">
                           <SelectValue placeholder="Select course" />
                         </SelectTrigger>
                       </FormControl>
@@ -237,16 +237,16 @@ export default function CreateAssessmentDialog() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-3">
               <FormField
                 control={form.control}
                 name="term_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Term</FormLabel>
+                    <FormLabel className="text-base sm:text-sm">Term</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation">
                           <SelectValue placeholder="Select term" />
                         </SelectTrigger>
                       </FormControl>
@@ -268,9 +268,9 @@ export default function CreateAssessmentDialog() {
                 name="date"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Date</FormLabel>
+                    <FormLabel className="text-base sm:text-sm">Date</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input type="date" {...field} className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -278,15 +278,15 @@ export default function CreateAssessmentDialog() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-3">
               <FormField
                 control={form.control}
                 name="total_marks"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Total Marks</FormLabel>
+                    <FormLabel className="text-base sm:text-sm">Total Marks</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="100" {...field} />
+                      <Input type="number" placeholder="100" {...field} className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -298,9 +298,9 @@ export default function CreateAssessmentDialog() {
                 name="passing_marks"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Passing Marks</FormLabel>
+                    <FormLabel className="text-base sm:text-sm">Passing Marks</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="40" {...field} />
+                      <Input type="number" placeholder="40" {...field} className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -308,11 +308,11 @@ export default function CreateAssessmentDialog() {
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+            <div className="flex flex-col sm:flex-row justify-end gap-3 sm:gap-2 pt-4">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)} className="min-h-[48px] sm:min-h-[44px] text-base sm:text-sm touch-manipulation">
                 Cancel
               </Button>
-              <Button type="submit" disabled={createMutation.isPending}>
+              <Button type="submit" disabled={createMutation.isPending} className="min-h-[48px] sm:min-h-[44px] text-base sm:text-sm touch-manipulation">
                 {createMutation.isPending ? "Creating..." : "Create Assessment"}
               </Button>
             </div>

@@ -20,53 +20,53 @@ export function AttendanceAnalytics() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 sm:space-y-5 md:space-y-6">
       {/* Overview Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-5 sm:gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-4">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Overall Attendance</CardTitle>
-            <UserCheck className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
+            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Overall Attendance</CardTitle>
+            <UserCheck className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">92.3%</div>
-            <p className="text-xs text-muted-foreground">
+          <CardContent className="p-5 sm:p-4 md:p-6">
+            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">92.3%</div>
+            <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
               +1.2% from last week
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Absent Today</CardTitle>
-            <UserX className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
+            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Absent Today</CardTitle>
+            <UserX className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">23</div>
-            <p className="text-xs text-muted-foreground">
+          <CardContent className="p-5 sm:p-4 md:p-6">
+            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">23</div>
+            <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
               Out of 850 students
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Late Arrivals</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
+            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Late Arrivals</CardTitle>
+            <Clock className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">15</div>
-            <p className="text-xs text-muted-foreground">
+          <CardContent className="p-5 sm:p-4 md:p-6">
+            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">15</div>
+            <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
               -5 from yesterday
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Chronic Absence</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
+            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Chronic Absence</CardTitle>
+            <AlertTriangle className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">8</div>
-            <p className="text-xs text-muted-foreground">
+          <CardContent className="p-5 sm:p-4 md:p-6">
+            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">8</div>
+            <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
               Students below 80%
             </p>
           </CardContent>
@@ -74,7 +74,7 @@ export function AttendanceAnalytics() {
       </div>
 
       {/* Charts */}
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 sm:gap-5 grid-cols-1 md:grid-cols-2">
         <TrendChart
           title="Weekly Attendance Trend"
           data={[

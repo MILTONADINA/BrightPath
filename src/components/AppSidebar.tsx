@@ -164,11 +164,11 @@ export function AppSidebar() {
       aria-label="Main navigation sidebar"
     >
       {/* Keep content pinned to top in all states */}
-      <SidebarContent
+          <SidebarContent
         className="
-          flex-1 px-0 pr-4 sm:pr-3 gap-0
+          flex-1 px-0 pr-5 sm:pr-4 md:pr-3 gap-0
           flex flex-col !justify-start !items-start
-          pt-[72px] sm:pt-[80px] md:pt-[84px] lg:pt-[88px]
+          pt-[88px] sm:pt-[84px] md:pt-[80px] lg:pt-[72px]
           data-[collapsible=icon]:!justify-start
           data-[collapsible=icon]:!items-start
         "
@@ -177,7 +177,7 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu
               className="
-                gap-2 sm:gap-1 mt-0
+                gap-3 sm:gap-2 md:gap-1 mt-0
                 !justify-start
                 data-[collapsible=icon]:!justify-start
               "
@@ -193,8 +193,8 @@ export function AppSidebar() {
                       isActive={active}
                       tooltip={collapsed ? item.title : undefined}
                       className={`
-                        min-h-[56px] sm:min-h-[44px] group relative transition-all duration-200 touch-manipulation
-                        ${collapsed ? "pl-0" : "pl-5 sm:pl-3 md:pl-4 lg:pl-6"}
+                        min-h-[64px] sm:min-h-[56px] md:min-h-[48px] lg:min-h-[44px] group relative transition-all duration-200 touch-manipulation
+                        ${collapsed ? "pl-0" : "pl-6 sm:pl-5 md:pl-4 lg:pl-3"}
                         ${active ? "bg-accent text-accent-foreground shadow-sm" : "hover:bg-accent/50"}
                         ${item.isLogout ? "text-destructive hover:text-destructive hover:bg-destructive/10" : ""}
                       `}
@@ -202,17 +202,17 @@ export function AppSidebar() {
                     >
                       {item.isLogout ? (
                         <>
-                          <Icon className="h-7 w-7 sm:h-5 sm:w-5 shrink-0 transition-transform group-hover:scale-110" />
-                          {!collapsed && <span className="truncate text-lg sm:text-sm font-medium">{item.title}</span>}
+                          <Icon className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5 shrink-0 transition-transform group-hover:scale-110" />
+                          {!collapsed && <span className="truncate text-xl sm:text-lg md:text-base lg:text-sm font-medium">{item.title}</span>}
                         </>
                       ) : (
                         <NavLink
                           to={item.url}
-                          className={`flex items-center ${collapsed ? "gap-0" : "gap-4 sm:gap-3"} w-full`}
+                          className={`flex items-center ${collapsed ? "gap-0" : "gap-5 sm:gap-4 md:gap-3"} w-full`}
                           aria-label={item.title}
                         >
-                          <Icon className="h-7 w-7 sm:h-5 sm:w-5 shrink-0 transition-transform group-hover:scale-110" />
-                          {!collapsed && <span className="truncate text-lg sm:text-sm font-medium">{item.title}</span>}
+                          <Icon className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5 shrink-0 transition-transform group-hover:scale-110" />
+                          {!collapsed && <span className="truncate text-xl sm:text-lg md:text-base lg:text-sm font-medium">{item.title}</span>}
                         </NavLink>
                       )}
                     </SidebarMenuButton>
@@ -227,9 +227,9 @@ export function AppSidebar() {
       {!collapsed && (
         <>
           <Separator />
-          <div className="p-6 sm:p-4 text-base sm:text-xs text-muted-foreground shrink-0">
-            <p className="font-medium text-lg sm:text-sm">SchoolHub</p>
-            <p className="mt-2 sm:mt-1 text-base sm:text-xs">School Management System</p>
+          <div className="p-7 sm:p-6 md:p-5 lg:p-4 text-lg sm:text-base md:text-sm lg:text-xs text-muted-foreground shrink-0">
+            <p className="font-medium text-xl sm:text-lg md:text-base lg:text-sm">SchoolHub</p>
+            <p className="mt-3 sm:mt-2.5 md:mt-2 lg:mt-1 text-lg sm:text-base md:text-sm lg:text-xs">School Management System</p>
           </div>
         </>
       )}

@@ -109,9 +109,9 @@ export function IconSidebar({ isExpanded, setIsExpanded }: IconSidebarProps) {
   return (
     <TooltipProvider delayDuration={0}>
       <aside 
-        className={`fixed left-0 top-14 sm:top-16 bottom-0 bg-sidebar border-r border-border z-40 flex flex-col py-4 sm:py-3 gap-2.5 sm:gap-2 overflow-y-auto transition-all duration-300 ${
-          isExpanded ? 'w-64 sm:w-60' : 'w-16 sm:w-14'
-        } ${isExpanded ? 'items-start px-4 sm:px-3' : 'items-center'}`}
+        className={`fixed left-0 top-14 sm:top-16 bottom-0 bg-sidebar border-r border-border z-40 flex flex-col py-5 sm:py-4 md:py-3 gap-3 sm:gap-2.5 md:gap-2 overflow-y-auto transition-all duration-300 ${
+          isExpanded ? 'w-72 sm:w-64 md:w-60' : 'w-18 sm:w-16 md:w-14'
+        } ${isExpanded ? 'items-start px-5 sm:px-4 md:px-3' : 'items-center'}`}
       >
         {visibleMenuItems.map((item) => {
           const Icon = item.icon;
@@ -125,12 +125,12 @@ export function IconSidebar({ isExpanded, setIsExpanded }: IconSidebarProps) {
                   group/icon flex items-center rounded-lg 
                   transition-all duration-200 hover-scale-sm touch-manipulation
                   text-destructive hover:bg-destructive/10
-                  ${isExpanded ? 'w-full h-12 sm:h-11 px-4 sm:px-3 gap-4 sm:gap-3' : 'w-12 h-12 sm:w-11 sm:h-11 min-h-[48px] sm:min-h-[44px] min-w-[48px] sm:min-w-[44px] justify-center'}
+                  ${isExpanded ? 'w-full h-14 sm:h-12 md:h-11 px-5 sm:px-4 md:px-3 gap-5 sm:gap-4 md:gap-3' : 'w-14 h-14 sm:w-12 sm:h-12 md:w-11 md:h-11 min-h-[56px] sm:min-h-[48px] md:min-h-[44px] min-w-[56px] sm:min-w-[48px] md:min-w-[44px] justify-center'}
                 `}
                 aria-label={item.title}
               >
-                <Icon className="h-6 w-6 sm:h-5 sm:w-5 shrink-0 transition-transform duration-200 group-hover/icon:scale-110" />
-                {isExpanded && <span className="text-base sm:text-sm font-medium truncate">{item.title}</span>}
+                <Icon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 shrink-0 transition-transform duration-200 group-hover/icon:scale-110" />
+                {isExpanded && <span className="text-lg sm:text-base md:text-sm font-medium truncate">{item.title}</span>}
               </button>
             );
 
@@ -156,7 +156,7 @@ export function IconSidebar({ isExpanded, setIsExpanded }: IconSidebarProps) {
               className={`
                 group/icon flex items-center rounded-lg 
                 transition-all duration-200 hover-scale-sm touch-manipulation
-                ${isExpanded ? 'w-full h-12 sm:h-11 px-4 sm:px-3 gap-4 sm:gap-3' : 'w-12 h-12 sm:w-11 sm:h-11 min-h-[48px] sm:min-h-[44px] min-w-[48px] sm:min-w-[44px] justify-center'}
+                ${isExpanded ? 'w-full h-14 sm:h-12 md:h-11 px-5 sm:px-4 md:px-3 gap-5 sm:gap-4 md:gap-3' : 'w-14 h-14 sm:w-12 sm:h-12 md:w-11 md:h-11 min-h-[56px] sm:min-h-[48px] md:min-h-[44px] min-w-[56px] sm:min-w-[48px] md:min-w-[44px] justify-center'}
                 ${active 
                   ? "bg-muted text-foreground shadow-sm" 
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -164,8 +164,8 @@ export function IconSidebar({ isExpanded, setIsExpanded }: IconSidebarProps) {
               `}
               aria-label={item.title}
             >
-              <Icon className="h-6 w-6 sm:h-5 sm:w-5 shrink-0 transition-transform duration-200 group-hover/icon:scale-110" />
-              {isExpanded && <span className="text-base sm:text-sm font-medium truncate">{item.title}</span>}
+              <Icon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 shrink-0 transition-transform duration-200 group-hover/icon:scale-110" />
+              {isExpanded && <span className="text-lg sm:text-base md:text-sm font-medium truncate">{item.title}</span>}
             </NavLink>
           );
 

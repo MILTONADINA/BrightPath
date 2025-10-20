@@ -137,12 +137,16 @@ export async function getInvitationByToken(token: string): Promise<Invitation | 
 /**
  * List invitations for current tenant
  */
-export async function listInvitations(status?: string): Promise<Invitation[]> {
+export async function listInvitations(tenantId?: string, status?: string): Promise<Invitation[]> {
   try {
     let query = (supabase as any)
       .from('user_invitations_v2')
       .select('*')
       .order('created_at', { ascending: false });
+
+    if (tenantId) {
+      query = query.eq('tenant_id', tenantId);
+    }
 
     if (status) {
       query = query.eq('status', status);
@@ -154,6 +158,26 @@ export async function listInvitations(status?: string): Promise<Invitation[]> {
   } catch (error) {
     console.error('List invitations error:', error);
     return [];
+  }
+}
+
+/**
+ * Resend invitation (extends expiry and optionally sends email)
+ */
+export async function resendInvitation(invitationId: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { data, error } = await supabase.functions.invoke('resend-invitation', {
+      body: { invitation_id: invitationId }
+    });
+
+    if (error) throw error;
+    return { success: true };
+  } catch (error: any) {
+    console.error('Resend invitation error:', error);
+    return {
+      success: false,
+      error: error.message || 'Failed to resend invitation'
+    };
   }
 }
 

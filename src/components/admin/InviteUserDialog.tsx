@@ -161,7 +161,7 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
         <DialogHeader>
           <DialogTitle>Invite New User</DialogTitle>
           <DialogDescription>
-            Create a username-based invitation. The user will receive a temporary password to set up their account.
+            Create a username-based invitation. Email is optional - users can login with username alone.
           </DialogDescription>
         </DialogHeader>
 
@@ -277,6 +277,9 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
                 {errors.email && (
                   <p className="text-sm sm:text-xs text-destructive">{errors.email.message}</p>
                 )}
+                <p className="text-sm sm:text-xs text-muted-foreground">
+                  If provided, user can login with email. Otherwise, they'll use username only.
+                </p>
               </div>
 
               <div className="space-y-2">

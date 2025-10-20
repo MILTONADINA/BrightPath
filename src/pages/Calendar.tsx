@@ -77,34 +77,34 @@ const Calendar = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8 sm:space-y-6">
-        <div className="flex flex-col gap-4 sm:gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="space-y-8 sm:space-y-7 md:space-y-6">
+        <div className="flex flex-col gap-5 sm:gap-4 md:gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl sm:text-3xl md:text-4xl font-bold flex items-center gap-3 sm:gap-2">
-              <CalendarIcon className="h-9 w-9 sm:h-8 sm:w-8" />
+            <h1 className="text-4xl sm:text-3xl md:text-4xl font-bold flex items-center gap-4 sm:gap-3 md:gap-2">
+              <CalendarIcon className="h-10 w-10 sm:h-9 sm:w-9 md:h-8 md:w-8" />
               School Calendar
             </h1>
-            <p className="text-lg sm:text-base text-muted-foreground mt-2 sm:mt-1">
+            <p className="text-xl sm:text-lg md:text-base text-muted-foreground mt-3 sm:mt-2 md:mt-1">
               View holidays, exams, events, and important dates
             </p>
           </div>
           {canManage && (
             <Button 
               onClick={handleCreateEvent}
-              className="w-full sm:w-auto text-lg sm:text-sm"
+              className="w-full sm:w-auto text-xl sm:text-lg md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[40px] touch-manipulation"
             >
-              <Plus className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+              <Plus className="mr-3 sm:mr-2 h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4" />
               Add Event
             </Button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-5 md:gap-6">
           {/* Calendar View */}
           <Card className="lg:col-span-2">
-            <CardHeader>
-              <CardTitle className="text-2xl sm:text-xl">Calendar</CardTitle>
-              <CardDescription className="text-base sm:text-sm">
+            <CardHeader className="p-6 sm:p-5 md:p-6">
+              <CardTitle className="text-3xl sm:text-2xl md:text-xl">Calendar</CardTitle>
+              <CardDescription className="text-lg sm:text-base md:text-sm">
                 Select a date to view events. {calendarSettings && (
                   <span className="flex items-center gap-2 sm:gap-1 mt-2 sm:mt-1">
                     <Globe className="h-4 w-4 sm:h-3 sm:w-3" />

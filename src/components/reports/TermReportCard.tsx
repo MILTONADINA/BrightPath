@@ -65,21 +65,21 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
 
   return (
     <Card className="print:shadow-none">
-      <CardHeader className="flex flex-row items-center justify-between print:border-b">
-        <div>
-          <CardTitle className="text-2xl">{report.student.name}</CardTitle>
-          <p className="text-sm text-muted-foreground">
+      <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between print:border-b gap-4 sm:gap-2 p-6 sm:p-5 md:p-6">
+        <div className="flex-1 min-w-0">
+          <CardTitle className="text-3xl sm:text-2xl md:text-2xl truncate">{report.student.name}</CardTitle>
+          <p className="text-base sm:text-sm md:text-sm text-muted-foreground mt-2 sm:mt-1 truncate">
             {report.student.class} • {report.student.admissionNumber}
           </p>
         </div>
-        <div className="flex gap-2 print:hidden">
-          <Button variant="outline" size="sm" onClick={handlePrint}>
-            <Printer className="h-4 w-4 mr-2" />
-            Print
+        <div className="flex gap-3 sm:gap-2 print:hidden w-full sm:w-auto">
+          <Button variant="outline" size="sm" onClick={handlePrint} className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[36px] touch-manipulation">
+            <Printer className="h-5 w-5 sm:h-4 sm:w-4 mr-2" />
+            <span className="text-base sm:text-sm">Print</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={handleDownload}>
-            <Download className="h-4 w-4 mr-2" />
-            Download
+          <Button variant="outline" size="sm" onClick={handleDownload} className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[36px] touch-manipulation">
+            <Download className="h-5 w-5 sm:h-4 sm:w-4 mr-2" />
+            <span className="text-base sm:text-sm">Download</span>
           </Button>
         </div>
       </CardHeader>

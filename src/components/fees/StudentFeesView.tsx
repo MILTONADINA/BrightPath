@@ -111,36 +111,36 @@ export function StudentFeesView() {
   return (
     <div className="space-y-6">
       {/* Stats Overview */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-6 sm:gap-5 md:gap-4 grid-cols-1 sm:grid-cols-3">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Due</CardTitle>
-            <DollarSign className="h-4 w-4 text-destructive" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-6 sm:p-5 md:p-6">
+            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Total Due</CardTitle>
+            <DollarSign className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-destructive" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-destructive">
+          <CardContent className="p-6 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0">
+            <div className="text-3xl sm:text-2xl md:text-2xl font-bold text-destructive">
               KES {totalDue.toLocaleString()}
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
-            <CreditCard className="h-4 w-4 text-success" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-6 sm:p-5 md:p-6">
+            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Total Paid</CardTitle>
+            <CreditCard className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-success" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-success">
+          <CardContent className="p-6 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0">
+            <div className="text-3xl sm:text-2xl md:text-2xl font-bold text-success">
               KES {totalPaid.toLocaleString()}
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Invoices</CardTitle>
-            <Clock className="h-4 w-4 text-warning" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-6 sm:p-5 md:p-6">
+            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Pending Invoices</CardTitle>
+            <Clock className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-warning" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-warning">
+          <CardContent className="p-6 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0">
+            <div className="text-3xl sm:text-2xl md:text-2xl font-bold text-warning">
               {pendingInvoices}
             </div>
           </CardContent>
@@ -149,17 +149,17 @@ export function StudentFeesView() {
 
       {/* Invoices List */}
       <Card>
-        <CardHeader>
-          <CardTitle>Fee Invoices</CardTitle>
-          <CardDescription>Your fee statements and payment history</CardDescription>
+        <CardHeader className="p-6 sm:p-5 md:p-6">
+          <CardTitle className="text-2xl sm:text-xl md:text-lg">Fee Invoices</CardTitle>
+          <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1">Your fee statements and payment history</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-6 sm:p-5 md:p-6">
           {!invoices || invoices.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              No invoices found
+            <div className="text-center py-12 sm:py-10 md:py-8 text-muted-foreground">
+              <p className="text-xl sm:text-lg md:text-base">No invoices found</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-5 sm:space-y-4">
               {invoices.map((invoice) => {
                 const balance = invoice.total_amount - (invoice.paid_amount || 0);
                 

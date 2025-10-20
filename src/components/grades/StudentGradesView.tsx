@@ -110,38 +110,39 @@ export function StudentGradesView() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 sm:space-y-5 md:space-y-6">
       {/* Student Statistics */}
       <StudentStatsCard studentId={studentData.id} />
 
       {/* Grades by Term */}
       <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Academic Results</CardTitle>
-              <CardDescription>Your released assessment results organized by term</CardDescription>
+        <CardHeader className="p-6 sm:p-5 md:p-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-3 md:gap-2">
+            <div className="flex-1 min-w-0">
+              <CardTitle className="text-2xl sm:text-xl md:text-lg">Academic Results</CardTitle>
+              <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1">Your released assessment results organized by term</CardDescription>
             </div>
             <Button
               variant="outline"
               onClick={handleExport}
               disabled={releasedGrades.length === 0}
+              className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
             >
-              <Download className="mr-2 h-4 w-4" />
+              <Download className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
               Export Report
             </Button>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-6 sm:p-5 md:p-6">
           {releasedGrades.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              No grades released yet
+            <div className="text-center py-12 sm:py-10 md:py-8 text-muted-foreground">
+              <p className="text-xl sm:text-lg md:text-base">No grades released yet</p>
             </div>
           ) : (
-            <Tabs defaultValue={Object.keys(gradesByTerm)[0]} className="space-y-4">
-              <TabsList>
+            <Tabs defaultValue={Object.keys(gradesByTerm)[0]} className="space-y-5 sm:space-y-4">
+              <TabsList className="w-full sm:w-auto flex-wrap gap-2 sm:gap-1 p-2 sm:p-1 h-auto">
                 {Object.keys(gradesByTerm).map(term => (
-                  <TabsTrigger key={term} value={term}>
+                  <TabsTrigger key={term} value={term} className="text-lg sm:text-base md:text-sm min-h-[52px] sm:min-h-[44px] md:min-h-[36px] px-5 sm:px-4 md:px-3 flex-1 sm:flex-initial touch-manipulation">
                     {term}
                   </TabsTrigger>
                 ))}

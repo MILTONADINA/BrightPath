@@ -3,10 +3,11 @@
  * Phase 1: Create username-based invitations
  */
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { validateUsername } from "@/lib/auth/usernameAuth";
 import {
   Dialog,
   DialogContent,
@@ -60,6 +61,9 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
   const [inviteLink, setInviteLink] = useState<string | null>(null);
   const [tempPassword, setTempPassword] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [checkingUsername, setCheckingUsername] = useState(false);
+  const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
+  const [usernameValue, setUsernameValue] = useState("");
 
   const {
     register,
@@ -72,6 +76,29 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
   });
 
   const [role, setRole] = useState<string>("");
+
+  // Debounced username availability check
+  useEffect(() => {
+    if (!usernameValue || usernameValue.length < 4) {
+      setUsernameAvailable(null);
+      return;
+    }
+
+    const timeoutId = setTimeout(async () => {
+      setCheckingUsername(true);
+      try {
+        const validation = await validateUsername(usernameValue);
+        setUsernameAvailable(validation.valid);
+      } catch (error) {
+        console.error('Username check error:', error);
+        setUsernameAvailable(null);
+      } finally {
+        setCheckingUsername(false);
+      }
+    }, 500);
+
+    return () => clearTimeout(timeoutId);
+  }, [usernameValue]);
 
   const handleCopy = async (text: string) => {
     await navigator.clipboard.writeText(text);
@@ -197,9 +224,22 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
                   placeholder="john.doe"
                   disabled={isSubmitting}
                   className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
+                  onChange={(e) => {
+                    setUsernameValue(e.target.value);
+                    register("username").onChange(e);
+                  }}
                 />
                 {errors.username && (
                   <p className="text-sm sm:text-xs text-destructive">{errors.username.message}</p>
+                )}
+                {checkingUsername && (
+                  <p className="text-sm sm:text-xs text-muted-foreground">Checking availability...</p>
+                )}
+                {!checkingUsername && usernameAvailable === true && (
+                  <p className="text-sm sm:text-xs text-green-600">✓ Username available</p>
+                )}
+                {!checkingUsername && usernameAvailable === false && (
+                  <p className="text-sm sm:text-xs text-destructive">✗ Username already taken</p>
                 )}
                 <p className="text-sm sm:text-xs text-muted-foreground">
                   4-32 characters, letters, numbers, dots, underscores, hyphens

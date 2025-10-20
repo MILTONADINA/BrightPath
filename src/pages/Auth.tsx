@@ -244,7 +244,7 @@ function Auth() {
           </div>
           <CardTitle className="text-2xl sm:text-xl md:text-2xl font-bold">School Portal Login</CardTitle>
           <CardDescription className="text-base sm:text-sm md:text-base">
-            Sign in if you already have an account
+            Sign in with your username or email address
           </CardDescription>
         </CardHeader>
         <CardContent className="px-6 sm:px-5 md:px-6 pb-8 sm:pb-7 md:pb-8">

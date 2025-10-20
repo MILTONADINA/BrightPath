@@ -3,7 +3,8 @@
  * Global header with notifications, language switcher, and profile menu
  */
 
-import { Bell, Globe, User, LogOut } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Bell, Globe, User, LogOut, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -89,7 +90,11 @@ export function AppHeader() {
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => navigate('/profile')} className="cursor-pointer touch-manipulation py-4 sm:py-2">
                 <User className="mr-4 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
-                <span className="text-lg sm:text-sm">My Account</span>
+                <span className="text-lg sm:text-sm">My Profile</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate('/settings')} className="cursor-pointer touch-manipulation py-4 sm:py-2">
+                <Settings className="mr-4 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+                <span className="text-lg sm:text-sm">Settings</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer text-destructive focus:text-destructive touch-manipulation py-4 sm:py-2">

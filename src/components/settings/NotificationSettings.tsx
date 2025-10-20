@@ -87,85 +87,89 @@ export function NotificationSettings() {
     <div className="space-y-4 md:space-y-6">
       {/* Email Notifications */}
       <Card>
-        <CardHeader className="p-4 md:p-6">
-          <CardTitle className="flex items-center gap-2 text-lg md:text-xl">
-            <Mail className="h-4 w-4 md:h-5 md:w-5" />
+        <CardHeader className="p-5 sm:p-4 md:p-6">
+          <CardTitle className="flex items-center gap-3 sm:gap-2 text-xl sm:text-lg md:text-xl">
+            <Mail className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
             Email Notifications
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 p-4 md:p-6">
-          <div className="space-y-4">
-            <div className="flex items-start md:items-center justify-between gap-4">
-              <div className="space-y-0.5 flex-1">
-                <Label className="text-sm md:text-base">Grade Updates</Label>
-                <p className="text-xs md:text-sm text-muted-foreground">
+        <CardContent className="space-y-5 sm:space-y-4 p-5 sm:p-4 md:p-6">
+          <div className="space-y-5 sm:space-y-4">
+            <div className="flex items-start sm:items-center justify-between gap-4 sm:gap-3">
+              <div className="space-y-1 sm:space-y-0.5 flex-1">
+                <Label className="text-base sm:text-sm md:text-base">Grade Updates</Label>
+                <p className="text-sm sm:text-xs md:text-sm text-muted-foreground">
                   Get notified when grades are posted
                 </p>
               </div>
               <Switch
                 checked={settings.emailGrades}
                 onCheckedChange={(checked) => setSettings({ ...settings, emailGrades: checked })}
-                className="mt-1"
+                className="mt-1 touch-manipulation"
               />
             </div>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Attendance Alerts</Label>
-                <p className="text-sm text-muted-foreground">
+            <div className="flex items-start sm:items-center justify-between gap-4 sm:gap-3">
+              <div className="space-y-1 sm:space-y-0.5 flex-1">
+                <Label className="text-base sm:text-sm md:text-base">Attendance Alerts</Label>
+                <p className="text-sm sm:text-xs md:text-sm text-muted-foreground">
                   Get notified about attendance issues
                 </p>
               </div>
               <Switch
                 checked={settings.emailAttendance}
                 onCheckedChange={(checked) => setSettings({ ...settings, emailAttendance: checked })}
+                className="touch-manipulation"
               />
             </div>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Fee Reminders</Label>
-                <p className="text-sm text-muted-foreground">
+            <div className="flex items-start sm:items-center justify-between gap-4 sm:gap-3">
+              <div className="space-y-1 sm:space-y-0.5 flex-1">
+                <Label className="text-base sm:text-sm md:text-base">Fee Reminders</Label>
+                <p className="text-sm sm:text-xs md:text-sm text-muted-foreground">
                   Get notified about fee payments
                 </p>
               </div>
               <Switch
                 checked={settings.emailFees}
                 onCheckedChange={(checked) => setSettings({ ...settings, emailFees: checked })}
+                className="touch-manipulation"
               />
             </div>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>School Events</Label>
-                <p className="text-sm text-muted-foreground">
+            <div className="flex items-start sm:items-center justify-between gap-4 sm:gap-3">
+              <div className="space-y-1 sm:space-y-0.5 flex-1">
+                <Label className="text-base sm:text-sm md:text-base">School Events</Label>
+                <p className="text-sm sm:text-xs md:text-sm text-muted-foreground">
                   Get notified about upcoming events
                 </p>
               </div>
               <Switch
                 checked={settings.emailEvents}
                 onCheckedChange={(checked) => setSettings({ ...settings, emailEvents: checked })}
+                className="touch-manipulation"
               />
             </div>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Announcements</Label>
-                <p className="text-sm text-muted-foreground">
+            <div className="flex items-start sm:items-center justify-between gap-4 sm:gap-3">
+              <div className="space-y-1 sm:space-y-0.5 flex-1">
+                <Label className="text-base sm:text-sm md:text-base">Announcements</Label>
+                <p className="text-sm sm:text-xs md:text-sm text-muted-foreground">
                   Get notified about school announcements
                 </p>
               </div>
               <Switch
                 checked={settings.emailAnnouncements}
                 onCheckedChange={(checked) => setSettings({ ...settings, emailAnnouncements: checked })}
+                className="touch-manipulation"
               />
             </div>
           </div>
@@ -174,13 +178,13 @@ export function NotificationSettings() {
 
       {/* SMS Notifications */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <MessageSquare className="h-5 w-5" />
+        <CardHeader className="p-5 sm:p-4 md:p-6">
+          <CardTitle className="flex items-center gap-3 sm:gap-2 text-xl sm:text-lg md:text-xl">
+            <MessageSquare className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
             SMS Notifications
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-5 sm:space-y-4 p-5 sm:p-4 md:p-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
@@ -260,13 +264,13 @@ export function NotificationSettings() {
 
       {/* Push Notifications */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Smartphone className="h-5 w-5" />
+        <CardHeader className="p-5 sm:p-4 md:p-6">
+          <CardTitle className="flex items-center gap-3 sm:gap-2 text-xl sm:text-lg md:text-xl">
+            <Smartphone className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
             Push Notifications
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-5 sm:space-y-4 p-5 sm:p-4 md:p-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
@@ -346,13 +350,13 @@ export function NotificationSettings() {
 
       {/* WhatsApp Notifications */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <MessageSquare className="h-5 w-5" />
+        <CardHeader className="p-5 sm:p-4 md:p-6">
+          <CardTitle className="flex items-center gap-3 sm:gap-2 text-xl sm:text-lg md:text-xl">
+            <MessageSquare className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
             WhatsApp Notifications
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-5 sm:space-y-4 p-5 sm:p-4 md:p-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
@@ -431,9 +435,9 @@ export function NotificationSettings() {
       </Card>
 
       {/* Save Button */}
-      <div className="flex justify-end sticky bottom-0 py-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <Button onClick={handleSave} className="w-full sm:w-auto h-11 md:h-10">
-          <Save className="h-4 w-4 mr-2" />
+      <div className="flex justify-end sticky bottom-0 py-5 sm:py-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <Button onClick={handleSave} className="w-full sm:w-auto h-14 sm:h-11 md:h-10 touch-manipulation text-lg sm:text-base">
+          <Save className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 mr-3 sm:mr-2" />
           Save Notification Settings
         </Button>
       </div>

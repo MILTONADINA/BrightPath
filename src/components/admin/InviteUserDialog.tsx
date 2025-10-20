@@ -186,9 +186,9 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-3">
               <div className="space-y-2">
-                <Label htmlFor="username">
+                <Label htmlFor="username" className="text-base sm:text-sm">
                   Username <span className="text-destructive">*</span>
                 </Label>
                 <Input
@@ -196,17 +196,18 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
                   {...register("username")}
                   placeholder="john.doe"
                   disabled={isSubmitting}
+                  className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
                 />
                 {errors.username && (
-                  <p className="text-sm text-destructive">{errors.username.message}</p>
+                  <p className="text-sm sm:text-xs text-destructive">{errors.username.message}</p>
                 )}
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm sm:text-xs text-muted-foreground">
                   4-32 characters, letters, numbers, dots, underscores, hyphens
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="display_name">
+                <Label htmlFor="display_name" className="text-base sm:text-sm">
                   Display Name <span className="text-destructive">*</span>
                 </Label>
                 <Input
@@ -214,35 +215,38 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
                   {...register("display_name")}
                   placeholder="John Doe"
                   disabled={isSubmitting}
+                  className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
                 />
                 {errors.display_name && (
-                  <p className="text-sm text-destructive">{errors.display_name.message}</p>
+                  <p className="text-sm sm:text-xs text-destructive">{errors.display_name.message}</p>
                 )}
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-3">
               <div className="space-y-2">
-                <Label htmlFor="email">Email (Optional)</Label>
+                <Label htmlFor="email" className="text-base sm:text-sm">Email (Optional)</Label>
                 <Input
                   id="email"
                   type="email"
                   {...register("email")}
                   placeholder="john@example.com"
                   disabled={isSubmitting}
+                  className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
                 />
                 {errors.email && (
-                  <p className="text-sm text-destructive">{errors.email.message}</p>
+                  <p className="text-sm sm:text-xs text-destructive">{errors.email.message}</p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="phone">Phone (Optional)</Label>
+                <Label htmlFor="phone" className="text-base sm:text-sm">Phone (Optional)</Label>
                 <Input
                   id="phone"
                   {...register("phone")}
                   placeholder="+254..."
                   disabled={isSubmitting}
+                  className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
                 />
               </div>
             </div>

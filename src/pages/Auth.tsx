@@ -178,46 +178,46 @@ function Auth() {
   // Show password reset form
   if (showPasswordReset) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-8 sm:p-6 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+      <div className="flex min-h-screen items-center justify-center p-6 sm:p-5 md:p-6 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
         <Card className="w-full max-w-md shadow-lg">
-          <CardHeader className="space-y-4 sm:space-y-3 text-center px-8 sm:px-6 pt-10 sm:pt-8">
-            <div className="flex justify-center mb-5 sm:mb-4">
-              <GraduationCap className="h-18 w-18 sm:h-12 sm:w-12 text-primary" />
+          <CardHeader className="space-y-3 sm:space-y-2.5 md:space-y-3 text-center px-6 sm:px-5 md:px-6 pt-8 sm:pt-7 md:pt-8">
+            <div className="flex justify-center mb-4 sm:mb-3">
+              <GraduationCap className="h-14 w-14 sm:h-12 sm:w-12 text-primary" />
             </div>
-            <CardTitle className="text-3xl sm:text-2xl font-bold">Reset Password</CardTitle>
-            <CardDescription className="text-lg sm:text-base">
+            <CardTitle className="text-2xl sm:text-xl md:text-2xl font-bold">Reset Password</CardTitle>
+            <CardDescription className="text-base sm:text-sm md:text-base">
               Enter your email to receive a password reset link
             </CardDescription>
           </CardHeader>
-          <CardContent className="px-8 sm:px-6 pb-10 sm:pb-8">
-            <form onSubmit={handlePasswordReset} className="space-y-6 sm:space-y-5">
-              <div className="space-y-3 sm:space-y-2">
-                <Label htmlFor="reset-email" className="text-lg sm:text-base">Email Address</Label>
+          <CardContent className="px-6 sm:px-5 md:px-6 pb-8 sm:pb-7 md:pb-8">
+            <form onSubmit={handlePasswordReset} className="space-y-5 sm:space-y-4">
+              <div className="space-y-2.5 sm:space-y-2">
+                <Label htmlFor="reset-email" className="text-base sm:text-sm">Email Address</Label>
                 <Input
                   id="reset-email"
                   type="email"
                   placeholder="your.email@school.edu"
                   value={resetEmail}
                   onChange={(e) => setResetEmail(e.target.value)}
-                  className="text-xl sm:text-base touch-manipulation"
+                  className="text-base sm:text-sm touch-manipulation min-h-[48px] sm:min-h-[44px]"
                   required
                 />
               </div>
-              <div className="space-y-5 sm:space-y-3">
+              <div className="space-y-3 sm:space-y-2.5">
                 <Button
                   type="submit"
-                  className="w-full text-xl sm:text-base touch-manipulation min-h-[56px] sm:min-h-[44px]"
+                  className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]"
                   disabled={isResettingPassword}
                 >
                   {isResettingPassword && (
-                    <Loader2 className="mr-3 sm:mr-2 h-7 w-7 sm:h-4 sm:w-4 animate-spin" />
+                    <Loader2 className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />
                   )}
                   Send Reset Link
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full text-xl sm:text-base touch-manipulation min-h-[56px] sm:min-h-[44px]"
+                  className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]"
                   onClick={() => setShowPasswordReset(false)}
                 >
                   Back to Login
@@ -231,39 +231,39 @@ function Auth() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-8 sm:p-6 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-      <div className="absolute top-4 right-4 sm:top-4 sm:right-4">
+    <div className="flex min-h-screen items-center justify-center p-6 sm:p-5 md:p-6 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+      <div className="absolute top-4 right-4">
         <CleanupTestUsers />
       </div>
       <Card className="w-full max-w-md shadow-lg">
-        <CardHeader className="space-y-4 sm:space-y-3 text-center px-8 sm:px-6 pt-10 sm:pt-8">
-          <div className="flex justify-center mb-5 sm:mb-4">
-            <GraduationCap className="h-18 w-18 sm:h-12 sm:w-12 text-primary" />
+        <CardHeader className="space-y-3 sm:space-y-2.5 md:space-y-3 text-center px-6 sm:px-5 md:px-6 pt-8 sm:pt-7 md:pt-8">
+          <div className="flex justify-center mb-4 sm:mb-3">
+            <GraduationCap className="h-14 w-14 sm:h-12 sm:w-12 text-primary" />
           </div>
-          <CardTitle className="text-3xl sm:text-2xl font-bold">School Portal Login</CardTitle>
-          <CardDescription className="text-lg sm:text-base">
+          <CardTitle className="text-2xl sm:text-xl md:text-2xl font-bold">School Portal Login</CardTitle>
+          <CardDescription className="text-base sm:text-sm md:text-base">
             Sign in if you already have an account
           </CardDescription>
         </CardHeader>
-        <CardContent className="px-8 sm:px-6 pb-10 sm:pb-8">
-          <form onSubmit={handleLogin} className="space-y-6 sm:space-y-5">
-            <div className="space-y-3 sm:space-y-2">
-              <Label htmlFor="email-login" className="text-lg sm:text-base">Email or Username</Label>
+        <CardContent className="px-6 sm:px-5 md:px-6 pb-8 sm:pb-7 md:pb-8">
+          <form onSubmit={handleLogin} className="space-y-5 sm:space-y-4">
+            <div className="space-y-2.5 sm:space-y-2">
+              <Label htmlFor="email-login" className="text-base sm:text-sm">Email or Username</Label>
               <Input
                 id="email-login"
                 type="text"
                 placeholder="your.email@school.edu or username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="text-xl sm:text-base touch-manipulation"
+                className="text-base sm:text-sm touch-manipulation min-h-[48px] sm:min-h-[44px]"
                 required
               />
-              <p className="text-base sm:text-sm text-muted-foreground">
+              <p className="text-sm sm:text-xs text-muted-foreground">
                 You can log in with your email address or username
               </p>
             </div>
-            <div className="space-y-3 sm:space-y-2">
-              <Label htmlFor="password" className="text-lg sm:text-base">Password</Label>
+            <div className="space-y-2.5 sm:space-y-2">
+              <Label htmlFor="password" className="text-base sm:text-sm">Password</Label>
               <PasswordInput
                 id="password"
                 value={password}
@@ -277,49 +277,49 @@ function Auth() {
               <Button
                 type="button"
                 variant="link"
-                className="p-0 h-auto text-base sm:text-sm touch-manipulation min-h-[44px] sm:min-h-0"
+                className="p-0 h-auto text-sm sm:text-xs touch-manipulation min-h-[44px]"
                 onClick={() => setShowPasswordReset(true)}
               >
                 Forgot password?
               </Button>
             </div>
-            <Button type="submit" className="w-full text-xl sm:text-base touch-manipulation min-h-[56px] sm:min-h-[44px]" disabled={isSubmitting}>
-              {isSubmitting && <Loader2 className="mr-3 sm:mr-2 h-7 w-7 sm:h-4 sm:w-4 animate-spin" />}
+            <Button type="submit" className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]" disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />}
               Sign In
             </Button>
           </form>
           
-          <div className="mt-8 sm:mt-6 space-y-5 sm:space-y-3">
+          <div className="mt-6 sm:mt-5 space-y-4 sm:space-y-3">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t" />
               </div>
-              <div className="relative flex justify-center text-base sm:text-xs uppercase">
-                <span className="bg-card px-4 sm:px-2 text-muted-foreground">Or</span>
+              <div className="relative flex justify-center text-sm sm:text-xs uppercase">
+                <span className="bg-card px-3 sm:px-2 text-muted-foreground">Or</span>
               </div>
             </div>
             
             <Button
               type="button"
               variant="default"
-              className="w-full text-xl sm:text-base touch-manipulation min-h-[56px] sm:min-h-[44px]"
+              className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]"
               onClick={() => navigate("/school-admin/signup")}
             >
-              <GraduationCap className="mr-3 sm:mr-2 h-7 w-7 sm:h-4 sm:w-4" />
+              <GraduationCap className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
               Sign Up
             </Button>
             
             <Button
               type="button"
               variant="outline"
-              className="w-full text-lg sm:text-base touch-manipulation min-h-[56px] sm:min-h-[44px]"
+              className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]"
               onClick={() => navigate("/accept-invitation")}
             >
               Have an invitation? Activate your account
             </Button>
           </div>
           
-          <div className="mt-6 sm:mt-5 text-center text-base sm:text-sm text-muted-foreground space-y-2 sm:space-y-1">
+          <div className="mt-5 sm:mt-4 text-center text-sm sm:text-xs text-muted-foreground space-y-1.5 sm:space-y-1">
             <p>Staff, students, and parents are added by school administrators.</p>
             <p>Contact your IT department if you need access.</p>
           </div>

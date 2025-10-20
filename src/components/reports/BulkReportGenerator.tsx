@@ -37,16 +37,16 @@ export function BulkReportGenerator() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileText className="h-5 w-5" />
+      <CardHeader className="p-6 sm:p-5 md:p-6">
+        <CardTitle className="flex items-center gap-3 sm:gap-2 text-2xl sm:text-xl md:text-lg">
+          <FileText className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
           Bulk Report Card Generator
         </CardTitle>
-        <CardDescription>
+        <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1.5 md:mt-1">
           Generate report cards for an entire class at once
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-6 sm:space-y-5 md:space-y-6 p-6 sm:p-5 md:p-6">
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="class">Select Class</Label>

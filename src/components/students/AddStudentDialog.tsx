@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { useClassSections, useAcademicYears } from "@/hooks/useAcademicData";
 
 const formSchema = z.object({
   full_name: z.string().min(2, "Name must be at least 2 characters"),
@@ -42,8 +43,12 @@ const formSchema = z.object({
   guardian_name: z.string().min(2, "Guardian name is required"),
   guardian_phone: z.string().min(10, "Guardian phone is required"),
   guardian_email: z.string().email("Invalid guardian email"),
-  guardian_relationship: z.string().min(1, "Relationship is required"),
+  guardian_relationship: z.enum(["Father", "Mother", "Guardian", "Uncle", "Aunt", "Grandfather", "Grandmother", "Sibling", "Other"], {
+    errorMap: () => ({ message: "Please select a valid relationship" }),
+  }),
   medical_info: z.string().optional(),
+  class_section_id: z.string().optional(),
+  academic_year_id: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -56,6 +61,8 @@ interface AddStudentDialogProps {
 export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { data: classSections } = useClassSections();
+  const { data: academicYears } = useAcademicYears();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -70,8 +77,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
       guardian_name: "",
       guardian_phone: "",
       guardian_email: "",
-      guardian_relationship: "",
+      guardian_relationship: "Father",
       medical_info: "",
+      class_section_id: "",
+      academic_year_id: "",
     },
   });
 
@@ -93,10 +102,32 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
       });
 
       if (error) throw error;
+      
+      // If class enrollment is requested, create enrollment
+      if (values.class_section_id && values.academic_year_id) {
+        const studentId = (data as any[])[0]?.student_id;
+        if (studentId) {
+          const { error: enrollError } = await supabase
+            .from("enrollments")
+            .insert({
+              student_id: studentId,
+              class_section_id: values.class_section_id,
+              academic_year_id: values.academic_year_id,
+              status: "active",
+            });
+          
+          if (enrollError) {
+            console.error("Enrollment error:", enrollError);
+            // Don't fail the whole operation if enrollment fails
+          }
+        }
+      }
+      
       return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["students"] });
+      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
       toast({
         title: "Success",
         description: "Student added successfully",
@@ -276,9 +307,24 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Relationship</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g., Mother, Father, Aunt, Uncle" {...field} />
-                      </FormControl>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select relationship" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Father">Father</SelectItem>
+                          <SelectItem value="Mother">Mother</SelectItem>
+                          <SelectItem value="Guardian">Guardian</SelectItem>
+                          <SelectItem value="Uncle">Uncle</SelectItem>
+                          <SelectItem value="Aunt">Aunt</SelectItem>
+                          <SelectItem value="Grandfather">Grandfather</SelectItem>
+                          <SelectItem value="Grandmother">Grandmother</SelectItem>
+                          <SelectItem value="Sibling">Sibling</SelectItem>
+                          <SelectItem value="Other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
                       <FormDescription>
                         Guardian's relationship to student
                       </FormDescription>
@@ -338,6 +384,68 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 </FormItem>
               )}
             />
+
+            <div className="space-y-4">
+              <h3 className="font-medium">Class Enrollment (Optional)</h3>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="academic_year_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Academic Year</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select academic year (optional)" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {academicYears?.map((year) => (
+                            <SelectItem key={year.id} value={year.id}>
+                              {year.name} {year.is_current && "(Current)"}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormDescription>
+                        Select to enroll student in a class
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="class_section_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Class Section</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select class (optional)" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {classSections?.map((section) => (
+                            <SelectItem key={section.id} value={section.id}>
+                              {section.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormDescription>
+                        Class to enroll the student into
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
 
             <div className="flex justify-end gap-4">
               <Button

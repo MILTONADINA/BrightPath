@@ -175,7 +175,7 @@ export async function bulkImportStaff(
     credentials: []
   };
 
-  // Valid roles
+  // Valid roles - must match app_role enum and AddStaffDialog
   const validRoles = ['admin', 'principal', 'teacher', 'finance', 'exam_officer', 'hod'];
 
   // Get current user's tenant

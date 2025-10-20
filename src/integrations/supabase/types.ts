@@ -6103,6 +6103,50 @@ export type Database = {
           },
         ]
       }
+      username_identities: {
+        Row: {
+          canonical_username: string
+          created_at: string
+          display_name: string
+          id: string
+          last_reauth_at: string | null
+          tenant_id: string
+          updated_at: string
+          user_id: string
+          username: string
+        }
+        Insert: {
+          canonical_username: string
+          created_at?: string
+          display_name: string
+          id?: string
+          last_reauth_at?: string | null
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+          username: string
+        }
+        Update: {
+          canonical_username?: string
+          created_at?: string
+          display_name?: string
+          id?: string
+          last_reauth_at?: string | null
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+          username?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "username_identities_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       webhook_deliveries: {
         Row: {
           attempts: number

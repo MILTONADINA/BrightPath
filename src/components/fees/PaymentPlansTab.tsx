@@ -73,60 +73,60 @@ export function PaymentPlansTab() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">Payment Plans</h2>
-          <p className="text-muted-foreground">
+    <div className="space-y-6 sm:space-y-5 md:space-y-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 sm:gap-4 md:gap-3">
+        <div className="flex-1 min-w-0">
+          <h2 className="text-3xl sm:text-2xl md:text-2xl font-bold">Payment Plans</h2>
+          <p className="text-lg sm:text-base md:text-muted-foreground mt-2 sm:mt-1">
             Manage installment payment plans for students
           </p>
         </div>
-        <Button onClick={() => setCreateDialogOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" />
+        <Button onClick={() => setCreateDialogOpen(true)} className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
+          <Plus className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 mr-3 sm:mr-2" />
           Create Payment Plan
         </Button>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-6 sm:gap-5 md:gap-4 grid-cols-1 sm:grid-cols-3">
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
+          <CardContent className="pt-8 sm:pt-7 md:pt-6 p-6 sm:p-5">
+            <div className="flex items-center justify-between gap-4 sm:gap-3">
               <div>
-                <p className="text-sm text-muted-foreground">Active Plans</p>
-                <p className="text-2xl font-bold mt-1">
+                <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Active Plans</p>
+                <p className="text-3xl sm:text-2xl md:text-2xl font-bold mt-2 sm:mt-1">
                   {paymentPlans.filter((p) => p.status === "active").length}
                 </p>
               </div>
-              <Calendar className="h-8 w-8 text-primary" />
+              <Calendar className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-primary" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
+          <CardContent className="pt-8 sm:pt-7 md:pt-6 p-6 sm:p-5">
+            <div className="flex items-center justify-between gap-4 sm:gap-3">
               <div>
-                <p className="text-sm text-muted-foreground">Total Expected</p>
-                <p className="text-2xl font-bold mt-1">
+                <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Total Expected</p>
+                <p className="text-3xl sm:text-2xl md:text-2xl font-bold mt-2 sm:mt-1">
                   KES {paymentPlans.reduce((sum, p) => sum + p.totalAmount, 0).toLocaleString()}
                 </p>
               </div>
-              <CreditCard className="h-8 w-8 text-success" />
+              <CreditCard className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-success" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
+          <CardContent className="pt-8 sm:pt-7 md:pt-6 p-6 sm:p-5">
+            <div className="flex items-center justify-between gap-4 sm:gap-3">
               <div>
-                <p className="text-sm text-muted-foreground">Total Collected</p>
-                <p className="text-2xl font-bold mt-1">
+                <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Total Collected</p>
+                <p className="text-3xl sm:text-2xl md:text-2xl font-bold mt-2 sm:mt-1">
                   KES {paymentPlans.reduce((sum, p) => sum + p.paidAmount, 0).toLocaleString()}
                 </p>
               </div>
-              <CheckCircle className="h-8 w-8 text-success" />
+              <CheckCircle className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-success" />
             </div>
           </CardContent>
         </Card>

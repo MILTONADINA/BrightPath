@@ -37,13 +37,13 @@ export function MarkAttendanceTab() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Mark Attendance</CardTitle>
-        <CardDescription>
+      <CardHeader className="p-6 sm:p-5 md:p-6">
+        <CardTitle className="text-2xl sm:text-xl md:text-lg">Mark Attendance</CardTitle>
+        <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1">
           Select a class and date to begin marking attendance
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-6 sm:space-y-5 p-6 sm:p-5 md:p-6">
         <div className="grid md:grid-cols-3 gap-4">
           <div className="space-y-2">
             <Label htmlFor="class">Class *</Label>

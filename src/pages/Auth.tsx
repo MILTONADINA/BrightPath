@@ -10,6 +10,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
+import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 
 function Auth() {
   const { signIn, user, hasRole, isLoading } = useAuth();
@@ -84,20 +85,21 @@ function Auth() {
     checkOnboardingStatus();
   }, [user, isLoading, navigate, location, hasRole]);
 
-  // Handle login
+  // Handle login - supports both email and username
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     
     try {
-      const { error } = await signIn(email, password);
+      // Try username/email login first (supports both)
+      const result = await loginWithUsernameOrEmail(email, password);
       
-      if (error) {
+      if (!result.success) {
         // Defer toast to avoid render-phase update warning
         setTimeout(() => {
           toast({
             title: "Login failed",
-            description: error instanceof Error ? error.message : "Please check your credentials",
+            description: result.error || "Please check your credentials",
             variant: "destructive"
           });
         }, 0);

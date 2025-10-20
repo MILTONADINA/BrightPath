@@ -143,7 +143,7 @@ export async function bulkImportStudents(
 }
 
 /**
- * Validate and import staff in bulk
+ * Validate and import staff in bulk using new invitation system
  */
 export async function bulkImportStaff(
   data: any[],
@@ -159,19 +159,25 @@ export async function bulkImportStaff(
   // Valid roles
   const validRoles = ['admin', 'principal', 'teacher', 'finance', 'exam_officer', 'hod'];
 
+  // Get current user's tenant
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    result.errors.push({
+      row: 0,
+      error: "Not authenticated",
+      data: {}
+    });
+    return result;
+  }
+
   for (let i = 0; i < data.length; i++) {
     const row = data[i];
     const rowNum = row._rowNumber || i + 2;
 
     try {
       // Validate required fields
-      if (!row.full_name || !row.email || !row.role) {
-        throw new Error("Missing required fields: full_name, email, role");
-      }
-
-      // Validate email format
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
-        throw new Error(`Invalid email format: ${row.email}`);
+      if (!row.full_name || !row.role) {
+        throw new Error("Missing required fields: full_name, role");
       }
 
       // Validate role
@@ -180,83 +186,50 @@ export async function bulkImportStaff(
         throw new Error(`Invalid role: ${row.role}. Must be one of: ${validRoles.join(', ')}`);
       }
 
-      // Parse department names (can be comma-separated for multiple departments)
-      const departmentNames = row.department_name 
-        ? row.department_name.split(',').map((d: string) => d.trim()).filter(Boolean)
-        : [];
-
-      // Get department IDs
-      const departmentIds: { id: string; is_primary: boolean }[] = [];
-      
-      for (let idx = 0; idx < departmentNames.length; idx++) {
-        const deptName = departmentNames[idx];
+      // Get department ID if specified
+      let departmentId = null;
+      if (row.department_name) {
         const { data: dept, error: deptError } = await supabase
           .from('departments')
           .select('id')
-          .ilike('name', deptName)
+          .ilike('name', row.department_name.trim())
           .single();
         
         if (deptError || !dept) {
-          throw new Error(`Department not found: ${deptName}`);
+          console.warn(`Department not found: ${row.department_name}, continuing without department`);
+        } else {
+          departmentId = dept.id;
         }
-        
-        departmentIds.push({
-          id: dept.id,
-          is_primary: idx === 0 // First department is primary
-        });
       }
 
-      // Get user's tenant and school for invitation
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('tenant_id, school_id')
-        .eq('id', user.id)
-        .single();
-
-      if (!profile) throw new Error("Profile not found");
-
+      // Generate username from full name if not provided
+      const username = row.username || row.full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
+      
       // Generate temporary password
       const tempPassword = Math.random().toString(36).slice(-8) + Math.random().toString(36).slice(-8).toUpperCase();
 
-      // Create invitation for staff member
-      const { data: invitationId, error: inviteError } = await supabase.rpc('create_user_invitation', {
-        p_tenant_id: profile.tenant_id,
-        p_school_id: profile.school_id,
-        p_email: row.email,
-        p_full_name: row.full_name,
-        p_phone: row.phone || '',
-        p_role: normalizedRole,
-        p_temporary_password: tempPassword,
-        p_invited_by: user.id
+      // Create invitation using new system
+      const { data: inviteData, error: inviteError } = await supabase.functions.invoke('create-invitation', {
+        body: {
+          username,
+          display_name: row.full_name,
+          email: row.email || undefined,
+          phone: row.phone || undefined,
+          role: normalizedRole,
+          department_id: departmentId,
+          temp_password: tempPassword,
+          invitation_token: Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join(''),
+          expires_at: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(), // 72 hours
+          tenant_note: `Imported from CSV on ${new Date().toISOString()}`
+        }
       });
 
       if (inviteError) throw inviteError;
-      if (!invitationId) throw new Error("Failed to create invitation");
-
-      // Update invitation with department metadata if departments were specified
-      if (departmentIds.length > 0) {
-        const { error: metadataError } = await supabase
-          .from('user_invitations')
-          .update({
-            metadata: {
-              department_ids: departmentIds.map(d => d.id),
-              primary_department_id: departmentIds[0].id,
-              hire_date: row.hire_date || new Date().toISOString().split('T')[0]
-            }
-          })
-          .eq('id', invitationId);
-
-        if (metadataError) {
-          console.warn('Failed to update invitation metadata:', metadataError);
-        }
-      }
+      if (!inviteData?.success) throw new Error(inviteData?.error || "Failed to create invitation");
 
       // Store credentials for display
       result.credentials!.push({
-        email: row.email,
+        email: row.email || username,
         name: row.full_name,
         temporaryPassword: tempPassword
       });

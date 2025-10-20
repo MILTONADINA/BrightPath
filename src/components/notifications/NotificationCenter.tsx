@@ -60,19 +60,19 @@ export function NotificationCenter() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <Bell className="h-5 w-5" />
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-3">
+          <CardTitle className="flex items-center gap-2 text-xl sm:text-lg md:text-base">
+            <Bell className="h-5 w-5 sm:h-4 sm:w-4" />
             Notifications
             {unreadCount > 0 && (
-              <Badge variant="destructive" className="ml-2">
+              <Badge variant="destructive" className="ml-2 text-xs">
                 {unreadCount}
               </Badge>
             )}
           </CardTitle>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 sm:gap-1.5 flex-wrap">
             <Select value={filter} onValueChange={setFilter}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-full sm:w-[180px] min-h-[44px] sm:min-h-[40px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -88,8 +88,9 @@ export function NotificationCenter() {
               size="icon"
               onClick={() => refetch()}
               disabled={isLoading}
+              className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] touch-manipulation"
             >
-              <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-4 w-4 sm:h-3 sm:w-3 ${isLoading ? "animate-spin" : ""}`} />
             </Button>
             {unreadCount > 0 && (
               <Button
@@ -97,65 +98,67 @@ export function NotificationCenter() {
                 size="sm"
                 onClick={() => markAllAsRead.mutate()}
                 disabled={markAllAsRead.isPending}
+                className="min-h-[44px] sm:min-h-[40px] touch-manipulation"
               >
-                <Check className="h-4 w-4 mr-2" />
-                Mark All Read
+                <Check className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
+                <span className="hidden sm:inline">Mark All Read</span>
+                <span className="sm:hidden">All Read</span>
               </Button>
             )}
           </div>
         </div>
       </CardHeader>
       <CardContent>
-        <ScrollArea className="h-[400px]">
+        <ScrollArea className="h-[400px] sm:h-[380px] md:h-[360px]">
           {isLoading ? (
             <div className="flex items-center justify-center h-32">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              <div className="animate-spin rounded-full h-8 w-8 sm:h-6 sm:w-6 border-b-2 border-primary"></div>
             </div>
           ) : filteredNotifications.length === 0 ? (
             <div className="text-center py-8">
-              <Bell className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">
+              <Bell className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-muted-foreground mx-auto mb-4 sm:mb-3" />
+              <p className="text-muted-foreground text-base sm:text-sm">
                 {filter === "unread" ? "No unread notifications" : "No notifications"}
               </p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-4 sm:space-y-3">
               {filteredNotifications.map((notification, index) => (
                 <div key={notification.id}>
-                  <div className={`flex items-start gap-3 p-3 rounded-lg transition-colors ${
+                  <div className={`flex items-start gap-3 sm:gap-2 p-3 sm:p-2.5 rounded-lg transition-colors touch-manipulation ${
                     notification.status === "pending" ? "bg-blue-50 border-l-4 border-blue-500" : "hover:bg-gray-50"
                   }`}>
                     <div className="flex-shrink-0">
-                      <Avatar className="h-8 w-8">
-                        <AvatarFallback className="text-xs">
+                      <Avatar className="h-8 w-8 sm:h-7 sm:w-7">
+                        <AvatarFallback className="text-xs sm:text-[10px]">
                           {notification.channel[0].toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-lg">
+                      <div className="flex items-center gap-2 sm:gap-1.5 mb-1 flex-wrap">
+                        <span className="text-lg sm:text-base">
                           {notification.channel === "email" ? "📧" : notification.channel === "sms" ? "📱" : "🔔"}
                         </span>
-                        <span className="text-sm font-medium">
+                        <span className="text-sm sm:text-xs font-medium">
                           {notification.subject || "Notification"}
                         </span>
                         {notification.status === "pending" && (
-                          <Badge variant="secondary" className="text-xs">
+                          <Badge variant="secondary" className="text-xs sm:text-[10px]">
                             New
                           </Badge>
                         )}
-                        <Badge variant="outline" className="text-xs">
+                        <Badge variant="outline" className="text-xs sm:text-[10px]">
                           {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
                         </Badge>
                       </div>
-                      <p className="text-sm text-muted-foreground mb-2">
+                      <p className="text-sm sm:text-xs text-muted-foreground mb-2 sm:mb-1.5">
                         {notification.body}
                       </p>
                       {notification.metadata && (
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-xs sm:text-[10px] text-muted-foreground">
                           {Object.entries(notification.metadata).map(([key, value]) => (
-                            <span key={key} className="mr-4">
+                            <span key={key} className="mr-4 sm:mr-3">
                               <strong>{key}:</strong> {String(value)}
                             </span>
                           ))}
@@ -167,24 +170,24 @@ export function NotificationCenter() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8"
+                          className="h-8 w-8 sm:h-7 sm:w-7 min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] touch-manipulation"
                           onClick={() => handleMarkAsRead(notification.id)}
                         >
-                          <Check className="h-4 w-4" />
+                          <Check className="h-4 w-4 sm:h-3 sm:w-3" />
                         </Button>
                       )}
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8"
+                        className="h-8 w-8 sm:h-7 sm:w-7 min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] touch-manipulation"
                         onClick={() => handleDelete(notification.id)}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4 sm:h-3 sm:w-3" />
                       </Button>
                     </div>
                   </div>
                   {index < filteredNotifications.length - 1 && (
-                    <Separator className="mt-4" />
+                    <Separator className="mt-4 sm:mt-3" />
                   )}
                 </div>
               ))}

@@ -39,7 +39,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
   if (isLoading && !PUBLIC_ROUTES.includes(location.pathname)) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <Loader2 className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
       </div>
     );
   }
@@ -52,7 +52,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
   ) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <Loader2 className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
       </div>
     );
   }

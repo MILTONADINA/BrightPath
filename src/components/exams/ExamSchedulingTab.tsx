@@ -81,72 +81,72 @@ export function ExamSchedulingTab() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 sm:space-y-5 md:space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-3">
         <div>
-          <h2 className="text-2xl font-bold">Exam Scheduling</h2>
-          <p className="text-muted-foreground">
+          <h2 className="text-2xl sm:text-xl md:text-lg font-bold">Exam Scheduling</h2>
+          <p className="text-muted-foreground text-base sm:text-sm md:text-xs">
             Schedule and manage examination timetables
           </p>
         </div>
-        <Button onClick={() => setCreateDialogOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" />
+        <Button onClick={() => setCreateDialogOpen(true)} className="w-full sm:w-auto min-h-[48px] sm:min-h-[40px] touch-manipulation">
+          <Plus className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
           Schedule Exam
         </Button>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 sm:gap-3 grid-cols-2 md:grid-cols-4">
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
+          <CardContent className="pt-6 sm:pt-5 md:pt-4">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-sm text-muted-foreground">Total Exams</p>
-                <p className="text-2xl font-bold mt-1">{scheduledExams.length}</p>
+                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Total Exams</p>
+                <p className="text-2xl sm:text-xl md:text-lg font-bold mt-1">{scheduledExams.length}</p>
               </div>
-              <Calendar className="h-8 w-8 text-primary" />
+              <Calendar className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-primary shrink-0" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
+          <CardContent className="pt-6 sm:pt-5 md:pt-4">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-sm text-muted-foreground">Scheduled</p>
-                <p className="text-2xl font-bold text-success mt-1">
+                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Scheduled</p>
+                <p className="text-2xl sm:text-xl md:text-lg font-bold text-success mt-1">
                   {scheduledExams.filter((e) => e.status === "scheduled").length}
                 </p>
               </div>
-              <CheckCircle className="h-8 w-8 text-success" />
+              <CheckCircle className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-success shrink-0" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
+          <CardContent className="pt-6 sm:pt-5 md:pt-4">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-sm text-muted-foreground">Conflicts</p>
-                <p className="text-2xl font-bold text-destructive mt-1">
+                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Conflicts</p>
+                <p className="text-2xl sm:text-xl md:text-lg font-bold text-destructive mt-1">
                   {scheduledExams.filter((e) => e.status === "conflict").length}
                 </p>
               </div>
-              <AlertTriangle className="h-8 w-8 text-destructive" />
+              <AlertTriangle className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-destructive shrink-0" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
+          <CardContent className="pt-6 sm:pt-5 md:pt-4">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-sm text-muted-foreground">Total Hours</p>
-                <p className="text-2xl font-bold mt-1">
+                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Total Hours</p>
+                <p className="text-2xl sm:text-xl md:text-lg font-bold mt-1">
                   {scheduledExams.reduce((sum, e) => sum + e.duration, 0) / 60}h
                 </p>
               </div>
-              <Clock className="h-8 w-8 text-warning" />
+              <Clock className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-warning shrink-0" />
             </div>
           </CardContent>
         </Card>
@@ -155,8 +155,8 @@ export function ExamSchedulingTab() {
       {/* Exam Schedule */}
       <Card>
         <CardHeader>
-          <CardTitle>Examination Schedule</CardTitle>
-          <CardDescription>All scheduled exams with details</CardDescription>
+          <CardTitle className="text-xl sm:text-lg md:text-base">Examination Schedule</CardTitle>
+          <CardDescription className="text-sm sm:text-xs">All scheduled exams with details</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -194,11 +194,11 @@ export function ExamSchedulingTab() {
                       )}
                     </div>
                   </TableCell>
-                  <TableCell>
-                    <Button variant="ghost" size="sm">
-                      Edit
-                    </Button>
-                  </TableCell>
+                   <TableCell>
+                     <Button variant="ghost" size="sm" className="min-h-[40px] sm:min-h-[36px] touch-manipulation">
+                       Edit
+                     </Button>
+                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>

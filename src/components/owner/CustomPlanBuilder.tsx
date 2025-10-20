@@ -250,19 +250,19 @@ export function CustomPlanBuilder() {
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid gap-6 sm:gap-5 md:gap-4 lg:grid-cols-3">
       {/* Configuration Panel */}
-      <div className="lg:col-span-2 space-y-6">
+      <div className="lg:col-span-2 space-y-6 sm:space-y-5 md:space-y-4">
         {/* Features */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Package className="h-5 w-5" />
+            <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-xl sm:text-lg md:text-base">
+              <Package className="h-5 w-5 sm:h-4 sm:w-4" />
               Features
             </CardTitle>
-            <CardDescription>Select capabilities for this plan</CardDescription>
+            <CardDescription className="text-sm sm:text-xs">Select capabilities for this plan</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 sm:space-y-3 md:space-y-2">
             {features?.map((feature) => (
               <div key={feature.id} className="flex items-start space-x-3">
                 <Checkbox
@@ -299,10 +299,10 @@ export function CustomPlanBuilder() {
         {/* Parameters */}
         <Card>
           <CardHeader>
-            <CardTitle>Capacity Parameters</CardTitle>
-            <CardDescription>Set usage limits and quotas</CardDescription>
+            <CardTitle className="text-xl sm:text-lg md:text-base">Capacity Parameters</CardTitle>
+            <CardDescription className="text-sm sm:text-xs">Set usage limits and quotas</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 sm:space-y-3 md:space-y-2">
             {parameters?.map((param) => (
               <div key={param.id} className="space-y-2">
                 <Label htmlFor={param.key}>
@@ -333,10 +333,10 @@ export function CustomPlanBuilder() {
         {/* Add-ons */}
         <Card>
           <CardHeader>
-            <CardTitle>Add-ons</CardTitle>
-            <CardDescription>Optional extras for enhanced capabilities</CardDescription>
+            <CardTitle className="text-xl sm:text-lg md:text-base">Add-ons</CardTitle>
+            <CardDescription className="text-sm sm:text-xs">Optional extras for enhanced capabilities</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 sm:space-y-3 md:space-y-2">
             {addons?.map((addon) => (
               <div key={addon.id} className="flex items-start space-x-3">
                 <Checkbox
@@ -432,16 +432,16 @@ export function CustomPlanBuilder() {
       </div>
 
       {/* Pricing Summary */}
-      <div className="space-y-6">
+      <div className="space-y-6 sm:space-y-5 md:space-y-4">
         <Card className="sticky top-4">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calculator className="h-5 w-5" />
+            <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-xl sm:text-lg md:text-base">
+              <Calculator className="h-5 w-5 sm:h-4 sm:w-4" />
               Live Pricing
             </CardTitle>
-            <CardDescription>Calculated in real-time</CardDescription>
+            <CardDescription className="text-sm sm:text-xs">Calculated in real-time</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-6 sm:space-y-5 md:space-y-4">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Monthly</span>

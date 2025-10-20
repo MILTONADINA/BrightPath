@@ -29,21 +29,21 @@ export function LanguageSwitcher() {
         <Button 
           variant="ghost" 
           size="sm" 
-          className="gap-2.5 sm:gap-2 h-11 w-11 sm:h-10 sm:w-10 md:h-auto md:w-auto touch-manipulation"
+          className="gap-3 sm:gap-2.5 md:gap-2 h-13 w-13 sm:h-11 sm:w-11 md:h-10 md:w-10 lg:h-auto lg:w-auto touch-manipulation min-h-[52px] sm:min-h-[44px] md:min-h-[40px] min-w-[52px] sm:min-w-[44px] md:min-w-[40px]"
         >
-          <Globe className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
-          <span className="hidden md:inline text-base sm:text-sm">{currentLanguage.flag} {currentLanguage.name}</span>
-          <span className="sr-only md:hidden">{currentLanguage.flag}</span>
+          <Globe className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4" />
+          <span className="hidden lg:inline text-lg sm:text-base md:text-sm">{currentLanguage.flag} {currentLanguage.name}</span>
+          <span className="sr-only lg:hidden">{currentLanguage.flag}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="z-50 bg-popover min-w-[200px] sm:min-w-[180px] md:min-w-[160px]">
+      <DropdownMenuContent align="end" className="z-50 bg-popover min-w-[220px] sm:min-w-[200px] md:min-w-[180px] lg:min-w-[160px]">
         {languages.map((lang) => (
           <DropdownMenuItem
             key={lang.code}
             onClick={() => changeLanguage(lang.code)}
-            className="cursor-pointer min-h-[52px] sm:min-h-[44px] md:min-h-[36px] text-lg sm:text-base md:text-sm touch-manipulation"
+            className="cursor-pointer min-h-[60px] sm:min-h-[52px] md:min-h-[44px] lg:min-h-[36px] text-xl sm:text-lg md:text-base lg:text-sm touch-manipulation"
           >
-            <span className="mr-3 sm:mr-2.5 md:mr-2 text-xl sm:text-lg md:text-base">{lang.flag}</span>
+            <span className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 text-2xl sm:text-xl md:text-lg lg:text-base">{lang.flag}</span>
             {lang.name}
           </DropdownMenuItem>
         ))}

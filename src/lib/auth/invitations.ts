@@ -166,11 +166,26 @@ export async function listInvitations(tenantId?: string, status?: string): Promi
  */
 export async function resendInvitation(invitationId: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const { data, error } = await supabase.functions.invoke('resend-invitation', {
-      body: { invitation_id: invitationId }
-    });
+    // Extend expiry by 72 hours from now
+    const newExpiresAt = new Date();
+    newExpiresAt.setHours(newExpiresAt.getHours() + 72);
+
+    const { error } = await (supabase as any)
+      .from('user_invitations_v2')
+      .update({ 
+        expires_at: newExpiresAt.toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', invitationId)
+      .eq('status', 'pending');
 
     if (error) throw error;
+
+    // TODO: Optionally send email notification here
+    // await supabase.functions.invoke('send-invitation-email', { 
+    //   body: { invitation_id: invitationId } 
+    // });
+
     return { success: true };
   } catch (error: any) {
     console.error('Resend invitation error:', error);

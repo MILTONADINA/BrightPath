@@ -64,8 +64,8 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    // Create auth user with new password
-    const email = invitation.email || `${invitation.username}@temp.local`;
+    // Create auth user with new password (use email if provided, otherwise generate one)
+    const email = invitation.email || `${invitation.username}@${invitation.tenant_id}.temp.local`;
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email,
       password: new_password,
@@ -79,16 +79,33 @@ const handler = async (req: Request): Promise<Response> => {
     if (authError || !authData.user) {
       console.error("Error creating user:", authError);
       return new Response(
-        JSON.stringify({ error: "Failed to create user account" }),
+        JSON.stringify({ error: authError?.message || "Failed to create user account" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    // Get tenant's school_id for profile
+    const { data: tenant } = await supabaseAdmin
+      .from("tenants")
+      .select("id")
+      .eq("id", invitation.tenant_id)
+      .single();
+
+    // Get primary school for tenant
+    const { data: school } = await supabaseAdmin
+      .from("schools")
+      .select("id")
+      .eq("tenant_id", invitation.tenant_id)
+      .limit(1)
+      .single();
+
+    const schoolId = school?.id || null;
 
     // Create profile
     const { error: profileError } = await supabaseAdmin.from("profiles").insert({
       id: authData.user.id,
       tenant_id: invitation.tenant_id,
-      school_id: null, // Will be set via user_schools
+      school_id: schoolId,
       full_name: invitation.display_name,
       email: invitation.email,
       phone: invitation.phone,
@@ -96,6 +113,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     if (profileError) {
       console.error("Error creating profile:", profileError);
+      throw new Error("Failed to create user profile");
     }
 
     // Assign role
@@ -103,11 +121,12 @@ const handler = async (req: Request): Promise<Response> => {
       user_id: authData.user.id,
       role: invitation.role,
       tenant_id: invitation.tenant_id,
-      school_id: null,
+      school_id: schoolId,
     });
 
     if (roleError) {
       console.error("Error assigning role:", roleError);
+      throw new Error("Failed to assign user role");
     }
 
     // Create username identity
@@ -121,25 +140,96 @@ const handler = async (req: Request): Promise<Response> => {
 
     if (usernameError) {
       console.error("Error creating username identity:", usernameError);
+      throw new Error("Failed to create username identity");
     }
 
-    // If this is a staff role, create staff record
-    const staffRoles = ['teacher', 'hod', 'admin', 'principal', 'finance', 'exam_officer'];
-    if (staffRoles.includes(invitation.role)) {
-      if (invitation.department_id) {
-        const { error: staffError } = await supabaseAdmin.rpc('create_staff_with_profile', {
-          p_full_name: invitation.display_name,
-          p_email: email,
-          p_phone: invitation.phone || '',
-          p_department_id: invitation.department_id,
-          p_hire_date: new Date().toISOString().split('T')[0]
-        });
+    // If school_id exists, add to user_schools
+    if (schoolId) {
+      const { error: userSchoolError } = await supabaseAdmin.from("user_schools").insert({
+        user_id: authData.user.id,
+        school_id: schoolId,
+        tenant_id: invitation.tenant_id,
+        is_primary: true,
+      });
 
-        if (staffError) {
-          console.error('Error creating staff via RPC:', staffError);
-        }
+      if (userSchoolError) {
+        console.error("Error adding user to school:", userSchoolError);
+      }
+    }
+
+    // If this is a staff role and has department, create staff record
+    const staffRoles = ['teacher', 'hod', 'admin', 'principal', 'finance', 'exam_officer'];
+    if (staffRoles.includes(invitation.role) && invitation.department_id) {
+      // Generate employee number
+      const { count } = await supabaseAdmin
+        .from('staff')
+        .select('*', { count: 'exact', head: true })
+        .eq('profile_id', authData.user.id);
+      
+      const employeeNumber = `EMP-${new Date().toISOString().split('T')[0].replace(/-/g, '')}-${String((count || 0) + 1).padStart(3, '0')}`;
+
+      const { error: staffError } = await supabaseAdmin.from("staff").insert({
+        profile_id: authData.user.id,
+        employee_number: employeeNumber,
+        department_id: invitation.department_id,
+        hire_date: new Date().toISOString().split('T')[0],
+      });
+
+      if (staffError) {
+        console.error("Error creating staff record:", staffError);
       } else {
-        console.log('No department specified for staff member');
+        // Get staff_id for department assignment
+        const { data: staffRecord } = await supabaseAdmin
+          .from("staff")
+          .select("id")
+          .eq("profile_id", authData.user.id)
+          .single();
+
+        if (staffRecord) {
+          // Add to staff_departments
+          await supabaseAdmin.from("staff_departments").insert({
+            staff_id: staffRecord.id,
+            department_id: invitation.department_id,
+            is_primary: true,
+          });
+        }
+      }
+    }
+
+    // If this is a student role and has class, create student record
+    if (invitation.role === 'student' && invitation.class_id) {
+      // Generate admission number
+      const { count } = await supabaseAdmin
+        .from('students')
+        .select('*', { count: 'exact', head: true });
+      
+      const admissionNumber = `STU-${new Date().getFullYear()}-${String((count || 0) + 1).padStart(4, '0')}`;
+
+      const { error: studentError } = await supabaseAdmin.from("students").insert({
+        profile_id: authData.user.id,
+        admission_number: admissionNumber,
+        admission_date: new Date().toISOString().split('T')[0],
+        status: 'active',
+      });
+
+      if (studentError) {
+        console.error("Error creating student record:", studentError);
+      } else {
+        // Get student_id for enrollment
+        const { data: studentRecord } = await supabaseAdmin
+          .from("students")
+          .select("id")
+          .eq("profile_id", authData.user.id)
+          .single();
+
+        if (studentRecord && invitation.class_id) {
+          // Enroll in class
+          await supabaseAdmin.from("enrollments").insert({
+            student_id: studentRecord.id,
+            class_section_id: invitation.class_id,
+            enrolled_at: new Date().toISOString(),
+          });
+        }
       }
     }
 

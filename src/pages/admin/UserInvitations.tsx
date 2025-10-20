@@ -9,15 +9,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
-import { listInvitations } from "@/lib/auth/invitations";
+import { listInvitations, resendInvitation, cancelInvitation } from "@/lib/auth/invitations";
 import { useAuth } from "@/contexts/AuthContext";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { Plus, Mail, Clock, CheckCircle, XCircle } from "lucide-react";
+import { Plus, Mail, Clock, CheckCircle, XCircle, RefreshCw, Ban } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { useToast } from "@/hooks/use-toast";
 
 export default function UserInvitations() {
   const { profile } = useAuth();
+  const { toast } = useToast();
   const [showInviteDialog, setShowInviteDialog] = useState(false);
+  const [resendingIds, setResendingIds] = useState<Set<string>>(new Set());
+  const [cancellingIds, setCancellingIds] = useState<Set<string>>(new Set());
 
   const { data: invitations, isLoading, refetch } = useQuery({
     queryKey: ["invitations", profile?.tenant_id],
@@ -27,6 +31,62 @@ export default function UserInvitations() {
     },
     enabled: !!profile?.tenant_id,
   });
+
+  const handleResend = async (invitationId: string) => {
+    setResendingIds(prev => new Set(prev).add(invitationId));
+    try {
+      const result = await resendInvitation(invitationId);
+      if (result.success) {
+        toast({
+          title: "Invitation Resent",
+          description: "The invitation has been resent with extended expiry",
+        });
+        refetch();
+      } else {
+        throw new Error(result.error);
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to resend invitation",
+        variant: "destructive",
+      });
+    } finally {
+      setResendingIds(prev => {
+        const next = new Set(prev);
+        next.delete(invitationId);
+        return next;
+      });
+    }
+  };
+
+  const handleCancel = async (invitationId: string) => {
+    setCancellingIds(prev => new Set(prev).add(invitationId));
+    try {
+      const result = await cancelInvitation(invitationId);
+      if (result.success) {
+        toast({
+          title: "Invitation Cancelled",
+          description: "The invitation has been cancelled",
+        });
+        refetch();
+      } else {
+        throw new Error(result.error);
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to cancel invitation",
+        variant: "destructive",
+      });
+    } finally {
+      setCancellingIds(prev => {
+        const next = new Set(prev);
+        next.delete(invitationId);
+        return next;
+      });
+    }
+  };
 
   const getStatusBadge = (status: string, expiresAt: string) => {
     const isExpired = new Date(expiresAt) < new Date();
@@ -114,11 +174,51 @@ export default function UserInvitations() {
                 )}
               </div>
               {invitation.status === "pending" && new Date(invitation.expires_at) > new Date() && (
-                <div className="mt-4 p-3 bg-muted rounded-md">
-                  <p className="text-sm font-mono break-all">
-                    Invitation Link: {window.location.origin}/accept-invite?token={invitation.invitation_token}
-                  </p>
-                </div>
+                <>
+                  <div className="mt-4 p-3 bg-muted rounded-md">
+                    <p className="text-sm font-mono break-all">
+                      Invitation Link: {window.location.origin}/accept-invite?token={invitation.invitation_token}
+                    </p>
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleResend(invitation.id)}
+                      disabled={resendingIds.has(invitation.id)}
+                    >
+                      {resendingIds.has(invitation.id) ? (
+                        <>
+                          <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                          Resending...
+                        </>
+                      ) : (
+                        <>
+                          <RefreshCw className="h-4 w-4 mr-2" />
+                          Resend
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => handleCancel(invitation.id)}
+                      disabled={cancellingIds.has(invitation.id)}
+                    >
+                      {cancellingIds.has(invitation.id) ? (
+                        <>
+                          <Ban className="h-4 w-4 mr-2" />
+                          Cancelling...
+                        </>
+                      ) : (
+                        <>
+                          <Ban className="h-4 w-4 mr-2" />
+                          Cancel
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>

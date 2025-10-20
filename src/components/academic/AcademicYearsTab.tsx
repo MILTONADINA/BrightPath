@@ -87,96 +87,105 @@ export function AcademicYearsTab() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-2">
             <div>
-              <CardTitle>Academic Years</CardTitle>
+              <CardTitle className="text-2xl sm:text-xl md:text-lg">Academic Years</CardTitle>
             </div>
-            <Button onClick={handleCreate}>
-              <Plus className="mr-2 h-4 w-4" />
+            <Button onClick={handleCreate} className="h-12 sm:h-10 md:h-9 text-base sm:text-sm touch-manipulation">
+              <Plus className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
               Add Academic Year
             </Button>
           </div>
         </CardHeader>
         <CardContent>
           {!academicYears || academicYears.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <Calendar className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No Academic Years</h3>
-              <p className="text-sm text-muted-foreground mb-4">
+            <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-6 sm:px-4">
+              <Calendar className="h-16 w-16 sm:h-14 sm:w-14 md:h-12 md:w-12 text-muted-foreground mb-5 sm:mb-4" />
+              <h3 className="text-2xl sm:text-xl md:text-lg font-semibold mb-3 sm:mb-2">No Academic Years</h3>
+              <p className="text-base sm:text-sm text-muted-foreground mb-6 sm:mb-4">
                 Get started by creating your first academic year
               </p>
-              <Button onClick={handleCreate}>
-                <Plus className="mr-2 h-4 w-4" />
+              <Button onClick={handleCreate} className="h-12 sm:h-10 md:h-9 text-base sm:text-sm touch-manipulation">
+                <Plus className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                 Add Academic Year
               </Button>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Start Date</TableHead>
-                  <TableHead>End Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {academicYears.map((year) => (
-                  <TableRow key={year.id}>
-                    <TableCell className="font-medium">{year.name}</TableCell>
-                    <TableCell>{format(new Date(year.start_date), "MMM d, yyyy")}</TableCell>
-                    <TableCell>{format(new Date(year.end_date), "MMM d, yyyy")}</TableCell>
-                    <TableCell>
-                      {year.is_current ? (
-                        <Badge variant="default">Current</Badge>
-                      ) : (
-                        <Badge variant="secondary">Inactive</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEdit(year)}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDelete(year.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <>
+              <div className="overflow-x-auto -mx-6 sm:-mx-5 md:-mx-4 px-6 sm:px-5 md:px-4">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-base sm:text-sm">Name</TableHead>
+                      <TableHead className="text-base sm:text-sm">Start Date</TableHead>
+                      <TableHead className="text-base sm:text-sm">End Date</TableHead>
+                      <TableHead className="text-base sm:text-sm">Status</TableHead>
+                      <TableHead className="text-right text-base sm:text-sm">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {academicYears.map((year) => (
+                      <TableRow key={year.id}>
+                        <TableCell className="font-medium text-base sm:text-sm">{year.name}</TableCell>
+                        <TableCell className="text-base sm:text-sm">{format(new Date(year.start_date), "MMM d, yyyy")}</TableCell>
+                        <TableCell className="text-base sm:text-sm">{format(new Date(year.end_date), "MMM d, yyyy")}</TableCell>
+                        <TableCell>
+                          {year.is_current ? (
+                            <Badge variant="default" className="text-sm sm:text-xs">Current</Badge>
+                          ) : (
+                            <Badge variant="secondary" className="text-sm sm:text-xs">Inactive</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-3 sm:gap-2">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleEdit(year)}
+                              className="h-11 w-11 sm:h-9 sm:w-9 touch-manipulation"
+                            >
+                              <Pencil className="h-5 w-5 sm:h-4 sm:w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDelete(year.id)}
+                              className="h-11 w-11 sm:h-9 sm:w-9 touch-manipulation"
+                            >
+                              <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              <p className="text-sm sm:text-xs text-muted-foreground mt-3 sm:mt-2 text-center md:hidden">
+                ← Scroll horizontally to see more →
+              </p>
+            </>
           )}
         </CardContent>
       </Card>
 
       {/* Create/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-[95vw] sm:max-w-[90vw] md:max-w-lg">
           <DialogHeader>
-            <DialogTitle>
+            <DialogTitle className="text-2xl sm:text-xl md:text-lg">
               {editingYear ? "Edit Academic Year" : "Add Academic Year"}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-base sm:text-sm">
               {editingYear
                 ? "Update the academic year details"
                 : "Create a new academic year for your school"}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Name</Label>
+            <div className="space-y-5 sm:space-y-4 py-5 sm:py-4">
+              <div className="space-y-2.5 sm:space-y-2">
+                <Label htmlFor="name" className="text-base sm:text-sm">Name</Label>
                 <Input
                   id="name"
                   placeholder="e.g., 2025 Academic Year"
@@ -184,11 +193,12 @@ export function AcademicYearsTab() {
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
+                  className="h-12 sm:h-10 text-base sm:text-sm"
                   required
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="start_date">Start Date</Label>
+              <div className="space-y-2.5 sm:space-y-2">
+                <Label htmlFor="start_date" className="text-base sm:text-sm">Start Date</Label>
                 <Input
                   id="start_date"
                   type="date"
@@ -196,11 +206,12 @@ export function AcademicYearsTab() {
                   onChange={(e) =>
                     setFormData({ ...formData, start_date: e.target.value })
                   }
+                  className="h-12 sm:h-10 text-base sm:text-sm"
                   required
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="end_date">End Date</Label>
+              <div className="space-y-2.5 sm:space-y-2">
+                <Label htmlFor="end_date" className="text-base sm:text-sm">End Date</Label>
                 <Input
                   id="end_date"
                   type="date"
@@ -208,27 +219,29 @@ export function AcademicYearsTab() {
                   onChange={(e) =>
                     setFormData({ ...formData, end_date: e.target.value })
                   }
+                  className="h-12 sm:h-10 text-base sm:text-sm"
                   required
                 />
               </div>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-3 sm:space-x-2">
                 <Checkbox
                   id="is_current"
                   checked={formData.is_current}
                   onCheckedChange={(checked) =>
                     setFormData({ ...formData, is_current: checked as boolean })
                   }
+                  className="h-6 w-6 sm:h-5 sm:w-5"
                 />
-                <Label htmlFor="is_current" className="cursor-pointer">
+                <Label htmlFor="is_current" className="cursor-pointer text-base sm:text-sm">
                   Mark as current academic year
                 </Label>
               </div>
             </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+            <DialogFooter className="gap-3 sm:gap-2">
+              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} className="h-12 sm:h-10 text-base sm:text-sm touch-manipulation">
                 Cancel
               </Button>
-              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="h-12 sm:h-10 text-base sm:text-sm touch-manipulation">
                 {editingYear ? "Update" : "Create"}
               </Button>
             </DialogFooter>

@@ -154,26 +154,26 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
   const estimatedPrice = calculatePrice();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 sm:space-y-5 md:space-y-4">
       <div className="text-center">
-        <h2 className="text-3xl font-bold">Build Your Custom Plan</h2>
-        <p className="text-muted-foreground mt-2">
+        <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">Build Your Custom Plan</h2>
+        <p className="text-muted-foreground mt-2 text-base sm:text-sm">
           Select the features and capacity you need. Pay only for what you use.
         </p>
-        <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-full">
-          <Info className="h-4 w-4 text-primary" />
-          <span className="text-sm font-medium">Base platform fee: 2,000 KES/month</span>
+        <div className="mt-4 sm:mt-3 inline-flex items-center gap-2 sm:gap-1.5 px-4 sm:px-3 py-2 sm:py-1.5 bg-primary/10 rounded-full">
+          <Info className="h-4 w-4 sm:h-3 sm:w-3 text-primary" />
+          <span className="text-sm sm:text-xs font-medium">Base platform fee: 2,000 KES/month</span>
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid md:grid-cols-2 gap-6 sm:gap-5 md:gap-4">
         {/* Features Section */}
         <Card>
           <CardHeader>
-            <CardTitle>Features</CardTitle>
-            <CardDescription>Select the modules you need</CardDescription>
+            <CardTitle className="text-xl sm:text-lg md:text-base">Features</CardTitle>
+            <CardDescription className="text-sm sm:text-xs">Select the modules you need</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 sm:space-y-3 md:space-y-2">
             {Object.entries(FEATURE_PRICING).map(([key, config]) => (
               <div key={key} className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
@@ -201,10 +201,10 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
         {/* Parameters Section */}
         <Card>
           <CardHeader>
-            <CardTitle>Capacity & Limits</CardTitle>
-            <CardDescription>Configure your usage limits</CardDescription>
+            <CardTitle className="text-xl sm:text-lg md:text-base">Capacity & Limits</CardTitle>
+            <CardDescription className="text-sm sm:text-xs">Configure your usage limits</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 sm:space-y-3 md:space-y-2">
             {Object.entries(PARAMETER_PRICING).map(([key, config]) => (
               <div key={key} className="space-y-2">
                 <div className="flex items-center justify-between">

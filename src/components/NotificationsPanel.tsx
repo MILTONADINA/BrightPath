@@ -82,8 +82,8 @@ export function NotificationsPanel() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12 sm:py-10 md:py-8">
-        <div className="animate-spin rounded-full h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 border-b-2 border-primary" />
+      <div className="flex items-center justify-center py-12 sm:py-10 md:py-8 lg:py-6">
+        <div className="animate-spin rounded-full h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 lg:h-6 lg:w-6 border-b-2 border-primary" />
       </div>
     );
   }

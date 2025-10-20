@@ -35,17 +35,17 @@ export function AttendanceReportsTab() {
   const { data: enrollments } = useClassEnrollments(selectedClass);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 sm:space-y-5 md:space-y-4">
       {/* Filters */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl sm:text-xl md:text-lg">Generate Report</CardTitle>
-          <CardDescription className="text-base sm:text-sm">
+          <CardTitle className="text-2xl sm:text-xl md:text-lg lg:text-base">Generate Report</CardTitle>
+          <CardDescription className="text-base sm:text-sm md:text-xs">
             Select filters to view attendance reports
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6 sm:space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-4">
+        <CardContent className="space-y-6 sm:space-y-5 md:space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-5 md:gap-4">
             <div className="space-y-2">
               <Label htmlFor="class-report">Class *</Label>
               <Select value={selectedClass} onValueChange={setSelectedClass}>
@@ -85,8 +85,8 @@ export function AttendanceReportsTab() {
             </div>
           </div>
 
-          <Button variant="outline" className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation">
-            <Download className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+          <Button variant="outline" className="w-full sm:w-auto h-12 sm:h-11 md:h-10 lg:h-9 touch-manipulation text-lg sm:text-base md:text-sm">
+            <Download className="mr-2 h-5 w-5 sm:h-4 sm:w-4 md:h-3 md:w-3" />
             Export to Excel
           </Button>
         </CardContent>
@@ -96,25 +96,25 @@ export function AttendanceReportsTab() {
       {selectedClass && classStats && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl sm:text-xl md:text-lg">Class Summary</CardTitle>
+            <CardTitle className="text-2xl sm:text-xl md:text-lg lg:text-base">Class Summary</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-5 md:gap-4">
               <div>
-                <p className="text-base sm:text-sm text-muted-foreground">Total Sessions</p>
-                <p className="text-3xl sm:text-2xl font-bold">{classStats.totalSessions}</p>
+                <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Total Sessions</p>
+                <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{classStats.totalSessions}</p>
               </div>
               <div>
-                <p className="text-base sm:text-sm text-muted-foreground">Present</p>
-                <p className="text-3xl sm:text-2xl font-bold text-success">{classStats.present}</p>
+                <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Present</p>
+                <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold text-success">{classStats.present}</p>
               </div>
               <div>
-                <p className="text-base sm:text-sm text-muted-foreground">Absent</p>
-                <p className="text-3xl sm:text-2xl font-bold text-destructive">{classStats.absent}</p>
+                <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Absent</p>
+                <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold text-destructive">{classStats.absent}</p>
               </div>
               <div>
-                <p className="text-base sm:text-sm text-muted-foreground">Attendance Rate</p>
-                <p className="text-3xl sm:text-2xl font-bold">{classStats.attendanceRate.toFixed(1)}%</p>
+                <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Attendance Rate</p>
+                <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{classStats.attendanceRate.toFixed(1)}%</p>
               </div>
             </div>
           </CardContent>
@@ -125,7 +125,7 @@ export function AttendanceReportsTab() {
       {selectedClass && enrollments && enrollments.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl sm:text-xl md:text-lg">Student Attendance Report</CardTitle>
+            <CardTitle className="text-2xl sm:text-xl md:text-lg lg:text-base">Student Attendance Report</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
@@ -159,9 +159,9 @@ export function AttendanceReportsTab() {
 
       {!selectedClass && (
         <Card>
-          <CardContent className="py-16 sm:py-12 text-center">
-            <FileText className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-6 sm:mb-4" />
-            <p className="text-base sm:text-sm text-muted-foreground">
+          <CardContent className="py-16 sm:py-14 md:py-12 lg:py-10 text-center">
+            <FileText className="h-16 w-16 sm:h-14 sm:w-14 md:h-12 md:w-12 lg:h-10 lg:w-10 text-muted-foreground mx-auto mb-6 sm:mb-5 md:mb-4" />
+            <p className="text-base sm:text-sm md:text-xs text-muted-foreground">
               Select a class to view attendance reports
             </p>
           </CardContent>

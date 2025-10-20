@@ -30,52 +30,52 @@ export function GradeAnalytics({ courseId, classId, termId }: GradeAnalyticsProp
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-3 sm:gap-2.5 md:gap-2 text-2xl sm:text-xl md:text-lg">
-          <BarChart3 className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
+        <CardTitle className="flex items-center gap-3 sm:gap-2.5 md:gap-2 lg:gap-1.5 text-2xl sm:text-xl md:text-lg lg:text-base">
+          <BarChart3 className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4" />
           Grade Analytics
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="overview" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="distribution">Distribution</TabsTrigger>
-            <TabsTrigger value="trends">Trends</TabsTrigger>
+        <Tabs defaultValue="overview" className="space-y-4 sm:space-y-3">
+          <TabsList className="h-auto py-2">
+            <TabsTrigger value="overview" className="text-base sm:text-sm md:text-xs">Overview</TabsTrigger>
+            <TabsTrigger value="distribution" className="text-base sm:text-sm md:text-xs">Distribution</TabsTrigger>
+            <TabsTrigger value="trends" className="text-base sm:text-sm md:text-xs">Trends</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview" className="space-y-6 sm:space-y-5 md:space-y-4">
-            <div className="grid gap-6 sm:gap-5 md:gap-4 md:grid-cols-2">
-              <div className="space-y-3 sm:space-y-2.5 md:space-y-2">
-                <p className="text-base sm:text-sm text-muted-foreground">Class Average</p>
+          <TabsContent value="overview" className="space-y-6 sm:space-y-5 md:space-y-4 lg:space-y-3">
+            <div className="grid gap-6 sm:gap-5 md:gap-4 lg:gap-3 md:grid-cols-2">
+              <div className="space-y-3 sm:space-y-2.5 md:space-y-2 lg:space-y-1.5">
+                <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Class Average</p>
                 <p className="text-4xl sm:text-3xl md:text-2xl lg:text-xl font-bold">{analytics.classAverage}%</p>
-                <Progress value={analytics.classAverage} className="h-3 sm:h-2.5 md:h-2" />
+                <Progress value={analytics.classAverage} className="h-3 sm:h-2.5 md:h-2 lg:h-1.5" />
               </div>
-              <div className="space-y-3 sm:space-y-2.5 md:space-y-2">
-                <p className="text-base sm:text-sm text-muted-foreground">Pass Rate</p>
+              <div className="space-y-3 sm:space-y-2.5 md:space-y-2 lg:space-y-1.5">
+                <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Pass Rate</p>
                 <p className="text-4xl sm:text-3xl md:text-2xl lg:text-xl font-bold">{analytics.passRate}%</p>
-                <Progress value={analytics.passRate} className="h-3 sm:h-2.5 md:h-2" />
+                <Progress value={analytics.passRate} className="h-3 sm:h-2.5 md:h-2 lg:h-1.5" />
               </div>
             </div>
 
-            <div className="grid gap-5 sm:gap-4 md:grid-cols-3">
-              <div className="p-6 sm:p-5 md:p-4 border rounded-lg">
-                <div className="flex items-center gap-3 sm:gap-2.5 md:gap-2 mb-3 sm:mb-2.5 md:mb-2">
-                  <Award className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-yellow-500 shrink-0" />
-                  <p className="text-base sm:text-sm text-muted-foreground">Highest</p>
+            <div className="grid gap-5 sm:gap-4 md:gap-3 md:grid-cols-3">
+              <div className="p-6 sm:p-5 md:p-4 lg:p-3 border rounded-lg">
+                <div className="flex items-center gap-3 sm:gap-2.5 md:gap-2 lg:gap-1.5 mb-3 sm:mb-2.5 md:mb-2 lg:mb-1.5">
+                  <Award className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 lg:h-3 lg:w-3 text-yellow-500 shrink-0" />
+                  <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Highest</p>
                 </div>
                 <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{analytics.highest}%</p>
               </div>
-              <div className="p-6 sm:p-5 md:p-4 border rounded-lg">
-                <div className="flex items-center gap-3 sm:gap-2.5 md:gap-2 mb-3 sm:mb-2.5 md:mb-2">
-                  <Users className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-blue-500 shrink-0" />
-                  <p className="text-base sm:text-sm text-muted-foreground">Median</p>
+              <div className="p-6 sm:p-5 md:p-4 lg:p-3 border rounded-lg">
+                <div className="flex items-center gap-3 sm:gap-2.5 md:gap-2 lg:gap-1.5 mb-3 sm:mb-2.5 md:mb-2 lg:mb-1.5">
+                  <Users className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 lg:h-3 lg:w-3 text-blue-500 shrink-0" />
+                  <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Median</p>
                 </div>
                 <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{analytics.median}%</p>
               </div>
-              <div className="p-6 sm:p-5 md:p-4 border rounded-lg">
-                <div className="flex items-center gap-3 sm:gap-2.5 md:gap-2 mb-3 sm:mb-2.5 md:mb-2">
-                  <TrendingUp className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-red-500 shrink-0" />
-                  <p className="text-base sm:text-sm text-muted-foreground">Lowest</p>
+              <div className="p-6 sm:p-5 md:p-4 lg:p-3 border rounded-lg">
+                <div className="flex items-center gap-3 sm:gap-2.5 md:gap-2 lg:gap-1.5 mb-3 sm:mb-2.5 md:mb-2 lg:mb-1.5">
+                  <TrendingUp className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 lg:h-3 lg:w-3 text-red-500 shrink-0" />
+                  <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Lowest</p>
                 </div>
                 <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{analytics.lowest}%</p>
               </div>

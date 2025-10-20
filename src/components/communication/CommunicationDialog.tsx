@@ -291,13 +291,13 @@ export function CreateCommunicationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto w-[95vw] sm:w-full p-6 sm:p-5 md:p-6">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {getCommunicationIcon(formData.type)}
-            {isViewOnly ? "View Communication" : communication ? "Edit Communication" : "Create Communication"}
+          <DialogTitle className="flex items-center gap-3 sm:gap-2 text-2xl sm:text-xl md:text-lg">
+            <span className="text-2xl sm:text-xl">{getCommunicationIcon(formData.type)}</span>
+            <span className="truncate">{isViewOnly ? "View Communication" : communication ? "Edit Communication" : "Create Communication"}</span>
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-base sm:text-sm">
             {isViewOnly 
               ? "View communication details and recipients"
               : "Create a new communication to send to students, parents, or staff"
@@ -306,19 +306,19 @@ export function CreateCommunicationDialog({
         </DialogHeader>
         
         {isViewOnly ? (
-          <div className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-6 sm:space-y-5 md:space-y-4 py-5 sm:py-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-5 md:gap-4">
               <div>
-                <Label>Type</Label>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-lg">{getCommunicationIcon(communication.type)}</span>
-                  <span className="font-medium">{communication.type.toUpperCase()}</span>
+                <Label className="text-base sm:text-sm">Type</Label>
+                <div className="flex items-center gap-3 sm:gap-2 mt-2 sm:mt-1">
+                  <span className="text-2xl sm:text-xl md:text-lg">{getCommunicationIcon(communication.type)}</span>
+                  <span className="font-medium text-base sm:text-sm">{communication.type.toUpperCase()}</span>
                 </div>
               </div>
               <div>
-                <Label>Status</Label>
-                <div className="mt-1">
-                  <span className={`px-2 py-1 rounded text-sm ${
+                <Label className="text-base sm:text-sm">Status</Label>
+                <div className="mt-2 sm:mt-1">
+                  <span className={`px-3 py-2 sm:px-2 sm:py-1 rounded text-base sm:text-sm ${
                     communication.status === "sent" ? "bg-green-100 text-green-800" :
                     communication.status === "sending" ? "bg-yellow-100 text-yellow-800" :
                     communication.status === "failed" ? "bg-red-100 text-red-800" :
@@ -330,32 +330,32 @@ export function CreateCommunicationDialog({
               </div>
             </div>
             <div>
-              <Label>Subject</Label>
-              <div className="mt-1 p-2 bg-gray-50 rounded">{communication.subject}</div>
+              <Label className="text-base sm:text-sm">Subject</Label>
+              <div className="mt-2 sm:mt-1 p-4 sm:p-3 md:p-2 bg-gray-50 rounded text-base sm:text-sm">{communication.subject}</div>
             </div>
             <div>
-              <Label>Content</Label>
-              <div className="mt-1 p-2 bg-gray-50 rounded whitespace-pre-wrap">{communication.body}</div>
+              <Label className="text-base sm:text-sm">Content</Label>
+              <div className="mt-2 sm:mt-1 p-4 sm:p-3 md:p-2 bg-gray-50 rounded whitespace-pre-wrap text-base sm:text-sm">{communication.body}</div>
             </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit}>
-            <div className="space-y-6 py-4">
+            <div className="space-y-8 sm:space-y-7 md:space-y-6 py-5 sm:py-4">
               {step === 1 && (
                 <>
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-semibold">Communication Details</h3>
-                    <div className="grid grid-cols-3 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="type">Type *</Label>
+                  <div className="space-y-6 sm:space-y-5 md:space-y-4">
+                    <h3 className="text-xl sm:text-lg md:text-lg font-semibold">Communication Details</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-5 md:gap-4">
+                      <div className="space-y-3 sm:space-y-2">
+                        <Label htmlFor="type" className="text-base sm:text-sm">Type *</Label>
                         <Select
                           value={formData.type}
                           onValueChange={(value) => setFormData({ ...formData, type: value })}
                         >
-                          <SelectTrigger>
+                          <SelectTrigger className="h-12 sm:h-11 md:h-10 text-base sm:text-sm">
                             <SelectValue />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="text-base sm:text-sm">
                             <SelectItem value="sms">📱 SMS</SelectItem>
                             <SelectItem value="email">📧 Email</SelectItem>
                             <SelectItem value="whatsapp">💬 WhatsApp</SelectItem>
@@ -363,17 +363,18 @@ export function CreateCommunicationDialog({
                         </Select>
                       </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="subject">Subject</Label>
+                    <div className="space-y-3 sm:space-y-2">
+                      <Label htmlFor="subject" className="text-base sm:text-sm">Subject</Label>
                       <Input
                         id="subject"
                         placeholder="Enter subject (optional for SMS)"
                         value={formData.subject}
                         onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                        className="h-12 sm:h-11 md:h-10 text-base sm:text-sm"
                       />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="body">Message Content *</Label>
+                    <div className="space-y-3 sm:space-y-2">
+                      <Label htmlFor="body" className="text-base sm:text-sm">Message Content *</Label>
                       <Textarea
                         id="body"
                         placeholder="Enter your message content..."
@@ -381,8 +382,9 @@ export function CreateCommunicationDialog({
                         onChange={(e) => setFormData({ ...formData, body: e.target.value })}
                         rows={6}
                         required
+                        className="text-base sm:text-sm min-h-[160px] sm:min-h-[140px]"
                       />
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm sm:text-xs text-muted-foreground">
                         {formData.type === "sms" && "SMS messages should be under 160 characters"}
                       </p>
                     </div>

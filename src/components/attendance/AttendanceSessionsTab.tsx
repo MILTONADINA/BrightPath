@@ -53,10 +53,10 @@ export function AttendanceSessionsTab() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle>Attendance Sessions</CardTitle>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-2">
+          <CardTitle className="text-2xl sm:text-xl md:text-lg">Attendance Sessions</CardTitle>
           <Select value={classFilter} onValueChange={setClassFilter}>
-            <SelectTrigger className="w-[200px]">
+            <SelectTrigger className="w-full sm:w-[200px] h-12 sm:h-10">
               <SelectValue placeholder="All Classes" />
             </SelectTrigger>
             <SelectContent>
@@ -74,10 +74,10 @@ export function AttendanceSessionsTab() {
         {isLoading ? (
           <div>Loading...</div>
         ) : !sessions || sessions.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <Calendar className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No Attendance Sessions</h3>
-            <p className="text-sm text-muted-foreground">
+          <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
+            <Calendar className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
+            <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Attendance Sessions</h3>
+            <p className="text-base sm:text-sm text-muted-foreground">
               Mark attendance to create sessions
             </p>
           </div>
@@ -123,7 +123,7 @@ export function AttendanceSessionsTab() {
                     </TableCell>
                     <TableCell>{rate.toFixed(1)}%</TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex justify-end gap-2 sm:gap-1">
                         <Button
                           variant="ghost"
                           size="icon"
@@ -132,15 +132,17 @@ export function AttendanceSessionsTab() {
                               `/attendance/mark/${session.class_section_id}?date=${session.date}&type=${session.session_type}`
                             )
                           }
+                          className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                         >
-                          <Eye className="h-4 w-4" />
+                          <Eye className="h-5 w-5 sm:h-4 sm:w-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleDelete(session.id)}
+                          className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
                         </Button>
                       </div>
                     </TableCell>

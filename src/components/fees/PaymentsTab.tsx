@@ -57,13 +57,14 @@ export function PaymentsTab() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Payment History</CardTitle>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-2">
+            <CardTitle className="text-2xl sm:text-xl md:text-lg">Payment History</CardTitle>
             <Button
               variant="outline"
               onClick={() => setExportDialogOpen(true)}
+              className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation"
             >
-              <Download className="mr-2 h-4 w-4" />
+              <Download className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
               Export
             </Button>
           </div>
@@ -72,10 +73,10 @@ export function PaymentsTab() {
         {isLoading ? (
           <div>Loading...</div>
         ) : !payments || payments.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <CreditCard className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No Payments</h3>
-            <p className="text-sm text-muted-foreground">
+          <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
+            <CreditCard className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
+            <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Payments</h3>
+            <p className="text-base sm:text-sm text-muted-foreground">
               Payments will appear here once students make payments
             </p>
           </div>

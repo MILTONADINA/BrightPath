@@ -61,11 +61,11 @@ export function InvoicesTab() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Invoices</CardTitle>
-            <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-2">
+            <CardTitle className="text-2xl sm:text-xl md:text-lg">Invoices</CardTitle>
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-2 w-full sm:w-auto">
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[150px]">
+                <SelectTrigger className="w-full sm:w-[150px] h-12 sm:h-10">
                   <SelectValue placeholder="All Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -79,12 +79,13 @@ export function InvoicesTab() {
               <Button
                 variant="outline"
                 onClick={() => setExportDialogOpen(true)}
+                className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation"
               >
-                <Download className="mr-2 h-4 w-4" />
+                <Download className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                 Export
               </Button>
-              <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
+              <Button onClick={() => setIsCreateDialogOpen(true)} className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation">
+                <Plus className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                 Create Invoice
               </Button>
             </div>
@@ -94,14 +95,14 @@ export function InvoicesTab() {
           {isLoading ? (
             <div>Loading...</div>
           ) : !invoices || invoices.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No Invoices</h3>
-              <p className="text-sm text-muted-foreground mb-4">
+            <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
+              <FileText className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
+              <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Invoices</h3>
+              <p className="text-base sm:text-sm text-muted-foreground mb-6 sm:mb-4">
                 Create your first invoice for a student
               </p>
-              <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
+              <Button onClick={() => setIsCreateDialogOpen(true)} className="h-12 sm:h-10 md:h-9 touch-manipulation">
+                <Plus className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                 Create Invoice
               </Button>
             </div>
@@ -155,30 +156,33 @@ export function InvoicesTab() {
                           : "N/A"}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
+                        <div className="flex justify-end gap-2 sm:gap-1">
                           {balance > 0 && (
                             <Button
                               variant="outline"
                               size="icon"
                               onClick={() => setManualPaymentInvoice(invoice)}
                               title="Record Manual Payment"
+                              className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                             >
-                              <Receipt className="h-4 w-4" />
+                              <Receipt className="h-5 w-5 sm:h-4 sm:w-4" />
                             </Button>
                           )}
                           <Button
                             variant="ghost"
                             size="icon"
                             onClick={() => navigate(`/fees/invoice/${invoice.id}`)}
+                            className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                           >
-                            <Eye className="h-4 w-4" />
+                            <Eye className="h-5 w-5 sm:h-4 sm:w-4" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="icon"
                             onClick={() => handleDelete(invoice.id)}
+                            className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
                           </Button>
                         </div>
                       </TableCell>

@@ -18,7 +18,7 @@ import { AlertCircle, Upload, CheckCircle, XCircle } from "lucide-react";
 
 const manualPaymentSchema = z.object({
   receipt_number: z.string().min(3, "Receipt number must be at least 3 characters"),
-  receipt_type: z.enum(["bank_transfer", "cash", "cheque", "mobile_money"]),
+  receipt_type: z.enum(["mpesa", "mtn_momo", "airtel_money", "bank_transfer", "card", "cash"]),
   amount: z.number().min(1, "Amount must be greater than 0"),
   payer_name: z.string().min(2, "Payer name is required"),
   payer_phone: z.string().optional(),
@@ -186,10 +186,12 @@ export function ManualPaymentDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="mpesa">M-Pesa</SelectItem>
+                  <SelectItem value="mtn_momo">MTN MoMo</SelectItem>
+                  <SelectItem value="airtel_money">Airtel Money</SelectItem>
                   <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                  <SelectItem value="card">Card</SelectItem>
                   <SelectItem value="cash">Cash</SelectItem>
-                  <SelectItem value="cheque">Cheque</SelectItem>
-                  <SelectItem value="mobile_money">Mobile Money</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -270,7 +272,9 @@ export function ManualPaymentDialog({
             </div>
           )}
 
-          {form.watch("receipt_type") === "mobile_money" && (
+          {(form.watch("receipt_type") === "mpesa" || 
+            form.watch("receipt_type") === "mtn_momo" || 
+            form.watch("receipt_type") === "airtel_money") && (
             <div className="space-y-2">
               <Label htmlFor="payer_phone">Mobile Number</Label>
               <Input id="payer_phone" {...form.register("payer_phone")} placeholder="+254..." />

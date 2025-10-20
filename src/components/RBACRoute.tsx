@@ -23,12 +23,12 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
   const { canAccessRoute, getHomeRoute } = useCapabilities();
   const location = useLocation();
   const navigate = useNavigate();
-  const hasChecked = useRef(false);
+  const hasCheckedPath = useRef<string>("");
 
   useEffect(() => {
-    // Only check once after loading complete
-    if (!isLoading && user && !hasChecked.current) {
-      hasChecked.current = true;
+    // Only check once per path after loading complete
+    if (!isLoading && user && hasCheckedPath.current !== path) {
+      hasCheckedPath.current = path;
       
       if (!canAccessRoute(path)) {
         const now = Date.now();
@@ -45,7 +45,7 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
         navigate(homeRoute, { replace: true });
       }
     }
-  }, [isLoading, user, path, canAccessRoute, navigate, getHomeRoute]);
+  }, [isLoading, user, path]);
 
   if (isLoading) {
     return <LoadingSpinner size="lg" text="Checking permissions..." className="min-h-screen" />;

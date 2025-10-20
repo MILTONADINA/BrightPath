@@ -255,8 +255,15 @@ export default function AcceptInvite() {
             </Button>
           </form>
 
-          <div className="mt-6 sm:mt-6 text-center text-sm sm:text-sm text-muted-foreground">
-            <p>After creating your account, you'll be redirected to login</p>
+          <div className="mt-6 sm:mt-6 text-center space-y-2">
+            <p className="text-sm sm:text-sm text-muted-foreground">
+              After creating your account, you can:
+            </p>
+            <ul className="text-xs sm:text-xs text-muted-foreground space-y-1">
+              <li>✓ Login with your username and password</li>
+              <li>✓ Add your email for email-based login (optional)</li>
+              <li>✓ Update your profile information</li>
+            </ul>
           </div>
         </CardContent>
       </Card>

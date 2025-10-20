@@ -54,7 +54,6 @@ const availableRoles = [
   { id: "hod", label: "Head of Department" },
   { id: "exam_officer", label: "Exam Officer" },
   { id: "finance", label: "Finance Officer" },
-  { id: "librarian", label: "Librarian" },
 ];
 
 export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {

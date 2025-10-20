@@ -108,10 +108,11 @@ export function RecordPaymentDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="mpesa">M-Pesa</SelectItem>
+                <SelectItem value="mtn_momo">MTN MoMo</SelectItem>
+                <SelectItem value="airtel_money">Airtel Money</SelectItem>
                 <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
                 <SelectItem value="card">Card</SelectItem>
                 <SelectItem value="cash">Cash</SelectItem>
-                <SelectItem value="cheque">Cheque</SelectItem>
               </SelectContent>
             </Select>
           </div>

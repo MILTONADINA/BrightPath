@@ -123,30 +123,30 @@ export function FloatingMenu() {
         variant="ghost"
         size="icon"
         onClick={() => setOpen(true)}
-        className="h-12 w-12 sm:h-11 sm:w-11 md:h-10 md:w-10 min-h-[48px] sm:min-h-[44px] md:min-h-[40px] min-w-[48px] sm:min-w-[44px] md:min-w-[40px] touch-manipulation"
+        className="h-14 w-14 sm:h-12 sm:w-12 md:h-11 md:w-11 lg:h-10 lg:w-10 min-h-[56px] sm:min-h-[48px] md:min-h-[44px] lg:min-h-[40px] min-w-[56px] sm:min-w-[48px] md:min-w-[44px] lg:min-w-[40px] touch-manipulation"
         aria-label="Open menu"
       >
-        <Menu className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6" />
+        <Menu className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
       </Button>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-[85vw] max-w-[360px] sm:max-w-[340px] md:max-w-[320px] sm:w-[340px] md:w-[320px] p-0">
-          <SheetHeader className="border-b p-6 sm:p-5 md:p-4">
-            <div className="flex items-center gap-5 sm:gap-4 md:gap-3">
-              <div className="flex h-14 w-14 sm:h-12 sm:w-12 md:h-10 md:w-10 items-center justify-center rounded-md bg-foreground shrink-0">
-                <GraduationCap className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 text-background" />
+        <SheetContent side="left" className="w-[85vw] max-w-[380px] sm:max-w-[360px] md:max-w-[340px] lg:max-w-[320px] sm:w-[360px] md:w-[340px] lg:w-[320px] p-0">
+          <SheetHeader className="border-b p-7 sm:p-6 md:p-5 lg:p-4">
+            <div className="flex items-center gap-6 sm:gap-5 md:gap-4 lg:gap-3">
+              <div className="flex h-16 w-16 sm:h-14 sm:w-14 md:h-12 md:w-12 lg:h-10 lg:w-10 items-center justify-center rounded-md bg-foreground shrink-0">
+                <GraduationCap className="h-9 w-9 sm:h-8 sm:w-8 md:h-7 md:w-7 lg:h-6 lg:w-6 text-background" />
               </div>
               <div className="flex flex-col min-w-0">
-                <SheetTitle className="text-2xl sm:text-xl md:text-lg font-bold truncate">SchoolHub</SheetTitle>
-                <span className="text-lg sm:text-base md:text-sm text-muted-foreground truncate">
+                <SheetTitle className="text-2xl sm:text-xl md:text-lg lg:text-base font-bold truncate">SchoolHub</SheetTitle>
+                <span className="text-lg sm:text-base md:text-sm lg:text-xs text-muted-foreground truncate">
                   Management Portal
                 </span>
               </div>
             </div>
           </SheetHeader>
 
-          <ScrollArea className="h-[calc(100vh-104px)] sm:h-[calc(100vh-96px)] md:h-[calc(100vh-88px)]">
-            <div className="flex flex-col gap-2 sm:gap-1.5 md:gap-1 p-5 sm:p-4 md:p-3">
+          <ScrollArea className="h-[calc(100vh-120px)] sm:h-[calc(100vh-112px)] md:h-[calc(100vh-104px)] lg:h-[calc(100vh-96px)]">
+            <div className="flex flex-col gap-2.5 sm:gap-2 md:gap-1.5 lg:gap-1 p-6 sm:p-5 md:p-4 lg:p-3">
               {filteredItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = location.pathname === item.url;
@@ -155,10 +155,10 @@ export function FloatingMenu() {
                   <Button
                     key={item.title}
                     variant={isActive ? "secondary" : "ghost"}
-                    className="w-full justify-start gap-5 sm:gap-4 md:gap-3 h-16 sm:h-14 md:h-12 min-h-[64px] sm:min-h-[56px] md:min-h-[48px] btn-interactive text-lg sm:text-base md:text-sm touch-manipulation"
+                    className="w-full justify-start gap-6 sm:gap-5 md:gap-4 lg:gap-3 h-18 sm:h-16 md:h-14 lg:h-12 min-h-[72px] sm:min-h-[64px] md:min-h-[56px] lg:min-h-[48px] btn-interactive text-xl sm:text-lg md:text-base lg:text-sm touch-manipulation"
                     onClick={() => handleItemClick(item)}
                   >
-                    <Icon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 shrink-0 icon-pulse" />
+                    <Icon className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5 shrink-0 icon-pulse" />
                     <span className="truncate">{item.title}</span>
                   </Button>
                 );

@@ -6448,6 +6448,14 @@ export type Database = {
         Args: { p_amount: number; p_invoice_id: string; p_payment_id: string }
         Returns: Json
       }
+      username_exists: {
+        Args: { p_username: string }
+        Returns: boolean
+      }
+      validate_username: {
+        Args: { p_username: string }
+        Returns: Json
+      }
       verify_invitation_and_setup: {
         Args: {
           p_email: string

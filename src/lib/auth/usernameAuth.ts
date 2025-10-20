@@ -65,7 +65,7 @@ export async function usernameExists(username: string): Promise<boolean> {
 export async function getUserIdentity(userId: string): Promise<UserIdentity | null> {
   try {
     const { data, error } = await (supabase as any)
-      .from('user_identity')
+      .from('username_identities')
       .select('*')
       .eq('user_id', userId)
       .maybeSingle();
@@ -84,7 +84,7 @@ export async function getUserIdentity(userId: string): Promise<UserIdentity | nu
 export async function getUserIdentityByUsername(username: string): Promise<UserIdentity | null> {
   try {
     const { data, error } = await (supabase as any)
-      .from('user_identity')
+      .from('username_identities')
       .select('*')
       .eq('canonical_username', username.toLowerCase())
       .maybeSingle();
@@ -109,7 +109,7 @@ export async function setUsername(userId: string, username: string, displayName?
     }
 
     const { error } = await (supabase as any)
-      .from('user_identity')
+      .from('username_identities')
       .upsert({
         user_id: userId,
         username,
@@ -135,7 +135,7 @@ export async function setUsername(userId: string, username: string, displayName?
 export async function updateLastReauth(userId: string): Promise<void> {
   try {
     await (supabase as any)
-      .from('user_identity')
+      .from('username_identities')
       .update({ last_reauth_at: new Date().toISOString() })
       .eq('user_id', userId);
   } catch (error) {

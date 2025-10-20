@@ -27,6 +27,7 @@ const HODDashboardNew = lazy(() => import("@/pages/hod/HODDashboardNew"));
 // Lazy loaded pages
 const Students = lazy(() => import("@/pages/students/Students"));
 const StaffManagement = lazy(() => import("@/pages/staff/StaffManagement"));
+const UserInvitations = lazy(() => import("@/pages/admin/UserInvitations"));
 const GradeEntry = lazy(() => import("@/pages/GradeEntry"));
 const AssessmentDetail = lazy(() => import("@/pages/grades/AssessmentDetail"));
 const StudentGrades = lazy(() => import("@/pages/StudentGrades"));
@@ -70,6 +71,7 @@ export const dashboardRoutes = (
     {/* Legacy routes - preserved for backwards compatibility */}
     <Route path="/students" element={<RBACRoute path="/students"><Students /></RBACRoute>} />
     <Route path="/staff" element={<RBACRoute path="/staff"><StaffManagement /></RBACRoute>} />
+    <Route path="/admin/invitations" element={<RBACRoute path="/admin/invitations"><UserInvitations /></RBACRoute>} />
     <Route path="/grades" element={<Grades />} />
     <Route path="/grades/assessment/:id" element={<AssessmentDetail />} />
     <Route path="/grades/entry" element={<GradeEntry />} />

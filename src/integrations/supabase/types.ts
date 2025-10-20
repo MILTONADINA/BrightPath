@@ -5878,6 +5878,91 @@ export type Database = {
           },
         ]
       }
+      user_invitations_v2: {
+        Row: {
+          accepted_at: string | null
+          class_id: string | null
+          created_at: string
+          department_id: string | null
+          display_name: string
+          email: string | null
+          expires_at: string
+          id: string
+          invitation_token: string
+          invited_by: string | null
+          phone: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          status: string
+          temp_password_hash: string
+          tenant_id: string
+          tenant_note: string | null
+          updated_at: string
+          username: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          class_id?: string | null
+          created_at?: string
+          department_id?: string | null
+          display_name: string
+          email?: string | null
+          expires_at: string
+          id?: string
+          invitation_token: string
+          invited_by?: string | null
+          phone?: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          status?: string
+          temp_password_hash: string
+          tenant_id: string
+          tenant_note?: string | null
+          updated_at?: string
+          username: string
+        }
+        Update: {
+          accepted_at?: string | null
+          class_id?: string | null
+          created_at?: string
+          department_id?: string | null
+          display_name?: string
+          email?: string | null
+          expires_at?: string
+          id?: string
+          invitation_token?: string
+          invited_by?: string | null
+          phone?: string | null
+          role?: Database["public"]["Enums"]["app_role"]
+          status?: string
+          temp_password_hash?: string
+          tenant_id?: string
+          tenant_note?: string | null
+          updated_at?: string
+          username?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_invitations_v2_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "class_sections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_invitations_v2_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_invitations_v2_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           assigned_at: string

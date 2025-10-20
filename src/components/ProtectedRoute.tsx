@@ -92,7 +92,7 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   if (isLoading || checkingPassword) {
     return (
       <div className="flex items-center justify-center min-h-screen" role="status" aria-label="Loading">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
+        <Loader2 className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary" aria-hidden="true" />
         <span className="sr-only">Loading...</span>
       </div>
     );
@@ -129,7 +129,7 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     if (!showSetupError) {
       return (
         <div className="flex items-center justify-center min-h-screen" role="status" aria-label="Loading">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
+          <Loader2 className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary" aria-hidden="true" />
           <span className="sr-only">Loading...</span>
         </div>
       );
@@ -137,15 +137,15 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
 
     // Students, parents, and other staff should contact their admin
     return (
-      <div className="flex items-center justify-center min-h-screen p-4" role="alert">
+      <div className="flex items-center justify-center min-h-screen p-6 sm:p-5 md:p-4" role="alert">
         <Alert variant="destructive" className="max-w-md">
-          <AlertDescription className="text-center space-y-4">
-            <h2 className="text-2xl font-bold">Account Setup Incomplete</h2>
-            <p className="text-muted-foreground">
+          <AlertDescription className="text-center space-y-5 sm:space-y-4">
+            <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">Account Setup Incomplete</h2>
+            <p className="text-base sm:text-sm text-muted-foreground">
               Your account has not been properly set up by your institution's administrator.
               Please contact your school's IT department or administration to complete your account setup.
             </p>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base sm:text-sm md:text-xs text-muted-foreground">
               Staff members should be added by administrators with proper school and role assignments.
             </p>
           </AlertDescription>

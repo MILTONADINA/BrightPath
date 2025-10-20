@@ -181,10 +181,10 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
   const remainingPlansCount = plans.length - 2;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 sm:space-y-5 md:space-y-4">
       <div className="text-center">
-        <h2 className="text-3xl font-bold">Choose Your Plan</h2>
-        <p className="text-muted-foreground mt-2">
+        <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">Choose Your Plan</h2>
+        <p className="text-muted-foreground mt-2 text-base sm:text-sm md:text-xs">
           Select a plan that fits your {groupConfig ? 'organization' : 'school'}'s needs. You can upgrade anytime.
         </p>
         {groupConfig && (
@@ -199,19 +199,19 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         )}
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6 mt-8">
+      <div className="grid md:grid-cols-3 gap-6 sm:gap-5 md:gap-4 mt-8 sm:mt-7 md:mt-6">
         {/* Custom Plan Card */}
         <Card
-          className={`cursor-pointer transition-all h-[400px] flex flex-col ${
+          className={`cursor-pointer transition-all h-[400px] sm:h-[380px] md:h-[360px] flex flex-col touch-manipulation ${
             selectedPlan === "custom"
               ? "ring-2 ring-primary shadow-lg scale-[1.02]"
               : "hover:shadow-md hover:scale-[1.01]"
           }`}
           onClick={handleSelectCustom}
         >
-          <CardHeader className="pb-3 flex-shrink-0">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-primary text-lg">Build Custom Plan</CardTitle>
+          <CardHeader className="pb-3 sm:pb-2.5 md:pb-2 flex-shrink-0">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="text-primary text-lg sm:text-base md:text-sm">Build Custom Plan</CardTitle>
               {selectedPlan === "custom" && (
                 <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center">
                   <Check className="h-4 w-4 text-primary-foreground" />

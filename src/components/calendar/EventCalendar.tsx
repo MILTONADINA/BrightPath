@@ -45,13 +45,13 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
   const eventDates = events?.map(e => new Date(e.start_date)) || [];
 
   return (
-    <div className="grid md:grid-cols-2 gap-6">
+    <div className="grid md:grid-cols-2 gap-6 sm:gap-5 md:gap-4">
       <div>
         <Calendar
           mode="single"
           selected={selectedDate}
           onSelect={onSelectDate}
-          className={cn("rounded-md border pointer-events-auto")}
+          className={cn("rounded-md border pointer-events-auto text-base sm:text-sm")}
           modifiers={{
             event: eventDates,
           }}
@@ -64,34 +64,34 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
         />
       </div>
       
-      <div className="space-y-4">
-        <h3 className="font-semibold text-lg">
+      <div className="space-y-4 sm:space-y-3">
+        <h3 className="font-semibold text-lg sm:text-base">
           {selectedDate ? format(selectedDate, "MMMM d, yyyy") : "Select a date"}
         </h3>
         
         {dayEvents && dayEvents.length > 0 ? (
-          <div className="space-y-3">
+          <div className="space-y-3 sm:space-y-2">
             {dayEvents.map((event) => (
               <div
                 key={event.id}
-                className="p-4 rounded-lg border space-y-2"
+                className="p-4 sm:p-3 rounded-lg border space-y-2 sm:space-y-1.5"
                 style={{ borderLeftWidth: "4px", borderLeftColor: event.color || "hsl(var(--primary))" }}
               >
-                <div className="flex items-start justify-between">
-                  <h4 className="font-medium">{event.title}</h4>
-                  <Badge variant="outline">{event.event_type}</Badge>
+                <div className="flex items-start justify-between gap-2">
+                  <h4 className="font-medium text-base sm:text-sm">{event.title}</h4>
+                  <Badge variant="outline" className="text-xs">{event.event_type}</Badge>
                 </div>
                 {event.description && (
-                  <p className="text-sm text-muted-foreground">{event.description}</p>
+                  <p className="text-sm sm:text-xs text-muted-foreground">{event.description}</p>
                 )}
-                <div className="text-xs text-muted-foreground">
+                <div className="text-xs sm:text-[10px] text-muted-foreground">
                   {format(new Date(event.start_date), "MMM d")} - {format(new Date(event.end_date), "MMM d")}
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-muted-foreground text-sm">No events for this date</p>
+          <p className="text-muted-foreground text-sm sm:text-xs">No events for this date</p>
         )}
       </div>
     </div>

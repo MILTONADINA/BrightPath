@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
@@ -10,6 +10,10 @@ interface RBACRouteProps {
   path: string;
 }
 
+// Global flag to prevent multiple toasts during navigation
+let lastToastTime = 0;
+const TOAST_COOLDOWN = 2000; // 2 seconds between toasts
+
 /**
  * Route wrapper with strict role-based access control
  * Soft redirects unauthorized access with toast (no 403 page)
@@ -19,16 +23,27 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
   const { canAccessRoute, getHomeRoute } = useCapabilities();
   const location = useLocation();
   const navigate = useNavigate();
+  const hasChecked = useRef(false);
 
   useEffect(() => {
-    // Only check after loading complete and if user exists
-    if (!isLoading && user && !canAccessRoute(path)) {
-      // Soft redirect with friendly message
-      const homeRoute = getHomeRoute();
-      toast.info("You don't have access to that page", {
-        description: "Redirecting to your dashboard",
-      });
-      navigate(homeRoute, { replace: true });
+    // Only check once after loading complete
+    if (!isLoading && user && !hasChecked.current) {
+      hasChecked.current = true;
+      
+      if (!canAccessRoute(path)) {
+        const now = Date.now();
+        const homeRoute = getHomeRoute();
+        
+        // Only show toast if cooldown period has passed
+        if (now - lastToastTime > TOAST_COOLDOWN) {
+          lastToastTime = now;
+          toast.info("You don't have access to that page", {
+            description: "Redirecting to your dashboard",
+          });
+        }
+        
+        navigate(homeRoute, { replace: true });
+      }
     }
   }, [isLoading, user, path, canAccessRoute, navigate, getHomeRoute]);
 

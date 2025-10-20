@@ -76,59 +76,59 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <Loader2 className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6 sm:space-y-5 md:space-y-4 max-w-4xl mx-auto px-4 sm:px-0">
       <div className="text-center">
-        <h2 className="text-3xl font-bold">Select Your Country</h2>
-        <p className="text-muted-foreground mt-2">
+        <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">Select Your Country</h2>
+        <p className="text-muted-foreground mt-2 text-base sm:text-sm md:text-xs">
           This helps us configure the right currency, education system, and settings for your school.
         </p>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-4 sm:space-y-3">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-3 sm:w-3 text-muted-foreground" />
           <Input
             placeholder="Search for your country..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
+            className="pl-10 min-h-[48px] sm:min-h-[44px] text-base sm:text-sm"
           />
         </div>
 
-        <div className="grid md:grid-cols-2 gap-4 max-h-[500px] overflow-y-auto pr-2">
+        <div className="grid md:grid-cols-2 gap-4 sm:gap-3 max-h-[500px] overflow-y-auto pr-2">
           {filteredCountries.map((country) => (
             <Card
               key={country.id}
-              className={`cursor-pointer transition-all ${
+              className={`cursor-pointer transition-all touch-manipulation ${
                 selectedCountry === country.id
                   ? "ring-2 ring-primary shadow-md"
-                  : "hover:shadow-sm"
+                  : "hover:shadow-sm active:scale-98"
               }`}
               onClick={() => handleSelectCountry(country.id)}
             >
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-lg">{country.name}</CardTitle>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-mono text-muted-foreground">
+              <CardHeader className="pb-3 sm:pb-2">
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="text-lg sm:text-base md:text-sm">{country.name}</CardTitle>
+                  <div className="flex items-center gap-2 sm:gap-1.5">
+                    <span className="text-sm sm:text-xs font-mono text-muted-foreground">
                       {country.id}
                     </span>
                     {selectedCountry === country.id && (
-                      <div className="h-5 w-5 rounded-full bg-primary flex items-center justify-center">
-                        <span className="text-xs text-primary-foreground">✓</span>
+                      <div className="h-5 w-5 sm:h-4 sm:w-4 rounded-full bg-primary flex items-center justify-center shrink-0">
+                        <span className="text-xs sm:text-[10px] text-primary-foreground">✓</span>
                       </div>
                     )}
                   </div>
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2 sm:gap-1.5 text-sm sm:text-xs text-muted-foreground">
                   <span>Currency:</span>
                   <span className="font-medium">{country.currency.code} ({country.currency.symbol})</span>
                 </div>
@@ -138,14 +138,14 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
         </div>
 
         {filteredCountries.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">No countries found matching "{searchTerm}"</p>
+          <div className="text-center py-12 sm:py-10 md:py-8">
+            <p className="text-muted-foreground text-base sm:text-sm">No countries found matching "{searchTerm}"</p>
           </div>
         )}
       </div>
 
-      <div className="flex justify-end pt-6">
-        <Button onClick={handleContinue} disabled={!selectedCountry} size="lg">
+      <div className="flex justify-end pt-6 sm:pt-5 md:pt-4">
+        <Button onClick={handleContinue} disabled={!selectedCountry} size="lg" className="w-full sm:w-auto min-h-[52px] sm:min-h-[44px] touch-manipulation">
           Continue
         </Button>
       </div>

@@ -75,85 +75,87 @@ export function LibraryManagementTab() {
 
   if (booksLoading || transactionsLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex items-center justify-center py-12 sm:py-10 md:py-8">
+        <Loader2 className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 sm:space-y-5 md:space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-3">
         <div>
-          <h2 className="text-2xl font-bold">Library Management</h2>
-          <p className="text-muted-foreground">
+          <h2 className="text-2xl sm:text-xl md:text-lg font-bold">Library Management</h2>
+          <p className="text-muted-foreground text-base sm:text-sm md:text-xs">
             Manage books, track borrowing, and monitor returns
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setIssueBookOpen(true)}>
-            <Calendar className="h-4 w-4 mr-2" />
-            Issue Book
+        <div className="flex gap-2 sm:gap-1.5">
+          <Button variant="outline" onClick={() => setIssueBookOpen(true)} className="flex-1 sm:flex-none min-h-[48px] sm:min-h-[40px] touch-manipulation">
+            <Calendar className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
+            <span className="hidden sm:inline">Issue Book</span>
+            <span className="sm:hidden">Issue</span>
           </Button>
-          <Button onClick={() => setAddBookOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Book
+          <Button onClick={() => setAddBookOpen(true)} className="flex-1 sm:flex-none min-h-[48px] sm:min-h-[40px] touch-manipulation">
+            <Plus className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
+            <span className="hidden sm:inline">Add Book</span>
+            <span className="sm:hidden">Add</span>
           </Button>
         </div>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 sm:gap-3 grid-cols-2 md:grid-cols-4">
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
+          <CardContent className="pt-6 sm:pt-5 md:pt-4">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-sm text-muted-foreground">Total Books</p>
-                <p className="text-2xl font-bold mt-1">{libraryStats.totalBooks}</p>
+                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Total Books</p>
+                <p className="text-2xl sm:text-xl md:text-lg font-bold mt-1">{libraryStats.totalBooks}</p>
               </div>
-              <BookOpen className="h-8 w-8 text-primary" />
+              <BookOpen className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-primary shrink-0" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
+          <CardContent className="pt-6 sm:pt-5 md:pt-4">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-sm text-muted-foreground">Available</p>
-                <p className="text-2xl font-bold text-success mt-1">
+                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Available</p>
+                <p className="text-2xl sm:text-xl md:text-lg font-bold text-success mt-1">
                   {libraryStats.availableBooks}
                 </p>
               </div>
-              <BookOpen className="h-8 w-8 text-success" />
+              <BookOpen className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-success shrink-0" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
+          <CardContent className="pt-6 sm:pt-5 md:pt-4">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-sm text-muted-foreground">Issued</p>
-                <p className="text-2xl font-bold text-warning mt-1">
+                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Issued</p>
+                <p className="text-2xl sm:text-xl md:text-lg font-bold text-warning mt-1">
                   {libraryStats.issuedBooks}
                 </p>
               </div>
-              <Users className="h-8 w-8 text-warning" />
+              <Users className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-warning shrink-0" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
+          <CardContent className="pt-6 sm:pt-5 md:pt-4">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-sm text-muted-foreground">Overdue</p>
-                <p className="text-2xl font-bold text-destructive mt-1">
+                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Overdue</p>
+                <p className="text-2xl sm:text-xl md:text-lg font-bold text-destructive mt-1">
                   {libraryStats.overdueBooks}
                 </p>
               </div>
-              <AlertCircle className="h-8 w-8 text-destructive" />
+              <AlertCircle className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-destructive shrink-0" />
             </div>
           </CardContent>
         </Card>
@@ -162,17 +164,17 @@ export function LibraryManagementTab() {
       {/* Books Inventory */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-3">
             <div>
-              <CardTitle>Books Inventory</CardTitle>
-              <CardDescription>All books in the library collection</CardDescription>
+              <CardTitle className="text-xl sm:text-lg md:text-base">Books Inventory</CardTitle>
+              <CardDescription className="text-sm sm:text-xs">All books in the library collection</CardDescription>
             </div>
             <div className="flex items-center gap-2">
-              <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <div className="relative flex-1 sm:flex-none">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 sm:h-3 sm:w-3 text-muted-foreground" />
                 <Input 
                   placeholder="Search books..." 
-                  className="pl-8 w-64"
+                  className="pl-8 w-full sm:w-64 min-h-[44px] sm:min-h-[40px]"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -240,8 +242,8 @@ export function LibraryManagementTab() {
       {/* Recent Issues */}
       <Card>
         <CardHeader>
-          <CardTitle>Recent Book Issues</CardTitle>
-          <CardDescription>Latest book borrowing records</CardDescription>
+          <CardTitle className="text-xl sm:text-lg md:text-base">Recent Book Issues</CardTitle>
+          <CardDescription className="text-sm sm:text-xs">Latest book borrowing records</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>

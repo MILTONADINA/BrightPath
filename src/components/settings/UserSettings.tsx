@@ -67,58 +67,61 @@ export function UserSettings() {
   };
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className="space-y-4 sm:space-y-3 md:space-y-6">
       {/* Profile Information */}
       <Card>
-        <CardHeader className="p-4 md:p-6">
-          <CardTitle className="flex items-center gap-2 text-lg md:text-xl">
-            <User className="h-4 w-4 md:h-5 md:w-5" />
+        <CardHeader className="p-4 sm:p-5 md:p-6">
+          <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-lg sm:text-base md:text-xl">
+            <User className="h-4 w-4 sm:h-3 sm:w-3 md:h-5 md:w-5" />
             Profile Information
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 p-4 md:p-6">
-          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
-            <div className="h-16 w-16 md:h-20 md:w-20 rounded-full bg-primary/10 flex items-center justify-center">
-              <User className="h-8 w-8 md:h-10 md:w-10 text-primary" />
+        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-3">
+            <div className="h-16 w-16 sm:h-14 sm:w-14 md:h-20 md:w-20 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+              <User className="h-8 w-8 sm:h-7 sm:w-7 md:h-10 md:w-10 text-primary" />
             </div>
             <div className="text-center sm:text-left">
-              <Button variant="outline" size="sm" className="h-9 md:h-10">
-                <Camera className="h-4 w-4 mr-2" />
+              <Button variant="outline" size="sm" className="h-9 sm:h-8 md:h-10 min-h-[44px] sm:min-h-[40px] touch-manipulation">
+                <Camera className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
                 Change Photo
               </Button>
-              <p className="text-xs md:text-sm text-muted-foreground mt-1">
+              <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground mt-1">
                 JPG, PNG or GIF. Max size 2MB.
               </p>
             </div>
           </div>
           
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="fullName">Full Name</Label>
+          <div className="grid gap-4 sm:gap-3 sm:grid-cols-2">
+            <div className="space-y-2 sm:space-y-1.5">
+              <Label htmlFor="fullName" className="text-sm sm:text-xs md:text-sm">Full Name</Label>
               <Input
                 id="fullName"
                 value={settings.fullName}
                 onChange={(e) => setSettings({ ...settings, fullName: e.target.value })}
+                className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+            <div className="space-y-2 sm:space-y-1.5">
+              <Label htmlFor="email" className="text-sm sm:text-xs md:text-sm">Email</Label>
               <Input
                 id="email"
                 type="email"
                 value={settings.email}
                 onChange={(e) => setSettings({ ...settings, email: e.target.value })}
+                className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
               />
             </div>
           </div>
           
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone</Label>
+          <div className="grid gap-4 sm:gap-3 md:grid-cols-2">
+            <div className="space-y-2 sm:space-y-1.5">
+              <Label htmlFor="phone" className="text-sm sm:text-xs md:text-sm">Phone</Label>
               <Input
                 id="phone"
                 value={settings.phone}
                 onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
+                className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
               />
             </div>
           </div>
@@ -127,10 +130,10 @@ export function UserSettings() {
 
       {/* Preferences */}
       <Card>
-        <CardHeader className="p-4 md:p-6">
-          <CardTitle className="text-lg md:text-xl">Preferences</CardTitle>
+        <CardHeader className="p-4 sm:p-5 md:p-6">
+          <CardTitle className="text-lg sm:text-base md:text-xl">Preferences</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 p-4 md:p-6">
+        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="language" className="text-sm md:text-base">Language</Label>

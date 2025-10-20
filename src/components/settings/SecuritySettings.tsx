@@ -116,89 +116,92 @@ export function SecuritySettings() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-8">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex items-center justify-center py-8 sm:py-6">
+        <Loader2 className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className="space-y-4 sm:space-y-3 md:space-y-6">
       {/* Password Settings */}
       <Card>
-        <CardHeader className="p-4 md:p-6">
-          <CardTitle className="flex items-center gap-2 text-lg md:text-xl">
-            <Key className="h-4 w-4 md:h-5 md:w-5" />
+        <CardHeader className="p-4 sm:p-5 md:p-6">
+          <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-lg sm:text-base md:text-xl">
+            <Key className="h-4 w-4 sm:h-3 sm:w-3 md:h-5 md:w-5" />
             Password Settings
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 p-4 md:p-6">
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="currentPassword">Current Password</Label>
+        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
+          <div className="space-y-4 sm:space-y-3">
+            <div className="space-y-2 sm:space-y-1.5">
+              <Label htmlFor="currentPassword" className="text-sm sm:text-xs md:text-sm">Current Password</Label>
               <div className="relative">
                 <Input
                   id="currentPassword"
                   type={showPasswords.current ? "text" : "password"}
                   value={passwordSettings.currentPassword}
                   onChange={(e) => setPasswordSettings({ ...passwordSettings, currentPassword: e.target.value })}
+                  className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px] pr-10"
                 />
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent touch-manipulation"
                   onClick={() => setShowPasswords({ ...showPasswords, current: !showPasswords.current })}
                 >
-                  {showPasswords.current ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPasswords.current ? <EyeOff className="h-4 w-4 sm:h-3 sm:w-3" /> : <Eye className="h-4 w-4 sm:h-3 sm:w-3" />}
                 </Button>
               </div>
             </div>
             
-            <div className="space-y-2">
-              <Label htmlFor="newPassword">New Password</Label>
+            <div className="space-y-2 sm:space-y-1.5">
+              <Label htmlFor="newPassword" className="text-sm sm:text-xs md:text-sm">New Password</Label>
               <div className="relative">
                 <Input
                   id="newPassword"
                   type={showPasswords.new ? "text" : "password"}
                   value={passwordSettings.newPassword}
                   onChange={(e) => setPasswordSettings({ ...passwordSettings, newPassword: e.target.value })}
+                  className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px] pr-10"
                 />
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent touch-manipulation"
                   onClick={() => setShowPasswords({ ...showPasswords, new: !showPasswords.new })}
                 >
-                  {showPasswords.new ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPasswords.new ? <EyeOff className="h-4 w-4 sm:h-3 sm:w-3" /> : <Eye className="h-4 w-4 sm:h-3 sm:w-3" />}
                 </Button>
               </div>
             </div>
             
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm New Password</Label>
+            <div className="space-y-2 sm:space-y-1.5">
+              <Label htmlFor="confirmPassword" className="text-sm sm:text-xs md:text-sm">Confirm New Password</Label>
               <div className="relative">
                 <Input
                   id="confirmPassword"
                   type={showPasswords.confirm ? "text" : "password"}
                   value={passwordSettings.confirmPassword}
                   onChange={(e) => setPasswordSettings({ ...passwordSettings, confirmPassword: e.target.value })}
+                  className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px] pr-10"
                 />
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent touch-manipulation"
                   onClick={() => setShowPasswords({ ...showPasswords, confirm: !showPasswords.confirm })}
                 >
-                  {showPasswords.confirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPasswords.confirm ? <EyeOff className="h-4 w-4 sm:h-3 sm:w-3" /> : <Eye className="h-4 w-4 sm:h-3 sm:w-3" />}
                 </Button>
               </div>
             </div>
             
-            <Button onClick={handlePasswordChange} className="w-full h-11 md:h-10">
-              <Key className="h-4 w-4 mr-2" />
+            <Button onClick={handlePasswordChange} className="w-full h-11 sm:h-10 md:h-10 min-h-[52px] sm:min-h-[44px] touch-manipulation">
+              <Key className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
               Change Password
             </Button>
           </div>
@@ -207,37 +210,38 @@ export function SecuritySettings() {
 
       {/* Two-Factor Authentication */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Smartphone className="h-5 w-5" />
+        <CardHeader className="p-4 sm:p-5 md:p-6">
+          <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-lg sm:text-base md:text-xl">
+            <Smartphone className="h-5 w-5 sm:h-4 sm:w-4 md:h-5 md:w-5" />
             Two-Factor Authentication
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Enable 2FA</Label>
-                <p className="text-sm text-muted-foreground">
+        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
+          <div className="space-y-4 sm:space-y-3">
+            <div className="flex items-start md:items-center justify-between gap-4 sm:gap-3">
+              <div className="space-y-0.5 flex-1">
+                <Label className="text-sm sm:text-xs md:text-base">Enable 2FA</Label>
+                <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground">
                   Add an extra layer of security to your account
                 </p>
               </div>
               <Switch
                 checked={settings.twoFactorEnabled}
                 onCheckedChange={(checked) => setSettings({ ...settings, twoFactorEnabled: checked })}
+                className="touch-manipulation"
               />
             </div>
             
             {settings.twoFactorEnabled && (
               <>
                 <Separator />
-                <div className="space-y-2">
-                  <Label htmlFor="twoFactorMethod" className="text-sm md:text-base">2FA Method</Label>
+                <div className="space-y-2 sm:space-y-1.5">
+                  <Label htmlFor="twoFactorMethod" className="text-sm sm:text-xs md:text-base">2FA Method</Label>
                   <Select
                     value={settings.twoFactorMethod}
                     onValueChange={(value) => setSettings({ ...settings, twoFactorMethod: value as 'sms' | 'email' | 'authenticator' })}
                   >
-                    <SelectTrigger id="twoFactorMethod" className="h-10 md:h-11">
+                    <SelectTrigger id="twoFactorMethod" className="h-10 sm:h-9 md:h-11 min-h-[48px] sm:min-h-[44px] md:min-h-[40px]">
                       <SelectValue placeholder="Select 2FA method" />
                     </SelectTrigger>
                     <SelectContent className="bg-popover z-50">
@@ -255,46 +259,49 @@ export function SecuritySettings() {
 
       {/* Session Settings */}
       <Card>
-        <CardHeader>
-          <CardTitle>Session Settings</CardTitle>
+        <CardHeader className="p-4 sm:p-5 md:p-6">
+          <CardTitle className="text-lg sm:text-base md:text-xl">Session Settings</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="sessionTimeout">Session Timeout (minutes)</Label>
+        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
+          <div className="space-y-4 sm:space-y-3">
+            <div className="space-y-2 sm:space-y-1.5">
+              <Label htmlFor="sessionTimeout" className="text-sm sm:text-xs md:text-sm">Session Timeout (minutes)</Label>
               <Input
                 id="sessionTimeout"
                 type="number"
                 value={settings.sessionTimeout}
                 onChange={(e) => setSettings({ ...settings, sessionTimeout: parseInt(e.target.value) })}
+                className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
               />
             </div>
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Auto Logout</Label>
-                <p className="text-sm text-muted-foreground">
+            <div className="flex items-start md:items-center justify-between gap-4 sm:gap-3">
+              <div className="space-y-0.5 flex-1">
+                <Label className="text-sm sm:text-xs md:text-base">Auto Logout</Label>
+                <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground">
                   Automatically log out after session timeout
                 </p>
               </div>
               <Switch
                 checked={settings.autoLogout}
                 onCheckedChange={(checked) => setSettings({ ...settings, autoLogout: checked })}
+                className="touch-manipulation"
               />
             </div>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Remember Device</Label>
-                <p className="text-sm text-muted-foreground">
+            <div className="flex items-start md:items-center justify-between gap-4 sm:gap-3">
+              <div className="space-y-0.5 flex-1">
+                <Label className="text-sm sm:text-xs md:text-base">Remember Device</Label>
+                <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground">
                   Keep me logged in on this device
                 </p>
               </div>
               <Switch
                 checked={settings.rememberDevice}
                 onCheckedChange={(checked) => setSettings({ ...settings, rememberDevice: checked })}
+                className="touch-manipulation"
               />
             </div>
           </div>
@@ -303,18 +310,18 @@ export function SecuritySettings() {
 
       {/* Privacy Settings */}
       <Card>
-        <CardHeader>
-          <CardTitle>Privacy Settings</CardTitle>
+        <CardHeader className="p-4 sm:p-5 md:p-6">
+          <CardTitle className="text-lg sm:text-base md:text-xl">Privacy Settings</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="profileVisibility" className="text-sm md:text-base">Profile Visibility</Label>
+        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
+          <div className="space-y-4 sm:space-y-3">
+            <div className="space-y-2 sm:space-y-1.5">
+              <Label htmlFor="profileVisibility" className="text-sm sm:text-xs md:text-base">Profile Visibility</Label>
               <Select
                 value={settings.profileVisibility}
                 onValueChange={(value) => setSettings({ ...settings, profileVisibility: value as 'private' | 'school' | 'public' })}
               >
-                <SelectTrigger id="profileVisibility" className="h-10 md:h-11">
+                <SelectTrigger id="profileVisibility" className="h-10 sm:h-9 md:h-11 min-h-[48px] sm:min-h-[44px] md:min-h-[40px]">
                   <SelectValue placeholder="Select visibility" />
                 </SelectTrigger>
                 <SelectContent className="bg-popover z-50">

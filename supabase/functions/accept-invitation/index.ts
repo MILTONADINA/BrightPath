@@ -223,12 +223,26 @@ const handler = async (req: Request): Promise<Response> => {
           .single();
 
         if (studentRecord && invitation.class_id) {
-          // Enroll in class
-          await supabaseAdmin.from("enrollments").insert({
-            student_id: studentRecord.id,
-            class_section_id: invitation.class_id,
-            enrolled_at: new Date().toISOString(),
-          });
+          // Get current academic year
+          const { data: currentYear } = await supabaseAdmin
+            .from("academic_years")
+            .select("id")
+            .eq("tenant_id", invitation.tenant_id)
+            .eq("is_current", true)
+            .single();
+
+          if (currentYear) {
+            // Enroll in class
+            await supabaseAdmin.from("enrollments").insert({
+              student_id: studentRecord.id,
+              class_section_id: invitation.class_id,
+              academic_year_id: currentYear.id,
+              enrollment_date: new Date().toISOString().split('T')[0],
+              status: 'active',
+            });
+          } else {
+            console.error("No current academic year found for tenant");
+          }
         }
       }
     }

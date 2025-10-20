@@ -31,39 +31,39 @@ const Reports = () => {
           </p>
         </div>
 
-        <Tabs defaultValue="student" className="space-y-6 sm:space-y-6">
-          <TabsList className="w-full sm:w-auto flex-wrap h-auto gap-2 sm:gap-0 p-1.5 sm:p-1">
-            <TabsTrigger value="student" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation flex-1 sm:flex-initial">
+        <Tabs defaultValue="student" className="space-y-6 sm:space-y-5 md:space-y-6">
+          <TabsList className="w-full sm:w-auto flex-wrap h-auto gap-2 sm:gap-1 p-2 sm:p-1.5 md:p-1">
+            <TabsTrigger value="student" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
               <span className="hidden sm:inline">Student Reports</span>
               <span className="sm:hidden">Student</span>
             </TabsTrigger>
-            <TabsTrigger value="class" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation flex-1 sm:flex-initial">
+            <TabsTrigger value="class" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
               <span className="hidden sm:inline">Class Reports</span>
               <span className="sm:hidden">Class</span>
             </TabsTrigger>
-            <TabsTrigger value="bulk" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation flex-1 sm:flex-initial">
+            <TabsTrigger value="bulk" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
               <span className="hidden sm:inline">Bulk Reports</span>
               <span className="sm:hidden">Bulk</span>
             </TabsTrigger>
-            <TabsTrigger value="financial" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation flex-1 sm:flex-initial">
+            <TabsTrigger value="financial" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
               <span className="hidden sm:inline">Financial Reports</span>
               <span className="sm:hidden">Financial</span>
             </TabsTrigger>
-            <TabsTrigger value="attendance" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation flex-1 sm:flex-initial">
+            <TabsTrigger value="attendance" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
               <span className="hidden sm:inline">Attendance Reports</span>
               <span className="sm:hidden">Attendance</span>
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="student" className="space-y-4">
+          <TabsContent value="student" className="space-y-5 sm:space-y-4">
             <Card>
-              <CardHeader>
-                <CardTitle>Generate Student Report</CardTitle>
-                <CardDescription>
+              <CardHeader className="p-6 sm:p-5 md:p-6">
+                <CardTitle className="text-2xl sm:text-xl md:text-lg">Generate Student Report</CardTitle>
+                <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1.5 md:mt-1">
                   Select a student and term to generate a comprehensive report card
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-5 sm:space-y-4 p-6 sm:p-5 md:p-6">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="student">Student</Label>

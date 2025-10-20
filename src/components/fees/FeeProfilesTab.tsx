@@ -51,40 +51,45 @@ export function FeeProfilesTab() {
   return (
     <>
       <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Fee Profiles</CardTitle>
-            <div className="flex gap-2">
+        <CardHeader className="p-6 sm:p-5 md:p-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-3 md:gap-2">
+            <CardTitle className="text-2xl sm:text-xl md:text-lg">Fee Profiles</CardTitle>
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-2 w-full sm:w-auto">
               <Button
                 variant="outline"
                 onClick={handleExport}
                 disabled={!feeProfiles || feeProfiles.length === 0}
+                className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
               >
-                <Download className="mr-2 h-4 w-4" />
+                <Download className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                 Export
               </Button>
               <Button onClick={() => {
                 setEditingProfile(null);
                 setIsDialogOpen(true);
-              }}>
-                <Plus className="mr-2 h-4 w-4" />
+              }}
+              className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
+              >
+                <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                 Create Fee Profile
               </Button>
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-6 sm:p-5 md:p-6">
           {isLoading ? (
-            <div>Loading...</div>
+            <div className="text-center py-12 sm:py-10 md:py-8">
+              <p className="text-xl sm:text-lg md:text-base text-muted-foreground">Loading...</p>
+            </div>
           ) : !feeProfiles || feeProfiles.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <DollarSign className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No Fee Profiles</h3>
-              <p className="text-sm text-muted-foreground mb-4">
+            <div className="flex flex-col items-center justify-center py-16 sm:py-14 md:py-12 text-center">
+              <DollarSign className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 text-muted-foreground mb-6 sm:mb-5 md:mb-4" />
+              <h3 className="text-2xl sm:text-xl md:text-lg font-semibold mb-3 sm:mb-2">No Fee Profiles</h3>
+              <p className="text-base sm:text-sm md:text-sm text-muted-foreground mb-6 sm:mb-5 md:mb-4 max-w-md">
                 Create fee profiles to generate invoices for students
               </p>
-              <Button onClick={() => setIsDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
+              <Button onClick={() => setIsDialogOpen(true)} className="min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
+                <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                 Create Fee Profile
               </Button>
             </div>

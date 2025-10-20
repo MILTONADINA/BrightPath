@@ -108,20 +108,20 @@ export function AssessmentsTab() {
   return (
     <>
       <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Assessments</CardTitle>
+        <CardHeader className="p-6 sm:p-5 md:p-6">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-4 md:gap-3">
+            <div className="flex-1 min-w-0">
+              <CardTitle className="text-2xl sm:text-xl md:text-lg">Assessments</CardTitle>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-2 w-full lg:w-auto">
               <Select value={selectedTerm} onValueChange={setSelectedTerm}>
-                <SelectTrigger className="w-[200px]">
+                <SelectTrigger className="w-full sm:w-[240px] min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm">
                   <SelectValue placeholder="All Terms" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Terms</SelectItem>
+                  <SelectItem value="all" className="text-lg sm:text-base md:text-sm py-4 sm:py-3 md:py-2">All Terms</SelectItem>
                   {terms?.map((term) => (
-                    <SelectItem key={term.id} value={term.id}>
+                    <SelectItem key={term.id} value={term.id} className="text-lg sm:text-base md:text-sm py-4 sm:py-3 md:py-2">
                       {term.name} {term.is_current ? "(Current)" : ""}
                     </SelectItem>
                   ))}
@@ -131,26 +131,30 @@ export function AssessmentsTab() {
                 <Button onClick={() => {
                   setEditingAssessment(null);
                   setIsCreateDialogOpen(true);
-                }}>
-                  <Plus className="mr-2 h-4 w-4" />
+                }}
+                className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
+                >
+                  <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                   Create Assessment
                 </Button>
               </ProtectedFeature>
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-6 sm:p-5 md:p-6">
           {isLoading ? (
-            <div>Loading...</div>
+            <div className="text-center py-12 sm:py-10 md:py-8">
+              <p className="text-xl sm:text-lg md:text-base text-muted-foreground">Loading...</p>
+            </div>
           ) : !assessments || assessments.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No Assessments</h3>
-              <p className="text-sm text-muted-foreground mb-4">
+            <div className="flex flex-col items-center justify-center py-16 sm:py-14 md:py-12 text-center">
+              <FileText className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 text-muted-foreground mb-6 sm:mb-5 md:mb-4" />
+              <h3 className="text-2xl sm:text-xl md:text-lg font-semibold mb-3 sm:mb-2">No Assessments</h3>
+              <p className="text-base sm:text-sm md:text-sm text-muted-foreground mb-6 sm:mb-5 md:mb-4 max-w-md">
                 Create your first assessment to start recording grades
               </p>
-              <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
+              <Button onClick={() => setIsCreateDialogOpen(true)} className="min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
+                <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                 Create Assessment
               </Button>
             </div>

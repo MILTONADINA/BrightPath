@@ -125,40 +125,41 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
 
   return (
     <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>Grade Entry Spreadsheet</CardTitle>
-            <CardDescription>
+      <CardHeader className="p-6 sm:p-5 md:p-6">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-4 md:gap-3">
+          <div className="flex-1 min-w-0">
+            <CardTitle className="text-2xl sm:text-xl md:text-lg">Grade Entry Spreadsheet</CardTitle>
+            <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1">
               {assessment.name} - Total Marks: {assessment.total_marks}
               {assessment.passing_marks && ` | Pass: ${assessment.passing_marks}`}
             </CardDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-2 w-full lg:w-auto">
             {changedCount > 0 && (
-              <Badge variant="secondary">
-                <AlertCircle className="mr-1 h-3 w-3" />
+              <Badge variant="secondary" className="text-base sm:text-sm md:text-xs px-4 sm:px-3 md:px-2 py-2 sm:py-1.5 md:py-0.5 justify-center">
+                <AlertCircle className="mr-2 sm:mr-1 h-5 w-5 sm:h-4 sm:w-4 md:h-3 md:w-3" />
                 {changedCount} unsaved
               </Badge>
             )}
             {saveStatus === "saved" && (
-              <Badge variant="default">
-                <CheckCircle2 className="mr-1 h-3 w-3" />
+              <Badge variant="default" className="text-base sm:text-sm md:text-xs px-4 sm:px-3 md:px-2 py-2 sm:py-1.5 md:py-0.5 justify-center">
+                <CheckCircle2 className="mr-2 sm:mr-1 h-5 w-5 sm:h-4 sm:w-4 md:h-3 md:w-3" />
                 Saved
               </Badge>
             )}
             <Button
               onClick={handleSave}
               disabled={changedCount === 0 || saveStatus === "saving"}
+              className="min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
             >
               {saveStatus === "saving" ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 animate-spin" />
                   Saving...
                 </>
               ) : (
                 <>
-                  <Save className="mr-2 h-4 w-4" />
+                  <Save className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                   Save All
                 </>
               )}

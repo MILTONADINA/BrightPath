@@ -5812,72 +5812,6 @@ export type Database = {
           },
         ]
       }
-      user_invitations: {
-        Row: {
-          created_at: string | null
-          email: string
-          expires_at: string
-          full_name: string
-          id: string
-          invited_by: string | null
-          metadata: Json | null
-          phone: string | null
-          role: Database["public"]["Enums"]["app_role"]
-          school_id: string
-          temporary_password_hash: string
-          tenant_id: string
-          used: boolean | null
-          used_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          email: string
-          expires_at?: string
-          full_name: string
-          id?: string
-          invited_by?: string | null
-          metadata?: Json | null
-          phone?: string | null
-          role: Database["public"]["Enums"]["app_role"]
-          school_id: string
-          temporary_password_hash: string
-          tenant_id: string
-          used?: boolean | null
-          used_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          email?: string
-          expires_at?: string
-          full_name?: string
-          id?: string
-          invited_by?: string | null
-          metadata?: Json | null
-          phone?: string | null
-          role?: Database["public"]["Enums"]["app_role"]
-          school_id?: string
-          temporary_password_hash?: string
-          tenant_id?: string
-          used?: boolean | null
-          used_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "user_invitations_school_id_fkey"
-            columns: ["school_id"]
-            isOneToOne: false
-            referencedRelation: "schools"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "user_invitations_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       user_invitations_v2: {
         Row: {
           accepted_at: string | null
@@ -6340,6 +6274,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      archive_expired_invitations: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       can_send_message: {
         Args: {
           p_is_bulk?: boolean
@@ -6406,19 +6344,6 @@ export type Database = {
           profile_id: string
           student_id: string
         }[]
-      }
-      create_user_invitation: {
-        Args: {
-          p_email: string
-          p_full_name: string
-          p_invited_by: string
-          p_phone: string
-          p_role: Database["public"]["Enums"]["app_role"]
-          p_school_id: string
-          p_temporary_password: string
-          p_tenant_id: string
-        }
-        Returns: string
       }
       get_event_attendees: {
         Args: { p_event_id: string }

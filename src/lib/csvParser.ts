@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { createInvitation } from "./auth/invitations";
 
 export interface StudentCSVRow {
   full_name: string;
@@ -121,6 +122,24 @@ export async function bulkImportStudents(
       });
 
       if (error) throw error;
+
+      // Create invitation for student if email is provided
+      if (row.email) {
+        try {
+          const username = row.admission_number.toLowerCase().replace(/\s+/g, '.');
+          await createInvitation({
+            username,
+            display_name: row.full_name,
+            email: row.email,
+            phone: row.phone,
+            role: 'student',
+            tenant_note: `Bulk imported on ${new Date().toLocaleDateString()}`
+          });
+        } catch (inviteError) {
+          console.error('Failed to create invitation for student:', inviteError);
+          // Don't fail the import if invitation creation fails
+        }
+      }
 
       result.success++;
     } catch (error: any) {

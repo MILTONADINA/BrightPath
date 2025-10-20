@@ -5,62 +5,47 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { createInvitation } from "@/lib/auth/invitations";
 import { Loader2, UserPlus } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
 
+/**
+ * DEPRECATED: Use InviteUserDialog instead
+ * This component uses the old invitation system and is kept for backward compatibility
+ */
 export function UserInvitationForm() {
   const { toast } = useToast();
-  const { profile } = useAuth();
   const [isCreating, setIsCreating] = useState(false);
   
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [role, setRole] = useState<string>("");
-  const [temporaryPassword, setTemporaryPassword] = useState("");
-
-  const generatePassword = () => {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$%^&*";
-    let password = "";
-    for (let i = 0; i < 12; i++) {
-      password += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    setTemporaryPassword(password);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!profile?.tenant_id || !profile?.school_id) {
-      toast({
-        title: "Error",
-        description: "Unable to determine your school. Please try again.",
-        variant: "destructive"
-      });
-      return;
-    }
 
     setIsCreating(true);
 
     try {
-      // Call server function to create invitation with hashed password
-      const { data, error: inviteError } = await supabase.rpc('create_user_invitation', {
-        p_tenant_id: profile.tenant_id,
-        p_school_id: profile.school_id,
-        p_email: email,
-        p_full_name: fullName,
-        p_phone: phone || null,
-        p_role: role as any,
-        p_temporary_password: temporaryPassword,
-        p_invited_by: profile.id
+      // Generate username from full name
+      const username = fullName.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
+      
+      const result = await createInvitation({
+        username,
+        display_name: fullName,
+        email,
+        phone,
+        role,
+        tenant_note: `Created via legacy form`
       });
 
-      if (inviteError) throw inviteError;
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to create invitation');
+      }
 
       toast({
         title: "User Invited Successfully",
-        description: `Temporary password: ${temporaryPassword}. Please share this securely with the user.`
+        description: `Temporary password: ${result.tempPassword}. Please share this securely with the user.`
       });
 
       // Reset form
@@ -68,7 +53,6 @@ export function UserInvitationForm() {
       setEmail("");
       setPhone("");
       setRole("");
-      setTemporaryPassword("");
     } catch (error: any) {
       toast({
         title: "Error Creating Invitation",
@@ -141,30 +125,6 @@ export function UserInvitationForm() {
                 </SelectContent>
               </Select>
             </div>
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="temp-password">Temporary Password *</Label>
-            <div className="flex gap-2">
-              <Input
-                id="temp-password"
-                type="text"
-                value={temporaryPassword}
-                onChange={(e) => setTemporaryPassword(e.target.value)}
-                placeholder="Generate or enter password"
-                required
-              />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={generatePassword}
-              >
-                Generate
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              User must change this password on first login
-            </p>
           </div>
 
           <Button type="submit" disabled={isCreating} className="w-full">

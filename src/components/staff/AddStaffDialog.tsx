@@ -27,7 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDepartments } from "@/hooks/useStaff";
-import { supabase } from "@/integrations/supabase/client";
+import { createInvitation } from "@/lib/auth/invitations";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -76,41 +76,29 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
   const onSubmit = async (data: StaffFormData) => {
     try {
-      // Get current user's profile for tenant and school info
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('tenant_id, school_id')
-        .eq('id', user.id)
-        .single();
-
-      if (!profile) throw new Error("Profile not found");
-
-      // Generate temporary password
-      const tempPassword = Math.random().toString(36).slice(-8) + Math.random().toString(36).slice(-8).toUpperCase();
+      // Generate username from full name
+      const username = data.full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
 
       // Create invitation for staff member
-      const { data: invitationId, error: inviteError } = await supabase.rpc('create_user_invitation', {
-        p_tenant_id: profile.tenant_id,
-        p_school_id: profile.school_id,
-        p_email: data.email,
-        p_full_name: data.full_name,
-        p_phone: data.phone || '',
-        p_role: data.role as any,
-        p_temporary_password: tempPassword,
-        p_invited_by: user.id
+      const result = await createInvitation({
+        username,
+        display_name: data.full_name,
+        email: data.email,
+        phone: data.phone,
+        role: data.role,
+        department_id: data.department_id || undefined,
+        tenant_note: `Staff member - Hire date: ${data.hire_date}`
       });
 
-      if (inviteError) throw inviteError;
-      if (!invitationId) throw new Error("Failed to create invitation");
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to create invitation');
+      }
 
       queryClient.invalidateQueries({ queryKey: ["staff"] });
       
       toast({
         title: "Staff Invitation Created",
-        description: `Invitation sent to ${data.full_name}. Temporary password: ${tempPassword}`,
+        description: `Invitation sent to ${data.full_name}. Temporary password: ${result.tempPassword}`,
       });
 
       form.reset();

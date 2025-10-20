@@ -88,20 +88,20 @@ export function DeploymentReadinessPanel() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex gap-4">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
             <Button 
               onClick={runTests} 
               disabled={isRunning}
-              className="w-full sm:w-auto"
+              className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px] text-base sm:text-sm touch-manipulation"
             >
               {isRunning ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />
                   Running Tests...
                 </>
               ) : (
                 <>
-                  <Play className="mr-2 h-4 w-4" />
+                  <Play className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                   Run Deployment Tests
                 </>
               )}
@@ -111,34 +111,34 @@ export function DeploymentReadinessPanel() {
               <Button 
                 onClick={downloadReport} 
                 variant="outline"
-                className="w-full sm:w-auto"
+                className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px] text-base sm:text-sm touch-manipulation"
               >
-                <Download className="mr-2 h-4 w-4" />
+                <Download className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                 Download Report
               </Button>
             )}
           </div>
 
           {score !== null && (
-            <div className="space-y-2">
+            <div className="space-y-3 sm:space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Deployment Readiness Score</span>
-                <span className="text-2xl font-bold">{score}%</span>
+                <span className="text-base sm:text-sm font-medium">Deployment Readiness Score</span>
+                <span className="text-2xl sm:text-xl md:text-2xl font-bold">{score}%</span>
               </div>
-              <Progress value={score} className="h-2" />
+              <Progress value={score} className="h-3 sm:h-2" />
               
-              <div className="grid grid-cols-3 gap-4 pt-2">
+              <div className="grid grid-cols-3 gap-4 sm:gap-3 pt-3 sm:pt-2">
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600">{passedCount}</div>
-                  <div className="text-xs text-muted-foreground">Passed</div>
+                  <div className="text-2xl sm:text-xl md:text-2xl font-bold text-green-600">{passedCount}</div>
+                  <div className="text-sm sm:text-xs text-muted-foreground">Passed</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-yellow-600">{warningCount}</div>
-                  <div className="text-xs text-muted-foreground">Warnings</div>
+                  <div className="text-2xl sm:text-xl md:text-2xl font-bold text-yellow-600">{warningCount}</div>
+                  <div className="text-sm sm:text-xs text-muted-foreground">Warnings</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-red-600">{failedCount}</div>
-                  <div className="text-xs text-muted-foreground">Failed</div>
+                  <div className="text-2xl sm:text-xl md:text-2xl font-bold text-red-600">{failedCount}</div>
+                  <div className="text-sm sm:text-xs text-muted-foreground">Failed</div>
                 </div>
               </div>
             </div>

@@ -3,7 +3,7 @@
  * For admins to create and manage username-based invitations
  */
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,8 +12,8 @@ import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
 import { listInvitations, resendInvitation, cancelInvitation } from "@/lib/auth/invitations";
 import { useAuth } from "@/contexts/AuthContext";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { Plus, Mail, Clock, CheckCircle, XCircle, RefreshCw, Ban } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { Plus, Mail, Clock, CheckCircle, XCircle, RefreshCw, Ban, Copy, Check, TrendingUp, X } from "lucide-react";
+import { formatDistanceToNow, format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 
 export default function UserInvitations() {
@@ -22,6 +22,7 @@ export default function UserInvitations() {
   const [showInviteDialog, setShowInviteDialog] = useState(false);
   const [resendingIds, setResendingIds] = useState<Set<string>>(new Set());
   const [cancellingIds, setCancellingIds] = useState<Set<string>>(new Set());
+  const [copiedLink, setCopiedLink] = useState<string | null>(null);
 
   const { data: invitations, isLoading, refetch } = useQuery({
     queryKey: ["invitations", profile?.tenant_id],
@@ -60,6 +61,17 @@ export default function UserInvitations() {
     }
   };
 
+  const handleCopyLink = async (token: string) => {
+    const link = `${window.location.origin}/accept-invite?token=${token}`;
+    await navigator.clipboard.writeText(link);
+    setCopiedLink(token);
+    setTimeout(() => setCopiedLink(null), 2000);
+    toast({
+      title: "Copied!",
+      description: "Invitation link copied to clipboard",
+    });
+  };
+
   const handleCancel = async (invitationId: string) => {
     setCancellingIds(prev => new Set(prev).add(invitationId));
     try {
@@ -88,6 +100,19 @@ export default function UserInvitations() {
     }
   };
 
+  // Analytics calculations
+  const analytics = useMemo(() => {
+    if (!invitations) return { total: 0, pending: 0, accepted: 0, expired: 0, cancelled: 0 };
+    
+    return {
+      total: invitations.length,
+      pending: invitations.filter(i => i.status === 'pending' && new Date(i.expires_at) > new Date()).length,
+      accepted: invitations.filter(i => i.status === 'accepted').length,
+      expired: invitations.filter(i => i.status === 'pending' && new Date(i.expires_at) <= new Date()).length,
+      cancelled: invitations.filter(i => i.status === 'cancelled').length,
+    };
+  }, [invitations]);
+
   const getStatusBadge = (status: string, expiresAt: string) => {
     const isExpired = new Date(expiresAt) < new Date();
     
@@ -108,18 +133,69 @@ export default function UserInvitations() {
   }
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="container mx-auto p-6 space-y-6">
+      <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold">User Invitations</h1>
-          <p className="text-muted-foreground">
-            Manage username-based invitations for staff and students
+          <p className="text-muted-foreground mt-2">
+            Create and manage username-based invitations for new users
           </p>
         </div>
         <Button onClick={() => setShowInviteDialog(true)}>
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="mr-2 h-4 w-4" />
           Create Invitation
         </Button>
+      </div>
+
+      {/* Analytics Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Total Invitations</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-primary" />
+              <span className="text-2xl font-bold">{analytics.total}</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Pending</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-blue-500" />
+              <span className="text-2xl font-bold">{analytics.pending}</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Accepted</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-2">
+              <CheckCircle className="h-4 w-4 text-green-500" />
+              <span className="text-2xl font-bold">{analytics.accepted}</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Expired/Cancelled</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-2">
+              <X className="h-4 w-4 text-destructive" />
+              <span className="text-2xl font-bold">{analytics.expired + analytics.cancelled}</span>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <div className="grid gap-4">
@@ -181,6 +257,18 @@ export default function UserInvitations() {
                     </p>
                   </div>
                   <div className="mt-3 flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleCopyLink(invitation.invitation_token)}
+                    >
+                      {copiedLink === invitation.invitation_token ? (
+                        <Check className="h-4 w-4 mr-2" />
+                      ) : (
+                        <Copy className="h-4 w-4 mr-2" />
+                      )}
+                      {copiedLink === invitation.invitation_token ? "Copied!" : "Copy Link"}
+                    </Button>
                     <Button
                       size="sm"
                       variant="outline"

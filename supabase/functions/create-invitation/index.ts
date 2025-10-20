@@ -104,6 +104,31 @@ serve(async (req) => {
 
     console.log('Invitation created successfully:', invitation.id);
 
+    // Auto-send email if email is provided and RESEND_API_KEY is configured
+    if (email && Deno.env.get('RESEND_API_KEY')) {
+      try {
+        const invitationLink = `${req.headers.get('origin') || 'https://yourapp.com'}/accept-invite?token=${invitation_token}`;
+        
+        const emailResult = await supabaseClient.functions.invoke('send-invitation-email', {
+          body: {
+            invitation_id: invitation.id,
+            invitation_link: invitationLink,
+            temp_password: temp_password
+          }
+        });
+
+        if (emailResult.error) {
+          console.error('Failed to send invitation email:', emailResult.error);
+          // Don't fail the invitation creation if email fails
+        } else {
+          console.log('Invitation email sent successfully');
+        }
+      } catch (emailError) {
+        console.error('Error sending invitation email:', emailError);
+        // Don't fail the invitation creation if email fails
+      }
+    }
+
     return new Response(
       JSON.stringify({ success: true, invitation }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

@@ -162,17 +162,17 @@ export function StudentFeeSearch() {
     <div className="space-y-6">
       {/* Search Section */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Search className="h-5 w-5" />
+        <CardHeader className="p-6 sm:p-5 md:p-6">
+          <CardTitle className="flex items-center gap-3 sm:gap-2 text-2xl sm:text-xl md:text-lg">
+            <Search className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
             Search Student Fee Profile
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1">
             Search by student name or admission number to view their fee details
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="flex gap-2">
+        <CardContent className="p-6 sm:p-5 md:p-6">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
             <div className="flex-1">
               <Input
                 placeholder="Enter student name or admission number..."
@@ -183,14 +183,14 @@ export function StudentFeeSearch() {
                 }}
                 onKeyPress={handleKeyPress}
                 maxLength={100}
-                className={validationError ? "border-destructive" : ""}
+                className={`min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm ${validationError ? "border-destructive" : ""}`}
               />
               {validationError && (
-                <p className="text-sm text-destructive mt-1">{validationError}</p>
+                <p className="text-base sm:text-sm md:text-sm text-destructive mt-2 sm:mt-1">{validationError}</p>
               )}
             </div>
-            <Button onClick={handleSearch} disabled={searchTerm.length < 2}>
-              <Search className="h-4 w-4 mr-2" />
+            <Button onClick={handleSearch} disabled={searchTerm.length < 2} className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
+              <Search className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 mr-3 sm:mr-2" />
               Search
             </Button>
           </div>

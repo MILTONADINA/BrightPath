@@ -4,6 +4,7 @@
 
 import { Route } from "react-router-dom";
 import { lazy } from "react";
+import Profile from "@/pages/Profile";
 
 const MFASettings = lazy(() => import("@/pages/MFASettings"));
 const MessagingPreferences = lazy(() => import("@/pages/MessagingPreferences"));
@@ -15,6 +16,7 @@ const SubscriptionSettings = lazy(() => import("@/pages/settings/SubscriptionSet
 
 export const settingsRoutes = (
   <>
+    <Route path="/profile" element={<Profile />} />
     <Route path="/settings/mfa" element={<MFASettings />} />
     <Route path="/settings/messaging" element={<MessagingPreferences />} />
     <Route path="/settings/locale" element={<LocaleSettings />} />

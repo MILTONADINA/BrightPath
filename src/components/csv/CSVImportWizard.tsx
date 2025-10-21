@@ -17,6 +17,7 @@ interface LocalImportResult {
   success: number;
   failed: number;
   errors: string[];
+  credentials?: Array<{ email: string; name: string; temporaryPassword: string }>;
 }
 
 export function CSVImportWizard() {
@@ -80,6 +81,7 @@ export function CSVImportWizard() {
         success: importResult.success,
         failed: importResult.failed,
         errors: formattedErrors,
+        credentials: (importResult as any).credentials,
       });
 
       if (importResult.success > 0) {
@@ -200,6 +202,20 @@ export function CSVImportWizard() {
                         </div>
                       </ScrollArea>
                     </>
+                  )}
+                  {Array.isArray(result.credentials) && result.credentials.length > 0 && (
+                    <div className="mt-2">
+                      <p className="text-xs font-medium">Temporary credentials</p>
+                      <ScrollArea className="h-20 w-full rounded border p-1 mt-1">
+                        <div className="space-y-0.5">
+                          {result.credentials.map((c, i) => (
+                            <p key={i} className="text-xs text-muted-foreground font-mono leading-tight">
+                              {c.name} — {c.email}: {c.temporaryPassword}
+                            </p>
+                          ))}
+                        </div>
+                      </ScrollArea>
+                    </div>
                   )}
                 </div>
               </AlertDescription>

@@ -59,7 +59,7 @@ const availableRoles = [
 export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { data: departments = [] } = useDepartments();
+  const { data: departments = [], isLoading: isDepartmentsLoading } = useDepartments();
   
   const form = useForm<StaffFormData>({
     resolver: zodResolver(staffSchema),
@@ -200,16 +200,28 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                     <FormLabel className="text-xs">Department (Optional)</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value || undefined}>
                       <FormControl>
-                        <SelectTrigger className="h-8 text-sm">
-                          <SelectValue placeholder="Select dept" />
+                        <SelectTrigger className="h-8 text-sm" disabled={isDepartmentsLoading}>
+                          <SelectValue placeholder={
+                            isDepartmentsLoading 
+                              ? "Loading departments..." 
+                              : departments.length === 0 
+                                ? "No departments found" 
+                                : "Select department"
+                          } />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {departments.map((dept) => (
-                          <SelectItem key={dept.id} value={dept.id} className="text-sm">
-                            {dept.name}
+                        {departments.length === 0 ? (
+                          <SelectItem value="no-dept" disabled className="text-sm text-muted-foreground">
+                            No departments available
                           </SelectItem>
-                        ))}
+                        ) : (
+                          departments.map((dept) => (
+                            <SelectItem key={dept.id} value={dept.id} className="text-sm">
+                              {dept.name} ({dept.code})
+                            </SelectItem>
+                          ))
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage className="text-xs" />

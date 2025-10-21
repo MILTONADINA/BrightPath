@@ -82,10 +82,19 @@ export function CSVImportWizard() {
         errors: formattedErrors,
       });
 
-      toast({
-        title: "Import Complete",
-        description: `Successfully imported ${importResult.success} ${entityType}${importResult.failed > 0 ? ` with ${importResult.failed} errors` : ''}`,
-      });
+      if (importResult.success > 0) {
+        toast({
+          title: importResult.failed > 0 ? "Import Complete (with errors)" : "Import Complete",
+          description: `Imported ${importResult.success} ${entityType}${importResult.failed > 0 ? `, ${importResult.failed} failed` : ''}`,
+        });
+      } else {
+        toast({
+          title: "Import Failed",
+          description: formattedErrors[0] || "No records imported.",
+          variant: "destructive",
+        });
+      }
+
     } catch (error) {
       toast({
         title: "Import Failed",
@@ -97,6 +106,7 @@ export function CSVImportWizard() {
         failed: 0,
         errors: [error instanceof Error ? error.message : "Unknown error"],
       });
+
     } finally {
       setImporting(false);
       setProgress(100);

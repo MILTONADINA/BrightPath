@@ -73,6 +73,7 @@ serve(async (req) => {
         department_id,
         class_id,
         temp_password_hash,
+        temp_password, // Store plaintext for display (cleared on acceptance)
         invitation_token,
         expires_at,
         tenant_note,

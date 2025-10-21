@@ -94,6 +94,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
       }
 
       queryClient.invalidateQueries({ queryKey: ["staff"] });
+      queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
       
       toast({
         title: "Staff Invitation Created",

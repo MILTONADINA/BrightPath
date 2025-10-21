@@ -81,7 +81,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
       const staffRoles = ['admin','principal','teacher','finance_officer','exam_officer','hod'];
       const { data: invitesData, error: invitesError } = await supabase
         .from('user_invitations_v2')
-        .select('id, display_name, email, phone, role, status, created_at')
+        .select('id, username, display_name, email, phone, role, status, temp_password, created_at')
         .eq('status','pending')
         .in('role', staffRoles as any);
       if (invitesError) {
@@ -92,9 +92,11 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
       let invites = (invitesData || []).map((inv: any) => ({
         id: `invite-${inv.id}`,
         full_name: inv.display_name,
+        username: inv.username,
         email: inv.email,
         phone: inv.phone,
         roles: [inv.role],
+        temp_password: inv.temp_password,
         isPending: true,
         created_at: inv.created_at,
       }));
@@ -145,9 +147,11 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
+              <TableHead>Username</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Phone</TableHead>
               <TableHead>Roles</TableHead>
+              <TableHead>Password</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -158,9 +162,14 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                     <div className="flex items-center gap-2">
                       <span>{member.full_name}</span>
                       {member.isPending && (
-                        <Badge variant="outline">Pending invite</Badge>
+                        <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200">
+                          Pending Invite
+                        </Badge>
                       )}
                     </div>
+                  </TableCell>
+                  <TableCell className="font-mono text-sm">
+                    {member.username || "—"}
                   </TableCell>
                   <TableCell>{member.email}</TableCell>
                   <TableCell>{member.phone || "—"}</TableCell>
@@ -172,6 +181,28 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                         </Badge>
                       ))}
                     </div>
+                  </TableCell>
+                  <TableCell>
+                    {member.isPending && member.temp_password ? (
+                      <div className="flex items-center gap-2">
+                        <code className="text-xs bg-muted px-2 py-1 rounded">
+                          {member.temp_password}
+                        </code>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-6 w-6 p-0"
+                          onClick={() => {
+                            navigator.clipboard.writeText(member.temp_password);
+                          }}
+                        >
+                          <span className="sr-only">Copy password</span>
+                          📋
+                        </Button>
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground text-sm">—</span>
+                    )}
                   </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">

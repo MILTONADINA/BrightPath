@@ -134,15 +134,14 @@ export function CSVImportWizard() {
   };
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>CSV Import Wizard</CardTitle>
-          <CardDescription>
-            Import data in bulk from CSV files with validation and error handling
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-lg">CSV Import</CardTitle>
+        <CardDescription className="text-sm">
+          Bulk import from CSV with validation
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
           <div>
             <Label htmlFor="entity-type">Entity Type</Label>
             <Select value={entityType} onValueChange={(value) => setEntityType(value as EntityType)}>
@@ -173,31 +172,30 @@ export function CSVImportWizard() {
           </div>
 
           {importing && (
-            <div className="space-y-2">
-              <Label>Import Progress</Label>
+            <div className="space-y-1">
               <Progress value={progress} />
-              <p className="text-sm text-muted-foreground">{progress}% complete</p>
+              <p className="text-xs text-muted-foreground">{progress}% complete</p>
             </div>
           )}
 
           {result && (
-            <Alert>
+            <Alert className="py-2">
               <AlertDescription>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="h-4 w-4 text-success" />
-                    <span className="font-medium">{result.success} records imported successfully</span>
+                    <CheckCircle className="h-3.5 w-3.5 text-success" />
+                    <span className="text-sm font-medium">{result.success} imported</span>
                   </div>
                   {result.failed > 0 && (
                     <>
                       <div className="flex items-center gap-2">
-                        <XCircle className="h-4 w-4 text-destructive" />
-                        <span className="font-medium">{result.failed} records failed</span>
+                        <XCircle className="h-3.5 w-3.5 text-destructive" />
+                        <span className="text-sm font-medium">{result.failed} failed</span>
                       </div>
-                      <ScrollArea className="h-32 w-full rounded border p-2 mt-2">
-                        <div className="space-y-1">
+                      <ScrollArea className="h-24 w-full rounded border p-1.5 mt-1">
+                        <div className="space-y-0.5">
                           {result.errors.map((error, i) => (
-                            <p key={i} className="text-xs text-muted-foreground font-mono">{error}</p>
+                            <p key={i} className="text-xs text-muted-foreground font-mono leading-tight">{error}</p>
                           ))}
                         </div>
                       </ScrollArea>
@@ -209,17 +207,16 @@ export function CSVImportWizard() {
           )}
 
           <div className="flex gap-2">
-            <Button onClick={handleImport} disabled={!file || importing}>
+            <Button onClick={handleImport} disabled={!file || importing} size="sm">
               <Upload className="mr-2 h-4 w-4" />
-              Import CSV
+              Import
             </Button>
-            <Button variant="outline" onClick={downloadTemplate}>
+            <Button variant="outline" onClick={downloadTemplate} size="sm">
               <Download className="mr-2 h-4 w-4" />
-              Download Template
+              Template
             </Button>
           </div>
         </CardContent>
       </Card>
-    </div>
   );
 }

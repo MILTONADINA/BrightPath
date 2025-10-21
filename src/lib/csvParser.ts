@@ -85,6 +85,12 @@ export async function bulkImportStudents(
     errors: []
   };
 
+  // Ensure user is authenticated
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    throw new Error("You must be signed in to import students.");
+  }
+
   for (let i = 0; i < data.length; i++) {
     const row = data[i];
     const rowNum = row._rowNumber || i + 2;
@@ -178,15 +184,10 @@ export async function bulkImportStaff(
   // Valid roles - must match app_role enum and AddStaffDialog
   const validRoles = ['admin', 'principal', 'teacher', 'finance', 'exam_officer', 'hod'];
 
-  // Get current user's tenant
+  // Ensure user is authenticated
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
-    result.errors.push({
-      row: 0,
-      error: "Not authenticated",
-      data: {}
-    });
-    return result;
+    throw new Error("You must be signed in to import staff.");
   }
 
   console.log('Starting staff import, total rows:', data.length);

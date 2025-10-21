@@ -114,28 +114,25 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Add Staff Member</DialogTitle>
-          <DialogDescription>
-            Create an invitation with temporary credentials for a new staff member. The temporary password will be shown after creation.
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="pb-2">
+          <DialogTitle className="text-lg">Add Staff Member</DialogTitle>
+          <DialogDescription className="text-xs">
+            Create an invitation with temporary credentials. The temporary password will be shown after creation.
           </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
             <FormField
               control={form.control}
               name="full_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Full Name</FormLabel>
+                  <FormLabel className="text-sm">Full Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., John Smith" {...field} />
+                    <Input placeholder="e.g., John Smith" {...field} className="h-9" />
                   </FormControl>
-                  <FormDescription>
-                    Staff member's full legal name
-                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -146,13 +143,10 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel className="text-sm">Email</FormLabel>
                   <FormControl>
-                    <Input type="email" placeholder="john.smith@school.com" {...field} />
+                    <Input type="email" placeholder="john.smith@school.com" {...field} className="h-9" />
                   </FormControl>
-                  <FormDescription>
-                    Official work email address for system login
-                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -163,13 +157,10 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
               name="phone"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Phone (Optional)</FormLabel>
+                  <FormLabel className="text-sm">Phone (Optional)</FormLabel>
                   <FormControl>
-                    <Input placeholder="+254712345678 or 0712345678" {...field} />
+                    <Input placeholder="+254712345678" {...field} className="h-9" />
                   </FormControl>
-                  <FormDescription>
-                    Include country code if international
-                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -180,10 +171,10 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
               name="role"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Role</FormLabel>
+                  <FormLabel className="text-sm">Role</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className="h-9">
                         <SelectValue placeholder="Select a role" />
                       </SelectTrigger>
                     </FormControl>
@@ -195,9 +186,6 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                       ))}
                     </SelectContent>
                   </Select>
-                  <FormDescription>
-                    Staff member's primary role in the system
-                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -208,11 +196,11 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
               name="department_id"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Department (Optional)</FormLabel>
+                  <FormLabel className="text-sm">Department (Optional)</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value || undefined}>
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select department (optional)" />
+                      <SelectTrigger className="h-9">
+                        <SelectValue placeholder="Select department" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -223,9 +211,6 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                       ))}
                     </SelectContent>
                   </Select>
-                  <FormDescription>
-                    Primary department assignment
-                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -236,28 +221,26 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
               name="hire_date"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Hire Date</FormLabel>
+                  <FormLabel className="text-sm">Hire Date</FormLabel>
                   <FormControl>
-                    <Input type="date" {...field} />
+                    <Input type="date" {...field} className="h-9" />
                   </FormControl>
-                  <FormDescription>
-                    Official employment start date
-                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
-            <div className="flex justify-end gap-3 pt-4">
+            <div className="flex justify-end gap-2 pt-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                size="sm"
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? "Creating Invitation..." : "Create & Invite Staff"}
+              <Button type="submit" disabled={form.formState.isSubmitting} size="sm">
+                {form.formState.isSubmitting ? "Creating..." : "Create & Invite"}
               </Button>
             </div>
           </form>

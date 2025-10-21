@@ -1535,6 +1535,59 @@ export type Database = {
           },
         ]
       }
+      department_delegations: {
+        Row: {
+          created_at: string
+          delegate_id: string
+          delegator_id: string
+          department_id: string
+          expires_at: string | null
+          granted_at: string
+          id: string
+          notes: string | null
+          permission: Database["public"]["Enums"]["delegation_permission"]
+          revoked_at: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          delegate_id: string
+          delegator_id: string
+          department_id: string
+          expires_at?: string | null
+          granted_at?: string
+          id?: string
+          notes?: string | null
+          permission: Database["public"]["Enums"]["delegation_permission"]
+          revoked_at?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          delegate_id?: string
+          delegator_id?: string
+          department_id?: string
+          expires_at?: string | null
+          granted_at?: string
+          id?: string
+          notes?: string | null
+          permission?: Database["public"]["Enums"]["delegation_permission"]
+          revoked_at?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "department_delegations_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       departments: {
         Row: {
           code: string
@@ -6402,6 +6455,14 @@ export type Database = {
         Args: { _user_id: string }
         Returns: string
       }
+      has_delegated_permission: {
+        Args: {
+          p_department_id: string
+          p_permission: Database["public"]["Enums"]["delegation_permission"]
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -6504,6 +6565,12 @@ export type Database = {
         | "exam_verified"
       billing_cadence: "monthly" | "annual"
       billing_cycle: "weekly" | "monthly" | "yearly"
+      delegation_permission:
+        | "verify_grades"
+        | "approve_courses"
+        | "send_communications"
+        | "view_reports"
+        | "manage_staff"
       feature_type: "capability" | "parameter" | "addon"
       institution_level: "primary" | "secondary" | "tvet" | "university"
       invoice_status:
@@ -6700,6 +6767,13 @@ export const Constants = {
       ],
       billing_cadence: ["monthly", "annual"],
       billing_cycle: ["weekly", "monthly", "yearly"],
+      delegation_permission: [
+        "verify_grades",
+        "approve_courses",
+        "send_communications",
+        "view_reports",
+        "manage_staff",
+      ],
       feature_type: ["capability", "parameter", "addon"],
       institution_level: ["primary", "secondary", "tvet", "university"],
       invoice_status: [

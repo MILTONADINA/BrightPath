@@ -129,22 +129,20 @@ export async function bulkImportStudents(
 
       if (error) throw error;
 
-      // Create invitation for student if email is provided
-      if (row.email) {
-        try {
-          const username = row.admission_number.toLowerCase().replace(/\s+/g, '.');
-          await createInvitation({
-            username,
-            display_name: row.full_name,
-            email: row.email,
-            phone: row.phone,
-            role: 'student',
-            tenant_note: `Bulk imported on ${new Date().toLocaleDateString()}`
-          });
-        } catch (inviteError) {
-          console.error('Failed to create invitation for student:', inviteError);
-          // Don't fail the import if invitation creation fails
-        }
+      // Create invitation for student
+      const username = row.admission_number.toLowerCase().replace(/\s+/g, '.');
+      const inviteResult = await createInvitation({
+        username,
+        display_name: row.full_name,
+        email: row.email || undefined,
+        phone: row.phone || undefined,
+        role: 'student',
+        tenant_note: `Bulk imported on ${new Date().toLocaleDateString()}`
+      });
+
+      if (!inviteResult.success) {
+        console.warn('Failed to create invitation for student:', inviteResult.error);
+        // Log warning but don't fail the student import
       }
 
       result.success++;
@@ -229,35 +227,28 @@ export async function bulkImportStaff(
       // Generate username from full name if not provided
       const username = row.username || row.full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
       
-      // Generate temporary password
-      const tempPassword = Math.random().toString(36).slice(-8) + Math.random().toString(36).slice(-8).toUpperCase();
-
-      // Create invitation using new system
+      // Create invitation using helper function
       console.log('Creating invitation with:', { username, role: normalizedRole, departmentId });
-      const { data: inviteData, error: inviteError } = await supabase.functions.invoke('create-invitation', {
-        body: {
-          username,
-          display_name: row.full_name,
-          email: row.email || undefined,
-          phone: row.phone || undefined,
-          role: normalizedRole,
-          department_id: departmentId,
-          temp_password: tempPassword,
-          invitation_token: Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join(''),
-          expires_at: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(), // 72 hours
-          tenant_note: `Imported from CSV on ${new Date().toISOString()}`
-        }
+      const inviteResult = await createInvitation({
+        username,
+        display_name: row.full_name,
+        email: row.email || undefined,
+        phone: row.phone || undefined,
+        role: normalizedRole,
+        department_id: departmentId,
+        tenant_note: `Imported from CSV on ${new Date().toLocaleDateString()}`
       });
 
-      console.log('Invitation result:', { inviteData, inviteError });
-      if (inviteError) throw inviteError;
-      if (!inviteData?.success) throw new Error(inviteData?.error || "Failed to create invitation");
+      console.log('Invitation result:', inviteResult);
+      if (!inviteResult.success) {
+        throw new Error(inviteResult.error || "Failed to create invitation");
+      }
 
       // Store credentials for display
       result.credentials!.push({
         email: row.email || username,
         name: row.full_name,
-        temporaryPassword: tempPassword
+        temporaryPassword: inviteResult.tempPassword || 'N/A'
       });
 
       result.success++;

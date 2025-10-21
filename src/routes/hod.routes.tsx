@@ -6,6 +6,7 @@ const HODDashboard = lazy(() => import("@/pages/hod/HODDashboardNew"));
 const DepartmentCourses = lazy(() => import("@/pages/hod/DepartmentCourses"));
 const DepartmentGrades = lazy(() => import("@/pages/hod/DepartmentGrades"));
 const DepartmentCommunications = lazy(() => import("@/pages/hod/DepartmentCommunications"));
+const DepartmentDelegations = lazy(() => import("@/pages/hod/DepartmentDelegations"));
 
 export const hodRoutes = (
   <>
@@ -38,6 +39,14 @@ export const hodRoutes = (
       element={
         <RBACRoute path="/hod/department-communications">
           <DepartmentCommunications />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/hod/delegations"
+      element={
+        <RBACRoute path="/hod/delegations">
+          <DepartmentDelegations />
         </RBACRoute>
       }
     />

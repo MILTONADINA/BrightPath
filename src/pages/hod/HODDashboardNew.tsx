@@ -4,10 +4,14 @@
  */
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, CheckCircle, AlertCircle, TrendingUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Users, CheckCircle, AlertCircle, TrendingUp, Shield } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { useNavigate } from "react-router-dom";
 
 export default function HODDashboardNew() {
+  const navigate = useNavigate();
+  
   const stats = [
     { label: "Department Staff", value: "0", icon: Users, color: "text-primary" },
     { label: "Verified Grades", value: "0", icon: CheckCircle, color: "text-success" },
@@ -38,16 +42,35 @@ export default function HODDashboardNew() {
         ))}
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Department Overview</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Coverage, performance, and intervention tracking for your department
-          </p>
-        </CardContent>
-      </Card>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Department Overview</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              Coverage, performance, and intervention tracking for your department
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Shield className="h-5 w-5" />
+              Department Delegations
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Grant permissions to other staff when you're unavailable
+            </p>
+            <Button onClick={() => navigate("/hod/delegations")} className="w-full">
+              Manage Delegations
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

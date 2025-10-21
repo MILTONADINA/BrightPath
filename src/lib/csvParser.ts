@@ -20,7 +20,7 @@ export interface StaffCSVRow {
   full_name: string;
   email: string;
   phone: string;
-  role: string; // admin, principal, teacher, finance, exam_officer, hod
+  role: string; // admin, principal, teacher, finance_officer, exam_officer, hod
   department_name?: string;
   hire_date?: string;
 }
@@ -208,6 +208,67 @@ export async function bulkImportStaff(
   }
 
   console.log('Starting staff import, total rows:', data.length);
+
+  // Get current tenant and school
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('tenant_id, school_id')
+    .eq('id', user.id)
+    .single();
+  if (profileError || !profile) {
+    throw new Error('Unable to load your profile (tenant/school).');
+  }
+
+  // Build department cache and auto-create missing departments
+  const deptCache: Record<string, string> = {};
+  const uniqueDeptNames = Array.from(new Set(
+    data
+      .map((r) => (r.department_name || '').toString().trim())
+      .filter(Boolean)
+      .flatMap((name: string) => name.split(',').map((s: string) => s.trim()).filter(Boolean))
+  ));
+
+  for (const name of uniqueDeptNames) {
+    const { data: existing, error: findErr } = await supabase
+      .from('departments')
+      .select('id')
+      .eq('school_id', profile.school_id)
+      .ilike('name', name)
+      .maybeSingle();
+
+    if (!findErr && existing) {
+      deptCache[name.toLowerCase()] = existing.id;
+      continue;
+    }
+
+    // Create department if not found
+    const code = name.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4) || 'DEPT';
+    const { data: created, error: createErr } = await supabase
+      .from('departments')
+      .insert({ name, code, school_id: profile.school_id })
+      .select('id')
+      .single();
+    if (createErr) {
+      console.warn('Failed to create department', name, createErr);
+      continue;
+    }
+    deptCache[name.toLowerCase()] = created!.id;
+  }
+
+  // Enforce single principal per school (existing roles or pending invites)
+  const { data: existingPrincipals } = await supabase
+    .from('user_roles')
+    .select('user_id')
+    .eq('school_id', profile.school_id)
+    .eq('role', 'principal');
+  const { data: pendingPrincipals } = await supabase
+    .from('user_invitations_v2')
+    .select('id')
+    .eq('tenant_id', profile.tenant_id)
+    .eq('role', 'principal')
+    .eq('status', 'pending');
+  let principalTaken = (existingPrincipals?.length || 0) + (pendingPrincipals?.length || 0) > 0;
+  let principalAssignedInThisImport = false;
   
   for (let i = 0; i < data.length; i++) {
     const row = data[i];
@@ -228,19 +289,39 @@ export async function bulkImportStaff(
       }
 
       // Get department ID if specified
-      let departmentId = null;
-      if (row.department_name) {
-        const { data: dept, error: deptError } = await supabase
-          .from('departments')
-          .select('id')
-          .ilike('name', row.department_name.trim())
-          .single();
-        
-        if (deptError || !dept) {
-          console.warn(`Department not found: ${row.department_name}, continuing without department`);
-        } else {
-          departmentId = dept.id;
+      let departmentId: string | null = null;
+      const rawDept = (row.department_name || '').toString().trim();
+      if (rawDept) {
+        const names = rawDept.split(',').map((s: string) => s.trim()).filter(Boolean);
+        if (normalizedRole === 'hod') {
+          if (names.length !== 1) {
+            throw new Error(`HOD must have exactly one department (got: ${rawDept})`);
+          }
         }
+        const first = names[0];
+        if (first) {
+          const key = first.toLowerCase();
+          if (deptCache[key]) {
+            departmentId = deptCache[key];
+          } else {
+            // Last resort lookup
+            const { data: dept, error: deptError } = await supabase
+              .from('departments')
+              .select('id')
+              .eq('school_id', profile.school_id)
+              .ilike('name', first)
+              .maybeSingle();
+            departmentId = dept?.id || null;
+          }
+        }
+      }
+
+      // Enforce single principal
+      if (normalizedRole === 'principal') {
+        if (principalTaken || principalAssignedInThisImport) {
+          throw new Error('A principal already exists or is pending for this school/tenant.');
+        }
+        principalAssignedInThisImport = true;
       }
 
       // Generate username from full name if not provided
@@ -254,9 +335,10 @@ export async function bulkImportStaff(
         email: row.email || undefined,
         phone: row.phone || undefined,
         role: normalizedRole,
-        department_id: departmentId,
+        department_id: departmentId || undefined,
         tenant_note: `Imported from CSV on ${new Date().toLocaleDateString()}`
       });
+
 
       console.log('Invitation result:', inviteResult);
       if (!inviteResult.success) {

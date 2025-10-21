@@ -44,7 +44,7 @@ serve(async (req) => {
     // Get user's tenant
     const { data: profile, error: profileError } = await supabaseClient
       .from('profiles')
-      .select('tenant_id')
+      .select('tenant_id, school_id')
       .eq('id', user.id)
       .single();
 
@@ -54,10 +54,43 @@ serve(async (req) => {
 
     // Hash password using Web Crypto API (compatible with Deno)
     const encoder = new TextEncoder();
-    const data = encoder.encode(temp_password);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    const dataBytes = encoder.encode(temp_password);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', dataBytes);
     const hashArray = Array.from(new Uint8Array(hashBuffer));
     const temp_password_hash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+    // Server-side validations
+    if (role === 'hod' && !department_id) {
+      return new Response(
+        JSON.stringify({ success: false, error: 'HOD must have a department selected' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (role === 'principal') {
+      // Check existing principal in this school
+      const { data: existingPrincipal } = await supabaseClient
+        .from('user_roles')
+        .select('user_id')
+        .eq('school_id', profile.school_id)
+        .eq('role', 'principal')
+        .limit(1);
+
+      const { data: pendingPrincipal } = await supabaseClient
+        .from('user_invitations_v2')
+        .select('id')
+        .eq('tenant_id', profile.tenant_id)
+        .eq('role', 'principal')
+        .eq('status', 'pending')
+        .limit(1);
+
+      if ((existingPrincipal && existingPrincipal.length > 0) || (pendingPrincipal && pendingPrincipal.length > 0)) {
+        return new Response(
+          JSON.stringify({ success: false, error: 'A principal already exists or is pending approval.' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
 
     // Create invitation
     const { data: invitation, error: inviteError } = await supabaseClient

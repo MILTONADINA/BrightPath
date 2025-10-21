@@ -15,6 +15,7 @@ import { useNavigate } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { ManageRolesDialog } from "./ManageRolesDialog";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface StaffTableProps {
   searchQuery: string;
@@ -25,19 +26,54 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
   const navigate = useNavigate();
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
   const [isRolesDialogOpen, setIsRolesDialogOpen] = useState(false);
+  const { profile } = useAuth();
 
   const { data: staff, isLoading } = useQuery({
     queryKey: ["staff", searchQuery, roleFilter],
     queryFn: async () => {
-      // Existing staff with roles
-      // Safely build existing staff list (fallback to empty if relationship not available)
+      // Build existing staff list based on roles table
       let staffList: any[] = [];
-      try {
-        // Some environments may not have a cached relationship between profiles and user_roles
-        // We'll skip this join to avoid 400 errors and still show pending invitations
-        await supabase.from("profiles").select("id").limit(0);
-      } catch (e) {
-        // Ignore errors; we can still show pending invitations below
+      if (profile?.school_id) {
+        const { data: rolesData, error: rolesError } = await supabase
+          .from('user_roles')
+          .select('user_id, role, school_id')
+          .eq('school_id', profile.school_id);
+        if (!rolesError && rolesData && rolesData.length > 0) {
+          const byUser: Record<string, string[]> = {};
+          rolesData.forEach((r: any) => {
+            byUser[r.user_id] = byUser[r.user_id] || [];
+            if (!byUser[r.user_id].includes(r.role)) byUser[r.user_id].push(r.role);
+          });
+          const userIds = Object.keys(byUser);
+          if (userIds.length > 0) {
+            const { data: profs, error: profErr } = await supabase
+              .from('profiles')
+              .select('id, full_name, email, phone')
+              .in('id', userIds as any);
+            if (!profErr && profs) {
+              staffList = profs.map((p: any) => ({
+                id: p.id,
+                full_name: p.full_name,
+                email: p.email,
+                phone: p.phone,
+                roles: byUser[p.id] || [],
+              }));
+            }
+          }
+        }
+      }
+
+      // Apply client-side filters to existing staff
+      if (roleFilter !== 'all') {
+        staffList = staffList.filter((s: any) => s.roles.includes(roleFilter));
+      }
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        staffList = staffList.filter(
+          (s: any) =>
+            (s.full_name || '').toLowerCase().includes(q) ||
+            (s.email || '').toLowerCase().includes(q)
+        );
       }
 
 

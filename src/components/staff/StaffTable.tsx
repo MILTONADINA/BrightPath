@@ -29,6 +29,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
   const { data: staff, isLoading } = useQuery({
     queryKey: ["staff", searchQuery, roleFilter],
     queryFn: async () => {
+      // Existing staff with roles
       let query = supabase
         .from("profiles")
         .select(`
@@ -53,12 +54,12 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
         );
       }
 
-      const { data, error } = await query;
-      if (error) throw error;
+      const { data: staffData, error: staffError } = await query;
+      if (staffError) throw staffError;
 
       // Group roles by profile
-      const staffMap = new Map();
-      data?.forEach((item: any) => {
+      const staffMap = new Map<string, any>();
+      staffData?.forEach((item: any) => {
         if (!staffMap.has(item.id)) {
           staffMap.set(item.id, {
             id: item.id,
@@ -68,13 +69,49 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
             roles: [],
           });
         }
-        const staff = staffMap.get(item.id);
-        if (item.user_roles && !staff.roles.includes(item.user_roles.role)) {
-          staff.roles.push(item.user_roles.role);
+        const s = staffMap.get(item.id);
+        if (item.user_roles && !s.roles.includes(item.user_roles.role)) {
+          s.roles.push(item.user_roles.role);
         }
       });
 
-      return Array.from(staffMap.values());
+      const staffList = Array.from(staffMap.values());
+
+      // Pending invitations for staff roles
+      const staffRoles = ['admin','principal','teacher','finance_officer','exam_officer','hod'];
+      const { data: invitesData, error: invitesError } = await supabase
+        .from('user_invitations_v2')
+        .select('id, display_name, email, phone, role, status, created_at')
+        .eq('status','pending')
+        .in('role', staffRoles as any);
+      if (invitesError) {
+        // If RLS blocks invites, just return staff
+        return staffList;
+      }
+
+      let invites = (invitesData || []).map((inv: any) => ({
+        id: `invite-${inv.id}`,
+        full_name: inv.display_name,
+        email: inv.email,
+        phone: inv.phone,
+        roles: [inv.role],
+        isPending: true,
+        created_at: inv.created_at,
+      }));
+
+      // Apply client-side filters to invites
+      if (roleFilter !== 'all') {
+        invites = invites.filter((i: any) => i.roles.includes(roleFilter));
+      }
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        invites = invites.filter((i: any) =>
+          (i.full_name || '').toLowerCase().includes(q) ||
+          (i.email || '').toLowerCase().includes(q)
+        );
+      }
+
+      return [...staffList, ...invites];
     },
   });
 
@@ -115,26 +152,35 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {staff.map((member: any) => (
-              <TableRow key={member.id}>
-                <TableCell className="font-medium">{member.full_name}</TableCell>
-                <TableCell>{member.email}</TableCell>
-                <TableCell>{member.phone || "—"}</TableCell>
-                <TableCell>
-                  <div className="flex gap-1 flex-wrap">
-                    {member.roles.map((role: string) => (
-                      <Badge key={role} variant="secondary">
-                        {role.replace("_", " ")}
-                      </Badge>
-                    ))}
-                  </div>
-                </TableCell>
+              {staff.map((member: any) => (
+                <TableRow key={member.id}>
+                  <TableCell className="font-medium">
+                    <div className="flex items-center gap-2">
+                      <span>{member.full_name}</span>
+                      {member.isPending && (
+                        <Badge variant="outline">Pending invite</Badge>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>{member.email}</TableCell>
+                  <TableCell>{member.phone || "—"}</TableCell>
+                  <TableCell>
+                    <div className="flex gap-1 flex-wrap">
+                      {member.roles.map((role: string) => (
+                        <Badge key={role} variant="secondary">
+                          {role.replace("_", " ")}
+                        </Badge>
+                      ))}
+                    </div>
+                  </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
                     <Button
                       size="sm"
                       variant="ghost"
                       onClick={() => handleManageRoles(member.id)}
+                      disabled={member.isPending}
+                      className={member.isPending ? "opacity-50 pointer-events-none" : ""}
                     >
                       <Shield className="h-4 w-4" />
                     </Button>
@@ -142,6 +188,8 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                       size="sm"
                       variant="ghost"
                       onClick={() => navigate(`/staff/${member.id}`)}
+                      disabled={member.isPending}
+                      className={member.isPending ? "opacity-50 pointer-events-none" : ""}
                     >
                       <Eye className="h-4 w-4" />
                     </Button>
@@ -149,6 +197,8 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                       size="sm"
                       variant="ghost"
                       onClick={() => navigate(`/staff/${member.id}/edit`)}
+                      disabled={member.isPending}
+                      className={member.isPending ? "opacity-50 pointer-events-none" : ""}
                     >
                       <Edit className="h-4 w-4" />
                     </Button>

@@ -53,7 +53,7 @@ const availableRoles = [
   { id: "principal", label: "Principal" },
   { id: "hod", label: "Head of Department" },
   { id: "exam_officer", label: "Exam Officer" },
-  { id: "finance", label: "Finance Officer" },
+  { id: "finance_officer", label: "Finance Officer" },
 ];
 
 export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {

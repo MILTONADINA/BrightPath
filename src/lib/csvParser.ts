@@ -199,7 +199,7 @@ export async function bulkImportStaff(
   };
 
   // Valid roles - must match app_role enum and AddStaffDialog
-  const validRoles = ['admin', 'principal', 'teacher', 'finance', 'exam_officer', 'hod'];
+  const validRoles = ['admin', 'principal', 'teacher', 'finance_officer', 'exam_officer', 'hod'];
 
   // Ensure user is authenticated
   const { data: { user } } = await supabase.auth.getUser();

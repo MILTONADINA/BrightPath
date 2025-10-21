@@ -45,13 +45,16 @@ export function CSVImportWizard() {
       return;
     }
 
+    console.log('🚀 Starting CSV import for:', entityType);
     setImporting(true);
     setProgress(0);
     setResult(null);
 
     try {
       // Parse CSV
+      console.log('📄 Parsing CSV file:', file.name);
       const data = await parseCSV(file);
+      console.log('✅ CSV parsed, found', data.length, 'rows');
       
       if (data.length === 0) {
         throw new Error("No data found in CSV file");
@@ -60,6 +63,7 @@ export function CSVImportWizard() {
       // Import based on entity type
       let importResult;
       
+      console.log('🔄 Executing bulk import for:', entityType);
       if (entityType === "students") {
         importResult = await bulkImportStudents(data, (prog, current, total) => {
           setProgress(prog);
@@ -72,6 +76,8 @@ export function CSVImportWizard() {
         throw new Error(`Bulk import not yet implemented for ${entityType}`);
       }
 
+      console.log('✅ Import completed:', importResult);
+      
       // Format errors for display
       const formattedErrors = importResult.errors.map(err => 
         `Row ${err.row}: ${err.error} (${JSON.stringify(err.data)})`

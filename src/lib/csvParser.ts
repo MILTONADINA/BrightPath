@@ -79,6 +79,8 @@ export async function bulkImportStudents(
   data: any[],
   onProgress?: (progress: number, current: number, total: number) => void
 ): Promise<ImportResult> {
+  console.log('🚀 Starting bulk student import, total rows:', data.length);
+  
   const result: ImportResult = {
     success: 0,
     failed: 0,
@@ -87,6 +89,8 @@ export async function bulkImportStudents(
 
   // Ensure user is authenticated
   const { data: { user } } = await supabase.auth.getUser();
+  console.log('✅ Auth check:', user ? `User ${user.id}` : '❌ No user');
+  
   if (!user) {
     throw new Error("You must be signed in to import students.");
   }
@@ -94,6 +98,8 @@ export async function bulkImportStudents(
   for (let i = 0; i < data.length; i++) {
     const row = data[i];
     const rowNum = row._rowNumber || i + 2;
+    
+    console.log(`📝 Processing student row ${rowNum}:`, { name: row.full_name, email: row.email });
 
     try {
       // Validate required fields
@@ -111,6 +117,7 @@ export async function bulkImportStudents(
         throw new Error(`Invalid guardian email format: ${row.guardian_email}`);
       }
 
+      console.log(`📞 Calling create_student_with_profile RPC for row ${rowNum}`);
       // Call RPC function
       const { data: created, error } = await supabase.rpc('create_student_with_profile', {
         p_full_name: row.full_name,
@@ -127,10 +134,17 @@ export async function bulkImportStudents(
         p_medical_info: row.medical_info || null,
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error(`❌ RPC error for row ${rowNum}:`, error);
+        throw error;
+      }
+      
+      console.log(`✅ Student profile created for row ${rowNum}`);
 
       // Create invitation for student
       const username = row.admission_number.toLowerCase().replace(/\s+/g, '.');
+      console.log(`🔐 Creating invitation for username: ${username}`);
+      
       const inviteResult = await createInvitation({
         username,
         display_name: row.full_name,
@@ -140,13 +154,17 @@ export async function bulkImportStudents(
         tenant_note: `Bulk imported on ${new Date().toLocaleDateString()}`
       });
 
+      console.log(`📧 Invitation result for row ${rowNum}:`, inviteResult.success ? '✅ Success' : `❌ Failed: ${inviteResult.error}`);
+
       if (!inviteResult.success) {
-        console.warn('Failed to create invitation for student:', inviteResult.error);
+        console.warn('⚠️ Failed to create invitation for student:', inviteResult.error);
         // Log warning but don't fail the student import
       }
 
       result.success++;
+      console.log(`✅ Row ${rowNum} completed successfully. Total success: ${result.success}`);
     } catch (error: any) {
+      console.error(`❌ Row ${rowNum} failed:`, error.message);
       result.failed++;
       result.errors.push({
         row: rowNum,
@@ -162,6 +180,7 @@ export async function bulkImportStudents(
     }
   }
 
+  console.log('🏁 Student import complete:', { success: result.success, failed: result.failed, errors: result.errors.length });
   return result;
 }
 

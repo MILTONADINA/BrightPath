@@ -70,6 +70,7 @@ const StaffManagement = () => {
     
     if (result.success > 0) {
       queryClient.invalidateQueries({ queryKey: ["staff"] });
+      queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
       
       // Display credentials if available
       if (result.credentials && result.credentials.length > 0) {

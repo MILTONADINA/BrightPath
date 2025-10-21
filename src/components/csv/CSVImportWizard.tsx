@@ -106,7 +106,7 @@ export function CSVImportWizard() {
   const downloadTemplate = () => {
     const templates = {
       students: "full_name,email,phone,date_of_birth,gender,admission_number,admission_date,guardian_name,guardian_phone,guardian_email,guardian_relationship,medical_info\nJohn Doe,john@example.com,+254712345678,2010-01-15,male,STU-2025-001,2025-01-17,Jane Doe,+254723456789,jane@example.com,Mother,No known allergies",
-      staff: "full_name,email,phone,department_id,hire_date\nJohn Smith,john.smith@school.com,+254712345678,,2025-01-17",
+      staff: "full_name,role,email,phone,department_name,username\nJohn Smith,teacher,john.smith@school.com,+254712345678,Mathematics,john.smith",
     };
 
     const content = templates[entityType];

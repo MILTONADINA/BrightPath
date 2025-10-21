@@ -5827,6 +5827,7 @@ export type Database = {
           phone: string | null
           role: Database["public"]["Enums"]["app_role"]
           status: string
+          temp_password: string | null
           temp_password_hash: string
           tenant_id: string
           tenant_note: string | null
@@ -5847,6 +5848,7 @@ export type Database = {
           phone?: string | null
           role: Database["public"]["Enums"]["app_role"]
           status?: string
+          temp_password?: string | null
           temp_password_hash: string
           tenant_id: string
           tenant_note?: string | null
@@ -5867,6 +5869,7 @@ export type Database = {
           phone?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           status?: string
+          temp_password?: string | null
           temp_password_hash?: string
           tenant_id?: string
           tenant_note?: string | null

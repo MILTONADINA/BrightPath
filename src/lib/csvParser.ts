@@ -189,9 +189,13 @@ export async function bulkImportStaff(
     return result;
   }
 
+  console.log('Starting staff import, total rows:', data.length);
+  
   for (let i = 0; i < data.length; i++) {
     const row = data[i];
     const rowNum = row._rowNumber || i + 2;
+
+    console.log(`Processing row ${rowNum}:`, row);
 
     try {
       // Validate required fields
@@ -228,6 +232,7 @@ export async function bulkImportStaff(
       const tempPassword = Math.random().toString(36).slice(-8) + Math.random().toString(36).slice(-8).toUpperCase();
 
       // Create invitation using new system
+      console.log('Creating invitation with:', { username, role: normalizedRole, departmentId });
       const { data: inviteData, error: inviteError } = await supabase.functions.invoke('create-invitation', {
         body: {
           username,
@@ -243,6 +248,7 @@ export async function bulkImportStaff(
         }
       });
 
+      console.log('Invitation result:', { inviteData, inviteError });
       if (inviteError) throw inviteError;
       if (!inviteData?.success) throw new Error(inviteData?.error || "Failed to create invitation");
 
@@ -254,7 +260,9 @@ export async function bulkImportStaff(
       });
 
       result.success++;
+      console.log(`Row ${rowNum} imported successfully`);
     } catch (error: any) {
+      console.error(`Row ${rowNum} failed:`, error);
       result.failed++;
       result.errors.push({
         row: rowNum,

@@ -38,6 +38,10 @@ const staffSchema = z.object({
   role: z.string().min(1, "Role is required"),
   department_id: z.string().optional().nullable(),
   hire_date: z.string().min(1, "Hire date is required"),
+}).superRefine((data, ctx) => {
+  if (data.role === 'hod' && !data.department_id) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['department_id'], message: 'Department is required for Head of Department' });
+  }
 });
 
 type StaffFormData = z.infer<typeof staffSchema>;

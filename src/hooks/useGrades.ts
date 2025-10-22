@@ -360,11 +360,16 @@ export function useBulkUpsertGrades() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (grades: Omit<GradeInsert, "submitted_by" | "submitted_at">[]) => {
+    mutationFn: async (grades: Omit<GradeInsert, "submitted_by" | "submitted_at" | "tenant_id">[]) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile not found");
+      }
+
       const gradesWithSubmitter = grades.map((grade) => ({
         ...grade,
-        submitted_by: profile?.id,
+        submitted_by: profile.id,
         submitted_at: new Date().toISOString(),
+        tenant_id: profile.tenant_id,
       }));
 
       const { data, error } = await supabase

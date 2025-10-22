@@ -122,6 +122,17 @@ export function useImport() {
         throw new Error("No valid data found in file");
       }
 
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+      
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+      
+      if (!profile) throw new Error("Profile not found");
+
       const results = await Promise.allSettled(
         grades.map(async (grade) => {
           const { error } = await supabase
@@ -132,6 +143,7 @@ export function useImport() {
               score: parseFloat(grade.score),
               grade: grade.grade,
               remarks: grade.remarks,
+              tenant_id: profile.tenant_id,
             });
 
           if (error) throw error;

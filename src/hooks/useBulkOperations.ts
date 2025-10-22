@@ -15,12 +15,24 @@ export function useBulkEnrollStudents() {
       classSectionId: string;
       academicYearId: string;
     }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+      
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+      
+      if (!profile) throw new Error("Profile not found");
+
       const enrollments = studentIds.map((studentId) => ({
         student_id: studentId,
         class_section_id: classSectionId,
         academic_year_id: academicYearId,
         enrollment_date: new Date().toISOString().split("T")[0],
         status: "active",
+        tenant_id: profile.tenant_id,
       }));
 
       const { data, error } = await supabase
@@ -145,6 +157,14 @@ export function useBulkUpdateGrades() {
     }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
+      
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+      
+      if (!profile) throw new Error("Profile not found");
 
       // Separate new grades from updates
       const newGrades = grades.filter((g) => !g.id);
@@ -162,6 +182,7 @@ export function useBulkUpdateGrades() {
               ...g,
               submitted_by: user.id,
               submitted_at: new Date().toISOString(),
+              tenant_id: profile.tenant_id,
             }))
           )
           .select();
@@ -228,6 +249,17 @@ export function useBulkPromoteStudents() {
 
       if (fetchError) throw fetchError;
 
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+      
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+      
+      if (!profile) throw new Error("Profile not found");
+
       // Create new enrollments
       const newEnrollments = oldEnrollments.map((e) => ({
         student_id: e.student_id,
@@ -235,6 +267,7 @@ export function useBulkPromoteStudents() {
         academic_year_id: newAcademicYearId,
         enrollment_date: new Date().toISOString().split("T")[0],
         status: "active",
+        tenant_id: profile.tenant_id,
       }));
 
       const { data, error: insertError } = await supabase

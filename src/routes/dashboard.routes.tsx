@@ -97,7 +97,7 @@ export const dashboardRoutes = (
     <Route path="/assessments" element={<AssessmentsManagement />} />
     <Route path="/fees-management" element={<FeesManagement />} />
     <Route path="/invoices" element={<InvoicesManagement />} />
-    <Route path="/csv-management" element={<CSVManagement />} />
+    <Route path="/csv-management" element={<RBACRoute path="/csv-management"><CSVManagement /></RBACRoute>} />
     <Route path="/transport" element={<TransportManagement />} />
     <Route path="/inventory" element={<InventoryManagement />} />
     <Route path="/scheduling" element={<AdvancedScheduling />} />

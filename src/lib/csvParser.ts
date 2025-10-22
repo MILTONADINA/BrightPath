@@ -218,6 +218,11 @@ export async function bulkImportStaff(
   if (profileError || !profile) {
     throw new Error('Unable to load your profile (tenant/school).');
   }
+  
+  // Preflight: ensure school context
+  if (!profile.school_id) {
+    throw new Error('You must have a school assigned to import staff. Contact your administrator.');
+  }
 
   // Build department cache and auto-create missing departments
   const deptCache: Record<string, string> = {};
@@ -334,13 +339,15 @@ export async function bulkImportStaff(
         p_hire_date: row.hire_date || new Date().toISOString().split('T')[0]
       });
 
-      const result = dbResult as any;
+      const rpcResult = dbResult as any;
 
-      if (dbError || !result?.success) {
-        throw new Error(result?.error || dbError?.message || 'Failed to create staff in database');
+      if (dbError || !rpcResult?.success) {
+        const errorDetail = rpcResult?.error || dbError?.message || 'Failed to create staff in database';
+        console.error(`❌ Row ${rowNum} DB error:`, errorDetail);
+        throw new Error(errorDetail);
       }
 
-      console.log(`Row ${rowNum}: Staff created in DB`, result);
+      console.log(`✅ Row ${rowNum}: Staff created in DB`, rpcResult);
 
       // Step 2: Optionally create invitation
       const username = row.username || row.full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
@@ -363,13 +370,15 @@ export async function bulkImportStaff(
             name: row.full_name,
             temporaryPassword: inviteResult.tempPassword || 'N/A'
           });
+        } else {
+          console.warn(`Row ${rowNum}: Invitation failed:`, inviteResult.error);
         }
       } catch (inviteError: any) {
-        console.warn(`Row ${rowNum}: Staff created but invitation failed:`, inviteError);
+        console.warn(`Row ${rowNum}: Staff created but invitation failed:`, inviteError.message);
       }
 
       result.success++;
-      console.log(`Row ${rowNum} imported successfully`);
+      console.log(`✅ Row ${rowNum} imported successfully. Total success: ${result.success}`);
     } catch (error: any) {
       console.error(`Row ${rowNum} failed:`, error);
       result.failed++;

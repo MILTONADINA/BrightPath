@@ -144,6 +144,17 @@ export async function createTestAssessment(
  * Generate random grades for an assessment
  */
 export async function generateTestGrades(assessmentId: string, studentIds: string[], totalMarks: number = 100) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+  
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("tenant_id")
+    .eq("id", user.id)
+    .single();
+  
+  if (!profile) throw new Error("Profile not found");
+
   const grades = studentIds.map(studentId => {
     // Generate realistic grade distribution
     const random = Math.random();
@@ -171,6 +182,7 @@ export async function generateTestGrades(assessmentId: string, studentIds: strin
       student_id: studentId,
       score: Math.min(score, totalMarks),
       submitted_at: new Date().toISOString(),
+      tenant_id: profile.tenant_id,
     };
   });
 

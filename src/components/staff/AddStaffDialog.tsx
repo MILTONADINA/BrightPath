@@ -31,6 +31,7 @@ import { createInvitation } from "@/lib/auth/invitations";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 const staffSchema = z.object({
   full_name: z.string().min(2, "Full name is required"),
@@ -64,6 +65,7 @@ const availableRoles = [
 export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
   const { data: departments = [], isLoading: isDepartmentsLoading } = useDepartments();
   
   const form = useForm<StaffFormData>({
@@ -80,6 +82,16 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
   const onSubmit = async (data: StaffFormData) => {
     try {
+      // Preflight: ensure school context exists
+      if (!profile?.school_id) {
+        toast({
+          title: "School Context Required",
+          description: "You must have a school assigned to add staff. Contact your administrator.",
+          variant: "destructive",
+        });
+        return;
+      }
+
       // Step 1: Create staff in database first (DB-first approach)
       const { data: dbResult, error: dbError } = await supabase.rpc('create_staff_member_atomic', {
         p_full_name: data.full_name,
@@ -93,7 +105,14 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
       const result = dbResult as any;
 
       if (dbError || !result?.success) {
-        throw new Error(result?.error || dbError?.message || 'Failed to create staff member');
+        const errorMsg = result?.error || dbError?.message || 'Failed to create staff member';
+        toast({
+          title: "Failed to Create Staff",
+          description: errorMsg,
+          variant: "destructive",
+        });
+        console.error('DB Error:', dbError, 'Result:', result);
+        return;
       }
 
       // Invalidate immediately so staff appears in directory

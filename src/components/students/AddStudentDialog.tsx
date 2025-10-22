@@ -31,6 +31,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useClassSections, useAcademicYears } from "@/hooks/useAcademicData";
+import { useAuth } from "@/contexts/AuthContext";
 
 const formSchema = z.object({
   full_name: z.string().min(2, "Name must be at least 2 characters"),
@@ -61,6 +62,7 @@ interface AddStudentDialogProps {
 export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
   const { data: classSections } = useClassSections();
   const { data: academicYears } = useAcademicYears();
 
@@ -86,6 +88,11 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
 
   const createMutation = useMutation({
     mutationFn: async (values: FormValues) => {
+      // Preflight: ensure school context exists
+      if (!profile?.school_id) {
+        throw new Error("You must have a school assigned to add students. Contact your administrator.");
+      }
+
       const { data, error } = await supabase.rpc("create_student_with_profile", {
         p_full_name: values.full_name,
         p_email: values.email,

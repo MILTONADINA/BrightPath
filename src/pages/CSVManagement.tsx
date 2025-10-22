@@ -2,9 +2,33 @@ import { CSVImportWizard } from "@/components/csv/CSVImportWizard";
 import { CSVExportButton } from "@/components/csv/CSVExportButton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileSpreadsheet } from "lucide-react";
+import { FileSpreadsheet, AlertCircle } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function CSVManagement() {
+  const { profile } = useAuth();
+
+  // Block if user has no school context
+  if (!profile?.school_id) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold">CSV Import/Export</h1>
+          <p className="text-muted-foreground mt-2">
+            Bulk import and export data using CSV files
+          </p>
+        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>School Context Required</AlertTitle>
+          <AlertDescription>
+            You must have a school assigned to import or export data. Please contact your administrator or select a school context.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
   // Mock export data
   const mockStudentData = [
     { name: "John Doe", email: "john@example.com", admission_number: "2024001" },

@@ -92,11 +92,40 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         return;
       }
 
+      // Validate department_id if HOD role
+      if (data.role === 'hod' && !data.department_id) {
+        toast({
+          title: "Department Required",
+          description: "Head of Department must have a department assigned.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Validate email format if provided
+      if (data.email && data.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+        toast({
+          title: "Invalid Email",
+          description: "Please provide a valid email address or leave it empty.",
+          variant: "destructive",
+        });
+        return;
+      }
+
       // Generate a safe username for placeholder email and invitation
       const username = data.full_name
         .toLowerCase()
         .replace(/\s+/g, '.')
         .replace(/[^a-z0-9._-]/g, '');
+
+      console.log('Creating staff with data:', {
+        full_name: data.full_name,
+        email: (data.email && data.email.trim()) || `${username}-${Date.now()}@temp.local`,
+        phone: data.phone || '',
+        role: data.role,
+        department_id: data.department_id || null,
+        hire_date: data.hire_date
+      });
 
       // Step 1: Create staff in database first (DB-first approach)
       const { data: dbResult, error: dbError } = await supabase.rpc('create_staff_member_atomic', {
@@ -112,12 +141,34 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
       if (dbError || !result?.success) {
         const errorMsg = result?.error || dbError?.message || 'Failed to create staff member';
-        toast({
-          title: "Failed to Create Staff",
-          description: errorMsg,
-          variant: "destructive",
-        });
-        console.error('DB Error:', dbError, 'Result:', result);
+        console.error('DB Error details:', { dbError, result, data });
+        
+        // Provide user-friendly error messages
+        if (errorMsg.includes('foreign key') && errorMsg.includes('department')) {
+          toast({
+            title: "Invalid Department",
+            description: "The selected department is invalid. Please refresh the page and try again.",
+            variant: "destructive",
+          });
+        } else if (errorMsg.includes('principal already exists')) {
+          toast({
+            title: "Principal Already Exists",
+            description: "This school already has a principal assigned.",
+            variant: "destructive",
+          });
+        } else if (errorMsg.includes('duplicate') || errorMsg.includes('already exists')) {
+          toast({
+            title: "Duplicate Entry",
+            description: "A staff member with this email or employee number already exists.",
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "Failed to Create Staff",
+            description: errorMsg,
+            variant: "destructive",
+          });
+        }
         return;
       }
 
@@ -162,6 +213,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         }
       } catch (inviteError: any) {
         // Staff was created, just invitation failed
+        console.warn('Invitation error:', inviteError);
         toast({
           title: "Staff Created",
           description: `${data.full_name} added to directory (invitation not sent)`,
@@ -171,12 +223,12 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
       form.reset();
       onOpenChange(false);
     } catch (error: any) {
+      console.error('Staff creation error:', error);
       toast({
         title: "Error",
         description: error.message || "Failed to create staff member",
         variant: "destructive",
       });
-      console.error(error);
     }
   };
 

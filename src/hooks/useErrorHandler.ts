@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { ErrorHandler, AppError } from "@/lib/error-handler";
 import { useNavigate } from "react-router-dom";
 import { logger } from "@/lib/logger";
+import { supabase } from "@/integrations/supabase/client";
 
 export function useErrorHandler() {
   const navigate = useNavigate();
@@ -10,10 +11,20 @@ export function useErrorHandler() {
     async (error: unknown, context?: string, customMessage?: string): Promise<AppError> => {
       const appError = await ErrorHandler.handleAndNotify(error, context, customMessage);
 
-      // Log error securely
+      // Get current user and tenant for context
+      const { data: { user } } = await supabase.auth.getUser();
+      const { data: profile } = user ? await supabase
+        .from('profiles')
+        .select('tenant_id')
+        .eq('id', user.id)
+        .single() : { data: null };
+
+      // Log error securely with full context
       logger.error('Application error', error, {
         context,
         errorType: appError.type,
+        userId: user?.id,
+        tenantId: profile?.tenant_id,
       });
 
       // Handle auth errors by redirecting to login immediately

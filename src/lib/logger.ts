@@ -93,6 +93,41 @@ class Logger {
       };
       
       console.error(this.formatMessage('error', message, errorContext));
+      
+      // Log to database asynchronously
+      this.logToDatabase(message, error, context);
+    }
+  }
+
+  private async logToDatabase(message: string, error?: Error | unknown, context?: LogContext): Promise<void> {
+    try {
+      const { supabase } = await import('@/integrations/supabase/client');
+      
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const stackTrace = error instanceof Error ? error.stack : undefined;
+      const errorType = error instanceof Error ? error.name : 'UnknownError';
+      
+      // Determine severity based on error type
+      let severity: 'low' | 'medium' | 'high' | 'critical' = 'medium';
+      if (errorType.includes('Auth') || errorType.includes('Permission')) {
+        severity = 'high';
+      } else if (errorType.includes('Network') || errorType.includes('Timeout')) {
+        severity = 'critical';
+      }
+      
+      await supabase.from('error_logs').insert({
+        tenant_id: context?.tenantId,
+        user_id: context?.userId,
+        error_type: errorType,
+        severity,
+        message: `${message}: ${errorMessage}`,
+        stack_trace: stackTrace,
+        context: this.sanitizeContext(context),
+        resolved: false,
+      });
+    } catch (dbError) {
+      // If database logging fails, just log to console
+      console.error('Failed to log error to database:', dbError);
     }
   }
 

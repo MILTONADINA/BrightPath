@@ -28,30 +28,23 @@ export class ErrorBoundary extends Component<Props, State> {
   public async componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     prodConsole.error('ErrorBoundary caught an error:', { error, errorInfo });
     
-    // Log to database
+    // Use logger for consistent error handling with database logging
     try {
+      const { logger } = await import('@/lib/logger');
       const { data: { user } } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .from('profiles')
         .select('tenant_id')
         .eq('id', user?.id)
         .maybeSingle();
-
-      await supabase.from('error_logs').insert({
-        tenant_id: profile?.tenant_id || null,
-        user_id: user?.id || null,
-        error_type: 'unknown',
-        severity: 'critical' as const,
-        message: error.message,
-        stack_trace: error.stack || null,
-        context: {
-          component: 'ErrorBoundary',
-          componentStack: errorInfo.componentStack,
-          errorName: error.name,
-        } as any,
+      
+      logger.error('React Error Boundary caught error', error, {
+        componentStack: errorInfo.componentStack,
+        userId: user?.id,
+        tenantId: profile?.tenant_id,
       });
     } catch (logError) {
-      prodConsole.error('Failed to log error to database:', logError);
+      prodConsole.error('Failed to log error:', logError);
     }
   }
 

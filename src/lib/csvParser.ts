@@ -36,6 +36,75 @@ export interface ImportResult {
   }>;
 }
 
+/** Header normalization and helpers **/
+const studentHeaderAliases: Record<string, string[]> = {
+  full_name: ["name", "student name", "full name"],
+  admission_number: ["admission no", "admission number", "adm_no", "adm"],
+  date_of_birth: ["dob", "date of birth", "birth_date"],
+  gender: ["sex"],
+  phone: ["phone number", "contact", "mobile"],
+  admission_date: ["date admitted", "admission date"],
+  guardian_name: ["parent name", "guardian", "parent"],
+  guardian_phone: ["parent phone", "guardian phone", "parent contact"],
+  guardian_email: ["parent email"],
+  guardian_relationship: ["relationship"],
+  medical_info: ["medical", "health info"],
+};
+
+const roleNormalizeMap: Record<string, string> = {
+  "administrator": "admin",
+  "school_admin": "admin",
+  "finance_officer": "finance",
+  "finance officer": "finance",
+  "exam officer": "exam_officer",
+  "examofficer": "exam_officer",
+  "head of department": "hod",
+  "hod": "hod",
+  "principal": "principal",
+  "teacher": "teacher",
+  "admin": "admin",
+  "finance": "finance",
+};
+
+function getFirstDefined(row: any, keys: string[]): any {
+  for (const k of keys) {
+    if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") return row[k];
+  }
+  return "";
+}
+
+function normalizeStudentRow(row: any) {
+  const norm: any = {};
+  // copy direct fields if present
+  Object.keys(studentHeaderAliases).forEach((target) => {
+    const aliases = [target, ...studentHeaderAliases[target]];
+    norm[target] = getFirstDefined(row, aliases);
+  });
+  // ensure strings
+  Object.keys(norm).forEach((k) => {
+    if (typeof norm[k] === 'string') norm[k] = norm[k].trim();
+  });
+  return norm;
+}
+
+function normalizeRole(role: any): string {
+  if (!role) return "";
+  const r = String(role).toLowerCase().trim().replace(/\s+/g, " ");
+  return roleNormalizeMap[r] || r.replace(/\s+/g, "_");
+}
+
+function normalizeStaffRow(row: any) {
+  return {
+    full_name: (row.full_name || row.name || "").toString().trim(),
+    email: (row.email || "").toString().trim(),
+    phone: (row.phone || row.contact || "").toString().trim(),
+    role: normalizeRole(row.role),
+    department_name: (row.department_name || row.department || row.dept || "").toString().trim(),
+    hire_date: (row.hire_date || row.date_hired || row.start_date || "").toString().trim(),
+    username: (row.username || "").toString().trim(),
+  };
+}
+
 /**
  * Parse CSV file to JSON
  */

@@ -95,6 +95,16 @@ export async function bulkImportStudents(
     throw new Error("You must be signed in to import students.");
   }
 
+  // Ensure school context
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('tenant_id, school_id')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (profileError || !profile?.school_id) {
+    throw new Error('You must have a school assigned to import students. Contact your administrator.');
+  }
+
   for (let i = 0; i < data.length; i++) {
     const row = data[i];
     const rowNum = row._rowNumber || i + 2;
@@ -103,12 +113,12 @@ export async function bulkImportStudents(
 
     try {
       // Validate required fields
-      if (!row.full_name || !row.email || !row.admission_number) {
-        throw new Error("Missing required fields: full_name, email, admission_number");
+      if (!row.full_name || !row.admission_number) {
+        throw new Error("Missing required fields: full_name, admission_number");
       }
 
-      // Validate email format
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
+      // Validate email format if provided
+      if (row.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
         throw new Error(`Invalid email format: ${row.email}`);
       }
 
@@ -121,7 +131,7 @@ export async function bulkImportStudents(
       // Call RPC function
       const { data: created, error } = await supabase.rpc('create_student_with_profile', {
         p_full_name: row.full_name,
-        p_email: row.email,
+        p_email: (row.email && row.email.trim()) || `${row.admission_number}@students.local`,
         p_phone: row.phone || '',
         p_date_of_birth: row.date_of_birth || null,
         p_gender: row.gender || 'male',
@@ -141,24 +151,28 @@ export async function bulkImportStudents(
       
       console.log(`✅ Student profile created for row ${rowNum}`);
 
-      // Create invitation for student
-      const username = row.admission_number.toLowerCase().replace(/\s+/g, '.');
-      console.log(`🔐 Creating invitation for username: ${username}`);
-      
-      const inviteResult = await createInvitation({
-        username,
-        display_name: row.full_name,
-        email: row.email || undefined,
-        phone: row.phone || undefined,
-        role: 'student',
-        tenant_note: `Bulk imported on ${new Date().toLocaleDateString()}`
-      });
+      // Step 2: Optionally create invitation if contact info available
+      if (row.email || row.phone) {
+        const username = row.admission_number.toLowerCase().replace(/\s+/g, '.');
+        console.log(`🔐 Creating invitation for username: ${username}`);
+        
+        const inviteResult = await createInvitation({
+          username,
+          display_name: row.full_name,
+          email: row.email || undefined,
+          phone: row.phone || undefined,
+          role: 'student',
+          tenant_note: `Bulk imported on ${new Date().toLocaleDateString()}`
+        });
 
-      console.log(`📧 Invitation result for row ${rowNum}:`, inviteResult.success ? '✅ Success' : `❌ Failed: ${inviteResult.error}`);
+        console.log(`📧 Invitation result for row ${rowNum}:`, inviteResult.success ? '✅ Success' : `❌ Failed: ${inviteResult.error}`);
 
-      if (!inviteResult.success) {
-        console.warn('⚠️ Failed to create invitation for student:', inviteResult.error);
-        // Log warning but don't fail the student import
+        if (!inviteResult.success) {
+          console.warn('⚠️ Failed to create invitation for student:', inviteResult.error);
+          // Log warning but don't fail the student import
+        }
+      } else {
+        console.log(`ℹ️ Row ${rowNum}: No email/phone provided; skipping invitation.`);
       }
 
       result.success++;

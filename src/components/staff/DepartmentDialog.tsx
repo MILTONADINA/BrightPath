@@ -26,6 +26,8 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
     name: "",
     code: "",
     description: "",
+    type: "academic" as "academic" | "administrative",
+    tags: [] as string[],
   });
 
   useEffect(() => {
@@ -34,12 +36,16 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
         name: department.name || "",
         code: department.code || "",
         description: department.description || "",
+        type: department.type || "academic",
+        tags: department.tags || [],
       });
     } else {
       setFormData({
         name: "",
         code: "",
         description: "",
+        type: "academic",
+        tags: [],
       });
     }
   }, [department, open]);
@@ -51,6 +57,8 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
       name: formData.name,
       code: formData.code,
       description: formData.description || undefined,
+      type: formData.type,
+      tags: formData.tags,
     });
 
     onOpenChange(false);

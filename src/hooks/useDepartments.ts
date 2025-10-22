@@ -9,6 +9,10 @@ export interface Department {
   description: string | null;
   school_id: string;
   hod_id: string | null;
+  type: "academic" | "administrative";
+  tags: string[];
+  level: string | null;
+  is_active: boolean;
   created_at: string;
   updated_at: string;
 }

@@ -343,6 +343,8 @@ export function useCreateDepartment() {
       name: string;
       code: string;
       description?: string;
+      type?: string;
+      tags?: string[];
       hod_id?: string;
     }) => {
       if (!profile?.school_id) throw new Error("School ID required");

@@ -468,6 +468,7 @@ export type Database = {
           session_id: string
           status: string
           student_id: string
+          tenant_id: string
         }
         Insert: {
           created_at?: string
@@ -476,6 +477,7 @@ export type Database = {
           session_id: string
           status: string
           student_id: string
+          tenant_id: string
         }
         Update: {
           created_at?: string
@@ -484,6 +486,7 @@ export type Database = {
           session_id?: string
           status?: string
           student_id?: string
+          tenant_id?: string
         }
         Relationships: [
           {
@@ -498,6 +501,13 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_records_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -1740,6 +1750,7 @@ export type Database = {
           id: string
           status: string | null
           student_id: string
+          tenant_id: string
         }
         Insert: {
           academic_year_id: string
@@ -1749,6 +1760,7 @@ export type Database = {
           id?: string
           status?: string | null
           student_id: string
+          tenant_id: string
         }
         Update: {
           academic_year_id?: string
@@ -1758,6 +1770,7 @@ export type Database = {
           id?: string
           status?: string | null
           student_id?: string
+          tenant_id?: string
         }
         Relationships: [
           {
@@ -1779,6 +1792,13 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrollments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -2148,6 +2168,7 @@ export type Database = {
           student_id: string
           submitted_at: string | null
           submitted_by: string | null
+          tenant_id: string
           updated_at: string
           verified_at: string | null
           verified_by: string | null
@@ -2162,6 +2183,7 @@ export type Database = {
           student_id: string
           submitted_at?: string | null
           submitted_by?: string | null
+          tenant_id: string
           updated_at?: string
           verified_at?: string | null
           verified_by?: string | null
@@ -2176,6 +2198,7 @@ export type Database = {
           student_id?: string
           submitted_at?: string | null
           submitted_by?: string | null
+          tenant_id?: string
           updated_at?: string
           verified_at?: string | null
           verified_by?: string | null
@@ -2200,6 +2223,13 @@ export type Database = {
             columns: ["submitted_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grades_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
           {

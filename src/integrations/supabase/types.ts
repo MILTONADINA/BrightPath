@@ -6368,6 +6368,17 @@ export type Database = {
         }
         Returns: Json
       }
+      create_staff_member_atomic: {
+        Args: {
+          p_department_id: string
+          p_email: string
+          p_full_name: string
+          p_hire_date: string
+          p_phone: string
+          p_role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: Json
+      }
       create_staff_with_profile: {
         Args: {
           p_department_id: string

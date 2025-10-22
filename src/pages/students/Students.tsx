@@ -22,7 +22,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 const Students = () => {
-  const { hasRole } = useAuth();
+  const { hasRole, user } = useAuth();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -35,6 +35,25 @@ const Students = () => {
   const [showFilters, setShowFilters] = useState(false);
 
   const canManageStudents = hasRole("admin") || hasRole("principal");
+  
+  // Get user profile to check school context
+  const { data: userProfile } = useQuery({
+    queryKey: ["user-profile", user?.id],
+    queryFn: async () => {
+      if (!user?.id) return null;
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("school_id")
+        .eq("id", user.id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user?.id,
+  });
+  
+  // Only show student management actions if user has school context
+  const hasSchoolContext = !!userProfile?.school_id;
 
   // Fetch students count to check if empty
   const { data: studentsCount } = useQuery({
@@ -84,7 +103,7 @@ const Students = () => {
           <StudentsEmptyState
             onAddStudent={() => setIsAddDialogOpen(true)}
             onBulkImport={() => navigate("/csv-management")}
-            canManage={canManageStudents}
+            canManage={canManageStudents && hasSchoolContext}
           />
 
           <AddStudentDialog
@@ -107,7 +126,7 @@ const Students = () => {
               Manage student enrollment and information
             </p>
           </div>
-          {canManageStudents && !isMobile && (
+          {canManageStudents && hasSchoolContext && !isMobile && (
             <div className="flex gap-2">
               <Button 
                 variant="outline"
@@ -129,7 +148,7 @@ const Students = () => {
         </div>
 
         {/* Mobile FAB */}
-        {canManageStudents && isMobile && (
+        {canManageStudents && hasSchoolContext && isMobile && (
           <Button
             onClick={() => setIsAddDialogOpen(true)}
             className="fixed bottom-20 right-4 h-14 w-14 rounded-full shadow-lg z-40 p-0"

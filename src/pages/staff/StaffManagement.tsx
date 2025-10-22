@@ -213,13 +213,14 @@ const StaffManagement = () => {
             <ImportWizard
               title="Staff Import"
               description="Import multiple staff members at once. Role must be one of: admin, principal, teacher, finance, exam_officer, hod"
-              requiredFields={["full_name", "email", "role"]}
-              optionalFields={["phone", "department_name", "hire_date"]}
+              requiredFields={["full_name", "role"]}
+              optionalFields={["email", "phone", "department_name", "hire_date"]}
               fieldAliases={{
                 full_name: ["name", "full name", "staff name"],
                 department_name: ["department", "dept", "department name", "departments"],
                 hire_date: ["date hired", "employment date", "start date"],
                 role: ["user role", "staff role", "position"],
+                email: ["email address"],
               }}
               templateData={[
                 {

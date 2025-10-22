@@ -269,10 +269,26 @@ export function useBulkUpsertAttendance() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (records: AttendanceRecordInsert[]) => {
+    mutationFn: async (records: Omit<AttendanceRecordInsert, "tenant_id">[]) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+      
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+      
+      if (!profile) throw new Error("Profile not found");
+
+      const recordsWithTenant = records.map(r => ({
+        ...r,
+        tenant_id: profile.tenant_id,
+      }));
+
       const { data, error } = await supabase
         .from("attendance_records")
-        .upsert(records, {
+        .upsert(recordsWithTenant, {
           onConflict: "session_id,student_id",
         })
         .select();

@@ -269,6 +269,17 @@ export function useTransferStudent() {
       if (fetchError) throw fetchError;
       if (!oldEnrollment) throw new Error("Original enrollment not found");
 
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+      
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+      
+      if (!profile) throw new Error("Profile not found");
+
       // Create new enrollment
       const { data: newEnrollment, error: createError } = await supabase
         .from("enrollments")
@@ -278,6 +289,7 @@ export function useTransferStudent() {
           academic_year_id: oldEnrollment.academic_year_id,
           enrollment_date: new Date().toISOString().split("T")[0],
           status: "active",
+          tenant_id: profile.tenant_id,
         })
         .select()
         .maybeSingle();
@@ -370,12 +382,24 @@ export function useBulkEnroll() {
       classSectionId: string;
       academicYearId: string;
     }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+      
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+      
+      if (!profile) throw new Error("Profile not found");
+
       const enrollments = studentIds.map((studentId) => ({
         student_id: studentId,
         class_section_id: classSectionId,
         academic_year_id: academicYearId,
         enrollment_date: new Date().toISOString().split("T")[0],
         status: "active" as const,
+        tenant_id: profile.tenant_id,
       }));
 
       const { data, error } = await supabase

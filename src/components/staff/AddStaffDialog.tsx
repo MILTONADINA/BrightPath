@@ -30,6 +30,7 @@ import { useDepartments } from "@/hooks/useStaff";
 import { createInvitation } from "@/lib/auth/invitations";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 const staffSchema = z.object({
   full_name: z.string().min(2, "Full name is required"),
@@ -57,7 +58,7 @@ const availableRoles = [
   { id: "principal", label: "Principal" },
   { id: "hod", label: "Head of Department" },
   { id: "exam_officer", label: "Exam Officer" },
-  { id: "finance_officer", label: "Finance Officer" },
+  { id: "finance", label: "Finance Officer" },
 ];
 
 export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
@@ -79,38 +80,67 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
   const onSubmit = async (data: StaffFormData) => {
     try {
-      // Generate username from full name
-      const username = data.full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
-
-      // Create invitation for staff member
-      const result = await createInvitation({
-        username,
-        display_name: data.full_name,
-        email: data.email,
-        phone: data.phone,
-        role: data.role,
-        department_id: data.department_id || undefined,
-        tenant_note: `Staff member - Hire date: ${data.hire_date}`
+      // Step 1: Create staff in database first (DB-first approach)
+      const { data: dbResult, error: dbError } = await supabase.rpc('create_staff_member_atomic', {
+        p_full_name: data.full_name,
+        p_email: data.email,
+        p_phone: data.phone || '',
+        p_role: data.role as any,
+        p_department_id: data.department_id || null,
+        p_hire_date: data.hire_date
       });
 
-      if (!result.success) {
-        throw new Error(result.error || 'Failed to create invitation');
+      const result = dbResult as any;
+
+      if (dbError || !result?.success) {
+        throw new Error(result?.error || dbError?.message || 'Failed to create staff member');
       }
 
+      // Invalidate immediately so staff appears in directory
       queryClient.invalidateQueries({ queryKey: ["staff"] });
-      queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
+
+      // Step 2: Optionally create invitation for login
+      const username = data.full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
       
-      toast({
-        title: "Staff Invitation Created",
-        description: `Invitation sent to ${data.full_name}. Temporary password: ${result.tempPassword}`,
-      });
+      try {
+        const inviteResult = await createInvitation({
+          username,
+          display_name: data.full_name,
+          email: data.email,
+          phone: data.phone,
+          role: data.role,
+          department_id: data.department_id || undefined,
+          tenant_note: `Staff member - Hire date: ${data.hire_date}`
+        });
+
+        queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
+
+        if (inviteResult.success) {
+          toast({
+            title: "Staff Created",
+            description: `${data.full_name} added to directory. Temp password: ${inviteResult.tempPassword}`,
+            duration: 10000,
+          });
+        } else {
+          toast({
+            title: "Staff Created (Invitation Failed)",
+            description: `${data.full_name} added to directory, but invitation failed: ${inviteResult.error}`,
+          });
+        }
+      } catch (inviteError: any) {
+        // Staff was created, just invitation failed
+        toast({
+          title: "Staff Created",
+          description: `${data.full_name} added to directory (invitation not sent)`,
+        });
+      }
 
       form.reset();
       onOpenChange(false);
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.message || "Failed to create staff invitation",
+        description: error.message || "Failed to create staff member",
         variant: "destructive",
       });
       console.error(error);

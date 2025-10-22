@@ -5,17 +5,19 @@ import { Input } from "@/components/ui/input";
 import { Plus, Search, Upload, Download } from "lucide-react";
 import { StaffTable } from "@/components/staff/StaffTable";
 import { AddStaffDialog } from "@/components/staff/AddStaffDialog";
+import { PendingInvitationsTab } from "@/components/staff/PendingInvitationsTab";
 import { useAuth } from "@/contexts/AuthContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ImportWizard } from "@/components/import/ImportWizard";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { bulkImportStaff } from "@/lib/csvParser";
 import { useToast } from "@/hooks/use-toast";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { utils, writeFile } from "xlsx";
+import { supabase } from "@/integrations/supabase/client";
 
 const StaffManagement = () => {
-  const { hasRole } = useAuth();
+  const { hasRole, user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
@@ -24,6 +26,25 @@ const StaffManagement = () => {
   const [filterRole, setFilterRole] = useState<string>("all");
 
   const canManageStaff = hasRole("admin") || hasRole("principal");
+  
+  // Get user profile to check school context
+  const { data: userProfile } = useQuery({
+    queryKey: ["user-profile", user?.id],
+    queryFn: async () => {
+      if (!user?.id) return null;
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("school_id")
+        .eq("id", user.id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user?.id,
+  });
+  
+  // Only show staff management actions if user has school context
+  const hasSchoolContext = !!userProfile?.school_id;
 
   const downloadTemplate = () => {
     const templateData = [
@@ -82,9 +103,9 @@ const StaffManagement = () => {
           title: "Import Successful",
           description: (
             <div className="space-y-2">
-              <p>{result.success} staff members invited{result.failed > 0 ? `, ${result.failed} failed` : ''}</p>
+              <p>{result.success} staff created in database{result.failed > 0 ? `, ${result.failed} failed` : ''}</p>
               <div className="text-xs mt-2">
-                <p className="font-semibold mb-1">Temporary Passwords:</p>
+                <p className="font-semibold mb-1">Login Credentials (if invitations sent):</p>
                 <pre className="whitespace-pre-wrap bg-muted p-2 rounded text-xs max-h-40 overflow-y-auto">
                   {credentialsList}
                 </pre>
@@ -96,7 +117,7 @@ const StaffManagement = () => {
       } else {
         toast({
           title: "Import Successful",
-          description: `${result.success} staff members imported${result.failed > 0 ? `, ${result.failed} failed` : ''}`,
+          description: `${result.success} staff created in database${result.failed > 0 ? `, ${result.failed} failed` : ''}`,
         });
       }
     }
@@ -123,7 +144,7 @@ const StaffManagement = () => {
               Manage staff members, roles, and departments
             </p>
           </div>
-          {canManageStaff && (
+          {canManageStaff && hasSchoolContext && (
             <div className="flex gap-2">
               <Button variant="outline" onClick={downloadTemplate}>
                 <Download className="mr-2 h-4 w-4" />
@@ -149,22 +170,31 @@ const StaffManagement = () => {
               <TabsTrigger value="admin">Administrators</TabsTrigger>
               <TabsTrigger value="hod">HODs</TabsTrigger>
               <TabsTrigger value="exam_officer">Exam Officers</TabsTrigger>
+              <TabsTrigger value="pending">Pending Invitations</TabsTrigger>
             </TabsList>
 
-            <div className="relative w-64">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search staff..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
-              />
-            </div>
+            {filterRole !== "pending" && (
+              <div className="relative w-64">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search staff..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+            )}
           </div>
 
-          <TabsContent value={filterRole} className="mt-6">
-            <StaffTable searchQuery={searchQuery} roleFilter={filterRole} />
-          </TabsContent>
+          {filterRole === "pending" ? (
+            <TabsContent value="pending" className="mt-6">
+              <PendingInvitationsTab />
+            </TabsContent>
+          ) : (
+            <TabsContent value={filterRole} className="mt-6">
+              <StaffTable searchQuery={searchQuery} roleFilter={filterRole} />
+            </TabsContent>
+          )}
         </Tabs>
 
         <AddStaffDialog
@@ -182,7 +212,7 @@ const StaffManagement = () => {
             </DialogHeader>
             <ImportWizard
               title="Staff Import"
-              description="Import multiple staff members at once. Role must be one of: admin, principal, teacher, finance_officer, exam_officer, hod"
+              description="Import multiple staff members at once. Role must be one of: admin, principal, teacher, finance, exam_officer, hod"
               requiredFields={["full_name", "email", "role"]}
               optionalFields={["phone", "department_name", "hire_date"]}
               fieldAliases={{

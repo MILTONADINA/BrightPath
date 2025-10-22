@@ -199,7 +199,7 @@ export async function bulkImportStaff(
   };
 
   // Valid roles - must match app_role enum and AddStaffDialog
-  const validRoles = ['admin', 'principal', 'teacher', 'finance_officer', 'exam_officer', 'hod'];
+  const validRoles = ['admin', 'principal', 'teacher', 'finance', 'exam_officer', 'hod'];
 
   // Ensure user is authenticated
   const { data: { user } } = await supabase.auth.getUser();
@@ -324,33 +324,49 @@ export async function bulkImportStaff(
         principalAssignedInThisImport = true;
       }
 
-      // Generate username from full name if not provided
-      const username = row.username || row.full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
-      
-      // Create invitation using helper function
-      console.log('Creating invitation with:', { username, role: normalizedRole, departmentId });
-      const inviteResult = await createInvitation({
-        username,
-        display_name: row.full_name,
-        email: row.email || undefined,
-        phone: row.phone || undefined,
-        role: normalizedRole,
-        department_id: departmentId || undefined,
-        tenant_note: `Imported from CSV on ${new Date().toLocaleDateString()}`
+      // Step 1: Create staff in DB first (DB-first approach)
+      const { data: dbResult, error: dbError } = await supabase.rpc('create_staff_member_atomic', {
+        p_full_name: row.full_name,
+        p_email: row.email || `${row.full_name.toLowerCase().replace(/\s+/g, '.')}@temp.local`,
+        p_phone: row.phone || '',
+        p_role: normalizedRole,
+        p_department_id: departmentId,
+        p_hire_date: row.hire_date || new Date().toISOString().split('T')[0]
       });
 
+      const result = dbResult as any;
 
-      console.log('Invitation result:', inviteResult);
-      if (!inviteResult.success) {
-        throw new Error(inviteResult.error || "Failed to create invitation");
+      if (dbError || !result?.success) {
+        throw new Error(result?.error || dbError?.message || 'Failed to create staff in database');
       }
 
-      // Store credentials for display
-      result.credentials!.push({
-        email: row.email || username,
-        name: row.full_name,
-        temporaryPassword: inviteResult.tempPassword || 'N/A'
-      });
+      console.log(`Row ${rowNum}: Staff created in DB`, result);
+
+      // Step 2: Optionally create invitation
+      const username = row.username || row.full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
+      
+      try {
+        console.log('Creating invitation with:', { username, role: normalizedRole, departmentId });
+        const inviteResult = await createInvitation({
+          username,
+          display_name: row.full_name,
+          email: row.email || undefined,
+          phone: row.phone || undefined,
+          role: normalizedRole,
+          department_id: departmentId || undefined,
+          tenant_note: `Imported from CSV on ${new Date().toLocaleDateString()}`
+        });
+
+        if (inviteResult.success) {
+          result.credentials!.push({
+            email: row.email || username,
+            name: row.full_name,
+            temporaryPassword: inviteResult.tempPassword || 'N/A'
+          });
+        }
+      } catch (inviteError: any) {
+        console.warn(`Row ${rowNum}: Staff created but invitation failed:`, inviteError);
+      }
 
       result.success++;
       console.log(`Row ${rowNum} imported successfully`);

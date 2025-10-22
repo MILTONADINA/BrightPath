@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Mail, Clock, XCircle, RefreshCw, Copy, Check } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 import { resendInvitation, cancelInvitation } from "@/lib/auth/invitations";
 import {
   Table,
@@ -20,6 +21,7 @@ import { formatDistanceToNow } from "date-fns";
 export function PendingInvitationsTab() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const { data: invitations, isLoading } = useQuery({
@@ -149,25 +151,29 @@ export function PendingInvitationsTab() {
                     <TableCell className="font-medium">{invite.display_name}</TableCell>
                     <TableCell className="font-mono text-sm">{invite.username}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        <code className="text-xs bg-muted px-2 py-1 rounded">
-                          {invite.temp_password || '••••••••'}
-                        </code>
-                        {invite.temp_password && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 w-6 p-0"
-                            onClick={() => copyToClipboard(invite.temp_password, invite.id)}
-                          >
-                            {copiedId === invite.id ? (
-                              <Check className="h-3 w-3 text-green-600" />
-                            ) : (
-                              <Copy className="h-3 w-3" />
-                            )}
-                          </Button>
-                        )}
-                      </div>
+                      {user?.id === invite.invited_by ? (
+                        <div className="flex items-center gap-2">
+                          <code className="text-xs bg-muted px-2 py-1 rounded font-mono">
+                            {invite.temp_password || 'N/A'}
+                          </code>
+                          {invite.temp_password && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0"
+                              onClick={() => copyToClipboard(invite.temp_password, invite.id)}
+                            >
+                              {copiedId === invite.id ? (
+                                <Check className="h-3 w-3 text-green-600" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                            </Button>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">Hidden</span>
+                      )}
                     </TableCell>
                     <TableCell>
                       <Badge variant={getRoleBadgeColor(invite.role)}>

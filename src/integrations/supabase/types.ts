@@ -6330,10 +6330,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      archive_expired_invitations: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
+      archive_expired_invitations: { Args: never; Returns: undefined }
       can_send_message: {
         Args: {
           p_is_bulk?: boolean
@@ -6350,14 +6347,8 @@ export type Database = {
         }
         Returns: Json
       }
-      cleanup_old_audit_logs: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      compute_mean_scores: {
-        Args: { p_term_id: string }
-        Returns: undefined
-      }
+      cleanup_old_audit_logs: { Args: never; Returns: undefined }
+      compute_mean_scores: { Args: { p_term_id: string }; Returns: undefined }
       create_invoice_with_items: {
         Args: {
           p_due_date: string
@@ -6462,10 +6453,7 @@ export type Database = {
           limit_value: number
         }[]
       }
-      get_user_tenant: {
-        Args: { _user_id: string }
-        Returns: string
-      }
+      get_user_tenant: { Args: { _user_id: string }; Returns: string }
       has_delegated_permission: {
         Args: {
           p_department_id: string
@@ -6515,22 +6503,13 @@ export type Database = {
         Args: { p_org_id: string; p_user_id: string }
         Returns: boolean
       }
-      mark_email_used: {
-        Args: { p_email: string }
-        Returns: undefined
-      }
+      mark_email_used: { Args: { p_email: string }; Returns: undefined }
       record_payment_atomic: {
         Args: { p_amount: number; p_invoice_id: string; p_payment_id: string }
         Returns: Json
       }
-      username_exists: {
-        Args: { p_username: string }
-        Returns: boolean
-      }
-      validate_username: {
-        Args: { p_username: string }
-        Returns: Json
-      }
+      username_exists: { Args: { p_username: string }; Returns: boolean }
+      validate_username: { Args: { p_username: string }; Returns: Json }
       verify_invitation_and_setup: {
         Args: {
           p_email: string

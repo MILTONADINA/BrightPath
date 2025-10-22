@@ -175,8 +175,11 @@ export async function bulkImportStudents(
   }
 
   for (let i = 0; i < data.length; i++) {
-    const row = data[i];
-    const rowNum = row._rowNumber || i + 2;
+    const rawRow = data[i];
+    const rowNum = rawRow._rowNumber || i + 2;
+    
+    // Normalize the row to handle different header variations
+    const row = normalizeStudentRow(rawRow);
     
     console.log(`📝 Processing student row ${rowNum}:`, { name: row.full_name, email: row.email });
 
@@ -197,13 +200,17 @@ export async function bulkImportStudents(
       }
 
       console.log(`📞 Calling create_student_with_profile RPC for row ${rowNum}`);
-      // Call RPC function
+      // Call RPC function - normalize gender to ensure valid enum value
+      const validGender = ['male', 'female', 'other'].includes(row.gender?.toLowerCase()) 
+        ? row.gender.toLowerCase() 
+        : 'male';
+      
       const { data: created, error } = await supabase.rpc('create_student_with_profile', {
         p_full_name: row.full_name,
         p_email: (row.email && row.email.trim()) || `${row.admission_number}@students.local`,
         p_phone: row.phone || '',
         p_date_of_birth: row.date_of_birth || null,
-        p_gender: row.gender || 'male',
+        p_gender: validGender,
         p_admission_number: row.admission_number,
         p_admission_date: row.admission_date || new Date().toISOString().split('T')[0],
         p_guardian_name: row.guardian_name || '',
@@ -215,7 +222,17 @@ export async function bulkImportStudents(
 
       if (error) {
         console.error(`❌ RPC error for row ${rowNum}:`, error);
-        throw error;
+        
+        // Provide user-friendly error messages
+        if (error.message?.includes('foreign key') && error.message?.includes('school_id')) {
+          throw new Error('School context missing. Please ensure you have a school assigned.');
+        } else if (error.message?.includes('duplicate key') && error.message?.includes('admission_number')) {
+          throw new Error(`Admission number ${row.admission_number} already exists.`);
+        } else if (error.message?.includes('duplicate key') && error.message?.includes('email')) {
+          throw new Error(`Email ${row.email} already exists.`);
+        } else {
+          throw error;
+        }
       }
       
       console.log(`✅ Student profile created for row ${rowNum}`);
@@ -359,8 +376,11 @@ export async function bulkImportStaff(
   let principalAssignedInThisImport = false;
   
   for (let i = 0; i < data.length; i++) {
-    const row = data[i];
-    const rowNum = row._rowNumber || i + 2;
+    const rawRow = data[i];
+    const rowNum = rawRow._rowNumber || i + 2;
+    
+    // Normalize the row to handle different header variations
+    const row = normalizeStaffRow(rawRow);
 
     console.log(`Processing row ${rowNum}:`, row);
 
@@ -417,7 +437,7 @@ export async function bulkImportStaff(
         p_full_name: row.full_name,
         p_email: row.email || `${row.full_name.toLowerCase().replace(/\s+/g, '.')}@temp.local`,
         p_phone: row.phone || '',
-        p_role: normalizedRole,
+        p_role: normalizedRole as any,
         p_department_id: departmentId,
         p_hire_date: row.hire_date || new Date().toISOString().split('T')[0]
       });
@@ -442,7 +462,7 @@ export async function bulkImportStaff(
           display_name: row.full_name,
           email: row.email || undefined,
           phone: row.phone || undefined,
-          role: normalizedRole,
+          role: normalizedRole as any,
           department_id: departmentId || undefined,
           tenant_note: `Imported from CSV on ${new Date().toLocaleDateString()}`
         });

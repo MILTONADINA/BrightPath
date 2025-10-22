@@ -4,12 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Upload, Download, FileText, CheckCircle, XCircle } from "lucide-react";
+import { Upload, Download, FileText, CheckCircle, XCircle, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { parseCSV, bulkImportStudents, bulkImportStaff } from "@/lib/csvParser";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 type EntityType = "students" | "staff";
 
@@ -27,6 +29,7 @@ export function CSVImportWizard() {
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<LocalImportResult | null>(null);
   const { toast } = useToast();
+  const { profile } = useAuth();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -41,6 +44,21 @@ export function CSVImportWizard() {
         title: "No file selected",
         description: "Please select a CSV file to import",
         variant: "destructive",
+      });
+      return;
+    }
+
+    // Preflight: ensure school context
+    if (!profile?.school_id) {
+      toast({
+        title: "School Context Required",
+        description: "You must have a school assigned to import data. Contact your administrator.",
+        variant: "destructive",
+      });
+      setResult({
+        success: 0,
+        failed: 0,
+        errors: ["School context missing. You must have a school assigned to import data."],
       });
       return;
     }
@@ -93,12 +111,12 @@ export function CSVImportWizard() {
       if (importResult.success > 0) {
         toast({
           title: importResult.failed > 0 ? "Import Complete (with errors)" : "Import Complete",
-          description: `Imported ${importResult.success} ${entityType}${importResult.failed > 0 ? `, ${importResult.failed} failed` : ''}`,
+          description: `Successfully created ${importResult.success} ${entityType} record${importResult.success === 1 ? '' : 's'}${importResult.failed > 0 ? `. ${importResult.failed} failed - see details below.` : ''}`,
         });
       } else {
         toast({
           title: "Import Failed",
-          description: formattedErrors[0] || "No records imported.",
+          description: formattedErrors[0] || "No records were created. Check the error details below.",
           variant: "destructive",
         });
       }

@@ -77,8 +77,8 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
       }
 
 
-      // Pending invitations for staff roles
-      const staffRoles = ['admin','principal','teacher','finance_officer','exam_officer','hod'];
+      // Pending invitations for staff roles (using correct role IDs)
+      const staffRoles = ['admin','principal','teacher','finance','exam_officer','hod'];
       const { data: invitesData, error: invitesError } = await supabase
         .from('user_invitations_v2')
         .select('id, username, display_name, email, phone, role, status, temp_password, created_at')

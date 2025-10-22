@@ -35,8 +35,8 @@ import { useAuth } from "@/contexts/AuthContext";
 
 const staffSchema = z.object({
   full_name: z.string().min(2, "Full name is required"),
-  email: z.string().email("Invalid email"),
-  phone: z.string().optional(),
+  email: z.string().email("Invalid email").optional().or(z.literal("")),
+  phone: z.string().optional().or(z.literal("")),
   role: z.string().min(1, "Role is required"),
   department_id: z.string().optional().nullable(),
   hire_date: z.string().min(1, "Hire date is required"),
@@ -92,10 +92,16 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         return;
       }
 
+      // Generate a safe username for placeholder email and invitation
+      const username = data.full_name
+        .toLowerCase()
+        .replace(/\s+/g, '.')
+        .replace(/[^a-z0-9._-]/g, '');
+
       // Step 1: Create staff in database first (DB-first approach)
       const { data: dbResult, error: dbError } = await supabase.rpc('create_staff_member_atomic', {
         p_full_name: data.full_name,
-        p_email: data.email,
+        p_email: (data.email && data.email.trim()) || `${username}-${Date.now()}@temp.local`,
         p_phone: data.phone || '',
         p_role: data.role as any,
         p_department_id: data.department_id || null,
@@ -118,15 +124,23 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
       // Invalidate immediately so staff appears in directory
       queryClient.invalidateQueries({ queryKey: ["staff"] });
 
-      // Step 2: Optionally create invitation for login
-      const username = data.full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
-      
+      // Step 2: Optionally create invitation for login (skip if no contact info)
+      if (!data.email && !data.phone) {
+        toast({
+          title: "Staff Created",
+          description: `${data.full_name} added to directory. No invitation sent (no email/phone).` ,
+        });
+        form.reset();
+        onOpenChange(false);
+        return;
+      }
+
       try {
         const inviteResult = await createInvitation({
           username,
           display_name: data.full_name,
-          email: data.email,
-          phone: data.phone,
+          email: data.email || undefined,
+          phone: data.phone || undefined,
           role: data.role,
           department_id: data.department_id || undefined,
           tenant_note: `Staff member - Hire date: ${data.hire_date}`
@@ -137,7 +151,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         if (inviteResult.success) {
           toast({
             title: "Staff Created",
-            description: `${data.full_name} added to directory. Temp password: ${inviteResult.tempPassword}`,
+            description: `${data.full_name} added. Temp password: ${inviteResult.tempPassword}`,
             duration: 10000,
           });
         } else {
@@ -198,7 +212,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Email</FormLabel>
+                    <FormLabel className="text-xs">Email (Optional)</FormLabel>
                     <FormControl>
                       <Input type="email" placeholder="john.smith@school.com" {...field} className="h-8 text-sm" />
                     </FormControl>

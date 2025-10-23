@@ -13,6 +13,7 @@ const AccessibilitySettings = lazy(() => import("@/pages/AccessibilitySettings")
 const AdmissionNumberSettings = lazy(() => import("@/pages/settings/AdmissionNumberSettings"));
 const ContractOverrides = lazy(() => import("@/pages/settings/ContractOverrides"));
 const SubscriptionSettings = lazy(() => import("@/pages/settings/SubscriptionSettings"));
+const AISettings = lazy(() => import("@/pages/settings/AISettings"));
 
 export const settingsRoutes = (
   <>
@@ -24,5 +25,6 @@ export const settingsRoutes = (
     <Route path="/settings/admission-numbers" element={<AdmissionNumberSettings />} />
     <Route path="/settings/contract-overrides" element={<ContractOverrides />} />
     <Route path="/settings/subscription" element={<SubscriptionSettings />} />
+    <Route path="/settings/ai" element={<AISettings />} />
   </>
 );

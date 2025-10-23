@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { HelpCircle, Loader2 } from "lucide-react";
+import { prodConsole } from "@/lib/production-logger";
 
 export function HelpReportFAB() {
   const [open, setOpen] = useState(false);
@@ -52,7 +53,7 @@ export function HelpReportFAB() {
     // Simulate ticket submission (replace with actual API call)
     await new Promise(resolve => setTimeout(resolve, 1500));
 
-    console.log("Support Ticket:", {
+    prodConsole.log("Support Ticket:", {
       id: newTicketId,
       category,
       description,

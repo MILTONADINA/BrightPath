@@ -8,8 +8,18 @@ export function registerServiceWorker() {
     // CRITICAL: Disable service worker in preview/dev to prevent blank screens from stale caches
     const host = window.location.hostname;
     const isPreview = /lovable/i.test(host) || host.endsWith('.lovableproject.com') || host === 'localhost' || import.meta.env.DEV;
+
+    // Emergency kill switch: add ?sw=off once, or set localStorage 'sw:disable' = '1'
+    const params = new URLSearchParams(window.location.search);
+    const swParam = params.get('sw');
+    if (swParam === 'off') {
+      localStorage.setItem('sw:disable', '1');
+    } else if (swParam === 'on') {
+      localStorage.removeItem('sw:disable');
+    }
+    const killSwitch = localStorage.getItem('sw:disable') === '1';
     
-    if (isPreview) {
+    if (isPreview || killSwitch) {
       // Unregister any existing service workers
       navigator.serviceWorker.getRegistrations().then((registrations) => {
         registrations.forEach((registration) => {
@@ -28,7 +38,7 @@ export function registerServiceWorker() {
       const alreadyReloaded = sessionStorage.getItem('sw_fix_reloaded');
       if (!alreadyReloaded) {
         sessionStorage.setItem('sw_fix_reloaded', '1');
-        setTimeout(() => window.location.reload(), 150);
+        setTimeout(() => window.location.replace(window.location.pathname), 150);
       }
       
       return;

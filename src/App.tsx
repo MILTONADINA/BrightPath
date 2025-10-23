@@ -1,21 +1,14 @@
 import React from "react";
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
-import { ThemeProvider } from "@/components/theme-provider";
-import { InstallPrompt } from "@/components/pwa/InstallPrompt";
-import { UpdateNotification } from "@/components/pwa/UpdateNotification";
-import { CommandMenu } from "@/components/navigation/CommandMenu";
-import { OnboardingGuard } from "@/components/auth/OnboardingGuard";
 import { AppRoutes } from "@/routes";
 import "@/i18n/config";
 
 const App = () => {
   const [queryClient, setQueryClient] = React.useState<QueryClient | null>(null);
+  const [ComponentsLoaded, setComponentsLoaded] = React.useState(false);
 
   // Initialize query client when config is ready
   React.useEffect(() => {
@@ -57,6 +50,26 @@ const App = () => {
     };
 
     initializeQueryClient();
+  }, []);
+
+  // Dynamically load UI components to prevent circular dependencies
+  React.useEffect(() => {
+    // Import UI components after initial render to avoid vendor bundle issues
+    Promise.all([
+      import("@/components/ui/toaster"),
+      import("@/components/ui/sonner"), 
+      import("@/components/ui/tooltip"),
+      import("@/components/theme-provider"),
+      import("@/components/pwa/InstallPrompt"),
+      import("@/components/pwa/UpdateNotification"),
+      import("@/components/navigation/CommandMenu"),
+      import("@/components/auth/OnboardingGuard"),
+    ]).then(() => {
+      setComponentsLoaded(true);
+    }).catch((error) => {
+      console.error('[App] Failed to load components:', error);
+      setComponentsLoaded(true); // Still allow app to load
+    });
   }, []);
   
   // Validate environment at component mount (not module load)
@@ -114,8 +127,9 @@ const App = () => {
     });
   }, []);
   
-  // Show loading until QueryClient is ready
-  if (!queryClient) {
+  
+  // Show loading until QueryClient and components are ready
+  if (!queryClient || !ComponentsLoaded) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
@@ -126,34 +140,67 @@ const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary>
-        {/* Skip link for keyboard accessibility (WCAG 2.2) */}
-        <a 
-          href="#main-content" 
-          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-md focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring"
-        >
-          Skip to main content
-        </a>
-        <ThemeProvider defaultTheme="system" storageKey="school-hub-theme">
-          <TooltipProvider>
-            <Toaster />
-            <Sonner />
-            <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-              <AuthProvider>
-                <OnboardingGuard>
-                  <CommandMenu />
-                  <main id="main-content" tabIndex={-1}>
-                    <AppRoutes />
-                  </main>
-                  <InstallPrompt />
-                  <UpdateNotification />
-                </OnboardingGuard>
-              </AuthProvider>
-            </BrowserRouter>
-          </TooltipProvider>
-        </ThemeProvider>
+        <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>}>
+          <DynamicAppContent />
+        </React.Suspense>
       </ErrorBoundary>
     </QueryClientProvider>
   );
 };
+
+// Separate component for dynamic loading to avoid circular dependencies
+const DynamicAppContent = React.lazy(async () => {
+  const [
+    { Toaster },
+    { Toaster: Sonner },
+    { TooltipProvider },
+    { ThemeProvider },
+    { InstallPrompt },
+    { UpdateNotification },
+    { CommandMenu },
+    { OnboardingGuard },
+  ] = await Promise.all([
+    import("@/components/ui/toaster"),
+    import("@/components/ui/sonner"),
+    import("@/components/ui/tooltip"),
+    import("@/components/theme-provider"),
+    import("@/components/pwa/InstallPrompt"),
+    import("@/components/pwa/UpdateNotification"),
+    import("@/components/navigation/CommandMenu"),
+    import("@/components/auth/OnboardingGuard"),
+  ]);
+
+  const AppContent = () => (
+    <>
+      {/* Skip link for keyboard accessibility (WCAG 2.2) */}
+      <a 
+        href="#main-content" 
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-md focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring"
+      >
+        Skip to main content
+      </a>
+      <ThemeProvider defaultTheme="system" storageKey="school-hub-theme">
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <AuthProvider>
+              <OnboardingGuard>
+                <CommandMenu />
+                <main id="main-content" tabIndex={-1}>
+                  <AppRoutes />
+                </main>
+                <InstallPrompt />
+                <UpdateNotification />
+              </OnboardingGuard>
+            </AuthProvider>
+          </BrowserRouter>
+        </TooltipProvider>
+      </ThemeProvider>
+    </>
+  );
+
+  return { default: AppContent };
+});
 
 export default App;

@@ -32,6 +32,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { prodConsole } from "@/lib/production-logger";
 
 const staffSchema = z.object({
   full_name: z.string().min(2, "Full name is required"),
@@ -118,7 +119,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         .replace(/\s+/g, '.')
         .replace(/[^a-z0-9._-]/g, '');
 
-      console.log('Creating staff with data:', {
+      prodConsole.log('Creating staff with data:', {
         full_name: data.full_name,
         email: (data.email && data.email.trim()) || `${username}-${Date.now()}@temp.local`,
         phone: data.phone || '',
@@ -141,7 +142,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
       if (dbError || !result?.success) {
         const errorMsg = result?.error || dbError?.message || 'Failed to create staff member';
-        console.error('DB Error details:', { dbError, result, data });
+        prodConsole.error('DB Error details:', { dbError, result, data });
         
         // Provide user-friendly error messages
         if (errorMsg.includes('foreign key') && errorMsg.includes('department')) {
@@ -213,7 +214,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         }
       } catch (inviteError: any) {
         // Staff was created, just invitation failed
-        console.warn('Invitation error:', inviteError);
+        prodConsole.warn('Invitation error:', inviteError);
         toast({
           title: "Staff Created",
           description: `${data.full_name} added to directory (invitation not sent)`,
@@ -223,7 +224,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
       form.reset();
       onOpenChange(false);
     } catch (error: any) {
-      console.error('Staff creation error:', error);
+      prodConsole.error('Staff creation error:', error);
       toast({
         title: "Error",
         description: error.message || "Failed to create staff member",

@@ -7,7 +7,7 @@ import { securityHeaders } from '@/lib/security-headers';
  */
 export function useSecurityHeaders() {
   React.useEffect(() => {
-    // Inject CSP meta tag
+    // Inject CSP meta tag (relaxed in dev/sandbox for Lovable iframe)
     const cspMeta = document.createElement('meta');
     cspMeta.httpEquiv = 'Content-Security-Policy';
     cspMeta.content = securityHeaders['Content-Security-Policy'];

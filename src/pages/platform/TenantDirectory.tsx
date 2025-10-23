@@ -48,6 +48,7 @@ import { formatDistanceToNow } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { TenantSubscriptionManager } from "@/components/platform/TenantSubscriptionManager";
 
 export default function TenantDirectory() {
   const { toast } = useToast();
@@ -336,30 +337,20 @@ export default function TenantDirectory() {
 
       {/* Subscription Management Dialog */}
       <Dialog open={subscriptionDialogOpen} onOpenChange={setSubscriptionDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Manage Subscription</DialogTitle>
             <DialogDescription>
               Manage subscription for {selectedTenant?.name}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Subscription management interface coming soon. This will allow you to:
-            </p>
-            <ul className="list-disc list-inside space-y-2 text-sm text-muted-foreground">
-              <li>Change subscription plan</li>
-              <li>Add or remove features</li>
-              <li>Manage billing settings</li>
-              <li>View usage statistics</li>
-              <li>Configure add-ons</li>
-            </ul>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setSubscriptionDialogOpen(false)}>
-              Close
-            </Button>
-          </DialogFooter>
+          {selectedTenant && (
+            <TenantSubscriptionManager 
+              tenantId={selectedTenant.id}
+              tenantName={selectedTenant.name}
+              onClose={() => setSubscriptionDialogOpen(false)}
+            />
+          )}
         </DialogContent>
       </Dialog>
 

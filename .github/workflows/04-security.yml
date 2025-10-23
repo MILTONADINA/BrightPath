@@ -1,0 +1,54 @@
+name: 04 Security Audit
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: '0 0 * * 1' # Weekly on Monday
+
+jobs:
+  security-audit:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run npm audit
+        run: npm audit --audit-level=high
+        continue-on-error: true
+      
+      - name: Check for known vulnerabilities
+        run: |
+          # Fail on high/critical vulnerabilities only
+          AUDIT_OUTPUT=$(npm audit --json)
+          HIGH_VULNS=$(echo "$AUDIT_OUTPUT" | jq '.metadata.vulnerabilities.high // 0')
+          CRITICAL_VULNS=$(echo "$AUDIT_OUTPUT" | jq '.metadata.vulnerabilities.critical // 0')
+          
+          if [ "$HIGH_VULNS" -gt 0 ] || [ "$CRITICAL_VULNS" -gt 0 ]; then
+            echo "❌ Found $HIGH_VULNS high and $CRITICAL_VULNS critical vulnerabilities"
+            npm audit
+            exit 1
+          fi
+          echo "✅ No high or critical vulnerabilities found"
+      
+      - name: Secret scan with basic patterns
+        run: |
+          # Check for common patterns that might indicate secrets
+          echo "Scanning for potential secrets..."
+          if grep -rE "(BEGIN .* PRIVATE KEY|sk_live_|pk_live_|api_key_secret)" . --exclude-dir=node_modules --exclude-dir=.git; then
+            echo "❌ Potential secrets detected in code"
+            exit 1
+          fi
+          echo "✅ No obvious secrets patterns found"

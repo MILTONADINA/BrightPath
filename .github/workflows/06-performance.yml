@@ -1,0 +1,49 @@
+name: 06 Performance
+
+on:
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Build application
+        run: npm run build
+      
+      - name: Audit bundle size
+        run: |
+          echo "Bundle size analysis:"
+          du -sh dist/
+          du -sh dist/assets/*.js | sort -h
+          
+          # Check main bundle isn't too large (warn if > 500KB)
+          MAIN_SIZE=$(find dist/assets -name "index-*.js" -exec du -k {} \; | cut -f1)
+          if [ "$MAIN_SIZE" -gt 500 ]; then
+            echo "⚠️ Main bundle is ${MAIN_SIZE}KB (target: <500KB)"
+          else
+            echo "✅ Main bundle size: ${MAIN_SIZE}KB"
+          fi
+      
+      - name: Lighthouse CI budgets
+        run: |
+          echo "Lighthouse CI will check:"
+          echo "- FCP (First Contentful Paint) < 1.8s"
+          echo "- LCP (Largest Contentful Paint) < 2.5s"
+          echo "- CLS (Cumulative Layout Shift) < 0.1"
+          echo "- TBT (Total Blocking Time) < 300ms"
+          echo ""
+          echo "To enable full Lighthouse CI, configure LHCI server or use temporary public storage"

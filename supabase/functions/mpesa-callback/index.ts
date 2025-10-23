@@ -1,18 +1,11 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { createHmac } from "https://deno.land/std@0.168.0/node/crypto.ts";
+import { withHmacAuth } from "../_shared/hmac-auth.ts";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-webhook-signature",
+  "Access-Control-Allow-Origin": Deno.env.get("ALLOWED_ORIGIN") || "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-webhook-signature, x-webhook-timestamp",
 };
-
-function verifyWebhookSignature(payload: string, signature: string, secret: string): boolean {
-  const hmac = createHmac("sha256", secret);
-  hmac.update(payload);
-  const computedSignature = hmac.digest("hex");
-  return computedSignature === signature;
-}
 
 interface MPesaCallback {
   Body: {
@@ -31,25 +24,9 @@ interface MPesaCallback {
   };
 }
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
+serve(withHmacAuth(async (req) => {
   try {
-    // Verify webhook signature
-    const signature = req.headers.get("x-webhook-signature");
-    const webhookSecret = Deno.env.get("MPESA_WEBHOOK_SECRET") ?? "";
     const rawBody = await req.text();
-    
-    if (webhookSecret && signature && !verifyWebhookSignature(rawBody, signature, webhookSecret)) {
-      console.error("Invalid webhook signature");
-      return new Response(
-        JSON.stringify({ error: "Invalid signature" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
@@ -93,7 +70,8 @@ serve(async (req) => {
       );
     }
 
-    // Update payment status with webhook signature and processing timestamp
+    // Update payment status with processing timestamp
+    const signature = req.headers.get("x-webhook-signature");
     const { error: updateError } = await supabase
       .from("payments")
       .update({
@@ -157,4 +135,4 @@ serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
-});
+}, 'MPESA_WEBHOOK_SECRET', corsHeaders));

@@ -36,17 +36,19 @@ export function useAccessibility() {
           .from("accessibility_preferences" as any)
           .select("*")
           .eq("user_id", profile?.id!)
-          .single();
+          .maybeSingle();
 
-        if (error && error.code !== 'PGRST116') {
-          // Table doesn't exist, return defaults
+        if (error) {
+          // Table doesn't exist or other error, return defaults
           if (error.message?.includes('not find the table')) {
             return null;
           }
-          throw error;
+          console.error('Error fetching accessibility preferences:', error);
+          return null;
         }
         return data as unknown as AccessibilityPreferences | null;
-      } catch {
+      } catch (err) {
+        console.error('Unexpected error fetching accessibility preferences:', err);
         return null;
       }
     },

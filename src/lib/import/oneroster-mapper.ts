@@ -208,20 +208,118 @@ function parseOneRosterEnrollment(row: any): OneRosterEnrollment {
 }
 
 /**
+ * Map OneRoster class to internal class section format
+ */
+export function mapOneRosterClassToSection(cls: OneRosterClass): any {
+  return {
+    name: cls.title,
+    section_code: cls.classCode || cls.sourcedId,
+    external_system_id: cls.sourcedId,
+    external_source: 'oneroster',
+    location: cls.location || null,
+    status: cls.status === 'active' ? 'active' : 'inactive',
+    class_type: cls.classType,
+    // grades and subjects need to be parsed from comma-separated strings
+    metadata: {
+      grades: cls.grades?.split(',').map(g => g.trim()) || [],
+      subjects: cls.subjects?.split(',').map(s => s.trim()) || [],
+      course_id: cls.courseSourcedId,
+      term_ids: cls.termSourcedIds?.split(',').map(t => t.trim()) || [],
+      periods: cls.periods?.split(',').map(p => p.trim()) || []
+    }
+  };
+}
+
+/**
+ * Map OneRoster enrollment to internal enrollment format
+ */
+export function mapOneRosterEnrollmentToInternal(enrollment: OneRosterEnrollment): any {
+  return {
+    student_external_id: enrollment.userSourcedId,
+    class_external_id: enrollment.classSourcedId,
+    role: enrollment.role,
+    is_primary: enrollment.primary === 'true',
+    enrollment_date: enrollment.beginDate || new Date().toISOString().split('T')[0],
+    end_date: enrollment.endDate || null,
+    status: enrollment.status === 'active' ? 'active' : 'inactive',
+    external_system_id: enrollment.sourcedId,
+    external_source: 'oneroster'
+  };
+}
+
+/**
  * Get suggested mapping for OneRoster format
  */
 export function getOneRosterMapping(entityType: OneRosterEntityType): Record<string, string> {
-  if (entityType === 'users') {
-    return {
-      'sourcedId': 'external_system_id',
-      'givenName': 'first_name',
-      'familyName': 'last_name',
-      'email': 'email',
-      'sms': 'phone',
-      'phone': 'phone',
-      'identifier': 'admission_number',
-      'role': 'role'
-    };
+  switch (entityType) {
+    case 'users':
+      return {
+        'sourcedId': 'external_system_id',
+        'givenName': 'first_name',
+        'familyName': 'last_name',
+        'middleName': 'middle_name',
+        'email': 'email',
+        'sms': 'phone',
+        'phone': 'phone',
+        'identifier': 'admission_number',
+        'role': 'role',
+        'username': 'username',
+        'status': 'status'
+      };
+    case 'classes':
+      return {
+        'sourcedId': 'external_system_id',
+        'title': 'name',
+        'classCode': 'section_code',
+        'classType': 'class_type',
+        'location': 'location',
+        'grades': 'grades',
+        'subjects': 'subjects',
+        'courseSourcedId': 'course_id',
+        'schoolSourcedId': 'school_id',
+        'status': 'status'
+      };
+    case 'enrollments':
+      return {
+        'sourcedId': 'external_system_id',
+        'userSourcedId': 'student_id',
+        'classSourcedId': 'class_section_id',
+        'role': 'role',
+        'primary': 'is_primary',
+        'beginDate': 'enrollment_date',
+        'endDate': 'end_date',
+        'status': 'status'
+      };
+    default:
+      return {};
   }
-  return {};
+}
+
+/**
+ * Validate OneRoster data completeness
+ */
+export function validateOneRosterData(row: any, entityType: OneRosterEntityType): { valid: boolean; errors: string[] } {
+  const errors: string[] = [];
+
+  if (entityType === 'users') {
+    if (!row.sourcedId && !row.sourcedid) errors.push('Missing required field: sourcedId');
+    if (!row.givenName && !row.givenname) errors.push('Missing required field: givenName');
+    if (!row.familyName && !row.familyname) errors.push('Missing required field: familyName');
+    if (!row.role) errors.push('Missing required field: role');
+  } else if (entityType === 'classes') {
+    if (!row.sourcedId && !row.sourcedid) errors.push('Missing required field: sourcedId');
+    if (!row.title) errors.push('Missing required field: title');
+    if (!row.classType && !row.classtype) errors.push('Missing required field: classType');
+    if (!row.schoolSourcedId && !row.schoolsourcedid) errors.push('Missing required field: schoolSourcedId');
+  } else if (entityType === 'enrollments') {
+    if (!row.sourcedId && !row.sourcedid) errors.push('Missing required field: sourcedId');
+    if (!row.classSourcedId && !row.classsourcedid) errors.push('Missing required field: classSourcedId');
+    if (!row.userSourcedId && !row.usersourcedid) errors.push('Missing required field: userSourcedId');
+    if (!row.role) errors.push('Missing required field: role');
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors
+  };
 }

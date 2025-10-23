@@ -1,4 +1,3 @@
-import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useFeeStats } from "@/hooks/useFees";
@@ -19,20 +18,17 @@ const Fees = () => {
 
   if (!canManageFees && !canViewFees && !canViewOwnFees) {
     return (
-      <DashboardLayout>
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            You don't have permission to access fee management.
-          </AlertDescription>
-        </Alert>
-      </DashboardLayout>
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>
+          You don't have permission to access fee management.
+        </AlertDescription>
+      </Alert>
     );
   }
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
+    <div className="space-y-6">
         {/* Header */}
         <div>
           <h1 className="text-4xl sm:text-3xl md:text-4xl font-bold">Fee Management</h1>
@@ -147,8 +143,7 @@ const Fees = () => {
             </TabsContent>
           </ProtectedFeature>
         </Tabs>
-      </div>
-    </DashboardLayout>
+    </div>
   );
 };
 

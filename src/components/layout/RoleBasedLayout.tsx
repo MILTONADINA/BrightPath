@@ -7,6 +7,8 @@
 import { AppSidebar } from "./AppSidebar";
 import { AppHeader } from "./AppHeader";
 import { Outlet } from "react-router-dom";
+import { PWAInstallPrompt } from "@/components/pwa/PWAInstallPrompt";
+import { BottomNav } from "@/components/mobile/BottomNav";
 
 export function RoleBasedLayout() {
   return (
@@ -22,6 +24,10 @@ export function RoleBasedLayout() {
           </div>
         </main>
       </div>
+
+      {/* PWA & Mobile Features */}
+      <PWAInstallPrompt />
+      <BottomNav />
     </div>
   );
 }

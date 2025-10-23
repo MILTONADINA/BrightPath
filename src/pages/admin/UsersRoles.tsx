@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { SendInvitationDialog } from "@/components/admin/SendInvitationDialog";
 import { EditUserRoleDialog } from "@/components/admin/EditUserRoleDialog";
+import { BulkUserImportDialog } from "@/components/admin/BulkUserImportDialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { UserPlus, Search, Mail } from "lucide-react";
+import { UserPlus, Search, Mail, Upload } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -24,6 +25,7 @@ export default function UsersRoles() {
   const { profile } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<any>(null);
 
@@ -79,47 +81,23 @@ export default function UsersRoles() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <UserPlus className="h-5 w-5" />
-            Invite New User
+            Add Users
           </CardTitle>
           <CardDescription>
-            Send an invitation to add a new user to your school
+            Invite individual users or import multiple users at once
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
-              <Input id="name" placeholder="John Doe" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="john@example.com" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone Number</Label>
-              <Input id="phone" type="tel" placeholder="+254712345678" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="role">Role</Label>
-              <Select>
-                <SelectTrigger id="role">
-                  <SelectValue placeholder="Select role" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="admin">Admin</SelectItem>
-                  <SelectItem value="principal">Principal</SelectItem>
-                  <SelectItem value="teacher">Teacher</SelectItem>
-                  <SelectItem value="exam_officer">Exam Officer</SelectItem>
-                  <SelectItem value="hod">HOD</SelectItem>
-                  <SelectItem value="finance">Finance Officer</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="flex gap-3">
+            <Button onClick={() => setInviteDialogOpen(true)} className="flex-1">
+              <Mail className="mr-2 h-4 w-4" />
+              Invite Single User
+            </Button>
+            <Button onClick={() => setBulkImportOpen(true)} variant="outline" className="flex-1">
+              <Upload className="mr-2 h-4 w-4" />
+              Bulk Import Users
+            </Button>
           </div>
-          <Button className="mt-4" onClick={() => setInviteDialogOpen(true)}>
-            <Mail className="mr-2 h-4 w-4" />
-            Send Invitation
-          </Button>
         </CardContent>
       </Card>
 
@@ -209,6 +187,7 @@ export default function UsersRoles() {
       </Card>
 
       <SendInvitationDialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen} />
+      <BulkUserImportDialog open={bulkImportOpen} onOpenChange={setBulkImportOpen} />
       <EditUserRoleDialog 
         open={editDialogOpen} 
         onOpenChange={setEditDialogOpen}

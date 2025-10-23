@@ -231,7 +231,7 @@ export function GradeWorkflowActions({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <Badge className={`${config.color} text-white`}>
+        <Badge className={`${config.color} text-primary-foreground`}>
           <Icon className="h-3 w-3 mr-1" />
           {config.label}
         </Badge>

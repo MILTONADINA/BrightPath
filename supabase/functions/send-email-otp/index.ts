@@ -1,14 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.58.0'
+import { withCors } from "../_shared/cors-guard.ts";
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
-
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders })
-  }
+Deno.serve(withCors(async (req) => {
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -20,7 +13,7 @@ Deno.serve(async (req) => {
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return new Response(
         JSON.stringify({ error: 'Valid email address is required' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+        { headers: { 'Content-Type': 'application/json' }, status: 400 }
       )
     }
 
@@ -44,7 +37,7 @@ Deno.serve(async (req) => {
             error: 'Please wait before requesting another code', 
             cooldownRemaining: remainingSeconds 
           }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 429 }
+          { headers: { 'Content-Type': 'application/json' }, status: 429 }
         )
       }
     }
@@ -97,14 +90,14 @@ Deno.serve(async (req) => {
 
     return new Response(
       JSON.stringify({ success: true, verificationId }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: { 'Content-Type': 'application/json' } }
     )
   } catch (error) {
     console.error('Send email OTP error:', error)
     const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     return new Response(
       JSON.stringify({ error: errorMessage }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+      { headers: { 'Content-Type': 'application/json' }, status: 500 }
     )
   }
-})
+}))

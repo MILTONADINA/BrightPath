@@ -4,18 +4,9 @@
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { withCors } from "../_shared/cors-guard.ts";
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, {
-      status: 204,
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type",
-      },
-    });
-  }
+serve(withCors(async (req) => {
 
   const health = {
     status: "ok",
@@ -27,8 +18,7 @@ serve(async (req) => {
     status: 200,
     headers: {
       "Content-Type": "application/json",
-      "Access-Control-Allow-Origin": "*",
       "Cache-Control": "no-store, max-age=0",
     },
   });
-});
+}));

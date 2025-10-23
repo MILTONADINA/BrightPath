@@ -30,7 +30,7 @@ export function InvoicePreviewDialog({
         </DialogHeader>
 
         {/* Invoice Document */}
-        <div className="bg-white text-black p-8 border rounded-lg">
+        <div className="bg-card text-card-foreground p-8 border rounded-lg">
           {/* Header */}
           <div className="flex justify-between items-start mb-8">
             <div>

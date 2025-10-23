@@ -153,9 +153,9 @@ export function MFASetup() {
                         {method === 'totp' && (
                           <div className="p-4 border rounded-lg bg-muted">
                             <p className="text-sm mb-2">Scan this QR code with your authenticator app:</p>
-                            <div className="bg-white p-4 rounded inline-block">
+                            <div className="bg-card p-4 rounded inline-block border">
                               {/* QR code would go here */}
-                              <div className="w-48 h-48 bg-gray-200 flex items-center justify-center">
+                              <div className="w-48 h-48 bg-muted flex items-center justify-center">
                                 QR Code
                               </div>
                             </div>

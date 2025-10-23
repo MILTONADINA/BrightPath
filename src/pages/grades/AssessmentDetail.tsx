@@ -71,6 +71,39 @@ export default function AssessmentDetail() {
     enabled: !!id,
   });
 
+  // Fetch grade statistics
+  const { data: gradeStats } = useQuery({
+    queryKey: ["assessment-grade-stats", id],
+    queryFn: async () => {
+      if (!id) return null;
+
+      const { data: grades, error } = await supabase
+        .from("grades")
+        .select("score")
+        .eq("assessment_id", id);
+
+      if (error) throw error;
+      if (!grades || grades.length === 0) {
+        return { average: 0, passRate: 0, totalGrades: 0 };
+      }
+
+      const totalGrades = grades.length;
+      const totalScore = grades.reduce((sum, grade) => sum + (grade.score || 0), 0);
+      const averageScore = totalScore / totalGrades;
+
+      const passingMarks = assessment?.passing_marks || 0;
+      const passedCount = grades.filter((grade) => (grade.score || 0) >= passingMarks).length;
+      const passRate = (passedCount / totalGrades) * 100;
+
+      return {
+        average: Math.round(averageScore * 10) / 10,
+        passRate: Math.round(passRate * 10) / 10,
+        totalGrades,
+      };
+    },
+    enabled: !!id && !!assessment,
+  });
+
   if (isLoading) {
     return (
       <DashboardLayout>
@@ -213,11 +246,27 @@ export default function AssessmentDetail() {
                 <div className="space-y-4">
                   <div>
                     <p className="text-sm text-muted-foreground">Average Score</p>
-                    <p className="text-2xl font-bold">Coming soon</p>
+                    <p className="text-2xl font-bold">
+                      {gradeStats
+                        ? `${gradeStats.average}/${assessment.total_marks}`
+                        : "N/A"}
+                    </p>
+                    {gradeStats && gradeStats.totalGrades > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        Based on {gradeStats.totalGrades} grades
+                      </p>
+                    )}
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Pass Rate</p>
-                    <p className="text-2xl font-bold">Coming soon</p>
+                    <p className="text-2xl font-bold">
+                      {gradeStats ? `${gradeStats.passRate}%` : "N/A"}
+                    </p>
+                    {gradeStats && gradeStats.totalGrades > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        Passing mark: {assessment.passing_marks}
+                      </p>
+                    )}
                   </div>
                 </div>
               </CardContent>

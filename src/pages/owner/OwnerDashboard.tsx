@@ -16,6 +16,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { PlatformActivityFeed } from "@/components/owner/PlatformActivityFeed";
 import {
   Building2,
   Users,
@@ -160,19 +161,7 @@ export default function OwnerDashboard() {
 
         {/* Platform Insights */}
         <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Activity</CardTitle>
-              <CardDescription>
-                Latest platform events and changes
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-8 text-muted-foreground">
-                Activity feed coming soon
-              </div>
-            </CardContent>
-          </Card>
+          <PlatformActivityFeed />
 
           <Card>
             <CardHeader>

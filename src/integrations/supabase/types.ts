@@ -2358,6 +2358,78 @@ export type Database = {
         }
         Relationships: []
       }
+      import_history: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          error_details: Json | null
+          file_name: string
+          id: string
+          import_type: string
+          records_duplicates: number
+          records_failed: number
+          records_success: number
+          records_total: number
+          school_id: string | null
+          started_at: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          error_details?: Json | null
+          file_name: string
+          id?: string
+          import_type: string
+          records_duplicates?: number
+          records_failed?: number
+          records_success?: number
+          records_total?: number
+          school_id?: string | null
+          started_at?: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          error_details?: Json | null
+          file_name?: string
+          id?: string
+          import_type?: string
+          records_duplicates?: number
+          records_failed?: number
+          records_success?: number
+          records_total?: number
+          school_id?: string | null
+          started_at?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "import_history_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_history_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       import_idempotency_keys: {
         Row: {
           created_at: string

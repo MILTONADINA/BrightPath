@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { createInvitation } from "./auth/invitations";
-import { prodConsole } from "@/lib/production-logger";
+import { safeLogger, sanitizeErrorMessage } from "@/lib/pii-safe-logger";
 
 export interface StudentCSVRow {
   full_name: string;
@@ -149,7 +149,7 @@ export async function bulkImportStudents(
   data: any[],
   onProgress?: (progress: number, current: number, total: number) => void
 ): Promise<ImportResult> {
-  prodConsole.log('🚀 Starting bulk student import, total rows:', data.length);
+  safeLogger.logMetrics({ action: 'bulk_student_import_start', totalRows: data.length });
   
   const result: ImportResult = {
     success: 0,
@@ -159,7 +159,7 @@ export async function bulkImportStudents(
 
   // Ensure user is authenticated
   const { data: { user } } = await supabase.auth.getUser();
-  prodConsole.log('✅ Auth check:', user ? `User ${user.id}` : '❌ No user');
+  safeLogger.log('Auth check complete');
   
   if (!user) {
     throw new Error("You must be signed in to import students.");
@@ -182,7 +182,7 @@ export async function bulkImportStudents(
     // Normalize the row to handle different header variations
     const row = normalizeStudentRow(rawRow);
     
-    prodConsole.log(`📝 Processing student row ${rowNum}:`, { name: row.full_name, email: row.email });
+    safeLogger.logRow(rowNum, 'processing');
 
     try {
       // Validate required fields
@@ -200,7 +200,7 @@ export async function bulkImportStudents(
         throw new Error(`Invalid guardian email format: ${row.guardian_email}`);
       }
 
-      prodConsole.log(`📞 Calling create_student_with_profile RPC for row ${rowNum}`);
+      safeLogger.logRow(rowNum, 'processing', 'Creating profile');
       // Call RPC function - normalize gender to ensure valid enum value
       const validGender = ['male', 'female', 'other'].includes(row.gender?.toLowerCase()) 
         ? row.gender.toLowerCase() 
@@ -222,26 +222,26 @@ export async function bulkImportStudents(
       });
 
       if (error) {
-        prodConsole.error(`❌ RPC error for row ${rowNum}:`, error);
+        safeLogger.logRow(rowNum, 'error', 'RPC failed');
         
         // Provide user-friendly error messages
         if (error.message?.includes('foreign key') && error.message?.includes('school_id')) {
           throw new Error('School context missing. Please ensure you have a school assigned.');
         } else if (error.message?.includes('duplicate key') && error.message?.includes('admission_number')) {
-          throw new Error(`Admission number ${row.admission_number} already exists.`);
+          throw new Error(`Admission number already exists.`);
         } else if (error.message?.includes('duplicate key') && error.message?.includes('email')) {
-          throw new Error(`Email ${row.email} already exists.`);
+          throw new Error(`Email already exists.`);
         } else {
-          throw error;
+          throw new Error(sanitizeErrorMessage(error));
         }
       }
       
-      prodConsole.log(`✅ Student profile created for row ${rowNum}`);
+      safeLogger.logRow(rowNum, 'success', 'Profile created');
 
       // Step 2: Optionally create invitation if contact info available
       if (row.email || row.phone) {
         const username = row.admission_number.toLowerCase().replace(/\s+/g, '.');
-        prodConsole.log(`🔐 Creating invitation for username: ${username}`);
+        safeLogger.logRow(rowNum, 'processing', 'Creating invitation');
         
         const inviteResult = await createInvitation({
           username,
@@ -252,25 +252,21 @@ export async function bulkImportStudents(
           tenant_note: `Bulk imported on ${new Date().toLocaleDateString()}`
         });
 
-        prodConsole.log(`📧 Invitation result for row ${rowNum}:`, inviteResult.success ? '✅ Success' : `❌ Failed: ${inviteResult.error}`);
-
         if (!inviteResult.success) {
-          prodConsole.warn('⚠️ Failed to create invitation for student:', inviteResult.error);
+          safeLogger.logRow(rowNum, 'error', 'Invitation failed');
           // Log warning but don't fail the student import
         }
-      } else {
-        prodConsole.log(`ℹ️ Row ${rowNum}: No email/phone provided; skipping invitation.`);
       }
 
       result.success++;
-      prodConsole.log(`✅ Row ${rowNum} completed successfully. Total success: ${result.success}`);
+      safeLogger.logRow(rowNum, 'success');
     } catch (error: any) {
-      prodConsole.error(`❌ Row ${rowNum} failed:`, error.message);
+      safeLogger.logRow(rowNum, 'error', sanitizeErrorMessage(error));
       result.failed++;
       result.errors.push({
         row: rowNum,
-        error: error.message || "Unknown error",
-        data: { name: row.full_name, admission: row.admission_number }
+        error: sanitizeErrorMessage(error),
+        data: { name: '[REDACTED]', admission: '[REDACTED]' }
       });
     }
 
@@ -281,7 +277,7 @@ export async function bulkImportStudents(
     }
   }
 
-  prodConsole.log('🏁 Student import complete:', { success: result.success, failed: result.failed, errors: result.errors.length });
+  safeLogger.logMetrics({ action: 'bulk_student_import_complete', success: result.success, failed: result.failed, errorCount: result.errors.length });
   return result;
 }
 
@@ -308,7 +304,7 @@ export async function bulkImportStaff(
     throw new Error("You must be signed in to import staff.");
   }
 
-  prodConsole.log('Starting staff import, total rows:', data.length);
+  safeLogger.logMetrics({ action: 'bulk_staff_import_start', totalRows: data.length });
 
   // Get current tenant and school
   const { data: profile, error: profileError } = await supabase
@@ -355,7 +351,7 @@ export async function bulkImportStaff(
       .select('id')
       .single();
     if (createErr) {
-      prodConsole.warn('Failed to create department', name, createErr);
+      safeLogger.log('Failed to create department');
       continue;
     }
     deptCache[name.toLowerCase()] = created!.id;
@@ -383,7 +379,7 @@ export async function bulkImportStaff(
     // Normalize the row to handle different header variations
     const row = normalizeStaffRow(rawRow);
 
-    prodConsole.log(`Processing row ${rowNum}:`, row);
+    safeLogger.logRow(rowNum, 'processing');
 
     try {
       // Validate required fields
@@ -447,17 +443,17 @@ export async function bulkImportStaff(
 
       if (dbError || !rpcResult?.success) {
         const errorDetail = rpcResult?.error || dbError?.message || 'Failed to create staff in database';
-        prodConsole.error(`❌ Row ${rowNum} DB error:`, errorDetail);
-        throw new Error(errorDetail);
+        safeLogger.logRow(rowNum, 'error', 'DB creation failed');
+        throw new Error(sanitizeErrorMessage(errorDetail));
       }
 
-      prodConsole.log(`✅ Row ${rowNum}: Staff created in DB`, rpcResult);
+      safeLogger.logRow(rowNum, 'success', 'Staff created');
 
       // Step 2: Optionally create invitation
       const username = row.username || row.full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
       
       try {
-        prodConsole.log('Creating invitation with:', { username, role: normalizedRole, departmentId });
+        safeLogger.logRow(rowNum, 'processing', 'Creating invitation');
         const inviteResult = await createInvitation({
           username,
           display_name: row.full_name,
@@ -475,21 +471,21 @@ export async function bulkImportStaff(
             temporaryPassword: inviteResult.tempPassword || 'N/A'
           });
         } else {
-          prodConsole.warn(`Row ${rowNum}: Invitation failed:`, inviteResult.error);
+          safeLogger.logRow(rowNum, 'error', 'Invitation failed');
         }
       } catch (inviteError: any) {
-        prodConsole.warn(`Row ${rowNum}: Staff created but invitation failed:`, inviteError.message);
+        safeLogger.logRow(rowNum, 'error', 'Invitation failed');
       }
 
       result.success++;
-      prodConsole.log(`✅ Row ${rowNum} imported successfully. Total success: ${result.success}`);
+      safeLogger.logRow(rowNum, 'success');
     } catch (error: any) {
-      prodConsole.error(`Row ${rowNum} failed:`, error);
+      safeLogger.logRow(rowNum, 'error', sanitizeErrorMessage(error));
       result.failed++;
       result.errors.push({
         row: rowNum,
-        error: error.message || "Unknown error",
-        data: { name: row.full_name, email: row.email, role: row.role }
+        error: sanitizeErrorMessage(error),
+        data: { name: '[REDACTED]', email: '[REDACTED]', role: row.role }
       });
     }
 
@@ -500,5 +496,6 @@ export async function bulkImportStaff(
     }
   }
 
+  safeLogger.logMetrics({ action: 'bulk_staff_import_complete', success: result.success, failed: result.failed, errorCount: result.errors.length });
   return result;
 }

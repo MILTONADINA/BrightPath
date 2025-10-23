@@ -101,13 +101,13 @@ export function UpcomingEventsCard() {
           ) : (
             <>
               {events.map((event) => (
-                <div
-                  key={event.id}
-                  onClick={() => handleEventClick(event.id)}
-                  className="group flex items-start gap-6 sm:gap-5 md:gap-4 p-6 sm:p-5 md:p-4 border rounded-lg hover:bg-muted/50 hover:border-primary/50 hover:shadow-md transition-all duration-300 cursor-pointer hover:-translate-y-0.5 touch-manipulation min-h-[112px] sm:min-h-[104px] md:min-h-[96px] lg:min-h-[auto]"
-                >
-                  <div className="flex h-20 w-20 sm:h-16 sm:w-16 md:h-14 md:w-14 shrink-0 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-all duration-300 group-hover:scale-105">
-                    <Calendar className="h-10 w-10 sm:h-8 sm:w-8 md:h-7 md:w-7 text-primary transition-transform duration-300 group-hover:scale-110" />
+              <div
+                key={event.id}
+                onClick={() => handleEventClick(event.id)}
+                className="group flex items-start gap-6 sm:gap-5 md:gap-4 p-6 sm:p-5 md:p-4 border rounded-lg hover:bg-muted/50 hover:border-primary/30 hover:shadow-sm transition-all duration-200 cursor-pointer touch-manipulation min-h-[112px] sm:min-h-[104px] md:min-h-[96px] lg:min-h-[auto]"
+              >
+                  <div className="flex h-20 w-20 sm:h-16 sm:w-16 md:h-14 md:w-14 shrink-0 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-all duration-200">
+                    <Calendar className="h-10 w-10 sm:h-8 sm:w-8 md:h-7 md:w-7 text-primary" />
                   </div>
                   <div className="flex-1 space-y-3 sm:space-y-2.5 md:space-y-2 min-w-0">
                     <div className="flex items-center gap-4 sm:gap-3 md:gap-2 flex-wrap">

@@ -243,7 +243,7 @@ const Index = () => {
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center justify-center animate-fade-in w-full sm:w-auto px-4" style={{ animationDelay: '0.2s' }}>
                 <Button 
                   size="lg" 
-                  className="h-16 sm:h-14 px-10 sm:px-10 text-lg sm:text-base font-semibold shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300 group min-h-[64px] sm:min-h-[44px] touch-manipulation w-full sm:w-auto"
+                  className="h-16 sm:h-14 px-10 sm:px-10 text-lg sm:text-base font-semibold shadow-md hover:shadow-lg transition-all duration-200 group min-h-[64px] sm:min-h-[44px] touch-manipulation w-full sm:w-auto"
                   onClick={() => navigate("/school-admin/signup")}
                 >
                   Get Started Free
@@ -252,7 +252,7 @@ const Index = () => {
                 <Button 
                   size="lg" 
                   variant="outline"
-                  className="h-16 sm:h-14 px-10 sm:px-10 text-lg sm:text-base font-semibold border-2 hover:bg-muted/50 hover:scale-105 transition-all duration-300 min-h-[64px] sm:min-h-[44px] touch-manipulation w-full sm:w-auto"
+                  className="h-16 sm:h-14 px-10 sm:px-10 text-lg sm:text-base font-semibold border-2 hover:bg-muted/50 transition-all duration-200 min-h-[64px] sm:min-h-[44px] touch-manipulation w-full sm:w-auto"
                   onClick={() => navigate("/auth")}
                 >
                   Sign in
@@ -605,7 +605,7 @@ const Index = () => {
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button 
                 size="lg" 
-                className="h-14 px-10 text-base font-semibold shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 group"
+                className="h-14 px-10 text-base font-semibold shadow-md hover:shadow-lg transition-all duration-200 group"
                 onClick={() => navigate("/school-admin/signup")}
               >
                 Start Free Trial

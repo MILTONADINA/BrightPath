@@ -77,7 +77,7 @@ export function useCalendarSettings() {
 
       const { data, error } = await supabase
         .from("country_calendar_settings")
-        .select("id, tenant_id, country_code, auto_sync_enabled, last_synced_at, created_at, updated_at")
+        .select("id, tenant_id, country_code, weekend_days, work_week_start, academic_year_start_month, created_at, updated_at")
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 

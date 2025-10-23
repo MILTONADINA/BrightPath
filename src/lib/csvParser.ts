@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { createInvitation } from "./auth/invitations";
+import { prodConsole } from "@/lib/production-logger";
 
 export interface StudentCSVRow {
   full_name: string;
@@ -148,7 +149,7 @@ export async function bulkImportStudents(
   data: any[],
   onProgress?: (progress: number, current: number, total: number) => void
 ): Promise<ImportResult> {
-  console.log('🚀 Starting bulk student import, total rows:', data.length);
+  prodConsole.log('🚀 Starting bulk student import, total rows:', data.length);
   
   const result: ImportResult = {
     success: 0,
@@ -158,7 +159,7 @@ export async function bulkImportStudents(
 
   // Ensure user is authenticated
   const { data: { user } } = await supabase.auth.getUser();
-  console.log('✅ Auth check:', user ? `User ${user.id}` : '❌ No user');
+  prodConsole.log('✅ Auth check:', user ? `User ${user.id}` : '❌ No user');
   
   if (!user) {
     throw new Error("You must be signed in to import students.");
@@ -181,7 +182,7 @@ export async function bulkImportStudents(
     // Normalize the row to handle different header variations
     const row = normalizeStudentRow(rawRow);
     
-    console.log(`📝 Processing student row ${rowNum}:`, { name: row.full_name, email: row.email });
+    prodConsole.log(`📝 Processing student row ${rowNum}:`, { name: row.full_name, email: row.email });
 
     try {
       // Validate required fields
@@ -199,7 +200,7 @@ export async function bulkImportStudents(
         throw new Error(`Invalid guardian email format: ${row.guardian_email}`);
       }
 
-      console.log(`📞 Calling create_student_with_profile RPC for row ${rowNum}`);
+      prodConsole.log(`📞 Calling create_student_with_profile RPC for row ${rowNum}`);
       // Call RPC function - normalize gender to ensure valid enum value
       const validGender = ['male', 'female', 'other'].includes(row.gender?.toLowerCase()) 
         ? row.gender.toLowerCase() 
@@ -221,7 +222,7 @@ export async function bulkImportStudents(
       });
 
       if (error) {
-        console.error(`❌ RPC error for row ${rowNum}:`, error);
+        prodConsole.error(`❌ RPC error for row ${rowNum}:`, error);
         
         // Provide user-friendly error messages
         if (error.message?.includes('foreign key') && error.message?.includes('school_id')) {
@@ -235,12 +236,12 @@ export async function bulkImportStudents(
         }
       }
       
-      console.log(`✅ Student profile created for row ${rowNum}`);
+      prodConsole.log(`✅ Student profile created for row ${rowNum}`);
 
       // Step 2: Optionally create invitation if contact info available
       if (row.email || row.phone) {
         const username = row.admission_number.toLowerCase().replace(/\s+/g, '.');
-        console.log(`🔐 Creating invitation for username: ${username}`);
+        prodConsole.log(`🔐 Creating invitation for username: ${username}`);
         
         const inviteResult = await createInvitation({
           username,
@@ -251,20 +252,20 @@ export async function bulkImportStudents(
           tenant_note: `Bulk imported on ${new Date().toLocaleDateString()}`
         });
 
-        console.log(`📧 Invitation result for row ${rowNum}:`, inviteResult.success ? '✅ Success' : `❌ Failed: ${inviteResult.error}`);
+        prodConsole.log(`📧 Invitation result for row ${rowNum}:`, inviteResult.success ? '✅ Success' : `❌ Failed: ${inviteResult.error}`);
 
         if (!inviteResult.success) {
-          console.warn('⚠️ Failed to create invitation for student:', inviteResult.error);
+          prodConsole.warn('⚠️ Failed to create invitation for student:', inviteResult.error);
           // Log warning but don't fail the student import
         }
       } else {
-        console.log(`ℹ️ Row ${rowNum}: No email/phone provided; skipping invitation.`);
+        prodConsole.log(`ℹ️ Row ${rowNum}: No email/phone provided; skipping invitation.`);
       }
 
       result.success++;
-      console.log(`✅ Row ${rowNum} completed successfully. Total success: ${result.success}`);
+      prodConsole.log(`✅ Row ${rowNum} completed successfully. Total success: ${result.success}`);
     } catch (error: any) {
-      console.error(`❌ Row ${rowNum} failed:`, error.message);
+      prodConsole.error(`❌ Row ${rowNum} failed:`, error.message);
       result.failed++;
       result.errors.push({
         row: rowNum,
@@ -280,7 +281,7 @@ export async function bulkImportStudents(
     }
   }
 
-  console.log('🏁 Student import complete:', { success: result.success, failed: result.failed, errors: result.errors.length });
+  prodConsole.log('🏁 Student import complete:', { success: result.success, failed: result.failed, errors: result.errors.length });
   return result;
 }
 
@@ -307,7 +308,7 @@ export async function bulkImportStaff(
     throw new Error("You must be signed in to import staff.");
   }
 
-  console.log('Starting staff import, total rows:', data.length);
+  prodConsole.log('Starting staff import, total rows:', data.length);
 
   // Get current tenant and school
   const { data: profile, error: profileError } = await supabase
@@ -354,7 +355,7 @@ export async function bulkImportStaff(
       .select('id')
       .single();
     if (createErr) {
-      console.warn('Failed to create department', name, createErr);
+      prodConsole.warn('Failed to create department', name, createErr);
       continue;
     }
     deptCache[name.toLowerCase()] = created!.id;
@@ -382,7 +383,7 @@ export async function bulkImportStaff(
     // Normalize the row to handle different header variations
     const row = normalizeStaffRow(rawRow);
 
-    console.log(`Processing row ${rowNum}:`, row);
+    prodConsole.log(`Processing row ${rowNum}:`, row);
 
     try {
       // Validate required fields
@@ -446,17 +447,17 @@ export async function bulkImportStaff(
 
       if (dbError || !rpcResult?.success) {
         const errorDetail = rpcResult?.error || dbError?.message || 'Failed to create staff in database';
-        console.error(`❌ Row ${rowNum} DB error:`, errorDetail);
+        prodConsole.error(`❌ Row ${rowNum} DB error:`, errorDetail);
         throw new Error(errorDetail);
       }
 
-      console.log(`✅ Row ${rowNum}: Staff created in DB`, rpcResult);
+      prodConsole.log(`✅ Row ${rowNum}: Staff created in DB`, rpcResult);
 
       // Step 2: Optionally create invitation
       const username = row.username || row.full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
       
       try {
-        console.log('Creating invitation with:', { username, role: normalizedRole, departmentId });
+        prodConsole.log('Creating invitation with:', { username, role: normalizedRole, departmentId });
         const inviteResult = await createInvitation({
           username,
           display_name: row.full_name,
@@ -474,16 +475,16 @@ export async function bulkImportStaff(
             temporaryPassword: inviteResult.tempPassword || 'N/A'
           });
         } else {
-          console.warn(`Row ${rowNum}: Invitation failed:`, inviteResult.error);
+          prodConsole.warn(`Row ${rowNum}: Invitation failed:`, inviteResult.error);
         }
       } catch (inviteError: any) {
-        console.warn(`Row ${rowNum}: Staff created but invitation failed:`, inviteError.message);
+        prodConsole.warn(`Row ${rowNum}: Staff created but invitation failed:`, inviteError.message);
       }
 
       result.success++;
-      console.log(`✅ Row ${rowNum} imported successfully. Total success: ${result.success}`);
+      prodConsole.log(`✅ Row ${rowNum} imported successfully. Total success: ${result.success}`);
     } catch (error: any) {
-      console.error(`Row ${rowNum} failed:`, error);
+      prodConsole.error(`Row ${rowNum} failed:`, error);
       result.failed++;
       result.errors.push({
         row: rowNum,

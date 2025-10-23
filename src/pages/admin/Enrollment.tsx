@@ -1,12 +1,19 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { UserPlus, Upload, Users, Briefcase, AlertCircle } from "lucide-react";
 import { useVisibility } from "@/hooks/useVisibility";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AddStudentDialog } from "@/components/students/AddStudentDialog";
+import { AddStaffDialog } from "@/components/staff/AddStaffDialog";
 
 const Enrollment = () => {
   const { visibilityFlags } = useVisibility();
+  const navigate = useNavigate();
+  const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
+  const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
 
   if (!visibilityFlags.canAddStudents && !visibilityFlags.canAddStaff) {
     return (
@@ -60,7 +67,9 @@ const Enrollment = () => {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <Button className="w-full">Add Student</Button>
+                    <Button className="w-full" onClick={() => setIsAddStudentOpen(true)}>
+                      Add Student
+                    </Button>
                   </CardContent>
                 </Card>
 
@@ -75,7 +84,11 @@ const Enrollment = () => {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <Button variant="outline" className="w-full">
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      onClick={() => navigate("/csv-management")}
+                    >
                       Import CSV
                     </Button>
                   </CardContent>
@@ -121,7 +134,9 @@ const Enrollment = () => {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <Button className="w-full">Add Staff</Button>
+                    <Button className="w-full" onClick={() => setIsAddStaffOpen(true)}>
+                      Add Staff
+                    </Button>
                   </CardContent>
                 </Card>
 
@@ -136,7 +151,11 @@ const Enrollment = () => {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <Button variant="outline" className="w-full">
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      onClick={() => navigate("/csv-management")}
+                    >
                       Import CSV
                     </Button>
                   </CardContent>
@@ -160,6 +179,16 @@ const Enrollment = () => {
           )}
         </TabsContent>
       </Tabs>
+
+      <AddStudentDialog 
+        open={isAddStudentOpen} 
+        onOpenChange={setIsAddStudentOpen} 
+      />
+      
+      <AddStaffDialog 
+        open={isAddStaffOpen} 
+        onOpenChange={setIsAddStaffOpen} 
+      />
     </div>
   );
 };

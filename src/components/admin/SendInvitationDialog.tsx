@@ -1,14 +1,27 @@
 import { useState } from "react";
+import { z } from "zod";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mail } from "lucide-react";
+import { Mail, AlertCircle } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
+// Validation schema
+const invitationSchema = z.object({
+  fullName: z.string().trim().min(2, "Name must be at least 2 characters").max(100, "Name too long"),
+  email: z.string().trim().email("Invalid email address").max(255, "Email too long"),
+  phone: z.string().trim().optional().refine((val) => {
+    if (!val) return true;
+    return /^\+?[1-9]\d{1,14}$/.test(val);
+  }, "Invalid phone number format"),
+  role: z.enum(["admin", "principal", "teacher", "exam_officer", "hod", "finance"]),
+});
 
 interface SendInvitationDialogProps {
   open: boolean;
@@ -24,6 +37,7 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
     phone: "",
     role: "",
   });
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
   const sendInvitationMutation = useMutation({
     mutationFn: async () => {
@@ -73,13 +87,24 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setValidationErrors({});
     
-    if (!formData.fullName || !formData.email || !formData.role) {
-      toast.error("Please fill in all required fields");
-      return;
+    // Validate form data
+    try {
+      invitationSchema.parse(formData);
+      sendInvitationMutation.mutate();
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        const errors: Record<string, string> = {};
+        error.errors.forEach((err) => {
+          if (err.path[0]) {
+            errors[err.path[0].toString()] = err.message;
+          }
+        });
+        setValidationErrors(errors);
+        toast.error("Please fix the validation errors");
+      }
     }
-
-    sendInvitationMutation.mutate();
   };
 
   return (
@@ -96,6 +121,15 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <div className="grid gap-4 py-4">
+            {Object.keys(validationErrors).length > 0 && (
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  Please fix the errors below before submitting
+                </AlertDescription>
+              </Alert>
+            )}
+            
             <div className="space-y-2">
               <Label htmlFor="fullName">
                 Full Name <span className="text-destructive">*</span>
@@ -103,10 +137,19 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
               <Input
                 id="fullName"
                 value={formData.fullName}
-                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, fullName: e.target.value });
+                  if (validationErrors.fullName) {
+                    setValidationErrors({ ...validationErrors, fullName: "" });
+                  }
+                }}
                 placeholder="John Doe"
                 required
+                className={validationErrors.fullName ? "border-destructive" : ""}
               />
+              {validationErrors.fullName && (
+                <p className="text-sm text-destructive">{validationErrors.fullName}</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">
@@ -116,10 +159,19 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
                 id="email"
                 type="email"
                 value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, email: e.target.value });
+                  if (validationErrors.email) {
+                    setValidationErrors({ ...validationErrors, email: "" });
+                  }
+                }}
                 placeholder="john@example.com"
                 required
+                className={validationErrors.email ? "border-destructive" : ""}
               />
+              {validationErrors.email && (
+                <p className="text-sm text-destructive">{validationErrors.email}</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="phone">Phone Number</Label>
@@ -127,16 +179,33 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
                 id="phone"
                 type="tel"
                 value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, phone: e.target.value });
+                  if (validationErrors.phone) {
+                    setValidationErrors({ ...validationErrors, phone: "" });
+                  }
+                }}
                 placeholder="+254712345678"
+                className={validationErrors.phone ? "border-destructive" : ""}
               />
+              {validationErrors.phone && (
+                <p className="text-sm text-destructive">{validationErrors.phone}</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="role">
                 Role <span className="text-destructive">*</span>
               </Label>
-              <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
-                <SelectTrigger id="role">
+              <Select 
+                value={formData.role} 
+                onValueChange={(value) => {
+                  setFormData({ ...formData, role: value });
+                  if (validationErrors.role) {
+                    setValidationErrors({ ...validationErrors, role: "" });
+                  }
+                }}
+              >
+                <SelectTrigger id="role" className={validationErrors.role ? "border-destructive" : ""}>
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
                 <SelectContent>
@@ -148,6 +217,9 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
                   <SelectItem value="finance">Finance Officer</SelectItem>
                 </SelectContent>
               </Select>
+              {validationErrors.role && (
+                <p className="text-sm text-destructive">{validationErrors.role}</p>
+              )}
             </div>
           </div>
           <DialogFooter>

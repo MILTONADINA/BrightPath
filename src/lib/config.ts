@@ -243,5 +243,9 @@ export async function updateConfig(updates: Partial<AppConfig>): Promise<void> {
   runtimeConfig = await initializeConfig(updates);
 }
 
-// Initialize with defaults
-initializeConfig();
+// Initialize with defaults on first import (safe - no side effects)
+if (typeof window !== 'undefined') {
+  initializeConfig().catch((err) => {
+    console.error('Failed to initialize config:', err);
+  });
+}

@@ -4890,6 +4890,30 @@ export type Database = {
           },
         ]
       }
+      stripe_webhook_events: {
+        Row: {
+          created_at: string
+          event_id: string
+          event_type: string
+          id: string
+          processed_at: string
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          event_type: string
+          id?: string
+          processed_at?: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          event_type?: string
+          id?: string
+          processed_at?: string
+        }
+        Relationships: []
+      }
       student_pin_verification: {
         Row: {
           created_at: string
@@ -6476,6 +6500,7 @@ export type Database = {
         Returns: Json
       }
       cleanup_old_audit_logs: { Args: never; Returns: undefined }
+      cleanup_old_webhook_events: { Args: never; Returns: undefined }
       compute_mean_scores: { Args: { p_term_id: string }; Returns: undefined }
       create_invoice_with_items: {
         Args: {

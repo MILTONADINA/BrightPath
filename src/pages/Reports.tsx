@@ -14,12 +14,57 @@ import {
 } from "@/components/ui/select";
 import { TermReportCard } from "@/components/reports/TermReportCard";
 import { BulkReportGenerator } from "@/components/reports/BulkReportGenerator";
+import { ClassReportCard } from "@/components/reports/ClassReportCard";
+import { FinancialReportCard } from "@/components/reports/FinancialReportCard";
+import { AttendanceReportCard } from "@/components/reports/AttendanceReportCard";
 import { FileText, Download, Filter } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Reports = () => {
+  const { profile } = useAuth();
   const [selectedStudent, setSelectedStudent] = useState("");
   const [selectedTerm, setSelectedTerm] = useState("");
   const [reportType, setReportType] = useState("student");
+
+  // Fetch students
+  const { data: students } = useQuery({
+    queryKey: ["students-for-reports", profile?.school_id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("students")
+        .select(`
+          id,
+          admission_number,
+          profiles!inner (
+            full_name
+          )
+        `)
+        .eq("profiles.school_id", profile?.school_id)
+        .order("profiles(full_name)");
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!profile?.school_id
+  });
+
+  // Fetch academic years/terms
+  const { data: terms } = useQuery({
+    queryKey: ["academic-years", profile?.school_id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("academic_years")
+        .select("id, name")
+        .eq("school_id", profile?.school_id)
+        .order("name", { ascending: false });
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!profile?.school_id
+  });
 
   return (
     <DashboardLayout>
@@ -72,8 +117,11 @@ const Reports = () => {
                         <SelectValue placeholder="Select student" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="student-1">John Doe</SelectItem>
-                        <SelectItem value="student-2">Jane Smith</SelectItem>
+                        {students?.map((student: any) => (
+                          <SelectItem key={student.id} value={student.id}>
+                            {student.profiles?.full_name} ({student.admission_number})
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -85,9 +133,11 @@ const Reports = () => {
                         <SelectValue placeholder="Select term" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="term-1">Term 1</SelectItem>
-                        <SelectItem value="term-2">Term 2</SelectItem>
-                        <SelectItem value="term-3">Term 3</SelectItem>
+                        {terms?.map((term) => (
+                          <SelectItem key={term.id} value={term.id}>
+                            {term.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -106,19 +156,7 @@ const Reports = () => {
           </TabsContent>
 
           <TabsContent value="class">
-            <Card>
-              <CardHeader>
-                <CardTitle>Class Performance Report</CardTitle>
-                <CardDescription>
-                  View aggregated performance data for entire classes
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground text-center py-8">
-                  Class reports coming soon
-                </p>
-              </CardContent>
-            </Card>
+            <ClassReportCard />
           </TabsContent>
 
           <TabsContent value="bulk">
@@ -126,35 +164,11 @@ const Reports = () => {
           </TabsContent>
 
           <TabsContent value="financial">
-            <Card>
-              <CardHeader>
-                <CardTitle>Financial Reports</CardTitle>
-                <CardDescription>
-                  Fee collection, outstanding balances, and payment trends
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground text-center py-8">
-                  Financial reports coming soon
-                </p>
-              </CardContent>
-            </Card>
+            <FinancialReportCard />
           </TabsContent>
 
           <TabsContent value="attendance">
-            <Card>
-              <CardHeader>
-                <CardTitle>Attendance Reports</CardTitle>
-                <CardDescription>
-                  Attendance trends, patterns, and alerts
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground text-center py-8">
-                  Attendance reports coming soon
-                </p>
-              </CardContent>
-            </Card>
+            <AttendanceReportCard />
           </TabsContent>
         </Tabs>
       </div>

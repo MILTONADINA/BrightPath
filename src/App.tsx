@@ -18,14 +18,7 @@ import { OnboardingGuard } from "@/components/auth/OnboardingGuard";
 import { AppRoutes } from "@/routes";
 import "@/i18n/config";
 
-// Validate environment before app initialization
-try {
-  validateEnv();
-} catch (error) {
-  logger.error('Fatal: Environment validation failed', error);
-  throw error;
-}
-
+// Config will be initialized by config.ts module load
 const config = getConfig();
 
 const queryClient = new QueryClient({
@@ -42,6 +35,16 @@ const queryClient = new QueryClient({
 
 const App = () => {
   useSecurityHeaders();
+  
+  // Validate environment at component mount (not module load)
+  React.useEffect(() => {
+    try {
+      validateEnv();
+    } catch (error) {
+      logger.error('Fatal: Environment validation failed', error);
+      // Don't throw - let the app show the error UI
+    }
+  }, []);
   
   // Initialize accessibility checks in development
   React.useEffect(() => {

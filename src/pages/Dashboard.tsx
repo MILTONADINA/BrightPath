@@ -1,4 +1,3 @@
-import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
 import { useDashboardOverview } from "@/hooks/useDashboardData";
@@ -88,8 +87,7 @@ const Dashboard = () => {
   ];
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6 sm:space-y-6">
+    <div className="space-y-6 sm:space-y-6">
         {/* Welcome Section */}
         <div className="animate-fade-in">
           <h1 className="text-4xl sm:text-3xl md:text-4xl lg:text-5xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
@@ -157,8 +155,7 @@ const Dashboard = () => {
             <RecentActivityCard />
           </div>
         </div>
-      </div>
-    </DashboardLayout>
+    </div>
   );
 };
 

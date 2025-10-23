@@ -1,4 +1,3 @@
-import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -33,8 +32,7 @@ const SettingsPage = () => {
   const { isMobile, isTablet } = useResponsive();
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6 sm:space-y-6 px-2 md:px-0">
+    <div className="space-y-6 sm:space-y-6 px-2 md:px-0">
         {/* Header */}
         <div className="space-y-3 sm:space-y-2">
           <h1 className="text-4xl sm:text-3xl md:text-4xl font-bold">Settings & Configuration</h1>
@@ -259,8 +257,7 @@ const SettingsPage = () => {
             </TabsContent>
           </ProtectedFeature>
         </Tabs>
-      </div>
-    </DashboardLayout>
+    </div>
   );
 };
 

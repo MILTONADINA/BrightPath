@@ -161,8 +161,9 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   const shouldSkipCheck = skipPaths.some(path => currentPath.startsWith(path)) || currentPath === '/profile';
   
   if (!shouldSkipCheck && !canAccessRoute(currentPath)) {
-    // Return null to prevent any component mounting or network requests
-    return null;
+    // Safe redirect to user's home route instead of blank screen
+    const homeRoute = getHomeRoute();
+    return <Navigate to={homeRoute || '/'} replace />;
   }
 
   // Always render nested routes via Outlet

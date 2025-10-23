@@ -34,7 +34,7 @@ export function AppHeader() {
     .toUpperCase() || 'U';
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur-sm supports-[backdrop-filter]:bg-background/60">
       <div className="flex h-20 sm:h-16 items-center justify-between px-5 sm:px-4 lg:px-6">
         {/* Left side - spacing for mobile menu */}
         <div className="flex items-center gap-5 sm:gap-4 lg:hidden">
@@ -51,7 +51,7 @@ export function AppHeader() {
                 <span className="sr-only">Language</span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64 sm:w-48 bg-popover z-50 p-2 sm:p-1">
+            <DropdownMenuContent align="end" className="w-64 sm:w-48 bg-popover/95 backdrop-blur-sm z-50 p-2 sm:p-1">
               <DropdownMenuLabel className="text-lg sm:text-sm py-3 sm:py-1.5">Language</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem className="text-lg sm:text-sm cursor-pointer touch-manipulation py-4 sm:py-2">English</DropdownMenuItem>
@@ -76,7 +76,7 @@ export function AppHeader() {
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80 sm:w-64 bg-popover z-50 p-2 sm:p-1">
+            <DropdownMenuContent align="end" className="w-80 sm:w-64 bg-popover/95 backdrop-blur-sm z-50 p-2 sm:p-1">
               <DropdownMenuLabel className="py-4 sm:py-2">
                 <div className="flex flex-col space-y-2 sm:space-y-1">
                   <p className="text-lg sm:text-sm font-medium leading-none truncate">

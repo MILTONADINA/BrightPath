@@ -148,6 +148,23 @@ All colors MUST be HSL.
     --shadow-lg: 0 10px 15px -3px hsl(0 0% 0% / 0.3), 0 4px 6px -4px hsl(0 0% 0% / 0.2);
     --shadow-xl: 0 20px 25px -5px hsl(0 0% 0% / 0.3), 0 10px 10px -5px hsl(0 0% 0% / 0.2);
   }
+
+  /* Gray dark mode - default professional appearance */
+  .dark.dark-gray {
+    --background: 222 47% 11%;
+    --card: 217 33% 17%;
+  }
+
+  /* AMOLED black mode - pure black for OLED screens */
+  .dark.dark-amoled {
+    --background: 0 0% 0%;
+    --card: 0 0% 5%;
+    --popover: 0 0% 3%;
+    --muted: 0 0% 8%;
+    --border: 0 0% 15%;
+    --sidebar-background: 0 0% 2%;
+    --sidebar-accent: 0 0% 8%;
+  }
 }
 
 @layer base {

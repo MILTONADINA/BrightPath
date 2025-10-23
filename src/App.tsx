@@ -6,10 +6,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
-import { useSecurityHeaders } from "@/hooks/useSecurityHeaders";
-import { getConfig } from "@/lib/config";
-import { validateEnv } from "@/lib/env";
-import { logger } from "@/lib/logger";
 import { ThemeProvider } from "@/components/theme-provider";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { UpdateNotification } from "@/components/pwa/UpdateNotification";
@@ -18,32 +14,62 @@ import { OnboardingGuard } from "@/components/auth/OnboardingGuard";
 import { AppRoutes } from "@/routes";
 import "@/i18n/config";
 
-// Config will be initialized by config.ts module load
-const config = getConfig();
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: config.api.query.staleTime,
-      gcTime: config.api.query.gcTime,
-      refetchOnWindowFocus: config.api.query.refetchOnWindowFocus,
-      refetchOnMount: config.api.query.refetchOnMount,
-      retry: config.api.query.retry,
-    },
-  },
-});
-
 const App = () => {
-  useSecurityHeaders();
+  const [queryClient, setQueryClient] = React.useState<QueryClient | null>(null);
+
+  // Initialize query client when config is ready
+  React.useEffect(() => {
+    const initializeQueryClient = async () => {
+      try {
+        // Import and initialize config dynamically to avoid module-load issues
+        const { initializeConfig, getConfig } = await import("@/lib/config");
+        await initializeConfig(); // Initialize first
+        const config = getConfig();
+        
+        const client = new QueryClient({
+          defaultOptions: {
+            queries: {
+              staleTime: config.api.query.staleTime,
+              gcTime: config.api.query.gcTime,
+              refetchOnWindowFocus: config.api.query.refetchOnWindowFocus,
+              refetchOnMount: config.api.query.refetchOnMount,
+              retry: config.api.query.retry,
+            },
+          },
+        });
+        setQueryClient(client);
+      } catch (error) {
+        console.error('[App] Failed to initialize QueryClient:', error);
+        // Fallback to default config
+        const client = new QueryClient({
+          defaultOptions: {
+            queries: {
+              staleTime: 300000, // 5 min
+              gcTime: 600000, // 10 min  
+              refetchOnWindowFocus: false,
+              refetchOnMount: false,
+              retry: 1,
+            },
+          },
+        });
+        setQueryClient(client);
+      }
+    };
+
+    initializeQueryClient();
+  }, []);
   
   // Validate environment at component mount (not module load)
   React.useEffect(() => {
-    try {
-      validateEnv();
-    } catch (error) {
-      logger.error('Fatal: Environment validation failed', error);
-      // Don't throw - let the app show the error UI
-    }
+    import("@/lib/env").then(({ validateEnv }) => {
+      try {
+        validateEnv();
+      } catch (error) {
+        import("@/lib/logger").then(({ logger }) => {
+          logger.error('Fatal: Environment validation failed', error);
+        });
+      }
+    });
   }, []);
   
   // Initialize accessibility checks in development
@@ -62,29 +88,41 @@ const App = () => {
     });
   }, []);
   
+  
   // Global error handlers with proper logging
   React.useEffect(() => {
-    const handleError = (event: ErrorEvent) => {
-      logger.error('Global error caught', event.error, {
-        filename: event.filename,
-        lineno: event.lineno,
-        colno: event.colno,
-      });
-    };
-    
-    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      logger.error('Unhandled promise rejection', event.reason);
-    };
-    
-    window.addEventListener('error', handleError);
-    window.addEventListener('unhandledrejection', handleUnhandledRejection);
-    
-    return () => {
-      window.removeEventListener('error', handleError);
-      window.removeEventListener('unhandledrejection', handleUnhandledRejection);
-    };
+    import("@/lib/logger").then(({ logger }) => {
+      const handleError = (event: ErrorEvent) => {
+        logger.error('Global error caught', event.error, {
+          filename: event.filename,
+          lineno: event.lineno,
+          colno: event.colno,
+        });
+      };
+      
+      const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+        logger.error('Unhandled promise rejection', event.reason);
+      };
+      
+      window.addEventListener('error', handleError);
+      window.addEventListener('unhandledrejection', handleUnhandledRejection);
+      
+      return () => {
+        window.removeEventListener('error', handleError);
+        window.removeEventListener('unhandledrejection', handleUnhandledRejection);
+      };
+    });
   }, []);
   
+  // Show loading until QueryClient is ready
+  if (!queryClient) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary>

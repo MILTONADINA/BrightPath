@@ -43,6 +43,15 @@ const queryClient = new QueryClient({
 const App = () => {
   useSecurityHeaders();
   
+  // Initialize accessibility checks in development
+  React.useEffect(() => {
+    if (import.meta.env.DEV) {
+      import('@/lib/axe-init').then(({ initializeAxe }) => {
+        initializeAxe();
+      });
+    }
+  }, []);
+  
   // Global error handlers with proper logging
   React.useEffect(() => {
     const handleError = (event: ErrorEvent) => {
@@ -69,6 +78,13 @@ const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary>
+        {/* Skip link for keyboard accessibility (WCAG 2.2) */}
+        <a 
+          href="#main-content" 
+          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-md focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          Skip to main content
+        </a>
         <ThemeProvider defaultTheme="system" storageKey="school-hub-theme">
           <TooltipProvider>
             <Toaster />
@@ -77,7 +93,9 @@ const App = () => {
               <AuthProvider>
                 <OnboardingGuard>
                   <CommandMenu />
-                  <AppRoutes />
+                  <main id="main-content" tabIndex={-1}>
+                    <AppRoutes />
+                  </main>
                   <InstallPrompt />
                   <UpdateNotification />
                 </OnboardingGuard>

@@ -6,7 +6,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useProfile } from "./useProfile";
 
 export interface CurrencyConfig {
   code: string;
@@ -93,36 +92,56 @@ const DEFAULT_CONFIG: TenantConfig = {
 };
 
 export function useTenantConfig() {
-  const { data: profile } = useProfile();
-  const tenantId = profile?.tenant_id;
+  // Get tenant_id from current user's profile
+  const getTenantId = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return null;
+    
+    const { data } = await supabase
+      .from("profiles")
+      .select("tenant_id")
+      .eq("id", user.id)
+      .maybeSingle();
+    
+    return data?.tenant_id || null;
+  };
 
   const { data: config, isLoading } = useQuery({
-    queryKey: ["tenant-config", tenantId],
+    queryKey: ["tenant-config"],
     queryFn: async () => {
+      const tenantId = await getTenantId();
+      
       if (!tenantId) {
         return DEFAULT_CONFIG;
       }
 
       const { data, error } = await supabase
-        .from("tenants")
-        .select("country_code, currency")
-        .eq("id", tenantId)
+        .from("tenant_config")
+        .select("config")
+        .eq("tenant_id", tenantId)
         .maybeSingle();
 
       if (error) {
-        console.error("Error fetching tenant config:", error);
+        // Use prodConsole for production safety
+        if (import.meta.env.DEV) {
+          console.error("Error fetching tenant config:", error);
+        }
         return DEFAULT_CONFIG;
       }
 
-      if (!data) {
+      if (!data || !data.config) {
         return DEFAULT_CONFIG;
       }
 
-      // Use tenant data to determine config (temporary: using defaults until tenant_config table exists)
-      // TODO: Once tenant_config table is created, use actual stored config
-      return DEFAULT_CONFIG;
+      // Merge with defaults to ensure all fields present
+      const cfg = data.config as any;
+      return {
+        currency: { ...DEFAULT_CONFIG.currency, ...cfg.currency },
+        phone: { ...DEFAULT_CONFIG.phone, ...cfg.phone },
+        locale: { ...DEFAULT_CONFIG.locale, ...cfg.locale },
+        grading: { ...DEFAULT_CONFIG.grading, ...cfg.grading },
+      };
     },
-    enabled: !!tenantId || !profile, // Allow query when not authenticated for defaults
     staleTime: 1000 * 60 * 60, // 1 hour
   });
 

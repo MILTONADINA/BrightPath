@@ -6,9 +6,8 @@
 export function registerServiceWorker() {
   if ("serviceWorker" in navigator) {
     // CRITICAL: Disable service worker in preview/dev to prevent blank screens from stale caches
-    const isPreview = window.location.hostname.includes('lovable.app') || 
-                      window.location.hostname === 'localhost' ||
-                      import.meta.env.DEV;
+    const host = window.location.hostname;
+    const isPreview = /lovable/i.test(host) || host.endsWith('.lovableproject.com') || host === 'localhost' || import.meta.env.DEV;
     
     if (isPreview) {
       // Unregister any existing service workers
@@ -24,6 +23,13 @@ export function registerServiceWorker() {
           caches.delete(cacheName);
         });
       });
+
+      // Force a one-time reload to ensure fresh assets after SW removal
+      const alreadyReloaded = sessionStorage.getItem('sw_fix_reloaded');
+      if (!alreadyReloaded) {
+        sessionStorage.setItem('sw_fix_reloaded', '1');
+        setTimeout(() => window.location.reload(), 150);
+      }
       
       return;
     }

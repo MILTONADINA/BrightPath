@@ -264,11 +264,11 @@ export function ImportWizard({
     const wb = utils.book_new();
     utils.book_append_sheet(wb, ws, "Errors");
     
-    // Download would require writeFile from xlsx
-    // For now, show a message
+    writeFile(wb, `${title.replace(/\s+/g, '_')}_Import_Errors.xlsx`);
+    
     toast({
-      title: "Error report ready",
-      description: `${validationErrors.length} rows with errors`,
+      title: "Error report downloaded",
+      description: `${validationErrors.length} rows with errors exported`,
     });
   };
 

@@ -18,6 +18,7 @@ export interface AccessibilityPreferences {
   screen_reader_mode: boolean;
   keyboard_navigation: boolean;
   focus_indicators: boolean;
+  dark_mode_style: 'system' | 'gray' | 'amoled';
   created_at: string;
   updated_at: string;
 }
@@ -107,6 +108,14 @@ export function useAccessibility() {
       root.classList.add('focus-visible');
     } else {
       root.classList.remove('focus-visible');
+    }
+
+    // Apply dark mode style
+    root.classList.remove('dark-gray', 'dark-amoled');
+    if (preferences.dark_mode_style === 'amoled') {
+      root.classList.add('dark-amoled');
+    } else if (preferences.dark_mode_style === 'gray') {
+      root.classList.add('dark-gray');
     }
   }, [preferences]);
 

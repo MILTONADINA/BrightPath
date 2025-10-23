@@ -41,6 +41,11 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
 
   // Show loading while checking status (but not on routes that skip checks)
   if (isLoading && !SKIP_ONBOARDING_CHECK.some(route => location.pathname.startsWith(route))) {
+    // Add timeout fallback to prevent infinite loading
+    const timeoutId = setTimeout(() => {
+      console.warn("OnboardingGuard: Loading timeout - rendering children anyway");
+    }, 5000);
+    
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />

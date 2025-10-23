@@ -39,11 +39,24 @@ export function useOnboardingStatus() {
   const checkOnboardingStatus = async () => {
     try {
       // Check if user has a profile and their roles
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("tenant_id, school_id")
         .eq("id", user!.id)
         .single();
+
+      // If RLS blocks profile access or other error, log and allow access
+      if (profileError) {
+        console.error("Error fetching profile in onboarding check:", profileError);
+        setStatus({
+          isLoading: false,
+          isComplete: true, // Assume complete to prevent blocking
+          persona: null,
+          shouldRedirect: false,
+          redirectPath: null,
+        });
+        return;
+      }
 
       // If no profile, they need onboarding
       if (!profile) {

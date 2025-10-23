@@ -54,7 +54,86 @@ export default defineConfig(({ mode }) => ({
         "@bugsnag/js",
         "@bugsnag/plugin-react",
       ],
+      output: {
+        // Manual chunks for optimal code splitting
+        manualChunks: (id) => {
+          // Vendor chunks
+          if (id.includes('node_modules')) {
+            // React ecosystem
+            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) {
+              return 'react-vendor';
+            }
+            // UI libraries
+            if (id.includes('@radix-ui') || id.includes('recharts')) {
+              return 'ui-vendor';
+            }
+            // Form libraries
+            if (id.includes('react-hook-form') || id.includes('zod')) {
+              return 'form-vendor';
+            }
+            // Supabase & query
+            if (id.includes('@supabase') || id.includes('@tanstack/react-query')) {
+              return 'data-vendor';
+            }
+            // i18n
+            if (id.includes('i18next') || id.includes('react-i18next')) {
+              return 'i18n-vendor';
+            }
+            // Other vendors
+            return 'vendor';
+          }
+          
+          // Route-based chunks
+          if (id.includes('src/pages/')) {
+            // Admin routes
+            if (id.includes('src/pages/admin/')) return 'routes-admin';
+            // Principal routes
+            if (id.includes('src/pages/principal/')) return 'routes-principal';
+            // Teacher routes
+            if (id.includes('src/pages/teacher/')) return 'routes-teacher';
+            // HOD routes
+            if (id.includes('src/pages/hod/')) return 'routes-hod';
+            // Finance routes
+            if (id.includes('src/pages/finance/')) return 'routes-finance';
+            // Parent routes
+            if (id.includes('src/pages/parent/')) return 'routes-parent';
+            // Student routes
+            if (id.includes('src/pages/student/')) return 'routes-student';
+            // Owner routes
+            if (id.includes('src/pages/owner/')) return 'routes-owner';
+            // Exam routes
+            if (id.includes('src/pages/exam/')) return 'routes-exam';
+            // Analytics routes
+            if (id.includes('src/pages/analytics/')) return 'routes-analytics';
+            // Communication routes
+            if (id.includes('src/pages/communication/')) return 'routes-communication';
+            // Security routes
+            if (id.includes('src/pages/security/')) return 'routes-security';
+            // Platform routes
+            if (id.includes('src/pages/platform/')) return 'routes-platform';
+            // Onboarding routes
+            if (id.includes('src/pages/onboarding/')) return 'routes-onboarding';
+            // Other pages
+            return 'routes-common';
+          }
+          
+          // Component chunks
+          if (id.includes('src/components/')) {
+            // Charts and visualization
+            if (id.includes('src/components/charts/') || id.includes('src/components/analytics/')) {
+              return 'components-charts';
+            }
+            // Forms
+            if (id.includes('src/components/forms/')) return 'components-forms';
+            // Common components stay in main bundle for better caching
+          }
+        },
+      },
     },
+    // Optimize chunk size
+    chunkSizeWarningLimit: 1000,
+    // Source maps for production debugging
+    sourcemap: false,
   },
   test: {
     globals: true,

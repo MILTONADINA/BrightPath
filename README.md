@@ -153,7 +153,12 @@ Deployed via Lovable Cloud with automatic:
 
 ## Documentation
 
-See [docs/DECISIONS.md](docs/DECISIONS.md) for architecture decisions.
+For comprehensive documentation, see the `docs/` directory:
+- [Project Status](docs/STATUS.md) - Current status and quick links
+- [Architecture Guide](docs/ARCHITECTURE.md) - System architecture and patterns
+- [Decisions Log](docs/DECISIONS.md) - Key architectural decisions
+- [Production Status](docs/PRODUCTION_STATUS.md) - Deployment readiness
+- [RBAC Guide](docs/CAPABILITY_BASED_RBAC.md) - Role-based access control
 
 ## License
 

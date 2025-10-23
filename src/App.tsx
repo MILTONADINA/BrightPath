@@ -52,7 +52,7 @@ const App = () => {
     }
   }, []);
   
-  // CRITICAL: Unregister service worker on mount to prevent blank screen
+  // Register service worker (kill switch handled in main.tsx)
   React.useEffect(() => {
     import('@/lib/pwaSetup').then(({ registerServiceWorker }) => {
       registerServiceWorker();

@@ -1,9 +1,12 @@
 /**
- * Entitlements Service
- * Core service for checking feature access and entitlements
+ * Entitlements Service (V3)
+ * Unified service using Feature Registry and Plan Matrix
  */
 
 import { supabase } from "@/integrations/supabase/client";
+import { getFeature, isFeatureAllowedForRole, type AppRole } from "@/lib/features/featureRegistry";
+import { getPlan, isPlanFeatureIncluded, type PlanCode } from "@/lib/features/planMatrix";
+import { checkQuota, type QuotaCheckResult } from "@/lib/features/usageTracking";
 
 export interface Entitlement {
   feature_key: string;
@@ -14,7 +17,11 @@ export interface Entitlement {
 export interface EntitlementCheckResult {
   allowed: boolean;
   reason?: string;
-  denialCode?: 'plan_limit' | 'quota_exceeded' | 'permission_denied';
+  denialCode?: 'not_in_plan' | 'plan_limit_reached' | 'quota_exceeded' | 'permission_denied' | 'role_denied';
+  featureId?: string;
+  planCode?: string;
+  currentUsage?: number;
+  limit?: number;
 }
 
 /**
@@ -108,7 +115,7 @@ export async function checkFeatureAccess(
     return {
       allowed: false,
       reason: `Your current plan does not include ${featureKey}. Please upgrade to access this feature.`,
-      denialCode: 'plan_limit'
+      denialCode: 'plan_limit_reached'
     };
   }
 

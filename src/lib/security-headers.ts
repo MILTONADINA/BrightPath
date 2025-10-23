@@ -2,6 +2,14 @@
  * Security headers configuration
  */
 
+const isDev = import.meta.env.DEV;
+const isSandbox = import.meta.env.VITE_SANDBOX === '1';
+
+// Relaxed frame-ancestors for dev/sandbox to allow Lovable iframe embedding
+const frameAncestors = (isDev || isSandbox)
+  ? "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev"
+  : "frame-ancestors 'none'";
+
 export const securityHeaders = {
   // Content Security Policy
   'Content-Security-Policy': [
@@ -11,7 +19,7 @@ export const securityHeaders = {
     "img-src 'self' data: https: blob:",
     "font-src 'self' data:",
     "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
-    "frame-ancestors 'none'",
+    frameAncestors,
     "base-uri 'self'",
     "form-action 'self'",
   ].join('; '),
@@ -22,8 +30,8 @@ export const securityHeaders = {
   // Enable XSS protection
   'X-XSS-Protection': '1; mode=block',
   
-  // Prevent clickjacking
-  'X-Frame-Options': 'DENY',
+  // Prevent clickjacking (omit in dev/sandbox to allow iframe embedding)
+  ...(isDev || isSandbox ? {} : { 'X-Frame-Options': 'DENY' }),
   
   // Referrer policy
   'Referrer-Policy': 'strict-origin-when-cross-origin',

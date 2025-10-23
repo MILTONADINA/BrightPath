@@ -1,4 +1,4 @@
-import { Navigate, useLocation, Outlet, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, Outlet } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { Loader2 } from "lucide-react";
@@ -16,10 +16,9 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
-  const { user, profile, isLoading, hasRole, roles } = useAuth();
+  const { user, profile, isLoading, hasRole } = useAuth();
   const { canAccessRoute, getHomeRoute } = useCapabilities();
   const location = useLocation();
-  const navigate = useNavigate();
   const [mustChangePassword, setMustChangePassword] = useState<boolean | null>(null);
   const [checkingPassword, setCheckingPassword] = useState(true);
   const [showSetupError, setShowSetupError] = useState(false);
@@ -62,27 +61,8 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     setShowSetupError(false);
   }, [user, profile]);
 
-  // Capability-based route access check - silent redirect to avoid loops/popups
-  useEffect(() => {
-    if (!isLoading && user && profile?.tenant_id && profile?.school_id) {
-      const currentPath = location.pathname;
-
-      // Skip check for auth-related paths and profile page
-      if (currentPath.startsWith('/onboarding') ||
-          currentPath === '/auth' ||
-          currentPath === '/profile') {
-        return;
-      }
-
-      // If no capability match, redirect once to home (no toast)
-      if (!canAccessRoute(currentPath)) {
-        const homeRoute = getHomeRoute();
-        if (homeRoute && homeRoute !== currentPath) {
-          navigate(homeRoute, { replace: true });
-        }
-      }
-    }
-  }, [isLoading, user, profile, location.pathname, canAccessRoute, navigate, getHomeRoute]);
+  // Removed: useEffect redirect logic to prevent double-redirect loops
+  // Now using single JSX-level <Navigate> below for cleaner flow
 
   if (isLoading || checkingPassword) {
     return (
@@ -155,14 +135,26 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     return <Navigate to={homeRoute} replace />;
   }
 
-  // CRITICAL: Block render if no access (prevent network calls before redirect)
+  // Single redirect point: check capabilities only after full auth flow
   const currentPath = location.pathname;
   const skipPaths = ['/onboarding', '/auth', '/profile'];
-  const shouldSkipCheck = skipPaths.some(path => currentPath.startsWith(path)) || currentPath === '/profile';
+  const shouldSkipCheck = skipPaths.some(path => currentPath.startsWith(path));
   
   if (!shouldSkipCheck && !canAccessRoute(currentPath)) {
-    // Safe redirect to user's home route instead of blank screen
     const homeRoute = getHomeRoute();
+    
+    // Prevent self-redirect loop
+    if (currentPath === homeRoute) {
+      console.warn('[ProtectedRoute] Prevented self-redirect to:', homeRoute);
+      return <Outlet />;
+    }
+    
+    // Verify homeRoute is accessible
+    if (homeRoute && !canAccessRoute(homeRoute)) {
+      console.warn('[ProtectedRoute] Home route not accessible, fallback to /');
+      return <Navigate to="/" replace />;
+    }
+    
     return <Navigate to={homeRoute || '/'} replace />;
   }
 

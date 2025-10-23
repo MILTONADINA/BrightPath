@@ -12,7 +12,7 @@ import { parseCSV, bulkImportStudents, bulkImportStaff } from "@/lib/csvParser";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { prodConsole } from "@/lib/production-logger";
+import { safeLogger } from "@/lib/pii-safe-logger";
 
 type EntityType = "students" | "staff";
 
@@ -64,16 +64,16 @@ export function CSVImportWizard() {
       return;
     }
 
-    prodConsole.log('🚀 Starting CSV import for:', entityType);
+    safeLogger.log('Starting CSV import for:', entityType);
     setImporting(true);
     setProgress(0);
     setResult(null);
 
     try {
       // Parse CSV
-      prodConsole.log('📄 Parsing CSV file:', file.name);
+      safeLogger.log('Parsing CSV file');
       const data = await parseCSV(file);
-      prodConsole.log('✅ CSV parsed, found', data.length, 'rows');
+      safeLogger.logMetrics({ action: 'csv_parsed', rows: data.length });
       
       if (data.length === 0) {
         throw new Error("No data found in CSV file");
@@ -82,7 +82,7 @@ export function CSVImportWizard() {
       // Import based on entity type
       let importResult;
       
-      prodConsole.log('🔄 Executing bulk import for:', entityType);
+      safeLogger.log('Executing bulk import for:', entityType);
       if (entityType === "students") {
         importResult = await bulkImportStudents(data, (prog, current, total) => {
           setProgress(prog);
@@ -95,7 +95,7 @@ export function CSVImportWizard() {
         throw new Error(`Bulk import not yet implemented for ${entityType}`);
       }
 
-      prodConsole.log('✅ Import completed:', importResult);
+      safeLogger.logMetrics({ action: 'import_completed', success: importResult.success, failed: importResult.failed });
       
       // Format errors for display
       const formattedErrors = importResult.errors.map(err => 

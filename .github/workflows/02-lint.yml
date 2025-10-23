@@ -1,0 +1,45 @@
+name: 02 Lint & Code Quality
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run ESLint
+        run: npm run lint
+      
+      - name: Check for console.log in production paths
+        run: |
+          # Fail if console.log found outside test files and dev utilities
+          if grep -r "console\.log" src/ --exclude-dir=tests --exclude="*.test.ts" --exclude="*.test.tsx" | grep -v "pii-safe-logger"; then
+            echo "❌ Found console.log in production code. Use pii-safe-logger instead."
+            exit 1
+          fi
+          echo "✅ No inappropriate console.log statements found"
+      
+      - name: Check for hardcoded secrets patterns
+        run: |
+          # Check for common secret patterns (basic check, not exhaustive)
+          if grep -rE "(api[_-]?key|secret|password|token)\s*[:=]\s*['\"][^'\"]{20,}" src/ supabase/functions/ --exclude-dir=node_modules; then
+            echo "❌ Potential hardcoded secrets found"
+            exit 1
+          fi
+          echo "✅ No obvious hardcoded secrets detected"

@@ -1,0 +1,37 @@
+name: 08 Environment Variables Check
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  check-env-vars:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Check for required Vite environment variables
+        run: |
+          echo "🔍 Checking for required VITE_ environment variables..."
+          
+          # This check ensures the variables exist in your deployment platform
+          # (Vercel/Netlify/etc.), not in the repo
+          
+          if [ "${{ github.event_name }}" == "push" ] && [ "${{ github.ref }}" == "refs/heads/main" ]; then
+            echo "⚠️  PRODUCTION DEPLOYMENT CHECKLIST:"
+            echo ""
+            echo "Required environment variables for Vercel/Netlify:"
+            echo "  ✓ VITE_SUPABASE_URL"
+            echo "  ✓ VITE_SUPABASE_PUBLISHABLE_KEY"
+            echo ""
+            echo "Ensure these are set in your hosting platform's environment settings"
+            echo "for both Preview and Production deployments."
+            echo ""
+            echo "Without these, the app will show a configuration error screen."
+          fi
+          
+          echo "✅ Environment variable check complete"

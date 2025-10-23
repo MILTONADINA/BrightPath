@@ -2307,6 +2307,111 @@ export type Database = {
         }
         Relationships: []
       }
+      import_audit_log: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          entity_type: string
+          file_hash: string | null
+          id: string
+          imported_by: string
+          rows_created: number | null
+          rows_failed: number | null
+          rows_updated: number | null
+          school_id: string
+          started_at: string
+          status: string
+          tenant_id: string
+          total_rows: number
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          entity_type: string
+          file_hash?: string | null
+          id?: string
+          imported_by: string
+          rows_created?: number | null
+          rows_failed?: number | null
+          rows_updated?: number | null
+          school_id: string
+          started_at?: string
+          status: string
+          tenant_id: string
+          total_rows: number
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          entity_type?: string
+          file_hash?: string | null
+          id?: string
+          imported_by?: string
+          rows_created?: number | null
+          rows_failed?: number | null
+          rows_updated?: number | null
+          school_id?: string
+          started_at?: string
+          status?: string
+          tenant_id?: string
+          total_rows?: number
+        }
+        Relationships: []
+      }
+      import_idempotency_keys: {
+        Row: {
+          created_at: string
+          entity_type: string
+          id: string
+          idempotency_key: string
+          result: Json
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          entity_type: string
+          id?: string
+          idempotency_key: string
+          result: Json
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          entity_type?: string
+          id?: string
+          idempotency_key?: string
+          result?: Json
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      import_locks: {
+        Row: {
+          entity_type: string
+          expires_at: string
+          id: string
+          locked_at: string
+          locked_by: string
+          tenant_id: string
+        }
+        Insert: {
+          entity_type: string
+          expires_at?: string
+          id?: string
+          locked_at?: string
+          locked_by: string
+          tenant_id: string
+        }
+        Update: {
+          entity_type?: string
+          expires_at?: string
+          id?: string
+          locked_at?: string
+          locked_by?: string
+          tenant_id?: string
+        }
+        Relationships: []
+      }
       institutional_domains: {
         Row: {
           created_at: string | null
@@ -6474,6 +6579,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      acquire_import_lock: {
+        Args: { p_entity_type: string; p_tenant_id: string; p_user_id: string }
+        Returns: Json
+      }
       archive_expired_invitations: { Args: never; Returns: undefined }
       assign_hod: {
         Args: {
@@ -6672,6 +6781,10 @@ export type Database = {
       record_payment_atomic: {
         Args: { p_amount: number; p_invoice_id: string; p_payment_id: string }
         Returns: Json
+      }
+      release_import_lock: {
+        Args: { p_entity_type: string; p_tenant_id: string; p_user_id: string }
+        Returns: boolean
       }
       username_exists: { Args: { p_username: string }; Returns: boolean }
       validate_username: { Args: { p_username: string }; Returns: Json }

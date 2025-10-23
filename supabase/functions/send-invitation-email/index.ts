@@ -1,10 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { withCors } from "../_shared/cors-guard.ts";
 
 interface SendInvitationEmailRequest {
   invitation_id: string;
@@ -12,10 +8,7 @@ interface SendInvitationEmailRequest {
   temp_password: string;
 }
 
-const handler = async (req: Request): Promise<Response> => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+const handler = withCors(async (req: Request): Promise<Response> => {
 
   try {
     const { invitation_id, invitation_link, temp_password }: SendInvitationEmailRequest = await req.json();
@@ -23,7 +16,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (!invitation_id || !invitation_link || !temp_password) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -33,7 +26,7 @@ const handler = async (req: Request): Promise<Response> => {
       console.error("RESEND_API_KEY not configured");
       return new Response(
         JSON.stringify({ error: "Email service not configured" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 500, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -53,7 +46,7 @@ const handler = async (req: Request): Promise<Response> => {
       console.error("Invitation not found:", inviteError);
       return new Response(
         JSON.stringify({ error: "Invitation not found" }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 404, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -61,7 +54,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (!invitation.email) {
       return new Response(
         JSON.stringify({ error: "Invitation has no email address" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -219,7 +212,7 @@ const handler = async (req: Request): Promise<Response> => {
       JSON.stringify({ success: true, email_id: result.id }),
       {
         status: 200,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
+        headers: { "Content-Type": "application/json" },
       }
     );
   } catch (error: any) {
@@ -228,10 +221,10 @@ const handler = async (req: Request): Promise<Response> => {
       JSON.stringify({ error: error.message }),
       {
         status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
+        headers: { "Content-Type": "application/json" },
       }
     );
   }
-};
+});
 
 serve(handler);

@@ -23,13 +23,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         // Primary action - most important
-        default: "bg-primary text-primary-foreground hover:bg-primary-hover shadow-md hover:shadow-lg hover:-translate-y-0.5",
+        default: "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active shadow-sm hover:shadow-md",
         
         // Secondary action - less emphasis than primary
         secondary: "bg-secondary text-secondary-foreground hover:bg-muted border border-border",
         
         // Outlined - neutral alternative
-        outline: "border-2 border-input bg-background hover:bg-muted hover:border-primary/50 transition-all",
+        outline: "border-2 border-input bg-background hover:bg-muted hover:border-primary-outline transition-all",
         
         // Ghost - minimal emphasis
         ghost: "hover:bg-muted",
@@ -38,13 +38,13 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline hover:text-primary-hover",
         
         // Destructive - dangerous actions
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-md hover:shadow-lg",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-sm hover:shadow-md",
         
         // Success - positive actions
-        success: "bg-success text-success-foreground hover:bg-success/90 shadow-md hover:shadow-lg hover:-translate-y-0.5",
+        success: "bg-success text-success-foreground hover:bg-success/90 shadow-sm hover:shadow-md",
         
-        // Accent - special CTAs
-        accent: "bg-gradient-accent text-accent-foreground shadow-accent hover:shadow-lg hover:-translate-y-0.5",
+        // Accent - same as primary (single accent)
+        accent: "bg-accent text-accent-foreground hover:bg-accent-hover active:scale-[0.98] shadow-sm hover:shadow-md",
       },
       size: {
         default: "h-14 sm:h-10 px-6 sm:px-4 py-3 sm:py-2 min-h-[56px] sm:min-h-[40px] touch-manipulation",

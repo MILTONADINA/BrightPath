@@ -24,8 +24,7 @@ export function LockedFeatureCard({
 
   return (
     <>
-      <Card className="border-dashed border-2 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-muted/50 to-muted/20 backdrop-blur-sm" />
+      <Card className="border-dashed border-2 relative overflow-hidden bg-muted/30">
         <CardHeader className="relative">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">

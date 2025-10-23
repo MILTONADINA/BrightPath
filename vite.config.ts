@@ -25,9 +25,12 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   optimizeDeps: {
-    include: [
-      "@sentry/react",
-    ],
+      include: [
+        "react",
+        "react-dom",
+        "sonner",
+        "@sentry/react",
+      ],
     exclude: [
       "logrocket",
       "@datadog/browser-rum",
@@ -64,7 +67,7 @@ export default defineConfig(({ mode }) => ({
               return 'react-vendor';
             }
             // UI libraries
-            if (id.includes('@radix-ui') || id.includes('recharts')) {
+            if (id.includes('@radix-ui') || id.includes('recharts') || id.includes('sonner')) {
               return 'ui-vendor';
             }
             // Form libraries
@@ -135,7 +138,14 @@ export default defineConfig(({ mode }) => ({
     chunkSizeWarningLimit: 3000,
     // Source maps for production debugging
     sourcemap: false,
-  },
+    // Use Terser in production to avoid TDZ/ordering issues in complex vendor chunks
+    minify: 'terser',
+    terserOptions: {
+      compress: { passes: 1, defaults: true },
+      mangle: { safari10: true },
+      keep_fnames: true,
+    },
+   },
   test: {
     globals: true,
     environment: 'jsdom',

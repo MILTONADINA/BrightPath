@@ -9,7 +9,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
-
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredRole?: string;

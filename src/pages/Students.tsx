@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -54,8 +53,7 @@ const Students = () => {
   ];
 
   return (
-    <DashboardLayout>
-      <div className="space-y-8 sm:space-y-6">
+    <div className="space-y-8 sm:space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-6 sm:gap-4 md:flex-row md:items-center md:justify-between">
           <div>
@@ -228,19 +226,18 @@ const Students = () => {
             )}
           </CardContent>
         </Card>
-      </div>
 
-      {/* Add Student Dialog */}
-      <AddStudentDialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen} />
+        {/* Add Student Dialog */}
+        <AddStudentDialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen} />
 
-      {/* Enroll Student Dialog */}
-      <EnrollStudentDialog
-        open={enrollDialogState.open}
-        onOpenChange={(open) => setEnrollDialogState({ ...enrollDialogState, open })}
-        studentId={enrollDialogState.studentId}
-        studentName={enrollDialogState.studentName}
-      />
-    </DashboardLayout>
+        {/* Enroll Student Dialog */}
+        <EnrollStudentDialog
+          open={enrollDialogState.open}
+          onOpenChange={(open) => setEnrollDialogState({ ...enrollDialogState, open })}
+          studentId={enrollDialogState.studentId}
+          studentName={enrollDialogState.studentName}
+        />
+    </div>
   );
 };
 

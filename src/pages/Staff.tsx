@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useStaffStats } from "@/hooks/useStaff";
@@ -20,20 +19,17 @@ const Staff = () => {
 
   if (!canViewStaff && !canManageStaff) {
     return (
-      <DashboardLayout>
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            You don't have permission to access staff management.
-          </AlertDescription>
-        </Alert>
-      </DashboardLayout>
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>
+          You don't have permission to access staff management.
+        </AlertDescription>
+      </Alert>
     );
   }
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6 sm:space-y-6">
+    <div className="space-y-6 sm:space-y-6">
         {/* Header */}
         <div>
           <h1 className="text-4xl sm:text-3xl font-bold">Staff Management</h1>
@@ -151,8 +147,7 @@ const Staff = () => {
             </TabsContent>
           )}
         </Tabs>
-      </div>
-    </DashboardLayout>
+    </div>
   );
 };
 

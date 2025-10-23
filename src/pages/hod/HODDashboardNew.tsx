@@ -1,34 +1,88 @@
 /**
- * HOD Dashboard
+ * HOD Dashboard - Enhanced with real department data
  * Department-level oversight and management
  */
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, CheckCircle, AlertCircle, TrendingUp, Shield } from "lucide-react";
+import { Users, CheckCircle, AlertCircle, TrendingUp, Shield, BookOpen, Calendar } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useNavigate } from "react-router-dom";
+import { useHODDepartment } from "@/hooks/useHODDepartment";
+import { useDepartmentStats } from "@/hooks/useDepartmentStats";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function HODDashboardNew() {
   const navigate = useNavigate();
+  const { data: department, isLoading: deptLoading } = useHODDepartment();
+  const { data: stats, isLoading: statsLoading } = useDepartmentStats(department?.id);
   
-  const stats = [
-    { label: "Department Staff", value: "0", icon: Users, color: "text-primary" },
-    { label: "Verified Grades", value: "0", icon: CheckCircle, color: "text-success" },
-    { label: "Pending Verification", value: "0", icon: AlertCircle, color: "text-warning" },
-    { label: "Pass Rate", value: "0%", icon: TrendingUp, color: "text-accent" },
+  if (deptLoading || statsLoading) {
+    return <LoadingSpinner size="lg" text="Loading department data..." />;
+  }
+
+  if (!department) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Department Dashboard"
+          description="HOD access requires department assignment"
+        />
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            You have not been assigned to a department yet. Please contact your Principal or Administrator.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
+  const statCards = [
+    { 
+      label: "Department Staff", 
+      value: stats?.staffCount || 0, 
+      icon: Users, 
+      color: "text-primary",
+      action: () => navigate("/hod/department-staff")
+    },
+    { 
+      label: "Active Courses", 
+      value: stats?.coursesCount || 0, 
+      icon: BookOpen, 
+      color: "text-accent",
+      action: () => navigate("/hod/department-courses")
+    },
+    { 
+      label: "Pending Verification", 
+      value: stats?.pendingGrades || 0, 
+      icon: AlertCircle, 
+      color: "text-warning",
+      action: () => navigate("/hod/department-grades")
+    },
+    { 
+      label: "Pass Rate", 
+      value: `${stats?.passRate || 0}%`, 
+      icon: TrendingUp, 
+      color: "text-success"
+    },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Department Dashboard"
-        description="Manage your department and verify grades"
+        title={`${department.name} Department`}
+        description={`${department.type || 'Academic'} • ${department.code}`}
       />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {stats.map((stat, index) => (
-          <Card key={index}>
+        {statCards.map((stat, index) => (
+          <Card 
+            key={index} 
+            className={stat.action ? "cursor-pointer hover:border-primary transition-colors" : ""}
+            onClick={stat.action}
+          >
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 {stat.label}
@@ -45,12 +99,56 @@ export default function HODDashboardNew() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Department Overview</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5" />
+              Department Courses
+            </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Coverage, performance, and intervention tracking for your department
+              Manage courses, syllabi, and teaching assignments for {department.name}
             </p>
+            <Button onClick={() => navigate("/hod/department-courses")} className="w-full">
+              View Courses
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CheckCircle className="h-5 w-5" />
+              Grade Verification
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {stats?.pendingGrades || 0} assessments awaiting HOD verification
+            </p>
+            <Button 
+              onClick={() => navigate("/hod/department-grades")} 
+              className="w-full"
+              variant={stats?.pendingGrades ? "default" : "outline"}
+            >
+              {stats?.pendingGrades ? "Verify Grades" : "View Grades"}
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Calendar className="h-5 w-5" />
+              Department Communications
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Send announcements and messages to department staff and students
+            </p>
+            <Button onClick={() => navigate("/hod/department-communications")} className="w-full">
+              Communications
+            </Button>
           </CardContent>
         </Card>
 
@@ -65,7 +163,7 @@ export default function HODDashboardNew() {
             <p className="text-sm text-muted-foreground">
               Grant permissions to other staff when you're unavailable
             </p>
-            <Button onClick={() => navigate("/hod/delegations")} className="w-full">
+            <Button onClick={() => navigate("/hod/delegations")} className="w-full" variant="outline">
               Manage Delegations
             </Button>
           </CardContent>

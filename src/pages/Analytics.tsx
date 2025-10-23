@@ -1,4 +1,3 @@
-import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AnalyticsOverview } from "@/components/analytics/AnalyticsOverview";
@@ -13,8 +12,7 @@ import { BarChart3, TrendingUp, Users, BookOpen, CreditCard, Calendar } from "lu
 
 const Analytics = () => {
   return (
-    <DashboardLayout>
-      <div className="space-y-6 sm:space-y-6">
+    <div className="space-y-6 sm:space-y-6">
         {/* Header */}
         <div>
           <h1 className="text-4xl sm:text-3xl md:text-4xl font-bold">Analytics & Reports</h1>
@@ -106,8 +104,7 @@ const Analytics = () => {
             <AttendanceAnalytics />
           </TabsContent>
         </Tabs>
-      </div>
-    </DashboardLayout>
+    </div>
   );
 };
 

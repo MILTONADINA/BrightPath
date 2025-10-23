@@ -12,7 +12,6 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { MessageSquare, Mail, Phone, MessageCircle } from "lucide-react";
-import { DashboardLayout } from "@/components/DashboardLayout";
 
 const channelConfig: Record<
   MessageChannel,
@@ -102,8 +101,7 @@ export default function ConsentManagement() {
   });
 
   return (
-    <DashboardLayout>
-      <div className="space-y-8 sm:space-y-6">
+    <div className="space-y-8 sm:space-y-6">
         <div>
           <h1 className="text-5xl sm:text-3xl font-bold">Communication Preferences</h1>
           <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
@@ -185,7 +183,6 @@ export default function ConsentManagement() {
             </p>
           </CardContent>
         </Card>
-      </div>
-    </DashboardLayout>
+    </div>
   );
 }

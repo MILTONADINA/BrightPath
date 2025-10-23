@@ -7,21 +7,47 @@
  *   Deno.serve(withCors(async (req) => { ... }));
  * 
  * Set ALLOWED_ORIGINS as comma-separated list in function secrets
+ * Supports wildcard patterns: https://*.lovable.app
  * Empty/unset = allow all (dev only)
+ * SANDBOX_MODE=true auto-includes Lovable/localhost origins
  */
+
+// Sandbox origins (dev/preview)
+const SANDBOX_ORIGINS = [
+  'http://localhost:8080',
+  'http://localhost:5173',
+  'https://*.lovable.app',
+  'https://*.lovable.dev',
+];
+
+function matchesPattern(origin: string, pattern: string): boolean {
+  if (pattern.includes('*')) {
+    const regex = new RegExp('^' + pattern.replace(/\*/g, '.*').replace(/\./g, '\\.') + '$');
+    return regex.test(origin);
+  }
+  return origin === pattern;
+}
 
 export function withCors(
   handler: (req: Request) => Promise<Response> | Response
 ): (req: Request) => Promise<Response> {
   return async (req: Request): Promise<Response> => {
     const allowedOriginsRaw = Deno.env.get("ALLOWED_ORIGINS") ?? "";
-    const allowedOrigins = allowedOriginsRaw
+    const sandboxMode = Deno.env.get("SANDBOX_MODE") === "true";
+    
+    let allowedOrigins = allowedOriginsRaw
       .split(",")
       .map(s => s.trim())
       .filter(Boolean);
 
+    // In sandbox mode, merge sandbox origins
+    if (sandboxMode) {
+      allowedOrigins = [...allowedOrigins, ...SANDBOX_ORIGINS];
+    }
+
     const origin = req.headers.get("Origin") ?? "";
-    const isAllowed = allowedOrigins.length === 0 || allowedOrigins.includes(origin);
+    const isAllowed = allowedOrigins.length === 0 || 
+      allowedOrigins.some(pattern => matchesPattern(origin, pattern));
 
     // Handle preflight
     if (req.method === "OPTIONS") {

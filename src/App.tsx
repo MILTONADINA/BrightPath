@@ -57,7 +57,6 @@ const App = () => {
     // Import UI components after initial render to avoid vendor bundle issues
     Promise.all([
       import("@/components/ui/toaster"),
-      import("@/components/ui/sonner"), 
       import("@/components/ui/tooltip"),
       import("@/components/theme-provider"),
       import("@/components/pwa/InstallPrompt"),

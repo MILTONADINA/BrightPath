@@ -5,6 +5,29 @@
 
 export function registerServiceWorker() {
   if ("serviceWorker" in navigator) {
+    // CRITICAL: Disable service worker in preview/dev to prevent blank screens from stale caches
+    const isPreview = window.location.hostname.includes('lovable.app') || 
+                      window.location.hostname === 'localhost' ||
+                      import.meta.env.DEV;
+    
+    if (isPreview) {
+      // Unregister any existing service workers
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        registrations.forEach((registration) => {
+          registration.unregister();
+        });
+      });
+      
+      // Clear all caches
+      caches.keys().then((cacheNames) => {
+        cacheNames.forEach((cacheName) => {
+          caches.delete(cacheName);
+        });
+      });
+      
+      return;
+    }
+
     window.addEventListener("load", async () => {
       try {
         const registration = await navigator.serviceWorker.register("/sw.js", {

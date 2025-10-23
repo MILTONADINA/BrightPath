@@ -56,7 +56,7 @@ export function PDFVerification({
             <span>Scan QR code to verify authenticity:</span>
           </div>
           <div className="flex justify-center">
-            <div className="bg-white p-4 rounded-lg border">
+            <div className="bg-card p-4 rounded-lg border">
               {/* QR Code would be generated here with verificationUrl */}
               <div className="w-32 h-32 bg-muted flex items-center justify-center text-xs text-center">
                 QR Code

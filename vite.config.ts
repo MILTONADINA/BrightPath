@@ -131,7 +131,8 @@ export default defineConfig(({ mode }) => ({
       },
     },
     // Optimize chunk size
-    chunkSizeWarningLimit: 1000,
+    // Silence large vendor chunk warnings in CI/production builds
+    chunkSizeWarningLimit: 3000,
     // Source maps for production debugging
     sourcemap: false,
   },

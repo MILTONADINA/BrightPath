@@ -7,44 +7,27 @@ import { StaffTable } from "@/components/staff/StaffTable";
 import { AddStaffDialog } from "@/components/staff/AddStaffDialog";
 import { PendingInvitationsTab } from "@/components/staff/PendingInvitationsTab";
 import { useAuth } from "@/contexts/AuthContext";
+import { useVisibility } from "@/hooks/useVisibility";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ImportWizard } from "@/components/import/ImportWizard";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { bulkImportStaff } from "@/lib/csvParser";
 import { useToast } from "@/hooks/use-toast";
-import { useQueryClient, useQuery } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { utils, writeFile } from "xlsx";
-import { supabase } from "@/integrations/supabase/client";
+import { prodConsole } from "@/lib/production-logger";
 
 const StaffManagement = () => {
-  const { hasRole, user } = useAuth();
+  const { hasRole } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { visibilityFlags } = useVisibility();
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [filterRole, setFilterRole] = useState<string>("all");
 
-  const canManageStaff = hasRole("admin") || hasRole("principal");
-  
-  // Get user profile to check school context
-  const { data: userProfile } = useQuery({
-    queryKey: ["user-profile", user?.id],
-    queryFn: async () => {
-      if (!user?.id) return null;
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("school_id")
-        .eq("id", user.id)
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user?.id,
-  });
-  
-  // Only show staff management actions if user has school context
-  const hasSchoolContext = !!userProfile?.school_id;
+  const canManageStaff = visibilityFlags.canAddStaff || visibilityFlags.canImportStaff;
 
   const downloadTemplate = () => {
     const templateData = [
@@ -128,7 +111,7 @@ const StaffManagement = () => {
         description: `${result.failed} records failed. Check console for details.`,
         variant: "destructive",
       });
-      console.error("Import errors:", result.errors);
+      prodConsole.error("Import errors:", result.errors);
     }
 
     return result;
@@ -144,7 +127,7 @@ const StaffManagement = () => {
               Manage staff members, roles, and departments
             </p>
           </div>
-          {canManageStaff && hasSchoolContext && (
+          {canManageStaff && (
             <div className="flex gap-2">
               <Button variant="outline" onClick={downloadTemplate}>
                 <Download className="mr-2 h-4 w-4" />

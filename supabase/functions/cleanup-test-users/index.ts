@@ -1,15 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { withHmacAuth } from "../_shared/hmac-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-webhook-signature, x-webhook-timestamp",
 };
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
+Deno.serve(withHmacAuth(async (req) => {
   try {
     // Use service role key for admin operations
     const supabaseAdmin = createClient(
@@ -125,4 +122,4 @@ Deno.serve(async (req) => {
       }
     );
   }
-});
+}, 'HMAC_WEBHOOK_SECRET_CLEANUP_TEST_USERS', corsHeaders));

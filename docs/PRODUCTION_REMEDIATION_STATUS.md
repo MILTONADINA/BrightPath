@@ -24,11 +24,18 @@
 - [ ] **TODO**: Configure STRIPE_WEBHOOK_SECRET in production
 - [ ] **TODO**: Manual Stripe CLI testing
 
-### 🔄 CRITICAL-002: verify_jwt=false Functions (Next)
-- [ ] Audit all functions with verify_jwt=false
-- [ ] Implement HMAC signature verification
-- [ ] Update config.toml with auth method inventory
-- [ ] Tests for each function
+### ✅ CRITICAL-002: verify_jwt=false Functions (Complete)
+- [x] Audited all functions with verify_jwt=false
+- [x] Created shared HMAC auth utility (`_shared/hmac-auth.ts`)
+- [x] Implemented HMAC for process-notifications
+- [x] Implemented HMAC for cleanup-expired-data
+- [x] Implemented HMAC for send-event-reminders
+- [x] Implemented HMAC for cleanup-test-users
+- [x] Tests created (`src/tests/webhooks/hmac-auth.test.ts`)
+- [x] Inventory doc (`docs/evidence/security/verify-jwt-false-inventory.md`)
+- [x] Updated secrets manifest
+- [ ] **TODO**: Configure HMAC secrets in production
+- [ ] **TODO**: Manual curl testing for each function
 
 ### 🔄 CRITICAL-003: Bulk Import Pipeline (Next)
 - [ ] Dry-run validation with row-level errors

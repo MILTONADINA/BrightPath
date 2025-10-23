@@ -8,7 +8,7 @@ This document lists all secrets required by the application. **NO VALUES ARE STO
 - `STRIPE_WEBHOOK_SECRET` - Stripe webhook signature verification (live mode)
 - `STRIPE_WEBHOOK_SECRET_TEST` - Stripe webhook signature verification (test mode)
 
-### Webhook Security
+## Webhook Security
 - `HMAC_WEBHOOK_SECRET_MPESA` - M-Pesa callback HMAC verification
 - `HMAC_WEBHOOK_SECRET_PROCESS_NOTIFICATIONS` - Process notifications job auth
 - `HMAC_WEBHOOK_SECRET_CLEANUP_EXPIRED` - Cleanup expired data job auth

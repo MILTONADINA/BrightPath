@@ -1,6 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App.tsx";
+
 import "./index.css";
 import "./lib/sentry"; // Initialize error tracking
 
@@ -60,11 +60,48 @@ if ("serviceWorker" in navigator) {
   }
 }
 
-createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+const mountApp = async () => {
+  try {
+    const url = import.meta.env.VITE_SUPABASE_URL;
+    const anon = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+    if (!url || !anon) {
+      const missing = [
+        !url ? 'VITE_SUPABASE_URL' : null,
+        !anon ? 'VITE_SUPABASE_PUBLISHABLE_KEY (or VITE_SUPABASE_ANON_KEY)' : null,
+      ].filter(Boolean).join(', ');
+
+      const root = document.getElementById('root');
+      if (root) {
+        root.innerHTML = `
+          <main style="font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; padding: 24px; max-width: 720px; margin: 10vh auto; line-height: 1.6;">
+            <h1 style="font-size: 22px; margin: 0 0 12px;">Configuration required</h1>
+            <p style="margin: 0 0 8px;">Missing environment variables:</p>
+            <pre style="background: #f6f8fa; padding: 12px; border-radius: 8px;">${missing}</pre>
+            <p style="margin: 12px 0 0;">Set these in your hosting environment (Preview & Production) and redeploy.</p>
+          </main>
+        `;
+      }
+      console.error('[Startup] Missing environment variables:', { urlPresent: !!url, anonPresent: !!anon });
+      return;
+    }
+
+    const { default: App } = await import('./App.tsx');
+    createRoot(document.getElementById('root')!).render(
+      <React.StrictMode>
+        <App />
+      </React.StrictMode>
+    );
+  } catch (e) {
+    const root = document.getElementById('root');
+    if (root) {
+      root.innerHTML = `<pre style="white-space: pre-wrap; padding: 16px; color: #b00020; background: #fff0f0; border-radius: 8px;">Startup error: ${String((e as Error)?.message || e)}</pre>`;
+    }
+    console.error('Startup error', e);
+  }
+};
+
+mountApp();
 
 // Production mount watchdog: if nothing rendered after a few seconds, try to recover
 if (import.meta.env.PROD) {

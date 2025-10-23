@@ -8,7 +8,7 @@ import { ChangePasswordPrompt } from "@/components/auth/ChangePasswordPrompt";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -62,29 +62,24 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     setShowSetupError(false);
   }, [user, profile]);
 
-  // Capability-based route access check - STRICT soft redirect
+  // Capability-based route access check - silent redirect to avoid loops/popups
   useEffect(() => {
     if (!isLoading && user && profile?.tenant_id && profile?.school_id) {
       const currentPath = location.pathname;
-      
+
       // Skip check for auth-related paths and profile page
-      if (currentPath.startsWith('/onboarding') || 
-          currentPath === '/auth' || 
+      if (currentPath.startsWith('/onboarding') ||
+          currentPath === '/auth' ||
           currentPath === '/profile') {
         return;
       }
-      
-      // CRITICAL: Block access if no capability match
+
+      // If no capability match, redirect once to home (no toast)
       if (!canAccessRoute(currentPath)) {
         const homeRoute = getHomeRoute();
-        
-        // Soft redirect with toast (no 403 page)
-        toast.info("You don't have access to that page", {
-          description: "Redirecting to your home",
-        });
-        
-        // Replace history to prevent back button issues
-        navigate(homeRoute, { replace: true });
+        if (homeRoute && homeRoute !== currentPath) {
+          navigate(homeRoute, { replace: true });
+        }
       }
     }
   }, [isLoading, user, profile, location.pathname, canAccessRoute, navigate, getHomeRoute]);

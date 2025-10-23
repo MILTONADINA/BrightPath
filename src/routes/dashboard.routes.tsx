@@ -6,13 +6,13 @@ import { Route } from "react-router-dom";
 import { lazy } from "react";
 import { RBACRoute } from "@/components/RBACRoute";
 
-// Eagerly loaded core pages
-import Dashboard from "@/pages/Dashboard";
-import Grades from "@/pages/Grades";
-import Fees from "@/pages/Fees";
-import Settings from "@/pages/Settings";
-import AcademicSetup from "@/pages/AcademicSetup";
-import Timetable from "@/pages/Timetable";
+// Lazy load all pages for better code splitting
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const Grades = lazy(() => import("@/pages/Grades"));
+const Fees = lazy(() => import("@/pages/Fees"));
+const Settings = lazy(() => import("@/pages/Settings"));
+const AcademicSetup = lazy(() => import("@/pages/AcademicSetup"));
+const Timetable = lazy(() => import("@/pages/Timetable"));
 
 // Role-specific dashboards
 const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));

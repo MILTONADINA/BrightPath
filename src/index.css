@@ -11,158 +11,142 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* Core brand colors - African sunset inspired */
+    /* Core neutrals */
     --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+    --foreground: 222 47% 11%;
     
     /* Cards with subtle elevation */
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 222 47% 11%;
     
     /* Popovers */
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
+    --popover-foreground: 222 47% 11%;
     
-    /* Primary - Deep Indigo (Professional, trustworthy) */
-    --primary: 239 84% 37%;
-    --primary-foreground: 0 0% 98%;
-    --primary-hover: 239 84% 42%;
-    --primary-glow: 239 84% 67%;
+    /* Primary - Professional Blue (trust, enterprise) */
+    --primary: 221 72% 50%;
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 221 72% 46%;
+    --primary-active: 221 70% 42%;
+    --primary-subtle: 221 72% 50% / 0.12;
+    --primary-outline: 221 70% 60%;
     
     /* Secondary - Soft slate */
-    --secondary: 240 5% 96%;
-    --secondary-foreground: 240 6% 10%;
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 222 47% 11%;
     
-    /* Accent - Vibrant Orange (Energy, warmth) */
-    --accent: 25 95% 53%;
+    /* Accent - Same as primary (single accent system) */
+    --accent: 221 72% 50%;
     --accent-foreground: 0 0% 100%;
-    --accent-hover: 25 95% 48%;
-    --accent-glow: 25 95% 70%;
+    --accent-hover: 221 72% 46%;
+    --accent-subtle: 221 72% 50% / 0.12;
     
-    /* Success - Savanna Green */
-    --success: 142 76% 36%;
+    /* Success - Accessible green */
+    --success: 142 70% 36%;
     --success-foreground: 0 0% 100%;
+    --success-subtle: 142 70% 36% / 0.14;
     
-    /* Muted states */
-    --muted: 240 5% 96%;
-    --muted-foreground: 240 4% 46%;
-    
-    /* Destructive */
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
-    
-    /* Warning */
+    /* Warning - Accessible amber */
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
+    --warning-subtle: 38 92% 50% / 0.18;
     
-    /* Chart colors for data visualization */
-    --chart-1: 239 84% 37%;
-    --chart-2: 142 76% 36%;
-    --chart-3: 25 95% 53%;
-    --chart-4: 262 83% 58%;
-    --chart-5: 199 89% 48%;
+    /* Destructive - Accessible red */
+    --destructive: 0 78% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-subtle: 0 78% 55% / 0.16;
+    
+    /* Muted states */
+    --muted: 220 14% 96%;
+    --muted-foreground: 215 16% 47%;
     
     /* Borders and inputs */
-    --border: 240 6% 90%;
-    --input: 240 6% 90%;
-    --ring: 239 84% 37%;
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
+    --ring: 221 72% 50%;
     
     /* Radius */
     --radius: 0.75rem;
     
     /* Sidebar */
-    --sidebar-background: 240 6% 97%;
-    --sidebar-foreground: 240 10% 3.9%;
-    --sidebar-primary: 239 84% 37%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 5% 94%;
-    --sidebar-accent-foreground: 240 6% 10%;
-    --sidebar-border: 240 6% 90%;
-    --sidebar-ring: 239 84% 37%;
+    --sidebar-background: 220 14% 97%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 221 72% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 14% 94%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 221 72% 50%;
     
-    /* Custom gradients */
-    --gradient-hero: linear-gradient(135deg, hsl(239 84% 37%) 0%, hsl(239 84% 52%) 50%, hsl(25 95% 53%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(240 5% 98%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(25 95% 53%) 0%, hsl(35 95% 58%) 100%);
+    /* Shadows - flat elevation only, no glows */
+    --shadow-sm: 0 1px 2px 0 hsl(222 47% 11% / 0.05);
+    --shadow-md: 0 4px 6px -1px hsl(222 47% 11% / 0.1), 0 2px 4px -2px hsl(222 47% 11% / 0.1);
+    --shadow-lg: 0 10px 15px -3px hsl(222 47% 11% / 0.1), 0 4px 6px -4px hsl(222 47% 11% / 0.1);
+    --shadow-xl: 0 20px 25px -5px hsl(222 47% 11% / 0.1), 0 10px 10px -5px hsl(222 47% 11% / 0.04);
     
-    /* Animated gradient for text */
-    background-size: 200% 200%;
-    
-    /* Shadows */
-    --shadow-sm: 0 1px 2px 0 hsl(240 10% 3.9% / 0.05);
-    --shadow-md: 0 4px 6px -1px hsl(240 10% 3.9% / 0.1), 0 2px 4px -2px hsl(240 10% 3.9% / 0.1);
-    --shadow-lg: 0 10px 15px -3px hsl(240 10% 3.9% / 0.1), 0 4px 6px -4px hsl(240 10% 3.9% / 0.1);
-    --shadow-glow: 0 0 20px hsl(239 84% 67% / 0.3);
-    --shadow-accent: 0 8px 16px hsl(25 95% 53% / 0.2);
-    
-    /* Transitions */
+    /* Transitions - subtle and measured */
     --transition-base: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-    --transition-smooth: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-smooth: 200ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
+    --background: 222 47% 11%;
+    --foreground: 0 0% 100%;
     
-    --card: 240 8% 8%;
-    --card-foreground: 0 0% 98%;
+    --card: 217 33% 17%;
+    --card-foreground: 0 0% 100%;
     
-    --popover: 240 8% 8%;
-    --popover-foreground: 0 0% 98%;
+    --popover: 217 33% 17%;
+    --popover-foreground: 0 0% 100%;
     
-    --primary: 239 84% 62%;
-    --primary-foreground: 240 10% 3.9%;
-    --primary-hover: 239 84% 67%;
-    --primary-glow: 239 84% 77%;
+    --primary: 221 72% 50%;
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 221 72% 54%;
+    --primary-active: 221 70% 58%;
+    --primary-subtle: 221 72% 50% / 0.16;
+    --primary-outline: 221 70% 60%;
     
-    --secondary: 240 4% 16%;
-    --secondary-foreground: 0 0% 98%;
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 0 0% 100%;
     
-    --accent: 25 95% 58%;
+    --accent: 221 72% 50%;
     --accent-foreground: 0 0% 100%;
-    --accent-hover: 25 95% 63%;
-    --accent-glow: 25 95% 75%;
+    --accent-hover: 221 72% 54%;
+    --accent-subtle: 221 72% 50% / 0.16;
     
-    --success: 142 76% 46%;
+    --success: 142 70% 45%;
     --success-foreground: 0 0% 100%;
+    --success-subtle: 142 70% 45% / 0.16;
     
-    --muted: 240 4% 16%;
-    --muted-foreground: 240 5% 64.9%;
-    
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
-    
-    /* Warning */
-    --warning: 38 92% 60%;
+    --warning: 38 92% 55%;
     --warning-foreground: 0 0% 100%;
+    --warning-subtle: 38 92% 55% / 0.20;
     
-    /* Chart colors for data visualization */
-    --chart-1: 239 84% 62%;
-    --chart-2: 142 76% 46%;
-    --chart-3: 25 95% 58%;
-    --chart-4: 262 83% 68%;
-    --chart-5: 199 89% 58%;
+    --destructive: 0 78% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-subtle: 0 78% 60% / 0.18;
     
-    /* Borders and inputs */
-    --border: 240 4% 16%;
-    --input: 240 4% 16%;
-    --ring: 239 84% 62%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 16% 72%;
     
-    --sidebar-background: 240 8% 6%;
-    --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 239 84% 62%;
-    --sidebar-primary-foreground: 240 10% 3.9%;
-    --sidebar-accent: 240 4% 12%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 240 4% 16%;
-    --sidebar-ring: 239 84% 62%;
+    --border: 217 33% 24%;
+    --input: 217 33% 24%;
+    --ring: 221 72% 50%;
     
-    --gradient-hero: linear-gradient(135deg, hsl(239 84% 27%) 0%, hsl(239 84% 42%) 50%, hsl(25 95% 43%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(240 8% 8%) 0%, hsl(240 8% 6%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(25 95% 43%) 0%, hsl(35 95% 48%) 100%);
+    --sidebar-background: 222 47% 8%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 221 72% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 217 33% 14%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 217 33% 24%;
+    --sidebar-ring: 221 72% 50%;
     
-    --shadow-glow: 0 0 20px hsl(239 84% 77% / 0.2);
-    --shadow-accent: 0 8px 16px hsl(25 95% 43% / 0.3);
+    /* Shadows - slightly softer in dark mode */
+    --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.2);
+    --shadow-md: 0 4px 6px -1px hsl(0 0% 0% / 0.3), 0 2px 4px -2px hsl(0 0% 0% / 0.2);
+    --shadow-lg: 0 10px 15px -3px hsl(0 0% 0% / 0.3), 0 4px 6px -4px hsl(0 0% 0% / 0.2);
+    --shadow-xl: 0 20px 25px -5px hsl(0 0% 0% / 0.3), 0 10px 10px -5px hsl(0 0% 0% / 0.2);
   }
 }
 
@@ -299,83 +283,49 @@ All colors MUST be HSL.
   }
 
   .hover-lift:hover {
-    @apply -translate-y-1 shadow-lg;
-  }
-
-  .hover-lift-sm {
-    @apply transition-all duration-200 ease-out;
-  }
-
-  .hover-lift-sm:hover {
     @apply -translate-y-0.5 shadow-md;
   }
 
-  .hover-glow {
-    @apply transition-all duration-300 ease-out;
+  .hover-lift-sm {
+    @apply transition-all duration-150 ease-out;
   }
 
-  .hover-glow:hover {
-    @apply shadow-glow;
+  .hover-lift-sm:hover {
+    @apply -translate-y-px shadow-sm;
   }
 
   .hover-scale {
-    @apply transition-transform duration-200 ease-out;
+    @apply transition-transform duration-150 ease-out;
   }
 
   .hover-scale:hover {
-    @apply scale-105;
-  }
-
-  .hover-scale-sm {
-    @apply transition-transform duration-200 ease-out;
-  }
-
-  .hover-scale-sm:hover {
-    @apply scale-102;
-  }
-
-  .hover-3d {
-    @apply transition-all duration-300 ease-out;
-    transform-style: preserve-3d;
-  }
-
-  .hover-3d:hover {
-    transform: perspective(1000px) rotateX(2deg) translateY(-4px);
-    @apply shadow-xl;
+    @apply scale-[1.01];
   }
 
   .hover-brightness {
-    @apply transition-all duration-200 ease-out;
+    @apply transition-all duration-150 ease-out;
   }
 
   .hover-brightness:hover {
-    filter: brightness(1.05);
+    filter: brightness(1.02);
   }
 
-  .hover-border-glow {
-    @apply transition-all duration-300 ease-out border;
-  }
-
-  .hover-border-glow:hover {
-    @apply border-primary shadow-glow;
-  }
-
-  /* Interactive button effects */
+  /* Interactive button effects - measured motion */
   .btn-interactive {
-    @apply transition-all duration-200 ease-out active:scale-95;
+    @apply transition-all duration-150 ease-out active:scale-[0.98];
   }
 
   .btn-interactive:hover {
-    @apply shadow-md -translate-y-0.5;
+    @apply shadow-sm;
   }
 
-  /* Card hover effects */
+  /* Card hover effects - subtle lift only */
   .card-interactive {
-    @apply transition-all duration-300 ease-out;
+    @apply transition-all duration-200 ease-out;
   }
 
   .card-interactive:hover {
-    @apply shadow-lg -translate-y-1 border-primary/30;
+    @apply shadow-md -translate-y-px border-primary/20;
   }
 
   /* Link underline animation */
@@ -498,28 +448,15 @@ All colors MUST be HSL.
 
 /* Custom utility classes */
 @layer utilities {
-  /* Animated gradient background */
-  .animate-gradient {
-    animation: gradient 8s ease infinite;
-  }
-
-  @keyframes gradient {
-    0%, 100% {
-      background-position: 0% 50%;
-    }
-    50% {
-      background-position: 100% 50%;
-    }
-  }
-
   /* Grid pattern background */
   .bg-grid-pattern {
-    background-image: linear-gradient(hsl(var(--border)) 1px, transparent 1px),
+    background-image: 
+      linear-gradient(hsl(var(--border)) 1px, transparent 1px),
       linear-gradient(90deg, hsl(var(--border)) 1px, transparent 1px);
     background-size: 50px 50px;
   }
 
-  /* Modern, sleek scrollbar with smooth animations */
+  /* Clean scrollbar with flat colors */
   .custom-scrollbar {
     scrollbar-width: thin;
     scrollbar-color: hsl(var(--primary) / 0.2) transparent;
@@ -537,20 +474,23 @@ All colors MUST be HSL.
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, hsl(var(--primary) / 0.2), hsl(var(--primary) / 0.3));
+    background: hsl(var(--primary) / 0.2);
     border-radius: var(--radius);
     border: 2px solid transparent;
     background-clip: padding-box;
-    transition: all var(--transition-smooth);
-    box-shadow: 0 0 6px hsl(var(--primary) / 0.1);
+    transition: background var(--transition-base);
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, hsl(var(--primary) / 0.4), hsl(var(--primary) / 0.5));
-    box-shadow: 0 0 8px hsl(var(--primary) / 0.2);
+    background: hsl(var(--primary) / 0.3);
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb:active {
-    background: linear-gradient(180deg, hsl(var(--primary) / 0.5), hsl(var(--primary) / 0.6));
+    background: hsl(var(--primary) / 0.4);
+  }
+  
+  /* Tabular numerals for tables and data */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 }

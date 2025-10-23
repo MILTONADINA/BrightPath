@@ -65,3 +65,25 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </React.StrictMode>
 );
+
+// Production mount watchdog: if nothing rendered after a few seconds, try to recover
+if (import.meta.env.PROD) {
+  const rootEl = document.getElementById('root');
+  setTimeout(() => {
+    const empty = !rootEl || (rootEl.childElementCount ?? 0) === 0;
+    const tried = sessionStorage.getItem('mount_recover') === '1';
+    if (empty && !tried) {
+      sessionStorage.setItem('mount_recover', '1');
+      // Unregister all service workers and clear caches, then reload once with SW disabled
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()));
+      }
+      if (window.caches) {
+        caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+      }
+      const url = new URL(window.location.href);
+      url.searchParams.set('sw', 'off');
+      setTimeout(() => window.location.replace(url.toString()), 100);
+    }
+  }, 4000);
+}

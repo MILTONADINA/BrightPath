@@ -1,5 +1,5 @@
 // Service Worker for PWA and Offline Support
-const CACHE_NAME = "school-ms-v1";
+const CACHE_NAME = "school-ms-v3";
 const RUNTIME_CACHE = "runtime-cache";
 
 // Assets to cache on install

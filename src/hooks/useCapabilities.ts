@@ -85,6 +85,27 @@ const ROLE_CAPABILITIES: Record<string, RoleCapabilities> = {
     features: ['manage_students', 'manage_staff', 'manage_structure', 'manage_settings', 'manage_users_roles', 'manage_integrations', 'bulk_import_export'],
     actions: ['create_student', 'create_staff', 'edit_structure', 'configure_settings', 'invite_users', 'assign_roles', 'configure_integrations', 'bulk_import', 'bulk_export'],
   },
+  school_admin: {
+    routes: [
+      '/dashboard',
+      '/admin/dashboard',
+      '/admin/users-roles',
+      '/admin/school-settings',
+      '/admin/academic-structure',
+      '/admin/enrollment',
+      '/admin/integrations',
+      '/admin/communications-policies',
+      '/admin/data-tools',
+      '/students',
+      '/staff',
+      '/departments',
+      '/settings',
+      '/data-tools',
+      '/reports',
+    ],
+    features: ['manage_students', 'manage_staff', 'manage_structure', 'manage_settings', 'manage_users_roles', 'manage_integrations', 'bulk_import_export'],
+    actions: ['create_student', 'create_staff', 'edit_structure', 'configure_settings', 'invite_users', 'assign_roles', 'configure_integrations', 'bulk_import', 'bulk_export'],
+  },
   principal: {
     routes: [
       '/dashboard',
@@ -244,7 +265,7 @@ export function useCapabilities() {
     
     // Standalone Principal (Admin + Principal) gets admin dashboard
     if (hasRole("admin") && hasRole("principal")) return "/admin/dashboard";
-    if (hasRole("admin")) return "/admin/dashboard";
+    if (hasRole("admin") || hasRole("school_admin")) return "/admin/dashboard";
     if (hasRole("principal")) return "/principal/dashboard";
     
     if (hasRole("exam_officer")) return "/exam/dashboard";

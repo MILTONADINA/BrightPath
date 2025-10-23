@@ -2,6 +2,9 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LibraryManagementTab } from "@/components/library/LibraryManagementTab";
 import { CourseMaterialsTab } from "@/components/library/CourseMaterialsTab";
+import { BookIssuesTab } from "@/components/library/BookIssuesTab";
+import { OverdueBooksTab } from "@/components/library/OverdueBooksTab";
+import { LibraryStatisticsTab } from "@/components/library/LibraryStatisticsTab";
 import { BookOpen, FileText } from "lucide-react";
 
 const Library = () => {
@@ -42,21 +45,15 @@ const Library = () => {
           </TabsContent>
 
           <TabsContent value="issues">
-            <div className="text-center py-12">
-              <p className="text-muted-foreground">Book issues management coming soon</p>
-            </div>
+            <BookIssuesTab />
           </TabsContent>
 
           <TabsContent value="overdue">
-            <div className="text-center py-12">
-              <p className="text-muted-foreground">Overdue books tracking coming soon</p>
-            </div>
+            <OverdueBooksTab />
           </TabsContent>
 
           <TabsContent value="statistics">
-            <div className="text-center py-12">
-              <p className="text-muted-foreground">Library statistics coming soon</p>
-            </div>
+            <LibraryStatisticsTab />
           </TabsContent>
         </Tabs>
       </div>

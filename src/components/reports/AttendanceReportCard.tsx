@@ -18,24 +18,24 @@ export function AttendanceReportCard() {
   const [endDate, setEndDate] = useState("");
 
   // Fetch class sections
-  const { data: classes = [] } = useQuery<any[]>({
+  const { data: classes = [] } = useQuery<Array<{ id: string; name: string }>>({
     queryKey: ["class-sections", profile?.school_id],
-    queryFn: async () => {
+    queryFn: async (): Promise<Array<{ id: string; name: string }>> => {
       if (!profile?.school_id) return [];
-      const { data, error } = await supabase
+      const result: any = await supabase
         .from("class_sections")
         .select("id, name")
         .eq("school_id", profile.school_id)
         .order("name");
       
-      if (error) throw error;
-      return data || [];
+      if (result.error) throw result.error;
+      return result.data || [];
     },
     enabled: !!profile?.school_id
   });
 
   // Fetch attendance data
-  const { data: attendanceData, isLoading } = useQuery({
+  const { data: attendanceData, isLoading } = useQuery<any>({
     queryKey: ["attendance-report", selectedClass, startDate, endDate],
     queryFn: async () => {
       if (!selectedClass || !startDate || !endDate) return null;
@@ -43,20 +43,20 @@ export function AttendanceReportCard() {
       // Get students in the class
       const { data: enrollments, error: enrollError } = await supabase
         .from("enrollments")
-        .select(`
-          student_id,
-          students!inner (
-            id,
-            profiles!inner (
-              full_name
-            )
-          )
-        `)
-        .eq("class_section_id", selectedClass);
+        .select("student_id, students(id, profile_id)")
+        .eq("class_section_id", selectedClass) as { data: any; error: any };
 
       if (enrollError) throw enrollError;
 
-      const studentIds = enrollments?.map(e => e.student_id) || [];
+      const studentIds = enrollments?.map((e: any) => e.student_id) || [];
+      
+      // Get student profiles separately
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, full_name")
+        .in("id", enrollments?.map((e: any) => e.students?.profile_id).filter(Boolean) || []);
+
+      const profileMap = new Map(profiles?.map((p: any) => [p.id, p.full_name]) || []);
 
       // Get attendance records
       const { data: attendance, error: attendanceError } = await supabase
@@ -77,12 +77,15 @@ export function AttendanceReportCard() {
       const attendanceRate = totalRecords > 0 ? (presentCount / totalRecords) * 100 : 0;
 
       // Calculate per-student statistics
-      const studentStats = studentIds.map(id => {
-        const studentRecords = attendance?.filter(a => a.student_id === id) || [];
-        const student = enrollments?.find(e => e.student_id === id);
+      const studentStats = studentIds.map((id: string) => {
+        const studentRecords = attendance?.filter((a: any) => a.student_id === id) || [];
+        const enrollment = enrollments?.find((e: any) => e.student_id === id);
+        const profileId = enrollment?.students?.profile_id;
+        const studentName = profileMap.get(profileId) || 'N/A';
+        
         return {
           studentId: id,
-          studentName: student?.students?.profiles?.full_name || 'N/A',
+          studentName: studentName,
           totalDays: studentRecords.length,
           present: studentRecords.filter(r => r.status === 'present').length,
           absent: studentRecords.filter(r => r.status === 'absent').length,
@@ -100,7 +103,8 @@ export function AttendanceReportCard() {
         absentCount,
         lateCount,
         attendanceRate: attendanceRate.toFixed(1),
-        studentStats
+        studentStats,
+        profileMap // Return profileMap for export function
       };
     },
     enabled: !!selectedClass && !!startDate && !!endDate

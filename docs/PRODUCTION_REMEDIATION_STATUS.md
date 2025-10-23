@@ -37,12 +37,15 @@
 - [ ] **TODO**: Configure HMAC secrets in production
 - [ ] **TODO**: Manual curl testing for each function
 
-### 🔄 CRITICAL-003: Bulk Import Pipeline (Next)
-- [ ] Dry-run validation with row-level errors
-- [ ] Idempotent commit with chunking
-- [ ] Errors-only CSV download
-- [ ] Re-enable dedup rules
-- [ ] Concurrency control
+### 🔄 CRITICAL-003: Bulk Import Pipeline (In Progress)
+- [x] Database tables for idempotency & concurrency control
+- [x] Enhanced errors-only CSV with original row data
+- [x] Completed import commit with lock acquisition/release
+- [x] Edge function chunking & idempotency already implemented
+- [x] Row-level validation via bulk-import-validate
+- [ ] Re-enable dedup rules in deduplication.ts
+- [ ] Tests for import pipeline
+- [ ] Evidence documentation
 
 ## Phase 2: HIGH Items (Pending)
 - [ ] Rate limiting (bulk/invites/exports/messaging)

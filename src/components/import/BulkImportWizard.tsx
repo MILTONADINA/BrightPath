@@ -217,26 +217,46 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
   const downloadErrorsCSV = () => {
     if (!validationResult || validationResult.errors.length === 0) return;
 
-    const errorRows = validationResult.errors.map(err => ({
-      Row: err.row,
-      Field: err.field,
-      Error: err.message,
-      Value: err.value || ""
-    }));
+    // Create enhanced error CSV with original row data for easy fixing
+    const errorRowNums = new Set(validationResult.errors.map(e => e.row));
+    const failedRows = rows.filter((_, idx) => errorRowNums.has(idx + 2)); // +2 for header and 0-index
+    
+    const errorMap = new Map<number, ValidationError[]>();
+    validationResult.errors.forEach(err => {
+      if (!errorMap.has(err.row)) errorMap.set(err.row, []);
+      errorMap.get(err.row)!.push(err);
+    });
 
-    const csv = [
-      Object.keys(errorRows[0]).join(","),
-      ...errorRows.map(r => Object.values(r).map(v => `"${v}"`).join(","))
-    ].join("\n");
+    const csvRows = failedRows.map((row, idx) => {
+      const rowNum = Array.from(errorRowNums)[idx];
+      const errors = errorMap.get(rowNum) || [];
+      const errorDesc = errors.map(e => `${e.field}: ${e.message}`).join('; ');
+      
+      // Include original data + error column
+      return {
+        _ERROR: errorDesc,
+        ...row
+      };
+    });
 
-    const blob = new Blob([csv], { type: "text/csv" });
+    const csvHeaders = Object.keys(csvRows[0]).join(',');
+    const csvData = csvRows.map(r => 
+      Object.values(r).map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')
+    ).join('\n');
+    const csv = `${csvHeaders}\n${csvData}`;
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `import_errors_${Date.now()}.csv`;
+    a.download = `import_errors_${entityType}_${Date.now()}.csv`;
     a.click();
+    window.URL.revokeObjectURL(url);
 
-    toast({ title: "Error report downloaded", description: "Fix errors and re-upload" });
+    toast({ 
+      title: "Errors-only CSV downloaded",
+      description: "Fix the _ERROR column issues and re-upload this file" 
+    });
   };
 
   const handleCommit = async () => {
@@ -246,16 +266,107 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
     setProgress(0);
 
     try {
-      // Import logic here (call existing bulkImportStudents/Staff with idempotency)
-      toast({ title: "Import started", description: "Processing records..." });
+      safeLogger.log("Starting import commit for", validationResult.validRows, "rows");
+
+      // Get user context
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('tenant_id')
+        .eq('id', user.id)
+        .single();
       
-      // For now, show success
+      if (!profile?.tenant_id) throw new Error('Tenant ID not found');
+
+      // Try to acquire import lock
+      const { data: lockResultData } = await supabase.rpc('acquire_import_lock', {
+        p_tenant_id: profile.tenant_id,
+        p_entity_type: entityType,
+        p_user_id: user.id
+      });
+
+      const lockResult = lockResultData as { success: boolean; error?: string };
+      if (!lockResult?.success) {
+        throw new Error(lockResult?.error || 'Unable to acquire import lock');
+      }
+
+      // Map rows to target schema
+      const mappedRows = rows.map(row => {
+        const mapped: any = {};
+        Object.entries(mapping).forEach(([target, source]) => {
+          mapped[target] = row[source];
+        });
+        return mapped;
+      });
+
+      // Call edge function for execution
+      const { data, error } = await supabase.functions.invoke('bulk-import-execute', {
+        body: {
+          entityType,
+          rows: mappedRows,
+          idempotencyKey: fileHash,
+          mapping
+        }
+      });
+
+      if (error) throw error;
+
       setProgress(100);
-      toast({ title: "Import complete", description: `${validationResult.validRows} records imported` });
-      onComplete?.();
+
+      const result = data as { success: boolean; created: number; updated: number; failed: number; errors: any[] };
+      
+      safeLogger.logMetrics({
+        action: "import_complete",
+        created: result.created,
+        updated: result.updated,
+        failed: result.failed
+      });
+
+      // Release lock
+      await supabase.rpc('release_import_lock', {
+        p_tenant_id: profile.tenant_id,
+        p_entity_type: entityType,
+        p_user_id: user.id
+      });
+
+      if (result.success) {
+        toast({
+          title: "Import complete",
+          description: `${result.created} created, ${result.updated} updated${result.failed > 0 ? `, ${result.failed} failed` : ''}`
+        });
+        onComplete?.();
+      } else {
+        toast({
+          title: "Import completed with errors",
+          description: `${result.failed} rows failed. Download error report for details.`,
+          variant: "destructive"
+        });
+      }
     } catch (error: any) {
       safeLogger.error("Import error:", error);
       toast({ title: "Import failed", description: error.message, variant: "destructive" });
+      
+      // Release lock on error
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('tenant_id')
+            .eq('id', user.id)
+            .single();
+          
+          if (profile?.tenant_id) {
+            await supabase.rpc('release_import_lock', {
+              p_tenant_id: profile.tenant_id,
+              p_entity_type: entityType,
+              p_user_id: user.id
+            });
+          }
+        }
+      } catch {}
     } finally {
       setIsProcessing(false);
     }

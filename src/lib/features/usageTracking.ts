@@ -152,15 +152,15 @@ export async function incrementUsage(
   try {
     // Check for idempotency (avoid double counting)
     if (requestId) {
-      const { data: existing } = await supabase
-        .from("usage_events")
+      const { data: existing, error: checkError } = await supabase
+        .from("usage_events" as any)
         .select("id")
         .eq("tenant_id", tenantId)
         .eq("feature_key", featureKey)
         .eq("request_id", requestId)
-        .maybeSingle() as any;
+        .maybeSingle();
 
-      if (existing) {
+      if (!checkError && existing) {
         // Already counted
         return { success: true };
       }

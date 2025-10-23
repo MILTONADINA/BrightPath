@@ -52,6 +52,13 @@ const App = () => {
     }
   }, []);
   
+  // CRITICAL: Unregister service worker on mount to prevent blank screen
+  React.useEffect(() => {
+    import('@/lib/pwaSetup').then(({ registerServiceWorker }) => {
+      registerServiceWorker();
+    });
+  }, []);
+  
   // Global error handlers with proper logging
   React.useEffect(() => {
     const handleError = (event: ErrorEvent) => {

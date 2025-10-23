@@ -24,7 +24,7 @@ export function useAPIKeys() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("api_keys" as any)
-        .select("*")
+        .select("id, tenant_id, name, key_prefix, permissions, rate_limit, expires_at, last_used_at, is_active, created_at")
         .order("created_at", { ascending: false });
 
       if (error) throw error;

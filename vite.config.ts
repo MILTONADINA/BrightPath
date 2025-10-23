@@ -25,12 +25,12 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   optimizeDeps: {
-      include: [
-        "react",
-        "react-dom",
-        "sonner",
-        "@sentry/react",
-      ],
+    include: [
+      "react",
+      "react-dom",
+      "sonner",
+      "@sentry/react",
+    ],
     exclude: [
       "logrocket",
       "@datadog/browser-rum",
@@ -58,78 +58,17 @@ export default defineConfig(({ mode }) => ({
         "@bugsnag/plugin-react",
       ],
       output: {
-        // Manual chunks for optimal code splitting
-        manualChunks: (id) => {
-          // Vendor chunks
-          if (id.includes('node_modules')) {
-            // React ecosystem
-            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) {
-              return 'react-vendor';
-            }
-            // UI libraries
-            if (id.includes('@radix-ui') || id.includes('recharts') || id.includes('sonner')) {
-              return 'ui-vendor';
-            }
-            // Form libraries
-            if (id.includes('react-hook-form') || id.includes('zod')) {
-              return 'form-vendor';
-            }
-            // Supabase & query
-            if (id.includes('@supabase') || id.includes('@tanstack/react-query')) {
-              return 'data-vendor';
-            }
-            // i18n
-            if (id.includes('i18next') || id.includes('react-i18next')) {
-              return 'i18n-vendor';
-            }
-            // Other vendors
-            return 'vendor';
-          }
-          
-          // Route-based chunks
-          if (id.includes('src/pages/')) {
-            // Admin routes
-            if (id.includes('src/pages/admin/')) return 'routes-admin';
-            // Principal routes
-            if (id.includes('src/pages/principal/')) return 'routes-principal';
-            // Teacher routes
-            if (id.includes('src/pages/teacher/')) return 'routes-teacher';
-            // HOD routes
-            if (id.includes('src/pages/hod/')) return 'routes-hod';
-            // Finance routes
-            if (id.includes('src/pages/finance/')) return 'routes-finance';
-            // Parent routes
-            if (id.includes('src/pages/parent/')) return 'routes-parent';
-            // Student routes
-            if (id.includes('src/pages/student/')) return 'routes-student';
-            // Owner routes
-            if (id.includes('src/pages/owner/')) return 'routes-owner';
-            // Exam routes
-            if (id.includes('src/pages/exam/')) return 'routes-exam';
-            // Analytics routes
-            if (id.includes('src/pages/analytics/')) return 'routes-analytics';
-            // Communication routes
-            if (id.includes('src/pages/communication/')) return 'routes-communication';
-            // Security routes
-            if (id.includes('src/pages/security/')) return 'routes-security';
-            // Platform routes
-            if (id.includes('src/pages/platform/')) return 'routes-platform';
-            // Onboarding routes
-            if (id.includes('src/pages/onboarding/')) return 'routes-onboarding';
-            // Other pages
-            return 'routes-common';
-          }
-          
-          // Component chunks
-          if (id.includes('src/components/')) {
-            // Charts and visualization
-            if (id.includes('src/components/charts/') || id.includes('src/components/analytics/')) {
-              return 'components-charts';
-            }
-            // Forms
-            if (id.includes('src/components/forms/')) return 'components-forms';
-            // Common components stay in main bundle for better caching
-          }
+        // Manual chunks - use object syntax for proper dependency ordering
+        // This ensures React loads before UI libs that depend on it
+        manualChunks: {
+          // Single vendor chunk with React + UI deps to avoid parallel load race
+          'vendor-ui': ['react', 'react-dom', 'react-router-dom', 'sonner'],
+          // Form libraries
+          'vendor-forms': ['react-hook-form', 'zod'],
+          // Data/query
+          'vendor-data': ['@supabase/supabase-js', '@tanstack/react-query'],
+          // i18n
+          'vendor-i18n': ['i18next', 'react-i18next'],
         },
       },
     },
@@ -145,7 +84,7 @@ export default defineConfig(({ mode }) => ({
       mangle: { safari10: true },
       keep_fnames: true,
     },
-   },
+  },
   test: {
     globals: true,
     environment: 'jsdom',

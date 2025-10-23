@@ -192,7 +192,7 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                   className="h-24 rounded-lg border"
                   style={{ backgroundColor: activeFilled === 'primary' ? colors.primaryColor : colors.secondaryColor }}
                 >
-                  <div className="h-full flex items-center justify-center text-white font-medium">
+                  <div className="h-full flex items-center justify-center text-primary-foreground font-medium">
                     Primary
                   </div>
                 </div>
@@ -200,7 +200,7 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                   className="h-24 rounded-lg border"
                   style={{ backgroundColor: activeFilled === 'primary' ? colors.secondaryColor : colors.primaryColor }}
                 >
-                  <div className="h-full flex items-center justify-center text-white font-medium">
+                  <div className="h-full flex items-center justify-center text-primary-foreground font-medium">
                     Secondary
                   </div>
                 </div>
@@ -208,7 +208,7 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
                   className="h-24 rounded-lg border"
                   style={{ backgroundColor: colors.accentColor }}
                 >
-                  <div className="h-full flex items-center justify-center text-white font-medium">
+                  <div className="h-full flex items-center justify-center text-primary-foreground font-medium">
                     Accent
                   </div>
                 </div>

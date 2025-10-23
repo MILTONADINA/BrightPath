@@ -504,7 +504,7 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
               type="submit"
               disabled={isLoading}
               style={{ backgroundColor: selectedType?.color }}
-              className="text-white min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
+              className="text-primary-foreground min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
             >
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {event ? "Update Event" : "Create Event"}

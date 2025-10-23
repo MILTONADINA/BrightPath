@@ -34,6 +34,12 @@ serve(async (req) => {
       throw new Error('Missing authorization header');
     }
 
+    // Rate limiting: Check tenant quota before processing
+    const tenantId = req.headers.get('X-Tenant-Id');
+    if (!tenantId) {
+      throw new Error('Missing tenant ID');
+    }
+
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_ANON_KEY') ?? '',
@@ -57,6 +63,23 @@ serve(async (req) => {
 
     const body: ExecuteRequest = await req.json();
     const { entityType, rows, idempotencyKey, mapping } = body;
+
+    // Rate limiting: Check import quota
+    const { data: quotaCheck } = await supabase.rpc('check_quota_available', {
+      p_tenant_id: profile.tenant_id,
+      p_counter_key: `bulk_import_${entityType}`,
+      p_increment: rows.length
+    });
+
+    if (quotaCheck && !quotaCheck.allowed) {
+      return new Response(JSON.stringify({ 
+        error: 'Import quota exceeded',
+        details: quotaCheck
+      }), {
+        status: 429,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     // Check idempotency
     const { data: existing } = await supabase

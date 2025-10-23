@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
+
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredRole?: string;
@@ -152,6 +153,16 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     // Soft redirect with friendly message
     const homeRoute = getHomeRoute();
     return <Navigate to={homeRoute} replace />;
+  }
+
+  // CRITICAL: Block render if no access (prevent network calls before redirect)
+  const currentPath = location.pathname;
+  const skipPaths = ['/onboarding', '/auth', '/profile'];
+  const shouldSkipCheck = skipPaths.some(path => currentPath.startsWith(path)) || currentPath === '/profile';
+  
+  if (!shouldSkipCheck && !canAccessRoute(currentPath)) {
+    // Return null to prevent any component mounting or network requests
+    return null;
   }
 
   // Always render nested routes via Outlet

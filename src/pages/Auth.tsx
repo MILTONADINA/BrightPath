@@ -26,64 +26,41 @@ function Auth() {
   const [resetEmail, setResetEmail] = useState("");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
 
-  // Redirect if already logged in
+  // Redirect if already logged in - simplified to avoid competing with OnboardingGuard
   useEffect(() => {
-    const checkOnboardingStatus = async () => {
-      if (!user || isLoading) return;
-      
-      // PRIORITY 1: Handle owner role first to avoid any redirects through /dashboard
-      if (hasRole("owner")) {
-        const s: any = location.state || {};
-        const from = s?.from?.pathname || s?.from;
-        // If coming from an owner path, honor it, otherwise send to owner console
-        if (from && typeof from === "string" && from.startsWith("/owner")) {
-          navigate(from, { replace: true });
-        } else {
-          navigate("/owner/console", { replace: true });
-        }
-        return;
-      }
-
-      // PRIORITY 2: Check if redirected from a protected route (non-owners)
+    if (!user || isLoading) return;
+    
+    // Owner role: redirect to owner console
+    if (hasRole("owner")) {
       const s: any = location.state || {};
       const from = s?.from?.pathname || s?.from;
-      if (from && typeof from === "string") {
+      if (from && typeof from === "string" && from.startsWith("/owner")) {
         navigate(from, { replace: true });
-        return;
-      }
-
-      // PRIORITY 3: Check onboarding status
-      const { data: onboardingState } = await supabase
-        .from("onboarding_state")
-        .select("*")
-        .eq("user_id", user.id)
-        .is("completed_at", null)
-        .maybeSingle();
-
-      if (onboardingState) {
-        // Redirect to appropriate onboarding flow based on persona
-        if (onboardingState.persona === "school_admin") {
-          navigate("/onboarding/school-admin");
-        } else {
-          navigate("/onboarding/user");
-        }
-        return;
-      }
-
-      // PRIORITY 4: Default role-based navigation
-      if (hasRole("platform_admin")) {
-        navigate("/platform", { replace: true });
-      } else if (hasRole("school_admin")) {
-        navigate("/school-admin/institutions", { replace: true });
-      } else if (hasRole("parent")) {
-        navigate("/parent-dashboard", { replace: true });
       } else {
-        navigate("/dashboard", { replace: true });
+        navigate("/owner/console", { replace: true });
       }
-    };
+      return;
+    }
 
-    checkOnboardingStatus();
-  }, [user, isLoading, navigate, location, hasRole]);
+    // Check if redirected from a protected route
+    const s: any = location.state || {};
+    const from = s?.from?.pathname || s?.from;
+    if (from && typeof from === "string") {
+      navigate(from, { replace: true });
+      return;
+    }
+
+    // Default: redirect to dashboard (OnboardingGuard will handle onboarding redirects)
+    if (hasRole("platform_admin")) {
+      navigate("/platform", { replace: true });
+    } else if (hasRole("school_admin")) {
+      navigate("/school-admin/institutions", { replace: true });
+    } else if (hasRole("parent")) {
+      navigate("/parent-dashboard", { replace: true });
+    } else {
+      navigate("/dashboard", { replace: true });
+    }
+  }, [user, isLoading, hasRole]);
 
   // Handle login - supports both email and username
   const handleLogin = async (e: React.FormEvent) => {

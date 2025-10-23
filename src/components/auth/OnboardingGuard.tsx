@@ -15,28 +15,32 @@ const PUBLIC_ROUTES = [
   "/onboarding/group/organization", "/onboarding/group/schools"
 ];
 
+// Routes that should not trigger onboarding redirects
+const SKIP_ONBOARDING_CHECK = [
+  ...PUBLIC_ROUTES,
+  ...ONBOARDING_ROUTES,
+  "/owner", "/owner/console", "/platform"
+];
+
 export function OnboardingGuard({ children }: OnboardingGuardProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { isLoading, shouldRedirect, redirectPath } = useOnboardingStatus();
 
   useEffect(() => {
-    // Don't redirect if on public routes or already on onboarding page
-    if (
-      PUBLIC_ROUTES.includes(location.pathname) ||
-      ONBOARDING_ROUTES.includes(location.pathname)
-    ) {
+    // Don't redirect if on routes that should skip onboarding check
+    if (SKIP_ONBOARDING_CHECK.some(route => location.pathname.startsWith(route))) {
       return;
     }
 
-    // If user has incomplete onboarding, redirect them
-    if (shouldRedirect && redirectPath) {
+    // If user has incomplete onboarding, redirect them (only once)
+    if (!isLoading && shouldRedirect && redirectPath) {
       navigate(redirectPath, { replace: true });
     }
-  }, [isLoading, shouldRedirect, redirectPath, navigate, location.pathname]);
+  }, [isLoading, shouldRedirect, redirectPath, location.pathname]);
 
-  // Show loading while checking status (but not on public routes)
-  if (isLoading && !PUBLIC_ROUTES.includes(location.pathname)) {
+  // Show loading while checking status (but not on routes that skip checks)
+  if (isLoading && !SKIP_ONBOARDING_CHECK.some(route => location.pathname.startsWith(route))) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
@@ -46,9 +50,9 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
 
   // If they should be redirected but we're waiting for navigation, show loading
   if (
+    !isLoading &&
     shouldRedirect &&
-    !ONBOARDING_ROUTES.includes(location.pathname) &&
-    !PUBLIC_ROUTES.includes(location.pathname)
+    !SKIP_ONBOARDING_CHECK.some(route => location.pathname.startsWith(route))
   ) {
     return (
       <div className="flex items-center justify-center min-h-screen">

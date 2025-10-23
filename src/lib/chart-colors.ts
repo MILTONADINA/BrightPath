@@ -1,29 +1,33 @@
 /**
- * Chart color tokens - centralized color management for charts
- * Maps to theme semantic tokens for consistency
+ * Chart color tokens - Okabe-Ito color-blind safe palette
+ * Professional, accessible colors for data visualization
  */
 
 export const CHART_COLORS = {
-  // Status colors
+  // Status colors (semantic)
   success: 'hsl(var(--success))',
   warning: 'hsl(var(--warning))',
   error: 'hsl(var(--destructive))',
   info: 'hsl(var(--primary))',
   neutral: 'hsl(var(--muted-foreground))',
 
-  // Chart palette (derived from theme)
-  primary: 'hsl(var(--chart-1))',
-  secondary: 'hsl(var(--chart-2))',
-  tertiary: 'hsl(var(--chart-3))',
-  quaternary: 'hsl(var(--chart-4))',
-  quinary: 'hsl(var(--chart-5))',
+  // Okabe-Ito palette (color-blind safe, professional)
+  // Note: These are HSL approximations of the Okabe-Ito palette
+  black: 'hsl(0 0% 0%)',          // #000000
+  orange: 'hsl(28 100% 45%)',     // #E69F00
+  skyBlue: 'hsl(202 100% 65%)',   // #56B4E9
+  bluishGreen: 'hsl(164 100% 31%)', // #009E73
+  yellow: 'hsl(56 100% 60%)',     // #F0E442
+  blue: 'hsl(202 100% 35%)',      // #0072B2
+  vermillion: 'hsl(14 100% 42%)', // #D55E00
+  reddishPurple: 'hsl(326 39% 64%)', // #CC79A7
 
-  // Payment methods
-  mpesa: 'hsl(142 76% 36%)', // Green
-  bank_transfer: 'hsl(217 91% 60%)', // Blue
-  card: 'hsl(262 83% 58%)', // Purple
-  cash: 'hsl(38 92% 50%)', // Orange
-  unknown: 'hsl(215 16% 47%)', // Gray
+  // Payment methods (using Okabe-Ito palette)
+  mpesa: 'hsl(164 100% 31%)',     // Bluish green
+  bank_transfer: 'hsl(202 100% 35%)', // Blue
+  card: 'hsl(326 39% 64%)',       // Reddish purple
+  cash: 'hsl(28 100% 45%)',       // Orange
+  unknown: 'hsl(215 16% 47%)',    // Gray
 } as const;
 
 export type ChartColorKey = keyof typeof CHART_COLORS;
@@ -37,16 +41,20 @@ export function getChartColor(key: ChartColorKey): string {
 
 /**
  * Get color palette for multi-series charts
+ * Uses Okabe-Ito color-blind safe palette
  */
-export function getChartPalette(count: number = 5): string[] {
+export function getChartPalette(count: number = 8): string[] {
   const palette = [
-    CHART_COLORS.primary,
-    CHART_COLORS.secondary,
-    CHART_COLORS.tertiary,
-    CHART_COLORS.quaternary,
-    CHART_COLORS.quinary,
+    CHART_COLORS.blue,
+    CHART_COLORS.orange,
+    CHART_COLORS.bluishGreen,
+    CHART_COLORS.yellow,
+    CHART_COLORS.skyBlue,
+    CHART_COLORS.vermillion,
+    CHART_COLORS.reddishPurple,
+    CHART_COLORS.black,
   ];
-  return palette.slice(0, count);
+  return palette.slice(0, Math.min(count, 8));
 }
 
 /**

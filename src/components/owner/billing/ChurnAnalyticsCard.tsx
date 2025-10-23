@@ -30,7 +30,7 @@ export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardPro
   const churnReasons = [
     { name: "Price", value: 35, color: getChartColor('error') },
     { name: "Features", value: 25, color: getChartColor('warning') },
-    { name: "Support", value: 15, color: getChartColor('tertiary') },
+    { name: "Support", value: 15, color: getChartColor('skyBlue') },
     { name: "Competition", value: 15, color: getChartColor('info') },
     { name: "Other", value: 10, color: getChartColor('neutral') },
   ];

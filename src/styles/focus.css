@@ -3,10 +3,10 @@
  * Ensures keyboard navigation is always visible
  */
 
-/* Global focus styles for keyboard navigation */
+/* Global focus styles for keyboard navigation - WCAG compliant */
 :focus-visible {
   outline: 2px solid hsl(var(--primary));
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 
 /* Interactive elements with enhanced focus */
@@ -18,7 +18,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   outline: 2px solid hsl(var(--primary));
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 
 /* Table row focus */

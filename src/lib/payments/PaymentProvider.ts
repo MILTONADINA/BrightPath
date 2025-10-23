@@ -3,6 +3,8 @@
  * Supports: M-Pesa, MTN Mobile Money, Airtel Money, Card, Bank
  */
 
+import { prodConsole } from "@/lib/production-logger";
+
 export interface PaymentInitiateRequest {
   amount: number;
   currency: string;
@@ -74,7 +76,7 @@ export class MPesaProvider implements PaymentProvider {
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
     // Stub implementation - actual M-Pesa STK Push logic would go here
-    console.log("M-Pesa initiate:", request);
+    prodConsole.log("M-Pesa initiate:", request);
     return {
       success: true,
       transactionId: `MPESA_${Date.now()}`,
@@ -83,7 +85,7 @@ export class MPesaProvider implements PaymentProvider {
   }
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
-    console.log("M-Pesa status check:", transactionId);
+    prodConsole.log("M-Pesa status check:", transactionId);
     return {
       status: "pending",
       transactionId,
@@ -112,7 +114,7 @@ export class MTNMoMoProvider implements PaymentProvider {
   }
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
-    console.log("MTN MoMo initiate:", request);
+    prodConsole.log("MTN MoMo initiate:", request);
     return {
       success: true,
       transactionId: `MTN_${Date.now()}`,
@@ -146,7 +148,7 @@ export class AirtelMoneyProvider implements PaymentProvider {
   }
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
-    console.log("Airtel Money initiate:", request);
+    prodConsole.log("Airtel Money initiate:", request);
     return {
       success: true,
       transactionId: `AIRTEL_${Date.now()}`,
@@ -173,7 +175,7 @@ export class CardProvider implements PaymentProvider {
   name = "card";
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
-    console.log("Card payment initiate:", request);
+    prodConsole.log("Card payment initiate:", request);
     return {
       success: true,
       transactionId: `CARD_${Date.now()}`,
@@ -201,7 +203,7 @@ export class BankProvider implements PaymentProvider {
   name = "bank";
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
-    console.log("Bank transfer initiate:", request);
+    prodConsole.log("Bank transfer initiate:", request);
     return {
       success: true,
       transactionId: `BANK_${Date.now()}`,

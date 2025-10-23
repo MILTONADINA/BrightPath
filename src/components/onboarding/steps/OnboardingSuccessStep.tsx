@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2, Sparkles, ArrowRight } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
+import { prodConsole } from "@/lib/production-logger";
 
 export function OnboardingSuccessStep({ correlationId }: OnboardingStepProps) {
   const [enableDemoData, setEnableDemoData] = useState(false);
@@ -14,7 +15,7 @@ export function OnboardingSuccessStep({ correlationId }: OnboardingStepProps) {
   const handleComplete = () => {
     if (enableDemoData) {
       // In production, trigger demo data creation
-      console.log("Creating demo data...");
+      prodConsole.log("Creating demo data...");
     }
     navigate("/dashboard");
   };

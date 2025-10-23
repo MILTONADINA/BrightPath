@@ -90,14 +90,15 @@ All colors MUST be HSL.
   }
 
   .dark {
-    --background: 222 47% 11%;
-    --foreground: 0 0% 100%;
+    /* Neutral gray dark mode - professional, no blue tint */
+    --background: 0 0% 9%;
+    --foreground: 0 0% 98%;
     
-    --card: 217 33% 17%;
-    --card-foreground: 0 0% 100%;
+    --card: 0 0% 14%;
+    --card-foreground: 0 0% 98%;
     
-    --popover: 217 33% 17%;
-    --popover-foreground: 0 0% 100%;
+    --popover: 0 0% 12%;
+    --popover-foreground: 0 0% 98%;
     
     --primary: 221 72% 50%;
     --primary-foreground: 0 0% 100%;
@@ -106,8 +107,8 @@ All colors MUST be HSL.
     --primary-subtle: 221 72% 50% / 0.16;
     --primary-outline: 221 70% 60%;
     
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 0 0% 18%;
+    --secondary-foreground: 0 0% 98%;
     
     --accent: 221 72% 50%;
     --accent-foreground: 0 0% 100%;
@@ -126,20 +127,20 @@ All colors MUST be HSL.
     --destructive-foreground: 0 0% 100%;
     --destructive-subtle: 0 78% 60% / 0.18;
     
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 16% 72%;
+    --muted: 0 0% 18%;
+    --muted-foreground: 0 0% 70%;
     
-    --border: 217 33% 24%;
-    --input: 217 33% 24%;
+    --border: 0 0% 20%;
+    --input: 0 0% 20%;
     --ring: 221 72% 50%;
     
-    --sidebar-background: 222 47% 8%;
-    --sidebar-foreground: 0 0% 100%;
+    --sidebar-background: 0 0% 7%;
+    --sidebar-foreground: 0 0% 98%;
     --sidebar-primary: 221 72% 50%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 217 33% 14%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 217 33% 24%;
+    --sidebar-accent: 0 0% 14%;
+    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-border: 0 0% 20%;
     --sidebar-ring: 221 72% 50%;
     
     /* Shadows - slightly softer in dark mode */
@@ -149,21 +150,18 @@ All colors MUST be HSL.
     --shadow-xl: 0 20px 25px -5px hsl(0 0% 0% / 0.3), 0 10px 10px -5px hsl(0 0% 0% / 0.2);
   }
 
-  /* Gray dark mode - default professional appearance */
-  .dark.dark-gray {
-    --background: 222 47% 11%;
-    --card: 217 33% 17%;
-  }
-
   /* AMOLED black mode - pure black for OLED screens */
   .dark.dark-amoled {
     --background: 0 0% 0%;
     --card: 0 0% 5%;
     --popover: 0 0% 3%;
+    --secondary: 0 0% 8%;
     --muted: 0 0% 8%;
     --border: 0 0% 15%;
+    --input: 0 0% 12%;
     --sidebar-background: 0 0% 2%;
     --sidebar-accent: 0 0% 8%;
+    --sidebar-border: 0 0% 15%;
   }
 }
 

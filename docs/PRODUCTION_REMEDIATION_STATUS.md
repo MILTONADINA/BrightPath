@@ -50,11 +50,33 @@
 - [ ] **TODO**: Manual testing with large datasets (1k+ rows)
 - [ ] **TODO**: Monitor first production imports
 
-## Phase 2: HIGH Items (Pending)
-- [ ] Rate limiting (bulk/invites/exports/messaging)
-- [ ] OneRoster mapping completion
-- [ ] FERPA/GDPR documentation
-- [ ] RLS policy audit & fixes
+## Phase 2: HIGH Items (In Progress)
+
+### ✅ HIGH-001: Rate Limiting (Complete)
+- [x] Bulk import rate limiting (server + client)
+- [x] Invitation rate limiting
+- [x] Export rate limiting
+- [x] Messaging rate limiting
+- [x] Rate limit service with fail-open strategy
+- [x] Usage recording and stats retrieval
+- [x] Tests created (`src/tests/rate-limiting/rate-limit-service.test.ts`)
+- [x] Evidence doc (`docs/evidence/rate-limiting/rate-limiting-implementation.md`)
+- [ ] **TODO**: Configure rate limit quotas in production entitlements
+- [ ] **TODO**: Monitor usage patterns after deployment
+
+### ⏳ HIGH-002: OneRoster Mapping Completion (Pending)
+- [ ] Complete OneRoster field mappings
+- [ ] Test OneRoster imports
+- [ ] Documentation
+
+### ⏳ HIGH-003: FERPA/GDPR Documentation (Pending)
+- [ ] FERPA compliance documentation
+- [ ] GDPR compliance documentation
+- [ ] Data retention policies
+
+### ⏳ HIGH-004: RLS Policy Audit (Pending)
+- [ ] Comprehensive RLS policy review
+- [ ] Security scan and fixes
 
 ## Phase 3: MEDIUM Items (Pending)
 - [ ] CSP hardening (remove unsafe-*)

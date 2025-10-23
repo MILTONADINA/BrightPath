@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { X, Send, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { checkRateLimit, recordUsage } from "@/lib/rate-limiting/rateLimitService";
 
 interface MessageComposerProps {
   onSent?: () => void;
@@ -31,6 +32,14 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
   const handleSend = async () => {
     if (!subject || !body) {
       toast.error("Please fill in all fields");
+      return;
+    }
+
+    // Check rate limit first
+    const estimatedRecipients = recipientType === "all" ? 100 : recipients.length || 1;
+    const rateLimit = await checkRateLimit('message_send', estimatedRecipients);
+    if (!rateLimit.allowed) {
+      toast.error(rateLimit.message || 'Messaging rate limit exceeded');
       return;
     }
 
@@ -70,6 +79,9 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
       });
 
       await Promise.all(promises);
+
+      // Record usage
+      await recordUsage('message_send', recipientIds.length);
 
       toast.success(`Message sent to ${recipientIds.length} recipients`);
       setSubject("");

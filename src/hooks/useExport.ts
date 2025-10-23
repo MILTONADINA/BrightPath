@@ -1,13 +1,22 @@
 import { toast } from "sonner";
+import * as XLSX from "xlsx";
+import { checkRateLimit, recordUsage } from "@/lib/rate-limiting/rateLimitService";
 
 export interface ExportData {
   [key: string]: string | number | boolean | null | undefined | Date | Record<string, unknown> | unknown[];
 }
 
 export function useExport() {
-  const exportToCSV = (data: Record<string, unknown>[], filename: string) => {
+  const exportToCSV = async (data: Record<string, unknown>[], filename: string) => {
     if (!data.length) {
       toast.error("No data to export");
+      return;
+    }
+
+    // Check rate limit
+    const rateLimit = await checkRateLimit('export', 1);
+    if (!rateLimit.allowed) {
+      toast.error(rateLimit.message || 'Export rate limit exceeded');
       return;
     }
 
@@ -37,6 +46,9 @@ export function useExport() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+
+    // Record usage
+    await recordUsage('export', 1);
     
     toast.success("Export successful");
   };

@@ -4,6 +4,7 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
+import { checkRateLimit, recordUsage } from "@/lib/rate-limiting/rateLimitService";
 
 export interface InvitationData {
   username: string;
@@ -81,6 +82,15 @@ export async function createInvitation(
   invitation: InvitationData
 ): Promise<{ success: boolean; invitation?: Invitation; tempPassword?: string; error?: string }> {
   try {
+    // Check rate limit before creating invitation
+    const rateLimit = await checkRateLimit('invite_send', 1);
+    if (!rateLimit.allowed) {
+      return { 
+        success: false, 
+        error: rateLimit.message || 'Invitation rate limit exceeded. Please try again later.' 
+      };
+    }
+
     const tempPassword = generateTempPassword();
     const token = generateInvitationToken();
     const expiresAt = new Date();
@@ -98,6 +108,9 @@ export async function createInvitation(
     });
 
     if (error) throw error;
+
+    // Record usage after successful creation
+    await recordUsage('invite_send', 1);
 
     return {
       success: true,

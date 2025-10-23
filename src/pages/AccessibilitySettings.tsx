@@ -7,7 +7,8 @@ import { useAccessibility } from "@/hooks/useAccessibility";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Eye, Type, Zap, Focus, Keyboard, Volume2 } from "lucide-react";
+import { Eye, Type, Zap, Focus, Keyboard, Volume2, Moon } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 export default function AccessibilitySettings() {
   const { preferences, updatePreferences, isUpdating } = useAccessibility();
@@ -15,6 +16,10 @@ export default function AccessibilitySettings() {
   const toggleSetting = (key: keyof typeof preferences) => {
     if (!preferences) return;
     updatePreferences({ [key]: !preferences[key] });
+  };
+
+  const handleDarkModeStyleChange = (value: string) => {
+    updatePreferences({ dark_mode_style: value as 'system' | 'gray' | 'amoled' });
   };
 
   return (
@@ -27,6 +32,58 @@ export default function AccessibilitySettings() {
       </div>
 
       <div className="space-y-10 sm:space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Theme Preferences</CardTitle>
+            <CardDescription>
+              Customize dark mode appearance to your preference
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              <div className="flex items-start space-x-6 sm:space-x-3">
+                <Moon className="h-10 w-10 sm:h-5 sm:w-5 text-muted-foreground shrink-0 mt-1" />
+                <div className="flex-1 space-y-4">
+                  <div>
+                    <Label className="text-lg sm:text-sm">Dark Mode Style</Label>
+                    <p className="text-lg sm:text-sm text-muted-foreground mt-1">
+                      Choose your preferred dark mode appearance
+                    </p>
+                  </div>
+                  <RadioGroup
+                    value={preferences?.dark_mode_style || 'system'}
+                    onValueChange={handleDarkModeStyleChange}
+                    disabled={isUpdating}
+                    className="space-y-3"
+                  >
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border hover:bg-muted/50 transition-colors">
+                      <RadioGroupItem value="system" id="system" />
+                      <Label htmlFor="system" className="flex-1 cursor-pointer text-base sm:text-sm">
+                        <div className="font-medium">Follow Device Theme</div>
+                        <div className="text-sm text-muted-foreground">Automatically match your system preferences</div>
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border hover:bg-muted/50 transition-colors">
+                      <RadioGroupItem value="gray" id="gray" />
+                      <Label htmlFor="gray" className="flex-1 cursor-pointer text-base sm:text-sm">
+                        <div className="font-medium">Gray Dark Mode</div>
+                        <div className="text-sm text-muted-foreground">Professional dark gray background</div>
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-3 p-4 rounded-lg border hover:bg-muted/50 transition-colors">
+                      <RadioGroupItem value="amoled" id="amoled" />
+                      <Label htmlFor="amoled" className="flex-1 cursor-pointer text-base sm:text-sm">
+                        <div className="font-medium">AMOLED Black</div>
+                        <div className="text-sm text-muted-foreground">Pure black for OLED screens</div>
+                      </Label>
+                    </div>
+                  </RadioGroup>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle>Visual Preferences</CardTitle>

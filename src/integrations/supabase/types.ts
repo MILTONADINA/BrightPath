@@ -62,6 +62,48 @@ export type Database = {
           },
         ]
       }
+      accessibility_preferences: {
+        Row: {
+          created_at: string | null
+          dark_mode_style: string | null
+          focus_indicators: boolean | null
+          high_contrast: boolean | null
+          id: string
+          keyboard_navigation: boolean | null
+          large_text: boolean | null
+          reduced_motion: boolean | null
+          screen_reader_mode: boolean | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          dark_mode_style?: string | null
+          focus_indicators?: boolean | null
+          high_contrast?: boolean | null
+          id?: string
+          keyboard_navigation?: boolean | null
+          large_text?: boolean | null
+          reduced_motion?: boolean | null
+          screen_reader_mode?: boolean | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          dark_mode_style?: string | null
+          focus_indicators?: boolean | null
+          high_contrast?: boolean | null
+          id?: string
+          keyboard_navigation?: boolean | null
+          large_text?: boolean | null
+          reduced_motion?: boolean | null
+          screen_reader_mode?: boolean | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       activities: {
         Row: {
           action: string

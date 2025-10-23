@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FileText, Download, Users, TrendingUp, Award } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { query } from "@/lib/supabase-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
@@ -16,12 +16,11 @@ export function ClassReportCard() {
   const [selectedTerm, setSelectedTerm] = useState("");
 
   // Fetch class sections
-  const { data: classes = [] } = useQuery<Array<{ id: string; name: string }>>({
+  const classesQuery = useQuery({
     queryKey: ["class-sections", profile?.school_id],
-    queryFn: async (): Promise<Array<{ id: string; name: string }>> => {
+    queryFn: async () => {
       if (!profile?.school_id) return [];
-      const result: any = await supabase
-        .from("class_sections")
+      const result = await query.from("class_sections")
         .select("id, name")
         .eq("school_id", profile.school_id)
         .order("name");
@@ -31,75 +30,71 @@ export function ClassReportCard() {
     },
     enabled: !!profile?.school_id
   });
+  const classes = classesQuery.data || [];
 
   // Fetch academic years
   const termsQuery = useQuery({
     queryKey: ["academic-years", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return [];
-      const { data, error } = await supabase
-        .from("academic_years")
+      const result = await query.from("academic_years")
         .select("id, name")
         .eq("school_id", profile.school_id)
         .order("name", { ascending: false });
       
-      if (error) throw error;
-      return data || [];
+      if (result.error) throw result.error;
+      return result.data || [];
     },
     enabled: !!profile?.school_id
   });
   const terms = termsQuery.data || [];
 
   // Fetch class performance data
-  const { data: performanceData, isLoading } = useQuery<any>({
+  const performanceQuery = useQuery({
     queryKey: ["class-performance", selectedClass, selectedTerm],
     queryFn: async () => {
       if (!selectedClass || !selectedTerm) return null;
 
       // Get students enrolled in this class
-      const { data: enrollments, error: enrollError } = await supabase
-        .from("enrollments")
+      const enrollResult = await query.from("enrollments")
         .select("student_id, students(id, profile_id)")
         .eq("class_section_id", selectedClass)
-        .eq("academic_year_id", selectedTerm) as { data: any; error: any };
+        .eq("academic_year_id", selectedTerm);
 
-      if (enrollError) throw enrollError;
+      if (enrollResult.error) throw enrollResult.error;
 
-      const studentIds = enrollments?.map((e: any) => e.student_id) || [];
+      const studentIds = enrollResult.data?.map((e: any) => e.student_id) || [];
       
       // Get student profiles separately
-      const { data: profiles } = await supabase
-        .from("profiles")
+      const profileResult = await query.from("profiles")
         .select("id, full_name")
-        .in("id", enrollments?.map((e: any) => e.students?.profile_id).filter(Boolean) || []);
+        .in("id", enrollResult.data?.map((e: any) => e.students?.profile_id).filter(Boolean) || []);
 
-      const profileMap = new Map(profiles?.map((p: any) => [p.id, p.full_name]) || []);
+      const profileMap = new Map(profileResult.data?.map((p: any) => [p.id, p.full_name]) || []);
       
-      const { data: grades, error: gradesError } = await supabase
-        .from("grades")
+      const gradesResult = await query.from("grades")
         .select("score, student_id, assessment_id")
-        .in("student_id", studentIds) as { data: any; error: any };
+        .in("student_id", studentIds);
 
-      if (gradesError) throw gradesError;
+      if (gradesResult.error) throw gradesResult.error;
 
       // Get assessment details separately
-      const assessmentIds = [...new Set(grades?.map((g: any) => g.assessment_id).filter(Boolean) as string[])] as string[];
-      const { data: assessments } = await supabase
-        .from("assessments")
+      const assessmentIds = [...new Set(gradesResult.data?.map((g: any) => g.assessment_id).filter(Boolean))] as string[];
+      const assessResult = await query.from("assessments")
         .select("id, title, term_id")
         .in("id", assessmentIds)
-        .eq("term_id", selectedTerm) as { data: any; error: any };
+        .eq("term_id", selectedTerm);
 
-      const assessmentMap = new Map(assessments?.map((a: any) => [a.id, a]) || []);
+      const assessmentMap = new Map(assessResult.data?.map((a: any) => [a.id, a]) || []);
 
       // Enrich grades with assessment data
-      const enrichedGrades = grades?.map((g: any) => ({
+      const enrichedGrades = gradesResult.data?.map((g: any) => ({
         ...g,
         assessments: assessmentMap.get(g.assessment_id)
       })) || [];
 
       // Calculate statistics
-      const totalStudents = enrollments?.length || 0;
+      const totalStudents = enrollResult.data?.length || 0;
       const scores = enrichedGrades?.map((g: any) => g.score).filter((s: any) => s != null) || [];
       const avgScore = scores.length > 0 
         ? scores.reduce((sum: number, score: number) => sum + score, 0) / scores.length 
@@ -115,12 +110,14 @@ export function ClassReportCard() {
         highestScore: Math.max(...scores, 0),
         lowestScore: Math.min(...scores, 100),
         grades: enrichedGrades,
-        students: enrollments || [],
-        profileMap // Return profileMap for export function
+        students: enrollResult.data || [],
+        profileMap
       };
     },
     enabled: !!selectedClass && !!selectedTerm
   });
+  const performanceData = performanceQuery.data;
+  const isLoading = performanceQuery.isLoading;
 
   const handleExport = () => {
     if (!performanceData || !performanceData.grades) {
@@ -169,7 +166,7 @@ export function ClassReportCard() {
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {classes?.map((cls) => (
+                  {classes?.map((cls: any) => (
                     <SelectItem key={cls.id} value={cls.id}>
                       {cls.name}
                     </SelectItem>
@@ -185,7 +182,7 @@ export function ClassReportCard() {
                   <SelectValue placeholder="Select term" />
                 </SelectTrigger>
                 <SelectContent>
-                  {terms?.map((term) => (
+                  {terms?.map((term: any) => (
                     <SelectItem key={term.id} value={term.id}>
                       {term.name}
                     </SelectItem>

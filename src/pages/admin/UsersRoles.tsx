@@ -4,6 +4,8 @@
  */
 
 import { useState } from "react";
+import { SendInvitationDialog } from "@/components/admin/SendInvitationDialog";
+import { EditUserRoleDialog } from "@/components/admin/EditUserRoleDialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +23,9 @@ import { toast } from "sonner";
 export default function UsersRoles() {
   const { profile } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
 
   // Fetch users in the tenant
   const { data: users, isLoading } = useQuery({
@@ -111,7 +116,7 @@ export default function UsersRoles() {
               </Select>
             </div>
           </div>
-          <Button className="mt-4">
+          <Button className="mt-4" onClick={() => setInviteDialogOpen(true)}>
             <Mail className="mr-2 h-4 w-4" />
             Send Invitation
           </Button>
@@ -177,7 +182,14 @@ export default function UsersRoles() {
                         {new Date(user.created_at).toLocaleDateString()}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="sm">
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => {
+                            setSelectedUser(user);
+                            setEditDialogOpen(true);
+                          }}
+                        >
                           Edit
                         </Button>
                       </TableCell>
@@ -195,6 +207,13 @@ export default function UsersRoles() {
           </div>
         </CardContent>
       </Card>
+
+      <SendInvitationDialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen} />
+      <EditUserRoleDialog 
+        open={editDialogOpen} 
+        onOpenChange={setEditDialogOpen}
+        user={selectedUser}
+      />
     </div>
   );
 }

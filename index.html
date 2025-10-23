@@ -20,24 +20,20 @@
 
   <body>
     <div id="root"></div>
+    <noscript>This app requires JavaScript to run. Please enable JavaScript.</noscript>
     <script>
-      (function() {
+      // Preview/dev safety: aggressively unregister any service worker and clear caches
+      (function(){
         try {
           var host = location.hostname;
           var isPreview = /lovable/i.test(host) || host.endsWith('.lovableproject.com') || host === 'localhost';
           if ('serviceWorker' in navigator && isPreview) {
             navigator.serviceWorker.getRegistrations().then(function(regs){ regs.forEach(function(r){ r.unregister(); }); });
-            if (window.caches) {
-              caches.keys().then(function(keys){ keys.forEach(function(k){ caches.delete(k); }); });
-            }
+            if (window.caches) { caches.keys().then(function(keys){ keys.forEach(function(k){ caches.delete(k); }); }); }
           }
-        } catch(e) { /* ignore */ }
-        // Inject the module script with a cache buster to avoid stale assets
-        var s = document.createElement('script');
-        s.type = 'module';
-        s.src = '/src/main.tsx?nocache=' + Date.now();
-        document.currentScript.parentNode.insertBefore(s, document.currentScript.nextSibling);
+        } catch(e) {}
       })();
     </script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

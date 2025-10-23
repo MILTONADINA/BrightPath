@@ -1,4 +1,3 @@
-import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useSchoolAttendanceStats } from "@/hooks/useAttendance";
@@ -12,8 +11,7 @@ const Attendance = () => {
   const { data: stats } = useSchoolAttendanceStats(today);
 
   return (
-    <DashboardLayout>
-      <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-4 sm:space-y-6">
         {/* Header */}
         <div>
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold">Attendance Management</h1>
@@ -90,8 +88,7 @@ const Attendance = () => {
             <AttendanceReportsTab />
           </TabsContent>
         </Tabs>
-      </div>
-    </DashboardLayout>
+    </div>
   );
 };
 

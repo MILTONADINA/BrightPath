@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -76,7 +75,7 @@ const Calendar = () => {
   };
 
   return (
-    <DashboardLayout>
+    <>
       <div className="space-y-8 sm:space-y-7 md:space-y-6">
         <div className="flex flex-col gap-5 sm:gap-4 md:gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -293,7 +292,7 @@ const Calendar = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </DashboardLayout>
+    </>
   );
 };
 

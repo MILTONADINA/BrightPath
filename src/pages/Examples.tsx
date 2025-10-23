@@ -3,7 +3,6 @@
  * Development page showing Phase 1 feature usage
  */
 
-import { DashboardLayout } from "@/components/DashboardLayout";
 import { EntitlementsUsageExamples } from "@/examples/EntitlementsUsageExamples";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -11,8 +10,7 @@ import { Info } from "lucide-react";
 
 export default function Examples() {
   return (
-    <DashboardLayout>
-      <div className="space-y-8 sm:space-y-6">
+    <div className="space-y-8 sm:space-y-6">
         <Alert className="border-2 sm:border">
           <Info className="h-6 w-6 sm:h-4 sm:w-4" />
           <AlertDescription className="text-lg sm:text-sm">
@@ -49,7 +47,6 @@ export default function Examples() {
             </div>
           </TabsContent>
         </Tabs>
-      </div>
-    </DashboardLayout>
+    </div>
   );
 }

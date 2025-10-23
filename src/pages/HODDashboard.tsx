@@ -1,4 +1,3 @@
-import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { HODDashboard } from "@/components/department-head/HODDashboard";
 import { DepartmentAnalytics } from "@/components/department-head/DepartmentAnalytics";
@@ -11,8 +10,7 @@ const HODDashboardPage = () => {
   const termId = "term-1";
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-2">
             <BookOpen className="h-8 w-8" />
@@ -53,8 +51,7 @@ const HODDashboardPage = () => {
             </div>
           </TabsContent>
         </Tabs>
-      </div>
-    </DashboardLayout>
+    </div>
   );
 };
 

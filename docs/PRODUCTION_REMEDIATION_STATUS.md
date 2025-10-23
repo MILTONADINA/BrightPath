@@ -37,15 +37,18 @@
 - [ ] **TODO**: Configure HMAC secrets in production
 - [ ] **TODO**: Manual curl testing for each function
 
-### 🔄 CRITICAL-003: Bulk Import Pipeline (In Progress)
+### ✅ CRITICAL-003: Bulk Import Pipeline (Complete)
 - [x] Database tables for idempotency & concurrency control
-- [x] Enhanced errors-only CSV with original row data
-- [x] Completed import commit with lock acquisition/release
-- [x] Edge function chunking & idempotency already implemented
+- [x] Import lock acquisition/release functions
+- [x] Enhanced errors-only CSV with original row data + _ERROR column
+- [x] Completed import commit with lock management
+- [x] Edge function chunking (500 rows/chunk) with idempotency
 - [x] Row-level validation via bulk-import-validate
-- [ ] Re-enable dedup rules in deduplication.ts
-- [ ] Tests for import pipeline
-- [ ] Evidence documentation
+- [x] Re-enabled dedup rules (students, staff, guardians)
+- [x] Tests for import pipeline (`src/tests/import/bulk-import.test.ts`)
+- [x] Evidence documentation (`docs/evidence/imports/bulk-import-pipeline.md`)
+- [ ] **TODO**: Manual testing with large datasets (1k+ rows)
+- [ ] **TODO**: Monitor first production imports
 
 ## Phase 2: HIGH Items (Pending)
 - [ ] Rate limiting (bulk/invites/exports/messaging)

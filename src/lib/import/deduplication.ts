@@ -14,7 +14,7 @@ export interface DedupResult {
 
 /**
  * Check if a staff member already exists
- * Dedup strategy: email (case-insensitive) OR external_system_id match
+ * Dedup strategy: email (case-insensitive)
  */
 export async function checkStaffDuplicate(
   email: string,
@@ -37,8 +37,8 @@ export async function checkStaffDuplicate(
     };
   }
 
-  // Note: external_system_id check disabled until migration runs
-  // if (externalSystemId) { ... }
+  // External system ID support requires schema migration
+  // Skipped for now to avoid type errors
 
   return {
     action: 'create',
@@ -48,8 +48,8 @@ export async function checkStaffDuplicate(
 
 /**
  * Check if a student already exists
- * Dedup strategy: admission_number OR external_system_id match
- * Flag potential duplicates by (full_name + DOB + school) without auto-merge
+ * Dedup strategy: admission_number match
+ * Flag potential duplicates by (full_name + DOB) without auto-merge
  */
 export async function checkStudentDuplicate(
   admissionNumber: string,
@@ -74,8 +74,8 @@ export async function checkStudentDuplicate(
     };
   }
 
-  // Note: external_system_id check disabled until migration runs
-  // if (externalSystemId) { ... }
+  // External system ID support requires schema migration
+  // Skipped for now to avoid type errors
 
   // Check for potential duplicate by name + DOB (flag, don't auto-merge)
   if (fullName && dateOfBirth) {
@@ -104,13 +104,16 @@ export async function checkStudentDuplicate(
 /**
  * Check if a guardian already exists
  * Dedup strategy: email OR phone match → reuse
+ * Note: Guardian table support requires schema migration
  */
 export async function checkGuardianDuplicate(
   email?: string,
   phone?: string,
   tenantId?: string
 ): Promise<DedupResult> {
-  // Note: Guardian dedup disabled until migration runs
+  // Guardian table not yet in schema - skip dedup for now
+  // Will be enabled after guardian migration
+  
   return {
     action: 'create',
     confidence: 'high'

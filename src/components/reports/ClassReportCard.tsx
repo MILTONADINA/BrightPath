@@ -16,18 +16,18 @@ export function ClassReportCard() {
   const [selectedTerm, setSelectedTerm] = useState("");
 
   // Fetch class sections
-  const { data: classes = [] } = useQuery<any[]>({
+  const { data: classes = [] } = useQuery<Array<{ id: string; name: string }>>({
     queryKey: ["class-sections", profile?.school_id],
-    queryFn: async () => {
+    queryFn: async (): Promise<Array<{ id: string; name: string }>> => {
       if (!profile?.school_id) return [];
-      const { data, error } = await supabase
+      const result: any = await supabase
         .from("class_sections")
         .select("id, name")
         .eq("school_id", profile.school_id)
         .order("name");
       
-      if (error) throw error;
-      return data || [];
+      if (result.error) throw result.error;
+      return result.data || [];
     },
     enabled: !!profile?.school_id
   });
@@ -51,7 +51,7 @@ export function ClassReportCard() {
   const terms = termsQuery.data || [];
 
   // Fetch class performance data
-  const { data: performanceData, isLoading } = useQuery({
+  const { data: performanceData, isLoading } = useQuery<any>({
     queryKey: ["class-performance", selectedClass, selectedTerm],
     queryFn: async () => {
       if (!selectedClass || !selectedTerm) return null;
@@ -59,46 +59,53 @@ export function ClassReportCard() {
       // Get students enrolled in this class
       const { data: enrollments, error: enrollError } = await supabase
         .from("enrollments")
-        .select(`
-          student_id,
-          students!inner (
-            id,
-            profiles!inner (
-              full_name
-            )
-          )
-        `)
+        .select("student_id, students(id, profile_id)")
         .eq("class_section_id", selectedClass)
-        .eq("academic_year_id", selectedTerm);
+        .eq("academic_year_id", selectedTerm) as { data: any; error: any };
 
       if (enrollError) throw enrollError;
 
-      // Get grades for these students
-      const studentIds = enrollments?.map(e => e.student_id) || [];
+      const studentIds = enrollments?.map((e: any) => e.student_id) || [];
+      
+      // Get student profiles separately
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, full_name")
+        .in("id", enrollments?.map((e: any) => e.students?.profile_id).filter(Boolean) || []);
+
+      const profileMap = new Map(profiles?.map((p: any) => [p.id, p.full_name]) || []);
       
       const { data: grades, error: gradesError } = await supabase
         .from("grades")
-        .select(`
-          score,
-          student_id,
-          assessments!inner (
-            title,
-            term_id
-          )
-        `)
-        .in("student_id", studentIds)
-        .eq("assessments.term_id", selectedTerm);
+        .select("score, student_id, assessment_id")
+        .in("student_id", studentIds) as { data: any; error: any };
 
       if (gradesError) throw gradesError;
 
+      // Get assessment details separately
+      const assessmentIds = [...new Set(grades?.map((g: any) => g.assessment_id).filter(Boolean) as string[])] as string[];
+      const { data: assessments } = await supabase
+        .from("assessments")
+        .select("id, title, term_id")
+        .in("id", assessmentIds)
+        .eq("term_id", selectedTerm) as { data: any; error: any };
+
+      const assessmentMap = new Map(assessments?.map((a: any) => [a.id, a]) || []);
+
+      // Enrich grades with assessment data
+      const enrichedGrades = grades?.map((g: any) => ({
+        ...g,
+        assessments: assessmentMap.get(g.assessment_id)
+      })) || [];
+
       // Calculate statistics
       const totalStudents = enrollments?.length || 0;
-      const scores = grades?.map(g => g.score).filter(s => s != null) || [];
+      const scores = enrichedGrades?.map((g: any) => g.score).filter((s: any) => s != null) || [];
       const avgScore = scores.length > 0 
-        ? scores.reduce((sum, score) => sum + score, 0) / scores.length 
+        ? scores.reduce((sum: number, score: number) => sum + score, 0) / scores.length 
         : 0;
       const passRate = scores.length > 0
-        ? (scores.filter(s => s >= 50).length / scores.length) * 100
+        ? (scores.filter((s: number) => s >= 50).length / scores.length) * 100
         : 0;
 
       return {
@@ -107,8 +114,9 @@ export function ClassReportCard() {
         passRate: passRate.toFixed(1),
         highestScore: Math.max(...scores, 0),
         lowestScore: Math.min(...scores, 100),
-        grades: grades || [],
-        students: enrollments || []
+        grades: enrichedGrades,
+        students: enrollments || [],
+        profileMap // Return profileMap for export function
       };
     },
     enabled: !!selectedClass && !!selectedTerm
@@ -120,11 +128,17 @@ export function ClassReportCard() {
       return;
     }
 
-    const exportData = performanceData.grades.map((grade: any) => ({
-      Student: performanceData.students.find((s: any) => s.student_id === grade.student_id)?.students?.profiles?.full_name || 'N/A',
-      Assessment: grade.assessments?.title || 'N/A',
-      Score: grade.score
-    }));
+    const exportData = performanceData.grades.map((grade: any) => {
+      const enrollment = performanceData.students.find((s: any) => s.student_id === grade.student_id);
+      const profileId = enrollment?.students?.profile_id;
+      const studentName = performanceData.profileMap?.get(profileId) || 'N/A';
+      
+      return {
+        Student: studentName,
+        Assessment: grade.assessments?.title || 'N/A',
+        Score: grade.score
+      };
+    });
 
     const worksheet = XLSX.utils.json_to_sheet(exportData);
     const workbook = XLSX.utils.book_new();

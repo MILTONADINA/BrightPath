@@ -48,7 +48,7 @@ export function useCalendarEvents(startDate?: string, endDate?: string) {
 
       let query = supabase
         .from("calendar_events")
-        .select("*")
+        .select("id, tenant_id, title, description, event_type, start_date, end_date, is_recurring, recurrence_rule, color, is_public_holiday, country_code, class_section_id, created_by, created_at, updated_at, meeting_url, meeting_platform, sync_to_calendar, reminder_enabled, reminder_hours_before")
         .eq("tenant_id", profile.tenant_id);
 
       if (startDate) {
@@ -77,7 +77,7 @@ export function useCalendarSettings() {
 
       const { data, error } = await supabase
         .from("country_calendar_settings")
-        .select("*")
+        .select("id, tenant_id, country_code, auto_sync_enabled, last_synced_at, created_at, updated_at")
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 

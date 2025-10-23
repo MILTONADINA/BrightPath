@@ -18,7 +18,7 @@ export function useStudentAnalytics() {
 
       const { count: totalStudents } = await supabase
         .from("students")
-        .select("*", { count: "exact", head: true })
+        .select("id", { count: "exact", head: true })
         .eq("status", "active")
         .in("profile_id", profileIds);
 
@@ -66,7 +66,7 @@ export function useAcademicAnalytics() {
       // Get assessments count
       const { count: totalAssessments } = await supabase
         .from("assessments")
-        .select("*", { count: "exact", head: true });
+        .select("id", { count: "exact", head: true });
 
       // Get subject performance
       const { data: grades } = await supabase

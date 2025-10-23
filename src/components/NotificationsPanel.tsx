@@ -32,9 +32,9 @@ export function NotificationsPanel() {
     queryFn: async () => {
       if (!profile?.id) return [];
 
-      const { data, error } = await supabase
+      const { data, error} = await supabase
         .from("notifications")
-        .select("*")
+        .select("id, subject, body, channel, status, created_at, metadata, notification_type, action_url")
         .eq("recipient_id", profile.id)
         .order("created_at", { ascending: false })
         .limit(20);

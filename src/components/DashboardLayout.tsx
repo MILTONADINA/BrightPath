@@ -42,7 +42,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
       const { count, error } = await supabase
         .from("notifications")
-        .select("*", { count: "exact", head: true })
+        .select("id", { count: "exact", head: true })
         .eq("recipient_id", profile.id)
         .eq("status", "pending");
 

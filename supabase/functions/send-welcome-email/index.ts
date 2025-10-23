@@ -1,10 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+import { withCors } from "../_shared/cors-guard.ts";
 
 interface WelcomeEmailRequest {
   email: string;
@@ -13,11 +8,7 @@ interface WelcomeEmailRequest {
   schoolName: string;
 }
 
-const handler = async (req: Request): Promise<Response> => {
-  // Handle CORS preflight requests
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+const handler = withCors(async (req: Request): Promise<Response> => {
 
   try {
     const { email, firstName, lastName, schoolName }: WelcomeEmailRequest = await req.json();
@@ -110,7 +101,6 @@ const handler = async (req: Request): Promise<Response> => {
       status: 200,
       headers: {
         "Content-Type": "application/json",
-        ...corsHeaders,
       },
     });
   } catch (error: any) {
@@ -119,10 +109,10 @@ const handler = async (req: Request): Promise<Response> => {
       JSON.stringify({ success: false, error: error.message }),
       {
         status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
+        headers: { "Content-Type": "application/json" },
       }
     );
   }
-};
+});
 
 serve(handler);

@@ -1,15 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { withCors } from "../_shared/cors-guard.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-const handler = async (req: Request): Promise<Response> => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+const handler = withCors(async (req: Request): Promise<Response> => {
 
   try {
     const { invitation_id } = await req.json();
@@ -17,7 +10,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (!invitation_id) {
       return new Response(
         JSON.stringify({ error: "Missing invitation_id" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -36,7 +29,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (inviteError || !invitation) {
       return new Response(
         JSON.stringify({ error: "Invitation not found" }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 404, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -44,7 +37,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (invitation.status !== 'pending') {
       return new Response(
         JSON.stringify({ error: "Invitation is no longer pending" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -64,7 +57,7 @@ const handler = async (req: Request): Promise<Response> => {
       console.error("Error updating invitation:", updateError);
       return new Response(
         JSON.stringify({ error: "Failed to update invitation" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 500, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -79,15 +72,15 @@ const handler = async (req: Request): Promise<Response> => {
         message: "Invitation expiry extended",
         new_expires_at: newExpiresAt.toISOString()
       }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 200, headers: { "Content-Type": "application/json" } }
     );
   } catch (error: any) {
     console.error("Error in resend-invitation:", error);
     return new Response(
       JSON.stringify({ error: error.message }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }
-};
+});
 
 serve(handler);

@@ -77,7 +77,7 @@ export function useStaff() {
           // Get timetable count
           const { count } = await supabase
             .from("timetable_slots")
-            .select("*", { count: "exact", head: true })
+            .select("id", { count: "exact", head: true })
             .eq("teacher_id", staffMember.profile_id);
 
           return {

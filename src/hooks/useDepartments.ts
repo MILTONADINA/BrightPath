@@ -9,9 +9,6 @@ export interface Department {
   description: string | null;
   school_id: string;
   hod_id: string | null;
-  type: "academic" | "administrative";
-  tags: string[];
-  level: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -27,7 +24,7 @@ export function useDepartments() {
 
       const { data, error } = await supabase
         .from("departments")
-        .select("*")
+        .select("id, name, code, description, school_id, hod_id, is_active, created_at, updated_at")
         .eq("school_id", profile.school_id)
         .order("name");
 

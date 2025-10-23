@@ -2,11 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { fetchWithTimeout } from '../_shared/fetch-with-timeout.ts';
 import { edgeConfig } from '../_shared/config.ts';
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { withCors } from "../_shared/cors-guard.ts";
 
 interface SMSRequest {
   recipients: Array<{ phone: string; name: string }>;
@@ -14,10 +10,7 @@ interface SMSRequest {
   senderId?: string;
 }
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+serve(withCors(async (req) => {
 
   try {
     const { recipients, message, senderId = "SCHOOL" }: SMSRequest = await req.json();
@@ -76,7 +69,7 @@ serve(async (req) => {
         results,
       }),
       {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
       }
     );
   } catch (error: any) {
@@ -84,8 +77,8 @@ serve(async (req) => {
       JSON.stringify({ error: error.message }),
       {
         status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
       }
     );
   }
-});
+}));

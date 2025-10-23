@@ -1,14 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { withCors } from "../_shared/cors-guard.ts";
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
+serve(withCors(async (req) => {
 
   try {
     const { secret_key } = await req.json();
@@ -28,7 +21,7 @@ serve(async (req) => {
           success: false,
           error: `Authentication failed: ${error.error?.message || 'Invalid API key'}`,
         }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -42,7 +35,7 @@ serve(async (req) => {
           api_version: data.object === 'list' ? 'valid' : 'unknown',
         },
       }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: { 'Content-Type': 'application/json' } }
     );
   } catch (error) {
     console.error('Test error:', error);
@@ -53,8 +46,8 @@ serve(async (req) => {
       }),
       { 
         status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        headers: { 'Content-Type': 'application/json' } 
       }
     );
   }
-});
+}));

@@ -1,14 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.58.0'
+import { withCors } from "../_shared/cors-guard.ts";
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
-
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders })
-  }
+Deno.serve(withCors(async (req) => {
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -30,7 +23,7 @@ Deno.serve(async (req) => {
     if (fetchError || !verification) {
       return new Response(
         JSON.stringify({ success: false, error: 'Verification not found' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 404 }
+        { headers: { 'Content-Type': 'application/json' }, status: 404 }
       )
     }
 
@@ -38,7 +31,7 @@ Deno.serve(async (req) => {
     if (new Date(verification.expires_at) < new Date()) {
       return new Response(
         JSON.stringify({ success: false, error: 'OTP expired. Please request a new code.' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+        { headers: { 'Content-Type': 'application/json' }, status: 400 }
       )
     }
 
@@ -46,7 +39,7 @@ Deno.serve(async (req) => {
     if (verification.verified) {
       return new Response(
         JSON.stringify({ success: false, error: 'This code has already been used' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+        { headers: { 'Content-Type': 'application/json' }, status: 400 }
       )
     }
 
@@ -54,7 +47,7 @@ Deno.serve(async (req) => {
     if (verification.attempts >= 5) {
       return new Response(
         JSON.stringify({ success: false, error: 'Too many attempts. Please request a new code.' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 429 }
+        { headers: { 'Content-Type': 'application/json' }, status: 429 }
       )
     }
 
@@ -72,7 +65,7 @@ Deno.serve(async (req) => {
           error: 'Invalid code. Please try again.',
           attemptsRemaining: 5 - (verification.attempts + 1)
         }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+        { headers: { 'Content-Type': 'application/json' }, status: 400 }
       )
     }
 
@@ -89,14 +82,14 @@ Deno.serve(async (req) => {
 
     return new Response(
       JSON.stringify({ success: true }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: { 'Content-Type': 'application/json' } }
     )
   } catch (error) {
     console.error('Verify email OTP error:', error)
     const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     return new Response(
       JSON.stringify({ error: errorMessage }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+      { headers: { 'Content-Type': 'application/json' }, status: 500 }
     )
   }
-})
+}))

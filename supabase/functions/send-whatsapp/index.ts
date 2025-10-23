@@ -2,11 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { edgeConfig } from "../_shared/config.ts";
 import { fetchWithTimeout } from "../_shared/fetch-with-timeout.ts";
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+import { withCors } from "../_shared/cors-guard.ts";
 
 interface SendWhatsAppRequest {
   tenant_id: string;
@@ -16,10 +12,7 @@ interface SendWhatsAppRequest {
   media_url?: string;
 }
 
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
+serve(withCors(async (req) => {
 
   try {
     const supabase = createClient(
@@ -115,7 +108,7 @@ serve(async (req) => {
         count: results.length,
       }),
       {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         status: 200,
       }
     );
@@ -130,9 +123,9 @@ serve(async (req) => {
         error: errorMessage,
       }),
       {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         status: 500,
       }
     );
   }
-});
+}));

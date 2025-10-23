@@ -44,6 +44,7 @@ export const routeRoles: Record<string, string | undefined> = {
   "/principal/grade-release": "principal",
   "/principal/broadcast": "principal",
   "/principal/reports": "principal",
+  "/principal/hod-audit": "principal",
   "/analytics": "principal",
   "/reports": "principal",
   
@@ -59,6 +60,8 @@ export const routeRoles: Record<string, string | undefined> = {
   "/hod/department-courses": "hod",
   "/hod/department-grades": "hod",
   "/hod/department-communications": "hod",
+  "/hod/department-staff": "hod",
+  "/hod/delegations": "hod",
   
   // Finance routes
   "/finance/dashboard": "finance",

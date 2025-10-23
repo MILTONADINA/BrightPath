@@ -7,6 +7,7 @@ const Approvals = lazy(() => import("@/pages/principal/Approvals"));
 const GradeRelease = lazy(() => import("@/pages/principal/GradeRelease"));
 const Broadcast = lazy(() => import("@/pages/principal/Broadcast"));
 const PrincipalReports = lazy(() => import("@/pages/principal/PrincipalReports"));
+const HODAuditTool = lazy(() => import("@/pages/principal/HODAuditTool"));
 
 export const principalRoutes = (
   <>
@@ -47,6 +48,14 @@ export const principalRoutes = (
       element={
         <RBACRoute path="/principal/reports">
           <PrincipalReports />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/principal/hod-audit"
+      element={
+        <RBACRoute path="/principal/hod-audit">
+          <HODAuditTool />
         </RBACRoute>
       }
     />

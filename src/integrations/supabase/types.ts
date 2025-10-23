@@ -3030,12 +3030,14 @@ export type Database = {
       }
       notifications: {
         Row: {
+          action_url: string | null
           body: string
           channel: string
           created_at: string
           error: string | null
           id: string
           metadata: Json | null
+          notification_type: string | null
           recipient_id: string
           sent_at: string | null
           status: string | null
@@ -3044,12 +3046,14 @@ export type Database = {
           tenant_id: string
         }
         Insert: {
+          action_url?: string | null
           body: string
           channel: string
           created_at?: string
           error?: string | null
           id?: string
           metadata?: Json | null
+          notification_type?: string | null
           recipient_id: string
           sent_at?: string | null
           status?: string | null
@@ -3058,12 +3062,14 @@ export type Database = {
           tenant_id: string
         }
         Update: {
+          action_url?: string | null
           body?: string
           channel?: string
           created_at?: string
           error?: string | null
           id?: string
           metadata?: Json | null
+          notification_type?: string | null
           recipient_id?: string
           sent_at?: string | null
           status?: string | null
@@ -5988,6 +5994,7 @@ export type Database = {
           assigned_at: string
           created_at: string | null
           created_by: string | null
+          department_id: string | null
           id: string
           role: Database["public"]["Enums"]["app_role"]
           school_id: string | null
@@ -5998,6 +6005,7 @@ export type Database = {
           assigned_at?: string
           created_at?: string | null
           created_by?: string | null
+          department_id?: string | null
           id?: string
           role: Database["public"]["Enums"]["app_role"]
           school_id?: string | null
@@ -6008,6 +6016,7 @@ export type Database = {
           assigned_at?: string
           created_at?: string | null
           created_by?: string | null
+          department_id?: string | null
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           school_id?: string | null
@@ -6015,6 +6024,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "user_roles_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "user_roles_school_id_fkey"
             columns: ["school_id"]
@@ -6361,6 +6377,14 @@ export type Database = {
     }
     Functions: {
       archive_expired_invitations: { Args: never; Returns: undefined }
+      assign_hod: {
+        Args: {
+          p_department_id: string
+          p_new_hod_id: string
+          p_reason?: string
+        }
+        Returns: Json
+      }
       can_send_message: {
         Args: {
           p_is_bulk?: boolean
@@ -6534,6 +6558,18 @@ export type Database = {
         Returns: boolean
       }
       mark_email_used: { Args: { p_email: string }; Returns: undefined }
+      notify_hod_assignment: {
+        Args: {
+          p_assigned_by_name: string
+          p_department_id: string
+          p_department_name: string
+          p_new_hod_id: string
+          p_old_hod_id: string
+          p_school_id: string
+          p_tenant_id: string
+        }
+        Returns: undefined
+      }
       record_payment_atomic: {
         Args: { p_amount: number; p_invoice_id: string; p_payment_id: string }
         Returns: Json

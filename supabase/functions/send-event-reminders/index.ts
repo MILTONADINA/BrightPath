@@ -1,9 +1,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
-import { withCors } from "../_shared/cors-guard.ts";
+import { withHmacAuth } from "../_shared/hmac-auth.ts";
 
-serve(withCors(async (req) => {
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-webhook-signature, x-webhook-timestamp',
+};
 
+serve(withHmacAuth(async (req) => {
   try {
     const supabaseClient = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -132,8 +136,8 @@ serve(withCors(async (req) => {
       }),
       {
         status: 500,
-        headers: { "Content-Type": "application/json" },
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       }
     );
   }
-}));
+}, 'HMAC_WEBHOOK_SECRET_EVENT_REMINDERS', corsHeaders));

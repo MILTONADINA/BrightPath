@@ -4504,6 +4504,39 @@ export type Database = {
           },
         ]
       }
+      rate_limit_configs: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          endpoint_key: string
+          id: string
+          max_requests: number
+          scope: string
+          updated_at: string
+          window_seconds: number
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          endpoint_key: string
+          id?: string
+          max_requests: number
+          scope?: string
+          updated_at?: string
+          window_seconds?: number
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          endpoint_key?: string
+          id?: string
+          max_requests?: number
+          scope?: string
+          updated_at?: string
+          window_seconds?: number
+        }
+        Relationships: []
+      }
       rate_limit_log: {
         Row: {
           created_at: string
@@ -4528,6 +4561,42 @@ export type Database = {
           operation_key?: string
           tenant_id?: string
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      rate_limit_usage: {
+        Row: {
+          created_at: string
+          endpoint_key: string
+          id: string
+          last_request_at: string
+          request_count: number
+          scope_id: string
+          scope_type: string
+          window_end: string
+          window_start: string
+        }
+        Insert: {
+          created_at?: string
+          endpoint_key: string
+          id?: string
+          last_request_at?: string
+          request_count?: number
+          scope_id: string
+          scope_type: string
+          window_end: string
+          window_start: string
+        }
+        Update: {
+          created_at?: string
+          endpoint_key?: string
+          id?: string
+          last_request_at?: string
+          request_count?: number
+          scope_id?: string
+          scope_type?: string
+          window_end?: string
+          window_start?: string
         }
         Relationships: []
       }
@@ -6608,7 +6677,16 @@ export type Database = {
         }
         Returns: Json
       }
+      check_rate_limit: {
+        Args: {
+          p_endpoint_key: string
+          p_scope_id: string
+          p_scope_type: string
+        }
+        Returns: Json
+      }
       cleanup_old_audit_logs: { Args: never; Returns: undefined }
+      cleanup_old_rate_limits: { Args: never; Returns: undefined }
       cleanup_old_webhook_events: { Args: never; Returns: undefined }
       compute_mean_scores: { Args: { p_term_id: string }; Returns: undefined }
       create_invoice_with_items: {

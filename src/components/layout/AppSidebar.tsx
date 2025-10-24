@@ -10,7 +10,7 @@ import { useRoleNavigation } from "@/hooks/useRoleNavigation";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { School, Menu, X } from "lucide-react";
+import { School, Menu, X, Shield } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -21,6 +21,14 @@ export function AppSidebar() {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const isMobile = useIsMobile();
+
+  // Debug logging for empty navigation
+  if (navigationItems.length === 0) {
+    console.warn('[AppSidebar] No navigation items available. User may not have roles assigned.', {
+      primaryRole,
+      pathname: location.pathname
+    });
+  }
 
   // Mobile: Full sidebar in sheet
   const MobileNavContent = () => (
@@ -40,7 +48,13 @@ export function AppSidebar() {
 
       <ScrollArea className="flex-1 px-3 py-4">
         <nav className="space-y-1">
-          {navigationItems.map((item) => {
+          {navigationItems.length === 0 ? (
+            <div className="px-3 py-4 text-sm text-muted-foreground">
+              <p className="mb-2">No navigation available.</p>
+              <p className="text-xs">Please contact your administrator to assign roles.</p>
+            </div>
+          ) : (
+            navigationItems.map((item) => {
             const isActive = location.pathname === item.href || 
                            location.pathname.startsWith(item.href + '/');
             
@@ -65,7 +79,8 @@ export function AppSidebar() {
                 )}
               </Link>
             );
-          })}
+          })
+          )}
         </nav>
       </ScrollArea>
     </div>
@@ -83,7 +98,13 @@ export function AppSidebar() {
         {/* Navigation Items */}
         <ScrollArea className="flex-1 py-4">
           <nav className="flex flex-col items-center space-y-2 px-2">
-            {navigationItems.map((item) => {
+            {navigationItems.length === 0 ? (
+              <div className="px-2 py-4 text-center">
+                <Shield className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                <p className="text-xs text-muted-foreground">No access</p>
+              </div>
+            ) : (
+              navigationItems.map((item) => {
               const isActive = location.pathname === item.href || 
                              location.pathname.startsWith(item.href + '/');
               
@@ -112,7 +133,8 @@ export function AppSidebar() {
                   </TooltipContent>
                 </Tooltip>
               );
-            })}
+            })
+            )}
           </nav>
         </ScrollArea>
       </div>

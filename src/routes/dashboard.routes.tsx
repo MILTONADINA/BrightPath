@@ -3,55 +3,55 @@
  */
 
 import { Route } from "react-router-dom";
-import { lazy } from "react";
 import { RBACRoute } from "@/components/RBACRoute";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
-// Lazy load all pages for better code splitting
-const Dashboard = lazy(() => import("@/pages/Dashboard"));
-const Grades = lazy(() => import("@/pages/Grades"));
-const Fees = lazy(() => import("@/pages/Fees"));
-const Settings = lazy(() => import("@/pages/Settings"));
-const AcademicSetup = lazy(() => import("@/pages/AcademicSetup"));
-const Timetable = lazy(() => import("@/pages/Timetable"));
+// Lazy load all pages with retry logic for better reliability
+const Dashboard = lazyWithRetry(() => import("@/pages/Dashboard"), "Dashboard");
+const Grades = lazyWithRetry(() => import("@/pages/Grades"), "Grades");
+const Fees = lazyWithRetry(() => import("@/pages/Fees"), "Fees");
+const Settings = lazyWithRetry(() => import("@/pages/Settings"), "Settings");
+const AcademicSetup = lazyWithRetry(() => import("@/pages/AcademicSetup"), "AcademicSetup");
+const Timetable = lazyWithRetry(() => import("@/pages/Timetable"), "Timetable");
 
 // Role-specific dashboards
-const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
-const PrincipalDashboard = lazy(() => import("@/pages/principal/PrincipalDashboard"));
-const TeacherHome = lazy(() => import("@/pages/teacher/TeacherHome"));
-const FinanceDashboard = lazy(() => import("@/pages/finance/FinanceDashboard"));
-const ParentHome = lazy(() => import("@/pages/parent/ParentHome"));
-const StudentHome = lazy(() => import("@/pages/student/StudentHome"));
-const ExamDashboard = lazy(() => import("@/pages/exam/ExamDashboard"));
-const HODDashboardNew = lazy(() => import("@/pages/hod/HODDashboardNew"));
+const AdminDashboard = lazyWithRetry(() => import("@/pages/admin/AdminDashboard"), "AdminDashboard");
+const PrincipalDashboard = lazyWithRetry(() => import("@/pages/principal/PrincipalDashboard"), "PrincipalDashboard");
+const TeacherHome = lazyWithRetry(() => import("@/pages/teacher/TeacherHome"), "TeacherHome");
+const FinanceDashboard = lazyWithRetry(() => import("@/pages/finance/FinanceDashboard"), "FinanceDashboard");
+const ParentHome = lazyWithRetry(() => import("@/pages/parent/ParentHome"), "ParentHome");
+const StudentHome = lazyWithRetry(() => import("@/pages/student/StudentHome"), "StudentHome");
+const ExamDashboard = lazyWithRetry(() => import("@/pages/exam/ExamDashboard"), "ExamDashboard");
+const HODDashboardNew = lazyWithRetry(() => import("@/pages/hod/HODDashboardNew"), "HODDashboardNew");
 
 // Lazy loaded pages
-const Students = lazy(() => import("@/pages/students/Students"));
-const StaffManagement = lazy(() => import("@/pages/staff/StaffManagement"));
-const UserInvitations = lazy(() => import("@/pages/admin/UserInvitations"));
-const GradeEntry = lazy(() => import("@/pages/GradeEntry"));
-const AssessmentDetail = lazy(() => import("@/pages/grades/AssessmentDetail"));
-const StudentGrades = lazy(() => import("@/pages/StudentGrades"));
-const StudentFees = lazy(() => import("@/pages/StudentFees"));
-const InvoiceDetail = lazy(() => import("@/pages/InvoiceDetail"));
-const MarkAttendance = lazy(() => import("@/pages/MarkAttendance"));
-const ParentPortal = lazy(() => import("@/pages/ParentPortal"));
-const ParentDashboard = lazy(() => import("@/pages/ParentDashboard"));
-const TeacherDashboard = lazy(() => import("@/pages/TeacherDashboard"));
-const HODDashboard = lazy(() => import("@/pages/HODDashboard"));
-const Reports = lazy(() => import("@/pages/Reports"));
-const Library = lazy(() => import("@/pages/Library"));
-const Calendar = lazy(() => import("@/pages/Calendar"));
-const CoursesManagement = lazy(() => import("@/pages/courses/CoursesManagement"));
-const AssessmentsManagement = lazy(() => import("@/pages/assessments/AssessmentsManagement"));
-const AttendanceManagement = lazy(() => import("@/pages/attendance/AttendanceManagement"));
-const FeesManagement = lazy(() => import("@/pages/finance/FeesManagement"));
-const InvoicesManagement = lazy(() => import("@/pages/finance/InvoicesManagement"));
-const CalendarManagement = lazy(() => import("@/pages/calendar/CalendarManagement"));
-const CSVManagement = lazy(() => import("@/pages/CSVManagement"));
-const LibraryManagement = lazy(() => import("@/pages/library/LibraryManagement"));
-const TransportManagement = lazy(() => import("@/pages/transport/TransportManagement"));
-const InventoryManagement = lazy(() => import("@/pages/inventory/InventoryManagement"));
-const AdvancedScheduling = lazy(() => import("@/pages/scheduling/AdvancedScheduling"));
+const Students = lazyWithRetry(() => import("@/pages/students/Students"), "Students");
+const StaffManagement = lazyWithRetry(() => import("@/pages/staff/StaffManagement"), "StaffManagement");
+const UserInvitations = lazyWithRetry(() => import("@/pages/admin/UserInvitations"), "UserInvitations");
+const GradeEntry = lazyWithRetry(() => import("@/pages/GradeEntry"), "GradeEntry");
+const AssessmentDetail = lazyWithRetry(() => import("@/pages/grades/AssessmentDetail"), "AssessmentDetail");
+const StudentGrades = lazyWithRetry(() => import("@/pages/StudentGrades"), "StudentGrades");
+const StudentFees = lazyWithRetry(() => import("@/pages/StudentFees"), "StudentFees");
+const InvoiceDetail = lazyWithRetry(() => import("@/pages/InvoiceDetail"), "InvoiceDetail");
+const MarkAttendance = lazyWithRetry(() => import("@/pages/MarkAttendance"), "MarkAttendance");
+const ParentPortal = lazyWithRetry(() => import("@/pages/ParentPortal"), "ParentPortal");
+const ParentDashboard = lazyWithRetry(() => import("@/pages/ParentDashboard"), "ParentDashboard");
+const TeacherDashboard = lazyWithRetry(() => import("@/pages/TeacherDashboard"), "TeacherDashboard");
+const HODDashboard = lazyWithRetry(() => import("@/pages/HODDashboard"), "HODDashboard");
+const Reports = lazyWithRetry(() => import("@/pages/Reports"), "Reports");
+const Library = lazyWithRetry(() => import("@/pages/Library"), "Library");
+const Calendar = lazyWithRetry(() => import("@/pages/Calendar"), "Calendar");
+const CoursesManagement = lazyWithRetry(() => import("@/pages/courses/CoursesManagement"), "CoursesManagement");
+const AssessmentsManagement = lazyWithRetry(() => import("@/pages/assessments/AssessmentsManagement"), "AssessmentsManagement");
+const AttendanceManagement = lazyWithRetry(() => import("@/pages/attendance/AttendanceManagement"), "AttendanceManagement");
+const FeesManagement = lazyWithRetry(() => import("@/pages/finance/FeesManagement"), "FeesManagement");
+const InvoicesManagement = lazyWithRetry(() => import("@/pages/finance/InvoicesManagement"), "InvoicesManagement");
+const CalendarManagement = lazyWithRetry(() => import("@/pages/calendar/CalendarManagement"), "CalendarManagement");
+const CSVManagement = lazyWithRetry(() => import("@/pages/CSVManagement"), "CSVManagement");
+const LibraryManagement = lazyWithRetry(() => import("@/pages/library/LibraryManagement"), "LibraryManagement");
+const TransportManagement = lazyWithRetry(() => import("@/pages/transport/TransportManagement"), "TransportManagement");
+const InventoryManagement = lazyWithRetry(() => import("@/pages/inventory/InventoryManagement"), "InventoryManagement");
+const AdvancedScheduling = lazyWithRetry(() => import("@/pages/scheduling/AdvancedScheduling"), "AdvancedScheduling");
 
 export const dashboardRoutes = (
   <>

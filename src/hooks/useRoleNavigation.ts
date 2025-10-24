@@ -66,6 +66,14 @@ export function useRoleNavigation() {
     const items: NavItem[] = [];
     const seenRoutes = new Set<string>(); // Track unique routes to avoid duplicates
 
+    // Debug logging
+    if (roles.length === 0) {
+      console.warn('[useRoleNavigation] User has no roles assigned', {
+        userId: profile?.id,
+        email: profile?.email
+      });
+    }
+
     // Helper to add item if route not already added
     const addItem = (item: NavItem) => {
       if (!seenRoutes.has(item.href)) {
@@ -183,8 +191,17 @@ export function useRoleNavigation() {
       addItem({ label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard });
     }
 
+    // Final warning if still no items
+    if (items.length === 0) {
+      console.warn('[useRoleNavigation] No navigation items generated', {
+        rolesCount: roles.length,
+        roles: roles.map(r => r.role),
+        primaryRole
+      });
+    }
+
     return items;
-  }, [canAccessRoute]);
+  }, [canAccessRoute, roles, primaryRole]);
 
   return {
     navigationItems,

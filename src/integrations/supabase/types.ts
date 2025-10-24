@@ -5452,6 +5452,51 @@ export type Database = {
           },
         ]
       }
+      subscription_plans: {
+        Row: {
+          annual_price: number
+          created_at: string | null
+          features: Json | null
+          id: string
+          is_active: boolean | null
+          max_classes: number | null
+          max_students: number | null
+          max_teachers: number | null
+          monthly_price: number
+          name: string
+          tier: string
+          updated_at: string | null
+        }
+        Insert: {
+          annual_price?: number
+          created_at?: string | null
+          features?: Json | null
+          id?: string
+          is_active?: boolean | null
+          max_classes?: number | null
+          max_students?: number | null
+          max_teachers?: number | null
+          monthly_price?: number
+          name: string
+          tier: string
+          updated_at?: string | null
+        }
+        Update: {
+          annual_price?: number
+          created_at?: string | null
+          features?: Json | null
+          id?: string
+          is_active?: boolean | null
+          max_classes?: number | null
+          max_students?: number | null
+          max_teachers?: number | null
+          monthly_price?: number
+          name?: string
+          tier?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       system_health_metrics: {
         Row: {
           created_at: string

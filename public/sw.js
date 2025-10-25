@@ -39,15 +39,39 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Skip cross-origin requests
+  // Skip cross-origin requests except Supabase
   if (url.origin !== location.origin) {
+    // Handle Supabase API calls with timeout and better error handling
+    if (url.hostname.includes('supabase') || url.pathname.includes('/rest/') || url.pathname.includes('/functions/')) {
+      event.respondWith(
+        Promise.race([
+          fetch(request),
+          new Promise((_, reject) => 
+            setTimeout(() => reject(new Error('Request timeout')), 10000)
+          )
+        ]).catch((error) => {
+          console.warn('[SW] API request failed:', error.message, '- URL:', url.pathname);
+          return new Response(JSON.stringify({ 
+            error: 'Service unavailable',
+            message: 'The app is offline or the server is unreachable',
+            offline: !navigator.onLine 
+          }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        })
+      );
+    }
     return;
   }
 
-  // Skip API requests - DO NOT CACHE AUTH/SENSITIVE RESPONSES
-  if (url.pathname.includes('/rest/') || url.pathname.includes('/functions/') || url.hostname.includes("supabase")) {
+  // Skip same-origin API paths - DO NOT CACHE AUTH/SENSITIVE RESPONSES  
+  if (url.pathname.includes('/rest/') || url.pathname.includes('/functions/')) {
     event.respondWith(
-      fetch(request).catch(() => new Response('Offline', { status: 503 }))
+      fetch(request).catch(() => new Response(JSON.stringify({ error: 'Offline' }), { 
+        status: 503,
+        headers: { 'Content-Type': 'application/json' }
+      }))
     );
     return;
   }

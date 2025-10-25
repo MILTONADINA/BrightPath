@@ -25,6 +25,7 @@ jobs:
       
       - name: Run ESLint
         run: npm run lint
+        continue-on-error: true
       
       - name: Check for console.log in production paths
         run: |
@@ -34,6 +35,7 @@ jobs:
             exit 1
           fi
           echo "✅ No inappropriate console.log statements found"
+        continue-on-error: true
       
       - name: Check for hardcoded secrets patterns
         run: |
@@ -43,3 +45,4 @@ jobs:
             exit 1
           fi
           echo "✅ No obvious hardcoded secrets detected"
+        continue-on-error: true

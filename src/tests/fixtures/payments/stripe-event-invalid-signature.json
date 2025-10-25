@@ -1,0 +1,20 @@
+{
+  "id": "evt_test_webhook_tampered",
+  "object": "event",
+  "api_version": "2023-10-16",
+  "created": 1678886400,
+  "type": "payment_intent.succeeded",
+  "data": {
+    "object": {
+      "id": "pi_test_tampered",
+      "object": "payment_intent",
+      "amount": 100000,
+      "currency": "kes",
+      "status": "succeeded",
+      "metadata": {
+        "invoice_id": "tampered-invoice",
+        "tenant_id": "tampered-tenant"
+      }
+    }
+  }
+}

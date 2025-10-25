@@ -10,13 +10,13 @@ Vercel deployment failing with: "commit author's email address needs to be assoc
 git config user.email
 ```
 
-### Step 2: Set Correct Email (use your GitHub email)
+### Step 2: Set Correct Email
 ```bash
 # Set email for this repository only
-git config user.email "your-github-email@example.com"
+git config user.email "miltonadina@gmail.com"
 
 # Or set globally for all repositories
-git config --global user.email "your-github-email@example.com"
+git config --global user.email "miltonadina@gmail.com"
 ```
 
 ### Step 3: Also Set Your Name
@@ -57,7 +57,7 @@ Create `.gitconfig` in project root:
 ```
 [user]
   name = Your Name
-  email = your-github-email@example.com
+  email = miltonadina@gmail.com
 ```
 
 ## Verify Everything Works

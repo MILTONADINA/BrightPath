@@ -1,5 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.58.0'
 import { withCors } from "../_shared/cors-guard.ts";
+import { isMockPaymentsEnabled } from "../_shared/mock-auth.ts";
+import { checkMockIdempotencyKey, storeMockIdempotencyKey } from "../_shared/mock-idempotency.ts";
 
 Deno.serve(withCors(async (req) => {
 
@@ -13,7 +15,9 @@ Deno.serve(withCors(async (req) => {
 
     // Validate webhook signature
     const signature = req.headers.get('x-webhook-signature')
-    if (webhookSecret && signature) {
+    
+    // In mock mode, skip real signature verification
+    if (!isMockPaymentsEnabled() && webhookSecret && signature) {
       const { verifyWebhookSignature } = await import('../_shared/webhook-validator.ts')
       const payloadString = JSON.stringify(payload)
       const isValid = await verifyWebhookSignature(payloadString, signature, webhookSecret)
@@ -24,6 +28,12 @@ Deno.serve(withCors(async (req) => {
           { headers: { 'Content-Type': 'application/json' }, status: 401 }
         )
       }
+    } else if (isMockPaymentsEnabled() && !signature) {
+      // In mock mode, require signature header (even if not validated)
+      return new Response(
+        JSON.stringify({ error: 'Missing webhook signature' }),
+        { headers: { 'Content-Type': 'application/json' }, status: 401 }
+      )
     }
 
     const {
@@ -35,6 +45,33 @@ Deno.serve(withCors(async (req) => {
       status,
       metadata,
     } = payload
+
+    // Check idempotency (prevent duplicate processing)
+    const idempotencyKey = `subscription_payment:${transactionRef}`;
+    if (isMockPaymentsEnabled()) {
+      const { exists, response } = await checkMockIdempotencyKey(idempotencyKey);
+      if (exists) {
+        console.log('Payment already processed (mock):', transactionRef);
+        return new Response(
+          JSON.stringify(response),
+          { headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+    } else {
+      const { data: existingPayment } = await supabase
+        .from('subscription_payments')
+        .select('id')
+        .eq('transaction_ref', transactionRef)
+        .maybeSingle();
+      
+      if (existingPayment) {
+        console.log('Payment already processed:', transactionRef);
+        return new Response(
+          JSON.stringify({ success: true, status: 'already_processed' }),
+          { headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+    }
 
     // Fetch invoice
     const { data: invoice, error: invoiceError } = await supabase
@@ -139,8 +176,15 @@ Deno.serve(withCors(async (req) => {
       } as any)
     }
 
+    const successResponse = { success: true, payment };
+    
+    // Store idempotency key in mock mode
+    if (isMockPaymentsEnabled()) {
+      await storeMockIdempotencyKey(idempotencyKey, successResponse);
+    }
+
     return new Response(
-      JSON.stringify({ success: true, payment }),
+      JSON.stringify(successResponse),
       { headers: { 'Content-Type': 'application/json' } }
     )
   } catch (error) {

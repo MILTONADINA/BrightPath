@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
+import { isMockPaymentsEnabled, mockStripeVerifySignature } from "../_shared/mock-auth.ts";
+import { checkMockIdempotencyKey, storeMockIdempotencyKey } from "../_shared/mock-idempotency.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': Deno.env.get("ALLOWED_ORIGIN") || "*",
@@ -17,47 +19,64 @@ serve(async (req) => {
     const signature = req.headers.get('stripe-signature');
     const body = await req.text();
     
-    // Verify webhook secret is configured
-    const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
-    if (!webhookSecret) {
-      console.error('STRIPE_WEBHOOK_SECRET not configured');
-      return new Response(
-        JSON.stringify({ error: 'Webhook secret not configured' }),
-        { 
-          status: 503,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      );
-    }
+    let event: any;
     
-    if (!signature) {
-      console.error('Missing stripe-signature header');
-      return new Response(
-        JSON.stringify({ error: 'Missing signature' }),
-        { 
-          status: 401,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      );
-    }
+    // In mock mode, use mock verification
+    if (isMockPaymentsEnabled()) {
+      const mockResult = mockStripeVerifySignature(body, signature);
+      if (!mockResult.valid) {
+        console.error('Mock signature verification failed:', mockResult.error);
+        return new Response(
+          JSON.stringify({ error: mockResult.error || 'Invalid signature' }),
+          { 
+            status: 401,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          }
+        );
+      }
+      event = mockResult.event;
+    } else {
+      // Real mode - verify with Stripe
+      const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
+      if (!webhookSecret) {
+        console.error('STRIPE_WEBHOOK_SECRET not configured');
+        return new Response(
+          JSON.stringify({ error: 'Webhook secret not configured' }),
+          { 
+            status: 503,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          }
+        );
+      }
+      
+      if (!signature) {
+        console.error('Missing stripe-signature header');
+        return new Response(
+          JSON.stringify({ error: 'Missing signature' }),
+          { 
+            status: 401,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          }
+        );
+      }
 
-    // Verify signature using Stripe library
-    const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? '', {
-      apiVersion: '2023-10-16',
-    });
-    
-    let event: Stripe.Event;
-    try {
-      event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
-    } catch (err) {
-      console.error('Webhook signature verification failed:', err instanceof Error ? err.message : 'Unknown error');
-      return new Response(
-        JSON.stringify({ error: 'Invalid signature' }),
-        { 
-          status: 401,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      );
+      // Verify signature using Stripe library
+      const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? '', {
+        apiVersion: '2023-10-16',
+      });
+      
+      try {
+        event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
+      } catch (err) {
+        console.error('Webhook signature verification failed:', err instanceof Error ? err.message : 'Unknown error');
+        return new Response(
+          JSON.stringify({ error: 'Invalid signature' }),
+          { 
+            status: 401,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          }
+        );
+      }
     }
 
     // Initialize Supabase client with service role for webhook processing
@@ -67,28 +86,40 @@ serve(async (req) => {
     );
     
     // Check idempotency - prevent duplicate processing
-    const { data: existingEvent } = await supabase
-      .from('stripe_webhook_events')
-      .select('id, processed_at')
-      .eq('event_id', event.id)
-      .maybeSingle();
-    
-    if (existingEvent) {
-      console.log('Webhook event already processed:', event.id);
-      return new Response(
-        JSON.stringify({ received: true, status: 'already_processed' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    const idempotencyKey = `stripe_event:${event.id}`;
+    if (isMockPaymentsEnabled()) {
+      const { exists, response } = await checkMockIdempotencyKey(idempotencyKey);
+      if (exists) {
+        console.log('Webhook event already processed (mock):', event.id);
+        return new Response(
+          JSON.stringify(response),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    } else {
+      const { data: existingEvent } = await supabase
+        .from('stripe_webhook_events')
+        .select('id, processed_at')
+        .eq('event_id', event.id)
+        .maybeSingle();
+      
+      if (existingEvent) {
+        console.log('Webhook event already processed:', event.id);
+        return new Response(
+          JSON.stringify({ received: true, status: 'already_processed' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      
+      // Record event for idempotency
+      await supabase
+        .from('stripe_webhook_events')
+        .insert({
+          event_id: event.id,
+          event_type: event.type,
+          processed_at: new Date().toISOString(),
+        });
     }
-    
-    // Record event for idempotency
-    await supabase
-      .from('stripe_webhook_events')
-      .insert({
-        event_id: event.id,
-        event_type: event.type,
-        processed_at: new Date().toISOString(),
-      });
 
     console.log('Stripe webhook received:', event.type, 'Event ID:', event.id);
 
@@ -164,8 +195,15 @@ serve(async (req) => {
       }
     }
 
+    const successResponse = { received: true };
+    
+    // Store idempotency key in mock mode
+    if (isMockPaymentsEnabled()) {
+      await storeMockIdempotencyKey(idempotencyKey, successResponse);
+    }
+
     return new Response(
-      JSON.stringify({ received: true }),
+      JSON.stringify(successResponse),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {

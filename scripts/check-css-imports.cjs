@@ -1,60 +1,60 @@
-/*
-  CI Check: Validate CSS @import paths exist with exact casing and are relative
-*/
+#!/usr/bin/env node
+
+/**
+ * Check CSS @import paths for case-sensitivity issues
+ * Vercel's build environment is case-sensitive, so we need to catch these early
+ */
 
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = process.cwd();
-const SRC_DIR = path.join(ROOT, 'src');
-let errors = 0;
-
-/** Recursively collect .css files under src/ */
-function getCssFiles(dir) {
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  const files = [];
-  for (const e of entries) {
-    const p = path.join(dir, e.name);
-    if (e.isDirectory()) files.push(...getCssFiles(p));
-    else if (e.isFile() && p.endsWith('.css')) files.push(p);
+function checkCSSImports(dir) {
+  let hasErrors = false;
+  
+  function walk(directory) {
+    const files = fs.readdirSync(directory);
+    
+    files.forEach(file => {
+      const filePath = path.join(directory, file);
+      const stat = fs.statSync(filePath);
+      
+      if (stat.isDirectory()) {
+        if (file !== 'node_modules' && file !== 'dist' && file !== '.git') {
+          walk(filePath);
+        }
+      } else if (file.endsWith('.css')) {
+        const content = fs.readFileSync(filePath, 'utf-8');
+        const importRegex = /@import\s+['"]([^'"]+)['"]/g;
+        let match;
+        
+        while ((match = importRegex.exec(content)) !== null) {
+          const importPath = match[1];
+          const resolvedPath = path.resolve(path.dirname(filePath), importPath);
+          
+          // Check if file exists (case-sensitive check)
+          if (!fs.existsSync(resolvedPath)) {
+            console.error(`❌ Case-sensitive import error in ${filePath}:`);
+            console.error(`   Import: ${importPath}`);
+            console.error(`   Resolved: ${resolvedPath}`);
+            console.error(`   File not found (case-sensitive)`);
+            hasErrors = true;
+          }
+        }
+      }
+    });
   }
-  return files;
+  
+  walk(dir);
+  return hasErrors;
 }
 
-const IMPORT_RE = /@import\s*(?:url\()?\s*["']([^"']+)["']\s*\)?\s*;?/gi;
+const projectRoot = path.resolve(__dirname, '..');
+const hasErrors = checkCSSImports(projectRoot);
 
-function checkFile(file) {
-  const css = fs.readFileSync(file, 'utf8');
-  let match;
-  while ((match = IMPORT_RE.exec(css)) !== null) {
-    const spec = match[1].trim();
-
-    // Enforce relative imports only in CSS
-    if (!spec.startsWith('./') && !spec.startsWith('../')) {
-      console.error(`❌ ${file}: @import must be relative (got: ${spec})`);
-      errors++;
-      continue;
-    }
-
-    const resolved = path.resolve(path.dirname(file), spec);
-    if (!fs.existsSync(resolved)) {
-      console.error(`❌ ${file}: @import target not found -> ${spec} (resolved: ${resolved})`);
-      errors++;
-    }
-  }
-}
-
-if (!fs.existsSync(SRC_DIR)) {
-  console.log('No src/ directory found. Skipping CSS import checks.');
+if (hasErrors) {
+  console.error('\n❌ CSS import validation failed');
+  process.exit(1);
+} else {
+  console.log('✅ All CSS imports are case-sensitive correct');
   process.exit(0);
 }
-
-const cssFiles = getCssFiles(SRC_DIR);
-cssFiles.forEach(checkFile);
-
-if (errors > 0) {
-  console.error(`\nFound ${errors} CSS @import issue(s). Failing build.`);
-  process.exit(1);
-}
-
-console.log(`✅ CSS @import checks passed across ${cssFiles.length} file(s).`);

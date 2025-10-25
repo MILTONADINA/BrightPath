@@ -34,10 +34,34 @@ const createEncryptedStorage = () => {
   };
 };
 
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: {
-    storage: createEncryptedStorage(),
-    persistSession: true,
-    autoRefreshToken: true,
+// Validate environment variables for better error messages in development
+if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+  console.warn('[Supabase] Missing environment variables. App will run in offline mode.');
+}
+
+export const supabase = createClient<Database>(
+  SUPABASE_URL || 'http://localhost:54321', 
+  SUPABASE_PUBLISHABLE_KEY || 'dummy-key-for-offline-mode',
+  {
+    auth: {
+      storage: createEncryptedStorage(),
+      persistSession: true,
+      autoRefreshToken: true,
+    },
+    global: {
+      fetch: async (url, options) => {
+        try {
+          const response = await fetch(url, options);
+          return response;
+        } catch (error) {
+          console.warn('[Supabase] Network request failed, app may be offline:', error);
+          // Import offline handler dynamically
+          import('@/lib/offlineMode').then(({ handleSupabaseError }) => {
+            handleSupabaseError(error);
+          });
+          throw error;
+        }
+      }
+    }
   }
-});
+);

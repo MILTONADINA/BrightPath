@@ -1,5 +1,23 @@
 # Vercel Deployment Guide
 
+## Prerequisites
+
+### Configure Git Email (Critical!)
+Before deploying, ensure your Git commits use an email associated with your GitHub account:
+
+```bash
+# Check current email
+git config user.email
+
+# Set to your GitHub email
+git config user.email "your-github-email@example.com"
+git config user.name "Your Name"
+
+# Verify it matches your GitHub account email
+```
+
+**Why?** Vercel requires commit author emails to be associated with a GitHub account that has access to the Vercel team.
+
 ## Quick Setup
 
 1. **Connect GitHub to Vercel**
@@ -66,15 +84,28 @@
 
 ### Deployment Not Triggering
 
-1. **Check Vercel Git Integration**
+1. **Check Git Email Configuration** ⚠️ Most Common Issue
+   ```bash
+   # Your commit email must match your GitHub account
+   git config user.email
+   
+   # If wrong, set correct email
+   git config user.email "your-github-email@example.com"
+   
+   # Amend last commit
+   git commit --amend --reset-author --no-edit
+   git push --force-with-lease origin main
+   ```
+
+2. **Check Vercel Git Integration**
    - Settings → Git → Ensure GitHub app is connected
    - Verify correct repository is linked
 
-2. **Check Branch Configuration**
+3. **Check Branch Configuration**
    - Settings → Git → Production Branch should be `main`
    - Enable automatic deployments for git push
 
-3. **Webhook Issues**
+4. **Webhook Issues**
    - Go to GitHub repo → Settings → Webhooks
    - Verify Vercel webhook exists and shows recent deliveries
    - Re-deliver failed webhooks if needed

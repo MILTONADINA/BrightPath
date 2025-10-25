@@ -1,0 +1,108 @@
+# Project Rules for Cursor AI
+
+## Project Overview
+This is a school management system built with:
+- React 18 + TypeScript
+- Vite for build tooling
+- Tailwind CSS + shadcn/ui for styling
+- Lovable Cloud (Supabase) for backend
+- PWA with offline support
+
+## Key Constraints
+
+### DO NOT EDIT THESE FILES
+These are auto-generated or managed externally:
+- `src/integrations/supabase/types.ts` - Auto-generated from database
+- `src/integrations/supabase/client.ts` - Auto-configured
+- `.env` - Auto-configured by Lovable Cloud
+- `supabase/config.toml` - Managed by Lovable
+- `package.json` - Use npm commands to modify
+
+### Backend Integration
+- This project uses Lovable Cloud (powered by Supabase)
+- Never hardcode API calls - use the Supabase client
+- All backend changes should go through database migrations
+- Edge functions are in `supabase/functions/`
+
+### Code Style
+- Use TypeScript strict mode
+- Follow existing file structure and naming conventions
+- Use semantic design tokens from `src/index.css` and `tailwind.config.ts`
+- Prefer HSL colors over RGB/hex
+- Keep components focused and small
+- Use React hooks appropriately
+
+### Offline Support
+- The app has PWA support with service workers
+- Always handle network failures gracefully
+- Use `src/lib/offlineMode.ts` utilities for offline detection
+- Queue operations when offline using `useOfflineSync` hook
+
+### Design System
+- Use shadcn/ui components from `src/components/ui/`
+- Customize components via variants, not inline styles
+- Use semantic color tokens (--primary, --secondary, etc.)
+- Never use direct colors like `text-white`, `bg-black`
+- Maintain responsive design with Tailwind breakpoints
+
+### Testing
+- Unit tests: Vitest (run with `npm run test`)
+- E2E tests: Playwright (run with `npm run test:e2e`)
+- Always test offline scenarios
+
+### Performance
+- Use React.lazy() with `lazyWithRetry` utility for code splitting
+- Keep bundle size minimal
+- Optimize images and assets
+- Use proper caching strategies
+
+## Common Commands
+
+```bash
+# Development
+npm install          # Install dependencies
+npm run dev         # Start dev server (localhost:8080)
+
+# Building
+npm run build       # Production build
+npm run preview     # Preview production build
+
+# Testing
+npm run lint        # Run ESLint
+npm run test        # Run unit tests
+
+# Database
+# Migrations are auto-applied by Lovable Cloud
+```
+
+## Architecture Notes
+
+### Authentication Flow
+- Uses Supabase Auth
+- Wrapped in `AuthContext` (`src/contexts/AuthContext.tsx`)
+- Protected routes use auth guards
+
+### Data Flow
+- React Query for server state
+- Context API for global client state
+- Local storage for persistence (encrypted via `secureStorage`)
+
+### Routing
+- React Router v6
+- Route definitions in `src/routes/`
+- Lazy loading for code splitting
+
+### Offline Strategy
+1. Service worker caches static assets
+2. Network-first for API calls
+3. Background sync for queued operations
+4. Local storage for offline data persistence
+
+## When Making Changes
+
+1. **Adding new features**: Create focused components, use existing design tokens
+2. **Database changes**: Create migration SQL, never edit types.ts manually
+3. **Styling**: Use Tailwind utilities with semantic tokens
+4. **State management**: Use React Query for server state, Context for global state
+5. **Testing**: Add tests for new functionality
+6. **Offline**: Ensure feature works offline or degrades gracefully

@@ -10,7 +10,7 @@ Before deploying, ensure your Git commits use an email associated with your GitH
 git config user.email
 
 # Set to your GitHub email
-git config user.email "your-github-email@example.com"
+git config user.email "miltonadina@gmail.com"
 git config user.name "Your Name"
 
 # Verify it matches your GitHub account email
@@ -90,7 +90,7 @@ git config user.name "Your Name"
    git config user.email
    
    # If wrong, set correct email
-   git config user.email "your-github-email@example.com"
+   git config user.email "miltonadina@gmail.com"
    
    # Amend last commit
    git commit --amend --reset-author --no-edit

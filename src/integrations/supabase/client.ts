@@ -9,10 +9,33 @@ const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 // import { supabase } from "@/integrations/supabase/client";
 
 // Create encrypted storage adapter for auth tokens
-// Note: This uses async storage, but Supabase expects sync storage
-// We'll use a wrapper that handles the async operations
+// Hydrates cache from encrypted storage on initialization
 const createEncryptedStorage = () => {
   let cache: Record<string, string> = {};
+  let hydrated = false;
+  
+  // Hydrate cache from encrypted storage on first access
+  const ensureHydrated = async () => {
+    if (hydrated) return;
+    hydrated = true;
+    
+    try {
+      const { secureStorage } = await import('@/lib/secure-storage');
+      const authKeys = ['sb-access-token', 'sb-refresh-token', 'supabase.auth.token'];
+      
+      for (const key of authKeys) {
+        const value = await secureStorage.getItem<string>(key);
+        if (value) {
+          cache[key] = value;
+        }
+      }
+    } catch (error) {
+      console.error('[Auth] Failed to hydrate session from storage:', error);
+    }
+  };
+  
+  // Start hydration immediately
+  ensureHydrated();
   
   return {
     getItem: (key: string): string | null => {

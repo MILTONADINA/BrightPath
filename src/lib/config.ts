@@ -9,7 +9,7 @@ import { z } from 'zod';
 const configSchema = z.object({
   // API Configuration
   api: z.object({
-    baseUrl: z.string().url().default(import.meta.env.VITE_API_BASE_URL || window.location.origin),
+    baseUrl: z.string().url().default(import.meta.env.VITE_API_BASE_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173')),
     timeout: z.number().positive().default(30000),
     retryAttempts: z.number().int().min(0).max(5).default(3),
     retryDelay: z.number().positive().default(1000),

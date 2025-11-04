@@ -68,7 +68,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Generate unique token
     const token = crypto.randomUUID();
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days (extended for resume capability)
 
     // Create signup intent
     const { data: intent, error: intentError } = await supabaseAdmin
@@ -92,8 +92,10 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    // Send confirmation email
+    // Send confirmation email with resume link
+    const baseUrl = Deno.env.get("SUPABASE_URL")?.replace(/\/functions\/v1.*$/, "") || "https://app.schoolhub.africa";
     const confirmUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/onboarding-confirm?token=${token}`;
+    const resumeUrl = `${baseUrl}/resume-signup?token=${token}`;
 
     try {
       await resend.emails.send({
@@ -110,8 +112,10 @@ const handler = async (req: Request): Promise<Response> => {
                 .header { background: #0F766E; color: white; padding: 30px 20px; text-align: center; border-radius: 8px 8px 0 0; }
                 .content { background: #FAFAFA; padding: 30px 20px; border-radius: 0 0 8px 8px; }
                 .button { display: inline-block; background: #0F766E; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: 600; margin: 20px 0; }
+                .button-secondary { display: inline-block; background: #6B7280; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 500; margin: 10px 0; }
                 .footer { text-align: center; margin-top: 20px; color: #69717D; font-size: 14px; }
                 .expiry { background: #FEF3C7; border-left: 4px solid #D97706; padding: 12px; margin: 20px 0; border-radius: 4px; }
+                .resume-box { background: #EFF6FF; border-left: 4px solid #3B82F6; padding: 12px; margin: 20px 0; border-radius: 4px; }
               </style>
             </head>
             <body>
@@ -125,8 +129,18 @@ const handler = async (req: Request): Promise<Response> => {
                   <div style="text-align: center;">
                     <a href="${confirmUrl}" class="button">Confirm Email Address</a>
                   </div>
+                  <div class="resume-box">
+                    <strong>💾 Save this link to resume later:</strong>
+                    <p style="margin: 8px 0; font-size: 14px;">If you need to continue your signup later, use this resume link:</p>
+                    <div style="text-align: center; margin-top: 12px;">
+                      <a href="${resumeUrl}" class="button-secondary">Resume Signup</a>
+                    </div>
+                    <p style="margin-top: 8px; font-size: 12px; color: #4B5563;">
+                      <code style="background: #DBEAFE; padding: 4px 8px; border-radius: 4px; display: inline-block; word-break: break-all;">${resumeUrl}</code>
+                    </p>
+                  </div>
                   <div class="expiry">
-                    <strong>⏰ This link expires in 24 hours</strong>
+                    <strong>⏰ This link expires in 7 days</strong>
                   </div>
                   <p style="font-size: 14px; color: #69717D;">If you didn't create this account, you can safely ignore this email.</p>
                   <p style="font-size: 14px; color: #69717D;">If the button doesn't work, copy and paste this link:<br/>

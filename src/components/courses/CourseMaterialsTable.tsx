@@ -32,8 +32,11 @@ export function CourseMaterialsTable({ searchQuery }: CourseMaterialsTableProps)
         `)
         .order("created_at", { ascending: false });
 
-      if (searchQuery) {
-        query = query.or(`title.ilike.%${searchQuery}%,file_name.ilike.%${searchQuery}%`);
+      if (searchQuery && searchQuery.trim()) {
+        // Sanitize search query to prevent SQL injection
+        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
+        const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
+        query = query.or(`title.ilike.%${sanitizedQuery}%,file_name.ilike.%${sanitizedQuery}%`);
       }
 
       const { data, error } = await query;

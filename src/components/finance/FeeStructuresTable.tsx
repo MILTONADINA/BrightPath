@@ -33,8 +33,11 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
         `)
         .order("name");
 
-      if (searchQuery) {
-        query = query.ilike("name", `%${searchQuery}%`);
+      if (searchQuery && searchQuery.trim()) {
+        // Sanitize search query to prevent SQL injection
+        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
+        const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
+        query = query.ilike("name", `%${sanitizedQuery}%`);
       }
 
       const { data, error } = await query;

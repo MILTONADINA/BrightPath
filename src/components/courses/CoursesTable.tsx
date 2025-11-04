@@ -30,8 +30,11 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
         `)
         .order("name");
 
-      if (searchQuery) {
-        query = query.or(`name.ilike.%${searchQuery}%,code.ilike.%${searchQuery}%`);
+      if (searchQuery && searchQuery.trim()) {
+        // Sanitize search query to prevent SQL injection
+        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
+        const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
+        query = query.or(`name.ilike.%${sanitizedQuery}%,code.ilike.%${sanitizedQuery}%`);
       }
 
       const { data, error } = await query;

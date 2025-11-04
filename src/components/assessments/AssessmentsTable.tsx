@@ -35,8 +35,11 @@ export default function AssessmentsTable({ searchQuery }: AssessmentsTableProps)
         `)
         .order("created_at", { ascending: false });
 
-      if (searchQuery) {
-        query = query.or(`name.ilike.%${searchQuery}%,assessment_type.ilike.%${searchQuery}%`);
+      if (searchQuery && searchQuery.trim()) {
+        // Sanitize search query to prevent SQL injection
+        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
+        const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
+        query = query.or(`name.ilike.%${sanitizedQuery}%,assessment_type.ilike.%${sanitizedQuery}%`);
       }
 
       const { data, error } = await query;

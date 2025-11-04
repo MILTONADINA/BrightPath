@@ -4,6 +4,8 @@ import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { AppRoutes } from "@/routes";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { SkipToContent } from "@/components/accessibility/SkipToContent";
 import "@/i18n/config";
 
 const App = () => {
@@ -55,9 +57,9 @@ const App = () => {
   // Dynamically load UI components to prevent circular dependencies
   React.useEffect(() => {
     // Import UI components after initial render to avoid vendor bundle issues
+    // Note: tooltip and SkipToContent are statically imported above
     Promise.all([
       import("@/components/ui/toaster"),
-      import("@/components/ui/tooltip"),
       import("@/components/theme-provider"),
       import("@/components/pwa/InstallPrompt"),
       import("@/components/pwa/UpdateNotification"),
@@ -159,23 +161,19 @@ const DynamicAppContent = React.lazy(async () => {
   const [
     { Toaster },
     { Toaster: Sonner },
-    { TooltipProvider },
     { ThemeProvider },
     { InstallPrompt },
     { UpdateNotification },
     { CommandMenu },
     { OnboardingGuard },
-    { SkipToContent },
   ] = await Promise.all([
     import("@/components/ui/toaster"),
     import("@/components/ui/sonner"),
-    import("@/components/ui/tooltip"),
     import("@/components/theme-provider"),
     import("@/components/pwa/InstallPrompt"),
     import("@/components/pwa/UpdateNotification"),
     import("@/components/navigation/CommandMenu"),
     import("@/components/auth/OnboardingGuard"),
-    import("@/components/accessibility/SkipToContent"),
   ]);
 
   const AppContent = () => (

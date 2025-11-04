@@ -1,0 +1,14 @@
+{
+  "invoiceId": "test-mpesa-invoice-001",
+  "amount": 1000,
+  "paymentMethod": "mpesa",
+  "transactionRef": "QAB2C3D4E5",
+  "phoneNumber": "254712345678",
+  "status": "success",
+  "metadata": {
+    "CheckoutRequestID": "ws_CO_12345678901234567890",
+    "MerchantRequestID": "29115-34620561-1",
+    "ResultCode": "0",
+    "ResultDesc": "The service request is processed successfully."
+  }
+}

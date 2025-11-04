@@ -26,10 +26,18 @@ export default function LibraryManagement() {
   const { data: books, isLoading } = useQuery({
     queryKey: ["library-books", searchTerm],
     queryFn: async () => {
-      let query = supabase.from("library_books" as any).select("*").order("title");
+      // Explicit columns to prevent over-fetching, limit to prevent unbounded queries
+      let query = supabase
+        .from("library_books" as any)
+        .select("id, title, author, isbn, publisher, category, total_copies, available_copies, created_at, updated_at")
+        .order("title")
+        .limit(1000); // Prevent unbounded queries
       
-      if (searchTerm) {
-        query = query.or(`title.ilike.%${searchTerm}%,author.ilike.%${searchTerm}%,isbn.ilike.%${searchTerm}%`);
+      if (searchTerm && searchTerm.trim()) {
+        // Sanitize search query to prevent SQL injection
+        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
+        const sanitizedQuery = sanitizeSearchQuery(searchTerm.trim());
+        query = query.or(`title.ilike.%${sanitizedQuery}%,author.ilike.%${sanitizedQuery}%,isbn.ilike.%${sanitizedQuery}%`);
       }
       
       const { data, error } = await query;

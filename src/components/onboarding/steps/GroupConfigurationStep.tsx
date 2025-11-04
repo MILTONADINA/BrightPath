@@ -83,18 +83,37 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
   // Load user's signup currency
   useEffect(() => {
     const loadUserCurrency = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data: tenant } = await supabase
+      try {
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError || !user) {
+          return;
+        }
+
+        // Get profile first with proper error handling
+        const { data: profile, error: profileError } = await supabase
+          .from("profiles")
+          .select("tenant_id")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (profileError || !profile?.tenant_id) {
+          return;
+        }
+
+        // Get tenant currency
+        const { data: tenant, error: tenantError } = await supabase
           .from("tenants")
           .select("currency")
-          .eq("id", (await supabase.from("profiles").select("tenant_id").eq("id", user.id).single()).data?.tenant_id)
-          .single();
+          .eq("id", profile.tenant_id)
+          .maybeSingle();
         
-        if (tenant?.currency) {
+        if (!tenantError && tenant?.currency) {
           setDefaultCurrency(tenant.currency);
           setValue("currency", tenant.currency);
         }
+      } catch (error) {
+        // Silent fail - currency is optional
+        console.error("Failed to load user currency:", error);
       }
     };
     loadUserCurrency();

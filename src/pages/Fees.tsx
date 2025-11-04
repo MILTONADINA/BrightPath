@@ -6,26 +6,10 @@ import { InvoicesTab } from "@/components/fees/InvoicesTab";
 import { PaymentsTab } from "@/components/fees/PaymentsTab";
 import { StudentFeesView } from "@/components/fees/StudentFeesView";
 import { StudentFeeSearch } from "@/components/fees/StudentFeeSearch";
-import { ProtectedFeature, usePermission } from "@/lib/rbac";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
+import { ProtectedFeature } from "@/lib/rbac";
 
 const Fees = () => {
   const { data: stats } = useFeeStats();
-  const canManageFees = usePermission("manage_fee_profiles");
-  const canViewFees = usePermission("view_financial_data");
-  const canViewOwnFees = usePermission("view_own_fees");
-
-  if (!canManageFees && !canViewFees && !canViewOwnFees) {
-    return (
-      <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
-        <AlertDescription>
-          You don't have permission to access fee management.
-        </AlertDescription>
-      </Alert>
-    );
-  }
 
   return (
     <div className="space-y-6">

@@ -26,15 +26,15 @@ class SecureStorageImpl {
 
     this.keyPromise = (async () => {
       const keyMaterial = import.meta.env.VITE_STORAGE_ENCRYPTION_KEY;
-      
+
       if (!keyMaterial || keyMaterial === 'default-dev-key-change-in-production') {
         throw new Error('CRITICAL SECURITY: VITE_STORAGE_ENCRYPTION_KEY must be set to a secure random value. Generate one with: openssl rand -base64 32');
       }
-      
+
       // Derive a key from the key material
       const encoder = new TextEncoder();
       const keyData = encoder.encode(keyMaterial.padEnd(32, '0').slice(0, 32));
-      
+
       return await window.crypto.subtle.importKey(
         'raw',
         keyData,
@@ -61,22 +61,22 @@ class SecureStorageImpl {
       const key = await this.getKey();
       const encoder = new TextEncoder();
       const dataBuffer = encoder.encode(data);
-      
+
       // Generate random IV
       const iv = window.crypto.getRandomValues(new Uint8Array(12));
-      
+
       // Encrypt
       const encryptedBuffer = await window.crypto.subtle.encrypt(
         { name: 'AES-GCM', iv },
         key,
         dataBuffer
       );
-      
+
       // Combine IV + encrypted data
       const combined = new Uint8Array(iv.length + encryptedBuffer.byteLength);
       combined.set(iv, 0);
       combined.set(new Uint8Array(encryptedBuffer), iv.length);
-      
+
       // Convert to base64
       return btoa(String.fromCharCode(...combined));
     } catch (error) {
@@ -98,21 +98,21 @@ class SecureStorageImpl {
 
     try {
       const key = await this.getKey();
-      
+
       // Decode from base64
       const combined = Uint8Array.from(atob(data), c => c.charCodeAt(0));
-      
+
       // Extract IV and encrypted data
       const iv = combined.slice(0, 12);
       const encryptedData = combined.slice(12);
-      
+
       // Decrypt
       const decryptedBuffer = await window.crypto.subtle.decrypt(
         { name: 'AES-GCM', iv },
         key,
         encryptedData
       );
-      
+
       const decoder = new TextDecoder();
       return decoder.decode(decryptedBuffer);
     } catch (error) {
@@ -139,12 +139,14 @@ export const secureStorage = {
         timestamp: Date.now(),
         expiry: ttlMinutes ? Date.now() + ttlMinutes * 60 * 1000 : undefined,
       };
-      
+
       const encrypted = await storageImpl.encrypt(JSON.stringify(storageData));
       localStorage.setItem(key, encrypted);
     } catch (error) {
       const { prodConsole } = await import('./production-logger');
       prodConsole.error('Secure storage write failed:', error);
+      // Re-throw encryption errors so callers can handle them gracefully
+      throw error;
     }
   },
 

@@ -29,17 +29,20 @@ describe('Timezone Utils', () => {
     it('converts UTC to tenant time', () => {
       const utcDate = new Date('2024-01-15T12:00:00Z');
       const nyTime = toTenantTime(utcDate, 'America/New_York');
-      
+
       // NY is UTC-5, so 12:00 UTC = 07:00 NY time
       expect(nyTime.getHours()).toBeLessThan(12);
     });
 
     it('converts tenant time to UTC', () => {
-      const nyTime = new Date('2024-01-15T07:00:00');
-      const utcTime = toUTC(nyTime, 'America/New_York');
-      
-      // Should convert back to UTC
-      expect(utcTime.getHours()).toBeGreaterThan(7);
+      // Create a date that represents 07:00 in NY timezone
+      // In winter (Jan), NY is UTC-5, so 07:00 NY = 12:00 UTC
+      const utcDate = new Date('2024-01-15T12:00:00Z');
+      const nyTime = toTenantTime(utcDate, 'America/New_York'); // This gives us 07:00 NY
+      const backToUTC = toUTC(nyTime, 'America/New_York');
+
+      // Should convert back to approximately the same UTC time
+      expect(Math.abs(backToUTC.getTime() - utcDate.getTime())).toBeLessThan(1000);
     });
 
     it('handles string dates', () => {
@@ -52,7 +55,7 @@ describe('Timezone Utils', () => {
     it('formats date in tenant timezone', () => {
       const utcDate = new Date('2024-01-15T12:00:00Z');
       const formatted = formatInTenantTime(utcDate, 'yyyy-MM-dd HH:mm', 'UTC');
-      
+
       expect(formatted).toContain('2024-01-15');
       expect(formatted).toContain('12:00');
     });
@@ -86,7 +89,7 @@ describe('Timezone Utils', () => {
     it('creates ISO string for database storage', () => {
       const date = new Date('2024-01-15T12:00:00Z');
       const result = createDatabaseDate(date, 'UTC');
-      
+
       expect(result).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
     });
 
@@ -101,7 +104,7 @@ describe('Timezone Utils', () => {
     it('returns start and end of day in UTC', () => {
       const date = new Date('2024-01-15T12:00:00Z');
       const { start, end } = getDayBoundsUTC(date, 'UTC');
-      
+
       expect(start).toBeInstanceOf(Date);
       expect(end).toBeInstanceOf(Date);
       expect(end.getTime()).toBeGreaterThan(start.getTime());
@@ -110,7 +113,7 @@ describe('Timezone Utils', () => {
     it('start of day has zero hours/minutes/seconds', () => {
       const date = new Date('2024-01-15T12:00:00Z');
       const { start } = getDayBoundsUTC(date, 'UTC');
-      
+
       const utcStart = toTenantTime(start, 'UTC');
       expect(utcStart.getHours()).toBe(0);
       expect(utcStart.getMinutes()).toBe(0);

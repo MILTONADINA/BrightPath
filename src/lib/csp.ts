@@ -44,8 +44,18 @@ const productionCSP: CSPDirectives = {
   ],
   'connect-src': [
     "'self'",
-    'https://*.supabase.co',
-    'wss://*.supabase.co',
+    // Explicit Supabase URL (no wildcards in production)
+    import.meta.env.VITE_SUPABASE_URL || 'https://ffvsnhehnjdgowbubxub.supabase.co',
+    import.meta.env.VITE_SUPABASE_URL?.replace('https://', 'wss://') || 'wss://ffvsnhehnjdgowbubxub.supabase.co',
+    // Payment providers
+    'https://api.stripe.com',
+    // Error tracking (explicit domains, no wildcards)
+    'https://sentry.io',
+    'https://o4507976799985664.ingest.us.sentry.io',
+    'https://browser.sentry-cdn.com',
+    // Fonts
+    'https://fonts.googleapis.com',
+    'https://fonts.gstatic.com',
   ],
   'frame-src': [
     "'self'",
@@ -69,9 +79,16 @@ const developmentCSP: CSPDirectives = {
     'https://fonts.googleapis.com',
   ],
   'connect-src': [
-    ...productionCSP['connect-src'],
+    "'self'",
+    'https://*.supabase.co',  // Allow wildcard in development
+    'wss://*.supabase.co',
+    'https://api.stripe.com',
+    'https://*.sentry.io',
+    'https://sentry.io',
+    'https://fonts.googleapis.com',
     'ws://localhost:*',
     'wss://localhost:*',
+    'http://localhost:*',
   ],
 };
 

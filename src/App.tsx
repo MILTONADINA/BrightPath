@@ -18,7 +18,7 @@ const App = () => {
         const { initializeConfig, getConfig } = await import("@/lib/config");
         await initializeConfig(); // Initialize first
         const config = getConfig();
-        
+
         const client = new QueryClient({
           defaultOptions: {
             queries: {
@@ -38,7 +38,7 @@ const App = () => {
           defaultOptions: {
             queries: {
               staleTime: 300000, // 5 min
-              gcTime: 600000, // 10 min  
+              gcTime: 600000, // 10 min
               refetchOnWindowFocus: false,
               refetchOnMount: false,
               retry: 1,
@@ -70,7 +70,7 @@ const App = () => {
       setComponentsLoaded(true); // Still allow app to load
     });
   }, []);
-  
+
   // Validate environment at component mount (not module load)
   React.useEffect(() => {
     import("@/lib/env").then(({ validateEnv }) => {
@@ -83,7 +83,7 @@ const App = () => {
       }
     });
   }, []);
-  
+
   // Initialize accessibility checks in development
   React.useEffect(() => {
     if (import.meta.env.DEV) {
@@ -92,15 +92,22 @@ const App = () => {
       });
     }
   }, []);
-  
+
   // Register service worker (kill switch handled in main.tsx)
   React.useEffect(() => {
     import('@/lib/pwaSetup').then(({ registerServiceWorker }) => {
       registerServiceWorker();
     });
   }, []);
-  
-  
+
+  // Initialize Web Vitals monitoring
+  React.useEffect(() => {
+    import('@/lib/web-vitals').then(({ initWebVitals }) => {
+      initWebVitals();
+    });
+  }, []);
+
+
   // Global error handlers with proper logging
   React.useEffect(() => {
     import("@/lib/logger").then(({ logger }) => {
@@ -111,22 +118,22 @@ const App = () => {
           colno: event.colno,
         });
       };
-      
+
       const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
         logger.error('Unhandled promise rejection', event.reason);
       };
-      
+
       window.addEventListener('error', handleError);
       window.addEventListener('unhandledrejection', handleUnhandledRejection);
-      
+
       return () => {
         window.removeEventListener('error', handleError);
         window.removeEventListener('unhandledrejection', handleUnhandledRejection);
       };
     });
   }, []);
-  
-  
+
+
   // Show loading until QueryClient and components are ready
   if (!queryClient || !ComponentsLoaded) {
     return (
@@ -172,8 +179,8 @@ const DynamicAppContent = React.lazy(async () => {
   const AppContent = () => (
     <>
       {/* Skip link for keyboard accessibility (WCAG 2.2) */}
-      <a 
-        href="#main-content" 
+      <a
+        href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-md focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring"
       >
         Skip to main content

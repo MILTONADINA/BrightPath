@@ -1,16 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+import { withCors } from "../_shared/cors-guard.ts";
 
 const handler = async (req: Request): Promise<Response> => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
 
   try {
     const { token, temp_password, new_password } = await req.json();
@@ -18,7 +10,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (!token || !temp_password || !new_password) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -40,7 +32,7 @@ const handler = async (req: Request): Promise<Response> => {
       console.error("Invitation not found:", inviteError);
       return new Response(
         JSON.stringify({ error: "Invitation not found or has expired" }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 404, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -48,19 +40,19 @@ const handler = async (req: Request): Promise<Response> => {
     if (new Date(invitation.expires_at) < new Date()) {
       return new Response(
         JSON.stringify({ error: "Invitation has expired" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
     // Verify temporary password using bcrypt
     const bcrypt = await import("https://deno.land/x/bcrypt@v0.4.1/mod.ts");
     const passwordMatch = await bcrypt.compare(temp_password, invitation.temp_password_hash);
-    
+
     if (!passwordMatch) {
       console.error("Temporary password verification failed");
       return new Response(
         JSON.stringify({ error: "Invalid temporary password" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -165,7 +157,7 @@ const handler = async (req: Request): Promise<Response> => {
         .from('staff')
         .select('*', { count: 'exact', head: true })
         .eq('profile_id', authData.user.id);
-      
+
       const employeeNumber = `EMP-${new Date().toISOString().split('T')[0].replace(/-/g, '')}-${String((count || 0) + 1).padStart(3, '0')}`;
 
       const { error: staffError } = await supabaseAdmin.from("staff").insert({
@@ -202,7 +194,7 @@ const handler = async (req: Request): Promise<Response> => {
       const { count } = await supabaseAdmin
         .from('students')
         .select('*', { count: 'exact', head: true });
-      
+
       const admissionNumber = `STU-${new Date().getFullYear()}-${String((count || 0) + 1).padStart(4, '0')}`;
 
       const { error: studentError } = await supabaseAdmin.from("students").insert({
@@ -250,7 +242,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Mark invitation as accepted
     await supabaseAdmin
       .from("user_invitations_v2")
-      .update({ 
+      .update({
         status: 'accepted',
         accepted_at: new Date().toISOString()
       })
@@ -272,12 +264,12 @@ const handler = async (req: Request): Promise<Response> => {
     console.log("Invitation accepted successfully for user:", authData.user.id);
 
     return new Response(
-      JSON.stringify({ 
-        success: true, 
+      JSON.stringify({
+        success: true,
         message: "Account created successfully",
         user_id: authData.user.id
       }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 200, headers: { "Content-Type": "application/json" } }
     );
   } catch (error: any) {
     console.error("Error in accept-invitation:", error);
@@ -285,10 +277,10 @@ const handler = async (req: Request): Promise<Response> => {
       JSON.stringify({ error: error.message }),
       {
         status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
       }
     );
   }
 };
 
-serve(handler);
+serve(withCors(handler));

@@ -36,8 +36,11 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
         `)
         .order("created_at", { ascending: false });
 
-      if (searchQuery) {
-        query = query.or(`invoice_number.ilike.%${searchQuery}%`);
+      if (searchQuery && searchQuery.trim()) {
+        // Sanitize search query to prevent SQL injection
+        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
+        const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
+        query = query.or(`invoice_number.ilike.%${sanitizedQuery}%`);
       }
 
       const { data, error } = await query;

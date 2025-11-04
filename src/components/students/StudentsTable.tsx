@@ -70,9 +70,12 @@ export function StudentsTable({
         `)
         .order("created_at", { ascending: false });
 
-      if (searchQuery) {
+      if (searchQuery && searchQuery.trim()) {
+        // Sanitize search query to prevent SQL injection
+        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
+        const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
         query = query.or(
-          `admission_number.ilike.%${searchQuery}%,profile.full_name.ilike.%${searchQuery}%`
+          `admission_number.ilike.%${sanitizedQuery}%,profile.full_name.ilike.%${sanitizedQuery}%`
         );
       }
 

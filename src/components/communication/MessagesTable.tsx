@@ -37,8 +37,11 @@ export default function MessagesTable({ searchQuery, messageType }: MessagesTabl
         query = query.filter("recipient_ids", "cs", `{${user?.id}}`);
       }
 
-      if (searchQuery) {
-        query = query.or(`subject.ilike.%${searchQuery}%,body.ilike.%${searchQuery}%`);
+      if (searchQuery && searchQuery.trim()) {
+        // Sanitize search query to prevent SQL injection
+        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
+        const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
+        query = query.or(`subject.ilike.%${sanitizedQuery}%,body.ilike.%${sanitizedQuery}%`);
       }
 
       const { data, error } = await query;

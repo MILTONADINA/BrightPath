@@ -79,13 +79,13 @@ export function useAcademicAnalytics() {
         `);
 
       const subjectPerformance: Record<string, { total: number; count: number; name: string }> = {};
-      
+
       grades?.forEach((g: any) => {
         // Safely access nested properties with null checks
         const courseCode = g?.assessment?.course?.code || "Unknown";
         const courseName = g?.assessment?.course?.name || "Unknown";
         const score = Number(g?.score || 0);
-        
+
         if (isNaN(score) || score < 0 || score > 100) {
           // Skip invalid scores
           return;

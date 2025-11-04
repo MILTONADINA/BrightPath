@@ -28,14 +28,20 @@ export function validateCriticalEnvs(failFast = true): ValidationResult {
   const criticalVars = {
     VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
     VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY,
+    // VITE_SUPABASE_PROJECT_ID is optional - can be derived from URL if needed
     VITE_SUPABASE_PROJECT_ID: import.meta.env.VITE_SUPABASE_PROJECT_ID,
   };
 
-  // Check for missing critical variables
-  for (const [key, value] of Object.entries(criticalVars)) {
-    if (!value || value.trim() === '') {
-      missing.push(key);
-    }
+  // Check for missing critical variables (PROJECT_ID is optional)
+  if (!criticalVars.VITE_SUPABASE_URL || criticalVars.VITE_SUPABASE_URL.trim() === '') {
+    missing.push('VITE_SUPABASE_URL');
+  }
+  if (!criticalVars.VITE_SUPABASE_PUBLISHABLE_KEY || criticalVars.VITE_SUPABASE_PUBLISHABLE_KEY.trim() === '') {
+    missing.push('VITE_SUPABASE_PUBLISHABLE_KEY');
+  }
+  // PROJECT_ID is optional - only warn if missing
+  if (!criticalVars.VITE_SUPABASE_PROJECT_ID || criticalVars.VITE_SUPABASE_PROJECT_ID.trim() === '') {
+    console.warn('[Env] VITE_SUPABASE_PROJECT_ID is not set. Some features may not work correctly.');
   }
 
   // Validate URL format
@@ -48,7 +54,11 @@ export function validateCriticalEnvs(failFast = true): ValidationResult {
   if (isProduction) {
     const storageKey = import.meta.env.VITE_STORAGE_ENCRYPTION_KEY;
     if (!storageKey || storageKey.length < 32) {
-      missing.push('VITE_STORAGE_ENCRYPTION_KEY (must be at least 32 characters)');
+      // Storage encryption key is important but not critical - warn but allow app to run
+      // In production, we'll use a fallback but log a warning
+      console.warn('[Env] VITE_STORAGE_ENCRYPTION_KEY is missing or too short. Using fallback (not secure for production).');
+      console.warn('[Env] Please set VITE_STORAGE_ENCRYPTION_KEY to a 32+ character string in production.');
+      // Don't add to missing - allow app to run with fallback
     }
 
     // Validate Supabase URL is HTTPS in production

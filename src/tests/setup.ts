@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 // Mock Supabase client
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/integrations/supabase/client.ts', () => ({
   supabase: {
     from: vi.fn(() => ({
       select: vi.fn(() => ({

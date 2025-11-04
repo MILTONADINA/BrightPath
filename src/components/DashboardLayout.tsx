@@ -57,7 +57,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     <div className="flex min-h-screen w-full overflow-hidden">
       {/* Desktop Icon Sidebar */}
       {!isMobile && <IconSidebar isExpanded={sidebarExpanded} setIsExpanded={setSidebarExpanded} />}
-      
+
       <div className={`flex flex-1 flex-col w-full min-w-0 transition-all duration-300 ${!isMobile ? (sidebarExpanded ? 'ml-56' : 'ml-12') : ''}`}>
           {/* Header - Full width glass effect */}
           <header className="fixed top-0 inset-x-0 z-50 flex h-20 sm:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm px-5 sm:px-4 md:px-6 gap-4 sm:gap-3 w-full">
@@ -78,10 +78,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   )}
                 </Button>
               )}
-              
+
               {/* Mobile: FloatingMenu */}
               {isMobile && <FloatingMenu />}
-              
+
               <div className="flex items-center gap-3 sm:gap-3 hover-scale-sm cursor-pointer" onClick={() => navigate("/dashboard")}>
                 <div className="flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-foreground shrink-0 transition-all duration-200">
                   <GraduationCap className="h-6 w-6 sm:h-5 sm:w-5 text-background" />
@@ -91,27 +91,28 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 </div>
               </div>
             </div>
-            
+
             <div className="flex items-center gap-3 sm:gap-3">
               <OfflineIndicator />
               <LanguageSelector />
               <AccessibilityMenu />
-              <Button 
-                variant="ghost" 
-                size="icon" 
+              <Button
+                variant="ghost"
+                size="icon"
                 className="relative h-12 w-12 sm:h-10 sm:w-10 touch-manipulation btn-interactive"
                 onClick={() => setNotificationsOpen(true)}
+                aria-label={unreadCount && unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
               >
-                <Bell className="h-6 w-6 sm:h-5 sm:w-5 icon-pulse" />
+                <Bell className="h-6 w-6 sm:h-5 sm:w-5 icon-pulse" aria-hidden="true" />
                 {unreadCount && unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-6 w-6 sm:h-5 sm:w-5 items-center justify-center rounded-full bg-destructive text-xs sm:text-[10px] font-bold text-destructive-foreground animate-bounce-subtle">
+                  <span className="absolute -right-1 -top-1 flex h-6 w-6 sm:h-5 sm:w-5 items-center justify-center rounded-full bg-destructive text-xs sm:text-[10px] font-bold text-destructive-foreground animate-bounce-subtle" aria-hidden="true">
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 )}
               </Button>
-              <Button 
-                variant="ghost" 
-                size="icon" 
+              <Button
+                variant="ghost"
+                size="icon"
                 className="h-12 w-12 sm:h-10 sm:w-10 touch-manipulation btn-interactive"
                 asChild
               >
@@ -145,7 +146,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </Sheet>
           <PWAInstallPrompt />
         </div>
-        
+
       {/* Mobile Bottom Navigation */}
       <BottomNav />
     </div>

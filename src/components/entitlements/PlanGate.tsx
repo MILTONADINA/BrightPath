@@ -1,7 +1,22 @@
 /**
  * PlanGate Component
- * Conditionally renders children based on feature access
- * Shows upgrade CTA if feature is not available
+ *
+ * @deprecated This component is deprecated. Use `FeatureGate` from `@/components/ui/FeatureGate` instead.
+ *
+ * This component shows upgrade CTAs which violates the design principle of hiding
+ * unavailable features. Migration path:
+ *
+ * Old:
+ * <PlanGate featureKey="student_management" showUpgradeCTA={true}>
+ *   <StudentList />
+ * </PlanGate>
+ *
+ * New:
+ * <FeatureGate featureKey="student_management" fallback={null}>
+ *   <StudentList />
+ * </FeatureGate>
+ *
+ * @deprecated Use FeatureGate from @/components/ui/FeatureGate instead
  */
 
 import { ReactNode, useState, useEffect } from "react";

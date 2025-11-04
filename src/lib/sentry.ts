@@ -20,10 +20,8 @@ if (import.meta.env.PROD && import.meta.env.VITE_SENTRY_DSN) {
         maskAllText: true,
         blockAllMedia: true,
       }),
-      // Web Vitals integration for better performance tracking
-      Sentry.webVitalsIntegration({
-        route: '/',
-      }),
+      // Web Vitals are automatically tracked via browserTracingIntegration
+      // and our custom web-vitals.ts setup
     ],
     replaysSessionSampleRate: 0.01,
     replaysOnErrorSampleRate: 1.0,

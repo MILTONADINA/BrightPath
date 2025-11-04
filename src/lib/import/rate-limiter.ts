@@ -54,7 +54,7 @@ export async function checkInviteRateLimit(
     .gte('created_at', oneHourAgo.toISOString());
 
   const hourlyRemaining = config.maxInvitesPerHour - (hourlyCount || 0);
-  
+
   if (hourlyRemaining < requestedCount) {
     return {
       allowed: false,
@@ -72,7 +72,7 @@ export async function checkInviteRateLimit(
     .gte('created_at', oneDayAgo.toISOString());
 
   const dailyRemaining = config.maxInvitesPerDay - (dailyCount || 0);
-  
+
   if (dailyRemaining < requestedCount) {
     return {
       allowed: false,
@@ -118,5 +118,8 @@ export async function recordInviteAttempt(
 ): Promise<void> {
   // This is tracked automatically by user_invitations_v2 table
   // This function is a placeholder for future enhancements
-  console.log(`Recorded ${count} invite attempts for tenant ${tenantId}`);
+  // TODO: Implement proper logging if needed
+  if (import.meta.env.DEV) {
+    console.log(`Recorded ${count} invite attempts for tenant ${tenantId}`);
+  }
 }

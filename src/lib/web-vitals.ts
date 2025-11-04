@@ -94,7 +94,9 @@ export async function initWebVitals() {
 
   try {
     // Dynamically import web-vitals library
-    const { onCLS, onFID, onLCP, onFCP, onTTFB } = await import('web-vitals');
+    // Using dynamic import to avoid bundling issues and reduce initial bundle size
+    const webVitalsModule = await import('web-vitals');
+    const { onCLS, onFID, onLCP, onFCP, onTTFB } = webVitalsModule;
 
     // Track Cumulative Layout Shift
     onCLS((metric) => {

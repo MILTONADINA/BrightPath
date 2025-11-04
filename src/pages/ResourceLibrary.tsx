@@ -26,8 +26,7 @@ export default function ResourceLibrary() {
       action: 'download',
       metadata: { source: 'resource_library' },
     });
-    // Actual download logic would go here
-    console.log('Downloading resource:', resource.title);
+    // TODO: Implement actual download logic
   };
 
   const handleView = (resource: any) => {

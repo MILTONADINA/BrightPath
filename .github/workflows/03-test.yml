@@ -34,7 +34,9 @@ jobs:
       - name: Upload coverage reports
         uses: codecov/codecov-action@v4
         if: always()
+        continue-on-error: true
         with:
           files: ./coverage/coverage-final.json
           flags: unittests
           fail_ci_if_error: false
+          allow_empty: true

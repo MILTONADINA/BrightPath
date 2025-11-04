@@ -112,31 +112,31 @@ function normalizeStaffRow(row: any) {
 export async function parseCSV(file: File): Promise<any[]> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    
+
     reader.onload = (e) => {
       const text = e.target?.result as string;
       const lines = text.split('\n').filter(line => line.trim());
-      
+
       if (lines.length < 2) {
         reject(new Error("CSV file must have header and at least one data row"));
         return;
       }
-      
+
       const headers = lines[0].split(',').map(h => h.trim());
       const data = lines.slice(1).map((line, index) => {
         const values = line.split(',').map(v => v.trim());
         const row: any = { _rowNumber: index + 2 }; // +2 because of 0-index and header
-        
+
         headers.forEach((header, i) => {
           row[header] = values[i] || '';
         });
-        
+
         return row;
       });
-      
+
       resolve(data);
     };
-    
+
     reader.onerror = () => reject(new Error("Failed to read file"));
     reader.readAsText(file);
   });
@@ -150,7 +150,7 @@ export async function bulkImportStudents(
   onProgress?: (progress: number, current: number, total: number) => void
 ): Promise<ImportResult> {
   safeLogger.logMetrics({ action: 'bulk_student_import_start', totalRows: data.length });
-  
+
   const result: ImportResult = {
     success: 0,
     failed: 0,
@@ -160,7 +160,7 @@ export async function bulkImportStudents(
   // Ensure user is authenticated
   const { data: { user } } = await supabase.auth.getUser();
   safeLogger.log('Auth check complete');
-  
+
   if (!user) {
     throw new Error("You must be signed in to import students.");
   }
@@ -175,13 +175,26 @@ export async function bulkImportStudents(
     throw new Error('You must have a school assigned to import students. Contact your administrator.');
   }
 
+  // Check bulk import quota before processing
+  const { checkQuotaAvailable } = await import("@/lib/entitlements/quotaService");
+  const bulkQuotaCheck = await checkQuotaAvailable(profile.tenant_id, "bulk_imports", 1);
+  if (!bulkQuotaCheck.allowed) {
+    throw new Error(bulkQuotaCheck.reason || "Bulk import quota exceeded. Please upgrade your plan.");
+  }
+
+  // Check student quota for the number of students being imported
+  const studentQuotaCheck = await checkQuotaAvailable(profile.tenant_id, "max_students", data.length);
+  if (!studentQuotaCheck.allowed) {
+    throw new Error(studentQuotaCheck.reason || `Cannot import ${data.length} students. Student limit reached. Please upgrade your plan.`);
+  }
+
   for (let i = 0; i < data.length; i++) {
     const rawRow = data[i];
     const rowNum = rawRow._rowNumber || i + 2;
-    
+
     // Normalize the row to handle different header variations
     const row = normalizeStudentRow(rawRow);
-    
+
     safeLogger.logRow(rowNum, 'processing');
 
     try {
@@ -202,10 +215,10 @@ export async function bulkImportStudents(
 
       safeLogger.logRow(rowNum, 'processing', 'Creating profile');
       // Call RPC function - normalize gender to ensure valid enum value
-      const validGender = ['male', 'female', 'other'].includes(row.gender?.toLowerCase()) 
-        ? row.gender.toLowerCase() 
+      const validGender = ['male', 'female', 'other'].includes(row.gender?.toLowerCase())
+        ? row.gender.toLowerCase()
         : 'male';
-      
+
       const { data: created, error } = await supabase.rpc('create_student_with_profile', {
         p_full_name: row.full_name,
         p_email: (row.email && row.email.trim()) || `${row.admission_number}@students.local`,
@@ -223,7 +236,7 @@ export async function bulkImportStudents(
 
       if (error) {
         safeLogger.logRow(rowNum, 'error', 'RPC failed');
-        
+
         // Provide user-friendly error messages
         if (error.message?.includes('foreign key') && error.message?.includes('school_id')) {
           throw new Error('School context missing. Please ensure you have a school assigned.');
@@ -235,14 +248,14 @@ export async function bulkImportStudents(
           throw new Error(sanitizeErrorMessage(error));
         }
       }
-      
+
       safeLogger.logRow(rowNum, 'success', 'Profile created');
 
       // Step 2: Optionally create invitation if contact info available
       if (row.email || row.phone) {
         const username = row.admission_number.toLowerCase().replace(/\s+/g, '.');
         safeLogger.logRow(rowNum, 'processing', 'Creating invitation');
-        
+
         const inviteResult = await createInvitation({
           username,
           display_name: row.full_name,
@@ -315,10 +328,23 @@ export async function bulkImportStaff(
   if (profileError || !profile) {
     throw new Error('Unable to load your profile (tenant/school).');
   }
-  
+
   // Preflight: ensure school context
   if (!profile.school_id) {
     throw new Error('You must have a school assigned to import staff. Contact your administrator.');
+  }
+
+  // Check bulk import quota before processing
+  const { checkQuotaAvailable } = await import("@/lib/entitlements/quotaService");
+  const bulkQuotaCheck = await checkQuotaAvailable(profile.tenant_id, "bulk_imports", 1);
+  if (!bulkQuotaCheck.allowed) {
+    throw new Error(bulkQuotaCheck.reason || "Bulk import quota exceeded. Please upgrade your plan.");
+  }
+
+  // Check staff quota for the number of staff being imported
+  const staffQuotaCheck = await checkQuotaAvailable(profile.tenant_id, "max_staff", data.length);
+  if (!staffQuotaCheck.allowed) {
+    throw new Error(staffQuotaCheck.reason || `Cannot import ${data.length} staff members. Staff limit reached. Please upgrade your plan.`);
   }
 
   // Build department cache and auto-create missing departments
@@ -371,11 +397,11 @@ export async function bulkImportStaff(
     .eq('status', 'pending');
   let principalTaken = (existingPrincipals?.length || 0) + (pendingPrincipals?.length || 0) > 0;
   let principalAssignedInThisImport = false;
-  
+
   for (let i = 0; i < data.length; i++) {
     const rawRow = data[i];
     const rowNum = rawRow._rowNumber || i + 2;
-    
+
     // Normalize the row to handle different header variations
     const row = normalizeStaffRow(rawRow);
 
@@ -451,7 +477,7 @@ export async function bulkImportStaff(
 
       // Step 2: Optionally create invitation
       const username = row.username || row.full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
-      
+
       try {
         safeLogger.logRow(rowNum, 'processing', 'Creating invitation');
         const inviteResult = await createInvitation({

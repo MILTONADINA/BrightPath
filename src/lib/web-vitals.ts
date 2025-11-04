@@ -32,18 +32,33 @@ function sendToAnalytics(metric: WebVitalMetric) {
 
   // Send to Sentry for performance monitoring
   if (typeof window !== 'undefined' && (window as any).Sentry) {
-    (window as any).Sentry.captureMessage(`Web Vital: ${metric.name}`, {
-      level: 'info',
-      tags: {
-        metric_name: metric.name,
-        metric_rating: metric.rating,
-      },
-      extra: {
-        value: metric.value,
-        delta: metric.delta,
-        id: metric.id,
-      },
-    });
+    const Sentry = (window as any).Sentry;
+
+    // Use Sentry's performance API for better tracking
+    if (Sentry.setMeasurement) {
+      Sentry.setMeasurement(metric.name, metric.value, {
+        unit: metric.name === 'CLS' ? undefined : 'millisecond',
+      });
+    }
+
+    // Capture as transaction with performance data
+    if (metric.rating === 'poor') {
+      // Only send poor metrics to Sentry to reduce noise
+      Sentry.captureMessage(`Poor Web Vital: ${metric.name}`, {
+        level: 'warning',
+        tags: {
+          metric_name: metric.name,
+          metric_rating: metric.rating,
+          web_vital: true,
+        },
+        extra: {
+          value: metric.value,
+          delta: metric.delta,
+          id: metric.id,
+          navigationType: metric.navigationType,
+        },
+      });
+    }
   }
 
   // Log to database for historical tracking

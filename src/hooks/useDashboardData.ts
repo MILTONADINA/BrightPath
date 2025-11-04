@@ -27,36 +27,42 @@ export function useDashboardOverview() {
       const activeStudents = studentsResult.data?.filter(s => s.status === "active").length || 0;
       const totalStudents = studentsResult.count || 0;
 
-      const totalInvoiced = invoicesResult.data?.reduce(
-        (sum, inv) => sum + Number(inv.total_amount), 
+      const totalInvoiced = (invoicesResult.data || []).reduce(
+        (sum, inv) => {
+          const amount = Number(inv?.total_amount || 0);
+          return sum + (isNaN(amount) ? 0 : amount);
+        }, 
         0
-      ) || 0;
+      );
       
-      const totalCollected = invoicesResult.data?.reduce(
-        (sum, inv) => sum + Number(inv.paid_amount || 0), 
+      const totalCollected = (invoicesResult.data || []).reduce(
+        (sum, inv) => {
+          const amount = Number(inv?.paid_amount || 0);
+          return sum + (isNaN(amount) ? 0 : amount);
+        }, 
         0
-      ) || 0;
+      );
 
-      const pendingInvoices = invoicesResult.data?.filter(
-        inv => inv.status === "pending"
-      ).length || 0;
+      const pendingInvoices = (invoicesResult.data || []).filter(
+        inv => inv?.status === "pending"
+      ).length;
 
-      const overdueInvoices = invoicesResult.data?.filter(
-        inv => inv.status === "overdue"
-      ).length || 0;
+      const overdueInvoices = (invoicesResult.data || []).filter(
+        inv => inv?.status === "overdue"
+      ).length;
 
-      const totalAttendance = attendanceResult.data?.length || 0;
-      const presentCount = attendanceResult.data?.filter(
-        a => a.status === "present"
-      ).length || 0;
+      const totalAttendance = (attendanceResult.data || []).length;
+      const presentCount = (attendanceResult.data || []).filter(
+        a => a?.status === "present"
+      ).length;
       
       const attendanceRate = totalAttendance > 0 
         ? (presentCount / totalAttendance) * 100 
         : 0;
 
-      const draftAssessments = assessmentsResult.data?.filter(
-        a => a.status === "draft"
-      ).length || 0;
+      const draftAssessments = (assessmentsResult.data || []).filter(
+        a => a?.status === "draft"
+      ).length;
 
       const verifiedAssessments = assessmentsResult.data?.filter(
         a => a.status === "verified"

@@ -14,7 +14,7 @@ export function useStudentAnalytics() {
         .select("id")
         .eq("tenant_id", profile?.tenant_id!);
 
-      const profileIds = profilesInTenant?.map(p => p.id) || [];
+      const profileIds = (profilesInTenant || []).map(p => p?.id).filter((id): id is string => !!id);
 
       const { count: totalStudents } = await supabase
         .from("students")
@@ -158,7 +158,10 @@ export function useFinancialAnalytics() {
         .select("amount, method, created_at")
         .eq("status", "completed");
 
-      const totalRevenue = payments?.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
+      const totalRevenue = (payments || []).reduce((sum, p) => {
+        const amount = Number(p?.amount || 0);
+        return sum + (isNaN(amount) ? 0 : amount);
+      }, 0);
 
       // Monthly revenue
       const monthlyRevenue: Record<string, number> = {};

@@ -23,7 +23,7 @@ export function StudentGradesView() {
         .select("id")
         .eq("profile_id", profile?.id)
         .maybeSingle();
-      
+
       if (error) throw error;
       if (!data) {
         throw new Error('Student record not found. This account may not be linked to a student profile.');
@@ -62,7 +62,7 @@ export function StudentGradesView() {
         `)
         .eq("student_id", studentData?.id)
         .order("submitted_at", { ascending: false });
-      
+
       if (error) throw error;
       return data;
     },

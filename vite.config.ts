@@ -5,17 +5,17 @@ import { componentTagger } from "lovable-tagger";
 
 /**
  * Vite Configuration
- * 
+ *
  * This file configures the Vite build tool and dev server.
  * Vite is a fast build tool for modern web projects.
- * 
+ *
  * Key configurations:
  * - Server: Development server settings (host, port)
  * - Plugins: React support + component tagging for Lovable
  * - Resolve: Path aliases (@/ maps to /src)
  * - Build: Production build optimizations
  * - Test: Vitest unit testing configuration
- * 
+ *
  * Learn more: https://vitejs.dev/config/
  */
 export default defineConfig(({ mode }) => ({

@@ -82,14 +82,17 @@ export function StudentGradesView() {
     );
   }
 
-  const releasedGrades = grades?.filter(g => g.assessments?.status === "released") || [];
+  const releasedGrades = grades?.filter(g => g?.assessments?.status === "released") || [];
   const averageScore = releasedGrades.length > 0
-    ? (releasedGrades.reduce((sum, g) => sum + Number(g.score), 0) / releasedGrades.length).toFixed(1)
+    ? (releasedGrades.reduce((sum, g) => {
+        const score = Number(g?.score || 0);
+        return sum + (isNaN(score) ? 0 : score);
+      }, 0) / releasedGrades.length).toFixed(1)
     : "N/A";
 
   // Group grades by term
   const gradesByTerm = releasedGrades.reduce((acc, grade) => {
-    const termName = grade.assessments?.terms?.name || "Unknown Term";
+    const termName = grade?.assessments?.terms?.name || "Unknown Term";
     if (!acc[termName]) acc[termName] = [];
     acc[termName].push(grade);
     return acc;

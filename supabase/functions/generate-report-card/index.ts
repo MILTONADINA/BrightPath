@@ -185,6 +185,7 @@ serve(async (req) => {
     // Generate HTML
     const html = generateReportCardHTML(reportData);
 
+    // Log success (production-safe)
     console.log(`Report card generated for student ${studentId}, term ${termId}`);
 
     // Return HTML (in production, convert to PDF using puppeteer)
@@ -195,6 +196,7 @@ serve(async (req) => {
       },
     });
   } catch (error) {
+    // Log error (console.error is acceptable in Edge Functions)
     console.error("Error generating report card:", error);
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return new Response(

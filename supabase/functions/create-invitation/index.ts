@@ -45,12 +45,10 @@ serve(withCors(async (req) => {
       throw new Error('User profile not found');
     }
 
-    // Hash password using Web Crypto API (compatible with Deno)
-    const encoder = new TextEncoder();
-    const dataBytes = encoder.encode(temp_password);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', dataBytes);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const temp_password_hash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    // Hash password using bcrypt (consistent with accept-invitation)
+    const bcrypt = await import("https://deno.land/x/bcrypt@v0.4.1/mod.ts");
+    const salt = await bcrypt.genSalt(10);
+    const temp_password_hash = await bcrypt.hash(temp_password, salt);
 
     // Server-side validations
     if (role === 'hod' && !department_id) {

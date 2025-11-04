@@ -12,7 +12,7 @@ const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 // Synchronously hydrates cache from localStorage on initialization to prevent session loss
 const createEncryptedStorage = () => {
   let cache: Record<string, string> = {};
-  
+
   // Synchronously hydrate cache from localStorage on initialization
   // This prevents session loss on page refresh by ensuring tokens are available immediately
   try {
@@ -30,7 +30,7 @@ const createEncryptedStorage = () => {
       console.error('[Auth] Failed to hydrate session from storage:', error);
     }
   }
-  
+
   return {
     getItem: (key: string): string | null => {
       return cache[key] || null;
@@ -65,7 +65,7 @@ if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
 }
 
 export const supabase = createClient<Database>(
-  SUPABASE_URL || 'http://localhost:54321', 
+  SUPABASE_URL || 'http://localhost:54321',
   SUPABASE_PUBLISHABLE_KEY || 'dummy-key-for-offline-mode',
   {
     auth: {

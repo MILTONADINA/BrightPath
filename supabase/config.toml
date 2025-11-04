@@ -1,11 +1,31 @@
 project_id = "ffvsnhehnjdgowbubxub"
 
+# Payment Functions
 [functions.mpesa-callback]
 verify_jwt = false
 
 [functions.initiate-mpesa-payment]
 verify_jwt = true
 
+[functions.create-stripe-payment-intent]
+verify_jwt = true
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.test-mpesa-connection]
+verify_jwt = true
+
+[functions.test-stripe-connection]
+verify_jwt = true
+
+[functions.subscription-payment-webhook]
+verify_jwt = false
+
+[functions.process-payment-webhook]
+verify_jwt = false
+
+# Communication Functions
 [functions.send-sms]
 verify_jwt = true
 
@@ -15,35 +35,142 @@ verify_jwt = true
 [functions.send-email]
 verify_jwt = true
 
+[functions.send-bulk-sms]
+verify_jwt = true
+
+[functions.send-welcome-email]
+verify_jwt = true
+
+[functions.send-invitation-email]
+verify_jwt = true
+
+[functions.send-email-otp]
+verify_jwt = false
+
+[functions.send-parent-otp]
+verify_jwt = false
+
+[functions.verify-email-otp]
+verify_jwt = false
+
+[functions.verify-parent-otp]
+verify_jwt = false
+
+# Notification & Processing
 [functions.process-notifications]
 verify_jwt = false
 
+[functions.send-event-reminders]
+verify_jwt = false
+
+[functions.sync-attendance-alerts]
+verify_jwt = false
+
+[functions.process-subscription-dunning]
+verify_jwt = false
+
+[functions.process-subscription-reminders]
+verify_jwt = false
+
+# Report Generation
 [functions.generate-report-card]
 verify_jwt = true
 
+[functions.generate-pdf-report]
+verify_jwt = true
+
+[functions.generate-receipt-pdf]
+verify_jwt = true
+
+[functions.generate-student-report]
+verify_jwt = true
+
+[functions.generate-subscription-invoice]
+verify_jwt = true
+
+[functions.generate-subscription-invoice-pdf]
+verify_jwt = true
+
+[functions.generate-user-guide]
+verify_jwt = true
+
+# GDPR Compliance
+[functions.gdpr-export-data]
+verify_jwt = true
+
+[functions.gdpr-delete-data]
+verify_jwt = true
+
+# User Management
+[functions.create-invitation]
+verify_jwt = true
+
+[functions.accept-invitation]
+verify_jwt = true
+
+[functions.resend-invitation]
+verify_jwt = true
+
+[functions.cleanup-expired-invitations]
+verify_jwt = false
+
+[functions.handle-principal-transfer]
+verify_jwt = true
+
+# Onboarding
+[functions.onboarding-signup]
+verify_jwt = false
+
+[functions.onboarding-standalone]
+verify_jwt = true
+
+[functions.onboarding-group]
+verify_jwt = true
+
+[functions.onboarding-confirm]
+verify_jwt = true
+
+# Bulk Operations
+[functions.bulk-import-validate]
+verify_jwt = true
+
+[functions.bulk-import-execute]
+verify_jwt = true
+
+# Data Management
+[functions.compute-usage-snapshot]
+verify_jwt = false
+
+[functions.get-network-usage]
+verify_jwt = true
+
+[functions.validate-message-scope]
+verify_jwt = true
+
+# Scheduled Tasks
+[functions.scheduled-grade-release]
+verify_jwt = false
+
+[functions.scheduled-invoice-generation]
+verify_jwt = false
+
+# Maintenance
+[functions.cleanup-expired-data]
+verify_jwt = false
+
+[functions.cleanup-test-users]
+verify_jwt = false
+
+# Seed Data
 [functions.seed-demo-data]
 verify_jwt = true
 
 [functions.seed-production-test-data]
 verify_jwt = true
 
-[functions.cleanup-expired-data]
-verify_jwt = false
-
-[functions.send-event-reminders]
-verify_jwt = false
-
-[functions.cleanup-test-users]
-verify_jwt = false
-
-[functions.test-mpesa-connection]
+[functions.seed-phase1-data]
 verify_jwt = true
 
-[functions.test-stripe-connection]
-verify_jwt = true
-
-[functions.create-stripe-payment-intent]
-verify_jwt = true
-
-[functions.stripe-webhook]
+# Health Check
+[functions.health]
 verify_jwt = false

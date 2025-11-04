@@ -32,7 +32,7 @@ async function logAuditEvent(supabaseClient: any, event: any) {
 serve(async (req) => {
   const origin = req.headers.get('origin');
   const corsHeaders = getCorsHeaders(origin);
-  
+
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -66,10 +66,16 @@ serve(async (req) => {
 
     const { reason } = await req.json();
 
-    // Get profile
+    // Get profile (explicit columns for security)
     const { data: profile } = await supabaseClient
       .from("profiles")
-      .select("*")
+      .select(`
+        id,
+        tenant_id,
+        school_id,
+        full_name,
+        email
+      `)
       .eq("id", user.id)
       .single();
 

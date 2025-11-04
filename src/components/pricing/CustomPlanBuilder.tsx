@@ -71,7 +71,7 @@ export function CustomPlanBuilder() {
     // Calculate capacity costs (seats + storage)
     let seatCost = 0;
     let storageCost = 0;
-    
+
     Object.entries(parameters).forEach(([key, value]) => {
       if (key === "schools") return; // handled separately for group plans
       const param = pricing[key as keyof typeof pricing];
@@ -92,13 +92,13 @@ export function CustomPlanBuilder() {
     // For group plans, apply multi-school discount to seat component only
     const schoolCount = Math.max(1, Math.floor(Number(parameters.schools) || 1)); // Ensure valid integer
     let totalCapacityCost = capacityCost;
-    
+
     if (planType === "group" && schoolCount > 1) {
       // Multi-school discount: 5% per additional school (max 20% discount)
       const discountPercent = Math.min(0.2, Math.max(0, (schoolCount - 1) * 0.05));
       const seatDiscount = seatCost * discountPercent;
       const discountedSeatCost = Math.max(0, seatCost - seatDiscount);
-      
+
       // Apply discount only to seat component, multiply by school count
       totalCapacityCost = (discountedSeatCost + storageCost) * schoolCount;
     } else if (planType === "group") {

@@ -14,6 +14,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { phoneSchema } from "@/lib/validation";
 import { validateUsername } from "@/lib/auth/usernameAuth";
+import { prodConsole } from "@/lib/production-logger";
 
 interface BulkUserImportDialogProps {
   open: boolean;
@@ -222,7 +223,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
         }
       } catch (usernameError: any) {
         // Log but don't fail validation if username check fails
-        console.warn(`Failed to validate username for row ${rowNum}:`, usernameError);
+        prodConsole.warn(`Failed to validate username for row ${rowNum}:`, usernameError);
         validationIssues.push({
           row: rowNum,
           field: 'username',

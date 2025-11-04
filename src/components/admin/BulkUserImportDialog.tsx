@@ -390,6 +390,24 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
     const uploadedFile = e.target.files?.[0];
     if (!uploadedFile) return;
 
+    // Validate file size (max 10MB)
+    const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+    if (uploadedFile.size > MAX_FILE_SIZE) {
+      toast.error(`File size exceeds maximum limit of ${(MAX_FILE_SIZE / 1024 / 1024).toFixed(0)}MB. Please upload a smaller file.`);
+      return;
+    }
+
+    // Validate file type
+    const allowedTypes = [
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
+      'application/vnd.ms-excel', // .xls
+      'text/csv', // .csv
+    ];
+    if (!allowedTypes.includes(uploadedFile.type) && !uploadedFile.name.match(/\.(xlsx|xls|csv)$/i)) {
+      toast.error("Invalid file type. Please upload an Excel (.xlsx, .xls) or CSV file.");
+      return;
+    }
+
     try {
       const arrayBuffer = await uploadedFile.arrayBuffer();
       const workbook = read(arrayBuffer, { type: "array" });

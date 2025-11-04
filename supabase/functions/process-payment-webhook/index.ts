@@ -32,10 +32,10 @@ serve(withRateLimit(
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Fetch the invoice
+    // Fetch the invoice (explicit columns to avoid over-fetching)
     const { data: invoice, error: invoiceError } = await supabase
       .from("invoices")
-      .select("*")
+      .select("id, invoice_number, total_amount, paid_amount, student_id, status")
       .eq("id", payload.invoiceId)
       .single();
 
@@ -44,59 +44,71 @@ serve(withRateLimit(
     }
 
     if (payload.status === "success") {
-      // Create payment record
-      const { error: paymentError } = await supabase.from("payments").insert({
-        invoice_id: payload.invoiceId,
-        amount: payload.amount,
-        payment_method: payload.paymentMethod,
-        payment_date: new Date().toISOString(),
-        transaction_id: payload.transactionId,
-        reference: payload.reference,
-        status: "completed",
-        metadata: payload.metadata,
-      });
+      // Create payment record first
+      const { data: payment, error: paymentError } = await supabase
+        .from("payments")
+        .insert({
+          invoice_id: payload.invoiceId,
+          amount: payload.amount,
+          payment_method: payload.paymentMethod,
+          payment_date: new Date().toISOString(),
+          transaction_id: payload.transactionId,
+          reference: payload.reference,
+          status: "completed",
+          metadata: payload.metadata,
+        })
+        .select()
+        .single();
 
       if (paymentError) {
         throw new Error(`Failed to create payment: ${paymentError.message}`);
       }
 
-      // Update invoice
-      const newPaidAmount = Number(invoice.paid_amount || 0) + payload.amount;
-      const newBalance = Number(invoice.total_amount) - newPaidAmount;
-      const newStatus = newBalance <= 0 ? "paid" : "partial";
-
-      const { error: updateError } = await supabase
-        .from("invoices")
-        .update({
-          paid_amount: newPaidAmount,
-          balance: newBalance,
-          status: newStatus,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", payload.invoiceId);
-
-      if (updateError) {
-        throw new Error(`Failed to update invoice: ${updateError.message}`);
+      if (!payment) {
+        throw new Error("Payment record not created");
       }
+
+      // Use atomic RPC function to update invoice (prevents race conditions)
+      const { data: updateResult, error: rpcError } = await supabase.rpc(
+        "record_payment_atomic",
+        {
+          p_invoice_id: payload.invoiceId,
+          p_amount: payload.amount,
+          p_payment_id: payment.id,
+        }
+      );
+
+      if (rpcError || !updateResult?.success) {
+        // Rollback payment if invoice update fails
+        await supabase.from("payments").delete().eq("id", payment.id);
+        throw new Error(
+          rpcError?.message || updateResult?.error || "Failed to update invoice atomically"
+        );
+      }
+
+      const newPaidAmount = updateResult.paid_amount;
+      const newStatus = updateResult.status;
 
       // Create notification for successful payment
       const { data: student } = await supabase
         .from("students")
         .select("profile_id")
         .eq("id", invoice.student_id)
-        .single();
+        .maybeSingle();
 
-      if (student) {
+      if (student?.profile_id) {
         await supabase.from("notifications").insert({
           user_id: student.profile_id,
           title: "Payment Received",
-          message: `Payment of ${payload.currency} ${payload.amount} received for invoice #${invoice.invoice_number}`,
+          message: `Payment of ${payload.currency || ""} ${payload.amount} received for invoice #${invoice.invoice_number || invoice.id}`,
           type: "payment",
           priority: "normal",
         });
       }
 
       console.log(`Payment processed successfully: ${payload.transactionId}`);
+
+      const newBalance = Number(invoice.total_amount) - newPaidAmount;
 
       return new Response(
         JSON.stringify({

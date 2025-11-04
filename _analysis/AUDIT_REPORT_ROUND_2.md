@@ -52,23 +52,24 @@
 - Returns 429 status code when limit exceeded
 - User-friendly error message
 
-### 5. 🔴 CRITICAL: Temporary Password Storage
+### 5. ✅ CRITICAL: Temporary Password Storage - FIXED
 **Issue:**
-- Bulk import stores plaintext passwords in `temp_password_hash` field
+- Bulk import stored plaintext passwords in `temp_password_hash` field
 - Security vulnerability - passwords visible in database
-- Current implementation: `temp_password_hash: tempPassword` (plaintext)
+- Inconsistent hashing: `create-invitation` used SHA-256, `accept-invitation` expected bcrypt
 
-**Status:** REQUIRES IMMEDIATE FIX
-**Fix Required:**
-- Create `create-bulk-invitations` Edge Function that:
-  1. Accepts array of users with plaintext passwords
-  2. Hashes passwords server-side using bcrypt (consistent with `accept-invitation`)
-  3. Creates invitations atomically
-  4. Returns credentials for download
-- Alternative: Use RPC function `create_user_invitation` for each user (slower but secure)
-- Never store plaintext passwords in database
+**Status:** ✅ FIXED
+**Fixes Applied:**
+1. Created `create-bulk-invitations` Edge Function that:
+   - Accepts array of users with plaintext passwords
+   - Hashes passwords server-side using bcrypt (consistent with `accept-invitation`)
+   - Creates invitations atomically
+   - Returns credentials for download
+2. Updated `BulkUserImportDialog` to call Edge Function instead of direct database insert
+3. Standardized password hashing: Updated `create-invitation` to use bcrypt instead of SHA-256
+4. All passwords now hashed server-side before database storage
 
-**Note:** The `create-invitation` Edge Function uses SHA-256, but `accept-invitation` expects bcrypt. Need to standardize on bcrypt for consistency.
+**Security:** ✅ Passwords are now properly hashed using bcrypt before storage
 
 ---
 

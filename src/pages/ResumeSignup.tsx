@@ -9,6 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { Loader2, GraduationCap, Mail, CheckCircle2, AlertCircle, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { toast } from "sonner";
+import { prodConsole } from "@/lib/production-logger";
 
 interface SignupIntent {
   id: string;
@@ -62,7 +63,7 @@ export default function ResumeSignup() {
           localStorage.removeItem("signup_intent");
         }
       } catch (err) {
-        console.error("Error parsing saved signup intent:", err);
+        prodConsole.error("Error parsing saved signup intent:", err);
         localStorage.removeItem("signup_intent");
       }
     }
@@ -115,14 +116,14 @@ export default function ResumeSignup() {
         }));
       } catch (storageError: any) {
         // localStorage quota exceeded - log but don't fail
-        console.warn("Failed to save signup intent to localStorage:", storageError);
+        prodConsole.warn("Failed to save signup intent to localStorage:", storageError);
         // Continue anyway - user can still use token
       }
 
       // Try to load onboarding state if user was created (requires auth)
       // This will be done after user confirms email
     } catch (err: any) {
-      console.error("Error loading signup intent:", err);
+      prodConsole.error("Error loading signup intent:", err);
       setError(err.message || "Failed to load signup information");
     } finally {
       setIsLoading(false);
@@ -172,7 +173,7 @@ export default function ResumeSignup() {
 
         await loadSignupIntent(intent.token);
       } catch (err: any) {
-        console.error("Error looking up signup:", err);
+        prodConsole.error("Error looking up signup:", err);
         setError(err.message || "Failed to find signup information");
       } finally {
         setIsLoading(false);
@@ -199,7 +200,7 @@ export default function ResumeSignup() {
 
       toast.success("Resume email sent! Please check your inbox.");
     } catch (err: any) {
-      console.error("Error sending resume email:", err);
+      prodConsole.error("Error sending resume email:", err);
       setError(err.message || "Failed to send resume email");
     } finally {
       setIsResuming(false);
@@ -223,7 +224,7 @@ export default function ResumeSignup() {
         navigate("/school-admin/signup");
       }
     } catch (err) {
-      console.error("Error navigating:", err);
+      prodConsole.error("Error navigating:", err);
       setError("Failed to continue signup. Please try again.");
     }
   };

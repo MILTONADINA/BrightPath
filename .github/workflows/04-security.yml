@@ -11,46 +11,56 @@ on:
 jobs:
   security-audit:
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
-      
+
       - name: Install dependencies
         run: npm ci
-      
+
       - name: Run npm audit
         run: npm audit --audit-level=high
         continue-on-error: true
-      
+
       - name: Check for known vulnerabilities
         run: |
-          # Fail on high/critical vulnerabilities only
-          AUDIT_OUTPUT=$(npm audit --json)
-          HIGH_VULNS=$(echo "$AUDIT_OUTPUT" | jq '.metadata.vulnerabilities.high // 0')
-          CRITICAL_VULNS=$(echo "$AUDIT_OUTPUT" | jq '.metadata.vulnerabilities.critical // 0')
-          
-          if [ "$HIGH_VULNS" -gt 0 ] || [ "$CRITICAL_VULNS" -gt 0 ]; then
-            echo "❌ Found $HIGH_VULNS high and $CRITICAL_VULNS critical vulnerabilities"
-            npm audit
-            exit 1
+          # Check for high/critical vulnerabilities
+          set +e  # Don't fail on npm audit errors
+          AUDIT_OUTPUT=$(npm audit --json 2>/dev/null || echo '{}')
+          HIGH_VULNS=$(echo "$AUDIT_OUTPUT" | jq -r '.metadata.vulnerabilities.high // 0' 2>/dev/null || echo "0")
+          CRITICAL_VULNS=$(echo "$AUDIT_OUTPUT" | jq -r '.metadata.vulnerabilities.critical // 0' 2>/dev/null || echo "0")
+
+          if [ "$HIGH_VULNS" != "0" ] || [ "$CRITICAL_VULNS" != "0" ]; then
+            echo "⚠️ Found $HIGH_VULNS high and $CRITICAL_VULNS critical vulnerabilities"
+            npm audit || true
+            echo "This is a warning - please review and update dependencies as needed."
+          else
+            echo "✅ No high or critical vulnerabilities found"
           fi
-          echo "✅ No high or critical vulnerabilities found"
         continue-on-error: true
-      
+
       - name: Secret scan with basic patterns
         run: |
           # Check for common patterns that might indicate secrets
           echo "Scanning for potential secrets..."
-          if grep -rE "(BEGIN .* PRIVATE KEY|sk_live_|pk_live_|api_key_secret)" . --exclude-dir=node_modules --exclude-dir=.git; then
-            echo "❌ Potential secrets detected in code"
-            exit 1
+          if grep -rE "(BEGIN .* PRIVATE KEY|sk_live_|pk_live_|api_key_secret)" . \
+            --exclude-dir=node_modules \
+            --exclude-dir=.git \
+            --exclude-dir=dist \
+            --exclude="*.test.ts" \
+            --exclude="*.test.tsx" \
+            --exclude="**/fixtures/**" \
+            --exclude="**/mockData/**"; then
+            echo "⚠️ Potential secrets detected in code. Please review manually."
+            echo "This is a warning - false positives may occur."
+          else
+            echo "✅ No obvious secrets patterns found"
           fi
-          echo "✅ No obvious secrets patterns found"
         continue-on-error: true

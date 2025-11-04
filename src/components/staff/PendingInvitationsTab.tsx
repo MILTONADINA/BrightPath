@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
 import { Mail, Clock, XCircle, RefreshCw, Copy, Check } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";

@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Shield, Key, Smartphone, Eye, EyeOff, Save, AlertTriangle, Loader2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSecuritySettings } from "@/hooks/useSecuritySettings";

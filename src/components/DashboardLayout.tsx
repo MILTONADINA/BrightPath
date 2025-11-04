@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/sheet";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
 import { LanguageSelector } from "./localization/LanguageSelector";
 import { AccessibilityMenu } from "./accessibility/AccessibilityMenu";

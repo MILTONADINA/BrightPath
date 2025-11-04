@@ -2,7 +2,7 @@
  * Analytics and tracking utilities with database persistence
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 interface AnalyticsEventProperties {
   [key: string]: string | number | boolean | null | undefined;

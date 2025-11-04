@@ -3,7 +3,7 @@
  * Phase 2.1: Class, subject, and homeroom assignments
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 export interface StaffAssignment {
   id: string;

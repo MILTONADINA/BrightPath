@@ -3,7 +3,7 @@
  * Phase 2.1: Multi-role support with department/title context
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 export interface RoleContext {
   id: string;

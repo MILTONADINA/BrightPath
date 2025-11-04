@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { Loader2, ShieldAlert } from "lucide-react";
 
 export function ChangePasswordPrompt() {

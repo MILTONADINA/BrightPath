@@ -3,7 +3,7 @@
  * Provides functions to generate realistic test data for development and testing
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 export interface TestStudentData {
   full_name: string;

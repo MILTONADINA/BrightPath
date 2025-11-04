@@ -3,7 +3,7 @@
  * Manages usage counters and quota enforcement
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 export interface QuotaStatus {
   allowed: boolean;

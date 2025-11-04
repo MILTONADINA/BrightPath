@@ -50,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [roles, setRoles] = useState<UserRole[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
-  
+
   // Rate limiter for login attempts: 5 attempts per 15 minutes
   const loginRateLimiter = new RateLimiter('login', 5, 15 * 60 * 1000);
 
@@ -79,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
-      
+
       if (session?.user) {
         fetchUserData(session.user.id);
       } else {
@@ -210,11 +210,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = async (identifier: string, password: string) => {
     const identifierKey = identifier.toLowerCase();
-    
+
     // Check rate limit
     const rateLimitResult = await loginRateLimiter.isAllowed(identifierKey);
     if (!rateLimitResult.allowed) {
-      return { 
+      return {
         error: new Error("Too many login attempts. Please try again in 15 minutes.")
       };
     }
@@ -268,7 +268,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // user_identity table doesn't exist, skip
         prodConsole.debug("Reauth timestamp update skipped");
       }
-      
+
       // Reset rate limit on successful login
       await loginRateLimiter.reset(identifierKey);
       // Don't navigate here - let Auth page handle routing after state updates
@@ -281,7 +281,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Clear CSRF token
     const { clearCSRFToken } = await import('@/lib/csrf');
     await clearCSRFToken();
-    
+
     // Sign out from Supabase
     await supabase.auth.signOut();
     setUser(null);
@@ -304,7 +304,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (hasRole("admin") || hasRole("platform_admin") || hasRole("owner")) {
       return true;
     }
-    
+
     // Role-based permission mapping
     const rolePermissions: Record<string, string[]> = {
       principal: ["view_schools", "manage_academic_years", "manage_programs", "view_students", "release_grades", "view_analytics", "send_communications"],

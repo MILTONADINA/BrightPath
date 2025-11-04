@@ -5,7 +5,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;

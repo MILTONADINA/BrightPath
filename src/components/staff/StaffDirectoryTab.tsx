@@ -45,13 +45,13 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
   });
 
   const staff = allStaff?.filter((member) => {
-    const matchesSearch = searchQuery === "" || 
+    const matchesSearch = searchQuery === "" ||
       member.profiles?.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       member.employee_number.toLowerCase().includes(searchQuery.toLowerCase());
-    
+
     // Get department names
     const deptNames = member.departments?.map(d => d.department_name.toLowerCase()) || [];
-    
+
     // Map filter categories to department patterns
     let matchesRole = true;
     if (roleFilter !== "all") {
@@ -64,8 +64,8 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
         matchesRole = !deptNames.some(d => d.includes("teaching") || d === "academic" || d.includes("admin"));
       }
     }
-    
-    const matchesDepartment = departmentFilter === "all" || 
+
+    const matchesDepartment = departmentFilter === "all" ||
       member.departments?.some(d => d.department_name === departmentFilter);
     return matchesSearch && matchesRole && matchesDepartment;
   });
@@ -210,7 +210,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                       <div className="flex flex-wrap gap-1">
                         {member.departments && member.departments.length > 0 ? (
                           member.departments.map((dept, idx) => (
-                            <Badge 
+                            <Badge
                               key={idx}
                               variant={dept.is_primary ? "default" : "outline"}
                             >
@@ -258,15 +258,17 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                           variant="ghost"
                           size="icon"
                           onClick={() => handleEdit(member)}
+                          aria-label="Edit staff member"
                         >
-                          <Edit className="h-4 w-4" />
+                          <Edit className="h-4 w-4" aria-hidden="true" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleDelete(member.id)}
+                          aria-label="Delete staff member"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </Button>
                       </div>
                     </TableCell>

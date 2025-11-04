@@ -66,7 +66,7 @@ const Enrollment = () => {
                     <Button
                       variant="outline"
                       className="w-full"
-                      onClick={() => navigate("/csv-management")}
+                      onClick={() => navigate("/admin/data-tools?type=students")}
                     >
                       Import CSV
                     </Button>
@@ -82,9 +82,16 @@ const Enrollment = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground mb-4">
                     View and manage enrolled students
                   </p>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => navigate("/students")}
+                  >
+                    Go to Student Directory
+                  </Button>
                 </CardContent>
               </Card>
             </>
@@ -126,7 +133,7 @@ const Enrollment = () => {
                     <Button
                       variant="outline"
                       className="w-full"
-                      onClick={() => navigate("/csv-management")}
+                      onClick={() => navigate("/admin/data-tools?type=staff")}
                     >
                       Import CSV
                     </Button>
@@ -142,9 +149,16 @@ const Enrollment = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground mb-4">
                     View and manage staff members
                   </p>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => navigate("/staff")}
+                  >
+                    Go to Staff Directory
+                  </Button>
                 </CardContent>
               </Card>
             </>

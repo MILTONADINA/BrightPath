@@ -55,17 +55,17 @@ export function ImportWizard({
 
   const findBestMatch = (header: string): string | null => {
     const normalized = normalizeHeader(header);
-    
+
     // Direct match
     if (requiredFields.includes(normalized)) return normalized;
-    
+
     // Check aliases
     for (const [field, aliases] of Object.entries(fieldAliases)) {
       if (aliases.some(alias => normalizeHeader(alias) === normalized)) {
         return field;
       }
     }
-    
+
     return null;
   };
 
@@ -74,17 +74,17 @@ export function ImportWizard({
       const cleaned: any = {};
       Object.entries(row).forEach(([key, value]) => {
         let cleanedValue = value;
-        
+
         // Trim strings
         if (typeof value === 'string') {
           cleanedValue = value.trim();
         }
-        
+
         // Apply custom cleaners
         if (dataCleaners[key]) {
           cleanedValue = dataCleaners[key](cleanedValue);
         }
-        
+
         cleaned[key] = cleanedValue;
       });
       return cleaned;
@@ -93,8 +93,8 @@ export function ImportWizard({
 
   const downloadTemplate = () => {
     const allFields = [...requiredFields, ...optionalFields];
-    const templateRows = templateData.length > 0 
-      ? templateData 
+    const templateRows = templateData.length > 0
+      ? templateData
       : [
           allFields.reduce((acc, field) => {
             acc[field] = `Sample ${field.replace(/_/g, ' ')}`;
@@ -105,21 +105,20 @@ export function ImportWizard({
     const ws = utils.json_to_sheet(templateRows);
     const wb = utils.book_new();
     utils.book_append_sheet(wb, ws, "Template");
-    
+
     writeFile(wb, `${title.replace(/\s+/g, '_')}_Template.xlsx`);
-    
+
     toast({
       title: "Template downloaded",
       description: "Fill in the template and upload it to import data",
     });
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const uploadedFile = e.target.files?.[0];
-    if (!uploadedFile) return;
+  const handleFileUpload = async (file: File) => {
+    if (!file) return;
 
     try {
-      const arrayBuffer = await uploadedFile.arrayBuffer();
+      const arrayBuffer = await file.arrayBuffer();
       const workbook = read(arrayBuffer, {
         type: "array",
         cellDates: true,
@@ -156,7 +155,7 @@ export function ImportWizard({
         }
       });
 
-      setFile(uploadedFile);
+      setFile(file);
       setRows(cleanedData);
       setEditedRows(cleanedData);
       setHeaders(detectedHeaders);
@@ -263,9 +262,9 @@ export function ImportWizard({
     const ws = utils.json_to_sheet(errorData);
     const wb = utils.book_new();
     utils.book_append_sheet(wb, ws, "Errors");
-    
+
     writeFile(wb, `${title.replace(/\s+/g, '_')}_Import_Errors.xlsx`);
-    
+
     toast({
       title: "Error report downloaded",
       description: `${validationErrors.length} rows with errors exported`,
@@ -291,23 +290,30 @@ export function ImportWizard({
       <CardContent className="space-y-6">
         {step === "upload" && (
           <div className="space-y-6">
-            <div className="border-2 border-dashed rounded-lg p-12 text-center">
+            <div
+              className="border-2 border-dashed rounded-lg p-12 text-center transition-colors hover:border-primary/50"
+              onDragOver={handleDragOver}
+              onDrop={handleDrop}
+            >
               <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-              <p className="text-sm text-muted-foreground mb-4">
-                Upload CSV, TSV, or Excel file
+              <p className="text-sm text-muted-foreground mb-2">
+                Drag and drop your file here, or
               </p>
               <input
                 type="file"
                 accept=".csv,.tsv,.xlsx,.xls"
-                onChange={handleFileUpload}
+                onChange={handleFileInputChange}
                 className="hidden"
                 id="file-upload"
               />
               <label htmlFor="file-upload">
-                <Button asChild>
+                <Button asChild className="cursor-pointer">
                   <span>Choose file</span>
                 </Button>
               </label>
+              <p className="text-xs text-muted-foreground mt-2">
+                Supported formats: CSV, TSV, Excel (.xlsx, .xls)
+              </p>
             </div>
 
             <div className="border rounded-lg p-6 bg-muted/30">
@@ -419,7 +425,7 @@ export function ImportWizard({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {editedRows.slice(0, 50).map((row, idx) => (
+                  {editedRows.map((row, idx) => (
                     <TableRow key={idx}>
                       <TableCell className="font-medium text-muted-foreground">
                         {idx + 1}
@@ -442,9 +448,9 @@ export function ImportWizard({
               </Table>
             </ScrollArea>
 
-            {editedRows.length > 50 && (
+            {editedRows.length > 100 && (
               <p className="text-xs text-muted-foreground text-center">
-                Showing first 50 rows. All {editedRows.length} rows will be validated.
+                Showing all rows. Scroll to see more. All {editedRows.length} rows will be validated.
               </p>
             )}
 

@@ -22,6 +22,33 @@ serve(withCors(async (req) => {
 
     const { tenant_id, to, message, notification_id, media_url } = await req.json() as SendWhatsAppRequest;
 
+    // Check WhatsApp quota before sending
+    const recipients = Array.isArray(to) ? to : [to];
+    const messageCount = recipients.length;
+
+    const { data: quotaCheck, error: quotaError } = await supabase.rpc('check_quota_available', {
+      p_tenant_id: tenant_id,
+      p_counter_key: 'whatsapp_messages',
+      p_increment: messageCount
+    });
+
+    if (quotaError) {
+      console.error('Quota check error:', quotaError);
+      // Fail open for now, but log the error
+    } else if (quotaCheck && !quotaCheck.allowed) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: 'WhatsApp quota exceeded',
+          details: quotaCheck
+        }),
+        {
+          status: 429,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
     // Get tenant's WhatsApp settings
     const { data: settings, error: settingsError } = await supabase
       .from('whatsapp_settings')
@@ -89,6 +116,15 @@ serve(withCors(async (req) => {
       });
     }
 
+    // Increment WhatsApp usage counter after successful sends
+    if (quotaCheck && quotaCheck.allowed && !quotaCheck.unlimited && results.length > 0) {
+      await supabase.rpc('increment_usage_counter', {
+        p_tenant_id: tenant_id,
+        p_counter_key: 'whatsapp_messages',
+        p_increment: results.length
+      });
+    }
+
     // Update notification status if notification_id provided
     if (notification_id) {
       await supabase
@@ -116,7 +152,7 @@ serve(withCors(async (req) => {
   } catch (error) {
     console.error('WhatsApp sending error:', error);
     const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-    
+
     return new Response(
       JSON.stringify({
         success: false,

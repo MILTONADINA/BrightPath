@@ -122,8 +122,9 @@ export function TeacherAssignmentsTab() {
                         variant="ghost"
                         size="icon"
                         onClick={() => handleDelete(assignment.id)}
+                        aria-label="Delete assignment"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </TableCell>
                   </TableRow>

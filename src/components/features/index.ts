@@ -5,3 +5,4 @@
 
 export { UnifiedFeatureGate } from "./UnifiedFeatureGate";
 export { FeatureGateExample, GatedRouteExample } from "./FeatureGateExample";
+export { RiskyFeatureGuard } from "./RiskyFeatureGuard";

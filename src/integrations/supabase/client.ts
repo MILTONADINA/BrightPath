@@ -25,7 +25,10 @@ const createEncryptedStorage = () => {
       }
     }
   } catch (error) {
-    console.error('[Auth] Failed to hydrate session from storage:', error);
+    // Silent fail - session will be re-established via auth flow
+    if (import.meta.env.DEV) {
+      console.error('[Auth] Failed to hydrate session from storage:', error);
+    }
   }
   
   return {
@@ -36,13 +39,21 @@ const createEncryptedStorage = () => {
       cache[key] = value;
       // Encrypt and persist asynchronously
       import('@/lib/secure-storage').then(({ secureStorage }) => {
-        secureStorage.setItem(key, value).catch(console.error);
+        secureStorage.setItem(key, value).catch((err) => {
+          if (import.meta.env.DEV) {
+            console.error('[Auth] Failed to persist session:', err);
+          }
+        });
       });
     },
     removeItem: (key: string): void => {
       delete cache[key];
       import('@/lib/secure-storage').then(({ secureStorage }) => {
-        secureStorage.removeItem(key).catch(console.error);
+        secureStorage.removeItem(key).catch((err) => {
+          if (import.meta.env.DEV) {
+            console.error('[Auth] Failed to remove session:', err);
+          }
+        });
       });
     },
   };
@@ -68,11 +79,14 @@ export const supabase = createClient<Database>(
           const response = await fetch(url, options);
           return response;
         } catch (error) {
-          console.warn('[Supabase] Network request failed, app may be offline:', error);
           // Import offline handler dynamically
           import('@/lib/offlineMode').then(({ handleSupabaseError }) => {
             handleSupabaseError(error);
           });
+          // Log only in dev to avoid exposing errors in production
+          if (import.meta.env.DEV) {
+            console.warn('[Supabase] Network request failed, app may be offline:', error);
+          }
           throw error;
         }
       }

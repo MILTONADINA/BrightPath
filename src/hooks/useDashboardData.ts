@@ -31,15 +31,15 @@ export function useDashboardOverview() {
         (sum, inv) => {
           const amount = Number(inv?.total_amount || 0);
           return sum + (isNaN(amount) ? 0 : amount);
-        }, 
+        },
         0
       );
-      
+
       const totalCollected = (invoicesResult.data || []).reduce(
         (sum, inv) => {
           const amount = Number(inv?.paid_amount || 0);
           return sum + (isNaN(amount) ? 0 : amount);
-        }, 
+        },
         0
       );
 
@@ -55,9 +55,9 @@ export function useDashboardOverview() {
       const presentCount = (attendanceResult.data || []).filter(
         a => a?.status === "present"
       ).length;
-      
-      const attendanceRate = totalAttendance > 0 
-        ? (presentCount / totalAttendance) * 100 
+
+      const attendanceRate = totalAttendance > 0
+        ? (presentCount / totalAttendance) * 100
         : 0;
 
       const draftAssessments = (assessmentsResult.data || []).filter(

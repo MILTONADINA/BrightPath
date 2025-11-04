@@ -25,27 +25,39 @@ export function validateCriticalEnvs(failFast = true): ValidationResult {
   const errors: string[] = [];
 
   // Critical variables (required in all environments)
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+  const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+  // Try to extract PROJECT_ID from URL if not provided
+  // URL format: https://<project-id>.supabase.co
+  let projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+  if (!projectId && supabaseUrl) {
+    const match = supabaseUrl.match(/https?:\/\/([a-z0-9]+)\.supabase\.co/);
+    if (match && match[1]) {
+      projectId = match[1];
+      console.log(`[Env] Extracted VITE_SUPABASE_PROJECT_ID from URL: ${projectId}`);
+    }
+  }
+
   const criticalVars = {
-    VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
-    VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY,
-    // VITE_SUPABASE_PROJECT_ID is optional - can be derived from URL if needed
-    VITE_SUPABASE_PROJECT_ID: import.meta.env.VITE_SUPABASE_PROJECT_ID,
+    VITE_SUPABASE_URL: supabaseUrl,
+    VITE_SUPABASE_PUBLISHABLE_KEY: publishableKey,
+    VITE_SUPABASE_PROJECT_ID: projectId,
   };
 
-  // Check for missing critical variables (PROJECT_ID is optional)
+  // Check for missing critical variables
   if (!criticalVars.VITE_SUPABASE_URL || criticalVars.VITE_SUPABASE_URL.trim() === '') {
     missing.push('VITE_SUPABASE_URL');
   }
   if (!criticalVars.VITE_SUPABASE_PUBLISHABLE_KEY || criticalVars.VITE_SUPABASE_PUBLISHABLE_KEY.trim() === '') {
     missing.push('VITE_SUPABASE_PUBLISHABLE_KEY');
   }
-  // PROJECT_ID is optional - only warn if missing
+  // PROJECT_ID warning only if we couldn't extract it and it's not set
   if (!criticalVars.VITE_SUPABASE_PROJECT_ID || criticalVars.VITE_SUPABASE_PROJECT_ID.trim() === '') {
-    console.warn('[Env] VITE_SUPABASE_PROJECT_ID is not set. Some features may not work correctly.');
+    console.warn('[Env] VITE_SUPABASE_PROJECT_ID is not set and could not be extracted from URL. Some features may not work correctly.');
   }
 
   // Validate URL format
-  const supabaseUrl = criticalVars.VITE_SUPABASE_URL;
   if (supabaseUrl && !supabaseUrl.match(/^https?:\/\/.+/)) {
     errors.push('VITE_SUPABASE_URL must be a valid URL (starting with http:// or https://)');
   }

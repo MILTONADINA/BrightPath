@@ -119,3 +119,12 @@ jobs:
           fi
           echo "✅ RLS check complete"
         continue-on-error: true
+
+      - name: Validate Deployment Checklist
+        run: |
+          node scripts/validate-deployment-checklist.cjs || {
+            echo "❌ Deployment checklist validation failed"
+            echo "Please review docs/operations/DEPLOYMENT_CHECKLIST.md and fix critical issues"
+            exit 1
+          }
+        continue-on-error: false

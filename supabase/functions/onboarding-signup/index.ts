@@ -1,14 +1,9 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { Resend } from "https://esm.sh/resend@2.0.0";
+import { withCors } from "../_shared/cors-guard.ts";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 interface SignupRequest {
   email: string;
@@ -23,25 +18,21 @@ const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
 function checkRateLimit(key: string): boolean {
   const now = Date.now();
   const limit = rateLimitStore.get(key);
-  
+
   if (!limit || limit.resetAt < now) {
     rateLimitStore.set(key, { count: 1, resetAt: now + 10 * 60 * 1000 }); // 10 minutes
     return true;
   }
-  
+
   if (limit.count >= 5) {
     return false;
   }
-  
+
   limit.count++;
   return true;
 }
 
 const handler = async (req: Request): Promise<Response> => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
   try {
     const { email, password, full_name, choice }: SignupRequest = await req.json();
 
@@ -49,14 +40,14 @@ const handler = async (req: Request): Promise<Response> => {
     if (!email || !password || !full_name || !choice) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
     if (!["group", "standalone"].includes(choice)) {
       return new Response(
         JSON.stringify({ error: "Invalid choice" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -65,7 +56,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (!checkRateLimit(rateLimitKey)) {
       return new Response(
         JSON.stringify({ error: "Too many signup attempts. Please try again later." }),
-        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 429, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -97,13 +88,13 @@ const handler = async (req: Request): Promise<Response> => {
       console.error("Error creating signup intent:", intentError);
       return new Response(
         JSON.stringify({ error: "Failed to create signup request" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 500, headers: { "Content-Type": "application/json" } }
       );
     }
 
     // Send confirmation email
     const confirmUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/onboarding-confirm?token=${token}`;
-    
+
     try {
       await resend.emails.send({
         from: "SchoolHub <onboarding@resend.dev>",
@@ -158,13 +149,13 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     return new Response(
-      JSON.stringify({ 
+      JSON.stringify({
         ok: true,
         message: "Confirmation email sent. Please check your inbox.",
       }),
       {
         status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
       }
     );
   } catch (error: any) {
@@ -173,10 +164,10 @@ const handler = async (req: Request): Promise<Response> => {
       JSON.stringify({ error: error.message }),
       {
         status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
       }
     );
   }
 };
 
-serve(handler);
+serve(withCors(handler));

@@ -165,6 +165,7 @@ const DynamicAppContent = React.lazy(async () => {
     { UpdateNotification },
     { CommandMenu },
     { OnboardingGuard },
+    { SkipToContent },
   ] = await Promise.all([
     import("@/components/ui/toaster"),
     import("@/components/ui/sonner"),
@@ -174,17 +175,13 @@ const DynamicAppContent = React.lazy(async () => {
     import("@/components/pwa/UpdateNotification"),
     import("@/components/navigation/CommandMenu"),
     import("@/components/auth/OnboardingGuard"),
+    import("@/components/accessibility/SkipToContent"),
   ]);
 
   const AppContent = () => (
     <>
       {/* Skip link for keyboard accessibility (WCAG 2.2) */}
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-md focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring"
-      >
-        Skip to main content
-      </a>
+      <SkipToContent />
       <ThemeProvider defaultTheme="system" storageKey="school-hub-theme">
         <TooltipProvider>
           <Toaster />

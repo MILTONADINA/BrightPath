@@ -8,7 +8,7 @@ import "./lib/sentry"; // Initialize error tracking
 if ("serviceWorker" in navigator) {
   const host = window.location.hostname;
   const isPreview = /lovable/i.test(host) || host.endsWith('.lovableproject.com') || host === 'localhost';
-  
+
   // Emergency kill switch: ?sw=off or localStorage 'sw:disable' = '1'
   const params = new URLSearchParams(window.location.search);
   const swParam = params.get('sw');
@@ -18,13 +18,13 @@ if ("serviceWorker" in navigator) {
     localStorage.removeItem('sw:disable');
   }
   const killSwitch = localStorage.getItem('sw:disable') === '1';
-  
+
   if (isPreview || killSwitch) {
     // Unregister service workers and clear caches IMMEDIATELY
     navigator.serviceWorker.getRegistrations().then((registrations) => {
       registrations.forEach((registration) => registration.unregister());
     });
-    
+
     caches.keys().then((cacheNames) => {
       cacheNames.forEach((cacheName) => caches.delete(cacheName));
     });
@@ -63,38 +63,41 @@ if ("serviceWorker" in navigator) {
 const mountApp = async () => {
   try {
     console.log('[Startup] Begin mount');
-    
-    const url = import.meta.env.VITE_SUPABASE_URL;
-    const anon = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-    console.log('[Startup] Env check:', { 
-      urlPresent: !!url, 
-      anonPresent: !!anon,
-      mode: import.meta.env.MODE,
-      prod: import.meta.env.PROD 
-    });
+    // Validate critical environment variables (fails fast in production)
+    const { validateCriticalEnvs } = await import('./lib/validate-critical-envs.ts');
+    const validation = validateCriticalEnvs(import.meta.env.PROD);
 
-    if (!url || !anon) {
-      const missing = [
-        !url ? 'VITE_SUPABASE_URL' : null,
-        !anon ? 'VITE_SUPABASE_PUBLISHABLE_KEY (or VITE_SUPABASE_ANON_KEY)' : null,
-      ].filter(Boolean).join(', ');
+    if (!validation.valid) {
+      console.error('[Startup] Environment validation failed:', {
+        missing: validation.missing,
+        errors: validation.errors,
+        mode: import.meta.env.MODE,
+        prod: import.meta.env.PROD,
+      });
 
-      console.error('[Startup] Missing environment variables:', missing);
-      document.title = 'Configuration Required';
+      // In production, validateCriticalEnvs already throws and shows error page
+      // In development, we just log and return
+      if (!import.meta.env.PROD) {
+        document.title = 'Configuration Required';
+        return;
+      }
+      // Production case: function already threw, this won't execute
       return;
     }
 
+    console.log('[Startup] Environment validation passed');
+
     console.log('[Startup] Loading App...');
     const { default: App } = await import('./App.tsx');
-    
+
     console.log('[Startup] Mounting React...');
     createRoot(document.getElementById('root')!).render(
       <React.StrictMode>
         <App />
       </React.StrictMode>
     );
-    
+
     console.log('[Startup] Mount complete');
   } catch (e) {
     console.error('[Startup] Fatal error:', e);

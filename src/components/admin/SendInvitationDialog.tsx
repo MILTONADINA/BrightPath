@@ -7,10 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Mail, AlertCircle } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { createInvitation } from "@/lib/auth/invitations";
 
 // Validation schema
 const invitationSchema = z.object({
@@ -47,48 +47,46 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
 
       // Generate username from email
       const username = formData.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_');
-      
-      // Generate temporary password
-      const tempPassword = Math.random().toString(36).slice(-12) + Math.random().toString(36).slice(-12).toUpperCase();
-      
-      // Generate invitation token
-      const invitationToken = crypto.randomUUID();
 
-      const { data, error } = await supabase
-        .from("user_invitations_v2")
-        .insert({
-          tenant_id: profile.tenant_id,
-          username: username,
-          display_name: formData.fullName,
-          email: formData.email,
-          phone: formData.phone || null,
-          role: formData.role as any,
-          invited_by: profile.id,
-          temp_password_hash: tempPassword, // In production, this should be hashed server-side
-          invitation_token: invitationToken,
-          expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-        })
-        .select()
-        .single();
+      // Use the createInvitation function which handles:
+      // - Secure password hashing via edge function
+      // - Automatic email sending if configured
+      // - Rate limiting
+      // - Proper invitation workflow
+      const result = await createInvitation({
+        username: username,
+        display_name: formData.fullName,
+        email: formData.email,
+        phone: formData.phone || undefined,
+        role: formData.role,
+        expires_hours: 168, // 7 days
+      });
 
-      if (error) throw error;
-      return data;
+      if (!result.success) {
+        throw new Error(result.error || "Failed to create invitation");
+      }
+
+      return result.invitation;
     },
     onSuccess: () => {
       toast.success("Invitation sent successfully");
       queryClient.invalidateQueries({ queryKey: ["tenant-users"] });
+      queryClient.invalidateQueries({ queryKey: ["invitations"] });
       setFormData({ fullName: "", email: "", phone: "", role: "" });
+      setValidationErrors({});
       onOpenChange(false);
     },
     onError: (error: any) => {
-      toast.error(error.message || "Failed to send invitation");
+      const errorMessage = error.message || "Failed to send invitation";
+      toast.error(errorMessage);
+      console.error("Invitation error:", error);
     },
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setValidationErrors({});
-    
+
     // Validate form data
     try {
       invitationSchema.parse(formData);
@@ -129,7 +127,7 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
                 </AlertDescription>
               </Alert>
             )}
-            
+
             <div className="space-y-2">
               <Label htmlFor="fullName">
                 Full Name <span className="text-destructive">*</span>
@@ -196,8 +194,8 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
               <Label htmlFor="role">
                 Role <span className="text-destructive">*</span>
               </Label>
-              <Select 
-                value={formData.role} 
+              <Select
+                value={formData.role}
                 onValueChange={(value) => {
                   setFormData({ ...formData, role: value });
                   if (validationErrors.role) {

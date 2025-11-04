@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -8,8 +8,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Palette } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2, Palette, AlertTriangle, CheckCircle } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
+import { validateContrast } from "@/lib/accessibility/contrast-validator";
 
 const brandingSchema = z.object({
   primaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
@@ -40,6 +42,31 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
   });
 
   const colors = watch();
+
+  // Validate contrast for primary and secondary colors against white background
+  const primaryContrast = useMemo(() => {
+    if (!colors.primaryColor || !/^#[0-9A-Fa-f]{6}$/.test(colors.primaryColor)) {
+      return null;
+    }
+    return validateContrast(colors.primaryColor, '#ffffff', 'normal');
+  }, [colors.primaryColor]);
+
+  const secondaryContrast = useMemo(() => {
+    if (!colors.secondaryColor || !/^#[0-9A-Fa-f]{6}$/.test(colors.secondaryColor)) {
+      return null;
+    }
+    return validateContrast(colors.secondaryColor, '#ffffff', 'normal');
+  }, [colors.secondaryColor]);
+
+  const accentContrast = useMemo(() => {
+    if (!colors.accentColor || !/^#[0-9A-Fa-f]{6}$/.test(colors.accentColor)) {
+      return null;
+    }
+    return validateContrast(colors.accentColor, '#ffffff', 'normal');
+  }, [colors.accentColor]);
+
+  // Check if any contrast issues exist
+  const hasContrastIssues = primaryContrast?.isCritical || secondaryContrast?.isCritical || accentContrast?.isCritical;
 
   const onSubmit = async (data: BrandingForm) => {
     setIsSaving(true);
@@ -122,6 +149,28 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
               {activeFilled === 'secondary' && errors.secondaryColor && (
                 <p className="text-sm text-destructive">{errors.secondaryColor.message}</p>
               )}
+              {primaryContrast && (
+                <div className="mt-1">
+                  {primaryContrast.passes ? (
+                    <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
+                      <CheckCircle className="h-3 w-3" />
+                      {primaryContrast.message}
+                    </p>
+                  ) : (
+                    <Alert variant={primaryContrast.isCritical ? "destructive" : "default"} className="py-2">
+                      <AlertTriangle className="h-3 w-3" />
+                      <AlertDescription className="text-xs">
+                        {primaryContrast.message}
+                        {primaryContrast.suggestion && (
+                          <span className="block mt-1 text-muted-foreground">
+                            {primaryContrast.suggestion}
+                          </span>
+                        )}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -154,6 +203,28 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
               {activeFilled === 'secondary' && errors.primaryColor && (
                 <p className="text-sm text-destructive">{errors.primaryColor.message}</p>
               )}
+              {secondaryContrast && (
+                <div className="mt-1">
+                  {secondaryContrast.passes ? (
+                    <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
+                      <CheckCircle className="h-3 w-3" />
+                      {secondaryContrast.message}
+                    </p>
+                  ) : (
+                    <Alert variant={secondaryContrast.isCritical ? "destructive" : "default"} className="py-2">
+                      <AlertTriangle className="h-3 w-3" />
+                      <AlertDescription className="text-xs">
+                        {secondaryContrast.message}
+                        {secondaryContrast.suggestion && (
+                          <span className="block mt-1 text-muted-foreground">
+                            {secondaryContrast.suggestion}
+                          </span>
+                        )}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -176,8 +247,41 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
               {errors.accentColor && (
                 <p className="text-sm text-destructive">{errors.accentColor.message}</p>
               )}
+              {accentContrast && (
+                <div className="mt-1">
+                  {accentContrast.passes ? (
+                    <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
+                      <CheckCircle className="h-3 w-3" />
+                      {accentContrast.message}
+                    </p>
+                  ) : (
+                    <Alert variant={accentContrast.isCritical ? "destructive" : "default"} className="py-2">
+                      <AlertTriangle className="h-3 w-3" />
+                      <AlertDescription className="text-xs">
+                        {accentContrast.message}
+                        {accentContrast.suggestion && (
+                          <span className="block mt-1 text-muted-foreground">
+                            {accentContrast.suggestion}
+                          </span>
+                        )}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                </div>
+              )}
             </div>
           </div>
+
+          {hasContrastIssues && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>
+                Some colors do not meet WCAG 2.1 AA accessibility standards.
+                This may affect readability for users with visual impairments.
+                Consider adjusting the colors for better contrast.
+              </AlertDescription>
+            </Alert>
+          )}
 
           <Card>
             <CardHeader>

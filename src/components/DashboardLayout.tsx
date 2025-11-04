@@ -22,6 +22,7 @@ import { IconSidebar } from "./IconSidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { BottomNav } from "@/components/mobile/BottomNav";
 import { PanelLeftOpen, PanelLeftClose } from "lucide-react";
+import { SkipToContent } from "@/components/accessibility/SkipToContent";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -55,6 +56,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   return (
     <div className="flex min-h-screen w-full overflow-hidden">
+      <SkipToContent />
       {/* Desktop Icon Sidebar */}
       {!isMobile && <IconSidebar isExpanded={sidebarExpanded} setIsExpanded={setSidebarExpanded} />}
 

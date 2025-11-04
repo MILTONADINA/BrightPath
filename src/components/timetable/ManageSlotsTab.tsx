@@ -156,15 +156,17 @@ export function ManageSlotsTab() {
                           variant="ghost"
                           size="icon"
                           onClick={() => handleEdit(slot)}
+                          aria-label="Edit slot"
                         >
-                          <Edit className="h-4 w-4" />
+                          <Edit className="h-4 w-4" aria-hidden="true" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleDelete(slot.id)}
+                          aria-label="Delete slot"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </Button>
                       </div>
                     </TableCell>

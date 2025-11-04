@@ -3,7 +3,7 @@
  * CSV templates, imports/exports, data health checks
  */
 
-import { useState, useRef } from "react";
+import React, { useState, useRef } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -15,15 +15,15 @@ import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { runHealthChecks, type HealthCheck } from "@/lib/data-health";
-import { 
-  downloadStudentsTemplate, 
-  downloadStaffTemplate, 
+import {
+  downloadStudentsTemplate,
+  downloadStaffTemplate,
   downloadClassesTemplate,
-  downloadFeesTemplate 
+  downloadFeesTemplate
 } from "@/lib/templates/csv-templates";
 import { ImportWizard } from "@/components/import/ImportWizard";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { bulkImportStaff } from "@/lib/csvParser";
+import { bulkImportStaff, bulkImportStudents } from "@/lib/csvParser";
 import { prodConsole } from "@/lib/production-logger";
 
 export default function DataTools() {
@@ -34,27 +34,27 @@ export default function DataTools() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const templates = [
-    { 
-      name: "Students Import", 
-      type: "students", 
+    {
+      name: "Students Import",
+      type: "students",
       description: "Bulk import student records with guardian info",
       download: downloadStudentsTemplate,
     },
-    { 
-      name: "Staff Import", 
-      type: "staff", 
+    {
+      name: "Staff Import",
+      type: "staff",
       description: "Bulk import staff with roles and departments",
       download: downloadStaffTemplate,
     },
-    { 
-      name: "Classes & Sections", 
-      type: "classes", 
+    {
+      name: "Classes & Sections",
+      type: "classes",
       description: "Import class structures and sections",
       download: downloadClassesTemplate,
     },
-    { 
-      name: "Fee Structures", 
-      type: "fees", 
+    {
+      name: "Fee Structures",
+      type: "fees",
       description: "Import fee profiles and structures",
       download: downloadFeesTemplate,
     },
@@ -65,7 +65,7 @@ export default function DataTools() {
     queryKey: ["import-history", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      
+
       const { data, error } = await supabase
         .from("import_history")
         .select(`
@@ -82,7 +82,7 @@ export default function DataTools() {
         .eq("tenant_id", profile.tenant_id)
         .order("started_at", { ascending: false })
         .limit(10);
-      
+
       if (error) throw error;
       return data;
     },
@@ -116,7 +116,7 @@ export default function DataTools() {
 
   const handleStaffImport = async (data: any[]) => {
     const result = await bulkImportStaff(data);
-    
+
     // Record in import history
     if (profile?.tenant_id && profile?.school_id) {
       await supabase.from("import_history").insert({
@@ -136,7 +136,33 @@ export default function DataTools() {
 
     queryClient.invalidateQueries({ queryKey: ["import-history"] });
     queryClient.invalidateQueries({ queryKey: ["staff"] });
-    
+
+    return result;
+  };
+
+  const handleStudentsImport = async (data: any[]) => {
+    const result = await bulkImportStudents(data);
+
+    // Record in import history
+    if (profile?.tenant_id && profile?.school_id) {
+      await supabase.from("import_history").insert({
+        tenant_id: profile.tenant_id,
+        school_id: profile.school_id,
+        user_id: profile.id,
+        import_type: "students",
+        file_name: "Manual Import",
+        records_total: data.length,
+        records_success: result.success,
+        records_failed: result.failed,
+        records_duplicates: 0,
+        status: result.failed === 0 ? "completed" : "partial",
+        completed_at: new Date().toISOString(),
+      });
+    }
+
+    queryClient.invalidateQueries({ queryKey: ["import-history"] });
+    queryClient.invalidateQueries({ queryKey: ["students"] });
+
     return result;
   };
 
@@ -173,8 +199,8 @@ export default function DataTools() {
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2">
             {templates.map((template) => (
-              <div 
-                key={template.type} 
+              <div
+                key={template.type}
                 className="border rounded-lg p-4 hover:bg-accent/50 transition-colors"
               >
                 <div className="flex items-start justify-between">
@@ -182,8 +208,8 @@ export default function DataTools() {
                     <h4 className="font-medium">{template.name}</h4>
                     <p className="text-sm text-muted-foreground">{template.description}</p>
                   </div>
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     size="sm"
                     onClick={() => handleTemplateDownload(template)}
                     className="ml-2 shrink-0"
@@ -257,9 +283,10 @@ export default function DataTools() {
                   <TableRow>
                     <TableHead>File Name</TableHead>
                     <TableHead>Type</TableHead>
-                    <TableHead>Records</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Date</TableHead>
+                <TableHead>Records</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -282,6 +309,18 @@ export default function DataTools() {
                       </TableCell>
                       <TableCell>
                         {new Date(import_.started_at).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            // Navigate to import details or show dialog
+                            toast.info("Import details view coming soon");
+                          }}
+                        >
+                          View Details
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -324,8 +363,8 @@ export default function DataTools() {
           ) : (
             <div className="space-y-4">
               {healthChecks?.map((check) => (
-                <div 
-                  key={check.id} 
+                <div
+                  key={check.id}
                   className="flex items-center justify-between p-4 border rounded-lg"
                 >
                   <div className="flex-1">
@@ -335,12 +374,12 @@ export default function DataTools() {
                       {check.count === -1 ? "Check failed" : `${check.count} records found`}
                     </p>
                   </div>
-                  <Badge 
-                    variant="outline" 
+                  <Badge
+                    variant="outline"
                     className={getHealthStatusColor(check.status)}
                   >
-                    {check.status === "clean" ? "✓ Clean" : 
-                     check.status === "warning" ? "⚠ Warning" : 
+                    {check.status === "clean" ? "✓ Clean" :
+                     check.status === "warning" ? "⚠ Warning" :
                      "✕ Critical"}
                   </Badge>
                 </div>
@@ -350,7 +389,7 @@ export default function DataTools() {
         </CardContent>
       </Card>
 
-      {/* Import Dialog (Staff only for now) */}
+      {/* Import Dialog - Staff */}
       <Dialog open={importDialogOpen && importType === "staff"} onOpenChange={setImportDialogOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -395,9 +434,63 @@ export default function DataTools() {
         </DialogContent>
       </Dialog>
 
+      {/* Import Dialog - Students */}
+      <Dialog open={importDialogOpen && importType === "students"} onOpenChange={setImportDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Import Students</DialogTitle>
+            <DialogDescription>
+              Upload a CSV or Excel file to bulk import students
+            </DialogDescription>
+          </DialogHeader>
+          <ImportWizard
+            title="Students Import"
+            description="Import multiple students at once"
+            requiredFields={["admission_number", "full_name"]}
+            optionalFields={["email", "phone", "date_of_birth", "gender", "admission_date", "guardian_name", "guardian_phone", "guardian_email", "guardian_relationship", "medical_info"]}
+            fieldAliases={{
+              full_name: ["name", "student name", "full name"],
+              admission_number: ["admission number", "adm no", "student id", "student_id"],
+              date_of_birth: ["dob", "birth date", "date of birth"],
+              guardian_name: ["parent name", "guardian name"],
+              guardian_phone: ["parent phone", "guardian phone"],
+              guardian_email: ["parent email", "guardian email"],
+              guardian_relationship: ["relationship", "relation"],
+              medical_info: ["medical", "health info", "allergies"],
+            }}
+            templateData={[
+              {
+                admission_number: "ADM-2025-001",
+                full_name: "John Doe",
+                email: "john.doe@example.com",
+                phone: "+254712345678",
+                date_of_birth: "2010-03-15",
+                gender: "male",
+                admission_date: "2025-01-15",
+                guardian_name: "Jane Doe",
+                guardian_phone: "+254723456789",
+                guardian_email: "jane.doe@example.com",
+                guardian_relationship: "mother",
+                medical_info: "No known allergies",
+              },
+            ]}
+            dataCleaners={{
+              email: (value) => value.toLowerCase().trim(),
+              guardian_email: (value) => value.toLowerCase().trim(),
+              gender: (value) => value.toLowerCase().trim(),
+            }}
+            onImport={handleStudentsImport}
+            onComplete={() => {
+              setImportDialogOpen(false);
+              setImportType("");
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+
       {/* Placeholder dialog for other import types */}
-      <Dialog 
-        open={importDialogOpen && importType !== "staff" && importType !== ""} 
+      <Dialog
+        open={importDialogOpen && importType !== "staff" && importType !== "students" && importType !== ""}
         onOpenChange={setImportDialogOpen}
       >
         <DialogContent>
@@ -408,9 +501,6 @@ export default function DataTools() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <p className="text-sm">
-              • Students: Go to <strong>Students</strong> page → Import button
-            </p>
             <p className="text-sm">
               • Classes: Go to <strong>Academic Structure</strong> page
             </p>

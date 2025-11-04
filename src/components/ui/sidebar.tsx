@@ -204,7 +204,7 @@ const Sidebar = React.forwardRef<
         )}
         {...props}
       >
-         
+
          <div
            data-sidebar="sidebar"
            className="flex h-full w-full flex-col bg-sidebar group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow"
@@ -232,9 +232,10 @@ const SidebarTrigger = React.forwardRef<React.ElementRef<typeof Button>, React.C
           onClick?.(event);
           toggleSidebar();
         }}
+        aria-label="Toggle sidebar"
         {...props}
       >
-        <PanelLeft />
+        <PanelLeft aria-hidden="true" />
         <span className="sr-only">Toggle Sidebar</span>
       </Button>
     );

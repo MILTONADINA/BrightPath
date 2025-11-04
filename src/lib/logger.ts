@@ -1,8 +1,12 @@
 /**
  * Production-safe logging utility
  * Prevents sensitive data leakage and provides structured logging
+ * Includes correlation IDs for distributed tracing
  */
 import { supabase } from '@/integrations/supabase/client.ts';
+
+// Lightweight ID generator (inline to avoid nanoid dependency)
+const generateId = () => Math.random().toString(36).substring(2, 12);
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
@@ -10,6 +14,7 @@ interface LogContext {
   userId?: string;
   tenantId?: string;
   requestId?: string;
+  correlationId?: string;
   [key: string]: any;
 }
 
@@ -84,8 +89,12 @@ class Logger {
 
   error(message: string, error?: Error | unknown, context?: LogContext): void {
     if (this.shouldLog('error')) {
+      // Generate correlation ID if not provided
+      const correlationId = context?.correlationId || generateId();
+
       const errorContext = {
         ...context,
+        correlationId,
         error: error instanceof Error ? {
           name: error.name,
           message: error.message,
@@ -95,8 +104,16 @@ class Logger {
 
       console.error(this.formatMessage('error', message, errorContext));
 
-      // Log to database asynchronously
-      this.logToDatabase(message, error, context);
+      // Log to database asynchronously with correlation ID
+      this.logToDatabase(message, error, errorContext);
+
+      // Send to Sentry if available with correlation ID
+      if (typeof window !== 'undefined' && (window as any).Sentry) {
+        (window as any).Sentry.captureException(error, {
+          tags: { correlationId },
+          extra: this.sanitizeContext(context),
+        });
+      }
     }
   }
 

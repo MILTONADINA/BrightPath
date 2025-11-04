@@ -45,9 +45,9 @@ export default defineConfig(({ mode }) => ({
     extensions: [".mjs", ".js", ".mts", ".ts", ".jsx", ".tsx", ".json"],
   },
   define: {
-    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(process.env.VITE_SUPABASE_URL ?? 'https://ffvsnhehnjdgowbubxub.supabase.co'),
-    'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZmdnNuaGVobmpkZ293YnVieHViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTkxNzUzNzMsImV4cCI6MjA3NDc1MTM3M30.06V9pGnU1CGaqt02UJnRkwpujQMI1RM3unFdYUbyE6A'),
-    'import.meta.env.VITE_SUPABASE_PROJECT_ID': JSON.stringify(process.env.VITE_SUPABASE_PROJECT_ID ?? 'ffvsnhehnjdgowbubxub'),
+    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(process.env.VITE_SUPABASE_URL),
+    'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(process.env.VITE_SUPABASE_PUBLISHABLE_KEY),
+    'import.meta.env.VITE_SUPABASE_PROJECT_ID': JSON.stringify(process.env.VITE_SUPABASE_PROJECT_ID),
   },
   build: {
     rollupOptions: {
@@ -74,8 +74,8 @@ export default defineConfig(({ mode }) => ({
       },
     },
     // Optimize chunk size
-    // Silence large vendor chunk warnings in CI/production builds
-    chunkSizeWarningLimit: 3000,
+    // Reduced from 3000 to 2500 for better performance
+    chunkSizeWarningLimit: 2500,
     // Source maps for production debugging
     sourcemap: false,
     // Use Terser in production to avoid TDZ/ordering issues in complex vendor chunks
@@ -89,7 +89,9 @@ export default defineConfig(({ mode }) => ({
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: ['./src/tests/setup.ts'],
+    setupFiles: ['./src/tests/setup/setup-tests.ts'],
+    include: ['src/tests/**/*.test.{ts,tsx}'],
+    exclude: ['src/tests/e2e/**/*.test.ts', 'node_modules/**', 'dist/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

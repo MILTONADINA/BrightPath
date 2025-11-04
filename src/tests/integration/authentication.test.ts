@@ -52,9 +52,9 @@ describe('Authentication Integration', () => {
   describe('Sign In', () => {
     it('should call signInWithPassword with correct parameters', async () => {
       const mockSignIn = supabase.auth.signInWithPassword as any;
-      mockSignIn.mockResolvedValue({ 
-        data: { user: { id: '123' }, session: { access_token: 'token' } }, 
-        error: null 
+      mockSignIn.mockResolvedValue({
+        data: { user: { id: '123' }, session: { access_token: 'token' } },
+        error: null
       });
 
       await supabase.auth.signInWithPassword({
@@ -96,9 +96,9 @@ describe('Authentication Integration', () => {
   describe('Session Management', () => {
     it('should get current session', async () => {
       const mockGetSession = supabase.auth.getSession as any;
-      mockGetSession.mockResolvedValue({ 
-        data: { session: { access_token: 'token' } }, 
-        error: null 
+      mockGetSession.mockResolvedValue({
+        data: { session: { access_token: 'token' } },
+        error: null
       });
 
       const result = await supabase.auth.getSession();

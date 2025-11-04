@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/table";
 import { Plus, Trash2, Save } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function GradeScaleSettings() {

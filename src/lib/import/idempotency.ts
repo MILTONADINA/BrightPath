@@ -3,7 +3,7 @@
  * Prevents duplicate imports using natural keys
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 export interface ImportResult {
   created: number;

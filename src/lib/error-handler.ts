@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { logger } from "./logger";
 import { getErrorMessage, getErrorCode, getErrorDetails, isError, hasCode } from "./error-utils";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 export type ErrorType =
   | "network"

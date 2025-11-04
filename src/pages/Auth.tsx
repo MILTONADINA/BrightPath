@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, GraduationCap } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 

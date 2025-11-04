@@ -14,7 +14,7 @@ import {
 import { useCommunications, useSendCommunication, getCommunicationIcon, getCommunicationColor, getStatusColor, CommunicationWithDetails } from "@/hooks/useCommunication";
 import { CreateCommunicationDialog } from "./CommunicationDialog";
 import { formatDistanceToNow } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 

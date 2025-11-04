@@ -20,7 +20,7 @@ import { DiscountManagementCard } from "./billing/DiscountManagementCard";
 import { NotificationPreferencesCard } from "./billing/NotificationPreferencesCard";
 import { AuditLogCard } from "./billing/AuditLogCard";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { BulkInvoiceGenerationDialog } from "./billing/BulkInvoiceGenerationDialog";
 import { useBillingExport } from "@/hooks/useBillingExport";
 import { useToast } from "@/hooks/use-toast";

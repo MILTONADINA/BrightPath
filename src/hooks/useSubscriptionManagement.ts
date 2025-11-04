@@ -1,6 +1,6 @@
 // @ts-nocheck - Types will regenerate after migration
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { toast } from "sonner";
 
 // Subscription Plans

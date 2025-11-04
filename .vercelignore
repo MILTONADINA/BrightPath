@@ -51,4 +51,4 @@ playwright-report/
 test-results/
 
 # Supabase (migrations are already applied)
-supabase/
+/supabase/

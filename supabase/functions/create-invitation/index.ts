@@ -136,7 +136,7 @@ serve(withCors(async (req) => {
     if (email && Deno.env.get('RESEND_API_KEY')) {
       try {
         const invitationLink = `${req.headers.get('origin') || 'https://yourapp.com'}/accept-invite?token=${invitation_token}`;
-        
+
         const emailResult = await supabaseClient.functions.invoke('send-invitation-email', {
           body: {
             invitation_id: invitation.id,
@@ -166,7 +166,7 @@ serve(withCors(async (req) => {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     return new Response(
       JSON.stringify({ success: false, error: errorMessage }),
-      { 
+      {
         status: 400,
         headers: { 'Content-Type': 'application/json' }
       }

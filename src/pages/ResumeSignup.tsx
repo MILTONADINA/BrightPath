@@ -82,7 +82,7 @@ export default function ResumeSignup() {
       // Load signup intent (public read allowed via RLS)
       const { data: intent, error: intentError } = await supabase
         .from("signup_intents")
-        .select("*")
+        .select("id, email, full_name, choice, token, status, expires_at, created_at")
         .eq("token", intentToken)
         .eq("status", "pending")
         .maybeSingle();
@@ -151,7 +151,7 @@ export default function ResumeSignup() {
       try {
         const { data: intents, error: intentError } = await supabase
           .from("signup_intents")
-          .select("*")
+          .select("id, email, full_name, choice, token, status, expires_at, created_at")
           .eq("email", email.toLowerCase().trim())
           .eq("status", "pending")
           .order("created_at", { ascending: false })

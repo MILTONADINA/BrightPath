@@ -159,7 +159,7 @@ export function useCreateStudent() {
 
       const { checkQuotaAvailable, incrementUsage } = await import("@/lib/entitlements/quotaService");
       const quotaCheck = await checkQuotaAvailable(profile.tenant_id, "max_students", 1);
-      
+
       if (!quotaCheck.allowed) {
         throw new Error(quotaCheck.reason || "Student limit reached. Please upgrade your plan.");
       }
@@ -182,7 +182,7 @@ export function useCreateStudent() {
 
       if (error) {
         prodConsole.error("Student creation error:", error);
-        
+
         // Log to database for debugging
         await supabase.from("error_logs").insert({
           tenant_id: profile?.tenant_id || null,
@@ -198,7 +198,7 @@ export function useCreateStudent() {
         }).then(({ error: logError }) => {
           if (logError) prodConsole.error("Failed to log error:", logError);
         });
-        
+
         // Provide user-friendly error messages
         if (error.message?.includes('foreign key constraint')) {
           if (error.message?.includes('school_id') || error.message?.includes('tenant_id')) {
@@ -215,7 +215,7 @@ export function useCreateStudent() {
         if (error.message?.includes('User profile not found')) {
           throw new Error("Your account is not properly set up. Please log out and log back in, or contact support.");
         }
-        
+
         throw new Error(`Failed to create student: ${error.message}`);
       }
 
@@ -225,7 +225,9 @@ export function useCreateStudent() {
       // Increment usage counter after successful creation
       if (profile?.tenant_id) {
         import("@/lib/entitlements/quotaService").then(({ incrementUsage }) => {
-          incrementUsage(profile.tenant_id!, "max_students", 1).catch(console.error);
+          incrementUsage(profile.tenant_id!, "max_students", 1).catch((err) => {
+            prodConsole.error("Failed to increment student usage:", err);
+          });
         });
       }
       queryClient.invalidateQueries({ queryKey: ["students"] });

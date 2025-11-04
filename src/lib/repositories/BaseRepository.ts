@@ -52,7 +52,10 @@ export abstract class BaseRepository<T = any> {
     const { data, error } = await query;
 
     if (error) {
-      console.error(`Error fetching all ${this.tableName}:`, error);
+      // Use production-safe logger
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error(`Error fetching all ${this.tableName}:`, error);
+      });
       return [];
     }
 

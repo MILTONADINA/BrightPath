@@ -337,5 +337,260 @@ describe('Route Accessibility Tests', () => {
       expect(results).toHaveNoViolations();
     });
   });
+
+  describe('Onboarding Steps', () => {
+    it('should have no accessibility violations on BrandingStep', async () => {
+      const BrandingStepModule = await import('@/components/onboarding/steps/BrandingStep');
+      const BrandingStep = BrandingStepModule.default || BrandingStepModule.BrandingStep;
+      const mockProps = {
+        onNext: vi.fn(),
+        onSkip: vi.fn(),
+        correlationId: 'test-123',
+        stepNumber: 0,
+        totalSteps: 5,
+      };
+      const { container } = renderWithProviders(<BrandingStep {...mockProps} />);
+
+      const results = await axe(container, {
+        rules: {
+          'color-contrast': { enabled: false },
+        },
+        tags: ['wcag2a', 'wcag2aa', 'wcag21aa'],
+      });
+
+      const criticalViolations = results.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious'
+      );
+      expect(criticalViolations.length).toBe(0);
+    });
+
+    it('should have accessible form controls in onboarding steps', async () => {
+      const BrandingStepModule = await import('@/components/onboarding/steps/BrandingStep');
+      const BrandingStep = BrandingStepModule.default || BrandingStepModule.BrandingStep;
+      const mockProps = {
+        onNext: vi.fn(),
+        onSkip: vi.fn(),
+        correlationId: 'test-123',
+        stepNumber: 0,
+        totalSteps: 5,
+      };
+      const { container } = renderWithProviders(<BrandingStep {...mockProps} />);
+
+      const results = await axe(container, {
+        rules: {
+          'label': { enabled: true },
+          'color-contrast': { enabled: false },
+        },
+      });
+
+      const formViolations = results.violations.filter(
+        (v) => v.id === 'label' || v.id === 'select-name' || v.id === 'input-button-name'
+      );
+      expect(formViolations.length).toBe(0);
+    });
+
+    it('should have keyboard accessible navigation in onboarding', async () => {
+      const BrandingStepModule = await import('@/components/onboarding/steps/BrandingStep');
+      const BrandingStep = BrandingStepModule.default || BrandingStepModule.BrandingStep;
+      const mockProps = {
+        onNext: vi.fn(),
+        onSkip: vi.fn(),
+        correlationId: 'test-123',
+        stepNumber: 0,
+        totalSteps: 5,
+      };
+      const { container } = renderWithProviders(<BrandingStep {...mockProps} />);
+
+      const results = await axe(container, {
+        rules: {
+          'keyboard': { enabled: true },
+          'color-contrast': { enabled: false },
+        },
+      });
+
+      const keyboardViolations = results.violations.filter(
+        (v) => v.id === 'keyboard' || v.id === 'focus-order-semantics'
+      );
+      expect(keyboardViolations.length).toBe(0);
+    });
+  });
+
+  describe('Payment Dialogs', () => {
+    it('should have no accessibility violations on MpesaPaymentDialog', async () => {
+      const MpesaPaymentDialogModule = await import('@/components/fees/MpesaPaymentDialog');
+      const MpesaPaymentDialog = MpesaPaymentDialogModule.MpesaPaymentDialog || MpesaPaymentDialogModule.default;
+      const mockInvoice = {
+        id: 'test-invoice-1',
+        invoice_number: 'INV-001',
+        student_id: 'test-student',
+        total_amount: 1000,
+        paid_amount: 0,
+        due_date: new Date().toISOString(),
+        status: 'pending',
+      };
+      const mockProps = {
+        open: true,
+        onOpenChange: vi.fn(),
+        invoice: mockInvoice,
+        balance: 1000,
+      };
+      const { container } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
+
+      const results = await axe(container, {
+        rules: {
+          'color-contrast': { enabled: false },
+        },
+        tags: ['wcag2a', 'wcag2aa', 'wcag21aa'],
+      });
+
+      const criticalViolations = results.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious'
+      );
+      expect(criticalViolations.length).toBe(0);
+    });
+
+    it('should have accessible form controls in payment dialogs', async () => {
+      const MpesaPaymentDialogModule = await import('@/components/fees/MpesaPaymentDialog');
+      const MpesaPaymentDialog = MpesaPaymentDialogModule.MpesaPaymentDialog || MpesaPaymentDialogModule.default;
+      const mockInvoice = {
+        id: 'test-invoice-1',
+        invoice_number: 'INV-001',
+        student_id: 'test-student',
+        total_amount: 1000,
+        paid_amount: 0,
+        due_date: new Date().toISOString(),
+        status: 'pending',
+      };
+      const mockProps = {
+        open: true,
+        onOpenChange: vi.fn(),
+        invoice: mockInvoice,
+        balance: 1000,
+      };
+      const { container } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
+
+      const results = await axe(container, {
+        rules: {
+          'label': { enabled: true },
+          'color-contrast': { enabled: false },
+        },
+      });
+
+      const formViolations = results.violations.filter(
+        (v) => v.id === 'label' || v.id === 'select-name' || v.id === 'input-button-name'
+      );
+      expect(formViolations.length).toBe(0);
+    });
+
+    it('should have proper ARIA labels on payment dialog buttons', async () => {
+      const MpesaPaymentDialogModule = await import('@/components/fees/MpesaPaymentDialog');
+      const MpesaPaymentDialog = MpesaPaymentDialogModule.MpesaPaymentDialog || MpesaPaymentDialogModule.default;
+      const mockInvoice = {
+        id: 'test-invoice-1',
+        invoice_number: 'INV-001',
+        student_id: 'test-student',
+        total_amount: 1000,
+        paid_amount: 0,
+        due_date: new Date().toISOString(),
+        status: 'pending',
+      };
+      const mockProps = {
+        open: true,
+        onOpenChange: vi.fn(),
+        invoice: mockInvoice,
+        balance: 1000,
+      };
+      const { container } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
+
+      const results = await axe(container, {
+        rules: {
+          'button-name': { enabled: true },
+          'color-contrast': { enabled: false },
+        },
+      });
+
+      const buttonViolations = results.violations.filter(
+        (v) => v.id === 'button-name'
+      );
+      expect(buttonViolations.length).toBe(0);
+    });
+  });
+
+  describe('Finance Tables', () => {
+    it('should have no accessibility violations on payments page', async () => {
+      const FinancePaymentsModule = await import('@/pages/finance/FinancePayments');
+      const FinancePayments = FinancePaymentsModule.default || FinancePaymentsModule;
+      const { container } = renderWithProviders(<FinancePayments />);
+
+      const results = await axe(container, {
+        rules: {
+          'color-contrast': { enabled: false },
+        },
+        tags: ['wcag2a', 'wcag2aa', 'wcag21aa'],
+      });
+
+      const criticalViolations = results.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious'
+      );
+      expect(criticalViolations.length).toBe(0);
+    });
+
+    it('should have no accessibility violations on receipts page', async () => {
+      const FinanceReceiptsModule = await import('@/pages/finance/FinanceReceipts');
+      const FinanceReceipts = FinanceReceiptsModule.default || FinanceReceiptsModule;
+      const { container } = renderWithProviders(<FinanceReceipts />);
+
+      const results = await axe(container, {
+        rules: {
+          'color-contrast': { enabled: false },
+        },
+        tags: ['wcag2a', 'wcag2aa', 'wcag21aa'],
+      });
+
+      const criticalViolations = results.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious'
+      );
+      expect(criticalViolations.length).toBe(0);
+    });
+
+    it('should have accessible table markup on finance pages', async () => {
+      const FinancePaymentsModule = await import('@/pages/finance/FinancePayments');
+      const FinancePayments = FinancePaymentsModule.default || FinancePaymentsModule;
+      const { container } = renderWithProviders(<FinancePayments />);
+
+      const results = await axe(container, {
+        rules: {
+          'table-fake-caption': { enabled: true },
+          'th-has-data-cells': { enabled: true },
+          'scope-attr-valid': { enabled: true },
+          'color-contrast': { enabled: false },
+        },
+      });
+
+      const tableViolations = results.violations.filter(
+        (v) => v.id === 'table-fake-caption' || v.id === 'th-has-data-cells' || v.id === 'scope-attr-valid'
+      );
+      expect(tableViolations.length).toBe(0);
+    });
+
+    it('should have proper heading hierarchy on finance pages', async () => {
+      const FinancePaymentsModule = await import('@/pages/finance/FinancePayments');
+      const FinancePayments = FinancePaymentsModule.default || FinancePaymentsModule;
+      const { container } = renderWithProviders(<FinancePayments />);
+
+      const results = await axe(container, {
+        rules: {
+          'heading-order': { enabled: true },
+          'page-has-heading-one': { enabled: true },
+          'color-contrast': { enabled: false },
+        },
+      });
+
+      const headingViolations = results.violations.filter(
+        (v) => v.id === 'heading-order' || v.id === 'page-has-heading-one'
+      );
+      expect(headingViolations.length).toBe(0);
+    });
+  });
 });
 

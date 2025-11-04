@@ -32,14 +32,14 @@ export default function LibraryManagement() {
         .select("id, title, author, isbn, publisher, category, total_copies, available_copies, created_at, updated_at")
         .order("title")
         .limit(1000); // Prevent unbounded queries
-      
+
       if (searchTerm && searchTerm.trim()) {
         // Sanitize search query to prevent SQL injection
         const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
         const sanitizedQuery = sanitizeSearchQuery(searchTerm.trim());
         query = query.or(`title.ilike.%${sanitizedQuery}%,author.ilike.%${sanitizedQuery}%,isbn.ilike.%${sanitizedQuery}%`);
       }
-      
+
       const { data, error } = await query;
       if (error) throw error;
       return data;

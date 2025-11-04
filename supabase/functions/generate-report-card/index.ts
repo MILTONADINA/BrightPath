@@ -72,7 +72,7 @@ function generateReportCardHTML(data: any): string {
       <div class="footer">
         <p><strong>Total Marks:</strong> ${grades.reduce((sum: number, g: any) => sum + g.score, 0)} / ${grades.reduce((sum: number, g: any) => sum + g.total_marks, 0)}</p>
         <p><strong>Average:</strong> ${(grades.reduce((sum: number, g: any) => sum + (g.score / g.total_marks * 100), 0) / grades.length).toFixed(2)}%</p>
-        
+
         <div style="display: flex; justify-content: space-between; margin-top: 60px;">
           <div class="signature">
             Class Teacher

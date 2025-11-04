@@ -2,7 +2,7 @@
  * Production-safe logging utility
  * Prevents sensitive data leakage and provides structured logging
  */
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client.ts';
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 

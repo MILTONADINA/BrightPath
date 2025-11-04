@@ -2,6 +2,7 @@
  * Production-safe logging utility
  * Prevents sensitive data leakage and provides structured logging
  */
+import { supabase } from '@/integrations/supabase/client';
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
@@ -101,7 +102,7 @@ class Logger {
 
   private async logToDatabase(message: string, error?: Error | unknown, context?: LogContext): Promise<void> {
     try {
-      const { supabase } = await import('@/integrations/supabase/client');
+      
       
       const errorMessage = error instanceof Error ? error.message : String(error);
       const stackTrace = error instanceof Error ? error.stack : undefined;

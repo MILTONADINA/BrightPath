@@ -58,21 +58,38 @@ export default function PlanSelection() {
 
       // Deactivate current plan
       if (currentPlan) {
-        await supabase
+        const { error: updateError } = await supabase
           .from("tenant_plans")
           .update({ status: "inactive" })
           .eq("id", currentPlan.id);
+
+        if (updateError) {
+          throw new Error(`Failed to deactivate current plan: ${updateError.message}`);
+        }
+      }
+
+      if (!profile?.tenant_id) {
+        throw new Error("Tenant information missing");
       }
 
       // Create new plan (type assertion for custom fields)
-      const { error } = await supabase.from("tenant_plans").insert({
+      const { error, data } = await supabase.from("tenant_plans").insert({
         tenant_id: profile.tenant_id,
         plan_tier: planTier as any,
         status: "active",
         billing_cycle: billingCycle,
-      } as any);
+      } as any).select();
 
-      if (error) throw error;
+      if (error) {
+        if (error.code === "23505") {
+          throw new Error("A plan is already active for this tenant");
+        }
+        throw error;
+      }
+
+      if (!data || data.length === 0) {
+        throw new Error("Failed to create plan - no data returned");
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tenant-plan"] });

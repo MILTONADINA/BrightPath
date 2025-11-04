@@ -106,14 +106,17 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
           .select("currency")
           .eq("id", profile.tenant_id)
           .maybeSingle();
-        
+
         if (!tenantError && tenant?.currency) {
           setDefaultCurrency(tenant.currency);
           setValue("currency", tenant.currency);
         }
       } catch (error) {
         // Silent fail - currency is optional
-        console.error("Failed to load user currency:", error);
+        // Use production-safe logger if available
+        if (import.meta.env.DEV) {
+          console.error("Failed to load user currency:", error);
+        }
       }
     };
     loadUserCurrency();
@@ -129,7 +132,7 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
       });
       return;
     }
-    
+
     // Initialize school entries
     const newSchools = Array.from({ length: count }, (_, i) => ({
       name: "",

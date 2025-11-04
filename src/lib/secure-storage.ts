@@ -49,12 +49,12 @@ class SecureStorageImpl {
 
   /**
    * Encrypt data using AES-GCM
-   * Falls back to base64 encoding if no encryption key is set (DEV ONLY)
+   * FAILS CLOSED - throws if no encryption key is set (production safety)
    */
   async encrypt(data: string): Promise<string> {
-    // Fallback to unencrypted storage if no key (dev only)
+    // CRITICAL SECURITY: Fail closed if no encryption key
     if (!this.hasEncryptionKey()) {
-      return btoa(data);
+      throw new Error('CRITICAL SECURITY: VITE_STORAGE_ENCRYPTION_KEY must be set. Generate one with: openssl rand -base64 32');
     }
 
     try {
@@ -88,16 +88,12 @@ class SecureStorageImpl {
 
   /**
    * Decrypt data using AES-GCM
-   * Falls back to base64 decoding if no encryption key is set
+   * FAILS CLOSED - throws if no encryption key is set (production safety)
    */
   async decrypt(data: string): Promise<string> {
-    // Fallback to unencrypted storage if no key
+    // CRITICAL SECURITY: Fail closed if no encryption key
     if (!this.hasEncryptionKey()) {
-      try {
-        return atob(data);
-      } catch {
-        return data; // Return as-is if not base64
-      }
+      throw new Error('CRITICAL SECURITY: VITE_STORAGE_ENCRYPTION_KEY must be set. Generate one with: openssl rand -base64 32');
     }
 
     try {

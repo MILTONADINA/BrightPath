@@ -34,7 +34,7 @@ export function useAccessibility() {
       try {
         const { data, error } = await supabase
           .from("accessibility_preferences" as any)
-          .select("*")
+          .select("id, user_id, high_contrast, large_text, reduced_motion, screen_reader_mode, keyboard_navigation, focus_indicators, dark_mode_style, created_at, updated_at")
           .eq("user_id", profile?.id!)
           .maybeSingle();
 

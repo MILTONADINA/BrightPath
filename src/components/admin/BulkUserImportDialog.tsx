@@ -209,14 +209,25 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
         });
       }
 
-      // Check if username already exists
-      const usernameValidation = await validateUsername(username);
-      if (!usernameValidation.valid) {
+      // Check if username already exists (with error handling)
+      try {
+        const usernameValidation = await validateUsername(username);
+        if (!usernameValidation.valid) {
+          validationIssues.push({
+            row: rowNum,
+            field: 'username',
+            message: usernameValidation.error || `Username ${username} is already taken`,
+            severity: 'error'
+          });
+        }
+      } catch (usernameError: any) {
+        // Log but don't fail validation if username check fails
+        console.warn(`Failed to validate username for row ${rowNum}:`, usernameError);
         validationIssues.push({
           row: rowNum,
           field: 'username',
-          message: `Username ${username} is already taken`,
-          severity: 'error'
+          message: `Unable to validate username: ${username}. Please check manually.`,
+          severity: 'warning'
         });
       }
 

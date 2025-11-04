@@ -9,6 +9,26 @@ interface ResumeEmailRequest {
   email: string;
 }
 
+// Rate limiting: simple in-memory store
+const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(key: string): boolean {
+  const now = Date.now();
+  const limit = rateLimitStore.get(key);
+
+  if (!limit || limit.resetAt < now) {
+    rateLimitStore.set(key, { count: 1, resetAt: now + 15 * 60 * 1000 }); // 15 minutes
+    return true;
+  }
+
+  if (limit.count >= 3) {
+    return false; // Max 3 resume emails per 15 minutes
+  }
+
+  limit.count++;
+  return true;
+}
+
 const handler = async (req: Request): Promise<Response> => {
   try {
     if (req.method === "OPTIONS") {
@@ -23,6 +43,15 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const { email }: ResumeEmailRequest = await req.json();
+
+    // Rate limiting
+    const rateLimitKey = `${email}:${req.headers.get("x-forwarded-for") || "unknown"}`;
+    if (!checkRateLimit(rateLimitKey)) {
+      return new Response(
+        JSON.stringify({ error: "Too many resume email requests. Please try again in 15 minutes." }),
+        { status: 429, headers: { "Content-Type": "application/json" } }
+      );
+    }
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return new Response(

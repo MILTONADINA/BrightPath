@@ -21,6 +21,33 @@ serve(withCors(async (req) => {
 
     const { tenant_id, to, message, notification_id } = await req.json() as SendSMSRequest;
 
+    // Check SMS quota before sending
+    const recipients = Array.isArray(to) ? to : [to];
+    const messageCount = recipients.length;
+
+    const { data: quotaCheck, error: quotaError } = await supabase.rpc('check_quota_available', {
+      p_tenant_id: tenant_id,
+      p_counter_key: 'sms_messages',
+      p_increment: messageCount
+    });
+
+    if (quotaError) {
+      console.error('Quota check error:', quotaError);
+      // Fail open for now, but log the error
+    } else if (quotaCheck && !quotaCheck.allowed) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: 'SMS quota exceeded',
+          details: quotaCheck
+        }),
+        {
+          status: 429,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
     // Get tenant's SMS settings
     const { data: settings, error: settingsError } = await supabase
       .from('sms_settings')
@@ -71,6 +98,15 @@ serve(withCors(async (req) => {
       throw new Error(`SMS API error: ${JSON.stringify(result)}`);
     }
 
+    // Increment SMS usage counter after successful send
+    if (quotaCheck && quotaCheck.allowed && !quotaCheck.unlimited) {
+      await supabase.rpc('increment_usage_counter', {
+        p_tenant_id: tenant_id,
+        p_counter_key: 'sms_messages',
+        p_increment: messageCount
+      });
+    }
+
     // Update notification status if notification_id provided
     if (notification_id) {
       await supabase
@@ -98,7 +134,7 @@ serve(withCors(async (req) => {
   } catch (error) {
     console.error('SMS sending error:', error);
     const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-    
+
     return new Response(
       JSON.stringify({
         success: false,

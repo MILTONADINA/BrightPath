@@ -1,9 +1,11 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { withHmacAuth } from "../_shared/hmac-auth.ts";
+import { withRateLimit } from "../_shared/rate-limiter-edge.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-webhook-signature, x-webhook-timestamp",
 };
 
 interface PaymentWebhook {
@@ -17,10 +19,8 @@ interface PaymentWebhook {
   metadata?: Record<string, any>;
 }
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+serve(withRateLimit(
+  withHmacAuth(async (req) => {
 
   try {
     const payload: PaymentWebhook = await req.json();
@@ -151,4 +151,6 @@ serve(async (req) => {
       }
     );
   }
-});
+}, 'HMAC_WEBHOOK_SECRET_PAYMENT_PROCESS', corsHeaders),
+  { maxRequests: 20, windowMs: 60000, keyPrefix: 'process-payment-webhook' }
+));

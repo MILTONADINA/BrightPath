@@ -8,25 +8,11 @@ import { TeacherAssignmentsTab } from "@/components/staff/TeacherAssignmentsTab"
 import { UserInvitationForm } from "@/components/admin/UserInvitationForm";
 import { Users, UserCheck, Building2, BookOpen } from "lucide-react";
 import { ProtectedFeature, usePermission } from "@/lib/rbac";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
 
 const Staff = () => {
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
   const { data: stats } = useStaffStats();
   const canManageStaff = usePermission("manage_staff");
-  const canViewStaff = usePermission("view_staff");
-
-  if (!canViewStaff && !canManageStaff) {
-    return (
-      <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
-        <AlertDescription>
-          You don't have permission to access staff management.
-        </AlertDescription>
-      </Alert>
-    );
-  }
 
   return (
     <div className="space-y-6 sm:space-y-6">
@@ -40,7 +26,7 @@ const Staff = () => {
 
         {/* Statistics Cards */}
         <div className="grid gap-4 sm:gap-4 grid-cols-2 md:grid-cols-4">
-          <Card 
+          <Card
             className={`cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
               selectedFilter === "all" ? "ring-2 ring-primary" : ""
             }`}
@@ -56,7 +42,7 @@ const Staff = () => {
               <p className="text-3xl sm:text-2xl font-bold">{stats?.totalStaff || 0}</p>
             </CardContent>
           </Card>
-          <Card 
+          <Card
             className={`cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
               selectedFilter === "teacher" ? "ring-2 ring-success" : ""
             }`}
@@ -72,7 +58,7 @@ const Staff = () => {
               <p className="text-3xl sm:text-2xl font-bold text-success">{stats?.teachers || 0}</p>
             </CardContent>
           </Card>
-          <Card 
+          <Card
             className={`cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
               selectedFilter === "admin" ? "ring-2 ring-warning" : ""
             }`}
@@ -88,7 +74,7 @@ const Staff = () => {
               <p className="text-3xl sm:text-2xl font-bold text-warning">{stats?.admin || 0}</p>
             </CardContent>
           </Card>
-          <Card 
+          <Card
             className={`cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
               selectedFilter === "support" ? "ring-2 ring-blue-500" : ""
             }`}

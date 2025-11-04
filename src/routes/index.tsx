@@ -43,7 +43,7 @@ export function AppRoutes() {
         {publicRoutes}
 
         {/* Protected Routes with Role-Based Layout */}
-        <Route element={<ErrorBoundary><ProtectedRoute><></></ProtectedRoute></ErrorBoundary>}>
+        <Route element={<ErrorBoundary><ProtectedRoute /></ErrorBoundary>}>
           <Route element={<RoleBasedLayout />}>
             {dashboardRoutes}
             {adminRoutes}

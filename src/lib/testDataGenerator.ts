@@ -30,24 +30,24 @@ const GUARDIAN_RELATIONSHIPS = ["Father", "Mother", "Guardian", "Uncle", "Aunt",
  */
 export function generateTestStudent(index: number): TestStudentData {
   const isMale = Math.random() > 0.5;
-  const firstName = isMale 
+  const firstName = isMale
     ? FIRST_NAMES_MALE[Math.floor(Math.random() * FIRST_NAMES_MALE.length)]
     : FIRST_NAMES_FEMALE[Math.floor(Math.random() * FIRST_NAMES_FEMALE.length)];
   const lastName = LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)];
   const fullName = `${firstName} ${lastName}`;
-  
+
   const year = 2010 + Math.floor(Math.random() * 8); // Ages 7-14
   const month = String(Math.floor(Math.random() * 12) + 1).padStart(2, '0');
   const day = String(Math.floor(Math.random() * 28) + 1).padStart(2, '0');
   const dateOfBirth = `${year}-${month}-${day}`;
-  
+
   const admissionYear = new Date().getFullYear();
   const admissionNumber = `STU${admissionYear}${String(index + 1).padStart(4, '0')}`;
-  
+
   const guardianFirstName = isMale ? FIRST_NAMES_MALE[0] : FIRST_NAMES_FEMALE[0];
   const guardianName = `${guardianFirstName} ${lastName}`;
   const guardianRelationship = GUARDIAN_RELATIONSHIPS[Math.floor(Math.random() * GUARDIAN_RELATIONSHIPS.length)];
-  
+
   return {
     full_name: fullName,
     email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}@testschool.com`,
@@ -75,7 +75,7 @@ export async function createTestStudents(count: number, onProgress?: (current: n
   for (let i = 0; i < count; i++) {
     try {
       const studentData = generateTestStudent(i);
-      
+
       const { data, error } = await supabase.rpc('create_student_with_profile', {
         p_full_name: studentData.full_name,
         p_email: studentData.email,
@@ -92,10 +92,10 @@ export async function createTestStudents(count: number, onProgress?: (current: n
       });
 
       if (error) throw error;
-      
+
       results.success.push(studentData.full_name);
       if (onProgress) onProgress(i + 1, count);
-      
+
     } catch (error) {
       results.failed.push({
         index: i,
@@ -146,20 +146,20 @@ export async function createTestAssessment(
 export async function generateTestGrades(assessmentId: string, studentIds: string[], totalMarks: number = 100) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
-  
+
   const { data: profile } = await supabase
     .from("profiles")
     .select("tenant_id")
     .eq("id", user.id)
     .single();
-  
+
   if (!profile) throw new Error("Profile not found");
 
   const grades = studentIds.map(studentId => {
     // Generate realistic grade distribution
     const random = Math.random();
     let score: number;
-    
+
     if (random < 0.1) {
       // 10% excellent (90-100)
       score = 90 + Math.floor(Math.random() * 11);
@@ -188,7 +188,7 @@ export async function generateTestGrades(assessmentId: string, studentIds: strin
 
   const { error } = await supabase.from('grades').insert(grades);
   if (error) throw error;
-  
+
   return grades.length;
 }
 
@@ -205,7 +205,7 @@ export async function generateTestInvoices(studentIds: string[], termId: string,
     try {
       const invoiceNumber = `INV${new Date().getFullYear()}${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`;
       const totalAmount = Math.floor(Math.random() * 50000) + 10000; // 10,000 - 60,000
-      
+
       const { data: invoice, error: invoiceError } = await supabase
         .from('invoices')
         .insert({
@@ -277,9 +277,18 @@ export async function cleanupTestData(confirmationText: string) {
  * Validation utilities
  */
 export function validatePhone(phone: string): boolean {
-  // Simple phone validation without config dependency
-  const phoneRegex = /^(\+)?[0-9]{10,15}$/;
-  return phoneRegex.test(phone.replace(/[\s\-()]/g, ''));
+  // Simple phone validation for Kenya format: +254 followed by 9 digits (total 13 after +)
+  // Reject SQL injection, XSS, and invalid formats
+  const cleaned = phone.replace(/[\s\-()]/g, '');
+
+  // Reject malicious patterns
+  if (/[<>'";()]/.test(cleaned) || cleaned.toLowerCase().includes('script') || cleaned.toLowerCase().includes('drop') || cleaned.toLowerCase().includes('union')) {
+    return false;
+  }
+
+  // Kenya format: +254 followed by exactly 9 digits (must start with 7 or 1)
+  const kenyaPhoneRegex = /^\+254[17]\d{8}$/;
+  return kenyaPhoneRegex.test(cleaned);
 }
 
 export function validateEmail(email: string): boolean {

@@ -11,47 +11,47 @@ const configSchema = z.object({
     cleanupIntervalMs: z.number().min(60000).default(300000), // 5 minutes
     defaultTtlMs: z.number().min(0).default(300000), // 5 minutes
   }),
-  
+
   websocket: z.object({
     maxReconnectAttempts: z.number().min(1).max(20).default(5),
     maxReconnectDelayMs: z.number().min(1000).max(120000).default(30000),
     reconnectBaseDelayMs: z.number().min(100).max(10000).default(1000),
   }),
-  
+
   ui: z.object({
     debounceMs: z.number().min(0).max(5000).default(300),
     throttleMs: z.number().min(0).max(5000).default(100),
     phonePlaceholder: z.string().default('+254 7XX XXX XXX'),
   }),
-  
+
   retry: z.object({
     maxRetries: z.number().min(1).max(10).default(3),
     baseDelayMs: z.number().min(100).max(10000).default(1000),
   }),
-  
+
   db: z.object({
     queryLimit: z.number().min(1).max(10000).default(1000),
     batchSize: z.number().min(1).max(1000).default(100),
   }),
-  
+
   auth: z.object({
     resendCooldownMs: z.number().min(1000).max(300000).default(60000), // 1 minute
     otpCooldownMs: z.number().min(1000).max(300000).default(60000), // 1 minute
     sessionTimeoutMs: z.number().min(300000).max(86400000).default(3600000), // 1 hour
   }),
-  
+
   validation: z.object({
     phoneRegex: z.string().default('^\\+254[17]\\d{8}$'), // Kenya format
     maxNameLength: z.number().min(1).max(1000).default(100),
     maxEmailLength: z.number().min(1).max(1000).default(255),
     maxMessageLength: z.number().min(1).max(100000).default(10000),
   }),
-  
+
   currency: z.object({
     default: z.string().length(3).default('KES'),
     supported: z.array(z.string().length(3)).default(['KES', 'USD', 'GBP', 'EUR']),
   }),
-  
+
   upload: z.object({
     maxFileSizeMb: z.number().min(1).max(1000).default(10),
     allowedImageTypes: z.array(z.string()).default(['image/jpeg', 'image/png', 'image/gif', 'image/webp']),
@@ -127,7 +127,7 @@ export function initializeAppConfig(overrides?: Partial<AppConfig>): AppConfig {
       ...defaultConfig,
       ...overrides,
     };
-    
+
     activeConfig = configSchema.parse(mergedConfig);
     return activeConfig;
   } catch (error) {
@@ -147,11 +147,18 @@ export function getAppConfig(): AppConfig {
  * Update configuration at runtime (use sparingly)
  */
 export function updateAppConfig(updates: Partial<AppConfig>): AppConfig {
-  activeConfig = configSchema.parse({
-    ...activeConfig,
-    ...updates,
-  });
-  return activeConfig;
+  try {
+    const mergedConfig = {
+      ...activeConfig,
+      ...updates,
+    };
+    activeConfig = configSchema.parse(mergedConfig);
+    return activeConfig;
+  } catch (error) {
+    console.error('Configuration update validation failed:', error);
+    // Return current config unchanged on validation failure
+    return activeConfig;
+  }
 }
 
 // Initialize with defaults

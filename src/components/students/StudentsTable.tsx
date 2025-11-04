@@ -31,10 +31,10 @@ interface StudentsTableProps {
   onSelectionChange?: (selected: string[]) => void;
 }
 
-export function StudentsTable({ 
-  searchQuery, 
+export function StudentsTable({
+  searchQuery,
   selectedStudents = [],
-  onSelectionChange 
+  onSelectionChange
 }: StudentsTableProps) {
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -127,7 +127,7 @@ export function StudentsTable({
     const newSelected = checked
       ? [...localSelected, id]
       : localSelected.filter((s) => s !== id);
-    
+
     setLocalSelected(newSelected);
     onSelectionChange?.(newSelected);
   };
@@ -221,8 +221,9 @@ export function StudentsTable({
                           size="icon"
                           className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
                           onClick={() => navigate(`/students/${student.id}`)}
+                          aria-label={`View details for ${student.full_name || student.admission_number}`}
                         >
-                          <Eye className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                          <Eye className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" aria-hidden="true" />
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
@@ -237,8 +238,9 @@ export function StudentsTable({
                           size="icon"
                           className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
                           onClick={() => navigate(`/students/${student.id}/edit`)}
+                          aria-label={`Edit ${student.full_name || student.admission_number}`}
                         >
-                          <Edit className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                          <Edit className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" aria-hidden="true" />
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
@@ -254,8 +256,9 @@ export function StudentsTable({
                           className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
                           onClick={() => deleteMutation.mutate(student.id)}
                           disabled={deleteMutation.isPending}
+                          aria-label={`Delete ${student.full_name || student.admission_number}`}
                         >
-                          <Trash2 className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                          <Trash2 className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" aria-hidden="true" />
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>

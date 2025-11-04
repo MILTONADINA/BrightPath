@@ -66,7 +66,7 @@ describe('Input Validation Security', () => {
     const nameSchema = z.string()
       .min(1)
       .max(100)
-      .regex(/^[a-zA-Z\s'-]+$/);
+      .regex(/^[\p{L}\s'-]+$/u); // Unicode letter support for international names
 
     it('should reject script injection in names', () => {
       expect(() => nameSchema.parse("<script>alert(1)</script>")).toThrow();
@@ -102,7 +102,17 @@ describe('Input Validation Security', () => {
   });
 
   describe('URL Validation', () => {
-    const urlSchema = z.string().url();
+    const urlSchema = z.string()
+      .url()
+      .refine((url) => {
+        try {
+          const parsed = new URL(url);
+          // Only allow http:// and https:// schemes for security
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      }, { message: 'Only HTTP and HTTPS URLs are allowed' });
 
     it('should reject malicious URLs', () => {
       expect(() => urlSchema.parse("javascript:alert(1)")).toThrow();

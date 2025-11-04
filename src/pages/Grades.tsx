@@ -3,29 +3,8 @@ import { AssessmentsTab } from "@/components/grades/AssessmentsTab";
 import { GradeEntryTab } from "@/components/grades/GradeEntryTab";
 import { StudentGradesView } from "@/components/grades/StudentGradesView";
 import { ProtectedFeature } from "@/lib/rbac";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
 
 const Grades = () => {
-  const { roles } = useAuth();
-  
-  // Check if user has any grade-related permissions
-  const canViewGrades = roles.some(r => 
-    ['admin', 'teacher', 'exam_officer', 'student', 'parent'].includes(r.role)
-  );
-
-  if (!canViewGrades) {
-    return (
-      <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
-        <AlertDescription>
-          You don't have permission to access grades and assessments.
-        </AlertDescription>
-      </Alert>
-    );
-  }
-
   return (
     <div className="space-y-4 sm:space-y-6">
         {/* Header */}

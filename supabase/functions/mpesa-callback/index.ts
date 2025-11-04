@@ -1,11 +1,37 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { withHmacAuth } from "../_shared/hmac-auth.ts";
+import { withRateLimit, getClientIP } from "../_shared/rate-limiter-edge.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": Deno.env.get("ALLOWED_ORIGIN") || "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-webhook-signature, x-webhook-timestamp",
-};
+// Strict CORS configuration - no wildcards
+function getCorsHeaders(origin: string | null): Record<string, string> {
+  const allowedOrigins = (Deno.env.get("ALLOWED_ORIGINS") || "").split(",").map(s => s.trim()).filter(Boolean);
+  const sandboxMode = Deno.env.get("SANDBOX_MODE") === "true";
+
+  // Add sandbox origins in development
+  if (sandboxMode) {
+    allowedOrigins.push(
+      "http://localhost:8080",
+      "http://localhost:5173",
+      "https://*.lovable.app",
+      "https://*.lovable.dev"
+    );
+  }
+
+  const isAllowed = origin && allowedOrigins.some(allowed => {
+    if (allowed.includes('*')) {
+      const regex = new RegExp('^' + allowed.replace(/\*/g, '.*').replace(/\./g, '\\.') + '$');
+      return regex.test(origin);
+    }
+    return origin === allowed;
+  });
+
+  return {
+    "Access-Control-Allow-Origin": isAllowed ? origin : "",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-webhook-signature, x-webhook-timestamp",
+    "Vary": "Origin",
+  };
+}
 
 interface MPesaCallback {
   Body: {
@@ -24,16 +50,20 @@ interface MPesaCallback {
   };
 }
 
-serve(withHmacAuth(async (req) => {
-  try {
-    const rawBody = await req.text();
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
+serve(withRateLimit(
+  withHmacAuth(async (req) => {
+    const origin = req.headers.get("Origin");
+    const corsHeaders = getCorsHeaders(origin);
 
-    const callback: MPesaCallback = JSON.parse(rawBody);
-    const { stkCallback } = callback.Body;
+    try {
+      const rawBody = await req.text();
+      const supabase = createClient(
+        Deno.env.get("SUPABASE_URL") ?? "",
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      );
+
+      const callback: MPesaCallback = JSON.parse(rawBody);
+      const { stkCallback } = callback.Body;
 
     // M-Pesa callback received (logged via Supabase edge function logs)
 
@@ -135,4 +165,6 @@ serve(withHmacAuth(async (req) => {
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
-}, 'MPESA_WEBHOOK_SECRET', corsHeaders));
+}, 'MPESA_WEBHOOK_SECRET'),
+  { maxRequests: 10, windowMs: 60000, keyPrefix: 'mpesa-callback' } // 10 req/min per IP
+));

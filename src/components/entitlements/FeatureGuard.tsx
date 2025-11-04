@@ -1,6 +1,21 @@
 /**
  * Feature Guard Component
- * Lightweight guard for hiding/showing UI elements based on features
+ *
+ * @deprecated This component is deprecated. Use `FeatureGate` from `@/components/ui/FeatureGate` instead.
+ *
+ * This component only checks plan entitlements, not role capabilities. Migration path:
+ *
+ * Old:
+ * <FeatureGuard featureKey="student_management">
+ *   <StudentList />
+ * </FeatureGuard>
+ *
+ * New:
+ * <FeatureGate featureKey="student_management" fallback={null}>
+ *   <StudentList />
+ * </FeatureGate>
+ *
+ * @deprecated Use FeatureGate from @/components/ui/FeatureGate instead
  */
 
 import { ReactNode, useState, useEffect } from "react";
@@ -31,7 +46,7 @@ export function FeatureGuard({
       setIsEnabled(enabled);
       setChecking(false);
     }
-    
+
     if (!isLoading) {
       checkFeature();
     }

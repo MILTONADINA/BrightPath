@@ -1,7 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.58.0'
 import { withCors } from "../_shared/cors-guard.ts";
+import { withRateLimit } from "../_shared/rate-limiter-edge.ts";
 
-Deno.serve(withCors(async (req) => {
+Deno.serve(withRateLimit(withCors(async (req) => {
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -60,8 +61,8 @@ Deno.serve(withCors(async (req) => {
         .eq('id', verificationId)
 
       return new Response(
-        JSON.stringify({ 
-          success: false, 
+        JSON.stringify({
+          success: false,
           error: 'Invalid code. Please try again.',
           attemptsRemaining: 5 - (verification.attempts + 1)
         }),
@@ -72,9 +73,9 @@ Deno.serve(withCors(async (req) => {
     // Mark as verified
     await supabase
       .from('otp_verifications')
-      .update({ 
-        verified: true, 
-        verified_at: new Date().toISOString() 
+      .update({
+        verified: true,
+        verified_at: new Date().toISOString()
       })
       .eq('id', verificationId)
 
@@ -92,4 +93,4 @@ Deno.serve(withCors(async (req) => {
       { headers: { 'Content-Type': 'application/json' }, status: 500 }
     )
   }
-}))
+}), { maxRequests: 10, windowMs: 60000, keyPrefix: 'verify-email-otp' })) // 10 req/min per IP

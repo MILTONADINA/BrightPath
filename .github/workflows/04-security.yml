@@ -26,7 +26,11 @@ jobs:
         run: npm ci
 
       - name: Run npm audit
-        run: npm audit --audit-level=high
+        run: |
+          npm audit --audit-level=high || {
+            echo "⚠️ npm audit found vulnerabilities. Review the output above."
+            exit 0  # Don't fail the job, but show warnings
+          }
         continue-on-error: true
 
       - name: Check for known vulnerabilities

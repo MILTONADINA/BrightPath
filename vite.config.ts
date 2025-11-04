@@ -30,6 +30,7 @@ export default defineConfig(({ mode }) => ({
       "react-dom",
       "sonner",
       "@sentry/react",
+      "web-vitals",
     ],
     exclude: [
       "logrocket",
@@ -59,17 +60,27 @@ export default defineConfig(({ mode }) => ({
         "@bugsnag/plugin-react",
       ],
       output: {
-        // Manual chunks - use object syntax for proper dependency ordering
-        // This ensures React loads before UI libs that depend on it
-        manualChunks: {
-          // Single vendor chunk with React + UI deps to avoid parallel load race
-          'vendor-ui': ['react', 'react-dom', 'react-router-dom', 'sonner'],
-          // Form libraries
-          'vendor-forms': ['react-hook-form', 'zod'],
-          // Data/query
-          'vendor-data': ['@supabase/supabase-js', '@tanstack/react-query'],
-          // i18n
-          'vendor-i18n': ['i18next', 'react-i18next'],
+        // Manual chunks - use function syntax to handle dynamic imports properly
+        manualChunks(id) {
+          // Handle web-vitals dynamic import
+          if (id.includes('web-vitals')) {
+            return 'vendor-web-vitals';
+          }
+          // Handle vendor chunks
+          if (id.includes('node_modules')) {
+            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom') || id.includes('sonner')) {
+              return 'vendor-ui';
+            }
+            if (id.includes('react-hook-form') || id.includes('zod')) {
+              return 'vendor-forms';
+            }
+            if (id.includes('@supabase/supabase-js') || id.includes('@tanstack/react-query')) {
+              return 'vendor-data';
+            }
+            if (id.includes('i18next') || id.includes('react-i18next')) {
+              return 'vendor-i18n';
+            }
+          }
         },
       },
     },

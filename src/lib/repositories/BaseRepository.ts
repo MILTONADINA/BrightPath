@@ -2,7 +2,7 @@
  * BaseRepository
  * Abstract base class for all repositories
  * Handles schema-scoped queries automatically
- * 
+ *
  * NOTE: Using 'any' types temporarily until Supabase types regenerate
  */
 

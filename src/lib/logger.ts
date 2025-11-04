@@ -28,7 +28,7 @@ class Logger {
     if (!context) return undefined;
 
     const sanitized = { ...context };
-    
+
     // Remove sensitive keys
     const sensitiveKeys = [
       'password',
@@ -55,7 +55,7 @@ class Logger {
   private formatMessage(level: LogLevel, message: string, context?: LogContext): string {
     const timestamp = new Date().toISOString();
     const sanitizedContext = this.sanitizeContext(context);
-    
+
     return JSON.stringify({
       timestamp,
       level,
@@ -92,9 +92,9 @@ class Logger {
           stack: this.isDevelopment ? error.stack : undefined,
         } : String(error),
       };
-      
+
       console.error(this.formatMessage('error', message, errorContext));
-      
+
       // Log to database asynchronously
       this.logToDatabase(message, error, context);
     }
@@ -102,12 +102,12 @@ class Logger {
 
   private async logToDatabase(message: string, error?: Error | unknown, context?: LogContext): Promise<void> {
     try {
-      
-      
+
+
       const errorMessage = error instanceof Error ? error.message : String(error);
       const stackTrace = error instanceof Error ? error.stack : undefined;
       const errorType = error instanceof Error ? error.name : 'UnknownError';
-      
+
       // Determine severity based on error type
       let severity: 'low' | 'medium' | 'high' | 'critical' = 'medium';
       if (errorType.includes('Auth') || errorType.includes('Permission')) {
@@ -115,7 +115,7 @@ class Logger {
       } else if (errorType.includes('Network') || errorType.includes('Timeout')) {
         severity = 'critical';
       }
-      
+
       await supabase.from('error_logs').insert({
         tenant_id: context?.tenantId,
         user_id: context?.userId,

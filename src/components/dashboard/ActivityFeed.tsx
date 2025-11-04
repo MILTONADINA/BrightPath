@@ -118,11 +118,16 @@ export function ActivityFeed() {
                       </p>
                       {activity.metadata && (
                         <div className="mt-3 sm:mt-2 text-sm sm:text-xs text-muted-foreground">
-                          {Object.entries(activity.metadata).map(([key, value]) => (
-                            <span key={key} className="mr-4 sm:mr-4">
-                              <strong>{key}:</strong> {String(value)}
-                            </span>
-                          ))}
+                          {Object.entries(activity.metadata).map(([key, value]) => {
+                            // Safely display user-generated content (React automatically escapes)
+                            const displayKey = key || "key";
+                            const displayValue = value !== null && value !== undefined ? String(value) : "N/A";
+                            return (
+                              <span key={key} className="mr-4 sm:mr-4">
+                                <strong>{displayKey}</strong>: {displayValue}
+                              </span>
+                            );
+                          })}
                         </div>
                       )}
                     </div>

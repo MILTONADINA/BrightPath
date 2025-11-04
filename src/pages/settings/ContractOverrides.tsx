@@ -46,16 +46,47 @@ export default function ContractOverrides() {
 
   const createOverride = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("contract_overrides").insert({
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        throw new Error("Authentication required");
+      }
+
+      if (!selectedTenant) {
+        throw new Error("Please select a tenant");
+      }
+
+      if (!formData.featureKey?.trim()) {
+        throw new Error("Feature key is required");
+      }
+
+      const overrideValue = formData.overrideValue?.trim()
+        ? parseInt(formData.overrideValue.trim(), 10)
+        : null;
+
+      if (formData.overrideValue?.trim() && (isNaN(overrideValue!) || overrideValue! < 0)) {
+        throw new Error("Override value must be a positive number");
+      }
+
+      const { error, data } = await supabase.from("contract_overrides").insert({
         tenant_id: selectedTenant,
-        feature_key: formData.featureKey,
+        feature_key: formData.featureKey.trim(),
         is_enabled: formData.isEnabled,
-        override_value: formData.overrideValue ? parseInt(formData.overrideValue) : null,
-        reason: formData.reason,
+        override_value: overrideValue,
+        reason: formData.reason?.trim() || null,
         expires_at: formData.expiresAt || null,
-        created_by: (await supabase.auth.getUser()).data.user?.id,
-      });
-      if (error) throw error;
+        created_by: user.id,
+      }).select();
+
+      if (error) {
+        if (error.code === "23505") {
+          throw new Error("An override for this feature already exists for this tenant");
+        }
+        throw error;
+      }
+
+      if (!data || data.length === 0) {
+        throw new Error("Failed to create override - no data returned");
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["contract-overrides"] });

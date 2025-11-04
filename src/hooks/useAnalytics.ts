@@ -81,12 +81,20 @@ export function useAcademicAnalytics() {
       const subjectPerformance: Record<string, { total: number; count: number; name: string }> = {};
       
       grades?.forEach((g: any) => {
-        const courseCode = g.assessment?.course?.code || "Unknown";
-        const courseName = g.assessment?.course?.name || "Unknown";
+        // Safely access nested properties with null checks
+        const courseCode = g?.assessment?.course?.code || "Unknown";
+        const courseName = g?.assessment?.course?.name || "Unknown";
+        const score = Number(g?.score || 0);
+        
+        if (isNaN(score) || score < 0 || score > 100) {
+          // Skip invalid scores
+          return;
+        }
+
         if (!subjectPerformance[courseCode]) {
           subjectPerformance[courseCode] = { total: 0, count: 0, name: courseName };
         }
-        subjectPerformance[courseCode].total += Number(g.score);
+        subjectPerformance[courseCode].total += score;
         subjectPerformance[courseCode].count += 1;
       });
 
@@ -102,7 +110,11 @@ export function useAcademicAnalytics() {
       };
 
       grades?.forEach((g: any) => {
-        const score = Number(g.score);
+        const score = Number(g?.score || 0);
+        // Only process valid scores
+        if (isNaN(score) || score < 0 || score > 100) {
+          return;
+        }
         if (score >= 80) gradeDistribution.A++;
         else if (score >= 70) gradeDistribution.B++;
         else if (score >= 60) gradeDistribution.C++;

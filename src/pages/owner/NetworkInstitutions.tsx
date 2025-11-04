@@ -45,21 +45,38 @@ export default function NetworkInstitutions() {
     mutationFn: async (data: typeof formData) => {
       // Simplified: Just create school for demo purposes
       // In production, this would properly handle tenant/organization linking
-      const { data: userTenantData } = await supabase
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        throw new Error("Authentication required");
+      }
+
+      const { data: userTenantData, error: profileError } = await supabase
         .from("profiles")
         .select("tenant_id")
-        .eq("id", (await supabase.auth.getUser()).data.user?.id)
+        .eq("id", user.id)
         .single();
 
-      if (!userTenantData) throw new Error("User profile not found");
+      if (profileError || !userTenantData) {
+        throw new Error("User profile not found");
+      }
+
+      if (!userTenantData.tenant_id) {
+        throw new Error("Tenant information missing");
+      }
 
       const { error: schoolError } = await supabase.from("schools").insert({
         tenant_id: userTenantData.tenant_id,
-        name: data.name,
+        name: data.name.trim(),
         type: data.type,
       });
 
-      if (schoolError) throw schoolError;
+      if (schoolError) {
+        // Provide user-friendly error messages
+        if (schoolError.code === "23505") {
+          throw new Error("An institution with this name already exists");
+        }
+        throw schoolError;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["owner-institutions"] });

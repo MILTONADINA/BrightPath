@@ -79,10 +79,13 @@ export function useStudents(searchQuery?: string) {
         .order("admission_number", { ascending: true })
         .limit(1000);
 
-      // Add search filter if provided
+      // Add search filter if provided (sanitize to prevent injection)
       if (searchQuery && searchQuery.trim()) {
+        // Use existing sanitization utility
+        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
+        const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
         query = query.or(
-          `admission_number.ilike.%${searchQuery}%,profiles.full_name.ilike.%${searchQuery}%,guardian_name.ilike.%${searchQuery}%`,
+          `admission_number.ilike.%${sanitizedQuery}%,profiles.full_name.ilike.%${sanitizedQuery}%,guardian_name.ilike.%${sanitizedQuery}%`,
         );
       }
 

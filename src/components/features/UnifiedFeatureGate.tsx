@@ -1,7 +1,22 @@
 /**
  * Unified Feature Gate Component
- * Single component for all plan + role-based feature gating
- * Replaces: PlanGate, FeatureGuard, FeatureGate variants
+ *
+ * @deprecated This component is deprecated. Use `FeatureGate` from `@/components/ui/FeatureGate` instead.
+ *
+ * This component shows upgrade CTAs which violates the design principle of hiding
+ * unavailable features. Migration path:
+ *
+ * Old:
+ * <UnifiedFeatureGate featureId="student_management" showUpgradeCTA={true}>
+ *   <StudentList />
+ * </UnifiedFeatureGate>
+ *
+ * New:
+ * <FeatureGate featureKey="student_management" fallback={null}>
+ *   <StudentList />
+ * </FeatureGate>
+ *
+ * @deprecated Use FeatureGate from @/components/ui/FeatureGate instead
  */
 
 import { ReactNode, useState, useEffect } from "react";

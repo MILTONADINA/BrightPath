@@ -12,8 +12,8 @@ export function formatRelativeTime(date: string | Date): string {
   return formatDistanceToNow(new Date(date), { addSuffix: true });
 }
 
-export function formatPercentage(value: number, decimals: number = 1): string {
-  return `${value.toFixed(decimals)}%`;
+export function formatPercentage(value: number, decimals: number = 2): string {
+  return `${(value * 100).toFixed(decimals)}%`;
 }
 
 export function formatPhoneNumber(phone: string): string {
@@ -26,7 +26,7 @@ export function formatPhoneNumber(phone: string): string {
 }
 
 export function formatCurrency(amount: number, currency: string = "KES"): string {
-  return `${currency} ${amount.toLocaleString()}`;
+  return `${currency} ${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function formatName(firstName: string, lastName: string): string {
@@ -44,11 +44,11 @@ export function getInitials(name: string): string {
 
 export function formatFileSize(bytes: number): string {
   if (bytes === 0) return "0 Bytes";
-  
+
   const k = 1024;
   const sizes = ["Bytes", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  
+
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 }
 

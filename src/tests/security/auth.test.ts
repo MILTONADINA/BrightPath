@@ -36,8 +36,13 @@ describe('Security Tests - Authentication', () => {
         .select('*')
         .eq('admission_number', maliciousInput);
 
-      // Should not throw SQL error
-      expect(error?.message).not.toMatch(/syntax error/i);
+      // Should not throw SQL error - if error exists, message shouldn't contain syntax error
+      if (error?.message) {
+        expect(error.message).not.toMatch(/syntax error/i);
+      } else {
+        // No error is the ideal case - input was properly sanitized
+        expect(error).toBeNull();
+      }
     });
 
     it('should prevent injection in search', async () => {
@@ -117,10 +122,10 @@ describe('Security Tests - Authentication', () => {
       }
 
       // Should eventually rate limit
-      const rateLimitError = errors.find(e => 
+      const rateLimitError = errors.find(e =>
         e.message.match(/rate limit/i) || e.message.match(/too many/i)
       );
-      
+
       expect(rateLimitError).toBeDefined();
     });
   });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import { Input } from '@/components/ui/input';
 
 describe('Input Component', () => {
@@ -19,10 +19,9 @@ describe('Input Component', () => {
     const handleChange = vi.fn();
     const { container } = render(<Input onChange={handleChange} />);
     const input = container.querySelector('input');
-    
+
     if (input) {
-      input.value = 'test';
-      input.dispatchEvent(new Event('change', { bubbles: true }));
+      fireEvent.change(input, { target: { value: 'test' } });
       expect(handleChange).toHaveBeenCalled();
     }
   });

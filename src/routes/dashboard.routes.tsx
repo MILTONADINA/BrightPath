@@ -57,9 +57,8 @@ export const dashboardRoutes = (
   <>
     {/* Generic fallback dashboard */}
     <Route path="/dashboard" element={<Dashboard />} />
-    
+
     {/* Role-specific dashboards */}
-    <Route path="/admin/dashboard" element={<AdminDashboard />} />
     <Route path="/principal/dashboard" element={<PrincipalDashboard />} />
     <Route path="/exam/dashboard" element={<ExamDashboard />} />
     <Route path="/hod/dashboard" element={<HODDashboardNew />} />
@@ -67,11 +66,10 @@ export const dashboardRoutes = (
     <Route path="/finance/dashboard" element={<FinanceDashboard />} />
     <Route path="/parent/home" element={<ParentHome />} />
     <Route path="/student/home" element={<StudentHome />} />
-    
+
     {/* Legacy routes - preserved for backwards compatibility */}
     <Route path="/students" element={<RBACRoute path="/students"><Students /></RBACRoute>} />
     <Route path="/staff" element={<RBACRoute path="/staff"><StaffManagement /></RBACRoute>} />
-    <Route path="/admin/invitations" element={<RBACRoute path="/admin/invitations"><UserInvitations /></RBACRoute>} />
     <Route path="/grades" element={<Grades />} />
     <Route path="/grades/assessment/:id" element={<AssessmentDetail />} />
     <Route path="/grades/entry" element={<GradeEntry />} />
@@ -90,7 +88,6 @@ export const dashboardRoutes = (
     <Route path="/library-management" element={<LibraryManagement />} />
     <Route path="/calendar" element={<Calendar />} />
     <Route path="/calendar-management" element={<CalendarManagement />} />
-    <Route path="/settings" element={<Settings />} />
     <Route path="/academic-setup" element={<AcademicSetup />} />
     <Route path="/timetable" element={<Timetable />} />
     <Route path="/courses" element={<CoursesManagement />} />

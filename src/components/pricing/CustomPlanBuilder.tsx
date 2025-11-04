@@ -61,52 +61,62 @@ export function CustomPlanBuilder() {
     // Add feature costs (different for group vs standalone)
     Object.entries(features).forEach(([key, enabled]) => {
       if (enabled && featurePricing[key as keyof typeof featurePricing]) {
-        featureCost += featurePricing[key as keyof typeof featurePricing].price;
+        const price = featurePricing[key as keyof typeof featurePricing].price;
+        if (typeof price === 'number' && isFinite(price) && price >= 0) {
+          featureCost += price;
+        }
       }
     });
 
     // Calculate capacity costs (seats + storage)
     let seatCost = 0;
     let storageCost = 0;
-
+    
     Object.entries(parameters).forEach(([key, value]) => {
       if (key === "schools") return; // handled separately for group plans
       const param = pricing[key as keyof typeof pricing];
       if (param) {
-        const cost = param.basePrice + Math.floor((value as number) / param.step) * param.pricePerUnit;
-        if (key === "seats") {
-          seatCost = cost;
-        } else if (key === "storage") {
-          storageCost = cost;
+        const numValue = Math.max(0, Math.floor(Number(value) || 0)); // Ensure non-negative integer
+        const cost = param.basePrice + Math.floor(numValue / param.step) * param.pricePerUnit;
+        if (isFinite(cost) && cost >= 0) {
+          if (key === "seats") {
+            seatCost = cost;
+          } else if (key === "storage") {
+            storageCost = cost;
+          }
+          capacityCost += cost;
         }
-        capacityCost += cost;
       }
     });
 
     // For group plans, apply multi-school discount to seat component only
-    const schoolCount = Math.max(1, parameters.schools || 1);
+    const schoolCount = Math.max(1, Math.floor(Number(parameters.schools) || 1)); // Ensure valid integer
     let totalCapacityCost = capacityCost;
-
+    
     if (planType === "group" && schoolCount > 1) {
       // Multi-school discount: 5% per additional school (max 20% discount)
-      const discountPercent = Math.min(0.2, (schoolCount - 1) * 0.05);
+      const discountPercent = Math.min(0.2, Math.max(0, (schoolCount - 1) * 0.05));
       const seatDiscount = seatCost * discountPercent;
-      const discountedSeatCost = seatCost - seatDiscount;
-
+      const discountedSeatCost = Math.max(0, seatCost - seatDiscount);
+      
       // Apply discount only to seat component, multiply by school count
       totalCapacityCost = (discountedSeatCost + storageCost) * schoolCount;
     } else if (planType === "group") {
       totalCapacityCost = capacityCost * schoolCount;
     }
 
+    // Ensure all costs are finite and non-negative
+    featureCost = Math.max(0, isFinite(featureCost) ? featureCost : 0);
+    totalCapacityCost = Math.max(0, isFinite(totalCapacityCost) ? totalCapacityCost : 0);
+
     // Apply institution level multiplier
     const levelMultiplier = INSTITUTION_LEVEL_MULTIPLIERS[orgDetails.level as keyof typeof INSTITUTION_LEVEL_MULTIPLIERS] || 1.0;
-    const subtotal = (featureCost + totalCapacityCost) * levelMultiplier;
+    const subtotal = Math.max(0, (featureCost + totalCapacityCost) * levelMultiplier);
 
     // Apply annual discount if applicable (10% discount for annual billing)
     // Note: This is for display only, actual billing handled separately
     const annualDiscount = 0.10;
-    const annualPrice = subtotal * 12 * (1 - annualDiscount);
+    const annualPrice = Math.max(0, subtotal * 12 * (1 - annualDiscount));
 
     return {
       monthly: subtotal,

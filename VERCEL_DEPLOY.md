@@ -27,9 +27,9 @@ git config user.name "Your Name"
    - Vercel will auto-detect Vite configuration
 
 2. **Configure Environment Variables**
-   
+
    In Vercel Dashboard → Settings → Environment Variables, add:
-   
+
    ```
    VITE_SUPABASE_URL=https://ffvsnhehnjdgowbubxub.supabase.co
    VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZmdnNuaGVobmpkZ293YnVieHViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTkxNzUzNzMsImV4cCI6MjA3NDc1MTM3M30.06V9pGnU1CGaqt02UJnRkwpujQMI1RM3unFdYUbyE6A
@@ -58,7 +58,10 @@ git config user.name "Your Name"
 3. ✅ **Build Configuration**: Optimized `vercel.json` with proper headers and caching
 4. ✅ **Environment Variables**: Fallbacks in `vite.config.ts` (but set proper ones in Vercel)
 5. ✅ **GitHub Actions**: Updated workflows to be non-blocking
-6. ✅ **Ignore Files**: Added `.vercelignore` to speed up deployments
+6. ✅ **Ignore Files**: Fixed `.vercelignore` pattern to prevent excluding source code
+   - **Critical Fix (Nov 4, 2025):** Changed `supabase/` to `/supabase/` to only match root directory
+   - This prevents `src/integrations/supabase/` from being excluded during deployment
+   - See `VERCEL_BUILD_FIX_REPORT.md` for detailed analysis
 
 ## Troubleshooting
 
@@ -68,7 +71,13 @@ git config user.name "Your Name"
    - Look for specific error messages
    - Common issues: Missing env vars, TypeScript errors, dependency issues
 
-2. **Verify Environment Variables**
+2. **"Could not load src/integrations/supabase/client.ts" Error**
+   - ✅ **FIXED**: `.vercelignore` pattern corrected to `/supabase/` (with leading slash)
+   - This ensures only root-level `supabase/` directory is excluded
+   - Source code in `src/integrations/supabase/` is now properly included
+   - See `VERCEL_BUILD_FIX_REPORT.md` for full details
+
+3. **Verify Environment Variables**
    ```bash
    # All three must be set in Vercel:
    VITE_SUPABASE_URL
@@ -76,7 +85,7 @@ git config user.name "Your Name"
    VITE_SUPABASE_PROJECT_ID
    ```
 
-3. **Test Build Locally**
+4. **Test Build Locally**
    ```bash
    npm run build
    # If this fails locally, it will fail on Vercel
@@ -88,10 +97,10 @@ git config user.name "Your Name"
    ```bash
    # Your commit email must match your GitHub account
    git config user.email
-   
+
    # If wrong, set correct email
    git config user.email "miltonadina@gmail.com"
-   
+
    # Amend last commit
    git commit --amend --reset-author --no-edit
    git push --force-with-lease origin main

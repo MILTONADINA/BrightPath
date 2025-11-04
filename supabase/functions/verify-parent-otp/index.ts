@@ -1,7 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.58.0'
 import { withCors } from "../_shared/cors-guard.ts";
+import { withRateLimit } from "../_shared/rate-limiter-edge.ts";
 
-Deno.serve(withCors(async (req) => {
+Deno.serve(withRateLimit(withCors(async (req) => {
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -35,7 +36,7 @@ Deno.serve(withCors(async (req) => {
       console.log('Account locked due to too many failed attempts')
       const lockedUntil = new Date(Date.now() + 15 * 60 * 1000).toISOString()
       return new Response(
-        JSON.stringify({ 
+        JSON.stringify({
           error: 'Too many failed attempts. Please try again in 15 minutes or contact support.',
           lockedUntil
         }),
@@ -148,4 +149,4 @@ Deno.serve(withCors(async (req) => {
       { headers: { 'Content-Type': 'application/json' }, status: 500 }
     )
   }
-}))
+}), { maxRequests: 10, windowMs: 60000, keyPrefix: 'verify-parent-otp' })) // 10 req/min per IP

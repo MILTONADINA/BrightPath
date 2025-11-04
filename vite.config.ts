@@ -84,6 +84,10 @@ export default defineConfig(({ mode }) => ({
         },
       },
     },
+    // Ensure CommonJS modules like web-vitals are properly resolved
+    commonjsOptions: {
+      include: [/web-vitals/, /node_modules/],
+    },
     // Optimize chunk size
     // Reduced from 3000 to 2500 for better performance
     chunkSizeWarningLimit: 2500,

@@ -117,3 +117,19 @@ export const SCHOOL_LEVELS = [
 
 export type PlanType = "standalone" | "group";
 export type PlanTier = keyof typeof STANDALONE_BASE_PRICES;
+
+// Institution level multipliers
+export const INSTITUTION_LEVEL_MULTIPLIERS = {
+  primary: 1.0,
+  secondary: 1.2,
+  tvet: 1.3,
+  university: 1.5,
+} as const;
+
+// Pricing validation constants
+export const PRICING_VALIDATION = {
+  minDiscountPercent: 0, // Minimum 0% discount (no floor)
+  maxDiscountPercent: 20, // Maximum 20% discount from individual plans
+  minPriceStandalone: 10000, // Minimum monthly price for standalone
+  minPriceGroup: 30000, // Minimum monthly price for group
+} as const;

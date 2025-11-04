@@ -2,7 +2,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Upload, Download, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+import { Upload, Download, CheckCircle, AlertCircle, Loader2, FileText } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client.ts";
@@ -11,6 +11,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { phoneSchema } from "@/lib/validation";
+import { validateUsername } from "@/lib/auth/usernameAuth";
 
 interface BulkUserImportDialogProps {
   open: boolean;
@@ -20,7 +23,10 @@ interface BulkUserImportDialogProps {
 const userSchema = z.object({
   full_name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
   email: z.string().trim().email("Invalid email address").max(255),
-  phone: z.string().trim().optional(),
+  phone: z.string().trim().optional().refine(
+    (val) => !val || phoneSchema.safeParse(val).success,
+    "Invalid phone number format (use E.164 format, e.g., +254712345678)"
+  ),
   role: z.enum(["admin", "principal", "teacher", "exam_officer", "hod", "finance", "parent"]),
 });
 
@@ -30,6 +36,28 @@ interface ImportResult {
   success: number;
   failed: number;
   errors: Array<{ row: number; error: string; data: any }>;
+  credentials?: Array<{
+    email: string;
+    name: string;
+    username: string;
+    temporaryPassword: string;
+  }>;
+}
+
+interface ValidationIssue {
+  row: number;
+  field: string;
+  message: string;
+  severity: 'error' | 'warning';
+}
+
+interface PreviewData {
+  validUsers: UserRow[];
+  validationIssues: ValidationIssue[];
+  duplicateEmails: string[];
+  duplicateUsernames: string[];
+  principalExists: boolean;
+  principalInImport: boolean;
 }
 
 export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialogProps) {
@@ -39,6 +67,10 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [validationErrors, setValidationErrors] = useState<any[]>([]);
+  const [previewData, setPreviewData] = useState<PreviewData | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
+  const [showCredentials, setShowCredentials] = useState(false);
+  const BATCH_SIZE = 50;
 
   const downloadTemplate = () => {
     const template = [
@@ -60,95 +92,273 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
     const wb = utils.book_new();
     utils.book_append_sheet(wb, ws, "Users");
     writeFile(wb, "User_Import_Template.xlsx");
-    
+
     toast.success("Template downloaded successfully");
   };
 
+  // Validate users and check for duplicates
+  const validateUsers = async (users: UserRow[]): Promise<PreviewData> => {
+    const validationIssues: ValidationIssue[] = [];
+    const validUsers: UserRow[] = [];
+    const duplicateEmails: string[] = [];
+    const duplicateUsernames: string[] = [];
+    let principalExists = false;
+    let principalInImport = false;
+
+    if (!profile?.tenant_id || !profile?.school_id) {
+      throw new Error("Tenant or school information missing");
+    }
+
+    // Check if principal already exists
+    const { data: existingPrincipals } = await supabase
+      .from('user_roles')
+      .select('user_id')
+      .eq('school_id', profile.school_id)
+      .eq('role', 'principal')
+      .limit(1);
+
+    principalExists = (existingPrincipals?.length || 0) > 0;
+
+    // Check for pending principal invitations
+    if (!principalExists) {
+      const { data: pendingPrincipals } = await supabase
+        .from('user_invitations_v2')
+        .select('id')
+        .eq('tenant_id', profile.tenant_id)
+        .eq('role', 'principal')
+        .eq('status', 'pending')
+        .limit(1);
+
+      principalExists = (pendingPrincipals?.length || 0) > 0;
+    }
+
+    // Collect all emails and usernames for duplicate checking
+    const emailSet = new Set<string>();
+    const usernameSet = new Set<string>();
+    const emailToRow = new Map<string, number>();
+
+    // Validate each user
+    for (let i = 0; i < users.length; i++) {
+      const user = users[i];
+      const rowNum = i + 2; // +2 for header and 0-index
+
+      // Check for principal in import
+      if (user.role === 'principal') {
+        if (principalInImport) {
+          validationIssues.push({
+            row: rowNum,
+            field: 'role',
+            message: 'Multiple principals found in import. Only one principal is allowed per school.',
+            severity: 'error'
+          });
+        } else {
+          principalInImport = true;
+          if (principalExists) {
+            validationIssues.push({
+              row: rowNum,
+              field: 'role',
+              message: 'A principal already exists for this school. Cannot assign another principal.',
+              severity: 'error'
+            });
+          }
+        }
+      }
+
+      // Check for duplicate emails in import
+      const emailLower = user.email.toLowerCase().trim();
+      if (emailSet.has(emailLower)) {
+        duplicateEmails.push(user.email);
+        validationIssues.push({
+          row: rowNum,
+          field: 'email',
+          message: `Duplicate email in import: ${user.email} (also found in row ${emailToRow.get(emailLower)})`,
+          severity: 'error'
+        });
+      } else {
+        emailSet.add(emailLower);
+        emailToRow.set(emailLower, rowNum);
+      }
+
+      // Generate and check username
+      const username = user.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      if (usernameSet.has(username)) {
+        duplicateUsernames.push(username);
+        validationIssues.push({
+          row: rowNum,
+          field: 'username',
+          message: `Duplicate username in import: ${username}`,
+          severity: 'error'
+        });
+      } else {
+        usernameSet.add(username);
+      }
+
+      // Check if email already exists in system
+      const { data: existingProfile } = await supabase
+        .from('profiles')
+        .select('id, email')
+        .eq('email', emailLower)
+        .maybeSingle();
+
+      if (existingProfile) {
+        validationIssues.push({
+          row: rowNum,
+          field: 'email',
+          message: `Email already registered: ${user.email}`,
+          severity: 'error'
+        });
+      }
+
+      // Check if username already exists
+      const usernameValidation = await validateUsername(username);
+      if (!usernameValidation.valid) {
+        validationIssues.push({
+          row: rowNum,
+          field: 'username',
+          message: `Username ${username} is already taken`,
+          severity: 'error'
+        });
+      }
+
+      // Check if email already invited
+      const { data: existingInvitation } = await supabase
+        .from('user_invitations_v2')
+        .select('id, email')
+        .eq('email', emailLower)
+        .eq('status', 'pending')
+        .maybeSingle();
+
+      if (existingInvitation) {
+        validationIssues.push({
+          row: rowNum,
+          field: 'email',
+          message: `Email already has a pending invitation: ${user.email}`,
+          severity: 'warning'
+        });
+      }
+
+      validUsers.push(user);
+    }
+
+    return {
+      validUsers,
+      validationIssues,
+      duplicateEmails,
+      duplicateUsernames,
+      principalExists,
+      principalInImport
+    };
+  };
+
   const importMutation = useMutation({
-    mutationFn: async (users: UserRow[]) => {
+    mutationFn: async ({ users, startBatch = 0 }: { users: UserRow[]; startBatch?: number }) => {
       if (!profile?.tenant_id || !profile?.school_id) {
         throw new Error("Tenant or school information missing");
       }
 
       const errors: Array<{ row: number; error: string; data: any }> = [];
       let successCount = 0;
+      const credentials: Array<{ email: string; name: string; username: string; temporaryPassword: string }> = [];
 
-      for (let i = 0; i < users.length; i++) {
-        const user = users[i];
-        setProgress(Math.round(((i + 1) / users.length) * 100));
+      // Process in batches
+      const totalBatches = Math.ceil(users.length / BATCH_SIZE);
+      let processedCount = startBatch * BATCH_SIZE;
 
-        try {
-          // Generate username from email
-          const username = user.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_');
-          
-          // Generate temporary password
-          const tempPassword = Math.random().toString(36).slice(-12) + 
-                              Math.random().toString(36).slice(-12).toUpperCase() + 
-                              Math.random().toString(10).slice(-4);
-          
-          // Generate invitation token
-          const invitationToken = crypto.randomUUID();
+      for (let batchIndex = startBatch; batchIndex < totalBatches; batchIndex++) {
+        const batchStart = batchIndex * BATCH_SIZE;
+        const batchEnd = Math.min(batchStart + BATCH_SIZE, users.length);
+        const batch = users.slice(batchStart, batchEnd);
 
-          // Create invitation
-          const { error } = await supabase
-            .from("user_invitations_v2")
-            .insert({
-              tenant_id: profile.tenant_id,
-              school_id: profile.school_id,
-              username: username,
-              display_name: user.full_name,
-              email: user.email,
-              phone: user.phone || null,
-              role: user.role as any,
-              invited_by: profile.id,
-              temp_password_hash: tempPassword,
-              invitation_token: invitationToken,
-              expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-            });
+        for (let i = 0; i < batch.length; i++) {
+          const user = batch[i];
+          const globalIndex = batchStart + i;
+          setProgress(Math.round(((processedCount + i + 1) / users.length) * 100));
 
-          if (error) {
-            // Check if it's a duplicate email error
-            if (error.code === '23505') {
-              errors.push({
-                row: i + 2, // +2 for header and 0-index
-                error: `Email already invited: ${user.email}`,
-                data: user,
+          try {
+            // Generate username from email
+            const username = user.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_');
+
+            // Generate temporary password
+            const tempPassword = Math.random().toString(36).slice(-12) +
+                                Math.random().toString(36).slice(-12).toUpperCase() +
+                                Math.random().toString(10).slice(-4);
+
+            // Generate invitation token
+            const invitationToken = crypto.randomUUID();
+
+            // Create invitation
+            const { error } = await supabase
+              .from("user_invitations_v2")
+              .insert({
+                tenant_id: profile.tenant_id,
+                school_id: profile.school_id,
+                username: username,
+                display_name: user.full_name,
+                email: user.email,
+                phone: user.phone || null,
+                role: user.role as any,
+                invited_by: profile.id,
+                temp_password_hash: tempPassword,
+                invitation_token: invitationToken,
+                expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
               });
+
+            if (error) {
+              // Check if it's a duplicate email error
+              if (error.code === '23505') {
+                errors.push({
+                  row: globalIndex + 2,
+                  error: `Email already invited: ${user.email}`,
+                  data: user,
+                });
+              } else {
+                errors.push({
+                  row: globalIndex + 2,
+                  error: error.message,
+                  data: user,
+                });
+              }
             } else {
-              errors.push({
-                row: i + 2,
-                error: error.message,
-                data: user,
+              successCount++;
+              credentials.push({
+                email: user.email,
+                name: user.full_name,
+                username,
+                temporaryPassword: tempPassword
               });
             }
-          } else {
-            successCount++;
+          } catch (error: any) {
+            errors.push({
+              row: globalIndex + 2,
+              error: error.message || "Unknown error",
+              data: user,
+            });
           }
-        } catch (error: any) {
-          errors.push({
-            row: i + 2,
-            error: error.message || "Unknown error",
-            data: user,
-          });
+
+          // Small delay to prevent rate limiting
+          await new Promise(resolve => setTimeout(resolve, 50));
         }
 
-        // Small delay to prevent rate limiting
-        await new Promise(resolve => setTimeout(resolve, 100));
+        processedCount += batch.length;
       }
 
       return {
         success: successCount,
         failed: errors.length,
         errors,
+        credentials
       };
     },
     onSuccess: (result) => {
       setResult(result);
       queryClient.invalidateQueries({ queryKey: ["tenant-users"] });
       queryClient.invalidateQueries({ queryKey: ["user-invitations"] });
-      
+
       if (result.failed === 0) {
         toast.success(`Successfully invited ${result.success} users`);
+        if (result.credentials && result.credentials.length > 0) {
+          setShowCredentials(true);
+        }
       } else {
         toast.warning(`Invited ${result.success} users, ${result.failed} failed`);
       }
@@ -173,7 +383,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
         return;
       }
 
-      // Validate each row
+      // Basic schema validation first
       const validationErrors: any[] = [];
       const validUsers: UserRow[] = [];
 
@@ -184,7 +394,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
         } catch (error: any) {
           if (error instanceof z.ZodError) {
             validationErrors.push({
-              row: index + 2, // +2 for header and 0-index
+              row: index + 2,
               errors: error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(", "),
               data: row,
             });
@@ -200,12 +410,39 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
 
       setFile(uploadedFile);
       setValidationErrors([]);
-      
-      // Start import
-      importMutation.mutate(validUsers);
+
+      // Perform comprehensive validation (duplicates, existing users, etc.)
+      try {
+        const preview = await validateUsers(validUsers);
+        setPreviewData(preview);
+        setShowPreview(true);
+      } catch (error: any) {
+        toast.error(`Validation failed: ${error.message}`);
+      }
     } catch (error: any) {
       toast.error("Failed to parse file. Please check the format.");
     }
+  };
+
+  const handleConfirmImport = () => {
+    if (!previewData) return;
+
+    // Filter out users with errors (keep warnings)
+    const usersToImport = previewData.validUsers.filter((user, index) => {
+      const rowNum = index + 2;
+      const hasError = previewData.validationIssues.some(
+        issue => issue.row === rowNum && issue.severity === 'error'
+      );
+      return !hasError;
+    });
+
+    if (usersToImport.length === 0) {
+      toast.error("No valid users to import. Please fix errors and try again.");
+      return;
+    }
+
+    setShowPreview(false);
+    importMutation.mutate({ users: usersToImport });
   };
 
   const downloadErrors = () => {
@@ -221,8 +458,28 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
     const wb = utils.book_new();
     utils.book_append_sheet(wb, ws, "Errors");
     writeFile(wb, "User_Import_Errors.xlsx");
-    
+
     toast.success("Error report downloaded");
+  };
+
+  const downloadCredentials = () => {
+    if (!result?.credentials || result.credentials.length === 0) return;
+
+    const credentialData = result.credentials.map((c) => ({
+      Name: c.name,
+      Email: c.email,
+      Username: c.username,
+      "Temporary Password": c.temporaryPassword,
+      "Login URL": `${window.location.origin}/accept-invite`,
+    }));
+
+    const ws = utils.json_to_sheet(credentialData);
+    const wb = utils.book_new();
+    utils.book_append_sheet(wb, ws, "Credentials");
+    writeFile(wb, `User_Credentials_${new Date().toISOString().split('T')[0]}.xlsx`);
+
+    toast.success("Credentials downloaded securely");
+    setShowCredentials(false);
   };
 
   const handleClose = () => {
@@ -230,16 +487,19 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
     setProgress(0);
     setResult(null);
     setValidationErrors([]);
+    setPreviewData(null);
+    setShowPreview(false);
+    setShowCredentials(false);
     onOpenChange(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[80vh]">
+      <DialogContent className="w-[calc(100%-1rem)] sm:max-w-[900px] max-h-[95vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Bulk User Import</DialogTitle>
           <DialogDescription>
-            Import multiple users at once using an Excel or CSV file
+            Import multiple users at once using an Excel or CSV file. Preview and validate before importing.
           </DialogDescription>
         </DialogHeader>
 
@@ -311,6 +571,96 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
                     ))}
                   </ul>
                 </ScrollArea>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* Preview Section */}
+          {showPreview && previewData && (
+            <div className="border rounded-lg p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <h4 className="font-medium">Import Preview</h4>
+                <Badge variant={previewData.validationIssues.filter(i => i.severity === 'error').length > 0 ? "destructive" : "default"}>
+                  {previewData.validUsers.length} users ready
+                </Badge>
+              </div>
+
+              {previewData.validationIssues.length > 0 && (
+                <Alert variant={previewData.validationIssues.some(i => i.severity === 'error') ? "destructive" : "default"}>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    <p className="font-medium mb-2">
+                      Found {previewData.validationIssues.filter(i => i.severity === 'error').length} errors and {previewData.validationIssues.filter(i => i.severity === 'warning').length} warnings
+                    </p>
+                    <ScrollArea className="h-40">
+                      <ul className="text-sm space-y-1">
+                        {previewData.validationIssues.map((issue, idx) => (
+                          <li key={idx}>
+                            <Badge variant={issue.severity === 'error' ? 'destructive' : 'secondary'} className="mr-2">
+                              Row {issue.row}
+                            </Badge>
+                            <strong>{issue.field}:</strong> {issue.message}
+                          </li>
+                        ))}
+                      </ul>
+                    </ScrollArea>
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {previewData.principalExists && previewData.principalInImport && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    A principal already exists for this school. Users with principal role will not be imported.
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="border rounded-lg p-3 bg-green-50 dark:bg-green-950">
+                  <div className="text-sm text-muted-foreground">Valid Users</div>
+                  <div className="text-2xl font-bold">
+                    {previewData.validUsers.length - previewData.validationIssues.filter(i => i.severity === 'error').length}
+                  </div>
+                </div>
+                <div className="border rounded-lg p-3 bg-red-50 dark:bg-red-950">
+                  <div className="text-sm text-muted-foreground">Errors</div>
+                  <div className="text-2xl font-bold text-red-600 dark:text-red-400">
+                    {previewData.validationIssues.filter(i => i.severity === 'error').length}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <Button onClick={handleConfirmImport} disabled={previewData.validationIssues.some(i => i.severity === 'error')}>
+                  <CheckCircle className="mr-2 h-4 w-4" />
+                  Confirm & Import
+                </Button>
+                <Button variant="outline" onClick={() => setShowPreview(false)}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Credentials Download */}
+          {showCredentials && result?.credentials && result.credentials.length > 0 && (
+            <Alert>
+              <FileText className="h-4 w-4" />
+              <AlertDescription>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium mb-1">Credentials Generated</p>
+                    <p className="text-sm text-muted-foreground">
+                      {result.credentials.length} user credentials have been generated. Download them securely.
+                    </p>
+                  </div>
+                  <Button onClick={downloadCredentials} variant="outline" size="sm">
+                    <Download className="mr-2 h-4 w-4" />
+                    Download
+                  </Button>
+                </div>
               </AlertDescription>
             </Alert>
           )}

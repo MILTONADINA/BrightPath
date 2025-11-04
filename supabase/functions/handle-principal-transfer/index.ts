@@ -47,6 +47,19 @@ serve(async (req) => {
 
     const { requestId, decision, retirePrevious } = await req.json();
 
+    // Validate inputs
+    if (!requestId || typeof requestId !== 'string') {
+      throw new Error("Valid requestId required");
+    }
+
+    if (!decision || !["APPROVED", "REJECTED"].includes(decision)) {
+      throw new Error("Decision must be APPROVED or REJECTED");
+    }
+
+    if (retirePrevious !== undefined && typeof retirePrevious !== 'boolean') {
+      throw new Error("retirePrevious must be boolean");
+    }
+
     console.log("Processing transfer request:", { requestId, decision, retirePrevious });
 
     // Fetch the request

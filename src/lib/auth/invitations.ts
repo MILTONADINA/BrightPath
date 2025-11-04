@@ -3,7 +3,7 @@
  * Phase 1: Create and manage username-based invitations
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { checkRateLimit, recordUsage } from "@/lib/rate-limiting/rateLimitService";
 
 export interface InvitationData {

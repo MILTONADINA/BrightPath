@@ -4,7 +4,7 @@
  * Backed by platform.feature_flags table with in-memory cache
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 type FeatureFlagKey =
   // Phase 1

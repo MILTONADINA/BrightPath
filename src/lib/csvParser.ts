@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { createInvitation } from "./auth/invitations";
 import { safeLogger, sanitizeErrorMessage } from "@/lib/pii-safe-logger";
 

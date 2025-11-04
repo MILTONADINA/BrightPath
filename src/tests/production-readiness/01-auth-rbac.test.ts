@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client.ts';
 
 /**
  * Stage 3: Authentication & RBAC Testing

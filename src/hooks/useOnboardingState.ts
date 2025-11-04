@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
 import { Analytics } from "@/lib/analytics";
 import type { OnboardingState, OnboardingPersona, SkippedStep } from "@/types/onboarding";

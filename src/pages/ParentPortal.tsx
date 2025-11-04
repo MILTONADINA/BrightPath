@@ -12,7 +12,7 @@ import { AttendanceCalendar } from "@/components/attendance/AttendanceCalendar";
 import { VerifyParentDialog } from "@/components/parents/VerifyParentDialog";
 import { BookOpen, Calendar, CreditCard, MessageSquare, Shield } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
 
 const ParentPortal = () => {

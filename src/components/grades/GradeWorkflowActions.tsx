@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { useRoleHierarchy } from "@/hooks/useRoleHierarchy";
 import { Button } from "@/components/ui/button";
 import {

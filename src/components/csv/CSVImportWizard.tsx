@@ -11,7 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { parseCSV, bulkImportStudents, bulkImportStaff } from "@/lib/csvParser";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { safeLogger } from "@/lib/pii-safe-logger";
 
 type EntityType = "students" | "staff";

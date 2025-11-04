@@ -13,7 +13,7 @@ import { Users, BookOpen, DollarSign, TrendingUp, Calendar } from "lucide-react"
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 const Dashboard = () => {
   const { profile, user, hasRole, isLoading: authLoading } = useAuth();

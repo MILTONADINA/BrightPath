@@ -7,7 +7,7 @@ import { SetupWizard } from "@/components/auth/SetupWizard";
 import { ChangePasswordPrompt } from "@/components/auth/ChangePasswordPrompt";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 
 interface ProtectedRouteProps {

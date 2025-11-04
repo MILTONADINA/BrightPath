@@ -22,7 +22,7 @@ import {
 import { Loader2, Shield, Users } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 interface CommunicationSettingsDialogProps {
   open: boolean;

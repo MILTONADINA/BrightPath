@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 /**
  * Wrapper to prevent TypeScript deep type inference errors with Supabase

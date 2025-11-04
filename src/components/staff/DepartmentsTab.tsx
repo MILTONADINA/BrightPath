@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Plus, Pencil, Trash2, UserPlus, Users, BookOpen, AlertTriangle } from "lucide-react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { toast } from "sonner";
 import { DepartmentPresetsWizard } from "./DepartmentPresetsWizard";
 import { CreateDepartmentDialog } from "./DepartmentDialog";

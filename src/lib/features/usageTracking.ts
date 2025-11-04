@@ -3,7 +3,7 @@
  * Non-PII tracking of feature usage against limits
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { getPlanLimit, type PlanCode, type LimitPeriod } from "./planMatrix";
 
 export interface UsageRecord {

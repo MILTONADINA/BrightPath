@@ -14,7 +14,7 @@ import { OnboardingSuccessStep } from "@/components/onboarding/steps/OnboardingS
 import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { Loader2 } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 

@@ -29,7 +29,7 @@ import { AccessibilityMenu } from "@/components/accessibility/AccessibilityMenu"
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { useState } from "react";
 
 export function AppHeader() {

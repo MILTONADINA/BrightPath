@@ -3,7 +3,7 @@
  * Unified service using Feature Registry and Plan Matrix
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { getFeature, isFeatureAllowedForRole, type AppRole } from "@/lib/features/featureRegistry";
 import { getPlan, isPlanFeatureIncluded, type PlanCode } from "@/lib/features/planMatrix";
 import { checkQuota, type QuotaCheckResult } from "@/lib/features/usageTracking";

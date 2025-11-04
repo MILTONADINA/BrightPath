@@ -61,7 +61,8 @@ export default function ResumeSignup() {
         } else {
           localStorage.removeItem("signup_intent");
         }
-      } catch {
+      } catch (err) {
+        console.error("Error parsing saved signup intent:", err);
         localStorage.removeItem("signup_intent");
       }
     }
@@ -70,6 +71,7 @@ export default function ResumeSignup() {
     if (tokenFromUrl) {
       loadSignupIntent(tokenFromUrl);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenFromUrl]);
 
   const loadSignupIntent = async (intentToken: string) => {
@@ -102,14 +104,20 @@ export default function ResumeSignup() {
       setEmail(intent.email);
       setToken(intentToken);
 
-      // Save to localStorage
-      localStorage.setItem("signup_intent", JSON.stringify({
-        token: intentToken,
-        email: intent.email,
-        expires_at: intent.expires_at,
-        full_name: intent.full_name,
-        choice: intent.choice,
-      }));
+      // Save to localStorage (with error handling for quota exceeded)
+      try {
+        localStorage.setItem("signup_intent", JSON.stringify({
+          token: intentToken,
+          email: intent.email,
+          expires_at: intent.expires_at,
+          full_name: intent.full_name,
+          choice: intent.choice,
+        }));
+      } catch (storageError: any) {
+        // localStorage quota exceeded - log but don't fail
+        console.warn("Failed to save signup intent to localStorage:", storageError);
+        // Continue anyway - user can still use token
+      }
 
       // Try to load onboarding state if user was created (requires auth)
       // This will be done after user confirms email
@@ -124,6 +132,12 @@ export default function ResumeSignup() {
   const handleResume = async () => {
     if (!token.trim() && !email.trim()) {
       setError("Please enter either a resume token or email address");
+      return;
+    }
+
+    // Validate email format if provided
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("Please enter a valid email address");
       return;
     }
 
@@ -195,16 +209,22 @@ export default function ResumeSignup() {
   const handleContinue = () => {
     if (!signupIntent) return;
 
-    // Determine next step based on status and onboarding state
-    if (signupIntent.status === "pending") {
-      // If email not verified, go to verification
-      navigate(`/auth/verify-email?token=${signupIntent.token}`);
-    } else if (onboardingState) {
-      // Resume onboarding
-      navigate(`/onboarding/school-admin`);
-    } else {
-      // Start fresh
-      navigate("/school-admin/signup");
+    try {
+      // Determine next step based on status and onboarding state
+      if (signupIntent.status === "pending") {
+        // If email not verified, go to verification
+        const verifyUrl = `/auth/verify-email?token=${encodeURIComponent(signupIntent.token)}`;
+        navigate(verifyUrl);
+      } else if (onboardingState) {
+        // Resume onboarding
+        navigate("/onboarding/school-admin");
+      } else {
+        // Start fresh
+        navigate("/school-admin/signup");
+      }
+    } catch (err) {
+      console.error("Error navigating:", err);
+      setError("Failed to continue signup. Please try again.");
     }
   };
 

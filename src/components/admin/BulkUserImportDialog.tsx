@@ -280,77 +280,84 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
         const batchEnd = Math.min(batchStart + BATCH_SIZE, users.length);
         const batch = users.slice(batchStart, batchEnd);
 
-        for (let i = 0; i < batch.length; i++) {
-          const user = batch[i];
-          const globalIndex = batchStart + i;
-          setProgress(Math.round(((processedCount + i + 1) / users.length) * 100));
+        setProgress(Math.round(((batchStart + batch.length) / users.length) * 100));
 
-          try {
-            // Generate username from email
+        try {
+          // Prepare batch data with generated credentials
+          const batchData = batch.map((user, i) => {
+            const globalIndex = batchStart + i;
             const username = user.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_');
-
-            // Generate temporary password
             const tempPassword = Math.random().toString(36).slice(-12) +
                                 Math.random().toString(36).slice(-12).toUpperCase() +
                                 Math.random().toString(10).slice(-4);
 
-            // Generate invitation token
-            const invitationToken = crypto.randomUUID();
+            return {
+              email: user.email,
+              full_name: user.full_name,
+              phone: user.phone,
+              role: user.role,
+              username,
+              temp_password: tempPassword,
+              globalIndex, // Track original index for error reporting
+            };
+          });
 
-            // Create invitation
-            const { error } = await supabase
-              .from("user_invitations_v2")
-              .insert({
-                tenant_id: profile.tenant_id,
-                school_id: profile.school_id,
-                username: username,
-                display_name: user.full_name,
-                email: user.email,
-                phone: user.phone || null,
-                role: user.role as any,
-                invited_by: profile.id,
-                temp_password_hash: tempPassword,
-                invitation_token: invitationToken,
-                expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          // Call Edge Function to create invitations with hashed passwords
+          const { data, error: functionError } = await supabase.functions.invoke("create-bulk-invitations", {
+            body: {
+              users: batchData.map(({ globalIndex, ...user }) => user),
+              tenant_id: profile.tenant_id,
+              school_id: profile.school_id,
+              invited_by: profile.id,
+            },
+          });
+
+          if (functionError) {
+            // If entire batch fails, add errors for all users
+            batchData.forEach(({ globalIndex, email }) => {
+              errors.push({
+                row: globalIndex + 2,
+                error: functionError.message || "Failed to create invitations",
+                data: batch.find((u) => u.email === email),
               });
+            });
+          } else if (data?.results) {
+            // Process individual results
+            data.results.forEach((result: any, i: number) => {
+              const batchItem = batchData[i];
+              const globalIndex = batchItem.globalIndex;
 
-            if (error) {
-              // Check if it's a duplicate email error
-              if (error.code === '23505') {
-                errors.push({
-                  row: globalIndex + 2,
-                  error: `Email already invited: ${user.email}`,
-                  data: user,
-                });
+              if (result.success && result.credentials) {
+                successCount++;
+                credentials.push(result.credentials);
               } else {
                 errors.push({
                   row: globalIndex + 2,
-                  error: error.message,
-                  data: user,
+                  error: result.error || "Failed to create invitation",
+                  data: batch.find((u) => u.email === result.email),
                 });
               }
-            } else {
-              successCount++;
-              credentials.push({
-                email: user.email,
-                name: user.full_name,
-                username,
-                temporaryPassword: tempPassword
-              });
-            }
-          } catch (error: any) {
+            });
+          }
+
+          processedCount += batch.length;
+        } catch (error: any) {
+          // If batch processing fails, add errors for all users in batch
+          batch.forEach((user, i) => {
+            const globalIndex = batchStart + i;
             errors.push({
               row: globalIndex + 2,
               error: error.message || "Unknown error",
               data: user,
             });
-          }
-
-          // Small delay to prevent rate limiting
-          await new Promise(resolve => setTimeout(resolve, 50));
+          });
+          processedCount += batch.length;
         }
 
-        processedCount += batch.length;
+        // Small delay between batches to prevent rate limiting
+        if (batchIndex < totalBatches - 1) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
       }
 
       return {

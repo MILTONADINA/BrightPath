@@ -2,11 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { withHmacAuth } from "../_shared/hmac-auth.ts";
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-webhook-signature, x-webhook-timestamp',
-};
-
+// Internal cron job - no CORS needed (HMAC protected)
 serve(withHmacAuth(async (req) => {
   try {
     const supabase = createClient(
@@ -109,7 +105,7 @@ serve(withHmacAuth(async (req) => {
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return new Response(
       JSON.stringify({ error: errorMessage }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }
-}, 'HMAC_WEBHOOK_SECRET_PROCESS_NOTIFICATIONS', corsHeaders));
+}, 'HMAC_WEBHOOK_SECRET_PROCESS_NOTIFICATIONS'));

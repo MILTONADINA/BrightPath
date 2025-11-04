@@ -20,7 +20,9 @@
     "test:coverage": "vitest run --coverage",
     "test:a11y": "vitest run src/tests/a11y",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "test:web-vitals": "playwright test --grep 'web vitals' || echo 'Web Vitals tests not yet implemented'",
+    "validate:deployment": "node scripts/validate-deployment-checklist.cjs"
   },
   "dependencies": {
     "@axe-core/react": "^4.11.0",

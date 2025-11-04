@@ -1,14 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3'
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
-
+// Internal cron job - no CORS needed (should be called via Supabase cron, not browser)
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders })
-  }
 
   try {
     const supabaseClient = createClient(
@@ -32,7 +25,7 @@ Deno.serve(async (req) => {
         .from('profiles')
         .select('id')
         .eq('tenant_id', tenant.id)
-      
+
       const profileIds = profiles?.map(p => p.id) || []
 
       // Count active students (seats)
@@ -99,13 +92,13 @@ Deno.serve(async (req) => {
 
     return new Response(
       JSON.stringify({ success: true, count: snapshots.length }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: { 'Content-Type': 'application/json' } }
     )
   } catch (error: any) {
     console.error('Error computing usage:', error)
     return new Response(
       JSON.stringify({ error: error.message || 'Unknown error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
     )
   }
 })

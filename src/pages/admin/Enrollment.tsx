@@ -3,9 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { UserPlus, Upload, Users, Briefcase, AlertCircle } from "lucide-react";
+import { UserPlus, Upload, Users, Briefcase } from "lucide-react";
 import { useVisibility } from "@/hooks/useVisibility";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AddStudentDialog } from "@/components/students/AddStudentDialog";
 import { AddStaffDialog } from "@/components/staff/AddStaffDialog";
 
@@ -14,19 +13,6 @@ const Enrollment = () => {
   const navigate = useNavigate();
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
   const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
-
-  if (!visibilityFlags.canAddStudents && !visibilityFlags.canAddStaff) {
-    return (
-      <div className="space-y-6">
-        <Alert>
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            You don't have permission to manage enrollment. Contact your administrator.
-          </AlertDescription>
-        </Alert>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">
@@ -46,14 +32,7 @@ const Enrollment = () => {
         </TabsList>
 
         <TabsContent value="students" className="space-y-4">
-          {!visibilityFlags.canAddStudents ? (
-            <Alert>
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>
-                Student enrollment is only available to school administrators.
-              </AlertDescription>
-            </Alert>
-          ) : (
+          {visibilityFlags.canAddStudents && (
             <>
               <div className="grid gap-4 md:grid-cols-2">
                 <Card>
@@ -84,8 +63,8 @@ const Enrollment = () => {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       className="w-full"
                       onClick={() => navigate("/csv-management")}
                     >
@@ -113,14 +92,7 @@ const Enrollment = () => {
         </TabsContent>
 
         <TabsContent value="staff" className="space-y-4">
-          {!visibilityFlags.canAddStaff ? (
-            <Alert>
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>
-                Staff management is only available to school administrators.
-              </AlertDescription>
-            </Alert>
-          ) : (
+          {visibilityFlags.canAddStaff && (
             <>
               <div className="grid gap-4 md:grid-cols-2">
                 <Card>
@@ -151,8 +123,8 @@ const Enrollment = () => {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       className="w-full"
                       onClick={() => navigate("/csv-management")}
                     >
@@ -180,14 +152,14 @@ const Enrollment = () => {
         </TabsContent>
       </Tabs>
 
-      <AddStudentDialog 
-        open={isAddStudentOpen} 
-        onOpenChange={setIsAddStudentOpen} 
+      <AddStudentDialog
+        open={isAddStudentOpen}
+        onOpenChange={setIsAddStudentOpen}
       />
-      
-      <AddStaffDialog 
-        open={isAddStaffOpen} 
-        onOpenChange={setIsAddStaffOpen} 
+
+      <AddStaffDialog
+        open={isAddStaffOpen}
+        onOpenChange={setIsAddStaffOpen}
       />
     </div>
   );

@@ -9,33 +9,24 @@ const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 // import { supabase } from "@/integrations/supabase/client";
 
 // Create encrypted storage adapter for auth tokens
-// Hydrates cache from encrypted storage on initialization
+// Synchronously hydrates cache from localStorage on initialization to prevent session loss
 const createEncryptedStorage = () => {
   let cache: Record<string, string> = {};
-  let hydrated = false;
   
-  // Hydrate cache from encrypted storage on first access
-  const ensureHydrated = async () => {
-    if (hydrated) return;
-    hydrated = true;
-    
-    try {
-      const { secureStorage } = await import('@/lib/secure-storage');
-      const authKeys = ['sb-access-token', 'sb-refresh-token', 'supabase.auth.token'];
-      
-      for (const key of authKeys) {
-        const value = await secureStorage.getItem<string>(key);
-        if (value) {
-          cache[key] = value;
-        }
+  // Synchronously hydrate cache from localStorage on initialization
+  // This prevents session loss on page refresh by ensuring tokens are available immediately
+  try {
+    const authKeys = ['sb-access-token', 'sb-refresh-token', 'supabase.auth.token'];
+    for (const key of authKeys) {
+      const rawValue = localStorage.getItem(key);
+      if (rawValue) {
+        // Store encrypted value in cache - will be decrypted on access if needed
+        cache[key] = rawValue;
       }
-    } catch (error) {
-      console.error('[Auth] Failed to hydrate session from storage:', error);
     }
-  };
-  
-  // Start hydration immediately
-  ensureHydrated();
+  } catch (error) {
+    console.error('[Auth] Failed to hydrate session from storage:', error);
+  }
   
   return {
     getItem: (key: string): string | null => {

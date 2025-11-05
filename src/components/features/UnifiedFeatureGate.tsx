@@ -25,6 +25,7 @@ import { supabase } from "@/integrations/supabase/client.ts";
 import { getFeature, isFeatureAllowedForRole, type AppRole } from "@/lib/features/featureRegistry";
 import { isPlanFeatureIncluded, type PlanCode } from "@/lib/features/planMatrix";
 import { checkQuota } from "@/lib/features/usageTracking";
+import { useTenantPlan } from "@/hooks/usePlanGating";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Lock, TrendingUp, Loader2 } from "lucide-react";
@@ -48,6 +49,7 @@ export function UnifiedFeatureGate({
   currentUsage = 0,
 }: UnifiedFeatureGateProps) {
   const { profile } = useAuth();
+  const { data: tenantPlan } = useTenantPlan();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
   const [hasAccess, setHasAccess] = useState(false);
@@ -101,12 +103,22 @@ export function UnifiedFeatureGate({
           return;
         }
 
-        // Get tenant's plan (mock for now - replace with actual plan lookup)
-        // TODO: Fetch from tenant_subscription table
-        const tenantPlan: PlanCode = "standalone-free"; // Replace with actual lookup
+        // Get tenant's plan from database
+        const planTier = tenantPlan?.plan_tier as PlanCode | undefined;
+        if (!planTier) {
+          // Default to free plan if no plan found
+          setHasAccess(false);
+          setDenialReason({
+            type: "not_in_plan",
+            message: "No active plan found. Please contact your administrator.",
+          });
+          setIsLoading(false);
+          return;
+        }
+        const tenantPlanCode: PlanCode = planTier;
 
         // Check plan access
-        if (!isPlanFeatureIncluded(tenantPlan, featureId)) {
+        if (!isPlanFeatureIncluded(tenantPlanCode, featureId)) {
           setHasAccess(false);
           setDenialReason({
             type: "not_in_plan",
@@ -120,9 +132,9 @@ export function UnifiedFeatureGate({
         if (shouldCheckQuota && profile?.tenant_id) {
           const quotaResult = await checkQuota(
             profile.tenant_id,
-            featureId,
-            tenantPlan,
-            currentUsage
+          featureId,
+          tenantPlanCode,
+          currentUsage
           );
 
           if (!quotaResult.allowed) {
@@ -157,7 +169,7 @@ export function UnifiedFeatureGate({
       setIsLoading(false);
       setHasAccess(false);
     }
-  }, [featureId, profile, shouldCheckQuota, currentUsage]);
+  }, [featureId, profile, tenantPlan, shouldCheckQuota, currentUsage]);
 
   // Loading state
   if (isLoading) {

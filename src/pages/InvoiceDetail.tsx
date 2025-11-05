@@ -70,8 +70,8 @@ const InvoiceDetail = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" onClick={() => navigate("/fees")}>
-              <ArrowLeft className="h-4 w-4" />
+            <Button variant="outline" size="icon" onClick={() => navigate("/fees")} aria-label="Go back to fees">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
             <div>
               <h1 className="text-3xl font-bold">{invoice.invoice_number}</h1>

@@ -109,7 +109,7 @@ export default function GroupOrganization() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="name">Organization Name *</Label>
+                <Label htmlFor="name">Organization name *</Label>
                 <Input
                   id="name"
                   placeholder="E.g., ABC Education Group"
@@ -121,7 +121,7 @@ export default function GroupOrganization() {
 
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="billing_email">Billing Email *</Label>
+                  <Label htmlFor="billing_email">Billing email *</Label>
                   <Input
                     id="billing_email"
                     type="email"

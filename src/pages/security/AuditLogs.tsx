@@ -11,7 +11,7 @@ export default function AuditLogs() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("audit_logs" as any)
-        .select("*")
+        .select("id, tenant_id, user_id, action, entity_type, entity_id, old_values, new_values, ip_address, user_agent, metadata, created_at")
         .order("created_at", { ascending: false })
         .limit(100);
 

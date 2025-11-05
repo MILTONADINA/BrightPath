@@ -22,7 +22,7 @@ export const useSystemHealth = (tenantId?: string) => {
     queryFn: async () => {
       const query = supabase
         .from("system_health_metrics")
-        .select("*")
+        .select("id, tenant_id, metric_type, value, unit, metadata, recorded_at, created_at")
         .order("recorded_at", { ascending: false })
         .limit(100);
 

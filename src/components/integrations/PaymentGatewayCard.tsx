@@ -43,7 +43,7 @@ export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardP
         .eq("tenant_id", profile?.tenant_id)
         .eq("provider", gateway.key)
         .maybeSingle();
-      
+
       if (error && error.code !== "PGRST116") throw error;
       return data as any;
     },
@@ -191,8 +191,8 @@ export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardP
               </Badge>
             )}
             {gateway.key !== 'bank_transfer' && (
-              <Switch 
-                checked={settings?.is_enabled ?? false} 
+              <Switch
+                checked={settings?.is_enabled ?? false}
                 onCheckedChange={handleToggle}
                 disabled={!isConfigured || saveMutation.isPending}
               />
@@ -216,14 +216,14 @@ export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardP
                 {renderConfigFields()}
                 {gateway.key !== 'bank_transfer' && (
                   <div className="flex gap-2">
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       onClick={() => setIsConfiguring(false)}
                       className="flex-1"
                     >
                       Cancel
                     </Button>
-                    <Button 
+                    <Button
                       onClick={handleSave}
                       disabled={saveMutation.isPending}
                       className="flex-1"

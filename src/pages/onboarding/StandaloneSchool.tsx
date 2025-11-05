@@ -78,7 +78,8 @@ export default function StandaloneSchool() {
       // Navigate to dashboard or setup checklist
       navigate("/dashboard");
     } catch (error: any) {
-      console.error("Error creating school:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error creating school:", error);
       toast({
         title: "Setup Failed",
         description: error.message || "Please try again",

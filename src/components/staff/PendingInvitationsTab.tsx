@@ -145,7 +145,7 @@ export function PendingInvitationsTab() {
               {invitations.map((invite) => {
                 const expiresAt = new Date(invite.expires_at);
                 const isExpired = expiresAt < new Date();
-                
+
                 return (
                   <TableRow key={invite.id}>
                     <TableCell className="font-medium">{invite.display_name}</TableCell>
@@ -190,8 +190,8 @@ export function PendingInvitationsTab() {
                       <div className="flex items-center gap-2">
                         <Clock className="h-4 w-4 text-muted-foreground" />
                         <span className={isExpired ? "text-destructive" : "text-muted-foreground"}>
-                          {isExpired 
-                            ? "Expired" 
+                          {isExpired
+                            ? "Expired"
                             : formatDistanceToNow(expiresAt, { addSuffix: true })}
                         </span>
                       </div>

@@ -139,7 +139,8 @@ export default function OwnerOnboarding() {
 
         setIsChecking(false);
       } catch (error) {
-        console.error("Error checking onboarding status:", error);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Error checking onboarding status:", error);
         setIsChecking(false);
       }
     };

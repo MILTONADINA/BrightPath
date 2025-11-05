@@ -76,7 +76,8 @@ export default function GroupOrganization() {
       // Navigate to schools setup with organization ID
       navigate(`/onboarding/group/schools?org_id=${data.organization_id}`);
     } catch (error: any) {
-      console.error("Error creating organization:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error creating organization:", error);
       toast({
         title: "Setup Failed",
         description: error.message || "Please try again",

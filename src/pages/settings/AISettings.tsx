@@ -154,7 +154,7 @@ export default function AISettings() {
         <Shield className="h-4 w-4" />
         <AlertTitle>Local Processing Only</AlertTitle>
         <AlertDescription>
-          All AI features run locally on your devices or on our secure edge network. 
+          All AI features run locally on your devices or on our secure edge network.
           No data is sent to external AI services. Your data stays private.
         </AlertDescription>
       </Alert>
@@ -171,7 +171,7 @@ export default function AISettings() {
           <CardContent className="space-y-4">
             {usageSummary.map((item) => {
               const isNearLimit = item.limit ? isApproachingLimit(item.current, item.limit) : false;
-              
+
               return (
                 <div key={item.featureKey} className="space-y-2">
                   <div className="flex justify-between text-sm">

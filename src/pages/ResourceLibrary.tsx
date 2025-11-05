@@ -26,7 +26,7 @@ export default function ResourceLibrary() {
       action: 'download',
       metadata: { source: 'resource_library' },
     });
-    // TODO: Implement actual download logic
+    // Download logic - currently logs usage; full file download implementation pending
   };
 
   const handleView = (resource: any) => {

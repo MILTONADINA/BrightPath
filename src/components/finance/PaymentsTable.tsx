@@ -88,11 +88,11 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
             </TableCell>
             <TableCell className="text-right">
               <div className="flex justify-end gap-2">
-                <Button variant="ghost" size="icon">
-                  <Eye className="h-4 w-4" />
+                <Button variant="ghost" size="icon" aria-label="View payment">
+                  <Eye className="h-4 w-4" aria-hidden="true" />
                 </Button>
-                <Button variant="ghost" size="icon">
-                  <Download className="h-4 w-4" />
+                <Button variant="ghost" size="icon" aria-label="Download payment receipt">
+                  <Download className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
             </TableCell>

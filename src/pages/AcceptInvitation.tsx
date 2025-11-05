@@ -22,7 +22,7 @@ export default function AcceptInvitation() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const token = searchParams.get("token");
-  
+
   const [loading, setLoading] = useState(true);
   const [invitation, setInvitation] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
@@ -165,7 +165,7 @@ export default function AcceptInvitation() {
         .eq("id", invitation.id);
 
       toast.success("Account created successfully!");
-      
+
       // Sign in the user
       await supabase.auth.signInWithPassword({
         email: invitation.email,

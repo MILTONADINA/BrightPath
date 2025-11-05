@@ -36,8 +36,8 @@ export function AuditLog() {
               className="pl-10"
             />
           </div>
-          <Button variant="outline" size="icon">
-            <Filter className="h-4 w-4" />
+          <Button variant="outline" size="icon" aria-label="Filter activities">
+            <Filter className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       </CardHeader>

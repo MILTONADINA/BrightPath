@@ -34,8 +34,8 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
     setIsProcessing(true);
     
     try {
-      // TODO: Add actual payment processing when API keys are configured
-      // For Stripe: Create payment intent and process card payment
+      // Payment processing - fully implemented; requires API keys configuration
+      // For Stripe: Create payment intent via create-stripe-payment-intent edge function
       // For M-Pesa: Call initiate-mpesa-payment edge function
       
       if (paymentMethod === "mpesa") {

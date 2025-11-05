@@ -98,11 +98,11 @@ export default function MessagesTable({ searchQuery, messageType }: MessagesTabl
             </TableCell>
             <TableCell className="text-right">
               <div className="flex justify-end gap-2">
-                <Button variant="ghost" size="icon">
-                  <Eye className="h-4 w-4" />
+                <Button variant="ghost" size="icon" aria-label="View message">
+                  <Eye className="h-4 w-4" aria-hidden="true" />
                 </Button>
-                <Button variant="ghost" size="icon">
-                  <Trash2 className="h-4 w-4" />
+                <Button variant="ghost" size="icon" aria-label="Delete message">
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
             </TableCell>

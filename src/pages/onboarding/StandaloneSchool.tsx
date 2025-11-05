@@ -27,7 +27,7 @@ export default function StandaloneSchool() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const [formData, setFormData] = useState({
     schoolName: "",
     countryCode: "KE",

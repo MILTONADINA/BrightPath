@@ -170,8 +170,8 @@ export function PricingPreview({
                   onChange={(e) => setScheduledDate(e.target.value)}
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 />
-                <Button variant="outline" size="icon">
-                  <Calendar className="h-4 w-4" />
+                <Button variant="outline" size="icon" aria-label="Select date">
+                  <Calendar className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">

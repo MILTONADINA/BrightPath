@@ -247,7 +247,7 @@ function Auth() {
                 id="password"
                 value={password}
                 onChange={setPassword}
-                placeholder="Enter your password"
+                placeholder=""
                 required
                 showStrength={false}
               />
@@ -264,7 +264,7 @@ function Auth() {
             </div>
             <Button type="submit" className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />}
-              Sign In
+              Sign in
             </Button>
           </form>
           
@@ -285,7 +285,7 @@ function Auth() {
               onClick={() => navigate("/school-admin/signup")}
             >
               <GraduationCap className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
-              Sign Up
+              Sign up
             </Button>
             
             <Button

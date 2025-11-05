@@ -161,7 +161,7 @@ export function usePerformanceTrends(studentId?: string, termId?: string) {
         });
 
         const average = scores.reduce((sum, s) => sum + s, 0) / scores.length;
-        
+
         // Determine trend
         let trend: "improving" | "declining" | "stable" = "stable";
         if (scores.length >= 2) {

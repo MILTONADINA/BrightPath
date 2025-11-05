@@ -21,7 +21,7 @@ export function PasswordInput({
   value,
   onChange,
   label = "Password",
-  placeholder = "Enter password",
+  placeholder = "",
   required = false,
   showStrength = true,
   matchValue,

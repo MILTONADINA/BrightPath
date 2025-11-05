@@ -62,7 +62,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
       <div className={`flex flex-1 flex-col w-full min-w-0 transition-all duration-300 ${!isMobile ? (sidebarExpanded ? 'ml-56' : 'ml-12') : ''}`}>
           {/* Header - Full width glass effect */}
-          <header className="fixed top-0 inset-x-0 z-50 flex h-20 sm:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm px-5 sm:px-4 md:px-6 gap-4 sm:gap-3 w-full">
+          <header className="fixed top-0 inset-x-0 z-50 flex h-20 sm:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm supports-[backdrop-filter]:bg-background/60 px-5 sm:px-4 md:px-6 gap-4 sm:gap-3 w-full">
             <div className="flex items-center gap-4 sm:gap-3">
               {/* Desktop: Sidebar Toggle */}
               {!isMobile && (

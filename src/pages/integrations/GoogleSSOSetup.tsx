@@ -119,7 +119,7 @@ export default function GoogleSSOSetup() {
         </CardHeader>
         <CardContent>
           <Button onClick={handleGoogleSignIn} className="w-full">
-            Sign In with Google
+            Sign in with Google
           </Button>
         </CardContent>
       </Card>

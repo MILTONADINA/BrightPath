@@ -39,7 +39,7 @@ export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardP
     queryFn: async () => {
       const { data, error } = await supabase
         .from("payment_gateway_settings" as any)
-        .select("*")
+        .select("id, tenant_id, provider, config, is_active, is_test_mode, created_at, updated_at")
         .eq("tenant_id", profile?.tenant_id)
         .eq("provider", gateway.key)
         .maybeSingle();

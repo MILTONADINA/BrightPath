@@ -27,7 +27,7 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
     queryKey: ["day-events", selectedDate],
     queryFn: async () => {
       if (!selectedDate) return [];
-      
+
       const dateStr = format(selectedDate, "yyyy-MM-dd");
       const { data, error } = await supabase
         .from("calendar_events")
@@ -35,7 +35,7 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
         .lte("start_date", dateStr)
         .gte("end_date", dateStr)
         .order("start_date");
-      
+
       if (error) throw error;
       return data;
     },
@@ -63,12 +63,12 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
           }}
         />
       </div>
-      
+
       <div className="space-y-4 sm:space-y-3">
         <h3 className="font-semibold text-lg sm:text-base">
           {selectedDate ? format(selectedDate, "MMMM d, yyyy") : "Select a date"}
         </h3>
-        
+
         {dayEvents && dayEvents.length > 0 ? (
           <div className="space-y-3 sm:space-y-2">
             {dayEvents.map((event) => (

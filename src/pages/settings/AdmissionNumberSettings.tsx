@@ -21,7 +21,7 @@ export default function AdmissionNumberSettings() {
     queryFn: async () => {
       const { data } = await supabase
         .from("admission_number_formats")
-        .select("*")
+        .select("id, tenant_id, format_pattern, counter_start, counter_current, level_prefix, created_at, updated_at")
         .eq("tenant_id", profile?.tenant_id)
         .maybeSingle();
       

@@ -29,7 +29,7 @@ export function PendingInvitationsTab() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("user_invitations_v2")
-        .select("*")
+        .select("id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, created_at, expires_at, accepted_at, tenant_note")
         .eq("status", "pending")
         .order("created_at", { ascending: false });
 

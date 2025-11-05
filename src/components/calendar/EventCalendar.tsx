@@ -16,7 +16,7 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
     queryFn: async () => {
       const { data, error } = await supabase
         .from("calendar_events")
-        .select("*")
+        .select("id, tenant_id, title, description, event_type, start_date, end_date, is_recurring, recurrence_rule, color, is_public_holiday, country_code, class_section_id, created_by, created_at, updated_at, meeting_url, meeting_platform, sync_to_calendar, reminder_enabled, reminder_hours_before")
         .order("start_date");
       if (error) throw error;
       return data;
@@ -31,7 +31,7 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
       const dateStr = format(selectedDate, "yyyy-MM-dd");
       const { data, error } = await supabase
         .from("calendar_events")
-        .select("*")
+        .select("id, tenant_id, title, description, event_type, start_date, end_date, is_recurring, recurrence_rule, color, is_public_holiday, country_code, class_section_id, created_by, created_at, updated_at, meeting_url, meeting_platform, sync_to_calendar, reminder_enabled, reminder_hours_before")
         .lte("start_date", dateStr)
         .gte("end_date", dateStr)
         .order("start_date");

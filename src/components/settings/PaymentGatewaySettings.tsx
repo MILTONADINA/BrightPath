@@ -67,7 +67,7 @@ export function PaymentGatewaySettings() {
       // Load M-Pesa settings
       const { data: mpesa } = await supabase
         .from("mpesa_settings" as any)
-        .select("*")
+        .select("id, tenant_id, callback_url, consumer_key, consumer_secret, created_at, is_enabled, is_sandbox, passkey, provider, shortcode, updated_at")
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
@@ -85,7 +85,7 @@ export function PaymentGatewaySettings() {
       // Load Stripe settings
       const { data: stripe } = await supabase
         .from("stripe_settings" as any)
-        .select("*")
+        .select("id, tenant_id, created_at, is_enabled, is_test_mode, publishable_key, secret_key, updated_at, webhook_secret")
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
@@ -99,7 +99,8 @@ export function PaymentGatewaySettings() {
         });
       }
     } catch (error) {
-      console.error("Error loading payment settings:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error loading payment settings:", error);
     } finally {
       setIsLoading(false);
     }

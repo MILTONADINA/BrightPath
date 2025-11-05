@@ -13,7 +13,7 @@
 
 ### 2. ✅ Type Safety in useStudentsAtRisk
 - **Issue:** Used `any` type for student mapping and missing null checks in array operations
-- **Fix:** 
+- **Fix:**
   - Added proper TypeScript interface `StudentWithProfile`
   - Added null checks for all array operations (`grades || []`, `attendance || []`)
   - Added NaN validation for score calculations

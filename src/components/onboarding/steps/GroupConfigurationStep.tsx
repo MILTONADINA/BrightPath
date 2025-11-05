@@ -188,7 +188,8 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
 
       onNext();
     } catch (error: any) {
-      console.error("Failed to save group configuration:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Failed to save group configuration:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to save configuration",

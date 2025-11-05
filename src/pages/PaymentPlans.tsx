@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar, DollarSign, TrendingUp, CheckCircle2 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
+import { EmptyState } from "@/components/shared/EmptyState";
 
 export default function PaymentPlans() {
   const { plans, isLoading } = usePaymentPlans();
@@ -105,12 +106,16 @@ export default function PaymentPlans() {
           <div className="text-center py-16 sm:py-12 text-xl sm:text-base text-muted-foreground">Loading...</div>
         ) : plans.length === 0 ? (
           <Card>
-            <CardContent className="text-center py-16 sm:py-12">
-              <Calendar className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-6 sm:mb-4" />
-              <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No payment plans yet</h3>
-              <p className="text-lg sm:text-base text-muted-foreground">
-                Create installment plans to help families manage fees
-              </p>
+            <CardContent>
+              <EmptyState
+                icon={<Calendar className="h-16 w-16 text-muted-foreground" />}
+                title="No payment plans yet"
+                description="Create installment plans to help families manage fees"
+                action={{
+                  label: "Create Payment Plan",
+                  onClick: () => setSelectedStudentId("new"),
+                }}
+              />
             </CardContent>
           </Card>
         ) : (

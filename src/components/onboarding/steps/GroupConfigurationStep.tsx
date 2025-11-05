@@ -215,7 +215,7 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
         <CardContent className="space-y-6">
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="numberOfSchools">Number of Schools in Your Group *</Label>
+              <Label htmlFor="numberOfSchools">Number of schools in your group *</Label>
               <Input
                 id="numberOfSchools"
                 type="number"
@@ -230,7 +230,7 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="currency">Payment Currency *</Label>
+              <Label htmlFor="currency">Payment currency *</Label>
               <Select value={currency} onValueChange={(value) => setValue("currency", value)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -308,7 +308,7 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2 md:col-span-2">
-                      <Label htmlFor={`schools.${index}.name`}>School Name *</Label>
+                      <Label htmlFor={`schools.${index}.name`}>School name *</Label>
                       <Input
                         id={`schools.${index}.name`}
                         {...register(`schools.${index}.name`)}
@@ -322,7 +322,7 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor={`schools.${index}.level`}>Institution Level *</Label>
+                      <Label htmlFor={`schools.${index}.level`}>Institution level *</Label>
                       <Select
                         value={watch(`schools.${index}.level`)}
                         onValueChange={(value) => setValue(`schools.${index}.level`, value)}
@@ -370,7 +370,7 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
                     </div>
 
                     <div className="space-y-2 md:col-span-2">
-                      <Label htmlFor={`schools.${index}.principalName`}>Principal Name *</Label>
+                      <Label htmlFor={`schools.${index}.principalName`}>Principal name *</Label>
                       <Input
                         id={`schools.${index}.principalName`}
                         {...register(`schools.${index}.principalName`)}
@@ -384,7 +384,7 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor={`schools.${index}.principalEmail`}>Principal Email *</Label>
+                      <Label htmlFor={`schools.${index}.principalEmail`}>Principal email *</Label>
                       <Input
                         id={`schools.${index}.principalEmail`}
                         type="email"
@@ -399,7 +399,7 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor={`schools.${index}.principalPhone`}>Principal Phone *</Label>
+                      <Label htmlFor={`schools.${index}.principalPhone`}>Principal phone *</Label>
                       <Input
                         id={`schools.${index}.principalPhone`}
                         {...register(`schools.${index}.principalPhone`)}

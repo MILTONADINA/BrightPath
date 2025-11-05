@@ -102,7 +102,7 @@ export function PasswordInput({
             )}
             <span>At least 8 characters</span>
           </div>
-          
+
           <div className={cn(
             "flex items-center gap-2 transition-colors",
             hasUpperCase ? "text-green-600" : "text-muted-foreground"
@@ -114,7 +114,7 @@ export function PasswordInput({
             )}
             <span>One uppercase letter</span>
           </div>
-          
+
           <div className={cn(
             "flex items-center gap-2 transition-colors",
             hasLowerCase ? "text-green-600" : "text-muted-foreground"
@@ -126,7 +126,7 @@ export function PasswordInput({
             )}
             <span>One lowercase letter</span>
           </div>
-          
+
           <div className={cn(
             "flex items-center gap-2 transition-colors",
             hasNumber ? "text-green-600" : "text-muted-foreground"
@@ -138,7 +138,7 @@ export function PasswordInput({
             )}
             <span>One number</span>
           </div>
-          
+
           <div className={cn(
             "flex items-center gap-2 transition-colors",
             hasSpecialChar ? "text-green-600" : "text-muted-foreground"

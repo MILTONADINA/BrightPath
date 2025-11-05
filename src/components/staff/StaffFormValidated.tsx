@@ -33,7 +33,7 @@ export function StaffFormValidated({
   return (
     <form onSubmit={form.handleSubmit} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="full_name">Full Name *</Label>
+        <Label htmlFor="full_name">Full name *</Label>
         <Input
           id="full_name"
           value={form.values.full_name || ""}

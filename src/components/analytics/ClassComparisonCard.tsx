@@ -115,7 +115,7 @@ export function ClassComparisonCard() {
     if (!classComparison || selectedItems.length === 0) {
       return classComparison?.slice(0, 5) || [];
     }
-    
+
     // Filter based on selected items
     return classComparison.filter((cls: any) => {
       // This would need to match based on the actual data structure
@@ -157,7 +157,7 @@ export function ClassComparisonCard() {
         <div className="flex items-start justify-between gap-5 sm:gap-4">
           <div className="flex-1 min-w-0">
             <CardTitle className="text-2xl sm:text-xl md:text-lg">
-              {comparisonType === "department" ? "Department" : 
+              {comparisonType === "department" ? "Department" :
                comparisonType === "course" ? "Course" : "Class"} Performance Comparison
             </CardTitle>
             <CardDescription className="text-base sm:text-sm mt-2 sm:mt-1.5 md:mt-1">
@@ -166,7 +166,7 @@ export function ClassComparisonCard() {
                "Comparative analysis across the institution"}
             </CardDescription>
           </div>
-          
+
           <div className="flex items-center gap-3 sm:gap-2 flex-wrap">
             {selectedItems.length > 0 && (
               <Badge variant="secondary" className="text-sm sm:text-xs">
@@ -181,7 +181,7 @@ export function ClassComparisonCard() {
                 </Button>
               </Badge>
             )}
-            
+
             <Select value={comparisonType} onValueChange={(value: any) => setComparisonType(value)}>
               <SelectTrigger className="w-[200px] sm:w-[180px] text-base sm:text-sm">
                 <SelectValue />
@@ -205,7 +205,7 @@ export function ClassComparisonCard() {
                 <div className="space-y-4">
                   <div>
                     <h4 className="font-semibold mb-2">
-                      Select {comparisonType === "department" ? "Departments" : 
+                      Select {comparisonType === "department" ? "Departments" :
                               comparisonType === "course" ? "Courses" : "Classes"}
                     </h4>
                     <p className="text-sm text-muted-foreground mb-3">

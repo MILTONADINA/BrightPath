@@ -170,7 +170,7 @@ export default function GroupSchools() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor={`school-name-${index}`}>School Name *</Label>
+                    <Label htmlFor={`school-name-${index}`}>School name *</Label>
                     <Input
                       id={`school-name-${index}`}
                       value={school.name}

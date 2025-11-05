@@ -108,7 +108,8 @@ export default function GroupSchools() {
 
       navigate("/dashboard");
     } catch (error: any) {
-      console.error("Error adding schools:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error adding schools:", error);
       toast({
         title: "Failed to Add Schools",
         description: error.message || "Please try again",

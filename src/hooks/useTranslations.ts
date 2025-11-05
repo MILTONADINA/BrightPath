@@ -29,7 +29,7 @@ export function useTranslations(localeCode?: string) {
     queryFn: async () => {
       let query = supabase
         .from("translations" as any)
-        .select("*")
+        .select("id, tenant_id, translation_key, locale_code, translation_value, context, created_at, updated_at")
         .eq("tenant_id", profile?.tenant_id!);
 
       if (localeCode) {

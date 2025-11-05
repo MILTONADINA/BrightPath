@@ -22,7 +22,7 @@ export default function TwoFactorSetup() {
 
       const { data, error } = await supabase
         .from("user_2fa" as any)
-        .select("*")
+        .select("id, user_id, enabled, secret, backup_codes, created_at, updated_at")
         .eq("user_id", user.id)
         .maybeSingle();
 

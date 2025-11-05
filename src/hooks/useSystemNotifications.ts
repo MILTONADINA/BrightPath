@@ -25,7 +25,7 @@ export const useSystemNotifications = (tenantId?: string) => {
     queryFn: async () => {
       const query = supabase
         .from("system_notifications")
-        .select("*")
+        .select("id, tenant_id, title, message, notification_type, priority, is_read, expires_at, action_url, metadata, created_at")
         .order("priority", { ascending: false })
         .order("created_at", { ascending: false })
         .limit(50);

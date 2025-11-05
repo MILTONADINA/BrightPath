@@ -63,7 +63,8 @@ export default function NetworkWizard() {
       });
       setStep(2);
     } catch (error) {
-      console.error("Error creating network:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error creating network:", error);
       toast({
         title: "Error",
         description: "Failed to create network. Please try again.",

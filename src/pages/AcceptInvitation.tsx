@@ -45,7 +45,7 @@ export default function AcceptInvitation() {
     try {
       const { data, error } = await supabase
         .from("user_invitations_v2")
-        .select("*")
+        .select("id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, invitation_token, expires_at, accepted_at, created_at, tenant_note")
         .eq("invitation_token", token)
         .eq("status", "pending")
         .single();
@@ -136,7 +136,8 @@ export default function AcceptInvitation() {
         });
 
       if (profileError) {
-        console.error("Profile creation error:", profileError);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Profile creation error:", profileError);
       }
 
       // Assign role
@@ -150,7 +151,8 @@ export default function AcceptInvitation() {
         });
 
       if (roleError) {
-        console.error("Role assignment error:", roleError);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Role assignment error:", roleError);
       }
 
       // Mark invitation as accepted

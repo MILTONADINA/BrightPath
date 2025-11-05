@@ -80,7 +80,8 @@ function SchoolAdminSignup() {
 
       if (error) throw error;
     } catch (error: any) {
-      console.error(`${provider} signup error:`, error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error(`${provider} signup error:`, error);
       toast({
         title: "Social Signup Failed",
         description: `Failed to sign up with ${provider}. Please try again.`,
@@ -181,7 +182,8 @@ function SchoolAdminSignup() {
       navigate("/onboarding/school-admin");
       
     } catch (error: any) {
-      console.error("Signup error:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Signup error:", error);
       
       let errorMessage = "Failed to create account. Please try again.";
       

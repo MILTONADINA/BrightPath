@@ -39,7 +39,7 @@ export function useWebhooks() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("webhook_endpoints" as any)
-        .select("*")
+        .select("id, tenant_id, name, url, secret, events, is_active, retry_config, created_at, updated_at")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -147,7 +147,7 @@ export function useWebhookDeliveries(webhookId: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("webhook_deliveries" as any)
-        .select("*")
+        .select("id, webhook_endpoint_id, event_type, payload, status, response_code, response_body, attempts, next_retry_at, delivered_at, created_at")
         .eq("webhook_endpoint_id", webhookId)
         .order("created_at", { ascending: false })
         .limit(50);

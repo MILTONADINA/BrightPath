@@ -24,7 +24,7 @@ export function useUserSessions() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("user_sessions" as any)
-        .select("*")
+        .select("id, user_id, tenant_id, device_info, ip_address, user_agent, last_activity, created_at, revoked_at, expires_at")
         .is("revoked_at", null)
         .order("last_activity", { ascending: false });
 

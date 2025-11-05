@@ -212,7 +212,7 @@ export default function AcceptInvitation() {
               className="w-full mt-4"
               onClick={() => navigate("/auth")}
             >
-              Go to Sign In
+              Go to sign in
             </Button>
           </CardContent>
         </Card>

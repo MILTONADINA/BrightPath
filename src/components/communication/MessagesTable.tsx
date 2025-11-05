@@ -27,7 +27,7 @@ export default function MessagesTable({ searchQuery, messageType }: MessagesTabl
     queryFn: async () => {
       let query = supabase
         .from("messages")
-        .select("*")
+        .select("id, tenant_id, sender_id, recipient_ids, subject, body, priority, read, created_at, updated_at")
         .order("created_at", { ascending: false })
         .limit(50);
 

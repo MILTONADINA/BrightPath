@@ -32,7 +32,9 @@ export abstract class BaseRepository<T = any> {
       .single();
 
     if (error) {
-      console.error(`Error fetching ${this.tableName} by id:`, error);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error(`Error fetching ${this.tableName} by id:`, error);
+      });
       return null;
     }
 
@@ -72,7 +74,9 @@ export abstract class BaseRepository<T = any> {
       .single();
 
     if (error) {
-      console.error(`Error creating ${this.tableName}:`, error);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error(`Error creating ${this.tableName}:`, error);
+      });
       throw error;
     }
 
@@ -90,7 +94,9 @@ export abstract class BaseRepository<T = any> {
       .single();
 
     if (error) {
-      console.error(`Error updating ${this.tableName}:`, error);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error(`Error updating ${this.tableName}:`, error);
+      });
       throw error;
     }
 
@@ -106,7 +112,9 @@ export abstract class BaseRepository<T = any> {
       .eq("id", id);
 
     if (error) {
-      console.error(`Error deleting ${this.tableName}:`, error);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error(`Error deleting ${this.tableName}:`, error);
+      });
       return false;
     }
 

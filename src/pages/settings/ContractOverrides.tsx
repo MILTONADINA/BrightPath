@@ -37,7 +37,7 @@ export default function ContractOverrides() {
       if (!selectedTenant) return [];
       const { data } = await supabase
         .from("contract_overrides")
-        .select("*")
+        .select("id, tenant_id, feature_key, override_value, is_enabled, reason, created_by, expires_at, created_at, updated_at")
         .eq("tenant_id", selectedTenant);
       return data || [];
     },

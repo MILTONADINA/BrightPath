@@ -40,6 +40,8 @@ const DialogContent = React.forwardRef<
         className,
       )}
       {...props}
+      // Radix UI Dialog handles ESC key and focus trapping automatically
+      // ESC closes dialog, Tab cycles within modal, focus returns on close
     >
       {children}
       <DialogPrimitive.Close className="absolute right-3 top-3 sm:right-4 sm:top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center touch-manipulation">

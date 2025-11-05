@@ -1,5 +1,6 @@
 import { Toaster as Sonner, toast } from "sonner";
 import { useTheme } from "@/components/theme-provider";
+import { TOAST_PLACEMENT, TOAST_DURATION } from "@/lib/constants/toast-config";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
@@ -10,7 +11,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      position={TOAST_PLACEMENT}
       toastOptions={{
+        duration: TOAST_DURATION,
         classNames: {
           toast:
             "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",

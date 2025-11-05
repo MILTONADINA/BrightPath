@@ -107,7 +107,7 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
 
       <Button type="submit" className="w-full" disabled={isSubmitting}>
         {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-        Sign In
+        Sign in
       </Button>
     </form>
   );

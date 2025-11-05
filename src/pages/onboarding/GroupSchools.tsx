@@ -129,7 +129,7 @@ export default function GroupSchools() {
             <CardDescription>Organization ID is missing. Please start over.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={() => navigate("/auth")}>Return to Sign In</Button>
+            <Button onClick={() => navigate("/auth")}>Return to sign in</Button>
           </CardContent>
         </Card>
       </div>

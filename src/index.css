@@ -552,4 +552,9 @@ All colors MUST be HSL.
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  /* Glassmorphism header pattern (NavBar.Glass) - standardized for consistent header styling */
+  .glass-header {
+    @apply bg-background/80 backdrop-blur-sm supports-[backdrop-filter]:bg-background/60;
+  }
 }

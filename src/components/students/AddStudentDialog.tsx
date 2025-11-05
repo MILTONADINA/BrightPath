@@ -111,7 +111,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
       });
 
       if (error) throw error;
-      
+
       // If class enrollment is requested, create enrollment
       if (values.class_section_id && values.academic_year_id) {
         const studentId = (data as any[])[0]?.student_id;
@@ -125,7 +125,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               status: "active",
               tenant_id: profile.tenant_id,
             });
-          
+
           if (enrollError) {
             const { prodConsole } = await import("@/lib/production-logger");
             prodConsole.error("Enrollment error:", enrollError);
@@ -133,7 +133,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
           }
         }
       }
-      
+
       return data;
     },
     onSuccess: () => {
@@ -173,7 +173,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <div className="space-y-4">
               <h3 className="font-medium">Student Information</h3>
-              
+
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -296,7 +296,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
 
             <div className="space-y-4">
               <h3 className="font-medium">Guardian Information</h3>
-              
+
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -398,7 +398,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
 
             <div className="space-y-4">
               <h3 className="font-medium">Class Enrollment (Optional)</h3>
-              
+
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}

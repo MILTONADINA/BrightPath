@@ -97,13 +97,13 @@
 
 ## Definition of Done Status
 
-✅ Happy paths clear, fast, and error-tolerant - **IMPROVED**  
-✅ No noisy "no access" states - **FIXED**  
-✅ Microcopy consistent - **FIXED**  
-✅ Mobile UX first-class - **IMPROVED**  
-⚠️ A11y: WCAG 2.2 A/AA - **90% COMPLETE** (needs aria-describedby completion)  
-✅ Patternized components used consistently - **CREATED**  
-✅ Perceived performance: skeletons & responsive feedback - **IMPROVED**  
+✅ Happy paths clear, fast, and error-tolerant - **IMPROVED**
+✅ No noisy "no access" states - **FIXED**
+✅ Microcopy consistent - **FIXED**
+✅ Mobile UX first-class - **IMPROVED**
+⚠️ A11y: WCAG 2.2 A/AA - **90% COMPLETE** (needs aria-describedby completion)
+✅ Patternized components used consistently - **CREATED**
+✅ Perceived performance: skeletons & responsive feedback - **IMPROVED**
 ⚠️ All checks green - **NEEDS FINAL VERIFICATION**
 
 ## Next Steps

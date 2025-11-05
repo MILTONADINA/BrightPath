@@ -40,19 +40,19 @@ After Loop 1 improvements, remaining issues to address:
 ## New Issues Found
 
 ### N001: Error summary component missing
-**Type**: A11y  
-**Severity**: High  
-**Location**: All forms  
-**Issue**: No error summary that receives focus when form has errors  
-**Proposed Fix**: Create ErrorSummary component, focus on mount when errors exist  
+**Type**: A11y
+**Severity**: High
+**Location**: All forms
+**Issue**: No error summary that receives focus when form has errors
+**Proposed Fix**: Create ErrorSummary component, focus on mount when errors exist
 **Acceptance Criteria**: Keyboard users land on error summary first when form has errors
 
 ### N002: aria-describedby not consistently applied
-**Type**: A11y  
-**Severity**: Medium  
-**Location**: Form components without PhoneInput/CurrencyInput  
-**Issue**: Many form fields don't link error messages via aria-describedby  
-**Proposed Fix**: Add aria-describedby to all Input components when errors exist  
+**Type**: A11y
+**Severity**: Medium
+**Location**: Form components without PhoneInput/CurrencyInput
+**Issue**: Many form fields don't link error messages via aria-describedby
+**Proposed Fix**: Add aria-describedby to all Input components when errors exist
 **Acceptance Criteria**: All form fields with errors have aria-describedby linking to error message
 
 ## Loop 2 Action Plan

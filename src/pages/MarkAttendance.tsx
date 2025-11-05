@@ -170,7 +170,6 @@ const MarkAttendance = () => {
             toast.info("Attendance reverted. Click Save again to confirm.");
           },
         },
-        duration: 5000,
       });
     } catch (error) {
       toast.error("Failed to save attendance. Please try again.");

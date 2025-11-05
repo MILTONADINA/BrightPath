@@ -38,7 +38,7 @@ export function PaymentGatewaySettings() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState<"mpesa" | "stripe" | null>(null);
-  
+
   const [mpesaSettings, setMpesaSettings] = useState<MPesaSettings>({
     shortcode: "",
     consumer_key: "",

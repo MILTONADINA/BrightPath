@@ -33,12 +33,13 @@ export default function AISettings() {
 
       const { data, error } = await supabase
         .from("ai_settings" as any)
-        .select("*")
+        .select("id, tenant_id, summaries_enabled, templates_enabled, heuristics_enabled, ocr_enabled, speech_enabled, study_aids_enabled, student_privacy_mode, default_tts_language, default_stt_language, created_at, updated_at")
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       if (error && error.code !== "PGRST116") {
-        console.error("Error fetching AI settings:", error);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Error fetching AI settings:", error);
         throw error;
       }
 

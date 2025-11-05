@@ -123,10 +123,11 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       onOpenChange(false);
     },
-    onError: (error: any) => {
+    onError: async (error: any) => {
       const errorMessage = error.message || "Failed to update user";
       toast.error(errorMessage);
-      console.error("Update user error:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Update user error:", error);
     },
   });
 

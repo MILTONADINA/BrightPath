@@ -22,7 +22,7 @@ export const useTenantFeatureFlags = (tenantId?: string) => {
     queryFn: async () => {
       const query = supabase
         .from("tenant_feature_flags")
-        .select("*")
+        .select("id, tenant_id, feature_key, is_enabled, rollout_percentage, metadata, created_at, updated_at")
         .order("feature_key", { ascending: true });
 
       if (tenantId) {

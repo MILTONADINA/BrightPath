@@ -123,7 +123,7 @@ const Index = () => {
         // Load plan templates with rich features
         const { data: templates, error: templatesError } = await supabase
           .from('plan_templates')
-          .select('*')
+          .select('id, name, version, status, features, parameters, pricing, created_at, updated_at')
           .eq('status', 'active')
           .order('pricing->base_monthly', { ascending: true });
 
@@ -141,7 +141,8 @@ const Index = () => {
         setGroupPricing(pricingMap);
 
       } catch (error) {
-        console.error("Error loading plans:", error);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Error loading plans:", error);
       } finally {
         setPricingLoading(false);
       }

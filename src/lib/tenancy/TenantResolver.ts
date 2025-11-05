@@ -56,7 +56,9 @@ class TenantResolverService {
       this.cache.set(tenantId, info);
       return info;
     } catch (error) {
-      console.error("Error resolving tenant:", error);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error("Error resolving tenant:", error);
+      });
       // Fallback to shared
       return {
         tenantId,
@@ -89,7 +91,9 @@ class TenantResolverService {
         isolationType: "per_schema",
       });
     } catch (error) {
-      console.error("Error registering tenant:", error);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error("Error registering tenant:", error);
+      });
       throw error;
     }
   }

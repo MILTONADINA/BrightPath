@@ -38,33 +38,33 @@ export function PricingPreview({
     const paramsTotal = parameters.reduce((sum, p) => sum + (p.value * p.unitPrice), 0);
     const addonsTotal = addons.reduce((sum, a) => sum + a.price, 0);
     const discountsTotal = discounts.reduce((sum, d) => sum + d.amount, 0);
-    
+
     return basePrice + featuresTotal + paramsTotal + addonsTotal - discountsTotal;
   };
 
   const lineItems: LineItem[] = [
     { description: "Base Plan", amount: basePrice, type: "base" },
     ...features.map(f => ({ description: f.name, amount: f.price, type: "feature" as const })),
-    ...parameters.map(p => ({ 
-      description: `${p.name} (${p.value} units × ${p.unitPrice})`, 
-      amount: p.value * p.unitPrice, 
-      type: "parameter" as const 
+    ...parameters.map(p => ({
+      description: `${p.name} (${p.value} units × ${p.unitPrice})`,
+      amount: p.value * p.unitPrice,
+      type: "parameter" as const
     })),
     ...addons.map(a => ({ description: a.name, amount: a.price, type: "addon" as const })),
     ...discounts.map(d => ({ description: d.name, amount: -d.amount, type: "discount" as const })),
   ];
 
-  const subtotal = basePrice + 
-    features.reduce((sum, f) => sum + f.price, 0) + 
-    parameters.reduce((sum, p) => sum + (p.value * p.unitPrice), 0) + 
+  const subtotal = basePrice +
+    features.reduce((sum, f) => sum + f.price, 0) +
+    parameters.reduce((sum, p) => sum + (p.value * p.unitPrice), 0) +
     addons.reduce((sum, a) => sum + a.price, 0);
-  
+
   const discountTotal = discounts.reduce((sum, d) => sum + d.amount, 0);
   const total = calculateTotal();
 
   const formatCurrency = (amount: number) => {
     // Amount is in minor units (cents)
-    return `${currency} ${(amount / 100).toLocaleString("en-KE", { 
+    return `${currency} ${(amount / 100).toLocaleString("en-KE", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     })}`;

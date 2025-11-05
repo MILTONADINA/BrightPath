@@ -57,10 +57,10 @@
 #### Finding 2.4: Duplicate EmptyState Components
 - **Type**: Code Quality
 - **Severity**: Low
-- **Location**: 
+- **Location**:
   - `src/components/states/EmptyState.tsx`
   - `src/components/shared/EmptyState.tsx`
-- **Analysis**: 
+- **Analysis**:
   - No active imports found using these components
   - Components appear to be unused or legacy
   - StudentsEmptyState is a specific implementation

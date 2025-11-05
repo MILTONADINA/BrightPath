@@ -369,7 +369,7 @@ function SchoolAdminSignup() {
           <form onSubmit={handleSignup} className="space-y-4 mt-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label htmlFor="firstName" className="text-sm sm:text-base">First Name *</Label>
+                <Label htmlFor="firstName" className="text-sm sm:text-base">First name *</Label>
                 <Input
                   id="firstName"
                   type="text"
@@ -385,7 +385,7 @@ function SchoolAdminSignup() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="lastName" className="text-sm sm:text-base">Last Name *</Label>
+                <Label htmlFor="lastName" className="text-sm sm:text-base">Last name *</Label>
                 <Input
                   id="lastName"
                   type="text"
@@ -402,7 +402,7 @@ function SchoolAdminSignup() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm sm:text-base">Email Address *</Label>
+              <Label htmlFor="email" className="text-sm sm:text-base">Email address *</Label>
               <Input
                 id="email"
                 type="email"
@@ -441,7 +441,7 @@ function SchoolAdminSignup() {
 
             {setupType === 'standalone' && (
               <div className="space-y-2">
-                <Label htmlFor="schoolName" className="text-sm sm:text-base">School Name *</Label>
+                <Label htmlFor="schoolName" className="text-sm sm:text-base">School name *</Label>
                 <Input
                   id="schoolName"
                   type="text"

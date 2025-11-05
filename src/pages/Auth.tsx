@@ -13,11 +13,11 @@ import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 
 function Auth() {
-  const { signIn, user, hasRole, isLoading } = useAuth();
+  const { user, hasRole, isLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
-  
+
   // Login state
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,7 +29,7 @@ function Auth() {
   // Redirect if already logged in - simplified to avoid competing with OnboardingGuard
   useEffect(() => {
     if (!user || isLoading) return;
-    
+
     // Owner role: redirect to owner console
     if (hasRole("owner")) {
       const s: any = location.state || {};
@@ -66,11 +66,11 @@ function Auth() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    
+
     try {
       // Try username/email login first (supports both)
       const result = await loginWithUsernameOrEmail(email, password);
-      
+
       if (!result.success) {
         // Defer toast to avoid render-phase update warning
         setTimeout(() => {
@@ -82,9 +82,9 @@ function Auth() {
         }, 0);
         return;
       }
-      
+
       // Successful login: let the auth state effect handle role-based redirection
-      
+
       // Defer toast to avoid render-phase update warning
       setTimeout(() => {
         toast({
@@ -110,7 +110,7 @@ function Auth() {
   const handlePasswordReset = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsResettingPassword(true);
-    
+
     try {
       if (!resetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetEmail)) {
         // Defer toast to avoid render-phase update warning
@@ -137,7 +137,7 @@ function Auth() {
           description: "Check your email for a password reset link"
         });
       }, 0);
-      
+
       setShowPasswordReset(false);
       setResetEmail("");
     } catch (error: any) {
@@ -171,7 +171,7 @@ function Auth() {
           <CardContent className="px-6 sm:px-5 md:px-6 pb-8 sm:pb-7 md:pb-8">
             <form onSubmit={handlePasswordReset} className="space-y-5 sm:space-y-4">
               <div className="space-y-2.5 sm:space-y-2">
-                <Label htmlFor="reset-email" className="text-base sm:text-sm">Email Address</Label>
+                <Label htmlFor="reset-email" className="text-base sm:text-sm">Email address</Label>
                 <Input
                   id="reset-email"
                   type="email"
@@ -267,7 +267,7 @@ function Auth() {
               Sign in
             </Button>
           </form>
-          
+
           <div className="mt-6 sm:mt-5 space-y-4 sm:space-y-3">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
@@ -277,7 +277,7 @@ function Auth() {
                 <span className="bg-card px-3 sm:px-2 text-muted-foreground">Or</span>
               </div>
             </div>
-            
+
             <Button
               type="button"
               variant="default"
@@ -287,7 +287,7 @@ function Auth() {
               <GraduationCap className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
               Sign up
             </Button>
-            
+
             <Button
               type="button"
               variant="outline"
@@ -297,7 +297,7 @@ function Auth() {
               Have an invitation? Activate your account
             </Button>
           </div>
-          
+
           <div className="mt-5 sm:mt-4 text-center text-sm sm:text-xs text-muted-foreground space-y-1.5 sm:space-y-1">
             <p>Staff, students, and parents are added by school administrators.</p>
             <p>Contact your IT department if you need access.</p>

@@ -55,9 +55,9 @@ export function AppSidebar() {
             </div>
           ) : (
             navigationItems.map((item) => {
-            const isActive = location.pathname === item.href || 
+            const isActive = location.pathname === item.href ||
                            location.pathname.startsWith(item.href + '/');
-            
+
             return (
               <Link
                 key={item.href}
@@ -105,9 +105,9 @@ export function AppSidebar() {
               </div>
             ) : (
               navigationItems.map((item) => {
-              const isActive = location.pathname === item.href || 
+              const isActive = location.pathname === item.href ||
                              location.pathname.startsWith(item.href + '/');
-              
+
               return (
                 <Tooltip key={item.href}>
                   <TooltipTrigger asChild>

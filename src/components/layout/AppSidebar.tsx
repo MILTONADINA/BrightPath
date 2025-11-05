@@ -147,8 +147,8 @@ export function AppSidebar() {
       {isMobile && (
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild className="fixed top-4 left-4 z-50">
-            <Button variant="outline" size="icon" className="h-11 w-11 shadow-lg touch-manipulation">
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            <Button variant="outline" size="icon" className="h-11 w-11 shadow-lg touch-manipulation" aria-label={open ? "Close sidebar" : "Open sidebar"}>
+              {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="p-0 w-[280px] max-w-[85vw]">

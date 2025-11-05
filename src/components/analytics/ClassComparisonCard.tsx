@@ -197,8 +197,8 @@ export function ClassComparisonCard() {
 
             <Popover open={filterOpen} onOpenChange={setFilterOpen}>
               <PopoverTrigger asChild>
-                <Button variant="outline" size="icon" className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation">
-                  <Filter className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                <Button variant="outline" size="icon" className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation" aria-label="Filter comparison">
+                  <Filter className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" aria-hidden="true" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-80" align="end">

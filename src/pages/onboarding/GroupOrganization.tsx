@@ -20,7 +20,7 @@ export default function GroupOrganization() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const [formData, setFormData] = useState({
     name: "",
     billing_email: "",

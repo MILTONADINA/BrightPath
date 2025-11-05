@@ -24,7 +24,7 @@ export default function AdmissionNumberSettings() {
         .select("id, tenant_id, format_pattern, counter_start, counter_current, level_prefix, created_at, updated_at")
         .eq("tenant_id", profile?.tenant_id)
         .maybeSingle();
-      
+
       if (data) {
         setFormatPattern(data.format_pattern);
       }
@@ -37,12 +37,12 @@ export default function AdmissionNumberSettings() {
     const year = new Date().getFullYear();
     const level = "P";
     const counter = "0001";
-    
+
     let result = pattern
       .replace("{YEAR}", year.toString())
       .replace("{LEVEL}", level)
       .replace(/\{COUNTER:(\d+)\}/, (_, digits) => counter.padStart(parseInt(digits), "0"));
-    
+
     setPreview(result);
   };
 

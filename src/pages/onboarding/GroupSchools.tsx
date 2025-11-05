@@ -75,7 +75,7 @@ export default function GroupSchools() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!orgId) {
       toast({
         title: "Error",

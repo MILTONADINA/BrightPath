@@ -31,7 +31,7 @@ export default function PlanSelection() {
     queryFn: async () => {
       const { data: planData, error: planError } = await supabase
         .from("plan_definitions")
-        .select("*")
+        .select("id, tier, name, description, is_group_plan, monthly_price, yearly_price, metadata, created_at, updated_at")
         .eq("is_group_plan", false)
         .order("monthly_price", { ascending: true });
 
@@ -40,7 +40,7 @@ export default function PlanSelection() {
       // Fetch entitlements separately
       const { data: entitlements, error: entError } = await supabase
         .from("plan_entitlements")
-        .select("*");
+        .select("id, plan_tier, feature_key, limit_value, is_enabled, metadata, created_at");
 
       if (entError) throw entError;
 

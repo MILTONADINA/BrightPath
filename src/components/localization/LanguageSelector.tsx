@@ -29,9 +29,9 @@ export function LanguageSelector() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button 
-          variant="ghost" 
-          size="sm" 
+        <Button
+          variant="ghost"
+          size="sm"
           disabled={isUpdating}
           aria-label={`Change language. Current language: ${currentLocaleName}`}
           className="min-h-[44px] min-w-[44px] touch-manipulation"

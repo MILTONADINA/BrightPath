@@ -3,7 +3,7 @@
  * Alternative to email/password login using username
  */
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, User } from "lucide-react";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
+import { ErrorSummary } from "@/components/shared/ErrorSummary";
 
 const usernameLoginSchema = z.object({
   identifier: z.string().min(1, "Username or email required"),
@@ -65,10 +66,23 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
     }
   };
 
+  // Convert form errors to ErrorSummary format
+  const formErrors = useMemo(() => {
+    const errorList: Array<{ field: string; message: string }> = [];
+    if (errors.identifier) {
+      errorList.push({ field: "identifier", message: errors.identifier.message || "Invalid identifier" });
+    }
+    if (errors.password) {
+      errorList.push({ field: "password", message: errors.password.message || "Invalid password" });
+    }
+    return errorList;
+  }, [errors]);
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <ErrorSummary errors={formErrors} />
       {error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
@@ -83,10 +97,14 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
           {...register("identifier")}
           placeholder="john.doe or john@example.com"
           disabled={isSubmitting}
-          className="min-h-[44px]"
+          className="min-h-[44px] touch-manipulation"
+          aria-invalid={!!errors.identifier}
+          aria-describedby={errors.identifier ? "identifier-error" : undefined}
         />
         {errors.identifier && (
-          <p className="text-sm text-destructive">{errors.identifier.message}</p>
+          <p id="identifier-error" className="text-sm text-destructive" role="alert">
+            {errors.identifier.message}
+          </p>
         )}
       </div>
 
@@ -98,10 +116,14 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
           {...register("password")}
           placeholder="Enter your password"
           disabled={isSubmitting}
-          className="min-h-[44px]"
+          className="min-h-[44px] touch-manipulation"
+          aria-invalid={!!errors.password}
+          aria-describedby={errors.password ? "password-error" : undefined}
         />
         {errors.password && (
-          <p className="text-sm text-destructive">{errors.password.message}</p>
+          <p id="password-error" className="text-sm text-destructive" role="alert">
+            {errors.password.message}
+          </p>
         )}
       </div>
 

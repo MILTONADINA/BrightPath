@@ -50,8 +50,8 @@ export function AppSidebar() {
         <nav className="space-y-1">
           {navigationItems.length === 0 ? (
             <div className="px-3 py-4 text-sm text-muted-foreground">
-              <p className="mb-2">No navigation available.</p>
-              <p className="text-xs">Please contact your administrator to assign roles.</p>
+              <p className="mb-2">Navigation not available.</p>
+              <p className="text-xs">Please contact your administrator to assign roles and permissions.</p>
             </div>
           ) : (
             navigationItems.map((item) => {
@@ -101,7 +101,7 @@ export function AppSidebar() {
             {navigationItems.length === 0 ? (
               <div className="px-2 py-4 text-center">
                 <Shield className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                <p className="text-xs text-muted-foreground">No access</p>
+                <p className="text-xs text-muted-foreground">Contact your administrator</p>
               </div>
             ) : (
               navigationItems.map((item) => {

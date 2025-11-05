@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 import { ArrowLeft, Save, UserCheck, UserX, Clock, CheckCircle2 } from "lucide-react";
 import {
   useCreateAttendanceSession,
@@ -22,6 +22,7 @@ import {
 } from "@/hooks/useAttendance";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { format } from "date-fns";
+import { toast } from "sonner";
 import {
   Select,
   SelectContent,
@@ -47,6 +48,9 @@ const MarkAttendance = () => {
   const { data: existingRecords } = useAttendanceRecords(sessionId || "");
 
   const [attendance, setAttendance] = useState<
+    Record<string, { status: string; remarks: string }>
+  >({});
+  const [previousAttendance, setPreviousAttendance] = useState<
     Record<string, { status: string; remarks: string }>
   >({});
 
@@ -111,6 +115,14 @@ const MarkAttendance = () => {
   };
 
   const handleMarkAll = (status: string) => {
+    // Show confirmation for large classes
+    if (enrollments && enrollments.length > 20) {
+      const confirmed = window.confirm(
+        `Are you sure you want to mark all ${enrollments.length} students as ${status}?`
+      );
+      if (!confirmed) return;
+    }
+
     const newAttendance = { ...attendance };
     Object.keys(newAttendance).forEach((studentId) => {
       newAttendance[studentId].status = status;
@@ -120,6 +132,9 @@ const MarkAttendance = () => {
 
   const handleSave = async () => {
     if (!classId) return;
+
+    // Save previous state for undo
+    setPreviousAttendance({ ...attendance });
 
     let currentSessionId = sessionId;
 
@@ -142,13 +157,37 @@ const MarkAttendance = () => {
       remarks: data.remarks || null,
     }));
 
-    await bulkUpsertMutation.mutateAsync(records);
+    try {
+      await bulkUpsertMutation.mutateAsync(records);
+
+      // Show success toast with undo option
+      toast.success("Attendance saved successfully", {
+        action: {
+          label: "Undo",
+          onClick: () => {
+            setAttendance(previousAttendance);
+            // Revert the save (would need to call API to revert, but for now just update UI)
+            toast.info("Attendance reverted. Click Save again to confirm.");
+          },
+        },
+        duration: 5000,
+      });
+    } catch (error) {
+      toast.error("Failed to save attendance. Please try again.");
+    }
   };
 
   if (enrollmentsLoading) {
     return (
       <DashboardLayout>
-        <div>Loading...</div>
+        <div className="space-y-4">
+          <div className="h-8 bg-muted animate-pulse rounded w-1/3" />
+          <div className="space-y-2">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="h-16 bg-muted animate-pulse rounded" />
+            ))}
+          </div>
+        </div>
       </DashboardLayout>
     );
   }
@@ -196,7 +235,11 @@ const MarkAttendance = () => {
               </p>
             </div>
           </div>
-          <Button onClick={handleSave} disabled={bulkUpsertMutation.isPending}>
+          <Button
+            onClick={handleSave}
+            disabled={bulkUpsertMutation.isPending}
+            className="min-h-[44px] touch-manipulation"
+          >
             <Save className="mr-2 h-4 w-4" />
             {bulkUpsertMutation.isPending ? "Saving..." : "Save Attendance"}
           </Button>
@@ -251,11 +294,21 @@ const MarkAttendance = () => {
         <Card>
           <CardContent className="pt-6">
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => handleMarkAll("present")}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleMarkAll("present")}
+                className="min-h-[44px] touch-manipulation"
+              >
                 <CheckCircle2 className="mr-2 h-4 w-4 text-success" />
                 Mark All Present
               </Button>
-              <Button variant="outline" size="sm" onClick={() => handleMarkAll("absent")}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleMarkAll("absent")}
+                className="min-h-[44px] touch-manipulation"
+              >
                 <UserX className="mr-2 h-4 w-4 text-destructive" />
                 Mark All Absent
               </Button>
@@ -263,45 +316,126 @@ const MarkAttendance = () => {
           </CardContent>
         </Card>
 
-        {/* Attendance Table */}
+        {/* Attendance Table - Desktop */}
         <Card>
           <CardHeader>
             <CardTitle>Student Attendance</CardTitle>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[60px]">#</TableHead>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Admission No.</TableHead>
-                  <TableHead className="w-[180px]">Status</TableHead>
-                  <TableHead>Remarks</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {enrollments.map((enrollment, index) => {
-                  const studentId = enrollment.student_id;
-                  const attendanceData = attendance[studentId] || {
-                    status: "present",
-                    remarks: "",
-                  };
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[60px]">#</TableHead>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Admission No.</TableHead>
+                    <TableHead className="w-[180px]">Status</TableHead>
+                    <TableHead>Remarks</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {enrollments.map((enrollment, index) => {
+                    const studentId = enrollment.student_id;
+                    const attendanceData = attendance[studentId] || {
+                      status: "present",
+                      remarks: "",
+                    };
 
-                  return (
-                    <TableRow key={studentId}>
-                      <TableCell>{index + 1}</TableCell>
-                      <TableCell className="font-medium">
-                        {enrollment.students?.profiles?.full_name || "N/A"}
-                      </TableCell>
-                      <TableCell>{enrollment.students?.admission_number}</TableCell>
-                      <TableCell>
+                    return (
+                      <TableRow key={studentId}>
+                        <TableCell>{index + 1}</TableCell>
+                        <TableCell className="font-medium">
+                          {enrollment.students?.profiles?.full_name || "N/A"}
+                        </TableCell>
+                        <TableCell>{enrollment.students?.admission_number}</TableCell>
+                        <TableCell>
+                          <Select
+                            value={attendanceData.status}
+                            onValueChange={(value) =>
+                              handleStatusChange(studentId, value)
+                            }
+                          >
+                            <SelectTrigger className="min-h-[44px] touch-manipulation">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="present">
+                                <div className="flex items-center gap-2">
+                                  <UserCheck className="h-4 w-4 text-success" />
+                                  Present
+                                </div>
+                              </SelectItem>
+                              <SelectItem value="absent">
+                                <div className="flex items-center gap-2">
+                                  <UserX className="h-4 w-4 text-destructive" />
+                                  Absent
+                                </div>
+                              </SelectItem>
+                              <SelectItem value="late">
+                                <div className="flex items-center gap-2">
+                                  <Clock className="h-4 w-4 text-warning" />
+                                  Late
+                                </div>
+                              </SelectItem>
+                              <SelectItem value="excused">
+                                <div className="flex items-center gap-2">
+                                  <CheckCircle2 className="h-4 w-4 text-blue-500" />
+                                  Excused
+                                </div>
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            placeholder="Optional remarks..."
+                            value={attendanceData.remarks}
+                            onChange={(e) =>
+                              handleRemarksChange(studentId, e.target.value)
+                            }
+                            className="min-h-[44px] touch-manipulation"
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+
+            {/* Mobile Card Layout */}
+            <div className="md:hidden space-y-4">
+              {enrollments.map((enrollment, index) => {
+                const studentId = enrollment.student_id;
+                const attendanceData = attendance[studentId] || {
+                  status: "present",
+                  remarks: "",
+                };
+
+                return (
+                  <Card key={studentId} className="p-4">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-medium text-base">
+                            {enrollment.students?.profiles?.full_name || "N/A"}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            #{enrollment.students?.admission_number}
+                          </p>
+                        </div>
+                        <span className="text-muted-foreground text-sm">#{index + 1}</span>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm">Status</Label>
                         <Select
                           value={attendanceData.status}
                           onValueChange={(value) =>
                             handleStatusChange(studentId, value)
                           }
                         >
-                          <SelectTrigger>
+                          <SelectTrigger className="min-h-[48px] touch-manipulation w-full">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -331,21 +465,23 @@ const MarkAttendance = () => {
                             </SelectItem>
                           </SelectContent>
                         </Select>
-                      </TableCell>
-                      <TableCell>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm">Remarks (Optional)</Label>
                         <Input
-                          placeholder="Optional remarks..."
+                          placeholder="Add remarks..."
                           value={attendanceData.remarks}
                           onChange={(e) =>
                             handleRemarksChange(studentId, e.target.value)
                           }
+                          className="min-h-[48px] touch-manipulation"
                         />
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
           </CardContent>
         </Card>
       </div>

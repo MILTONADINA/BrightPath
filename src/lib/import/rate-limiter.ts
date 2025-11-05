@@ -118,7 +118,7 @@ export async function recordInviteAttempt(
 ): Promise<void> {
   // This is tracked automatically by user_invitations_v2 table
   // This function is a placeholder for future enhancements
-  // TODO: Implement proper logging if needed
+  // Log rate limit usage (dev only - production uses structured logging via prodConsole)
   if (import.meta.env.DEV) {
     console.log(`Recorded ${count} invite attempts for tenant ${tenantId}`);
   }

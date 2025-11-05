@@ -31,15 +31,15 @@ function PlaceholderStep({ onNext, onSkip }: OnboardingStepProps) {
       <CardContent className="space-y-6 sm:space-y-4">
         <div className="flex flex-col sm:flex-row gap-4 sm:gap-2 justify-end">
           {onSkip && (
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => onSkip("Feature under development")}
               className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto"
             >
               Skip for Now
             </Button>
           )}
-          <Button 
+          <Button
             onClick={onNext}
             className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto"
           >

@@ -7,12 +7,12 @@ import { supabase } from "@/integrations/supabase/client.ts";
 import { CustomPlanBuilder } from "@/components/pricing/CustomPlanBuilder";
 import { STANDALONE_BASE_PRICES, GROUP_BASE_PRICES } from "@/lib/pricing/constants";
 import { Loader2 } from "lucide-react";
-import { 
-  GraduationCap, 
-  Users, 
-  BookOpen, 
-  CreditCard, 
-  BarChart3, 
+import {
+  GraduationCap,
+  Users,
+  BookOpen,
+  CreditCard,
+  BarChart3,
   Shield,
   Globe,
   Zap,
@@ -238,20 +238,20 @@ const Index = () => {
                 </span>
               </h1>
               <p className="max-w-2xl text-lg sm:text-lg md:text-xl lg:text-2xl text-muted-foreground animate-fade-in leading-relaxed px-4" style={{ animationDelay: '0.1s' }}>
-                Complete platform for student records, academic tracking, fee management, 
+                Complete platform for student records, academic tracking, fee management,
                 and real-time analytics. Built for reliability, works offline.
               </p>
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center justify-center animate-fade-in w-full sm:w-auto px-4" style={{ animationDelay: '0.2s' }}>
-                <Button 
-                  size="lg" 
+                <Button
+                  size="lg"
                   className="h-16 sm:h-14 px-10 sm:px-10 text-lg sm:text-base font-semibold shadow-md hover:shadow-lg transition-all duration-200 group min-h-[64px] sm:min-h-[44px] touch-manipulation w-full sm:w-auto"
                   onClick={() => navigate("/school-admin/signup")}
                 >
                   Get Started Free
                   <ArrowRight className="ml-3 sm:ml-2 h-6 w-6 sm:h-5 sm:w-5 group-hover:translate-x-1 transition-transform" />
                 </Button>
-                <Button 
-                  size="lg" 
+                <Button
+                  size="lg"
                   variant="outline"
                   className="h-16 sm:h-14 px-10 sm:px-10 text-lg sm:text-base font-semibold border-2 hover:bg-muted/50 transition-all duration-200 min-h-[64px] sm:min-h-[44px] touch-manipulation w-full sm:w-auto"
                   onClick={() => navigate("/auth")}
@@ -307,8 +307,8 @@ const Index = () => {
           </div>
           <div className="grid gap-6 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
             {features.map((feature, index) => (
-              <div 
-                key={index} 
+              <div
+                key={index}
                 className={`group bg-card border rounded-xl sm:rounded-xl p-8 sm:p-8 transition-all duration-500 hover:shadow-xl hover:-translate-y-1 sm:hover:-translate-y-2 cursor-pointer touch-manipulation ${
                   featuresVisible ? 'animate-fade-in' : 'opacity-0'
                 }`}
@@ -333,8 +333,8 @@ const Index = () => {
               Pricing
             </h2>
             <p className="text-lg sm:text-lg md:text-xl text-muted-foreground px-4">
-              {user 
-                ? "Affordable, competitive pricing that scales with your school" 
+              {user
+                ? "Affordable, competitive pricing that scales with your school"
                 : "Simple, transparent pricing that scales with your school"}
             </p>
           </div>
@@ -362,8 +362,8 @@ const Index = () => {
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
                       {standalonePlans.map((plan, idx) => {
                          const planKey = plan.name.toLowerCase();
-                         const standalonePrice = planKey === 'free' 
-                           ? 0 
+                         const standalonePrice = planKey === 'free'
+                           ? 0
                            : ((STANDALONE_BASE_PRICES as unknown as Record<string, number>)[planKey] ?? 0);
                          return (
                         <Card key={plan.id} className="p-6 card-interactive h-[400px] flex flex-col">
@@ -386,7 +386,7 @@ const Index = () => {
                               </div>
                             ))}
                             {Object.keys(plan.features || {}).length > 4 && (
-                              <Collapsible 
+                              <Collapsible
                                 open={expandedPlan === `standalone-${plan.id}`}
                                 onOpenChange={(open) => setExpandedPlan(open ? `standalone-${plan.id}` : null)}
                               >
@@ -414,7 +414,7 @@ const Index = () => {
                               </Collapsible>
                             )}
                           </div>
-                          <Button 
+                          <Button
                             className="w-full mt-3 flex-shrink-0"
                             onClick={() => navigate("/school-admin/signup")}
                           >
@@ -468,7 +468,7 @@ const Index = () => {
                                 </div>
                               ))}
                               {Object.keys(plan.features || {}).length > 4 && (
-                                <Collapsible 
+                                <Collapsible
                                   open={expandedPlan === `group-${plan.id}`}
                                   onOpenChange={(open) => setExpandedPlan(open ? `group-${plan.id}` : null)}
                                 >
@@ -496,7 +496,7 @@ const Index = () => {
                                 </Collapsible>
                               )}
                             </div>
-                            <Button 
+                            <Button
                               className="w-full mt-3 flex-shrink-0"
                               onClick={() => navigate("/school-admin/signup")}
                             >
@@ -604,15 +604,15 @@ const Index = () => {
               Start free today. No credit card required. Set up in minutes.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button 
-                size="lg" 
+              <Button
+                size="lg"
                 className="h-14 px-10 text-base font-semibold shadow-md hover:shadow-lg transition-all duration-200 group"
                 onClick={() => navigate("/school-admin/signup")}
               >
                 Start Free Trial
                 <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </Button>
-              <Button 
+              <Button
                 size="lg"
                 variant="outline"
                 className="h-14 px-10 text-base font-semibold border-2"

@@ -46,8 +46,8 @@ export function MobileNav() {
         
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="flex flex-col items-center gap-1 p-2">
-              <Menu className="h-5 w-5" />
+            <Button variant="ghost" size="icon" className="flex flex-col items-center gap-1 p-2" aria-label="Open menu">
+              <Menu className="h-5 w-5" aria-hidden="true" />
               <span className="text-xs">More</span>
             </Button>
           </SheetTrigger>
@@ -55,8 +55,8 @@ export function MobileNav() {
             <div className="space-y-4 py-4">
               <div className="flex items-center justify-between px-4">
                 <h2 className="text-lg font-semibold">Menu</h2>
-                <Button variant="ghost" size="icon" onClick={() => setOpen(false)}>
-                  <X className="h-5 w-5" />
+                <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Close menu">
+                  <X className="h-5 w-5" aria-hidden="true" />
                 </Button>
               </div>
               <div className="grid gap-2 px-4">

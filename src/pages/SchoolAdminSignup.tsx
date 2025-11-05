@@ -22,21 +22,21 @@ const createSignupSchema = (setupType: 'standalone' | 'group' | null) => {
     email: z.string().trim().email("Please enter a valid email address"),
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirmPassword: z.string().min(8, "Please confirm your password"),
-    schoolName: setupType === 'standalone' 
+    schoolName: setupType === 'standalone'
       ? z.string().trim().min(2, "School name must be at least 2 characters")
       : z.string().optional(),
   }).refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
-  
+
   return baseSchema;
 };
 
 function SchoolAdminSignup() {
   const navigate = useNavigate();
   const { toast } = useToast();
-  
+
   const [setupType, setSetupType] = useState<'standalone' | 'group' | null>(null);
   const [formData, setFormData] = useState({
     firstName: "",
@@ -92,7 +92,7 @@ function SchoolAdminSignup() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!validateForm()) {
       toast({
         title: "Validation Error",
@@ -103,7 +103,7 @@ function SchoolAdminSignup() {
     }
 
     setIsLoading(true);
-    
+
     try {
       // Combine first and last name
       const fullName = `${formData.firstName} ${formData.lastName}`.trim();
@@ -152,11 +152,11 @@ function SchoolAdminSignup() {
             .select('tenant_id, school_id')
             .eq('id', authData.user.id)
             .maybeSingle();
-          
+
           if (profileCheck?.tenant_id && profileCheck?.school_id) {
             break;
           }
-          
+
           await new Promise(resolve => setTimeout(resolve, 200));
           retries++;
         }
@@ -180,19 +180,19 @@ function SchoolAdminSignup() {
 
       // Redirect to onboarding
       navigate("/onboarding/school-admin");
-      
+
     } catch (error: any) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Signup error:", error);
-      
+
       let errorMessage = "Failed to create account. Please try again.";
-      
+
       if (error.message?.includes("already registered")) {
         errorMessage = "This email is already registered. Please sign in instead.";
       } else if (error.message?.includes("invalid")) {
         errorMessage = "Please check your email and password.";
       }
-      
+
       // Defer toast to avoid render-phase update warning
       setTimeout(() => {
         toast({
@@ -227,9 +227,9 @@ function SchoolAdminSignup() {
               <p className="text-sm sm:text-base text-muted-foreground text-center mb-4 sm:mb-6">
                 Choose how you want to set up your account
               </p>
-              
+
               <div className="grid gap-3 sm:gap-4">
-                <Card 
+                <Card
                   className={cn(
                     "cursor-pointer transition-all hover:border-primary hover:shadow-md touch-manipulation",
                     "border-2"
@@ -251,7 +251,7 @@ function SchoolAdminSignup() {
                   </CardContent>
                 </Card>
 
-                <Card 
+                <Card
                   className={cn(
                     "cursor-pointer transition-all hover:border-primary hover:shadow-md touch-manipulation",
                     "border-2"
@@ -301,7 +301,7 @@ function SchoolAdminSignup() {
                   {setupType === 'standalone' ? 'Standalone School' : 'Group of Schools'}
                 </span>
               </div>
-              
+
               <div className="space-y-3 sm:space-y-4">
             <div className="grid grid-cols-2 gap-2 sm:gap-3">
               <Button
@@ -323,7 +323,7 @@ function SchoolAdminSignup() {
                 <span className="hidden sm:inline">Microsoft</span>
               </Button>
             </div>
-            
+
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <Button
                 type="button"

@@ -109,18 +109,19 @@ export default function AssessmentsTable({ searchQuery }: AssessmentsTableProps)
             <TableCell>{assessment.total_marks}</TableCell>
             <TableCell className="text-right">
               <div className="flex justify-end gap-2">
-                <Button variant="ghost" size="icon">
-                  <Eye className="h-4 w-4" />
+                <Button variant="ghost" size="icon" aria-label="View assessment">
+                  <Eye className="h-4 w-4" aria-hidden="true" />
                 </Button>
-                <Button variant="ghost" size="icon">
-                  <Edit className="h-4 w-4" />
+                <Button variant="ghost" size="icon" aria-label="Edit assessment">
+                  <Edit className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => deleteMutation.mutate(assessment.id)}
+                  aria-label="Delete assessment"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
             </TableCell>

@@ -28,7 +28,7 @@ export default function TransportManagement() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("transport_routes" as any)
-        .select("*")
+        .select("id, route_name, driver_name, driver_phone, vehicle_number, capacity, fee_amount, created_at, updated_at")
         .order("route_name");
       if (error) throw error;
       return data;

@@ -10,7 +10,7 @@
 
 **Location**: `src/components/ui/dialog.tsx`
 
-### Sheet Component  
+### Sheet Component
 **Use for**: Mobile-first drawers, side panels, navigation
 - Slide-in from side/bottom
 - Best for: Mobile screens (<768px) or side panels on desktop
@@ -64,7 +64,7 @@ toast.success("Operation completed");
 toast.info("Quick update", { duration: TOAST_DURATIONS.short });
 
 // Persistent toast (requires action)
-toast.error("Action required", { 
+toast.error("Action required", {
   duration: TOAST_DURATIONS.persistent,
   action: { label: "Fix", onClick: () => {} }
 });

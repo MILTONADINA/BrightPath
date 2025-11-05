@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 const setupSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
@@ -265,10 +266,17 @@ export default function AcceptInvitation() {
                 }}
                 placeholder="Minimum 8 characters"
                 required
-                className={validationErrors.password ? "border-destructive" : ""}
+                className={cn(
+                  "min-h-[48px] touch-manipulation",
+                  validationErrors.password ? "border-destructive" : ""
+                )}
+                aria-invalid={!!validationErrors.password}
+                aria-describedby={validationErrors.password ? "password-error" : undefined}
               />
               {validationErrors.password && (
-                <p className="text-sm text-destructive">{validationErrors.password}</p>
+                <p id="password-error" className="text-sm text-destructive" role="alert">
+                  {validationErrors.password}
+                </p>
               )}
             </div>
 
@@ -288,10 +296,17 @@ export default function AcceptInvitation() {
                 }}
                 placeholder="Re-enter your password"
                 required
-                className={validationErrors.confirmPassword ? "border-destructive" : ""}
+                className={cn(
+                  "min-h-[48px] touch-manipulation",
+                  validationErrors.confirmPassword ? "border-destructive" : ""
+                )}
+                aria-invalid={!!validationErrors.confirmPassword}
+                aria-describedby={validationErrors.confirmPassword ? "confirmPassword-error" : undefined}
               />
               {validationErrors.confirmPassword && (
-                <p className="text-sm text-destructive">{validationErrors.confirmPassword}</p>
+                <p id="confirmPassword-error" className="text-sm text-destructive" role="alert">
+                  {validationErrors.confirmPassword}
+                </p>
               )}
             </div>
 

@@ -350,8 +350,22 @@ export function useStudentsAtRisk() {
 
       if (!students) return [];
 
+      interface StudentWithProfile {
+        id: string;
+        admission_number: string;
+        profile: {
+          full_name: string;
+          tenant_id: string;
+        };
+        enrollments: Array<{
+          class_sections: {
+            name: string;
+          } | null;
+        }>;
+      }
+
       const atRiskStudents = await Promise.all(
-        students.map(async (student: any) => {
+        (students || []).map(async (student: StudentWithProfile) => {
           // Get recent grades
           const { data: grades } = await supabase
             .from("grades")
@@ -360,8 +374,12 @@ export function useStudentsAtRisk() {
             .order("created_at", { ascending: false })
             .limit(10);
 
-          const avgScore = grades && grades.length > 0
-            ? grades.reduce((sum, g) => sum + Number(g.score), 0) / grades.length
+          const gradesArray = grades || [];
+          const avgScore = gradesArray.length > 0
+            ? gradesArray.reduce((sum, g) => {
+                const score = Number(g?.score || 0);
+                return sum + (isNaN(score) ? 0 : score);
+              }, 0) / gradesArray.length
             : 0;
 
           // Get attendance
@@ -372,9 +390,10 @@ export function useStudentsAtRisk() {
             .order("created_at", { ascending: false })
             .limit(30);
 
-          const presentCount = attendance?.filter(a => a.status === "present").length || 0;
-          const attendanceRate = attendance && attendance.length > 0
-            ? (presentCount / attendance.length) * 100
+          const attendanceArray = attendance || [];
+          const presentCount = attendanceArray.filter(a => a?.status === "present").length;
+          const attendanceRate = attendanceArray.length > 0
+            ? (presentCount / attendanceArray.length) * 100
             : 100;
 
           // Calculate risk score (0-100, higher is riskier)
@@ -397,9 +416,15 @@ export function useStudentsAtRisk() {
             reasons.push("Declining attendance");
           }
 
-          if (grades && grades.length >= 3) {
-            const recentAvg = grades.slice(0, 3).reduce((sum, g) => sum + Number(g.score), 0) / 3;
-            const olderAvg = grades.slice(3).reduce((sum, g) => sum + Number(g.score), 0) / Math.max(1, grades.length - 3);
+          if (gradesArray.length >= 3) {
+            const recentAvg = gradesArray.slice(0, 3).reduce((sum, g) => {
+              const score = Number(g?.score || 0);
+              return sum + (isNaN(score) ? 0 : score);
+            }, 0) / 3;
+            const olderAvg = gradesArray.slice(3).reduce((sum, g) => {
+              const score = Number(g?.score || 0);
+              return sum + (isNaN(score) ? 0 : score);
+            }, 0) / Math.max(1, gradesArray.length - 3);
             if (recentAvg < olderAvg - 10) {
               riskScore += 20;
               reasons.push("Declining grades");
@@ -411,9 +436,9 @@ export function useStudentsAtRisk() {
 
           return {
             id: student.id,
-            name: student.profile.full_name,
-            admissionNumber: student.admission_number,
-            class: student.enrollments[0]?.class_sections?.name || "Unknown",
+            name: student.profile?.full_name || "Unknown",
+            admissionNumber: student.admission_number || "N/A",
+            class: student.enrollments?.[0]?.class_sections?.name || "Unknown",
             riskScore: Math.min(100, riskScore),
             riskLevel: riskScore >= 70 ? "high" : riskScore >= 50 ? "medium" : "low",
             reasons,
@@ -429,7 +454,7 @@ export function useStudentsAtRisk() {
         })
       );
 
-      return atRiskStudents.filter(s => s !== null).sort((a, b) => b!.riskScore - a!.riskScore);
+      return atRiskStudents.filter((s): s is NonNullable<typeof s> => s !== null).sort((a, b) => b.riskScore - a.riskScore);
     },
     enabled: !!profile?.tenant_id,
   });

@@ -29,21 +29,28 @@ export function LanguageSelector() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" disabled={isUpdating}>
-          <Globe className="h-4 w-4 mr-2" />
-          {currentLocaleName}
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          disabled={isUpdating}
+          aria-label={`Change language. Current language: ${currentLocaleName}`}
+          className="min-h-[44px] min-w-[44px] touch-manipulation"
+        >
+          <Globe className="h-4 w-4 mr-2" aria-hidden="true" />
+          <span className="sr-only md:not-sr-only">{currentLocaleName}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" aria-label="Language selection">
         {supportedLocales.map((locale) => (
           <DropdownMenuItem
             key={locale.id}
             onClick={() => handleLocaleChange(locale.locale_code)}
-            className="flex items-center justify-between"
+            className="flex items-center justify-between min-h-[44px] touch-manipulation"
+            aria-selected={locale.locale_code === currentLocale}
           >
             <span>{locale.locale_name}</span>
             {locale.locale_code === currentLocale && (
-              <Check className="h-4 w-4 ml-2" />
+              <Check className="h-4 w-4 ml-2" aria-hidden="true" />
             )}
           </DropdownMenuItem>
         ))}

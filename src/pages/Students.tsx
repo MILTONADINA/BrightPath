@@ -73,8 +73,8 @@ const Students = () => {
               <Download className="mr-4 sm:mr-2 h-8 w-8 sm:h-4 sm:w-4" />
               <span className="text-lg sm:text-base">Export</span>
             </Button>
-            <Button 
-              variant="accent" 
+            <Button
+              variant="accent"
               size="default"
               onClick={() => setIsAddDialogOpen(true)}
               className="min-h-[56px] sm:min-h-[44px]"
@@ -112,7 +112,7 @@ const Students = () => {
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
-              <Button 
+              <Button
                 variant="outline"
                 className="w-full sm:w-auto min-h-[56px] sm:min-h-[44px] text-lg sm:text-base"
               >
@@ -181,8 +181,8 @@ const Students = () => {
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                              <MoreVertical className="h-4 w-4" />
+                            <Button variant="ghost" size="icon" aria-label="Student actions menu">
+                              <MoreVertical className="h-4 w-4" aria-hidden="true" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">

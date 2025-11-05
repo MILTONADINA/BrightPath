@@ -7,6 +7,8 @@ import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
+import { useTenantPlan } from "@/hooks/usePlanGating";
+import type { PlanCode } from "@/lib/features/planMatrix";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -24,6 +26,7 @@ export default function AISettings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isSaving, setIsSaving] = useState(false);
+  const { data: tenantPlan } = useTenantPlan();
 
   // Fetch AI settings
   const { data: settings, isLoading } = useQuery({
@@ -73,13 +76,14 @@ export default function AISettings() {
 
   // Fetch usage summary
   const { data: usageSummary } = useQuery({
-    queryKey: ["usage-summary", profile?.tenant_id],
+    queryKey: ["usage-summary", profile?.tenant_id, tenantPlan?.plan_tier],
     queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      // TODO: Get actual plan code from tenant_subscription
-      return await getUsageSummary(profile.tenant_id, "standalone-pro");
+      if (!profile?.tenant_id || !tenantPlan?.plan_tier) return [];
+      // Get plan code from tenant plan
+      const planCode = tenantPlan.plan_tier as PlanCode;
+      return await getUsageSummary(profile.tenant_id, planCode);
     },
-    enabled: !!profile?.tenant_id,
+    enabled: !!profile?.tenant_id && !!tenantPlan?.plan_tier,
   });
 
   // Update settings mutation

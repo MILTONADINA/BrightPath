@@ -32,7 +32,7 @@ export function StudentFormValidated({
   return (
     <form onSubmit={form.handleSubmit} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="full_name">Full Name *</Label>
+        <Label htmlFor="full_name">Full name *</Label>
         <Input
           id="full_name"
           value={form.values.full_name || ""}
@@ -77,7 +77,7 @@ export function StudentFormValidated({
           <Input
             id="date_of_birth"
             type="date"
-            value={form.values.date_of_birth instanceof Date 
+            value={form.values.date_of_birth instanceof Date
               ? form.values.date_of_birth.toISOString().split('T')[0]
               : ""
             }

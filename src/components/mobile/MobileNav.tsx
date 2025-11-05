@@ -43,7 +43,7 @@ export function MobileNav() {
             </Link>
           );
         })}
-        
+
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="flex flex-col items-center gap-1 p-2" aria-label="Open menu">

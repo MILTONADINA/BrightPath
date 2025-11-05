@@ -111,7 +111,7 @@ export default function StandaloneSchool() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="schoolName">School Name *</Label>
+                <Label htmlFor="schoolName">School name *</Label>
                 <Input
                   id="schoolName"
                   placeholder="E.g., St. Mary's High School"

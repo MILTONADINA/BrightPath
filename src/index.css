@@ -11,15 +11,15 @@ All colors MUST be HSL.
     /* Core neutrals */
     --background: 0 0% 100%;
     --foreground: 222 47% 11%;
-    
+
     /* Cards with subtle elevation */
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
-    
+
     /* Popovers */
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    
+
     /* Primary - Professional Blue (trust, enterprise) */
     --primary: 221 72% 50%;
     --primary-foreground: 0 0% 100%;
@@ -27,44 +27,44 @@ All colors MUST be HSL.
     --primary-active: 221 70% 42%;
     --primary-subtle: 221 72% 50% / 0.12;
     --primary-outline: 221 70% 60%;
-    
+
     /* Secondary - Soft slate */
     --secondary: 220 14% 96%;
     --secondary-foreground: 222 47% 11%;
-    
+
     /* Accent - Same as primary (single accent system) */
     --accent: 221 72% 50%;
     --accent-foreground: 0 0% 100%;
     --accent-hover: 221 72% 46%;
     --accent-subtle: 221 72% 50% / 0.12;
-    
+
     /* Success - Accessible green */
     --success: 142 70% 36%;
     --success-foreground: 0 0% 100%;
     --success-subtle: 142 70% 36% / 0.14;
-    
+
     /* Warning - Accessible amber */
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
     --warning-subtle: 38 92% 50% / 0.18;
-    
+
     /* Destructive - Accessible red */
     --destructive: 0 78% 55%;
     --destructive-foreground: 0 0% 100%;
     --destructive-subtle: 0 78% 55% / 0.16;
-    
+
     /* Muted states */
     --muted: 220 14% 96%;
     --muted-foreground: 215 16% 47%;
-    
+
     /* Borders and inputs */
     --border: 220 13% 91%;
     --input: 220 13% 91%;
     --ring: 221 72% 50%;
-    
+
     /* Radius */
     --radius: 0.75rem;
-    
+
     /* Sidebar */
     --sidebar-background: 220 14% 97%;
     --sidebar-foreground: 222 47% 11%;
@@ -74,13 +74,13 @@ All colors MUST be HSL.
     --sidebar-accent-foreground: 222 47% 11%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 221 72% 50%;
-    
+
     /* Shadows - flat elevation only, no glows */
     --shadow-sm: 0 1px 2px 0 hsl(222 47% 11% / 0.05);
     --shadow-md: 0 4px 6px -1px hsl(222 47% 11% / 0.1), 0 2px 4px -2px hsl(222 47% 11% / 0.1);
     --shadow-lg: 0 10px 15px -3px hsl(222 47% 11% / 0.1), 0 4px 6px -4px hsl(222 47% 11% / 0.1);
     --shadow-xl: 0 20px 25px -5px hsl(222 47% 11% / 0.1), 0 10px 10px -5px hsl(222 47% 11% / 0.04);
-    
+
     /* Transitions - subtle and measured */
     --transition-base: 150ms cubic-bezier(0.4, 0, 0.2, 1);
     --transition-smooth: 200ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -90,47 +90,47 @@ All colors MUST be HSL.
     /* Neutral gray dark mode - professional, no blue tint */
     --background: 0 0% 9%;
     --foreground: 0 0% 98%;
-    
+
     --card: 0 0% 14%;
     --card-foreground: 0 0% 98%;
-    
+
     --popover: 0 0% 12%;
     --popover-foreground: 0 0% 98%;
-    
+
     --primary: 221 72% 50%;
     --primary-foreground: 0 0% 100%;
     --primary-hover: 221 72% 54%;
     --primary-active: 221 70% 58%;
     --primary-subtle: 221 72% 50% / 0.16;
     --primary-outline: 221 70% 60%;
-    
+
     --secondary: 0 0% 18%;
     --secondary-foreground: 0 0% 98%;
-    
+
     --accent: 221 72% 50%;
     --accent-foreground: 0 0% 100%;
     --accent-hover: 221 72% 54%;
     --accent-subtle: 221 72% 50% / 0.16;
-    
+
     --success: 142 70% 45%;
     --success-foreground: 0 0% 100%;
     --success-subtle: 142 70% 45% / 0.16;
-    
+
     --warning: 38 92% 55%;
     --warning-foreground: 0 0% 100%;
     --warning-subtle: 38 92% 55% / 0.20;
-    
+
     --destructive: 0 78% 60%;
     --destructive-foreground: 0 0% 100%;
     --destructive-subtle: 0 78% 60% / 0.18;
-    
+
     --muted: 0 0% 18%;
     --muted-foreground: 0 0% 70%;
-    
+
     --border: 0 0% 20%;
     --input: 0 0% 20%;
     --ring: 221 72% 50%;
-    
+
     --sidebar-background: 0 0% 7%;
     --sidebar-foreground: 0 0% 98%;
     --sidebar-primary: 221 72% 50%;
@@ -139,7 +139,7 @@ All colors MUST be HSL.
     --sidebar-accent-foreground: 0 0% 98%;
     --sidebar-border: 0 0% 20%;
     --sidebar-ring: 221 72% 50%;
-    
+
     /* Shadows - slightly softer in dark mode */
     --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.2);
     --shadow-md: 0 4px 6px -1px hsl(0 0% 0% / 0.3), 0 2px 4px -2px hsl(0 0% 0% / 0.2);
@@ -252,18 +252,18 @@ All colors MUST be HSL.
     width: 8px;
     height: 8px;
   }
-  
+
   *::-webkit-scrollbar-track {
     background: transparent;
   }
-  
+
   *::-webkit-scrollbar-thumb {
     background: hsl(var(--muted-foreground) / 0.3);
     border-radius: 4px;
     border: 2px solid transparent;
     background-clip: padding-box;
   }
-  
+
   *::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--primary) / 0.5);
     border-radius: 4px;
@@ -279,15 +279,15 @@ All colors MUST be HSL.
   .safe-top {
     padding-top: env(safe-area-inset-top);
   }
-  
+
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom);
   }
-  
+
   .safe-left {
     padding-left: env(safe-area-inset-left);
   }
-  
+
   .safe-right {
     padding-right: env(safe-area-inset-right);
   }
@@ -304,7 +304,7 @@ All colors MUST be HSL.
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  
+
   .truncate-3 {
     display: -webkit-box;
     -webkit-line-clamp: 3;
@@ -415,7 +415,7 @@ All colors MUST be HSL.
   *:focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
-  
+
   /* Ensure buttons and links are always accessible */
   button:focus-visible,
   a:focus-visible {
@@ -509,7 +509,7 @@ All colors MUST be HSL.
 @layer utilities {
   /* Grid pattern background */
   .bg-grid-pattern {
-    background-image: 
+    background-image:
       linear-gradient(hsl(var(--border)) 1px, transparent 1px),
       linear-gradient(90deg, hsl(var(--border)) 1px, transparent 1px);
     background-size: 50px 50px;
@@ -520,7 +520,7 @@ All colors MUST be HSL.
     scrollbar-width: thin;
     scrollbar-color: hsl(var(--primary) / 0.2) transparent;
   }
-  
+
   .custom-scrollbar::-webkit-scrollbar {
     height: 8px;
     width: 8px;
@@ -547,7 +547,7 @@ All colors MUST be HSL.
   .custom-scrollbar::-webkit-scrollbar-thumb:active {
     background: hsl(var(--primary) / 0.4);
   }
-  
+
   /* Tabular numerals for tables and data */
   .tabular-nums {
     font-variant-numeric: tabular-nums;

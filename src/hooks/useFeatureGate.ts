@@ -23,6 +23,7 @@ export function useFeatureGate(
   currentUsage: number = 0
 ): FeatureAccessResult {
   const { profile } = useAuth();
+  const { data: tenantPlan } = useTenantPlan();
   const [result, setResult] = useState<FeatureAccessResult>({
     allowed: false,
     loading: true,
@@ -69,9 +70,18 @@ export function useFeatureGate(
           return;
         }
 
-        // Check plan (mock for now)
-        const tenantPlan: PlanCode = "standalone-pro"; // TODO: Fetch actual
-        if (!isPlanFeatureIncluded(tenantPlan, featureId)) {
+        // Check plan from database
+        const planTier = tenantPlan?.plan_tier as PlanCode | undefined;
+        if (!planTier) {
+          setResult({
+            allowed: false,
+            loading: false,
+            reason: "No active plan found",
+            denialType: "not_in_plan",
+          });
+          return;
+        }
+        if (!isPlanFeatureIncluded(planTier, featureId)) {
           setResult({
             allowed: false,
             loading: false,
@@ -86,7 +96,7 @@ export function useFeatureGate(
           const quotaResult = await checkQuota(
             profile.tenant_id,
             featureId,
-            tenantPlan,
+            planTier,
             currentUsage
           );
 
@@ -117,7 +127,7 @@ export function useFeatureGate(
     }
 
     checkAccess();
-  }, [featureId, profile, checkUsage, currentUsage]);
+  }, [featureId, profile, tenantPlan, checkUsage, currentUsage]);
 
   return result;
 }
@@ -125,6 +135,7 @@ export function useFeatureGate(
 // Convenience hook for multiple features
 export function useMultipleFeatureGates(featureIds: string[]): Record<string, boolean> {
   const { profile } = useAuth();
+  const { data: tenantPlan } = useTenantPlan();
   const [results, setResults] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -146,8 +157,10 @@ export function useMultipleFeatureGates(featureIds: string[]): Record<string, bo
             return [id, false];
           }
 
-          const tenantPlan: PlanCode = "standalone-pro"; // TODO: Fetch actual
-          return [id, isPlanFeatureIncluded(tenantPlan, id)];
+          // Get plan from database
+          const planTier = tenantPlan?.plan_tier as PlanCode | undefined;
+          if (!planTier) return [id, false];
+          return [id, isPlanFeatureIncluded(planTier, id)];
         })
       );
 
@@ -155,7 +168,7 @@ export function useMultipleFeatureGates(featureIds: string[]): Record<string, bo
     }
 
     checkAll();
-  }, [featureIds, profile]);
+  }, [featureIds, profile, tenantPlan]);
 
   return results;
 }

@@ -45,22 +45,22 @@ function generateTempPassword(): string {
   const charset = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
   const array = new Uint8Array(length);
   crypto.getRandomValues(array);
-  
+
   let password = '';
   for (let i = 0; i < length; i++) {
     password += charset[array[i] % charset.length];
   }
-  
+
   // Ensure complexity
   const hasLower = /[a-z]/.test(password);
   const hasUpper = /[A-Z]/.test(password);
   const hasNumber = /[0-9]/.test(password);
   const hasSpecial = /[!@#$%^&*]/.test(password);
-  
+
   if (hasLower && hasUpper && hasNumber && hasSpecial) {
     return password;
   }
-  
+
   // Regenerate if not complex enough
   return generateTempPassword();
 }
@@ -85,9 +85,9 @@ export async function createInvitation(
     // Check rate limit before creating invitation
     const rateLimit = await checkRateLimit('invite_send', 1);
     if (!rateLimit.allowed) {
-      return { 
-        success: false, 
-        error: rateLimit.message || 'Invitation rate limit exceeded. Please try again later.' 
+      return {
+        success: false,
+        error: rateLimit.message || 'Invitation rate limit exceeded. Please try again later.'
       };
     }
 
@@ -185,7 +185,7 @@ export async function resendInvitation(invitationId: string): Promise<{ success:
 
     const { error } = await (supabase as any)
       .from('user_invitations_v2')
-      .update({ 
+      .update({
         expires_at: newExpiresAt.toISOString(),
         updated_at: new Date().toISOString()
       })
@@ -195,8 +195,8 @@ export async function resendInvitation(invitationId: string): Promise<{ success:
     if (error) throw error;
 
     // Email notification - optional feature; can be enabled via edge function
-    // await supabase.functions.invoke('send-invitation-email', { 
-    //   body: { invitation_id: invitationId } 
+    // await supabase.functions.invoke('send-invitation-email', {
+    //   body: { invitation_id: invitationId }
     // });
 
     return { success: true };

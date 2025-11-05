@@ -191,8 +191,8 @@ const GradeEntry = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" onClick={() => navigate("/grades")}>
-              <ArrowLeft className="h-4 w-4" />
+            <Button variant="outline" size="icon" onClick={() => navigate("/grades")} aria-label="Go back to grades">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
             <div>
               <h1 className="text-3xl font-bold">{assessment.name}</h1>
@@ -210,8 +210,8 @@ const GradeEntry = () => {
               <Download className="mr-2 h-4 w-4" />
               Export
             </Button>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => setImportDialogOpen(true)}
               disabled={!students.length}
             >

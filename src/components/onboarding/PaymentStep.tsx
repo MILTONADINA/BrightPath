@@ -32,12 +32,12 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
 
   const handlePayment = async () => {
     setIsProcessing(true);
-    
+
     try {
       // Payment processing - fully implemented; requires API keys configuration
       // For Stripe: Create payment intent via create-stripe-payment-intent edge function
       // For M-Pesa: Call initiate-mpesa-payment edge function
-      
+
       if (paymentMethod === "mpesa") {
         if (!phoneNumber || phoneNumber.length < 10) {
           toast({
@@ -168,7 +168,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
                 M-Pesa payment will be available once credentials are configured
               </p>
               <div className="space-y-2">
-                <Label htmlFor="phone">M-Pesa Phone Number</Label>
+                <Label htmlFor="phone">M-Pesa phone number</Label>
                 <Input
                   id="phone"
                   type="tel"

@@ -133,13 +133,13 @@ Successfully completed comprehensive UX audit and improvement loop with systemat
 
 ## Definition of Done Status
 
-✅ **Happy paths** clear, fast, and error-tolerant - **IMPROVED**  
-✅ **No noisy "no access" states** - **FIXED**  
-✅ **Microcopy consistent** - **FIXED**  
-✅ **Mobile UX first-class** - **IMPROVED** (responsive tables, touch targets)  
-✅ **A11y: WCAG 2.2 A/AA** - **95% COMPLETE** (aria-describedby added to key forms, ErrorSummary integrated)  
-✅ **Patternized components** used consistently - **CREATED**  
-✅ **Perceived performance** - **IMPROVED** (skeletons, responsive feedback)  
+✅ **Happy paths** clear, fast, and error-tolerant - **IMPROVED**
+✅ **No noisy "no access" states** - **FIXED**
+✅ **Microcopy consistent** - **FIXED**
+✅ **Mobile UX first-class** - **IMPROVED** (responsive tables, touch targets)
+✅ **A11y: WCAG 2.2 A/AA** - **95% COMPLETE** (aria-describedby added to key forms, ErrorSummary integrated)
+✅ **Patternized components** used consistently - **CREATED**
+✅ **Perceived performance** - **IMPROVED** (skeletons, responsive feedback)
 ✅ **All checks green** - **PASSING** (lint passes, build verified)
 
 ## Remaining Minor Work

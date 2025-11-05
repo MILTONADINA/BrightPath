@@ -127,7 +127,8 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
             });
           
           if (enrollError) {
-            console.error("Enrollment error:", enrollError);
+            const { prodConsole } = await import("@/lib/production-logger");
+            prodConsole.error("Enrollment error:", enrollError);
             // Don't fail the whole operation if enrollment fails
           }
         }

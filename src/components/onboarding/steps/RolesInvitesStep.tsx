@@ -57,13 +57,13 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
   // Type-safe handlers for Select components
   const handleRoleChange = (value: string): void => {
     if (value === "admin" || value === "teacher" || value === "finance" || value === "principal" || value === "exam_officer") {
-      setValue("role", value, { shouldValidate: true });
+      setValue("role", value as "admin" | "principal" | "exam_officer" | "finance" | "teacher", { shouldValidate: true });
     }
   };
 
   const handleChannelChange = (value: string): void => {
     if (value === "email" || value === "sms" || value === "whatsapp") {
-      setValue("channel", value, { shouldValidate: true });
+      setValue("channel", value as "sms" | "email" | "whatsapp", { shouldValidate: true });
     }
   };
 

@@ -59,6 +59,7 @@ export default defineConfig(({ mode }) => ({
       output: {
         // Manual chunks - use function syntax to handle dynamic imports properly
         // Target: JS < 170KB gzip per route (Lighthouse budget)
+        // CRITICAL: Ensure React loads before all other vendor chunks
         manualChunks(id) {
           // Route-based code splitting for better performance
           if (id.includes('/routes/') || id.includes('/pages/')) {
@@ -74,9 +75,14 @@ export default defineConfig(({ mode }) => ({
             return 'vendor-web-vitals';
           }
 
-          // Handle vendor chunks
+          // Handle vendor chunks - React MUST be in its own chunk that loads first
           if (id.includes('node_modules')) {
-            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom') || id.includes('sonner')) {
+            // React and react-dom MUST be together and load first
+            if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('\\react\\') || id.includes('\\react-dom\\')) {
+              return 'vendor-react';
+            }
+            // React Router and other React-dependent UI libraries
+            if (id.includes('react-router') || id.includes('sonner')) {
               return 'vendor-ui';
             }
             if (id.includes('react-hook-form') || id.includes('zod')) {

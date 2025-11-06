@@ -12,11 +12,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateDepartment } from "@/hooks/useStaff";
+import type { Department } from "@/types/common";
 
 interface CreateDepartmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  department?: any;
+  department?: Department;
 }
 
 export function CreateDepartmentDialog({ open, onOpenChange, department }: CreateDepartmentDialogProps) {
@@ -37,7 +38,7 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
         code: department.code || "",
         description: department.description || "",
         type: department.type || "academic",
-        tags: department.tags || [],
+        tags: (department as { tags?: string[] }).tags || [],
       });
     } else {
       setFormData({

@@ -29,19 +29,8 @@ const App = () => {
               refetchOnWindowFocus: config.api.query.refetchOnWindowFocus,
               refetchOnMount: config.api.query.refetchOnMount,
               retry: config.api.query.retry,
-              onError: (error) => {
-                import("@/lib/production-logger").then(({ prodConsole }) => {
-                  prodConsole.error('[QueryClient] Query error:', error);
-                }).catch(() => {});
-              },
             },
-            mutations: {
-              onError: (error) => {
-                import("@/lib/production-logger").then(({ prodConsole }) => {
-                  prodConsole.error('[QueryClient] Mutation error:', error);
-                }).catch(() => {});
-              },
-            },
+            mutations: {},
           },
         });
         setQueryClient(client);
@@ -58,19 +47,8 @@ const App = () => {
               refetchOnWindowFocus: false,
               refetchOnMount: false,
               retry: 1,
-              onError: (error) => {
-                import("@/lib/production-logger").then(({ prodConsole }) => {
-                  prodConsole.error('[QueryClient] Query error:', error);
-                }).catch(() => {});
-              },
             },
-            mutations: {
-              onError: (error) => {
-                import("@/lib/production-logger").then(({ prodConsole }) => {
-                  prodConsole.error('[QueryClient] Mutation error:', error);
-                }).catch(() => {});
-              },
-            },
+            mutations: {},
           },
         });
         setQueryClient(client);

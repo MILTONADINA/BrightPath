@@ -11,11 +11,10 @@ import { supabase } from "@/integrations/supabase/client.ts";
 
 
 interface ProtectedRouteProps {
-  children: React.ReactNode;
   requiredRole?: string;
 }
 
-export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
+export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
   const { user, profile, isLoading, hasRole } = useAuth();
   const { canAccessRoute, getHomeRoute } = useCapabilities();
   const location = useLocation();

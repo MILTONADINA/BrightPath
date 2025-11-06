@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import {
@@ -11,24 +11,16 @@ import {
   Calendar,
   Building,
   Building2,
-  Package,
   BarChart3,
-  Settings,
   LogOut,
   GraduationCap,
   UserCheck,
-  MessageSquare,
-  Mail,
-  Plug,
   Library,
-  DollarSign,
   Menu,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 
 const getMenuItems = (): Array<{
   title: string;

@@ -12,8 +12,15 @@ if (typeof window !== 'undefined') {
   (window as any).__REACT_LOADED__ = true;
 
   // Expose React globally - this is CRITICAL for vendor-other and other chunks
+  // CRITICAL: Replace any proxy with the real React object
   (window as any).React = React;
   (window as any).ReactDOM = { createRoot };
+  
+  // Ensure React.Children is properly set (some libraries try to set it)
+  if (!React.Children) {
+    // This shouldn't happen, but ensure it exists
+    (React as any).Children = React.Children || {};
+  }
 
   // Also expose commonly used React APIs that libraries might access at module init time
   (window as any).ReactForwardRef = React.forwardRef;
@@ -25,6 +32,8 @@ if (typeof window !== 'undefined') {
   (window as any).ReactUseContext = React.useContext;
   (window as any).ReactCreateElement = React.createElement;
   (window as any).ReactFragment = React.Fragment;
+  // CRITICAL: Expose React.Children to prevent "Cannot set properties of undefined (setting 'Children')" errors
+  (window as any).ReactChildren = React.Children;
 }
 // Initialize Sentry in production
 if (import.meta.env.PROD) {

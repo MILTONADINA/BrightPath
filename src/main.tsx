@@ -4,36 +4,31 @@ import { createRoot } from "react-dom/client";
 
 import "./index.css";
 
-// Ensure React is available globally IMMEDIATELY for any code that might access it
-// This prevents "Cannot read properties of undefined (reading 'forwardRef')" errors
-// This MUST execute synchronously before any other modules try to use React
+// CRITICAL: React must be available globally BEFORE any chunks load
+// This prevents ALL "Cannot read/set properties of undefined" errors
 if (typeof window !== 'undefined') {
   // Mark React as loaded immediately
   (window as any).__REACT_LOADED__ = true;
 
-  // Expose React globally - this is CRITICAL for vendor-other and other chunks
-  // CRITICAL: Replace any proxy with the real React object
+  // CRITICAL: Replace proxy with real React object
+  // This ensures all chunks that loaded before this point now get the real React
+  const previousReact = (window as any).React;
   (window as any).React = React;
   (window as any).ReactDOM = { createRoot };
   
-  // Ensure React.Children is properly set (some libraries try to set it)
+  // Ensure React.Children exists and is properly set
+  // Some libraries try to set React.Children, so we ensure it's always available
   if (!React.Children) {
-    // This shouldn't happen, but ensure it exists
-    (React as any).Children = React.Children || {};
+    (React as any).Children = {};
   }
-
-  // Also expose commonly used React APIs that libraries might access at module init time
-  (window as any).ReactForwardRef = React.forwardRef;
-  (window as any).ReactUseState = React.useState;
-  (window as any).ReactUseEffect = React.useEffect;
-  (window as any).ReactUseCallback = React.useCallback;
-  (window as any).ReactUseMemo = React.useMemo;
-  (window as any).ReactUseRef = React.useRef;
-  (window as any).ReactUseContext = React.useContext;
-  (window as any).ReactCreateElement = React.createElement;
-  (window as any).ReactFragment = React.Fragment;
-  // CRITICAL: Expose React.Children to prevent "Cannot set properties of undefined (setting 'Children')" errors
-  (window as any).ReactChildren = React.Children;
+  
+  // If there was a proxy, sync any properties that were set on it
+  if (previousReact && previousReact.__isProxy && typeof previousReact === 'object') {
+    // The proxy should have synced, but ensure Children is set
+    if (previousReact.Children && !React.Children) {
+      (React as any).Children = previousReact.Children;
+    }
+  }
 }
 // Initialize Sentry in production
 if (import.meta.env.PROD) {

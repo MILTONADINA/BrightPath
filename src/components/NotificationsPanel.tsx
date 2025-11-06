@@ -70,8 +70,8 @@ export function NotificationsPanel() {
     }
   };
 
-  const handleReply = (notification: Notification) => {
-    setSelectedNotification(notification);
+  const handleReply = (_notification: Notification) => {
+    // TODO: Implement reply functionality
     setShowReplyDialog(true);
   };
 

@@ -101,41 +101,6 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
   const readMessages = messages?.filter(m => m.status === "read").length || 0;
   const readRate = totalMessages > 0 ? Math.round((readMessages / totalMessages) * 100) : 0;
 
-  const mockMessages: Message[] = messages || [
-    {
-      id: "1",
-      type: "sms",
-      content: "Reminder: Parent-teacher meeting tomorrow at 2:00 PM",
-      timestamp: "2024-01-15 10:30 AM",
-      status: "sent",
-      sender: "School Administration",
-    },
-    {
-      id: "2",
-      type: "email",
-      content: "Your child's progress report is ready for review",
-      timestamp: "2024-01-14 3:45 PM",
-      status: "delivered",
-      sender: "Academic Office",
-    },
-    {
-      id: "3",
-      type: "whatsapp",
-      content: "Fee payment reminder: Outstanding balance of KES 15,000",
-      timestamp: "2024-01-13 9:15 AM",
-      status: "read",
-      sender: "Finance Office",
-    },
-    {
-      id: "4",
-      type: "sms",
-      content: "School will be closed on Friday for maintenance",
-      timestamp: "2024-01-12 2:20 PM",
-      status: "sent",
-      sender: "School Administration",
-    },
-  ];
-
   const getMessageIcon = (type: string) => {
     switch (type) {
       case "sms":

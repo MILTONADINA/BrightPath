@@ -10,43 +10,50 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useNotifications, useUnreadNotificationsCount, useMarkNotificationAsRead, useMarkAllNotificationsAsRead } from "@/hooks/useNotifications";
 
-// Mock notifications for now
-const mockNotifications = [
-  {
-    id: "1",
-    title: "New Grade Posted",
-    message: "Your Mathematics grade has been posted",
-    type: "grade",
-    priority: "normal",
-    read: false,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "2",
-    title: "Fee Payment Due",
-    message: "Your fee payment is due in 3 days",
-    type: "fee",
-    priority: "high",
-    read: false,
-    created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-  },
-];
+interface NotificationDisplay {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  priority: "high" | "normal" | "low";
+  read: boolean;
+  created_at: string;
+}
 
 export function NotificationBadge() {
-  const [notifications, setNotifications] = useState(mockNotifications);
   const [open, setOpen] = useState(false);
+  const { data: notifications = [], isLoading } = useNotifications(20);
+  const { data: unreadCount = 0 } = useUnreadNotificationsCount();
+  const markAsReadMutation = useMarkNotificationAsRead();
+  const markAllAsReadMutation = useMarkAllNotificationsAsRead();
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  // Transform notifications for display
+  const displayNotifications: NotificationDisplay[] = notifications.map((notif) => {
+    // Determine type and priority from metadata or status
+    const metadata = notif.metadata as Record<string, unknown> | undefined;
+    const type = metadata?.type as string || "general";
+    const priority = metadata?.priority as "high" | "normal" | "low" || "normal";
+    const isRead = notif.status !== "pending";
+
+    return {
+      id: notif.id,
+      title: notif.subject || "Notification",
+      message: notif.body || "",
+      type,
+      priority,
+      read: isRead,
+      created_at: notif.created_at,
+    };
+  });
 
   const markAsRead = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-    );
+    markAsReadMutation.mutate(id);
   };
 
   const markAllAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    markAllAsReadMutation.mutate();
   };
 
   const getPriorityColor = (priority: string) => {
@@ -91,13 +98,17 @@ export function NotificationBadge() {
           )}
         </div>
         <ScrollArea className="h-[400px]">
-          {notifications.length === 0 ? (
+          {isLoading ? (
+            <div className="p-4 text-center text-muted-foreground">
+              Loading notifications...
+            </div>
+          ) : displayNotifications.length === 0 ? (
             <div className="p-4 text-center text-muted-foreground">
               No notifications
             </div>
           ) : (
             <div className="divide-y">
-              {notifications.map((notification) => (
+              {displayNotifications.map((notification) => (
                 <div
                   key={notification.id}
                   className={cn(

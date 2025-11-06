@@ -65,8 +65,53 @@ export function useDeliveryTracking(messageId?: string) {
 
   const trackDelivery = useMutation({
     mutationFn: async (data: Partial<DeliveryStatus>) => {
-      // Mock implementation - replace with actual API call
-      // Delivery tracking - currently returns mock data; API integration pending
+      if (!data.messageId) {
+        throw new Error("Message ID is required for tracking");
+      }
+
+      // Update notification metadata with tracking information
+      const updateData: Record<string, unknown> = {};
+      
+      if (data.status) {
+        // Map delivery status to notification status
+        const statusMap: Record<string, string> = {
+          sent: "sent",
+          delivered: "delivered",
+          read: "read",
+          failed: "failed",
+        };
+        updateData.status = statusMap[data.status] || "sent";
+      }
+
+      if (data.deliveredAt || data.readAt || data.errorMessage) {
+        // Update metadata with tracking details
+        const { data: existingNotification } = await supabase
+          .from("notifications")
+          .select("metadata")
+          .eq("id", data.messageId)
+          .maybeSingle();
+
+        const existingMetadata = (existingNotification?.metadata as Record<string, unknown>) || {};
+        const newMetadata = {
+          ...existingMetadata,
+          ...(data.deliveredAt && { delivered_at: data.deliveredAt }),
+          ...(data.readAt && { read_at: data.readAt }),
+          ...(data.errorMessage && { error: data.errorMessage }),
+        };
+
+        updateData.metadata = newMetadata;
+      }
+
+      if (data.deliveredAt && !updateData.sent_at) {
+        updateData.sent_at = data.deliveredAt;
+      }
+
+      const { error } = await supabase
+        .from("notifications")
+        .update(updateData)
+        .eq("id", data.messageId);
+
+      if (error) throw error;
       return data;
     },
     onSuccess: () => {

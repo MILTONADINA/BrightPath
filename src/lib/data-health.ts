@@ -29,7 +29,7 @@ export async function runHealthChecks(tenantId: string): Promise<HealthCheck[]> 
           .select("id", { count: "exact", head: true })
           .is("guardian_name", null)
           .or("guardian_phone.is.null");
-        
+
         if (error) throw error;
         return count || 0;
       },
@@ -42,21 +42,21 @@ export async function runHealthChecks(tenantId: string): Promise<HealthCheck[]> 
         const { data: staffIds, error: staffError } = await supabase
           .from("staff")
           .select("id");
-        
+
         if (staffError) throw staffError;
-        
+
         let count = 0;
         for (const staff of staffIds || []) {
           const { count: deptCount, error } = await supabase
             .from("staff_departments")
             .select("id", { count: "exact", head: true })
             .eq("staff_id", staff.id);
-          
+
           if (!error && deptCount === 0) {
             count++;
           }
         }
-        
+
         return count;
       },
     },
@@ -70,14 +70,14 @@ export async function runHealthChecks(tenantId: string): Promise<HealthCheck[]> 
           .select("email")
           .eq("tenant_id", tenantId)
           .not("email", "is", null);
-        
+
         if (error) throw error;
-        
+
         const emails = data?.map(p => p.email) || [];
-        const duplicates = emails.filter((email, index) => 
+        const duplicates = emails.filter((email, index) =>
           emails.indexOf(email) !== index
         );
-        
+
         return new Set(duplicates).size;
       },
     },
@@ -90,21 +90,21 @@ export async function runHealthChecks(tenantId: string): Promise<HealthCheck[]> 
           .from("students")
           .select("id")
           .eq("status", "active");
-        
+
         if (studentsError) throw studentsError;
-        
+
         let count = 0;
         for (const student of students || []) {
           const { count: enrollCount, error } = await supabase
             .from("enrollments")
             .select("id", { count: "exact", head: true })
             .eq("student_id", student.id);
-          
+
           if (!error && enrollCount === 0) {
             count++;
           }
         }
-        
+
         return count;
       },
     },
@@ -118,7 +118,7 @@ export async function runHealthChecks(tenantId: string): Promise<HealthCheck[]> 
           .select("id", { count: "exact", head: true })
           .eq("tenant_id", tenantId)
           .or("email.is.null,phone.is.null");
-        
+
         if (error) throw error;
         return count || 0;
       },
@@ -131,7 +131,7 @@ export async function runHealthChecks(tenantId: string): Promise<HealthCheck[]> 
     try {
       const count = await check.query();
       let status: "clean" | "warning" | "critical" = "clean";
-      
+
       if (count > 0) {
         status = count > 10 ? "critical" : "warning";
       }
@@ -142,7 +142,8 @@ export async function runHealthChecks(tenantId: string): Promise<HealthCheck[]> 
         status,
       });
     } catch (error) {
-      console.error(`Health check failed: ${check.id}`, error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error(`Health check failed: ${check.id}`, error);
       results.push({
         ...check,
         count: -1,

@@ -114,7 +114,8 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
         await Analytics.trackOnboardingStarted(persona, correlationId, "direct");
       }
     } catch (error) {
-      console.error("Failed to load onboarding state:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Failed to load onboarding state:", error);
       toast({
         title: "Error",
         description: "Failed to load onboarding progress",
@@ -138,7 +139,8 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
 
       setState((prev) => (prev ? { ...prev, ...updates } : null));
     } catch (error) {
-      console.error("Failed to update onboarding state:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Failed to update onboarding state:", error);
       throw error;
     }
   };

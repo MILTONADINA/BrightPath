@@ -19,48 +19,32 @@ import { Loader2 } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 /**
- * Placeholder Step - Fallback for unmapped onboarding steps
- * 
- * This component is only used as a safety fallback if a step ID doesn't match
- * any of the configured steps. All steps in OWNER_ONBOARDING_STEPS should be
- * mapped to actual components. If this is ever displayed, it indicates a
- * configuration error that should be investigated.
+ * Error Step - Throws error for unmapped onboarding steps
+ *
+ * This should never be reached if all steps are properly configured.
+ * All steps in OWNER_ONBOARDING_STEPS must be mapped to actual components.
  */
-function PlaceholderStep({ onNext, onSkip }: OnboardingStepProps) {
-  // Log warning if this is ever used (indicates configuration issue)
+function ErrorStep({ stepId }: { stepId: string }) {
   if (typeof window !== "undefined") {
-    console.warn(
-      "PlaceholderStep rendered - this indicates an onboarding step was not properly mapped. " +
-      "Please check OwnerOnboarding.tsx step configuration."
-    );
+    import("@/lib/production-logger").then(({ prodConsole }) => {
+      prodConsole.error(
+        `Onboarding step "${stepId}" is not configured. All steps must be mapped to components.`
+      );
+    }).catch(() => {});
   }
 
   return (
     <Card className="max-w-4xl sm:max-w-2xl mx-auto">
       <CardHeader>
-        <CardTitle className="text-4xl sm:text-2xl">Step Not Configured</CardTitle>
+        <CardTitle className="text-4xl sm:text-2xl">Configuration Error</CardTitle>
         <CardDescription className="text-lg sm:text-base">
-          This step has not been properly configured. Please contact support if you see this message.
+          This onboarding step has not been properly configured. Please contact support.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6 sm:space-y-4">
-        <div className="flex flex-col sm:flex-row gap-4 sm:gap-2 justify-end">
-          {onSkip && (
-            <Button
-              variant="outline"
-              onClick={() => onSkip("Step not configured")}
-              className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto"
-            >
-              Skip for Now
-            </Button>
-          )}
-          <Button
-            onClick={onNext}
-            className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto"
-          >
-            Continue
-          </Button>
-        </div>
+      <CardContent>
+        <p className="text-sm text-muted-foreground">
+          Step ID: {stepId}
+        </p>
       </CardContent>
     </Card>
   );
@@ -109,7 +93,8 @@ const configuredSteps = OWNER_ONBOARDING_STEPS.map((step) => {
     case "billing":
       return { ...step, component: PlanStepAdapter };
     default:
-      return { ...step, component: PlaceholderStep };
+      // All steps should be mapped - this indicates a configuration error
+      return { ...step, component: () => <ErrorStep stepId={step.id} /> };
   }
 });
 

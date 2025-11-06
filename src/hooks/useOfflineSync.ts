@@ -145,7 +145,8 @@ export function useOfflineSync() {
         } catch (error) {
           // Operation failed - keep for retry
           failed.push(operation);
-          console.error(`Failed to sync operation ${operation.id}:`, error);
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.error(`Failed to sync operation ${operation.id}:`, error);
         }
       }
 

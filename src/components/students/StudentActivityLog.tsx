@@ -126,8 +126,8 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
 
       // Convert activities table entries
       activitiesData?.forEach(activity => {
-        let icon = Activity;
-        let color = "text-gray-500";
+        const icon = Activity;
+        const color = "text-gray-500";
         let description = activity.action;
 
         if (activity.metadata) {
@@ -182,42 +182,6 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
   }
 
   const activitiesList: ActivityItem[] = activities || [];
-  const fallbackActivities: ActivityItem[] = [
-    {
-      id: "1",
-      type: "grade",
-      description: "Grade posted for Mathematics Mid-Term",
-      score: "85/100",
-      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-      icon: BookOpen,
-      color: "text-blue-500",
-    },
-    {
-      id: "2",
-      type: "payment",
-      description: "Fee payment received",
-      amount: "KES 30,000",
-      timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
-      icon: CreditCard,
-      color: "text-green-500",
-    },
-    {
-      id: "3",
-      type: "attendance",
-      description: "Marked present",
-      timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString(),
-      icon: UserCheck,
-      color: "text-purple-500",
-    },
-    {
-      id: "4",
-      type: "communication",
-      description: "Parent notification sent",
-      timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-      icon: MessageSquare,
-      color: "text-orange-500",
-    },
-  ];
 
   return (
     <Card>

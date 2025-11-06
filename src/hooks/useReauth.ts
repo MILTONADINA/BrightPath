@@ -40,7 +40,8 @@ export function useReauth(options: UseReauthOptions) {
       );
       setIsReauthRequired(required);
     } catch (error) {
-      console.error('Reauth check error:', error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error('Reauth check error:', error);
       setIsReauthRequired(true); // Fail safe
     } finally {
       setIsChecking(false);
@@ -55,10 +56,10 @@ export function useReauth(options: UseReauthOptions) {
     setIsReauthing(true);
     try {
       const result = await performReauth(password);
-      
+
       if (result.success) {
         setIsReauthRequired(false);
-        
+
         // Log successful reauth
         await logSensitiveAction(
           user.id,

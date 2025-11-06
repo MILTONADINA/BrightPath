@@ -97,7 +97,7 @@ export function GradeImportDialog({
       }
 
       // Find student by admission number
-      const student = students.find(s => 
+      const student = students.find(s =>
         s.admissionNumber.toLowerCase() === admissionNumber.toLowerCase()
       );
 
@@ -264,7 +264,8 @@ export function GradeImportDialog({
         });
       }
     } catch (error) {
-      console.error("Error processing file:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error processing file:", error);
       toast({
         title: "Error processing file",
         description: "There was an error reading your file. Please make sure it's a valid Excel or CSV file.",
@@ -402,7 +403,7 @@ export function GradeImportDialog({
                           <div key={idx} className="text-sm space-y-1 pb-2 border-b last:border-0">
                             <p className="font-medium">Row {error.row}: {error.message}</p>
                             <p className="text-xs opacity-90">
-                              <span className="font-medium">Field:</span> {error.field} | 
+                              <span className="font-medium">Field:</span> {error.field} |
                               <span className="font-medium"> Value:</span> {error.value}
                             </p>
                             <p className="text-xs bg-destructive/10 p-2 rounded">

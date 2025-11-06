@@ -29,10 +29,12 @@ export function lazyWithRetry<T extends ComponentType<any>>(
       // If chunk loading fails and we haven't refreshed yet, reload the page
       // This gets the fresh HTML with correct chunk names after deployment
       if (!pageHasAlreadyBeenForceRefreshed) {
-        console.warn(
-          `[lazyWithRetry] Chunk load failed for ${componentName || 'component'}, reloading page to get fresh chunks`,
-          error
-        );
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.warn(
+            `[lazyWithRetry] Chunk load failed for ${componentName || 'component'}, reloading page to get fresh chunks`,
+            error
+          );
+        }).catch(() => {});
         window.sessionStorage.setItem('page-has-been-force-refreshed', 'true');
         window.location.reload();
         // Return a never-resolving promise to prevent React from rendering
@@ -40,17 +42,21 @@ export function lazyWithRetry<T extends ComponentType<any>>(
       }
 
       // If we've already refreshed once, retry with exponential backoff
-      console.error(
-        `[lazyWithRetry] Chunk load failed after page refresh for ${componentName || 'component'}`,
-        error
-      );
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error(
+          `[lazyWithRetry] Chunk load failed after page refresh for ${componentName || 'component'}`,
+          error
+        );
+      }).catch(() => {});
 
       for (let i = 0; i < MAX_RETRIES; i++) {
         try {
           await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY * (i + 1)));
           return await componentImport();
         } catch (retryError) {
-          console.warn(`[lazyWithRetry] Retry ${i + 1}/${MAX_RETRIES} failed`, retryError);
+          import("@/lib/production-logger").then(({ prodConsole }) => {
+            prodConsole.warn(`[lazyWithRetry] Retry ${i + 1}/${MAX_RETRIES} failed`, retryError);
+          }).catch(() => {});
         }
       }
 

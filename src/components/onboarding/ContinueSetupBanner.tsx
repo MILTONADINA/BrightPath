@@ -40,7 +40,8 @@ export function ContinueSetupBanner({
         });
       }
     } catch (error) {
-      console.error("Failed to check onboarding status:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Failed to check onboarding status:", error);
     }
   }, [persona]);
 

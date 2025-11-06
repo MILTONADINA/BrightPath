@@ -23,13 +23,23 @@ export function useRecaptcha() {
 
   const executeRecaptcha = async (action: string): Promise<string | null> => {
     if (!SITE_KEY) {
-      console.warn("reCAPTCHA site key not configured");
+      // Only warn in development - missing key is not critical
+      if (import.meta.env.DEV) {
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.warn("reCAPTCHA site key not configured");
+        }).catch(() => {});
+      }
       return null;
     }
 
     return new Promise((resolve) => {
       if (typeof (window as unknown).grecaptcha === "undefined") {
-        console.warn("reCAPTCHA not loaded");
+        // Only warn in development
+        if (import.meta.env.DEV) {
+          import("@/lib/production-logger").then(({ prodConsole }) => {
+            prodConsole.warn("reCAPTCHA not loaded");
+          }).catch(() => {});
+        }
         resolve(null);
         return;
       }

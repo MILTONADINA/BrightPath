@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
+import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface GradeScaleSnapshotProps {
   termId: string;
@@ -9,34 +11,97 @@ interface GradeScaleSnapshotProps {
 }
 
 export function GradeScaleSnapshot({ termId, showInReport = false }: GradeScaleSnapshotProps) {
-  const { data: gradeScale } = useQuery({
-    queryKey: ["grade-scale-snapshot", termId],
+  const { profile } = useAuth();
+
+  const { data: gradeScale, isLoading } = useQuery({
+    queryKey: ["grade-scale-snapshot", termId, profile?.tenant_id, profile?.school_id],
     queryFn: async () => {
-      // In production, this would fetch from a grade_scale_snapshots table
-      // For now, return default grading scale
-      return [
-        { grade: "A", minScore: 80, maxScore: 100, points: 12, description: "Excellent" },
-        { grade: "A-", minScore: 75, maxScore: 79, points: 11, description: "Very Good" },
-        { grade: "B+", minScore: 70, maxScore: 74, points: 10, description: "Good" },
-        { grade: "B", minScore: 65, maxScore: 69, points: 9, description: "Above Average" },
-        { grade: "B-", minScore: 60, maxScore: 64, points: 8, description: "Average" },
-        { grade: "C+", minScore: 55, maxScore: 59, points: 7, description: "Below Average" },
-        { grade: "C", minScore: 50, maxScore: 54, points: 6, description: "Pass" },
-        { grade: "C-", minScore: 45, maxScore: 49, points: 5, description: "Weak Pass" },
-        { grade: "D+", minScore: 40, maxScore: 44, points: 4, description: "Poor" },
-        { grade: "D", minScore: 35, maxScore: 39, points: 3, description: "Very Poor" },
-        { grade: "D-", minScore: 30, maxScore: 34, points: 2, description: "Fail" },
-        { grade: "E", minScore: 0, maxScore: 29, points: 1, description: "Fail" },
-      ];
+      if (!profile?.tenant_id || !profile?.school_id) return [];
+
+      // First try to get grade scale from grade_scale_settings table
+      const { data: gradeScaleSettings, error } = await supabase
+        .from("grade_scale_settings")
+        .select("grade, min_score, max_score, points, description")
+        .eq("tenant_id", profile.tenant_id)
+        .eq("school_id", profile.school_id)
+        .eq("is_active", true)
+        .order("min_score", { ascending: false });
+
+      if (!error && gradeScaleSettings && gradeScaleSettings.length > 0) {
+        return gradeScaleSettings.map((scale) => ({
+          grade: scale.grade,
+          minScore: Number(scale.min_score),
+          maxScore: Number(scale.max_score),
+          points: Number(scale.points),
+          description: scale.description || "",
+        }));
+      }
+
+      // Fallback: Try to get from tenant_config grading settings
+      const { data: tenantConfig } = await supabase
+        .from("tenant_config")
+        .select("config")
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
+      if (tenantConfig?.config) {
+        const config = tenantConfig.config as { grading?: { grade_labels?: Array<{ min: number; max: number; label: string; description: string }> } };
+        const gradeLabels = config.grading?.grade_labels;
+
+        if (gradeLabels && gradeLabels.length > 0) {
+          return gradeLabels.map((label, index) => ({
+            grade: label.label,
+            minScore: label.min,
+            maxScore: label.max,
+            points: gradeLabels.length - index, // Simple points calculation
+            description: label.description || "",
+          }));
+        }
+      }
+
+      // Final fallback: Return empty array (component should handle this gracefully)
+      return [];
     },
+    enabled: !!profile?.tenant_id && !!profile?.school_id,
   });
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Current Grading Scale</CardTitle>
+          <CardDescription>Loading grading scale...</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            {[...Array(5)].map((_, i) => (
+              <Skeleton key={i} className="h-16 w-full" />
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!gradeScale || gradeScale.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Current Grading Scale</CardTitle>
+          <CardDescription>
+            No grading scale configured. Please set up a grading scale in settings.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
 
   if (showInReport) {
     return (
       <div className="space-y-2">
         <h3 className="font-semibold text-sm">Grading Scale</h3>
         <div className="text-xs space-y-1">
-          {gradeScale?.map((scale) => (
+          {gradeScale.map((scale) => (
             <div key={scale.grade} className="flex items-center justify-between">
               <span className="font-medium">{scale.grade}</span>
               <span className="text-muted-foreground">
@@ -59,7 +124,7 @@ export function GradeScaleSnapshot({ termId, showInReport = false }: GradeScaleS
       </CardHeader>
       <CardContent>
         <div className="space-y-2">
-          {gradeScale?.map((scale) => (
+          {gradeScale.map((scale) => (
             <div
               key={scale.grade}
               className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors"

@@ -33,7 +33,7 @@ export function SetupWizard() {
   useEffect(() => {
     const fetchUserData = async () => {
       if (!user) return;
-      
+
       try {
         const { data: profile } = await supabase
           .from('profiles')
@@ -46,7 +46,7 @@ export function SetupWizard() {
           const nameParts = profile.full_name.trim().split(' ');
           const firstName = nameParts[0] || "";
           const lastName = nameParts.slice(1).join(' ') || "";
-          
+
           setFormData(prev => ({
             ...prev,
             firstName,
@@ -56,7 +56,7 @@ export function SetupWizard() {
           const nameParts = user.user_metadata.full_name.trim().split(' ');
           const firstName = nameParts[0] || "";
           const lastName = nameParts.slice(1).join(' ') || "";
-          
+
           setFormData(prev => ({
             ...prev,
             firstName,
@@ -72,7 +72,8 @@ export function SetupWizard() {
           }));
         }
       } catch (error) {
-        console.error('Error fetching user data:', error);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error('Error fetching user data:', error);
       } finally {
         setIsLoading(false);
       }
@@ -125,7 +126,7 @@ export function SetupWizard() {
       const fullName = `${formData.firstName} ${formData.lastName}`.trim();
       const schoolName = formData.schoolName; // Use actual name for both standalone and group setups
       const schoolType = isGroup ? "secondary" : formData.schoolType;
-      
+
       const { data, error } = await supabase.rpc("initialize_tenant_for_signup", {
         p_school_name: schoolName,
         p_country_code: selectedCountry,
@@ -187,7 +188,7 @@ export function SetupWizard() {
 
       // Wait a moment for database to propagate
       await new Promise(resolve => setTimeout(resolve, 1000));
-      
+
       toast.success("Setup complete! Your school is configured with country-specific settings.");
       navigate("/dashboard");
       window.location.reload();

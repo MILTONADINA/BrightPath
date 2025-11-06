@@ -147,7 +147,8 @@ export function MPesaIntegration({
 
       onComplete();
     } catch (error: unknown) {
-      console.error("Failed to save M-Pesa settings:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Failed to save M-Pesa settings:", error);
       toast({
         title: "Error",
         description: (error instanceof Error ? error.message : String(error)) || "Failed to save M-Pesa settings",

@@ -311,7 +311,7 @@ export default function OwnerPolicies() {
           <CardContent className="flex flex-col items-center justify-center py-16 sm:py-12">
             <FileText className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
             <p className="text-lg sm:text-base text-muted-foreground mb-6 sm:mb-4">No policy templates yet</p>
-            <Button 
+            <Button
               onClick={() => setCreateOpen(true)}
               className="touch-manipulation min-h-[56px] sm:min-h-[44px]"
             >
@@ -342,7 +342,11 @@ export default function OwnerPolicies() {
                     key={tenant.id}
                     className="flex items-center space-x-2 p-2 rounded hover:bg-muted cursor-pointer"
                   >
-                    <input type="checkbox" value={tenant.id} />
+                    <input
+                      type="checkbox"
+                      value={tenant.id}
+                      aria-label={`Select tenant ${tenant.name}`}
+                    />
                     <span>{tenant.name}</span>
                   </label>
                 ))}

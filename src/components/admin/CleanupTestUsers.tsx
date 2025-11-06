@@ -38,7 +38,8 @@ export function CleanupTestUsers() {
         window.location.reload();
       }, 2000);
     } catch (error: unknown) {
-      console.error("Cleanup error:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Cleanup error:", error);
       toast({
         title: "Cleanup Failed",
         description: (error instanceof Error ? error.message : String(error)) || "Failed to cleanup test users",

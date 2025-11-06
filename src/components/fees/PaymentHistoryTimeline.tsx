@@ -1,8 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle, Clock } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface PaymentHistoryTimelineProps {
   studentId?: string;
@@ -13,33 +16,68 @@ export function PaymentHistoryTimeline({
   studentId,
   invoiceId,
 }: PaymentHistoryTimelineProps) {
-  // Mock data - in real app, fetch from API
-  const payments = [
-    {
-      id: "1",
-      amount: 30000,
-      payment_method: "mpesa",
-      payment_date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-      transaction_id: "RFT123456789",
-      status: "completed",
+  // Fetch real payment data from database
+  const { data: payments, isLoading } = useQuery({
+    queryKey: ["payment-history", studentId, invoiceId],
+    queryFn: async () => {
+      let query = supabase
+        .from("payments")
+        .select(`
+          id,
+          amount,
+          payment_method,
+          paid_at,
+          transaction_id,
+          status,
+          invoices!inner(
+            id,
+            student_id
+          )
+        `)
+        .eq("status", "completed")
+        .order("paid_at", { ascending: false })
+        .limit(20);
+
+      if (invoiceId) {
+        query = query.eq("invoices.id", invoiceId);
+      } else if (studentId) {
+        query = query.eq("invoices.student_id", studentId);
+      } else {
+        return [];
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+
+      return (data || []).map((payment) => ({
+        id: payment.id,
+        amount: Number(payment.amount) || 0,
+        payment_method: payment.payment_method || "unknown",
+        payment_date: payment.paid_at || new Date().toISOString(),
+        transaction_id: payment.transaction_id || payment.id,
+        status: payment.status || "completed",
+      }));
     },
-    {
-      id: "2",
-      amount: 15000,
-      payment_method: "bank",
-      payment_date: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
-      transaction_id: "BNK987654321",
-      status: "completed",
-    },
-    {
-      id: "3",
-      amount: 5000,
-      payment_method: "cash",
-      payment_date: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-      transaction_id: "CSH456789123",
-      status: "completed",
-    },
-  ];
+    enabled: !!(studentId || invoiceId),
+  });
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Payment History</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {[...Array(3)].map((_, i) => (
+              <Skeleton key={i} className="h-20 w-full" />
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -51,7 +89,8 @@ export function PaymentHistoryTimeline({
           {/* Timeline line */}
           <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-muted" />
 
-          {payments.map((payment, index) => (
+          {payments && payments.length > 0 ? (
+            payments.map((payment, index) => (
             <div key={payment.id} className="relative pl-10">
               {/* Timeline dot */}
               <div className="absolute left-2.5 top-1 h-3 w-3 rounded-full bg-primary border-2 border-background" />
@@ -74,9 +113,8 @@ export function PaymentHistoryTimeline({
                 </p>
               </div>
             </div>
-          ))}
-
-          {payments.length === 0 && (
+            ))
+          ) : (
             <div className="text-center py-8 text-muted-foreground">
               <Clock className="h-12 w-12 mx-auto mb-3 opacity-50" />
               <p>No payment history available</p>

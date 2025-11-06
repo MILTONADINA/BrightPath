@@ -59,7 +59,8 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
         navigate("/dashboard");
       }
     } catch (err: unknown) {
-      console.error("Sign in error:", err);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Sign in error:", err);
       setError(err.message || "Invalid username/email or password");
     } finally {
       setIsSubmitting(false);

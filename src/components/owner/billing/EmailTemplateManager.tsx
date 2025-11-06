@@ -132,6 +132,7 @@ export function EmailTemplateManager() {
                   <input
                     type="email"
                     placeholder="test@example.com"
+                    aria-label="Test email address"
                     value={testEmail}
                     onChange={(e) => setTestEmail(e.target.value)}
                     className="flex-1 px-3 py-2 border rounded-md"

@@ -6,12 +6,42 @@ import { Label } from "@/components/ui/label";
 import { FileText, Download, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { supabase } from "@/integrations/supabase/client.ts";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function ReportCardGenerator() {
   const [selectedClass, setSelectedClass] = useState("");
   const [selectedTerm, setSelectedTerm] = useState("");
   const [generating, setGenerating] = useState(false);
   const { toast } = useToast();
+
+  const { profile } = useAuth();
+
+  // Fetch students in the selected class
+  const { data: enrollments } = useQuery({
+    queryKey: ["class-enrollments", selectedClass],
+    queryFn: async () => {
+      if (!selectedClass) return [];
+
+      const { data, error } = await supabase
+        .from("enrollments")
+        .select(`
+          student_id,
+          students!inner(
+            id,
+            admission_number,
+            profiles!inner(full_name)
+          )
+        `)
+        .eq("class_section_id", selectedClass)
+        .eq("status", "active");
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!selectedClass,
+  });
 
   const handleGenerateReports = async () => {
     if (!selectedClass || !selectedTerm) {
@@ -23,23 +53,70 @@ export default function ReportCardGenerator() {
       return;
     }
 
+    if (!enrollments || enrollments.length === 0) {
+      toast({
+        title: "No Students",
+        description: "No active students found in the selected class",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setGenerating(true);
 
     try {
-      // Simulate PDF generation
-      await new Promise((resolve) => setTimeout(resolve, 3000));
+      // Generate report cards for all students in the class
+      const studentIds = enrollments
+        .map((e: { student_id?: string }) => e.student_id)
+        .filter((id): id is string => !!id);
+
+      let successCount = 0;
+      let failCount = 0;
+
+      // Generate report cards one by one (could be optimized with batch processing)
+      for (const studentId of studentIds) {
+        try {
+          const { data, error } = await supabase.functions.invoke('generate-report-card', {
+            body: { studentId, termId: selectedTerm }
+          });
+
+          if (error) throw error;
+
+          // Create blob from HTML and trigger download
+          const blob = new Blob([data], { type: 'text/html' });
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+
+          // Get student name from enrollment data
+          const enrollment = enrollments.find((e: { student_id?: string }) => e.student_id === studentId);
+          const studentName = (enrollment as { students?: { profiles?: { full_name?: string } } })?.students?.profiles?.full_name || studentId;
+          const fileName = `report-card-${studentName.replace(/\s+/g, '-')}-${selectedTerm}.html`;
+
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(a);
+
+          successCount++;
+
+          // Small delay between downloads to avoid browser blocking
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        } catch (error) {
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.error(`Error generating report for student ${studentId}:`, error);
+          failCount++;
+        }
+      }
 
       toast({
         title: "Report Cards Generated",
-        description: "45 report cards have been generated successfully",
+        description: `${successCount} report cards generated successfully${failCount > 0 ? `, ${failCount} failed` : ''}`,
       });
-
-      // Simulate download
-      const link = document.createElement("a");
-      link.href = "#";
-      link.download = `report-cards-${selectedClass}-${selectedTerm}.zip`;
-      link.click();
     } catch (error) {
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error generating report cards:", error);
       toast({
         title: "Generation Failed",
         description: error instanceof Error ? error.message : "Failed to generate report cards",

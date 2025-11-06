@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client.ts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +14,8 @@ import {
 } from "@/components/ui/table";
 import { useStudentGrades } from "@/hooks/useGrades";
 import { BookOpen, TrendingUp, Award, Download } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useStudentStats } from "@/hooks/useStudentStats";
 
 interface StudentProgressProps {
   studentId: string;
@@ -19,54 +23,110 @@ interface StudentProgressProps {
 
 export function StudentProgress({ studentId }: StudentProgressProps) {
   const { data: grades } = useStudentGrades(studentId);
+  const { data: studentStats, isLoading: statsLoading } = useStudentStats(studentId);
 
-  // Mock data for demonstration
-  const mockStudents = [
-    { id: "1", name: "John Kamau", class: "Form 1 East", admissionNumber: "2024/001" },
-    { id: "2", name: "Sarah Wanjiku", class: "Form 2 West", admissionNumber: "2024/002" },
-  ];
+  // Calculate term-based performance by subject
+  const { data: subjectPerformance, isLoading: performanceLoading } = useQuery({
+    queryKey: ["student-subject-performance", studentId],
+    queryFn: async () => {
+      // Get all terms
+      const { data: terms } = await supabase
+        .from("terms")
+        .select("id, name")
+        .order("start_date", { ascending: true });
 
-  const mockGrades = [
-    {
-      subject: "Mathematics",
-      term1: 85,
-      term2: 78,
-      term3: 92,
-      average: 85,
-      grade: "A",
-      position: 3,
-    },
-    {
-      subject: "English",
-      term1: 72,
-      term2: 80,
-      term3: 75,
-      average: 76,
-      grade: "B",
-      position: 5,
-    },
-    {
-      subject: "Science",
-      term1: 88,
-      term2: 85,
-      term3: 90,
-      average: 88,
-      grade: "A",
-      position: 2,
-    },
-    {
-      subject: "Kiswahili",
-      term1: 70,
-      term2: 75,
-      term3: 78,
-      average: 74,
-      grade: "B",
-      position: 8,
-    },
-  ];
+      if (!terms || terms.length === 0) return [];
 
-  const overallAverage = mockGrades.reduce((sum, subject) => sum + subject.average, 0) / mockGrades.length;
+      // Get all grades with assessments and courses
+      const { data: allGrades } = await supabase
+        .from("grades")
+        .select(`
+          id,
+          score,
+          assessments!inner(
+            id,
+            term_id,
+            total_marks,
+            courses!inner(
+              id,
+              name,
+              code
+            )
+          )
+        `)
+        .eq("student_id", studentId)
+        .order("created_at", { ascending: true });
+
+      if (!allGrades || allGrades.length === 0) return [];
+
+      // Group by course and term
+      const courseMap = new Map<string, {
+        code: string;
+        name: string;
+        termScores: Record<string, { total: number; possible: number; count: number }>;
+      }>();
+
+      allGrades.forEach((grade) => {
+        const courseId = grade.assessments?.courses?.id;
+        const courseName = grade.assessments?.courses?.name || "Unknown";
+        const courseCode = grade.assessments?.courses?.code || "UNK";
+        const termId = grade.assessments?.term_id;
+        const score = Number(grade.score || 0);
+        const possible = Number(grade.assessments?.total_marks || 100);
+
+        if (!courseId || !termId) return;
+
+        if (!courseMap.has(courseId)) {
+          courseMap.set(courseId, {
+            code: courseCode,
+            name: courseName,
+            termScores: {},
+          });
+        }
+
+        const course = courseMap.get(courseId)!;
+        if (!course.termScores[termId]) {
+          course.termScores[termId] = { total: 0, possible: 0, count: 0 };
+        }
+
+        course.termScores[termId].total += score;
+        course.termScores[termId].possible += possible;
+        course.termScores[termId].count += 1;
+      });
+
+      // Convert to array format
+      return Array.from(courseMap.values()).map((course) => {
+        const termScores = terms.map((term) => {
+          const termData = course.termScores[term.id];
+          if (!termData || termData.count === 0) return null;
+          return Math.round((termData.total / termData.possible) * 100);
+        }).filter((score): score is number => score !== null);
+
+        const average = termScores.length > 0
+          ? Math.round(termScores.reduce((sum, s) => sum + s, 0) / termScores.length)
+          : 0;
+
+        const grade = average >= 80 ? "A" : average >= 70 ? "B+" : average >= 60 ? "B" : average >= 50 ? "C+" : average >= 40 ? "C" : "D";
+
+        return {
+          subject: course.name,
+          term1: termScores[0] || null,
+          term2: termScores[1] || null,
+          term3: termScores[2] || null,
+          average,
+          grade,
+          position: 0, // Would need class comparison to calculate
+        };
+      });
+    },
+    enabled: !!studentId,
+  });
+
+  // Calculate overall stats
+  const overallAverage = studentStats?.averagePercentage || (subjectPerformance?.reduce((sum, s) => sum + s.average, 0) || 0) / (subjectPerformance?.length || 1);
   const overallGrade = overallAverage >= 80 ? "A" : overallAverage >= 70 ? "B" : overallAverage >= 60 ? "C" : "D";
+  const classPosition = studentStats?.classComparison?.position;
+  const totalStudents = studentStats?.classComparison?.totalStudents;
 
   return (
     <div className="space-y-6">
@@ -91,7 +151,9 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
                   <p className="text-sm text-muted-foreground">Overall Grade</p>
                 </div>
                 <div className="text-center">
-                  <div className="text-3xl font-bold text-warning">4/12</div>
+                  <div className="text-3xl font-bold text-warning">
+                    {classPosition && totalStudents ? `${classPosition}/${totalStudents}` : "N/A"}
+                  </div>
                   <p className="text-sm text-muted-foreground">Class Position</p>
                 </div>
               </div>
@@ -133,26 +195,45 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {mockGrades.map((subject, index) => (
+                  {performanceLoading ? (
+                    <TableRow>
+                      <TableCell colSpan={7}>
+                        <Skeleton className="h-8 w-full" />
+                      </TableCell>
+                    </TableRow>
+                  ) : subjectPerformance && subjectPerformance.length > 0 ? (
+                    subjectPerformance.map((subject, index) => (
                     <TableRow key={index}>
                       <TableCell className="font-medium">{subject.subject}</TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span>{subject.term1}%</span>
-                          <Progress value={subject.term1} className="w-16 h-2" />
-                        </div>
+                        {subject.term1 !== null ? (
+                          <div className="flex items-center gap-2">
+                            <span>{subject.term1}%</span>
+                            <Progress value={subject.term1} className="w-16 h-2" />
+                          </div>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">N/A</span>
+                        )}
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span>{subject.term2}%</span>
-                          <Progress value={subject.term2} className="w-16 h-2" />
-                        </div>
+                        {subject.term2 !== null ? (
+                          <div className="flex items-center gap-2">
+                            <span>{subject.term2}%</span>
+                            <Progress value={subject.term2} className="w-16 h-2" />
+                          </div>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">N/A</span>
+                        )}
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span>{subject.term3}%</span>
-                          <Progress value={subject.term3} className="w-16 h-2" />
-                        </div>
+                        {subject.term3 !== null ? (
+                          <div className="flex items-center gap-2">
+                            <span>{subject.term3}%</span>
+                            <Progress value={subject.term3} className="w-16 h-2" />
+                          </div>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">N/A</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
@@ -167,11 +248,18 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
                       </TableCell>
                       <TableCell>
                         <span className="text-sm text-muted-foreground">
-                          {subject.position}/{mockGrades.length}
+                          N/A
                         </span>
                       </TableCell>
                     </TableRow>
-                  ))}
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center text-muted-foreground">
+                        No grade data available
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </CardContent>
@@ -184,24 +272,35 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {[
-                  { name: "Mathematics Test 3", score: 92, total: 100, date: "2024-01-15", grade: "A" },
-                  { name: "English Essay", score: 75, total: 100, date: "2024-01-12", grade: "B" },
-                  { name: "Science Practical", score: 88, total: 100, date: "2024-01-10", grade: "A" },
-                ].map((assessment, index) => (
-                  <div key={index} className="flex items-center justify-between p-4 border rounded-lg">
-                    <div>
-                      <p className="font-medium">{assessment.name}</p>
-                      <p className="text-sm text-muted-foreground">{assessment.date}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-medium">{assessment.score}/{assessment.total}</p>
-                      <Badge variant={assessment.grade === "A" ? "default" : "secondary"}>
-                        {assessment.grade}
-                      </Badge>
-                    </div>
+                {statsLoading ? (
+                  <div className="space-y-2">
+                    {[...Array(3)].map((_, i) => (
+                      <Skeleton key={i} className="h-16 w-full" />
+                    ))}
                   </div>
-                ))}
+                ) : studentStats?.recentAssessments && studentStats.recentAssessments.length > 0 ? (
+                  studentStats.recentAssessments.slice(0, 5).map((assessment) => (
+                    <div key={assessment.id} className="flex items-center justify-between p-4 border rounded-lg">
+                      <div>
+                        <p className="font-medium">{assessment.name}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {new Date(assessment.date).toLocaleDateString()} • {assessment.courseName}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-medium">{assessment.score}/{assessment.totalMarks}</p>
+                        <Badge variant={assessment.grade === "A" ? "default" : "secondary"}>
+                          {assessment.grade}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <BookOpen className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p>No recent assessments found</p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

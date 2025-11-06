@@ -30,7 +30,8 @@ export async function checkQuotaAvailable(
   });
 
   if (error) {
-    console.error('Error checking quota:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Error checking quota:', error);
     throw error;
   }
 
@@ -108,7 +109,8 @@ export async function getCurrentUsage(
     .maybeSingle();
 
   if (error) {
-    console.error('Error fetching usage:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Error fetching usage:', error);
     return 0;
   }
 

@@ -118,7 +118,8 @@ export async function createInvitation(
       tempPassword // Return to caller for delivery
     };
   } catch (error: unknown) {
-    console.error('Create invitation error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Create invitation error:', error);
     const message = error instanceof Error ? error.message : 'Failed to create invitation';
     return {
       success: false,
@@ -143,7 +144,8 @@ export async function getInvitationByToken(token: string): Promise<Invitation | 
     if (error) throw error;
     return data as Invitation | null;
   } catch (error) {
-    console.error('Get invitation error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Get invitation error:', error);
     return null;
   }
 }
@@ -170,7 +172,8 @@ export async function listInvitations(tenantId?: string, status?: string): Promi
     if (error) throw error;
     return (data || []) as Invitation[];
   } catch (error) {
-    console.error('List invitations error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('List invitations error:', error);
     return [];
   }
 }
@@ -202,7 +205,8 @@ export async function resendInvitation(invitationId: string): Promise<{ success:
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Resend invitation error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Resend invitation error:', error);
     return {
       success: false,
       error: (error instanceof Error ? error.message : String(error)) || 'Failed to resend invitation'
@@ -224,7 +228,8 @@ export async function cancelInvitation(invitationId: string): Promise<{ success:
     if (error) throw error;
     return { success: true };
   } catch (error: unknown) {
-    console.error('Cancel invitation error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Cancel invitation error:', error);
     return {
       success: false,
       error: (error instanceof Error ? error.message : String(error)) || 'Failed to cancel invitation'
@@ -257,7 +262,8 @@ export async function acceptInvitation(
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Accept invitation error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Accept invitation error:', error);
     return {
       success: false,
       error: (error instanceof Error ? error.message : String(error)) || 'Failed to accept invitation'

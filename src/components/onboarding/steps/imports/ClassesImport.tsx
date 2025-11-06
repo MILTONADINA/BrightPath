@@ -380,6 +380,7 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
             accept=".csv,.xlsx,.xls"
             className="hidden"
             onChange={handleFileUpload}
+            aria-label="Upload classes file"
           />
         </div>
 

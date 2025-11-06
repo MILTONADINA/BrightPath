@@ -81,7 +81,8 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
 
         if (invoiceError) {
           // If invoice generation fails, still proceed with subscription (invoice will be generated later)
-          console.warn("Invoice generation failed, proceeding with subscription:", invoiceError);
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.warn("Invoice generation failed, proceeding with subscription:", invoiceError);
         }
 
         // Initiate M-Pesa payment

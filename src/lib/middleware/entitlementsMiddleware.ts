@@ -23,7 +23,7 @@ export class EntitlementsMiddleware {
     featureKey: string
   ): Promise<void> {
     const hasAccess = await hasFeatureAccess(tenantId, featureKey);
-    
+
     if (!hasAccess) {
       const error: EntitlementError = {
         code: "ENTITLEMENT_REQUIRED",
@@ -45,12 +45,12 @@ export class EntitlementsMiddleware {
     currentUsage: number
   ): Promise<void> {
     const limit = await getFeatureLimit(tenantId, featureKey);
-    
+
     // null = unlimited
     if (limit === null) {
       return;
     }
-    
+
     if (currentUsage >= limit) {
       const error: EntitlementError = {
         code: "ENTITLEMENT_REQUIRED",
@@ -73,7 +73,8 @@ export class EntitlementsMiddleware {
       const hasAccess = await hasFeatureAccess(tenantId, featureKey);
       return { enabled: hasAccess };
     } catch (error) {
-      console.error("Error checking feature status:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error checking feature status:", error);
       return { enabled: false, reason: "Error checking entitlements" };
     }
   }

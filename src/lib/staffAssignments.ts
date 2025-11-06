@@ -50,7 +50,7 @@ export async function getCurrentStaffAssignments(
   userId: string
 ): Promise<StaffAssignment[]> {
   const now = new Date().toISOString();
-  
+
   const { data, error } = await (supabase as Record<string, unknown>)
     .from('staff_assignments')
     .select('*')
@@ -92,7 +92,8 @@ export async function isHomeroomTeacher(
   });
 
   if (error) {
-    console.error('Check homeroom teacher error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Check homeroom teacher error:', error);
     return false;
   }
 
@@ -134,7 +135,8 @@ export async function createStaffAssignment(
 
     return { success: true, assignment: data };
   } catch (error: unknown) {
-    console.error('Create staff assignment error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Create staff assignment error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
@@ -156,7 +158,8 @@ export async function updateStaffAssignment(
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Update staff assignment error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Update staff assignment error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
@@ -189,7 +192,8 @@ export async function deleteStaffAssignment(
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Delete staff assignment error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Delete staff assignment error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }

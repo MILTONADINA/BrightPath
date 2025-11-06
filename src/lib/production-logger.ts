@@ -36,7 +36,7 @@ function redactSensitive(obj: unknown): unknown {
   for (const [key, value] of Object.entries(obj)) {
     const keyLower = key.toLowerCase();
     const isSensitive = SENSITIVE_KEYS.some(sk => keyLower.includes(sk));
-    
+
     if (isSensitive) {
       redacted[key] = '[REDACTED]';
     } else if (typeof value === 'object') {
@@ -45,7 +45,7 @@ function redactSensitive(obj: unknown): unknown {
       redacted[key] = value;
     }
   }
-  
+
   return redacted;
 }
 
@@ -55,6 +55,7 @@ export const prodConsole = {
    */
   log: (...args: unknown[]) => {
     if (isDevelopment) {
+      // eslint-disable-next-line no-console
       console.log(...args.map(redactSensitive));
     }
   },
@@ -64,6 +65,7 @@ export const prodConsole = {
    */
   debug: (...args: unknown[]) => {
     if (isDevelopment) {
+      // eslint-disable-next-line no-console
       console.debug(...args.map(redactSensitive));
     }
   },
@@ -87,6 +89,7 @@ export const prodConsole = {
    */
   info: (...args: unknown[]) => {
     if (!isProduction) {
+      // eslint-disable-next-line no-console
       console.info(...args.map(redactSensitive));
     }
   },

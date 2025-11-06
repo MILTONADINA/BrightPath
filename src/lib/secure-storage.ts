@@ -155,7 +155,7 @@ export const secureStorage = {
    * @param key Storage key
    * @returns Stored value or null if expired/not found
    */
-  async getItem<T = any>(key: string): Promise<T | null> {
+  async getItem<T = unknown>(key: string): Promise<T | null> {
     try {
       const encrypted = localStorage.getItem(key);
       if (!encrypted) return null;

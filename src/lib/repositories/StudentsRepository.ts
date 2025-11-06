@@ -5,8 +5,10 @@
  */
 
 import { BaseRepository } from "./BaseRepository";
+import { STUDENT_COLUMNS } from "@/lib/constants/db-columns";
+import type { Student } from "@/types/database";
 
-type Student = any; // Will be properly typed after migration
+// Student type from database types
 
 export class StudentsRepository extends BaseRepository<Student> {
   constructor(client: unknown) {
@@ -18,7 +20,7 @@ export class StudentsRepository extends BaseRepository<Student> {
    */
   async findByAdmissionNumber(admissionNumber: string): Promise<Student | null> {
     const { data, error } = await this.table()
-      .select("*")
+      .select(STUDENT_COLUMNS.join(','))
       .eq("admission_number", admissionNumber)
       .single();
 
@@ -36,7 +38,7 @@ export class StudentsRepository extends BaseRepository<Student> {
    */
   async findActive(limit?: number): Promise<Student[]> {
     let query = this.table()
-      .select("*")
+      .select(STUDENT_COLUMNS.join(','))
       .eq("status", "active");
 
     if (limit) {

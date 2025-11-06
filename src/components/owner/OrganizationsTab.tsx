@@ -201,8 +201,8 @@ export function OrganizationsTab() {
                   {new Date(org.created_at).toLocaleDateString()}
                 </TableCell>
                 <TableCell>
-                  <Button variant="ghost" size="sm">
-                    <Edit className="h-4 w-4" />
+                  <Button variant="ghost" size="sm" aria-label={`Edit organization ${org.name}`}>
+                    <Edit className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </TableCell>
               </TableRow>

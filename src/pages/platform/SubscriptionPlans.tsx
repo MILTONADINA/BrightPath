@@ -22,7 +22,7 @@ export default function SubscriptionPlans() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("plan_catalog")
-        .select("*")
+        .select("id, tier_name, display_name, description, monthly_price, annual_price, trial_days, is_active, sort_order, metadata, created_at, updated_at")
         .order("sort_order", { ascending: true });
 
       if (error) throw error;
@@ -35,7 +35,7 @@ export default function SubscriptionPlans() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("plan_features")
-        .select("*");
+        .select("id, plan_id, feature_key, is_enabled, limit_value, metadata, created_at, updated_at");
 
       if (error) throw error;
       return data || [];

@@ -67,7 +67,7 @@ export interface TenantAddon {
 export async function getActivePlans(): Promise<PlanCatalog[]> {
   const { data, error } = await supabase
     .from("plan_catalog")
-    .select('*')
+    .select('id, tier_name, display_name, description, monthly_price, annual_price, trial_days, is_active, sort_order, metadata, created_at, updated_at')
     .eq('is_active', true)
     .order('sort_order', { ascending: true });
 
@@ -81,7 +81,7 @@ export async function getActivePlans(): Promise<PlanCatalog[]> {
 export async function getPlanFeatures(planId: string): Promise<PlanFeature[]> {
   const { data, error } = await supabase
     .from("plan_features")
-    .select('*')
+    .select('id, plan_id, feature_key, is_enabled, limit_value, metadata, created_at, updated_at')
     .eq('plan_id', planId);
 
   if (error) throw error;
@@ -94,7 +94,7 @@ export async function getPlanFeatures(planId: string): Promise<PlanFeature[]> {
 export async function getTenantSubscription(tenantId: string): Promise<TenantSubscription | null> {
   const { data, error } = await supabase
     .from("tenant_subscription")
-    .select('*')
+    .select('id, tenant_id, plan_id, status, trial_ends_at, current_period_start, current_period_end, cancel_at_period_end, cancelled_at, created_at, updated_at')
     .eq('tenant_id', tenantId)
     .maybeSingle();
 
@@ -108,7 +108,7 @@ export async function getTenantSubscription(tenantId: string): Promise<TenantSub
 export async function getTenantAddons(tenantId: string): Promise<TenantAddon[]> {
   const { data, error } = await supabase
     .from("tenant_addons")
-    .select('*')
+    .select('id, tenant_id, addon_key, is_active, limit_value, price, starts_at, ends_at, metadata, created_at, updated_at')
     .eq('tenant_id', tenantId)
     .eq('is_active', true)
     .is('ends_at', null)

@@ -57,7 +57,15 @@ export function PoliciesDefaultsStep({ onNext, onSkip, correlationId }: Onboardi
     setIsSaving(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user) {
+        toast({
+          title: "Authentication Required",
+          description: "Please log in to save policies.",
+          variant: "destructive",
+        });
+        setIsSaving(false);
+        return;
+      }
 
       // Save policies to onboarding state metadata
       const { error } = await supabase
@@ -117,7 +125,10 @@ export function PoliciesDefaultsStep({ onNext, onSkip, correlationId }: Onboardi
                     <Label htmlFor="gradingSystem">Default Grading System</Label>
                     <Select
                       value={formValues.gradingSystem}
-                      onValueChange={(value: unknown) => setValue("gradingSystem", value)}
+                      onValueChange={(value: string) => {
+                        const gradingValue = value as "percentage" | "letter" | "points";
+                        setValue("gradingSystem", gradingValue, { shouldValidate: true });
+                      }}
                     >
                       <SelectTrigger id="gradingSystem">
                         <SelectValue />

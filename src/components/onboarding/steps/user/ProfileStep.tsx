@@ -127,7 +127,9 @@ export function ProfileStep({ onNext, correlationId }: OnboardingStepProps) {
             <Label htmlFor="timezone">Timezone *</Label>
             <Select
               value={watch("timezone")}
-              onValueChange={(value) => setValue("timezone", value)}
+              onValueChange={(value: string) => {
+                setValue("timezone", value, { shouldValidate: true });
+              }}
             >
               <SelectTrigger id="timezone">
                 <SelectValue />
@@ -150,7 +152,9 @@ export function ProfileStep({ onNext, correlationId }: OnboardingStepProps) {
             <Label htmlFor="locale">Language *</Label>
             <Select
               value={watch("locale")}
-              onValueChange={(value) => setValue("locale", value)}
+              onValueChange={(value: string) => {
+                setValue("locale", value, { shouldValidate: true });
+              }}
             >
               <SelectTrigger id="locale">
                 <SelectValue />

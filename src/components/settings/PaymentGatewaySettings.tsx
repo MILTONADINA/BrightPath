@@ -57,9 +57,6 @@ export function PaymentGatewaySettings() {
     );
   }
 
-  const mpesaConfigured = mpesaSettings.shortcode && mpesaSettings.consumer_key && mpesaSettings.consumer_secret && mpesaSettings.passkey;
-  const stripeConfigured = stripeSettings.secret_key && stripeSettings.publishable_key;
-
   return (
     <Card>
       <CardHeader>

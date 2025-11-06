@@ -17,7 +17,15 @@ const VendorSubscriptionManagement = () => {
   const [createPlanOpen, setCreatePlanOpen] = useState(false);
   const [editPlanOpen, setEditPlanOpen] = useState(false);
   const [createAddonOpen, setCreateAddonOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<any>(null);
+  const [selectedPlan, setSelectedPlan] = useState<{
+    id: string;
+    tier_name: string;
+    display_name: string;
+    description: string | null;
+    monthly_price: number;
+    annual_price: number;
+    is_active: boolean;
+  } | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [planToDelete, setPlanToDelete] = useState<string | null>(null);
 

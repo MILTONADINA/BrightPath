@@ -123,8 +123,7 @@ export async function recordInviteAttempt(
     import("@/lib/production-logger").then(({ prodConsole }) => {
       prodConsole.warn(`Recorded ${count} invite attempts for tenant ${tenantId}`);
     }).catch(() => {
-      // Fallback to console in dev if logger fails to load
-      console.warn(`Recorded ${count} invite attempts for tenant ${tenantId}`);
+      // Silent fallback - rate limiting is operational without logging
     });
   }
 }

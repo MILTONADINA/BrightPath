@@ -34,8 +34,8 @@ export function useReportTemplates() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("report_templates")
-        .select("*")
-        .eq("tenant_id", profile?.tenant_id!)
+        .select("id, tenant_id, organization_id, name, description, report_type, query_config, visualization_config, filters, is_public, created_by, created_at, updated_at")
+        .eq("tenant_id", profile?.tenant_id ?? "")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -50,8 +50,8 @@ export function useReportTemplates() {
         .from("report_templates")
         .insert({
           ...templateData,
-          tenant_id: profile?.tenant_id!,
-          created_by: profile?.id!,
+          tenant_id: profile?.tenant_id ?? "",
+          created_by: profile?.id ?? "",
         })
         .select()
         .single();

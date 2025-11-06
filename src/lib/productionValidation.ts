@@ -65,7 +65,8 @@ export class ProductionValidator {
     for (const table of tables) {
       try {
         // Attempt to query without proper auth - should fail
-        const { error } = await supabase.from(table).select('*').limit(1);
+        // Using id only for RLS check (minimal column selection)
+        const { error } = await supabase.from(table).select('id').limit(1);
 
         if (error && error.code === 'PGRST116') {
           passed++;
@@ -136,7 +137,8 @@ export class ProductionValidator {
 
       for (const query of queries) {
         const start = Date.now();
-        await supabase.from(query.table).select('*').limit(50);
+        // Using id only for performance check (minimal column selection)
+        await supabase.from(query.table).select('id').limit(50);
         const duration = Date.now() - start;
 
         if (duration > 1000) {

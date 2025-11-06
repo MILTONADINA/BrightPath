@@ -96,8 +96,12 @@ export function ClassSectionsTab() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this class section? This will affect student enrollments.")) {
-      await deleteMutation.mutateAsync(id);
+    setDeleteConfirmation({ open: true, id });
+  };
+
+  const confirmDelete = async () => {
+    if (deleteConfirmation.id) {
+      await deleteMutation.mutateAsync(deleteConfirmation.id);
     }
   };
 
@@ -278,6 +282,17 @@ export function ClassSectionsTab() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmationDialog
+        open={deleteConfirmation.open}
+        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
+        title="Delete Class Section"
+        description="Are you sure you want to delete this class section? This will affect student enrollments. This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={confirmDelete}
+      />
     </>
   );
 }

@@ -76,7 +76,7 @@ export class OTPService {
       // Get verification record
       const { data: verification, error: fetchError } = await supabase
         .from("otp_verifications")
-        .select("*")
+        .select("id, verification_id, phone, code, provider, verified, verified_at, attempts, expires_at, created_at")
         .eq("id", verificationId)
         .maybeSingle();
 

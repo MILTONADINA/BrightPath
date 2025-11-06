@@ -88,8 +88,12 @@ export default function HODAuditTool() {
         .order("name");
 
       if (error) throw error;
-      // Cast to include new fields
-      return (data || []) as any[];
+      // Return department data
+      return (data || []) as Array<{
+        id: string;
+        name: string;
+        code: string | null;
+      }>;
     },
     enabled: !!profile?.school_id,
   });
@@ -98,7 +102,7 @@ export default function HODAuditTool() {
   const assignMutation = useMutation({
     mutationFn: async (hodAssignments: Array<{ hodId: string; departmentId: string }>) => {
       const results = [];
-      
+
       for (const { hodId, departmentId } of hodAssignments) {
         const { data, error } = await (supabase as Record<string, unknown>).rpc("assign_hod", {
           p_department_id: departmentId,
@@ -169,7 +173,7 @@ export default function HODAuditTool() {
           <Alert>
             <AlertCircle className="h-4 w-4 text-warning" />
             <AlertDescription>
-              Found {orphanedHODs.length} HOD(s) without department assignments. 
+              Found {orphanedHODs.length} HOD(s) without department assignments.
               Assign them below to enable their HOD dashboard access.
             </AlertDescription>
           </Alert>
@@ -200,7 +204,7 @@ export default function HODAuditTool() {
                   <div className="w-64">
                     <Select
                       value={assignments[hod.user_id] || ""}
-                      onValueChange={(value) => 
+                      onValueChange={(value) =>
                         setAssignments(prev => ({ ...prev, [hod.user_id]: value }))
                       }
                     >

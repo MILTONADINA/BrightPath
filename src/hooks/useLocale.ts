@@ -41,8 +41,8 @@ export function useLocale() {
       try {
         const { data, error } = await supabase
           .from("supported_locales")
-          .select("*")
-          .eq("tenant_id", profile?.tenant_id!)
+          .select("id, tenant_id, locale_code, locale_name, is_default, is_active, created_at")
+          .eq("tenant_id", profile?.tenant_id ?? "")
           .eq("is_active", true)
           .order("locale_name");
 
@@ -64,8 +64,8 @@ export function useLocale() {
       try {
         const { data, error } = await supabase
           .from("user_locale_preferences")
-          .select("*")
-          .eq("user_id", profile?.id!)
+          .select("id, user_id, tenant_id, locale_code, date_format, time_format, timezone, created_at, updated_at")
+          .eq("user_id", profile?.id ?? "")
           .single();
 
         if (error && error.code !== 'PGRST116') {
@@ -87,8 +87,8 @@ export function useLocale() {
       const { error } = await supabase
         .from("user_locale_preferences")
         .upsert({
-          user_id: profile?.id!,
-          tenant_id: profile?.tenant_id!,
+          user_id: profile?.id ?? "",
+          tenant_id: profile?.tenant_id ?? "",
           ...preferences,
         });
 
@@ -110,8 +110,8 @@ export function useLocale() {
     },
   });
 
-  const currentLocale = userPreference?.locale_code || 
-    supportedLocales?.find(l => l.is_default)?.locale_code || 
+  const currentLocale = userPreference?.locale_code ||
+    supportedLocales?.find(l => l.is_default)?.locale_code ||
     'en';
 
   return {

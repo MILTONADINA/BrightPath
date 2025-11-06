@@ -69,7 +69,7 @@ export async function getUserIdentity(userId: string): Promise<UserIdentity | nu
   try {
     const { data, error } = await (supabase as Record<string, unknown>)
       .from('username_identities')
-      .select('*')
+      .select('id, user_id, canonical_username, display_username, created_at, updated_at')
       .eq('user_id', userId)
       .maybeSingle();
 
@@ -89,7 +89,7 @@ export async function getUserIdentityByUsername(username: string): Promise<UserI
   try {
     const { data, error } = await (supabase as Record<string, unknown>)
       .from('username_identities')
-      .select('*')
+      .select('id, user_id, canonical_username, display_username, created_at, updated_at')
       .eq('canonical_username', username.toLowerCase())
       .maybeSingle();
 

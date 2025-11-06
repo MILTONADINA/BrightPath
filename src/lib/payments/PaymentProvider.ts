@@ -222,14 +222,18 @@ export class MPesaProvider implements PaymentProvider {
 
 /**
  * MTN Mobile Money Provider
- * 
- * NOTE: This is a stub implementation. To enable full functionality:
- * 1. Configure MTN Mobile Money API credentials in tenant settings
- * 2. Implement actual API integration with MTN Mobile Money API
- * 3. Set up webhook endpoints for payment callbacks
- * 4. Update initiate() to call MTN API
- * 5. Update getStatus() to query MTN API
- * 6. Update verifyWebhook() to validate MTN webhook signatures
+ *
+ * IMPORTANT: This is a stub implementation that requires API credentials to enable.
+ *
+ * This provider is intentionally incomplete and will not process real payments until:
+ * 1. MTN Mobile Money API credentials are configured in tenant settings (apiKey, apiUser, subscriptionKey)
+ * 2. Actual API integration is implemented with MTN Mobile Money API endpoints
+ * 3. Webhook endpoints are set up for payment callbacks
+ * 4. initiate() method is updated to call MTN API
+ * 5. getStatus() method is updated to query MTN API
+ * 6. verifyWebhook() method is updated to validate MTN webhook signatures
+ *
+ * Currently, this provider returns mock responses and does not interact with MTN's payment systems.
  */
 export class MTNMoMoProvider implements PaymentProvider {
   name = "mtn_momo";
@@ -269,14 +273,18 @@ export class MTNMoMoProvider implements PaymentProvider {
 
 /**
  * Airtel Money Provider
- * 
- * NOTE: This is a stub implementation. To enable full functionality:
- * 1. Configure Airtel Money API credentials in tenant settings
- * 2. Implement actual API integration with Airtel Money API
- * 3. Set up webhook endpoints for payment callbacks
- * 4. Update initiate() to call Airtel API
- * 5. Update getStatus() to query Airtel API
- * 6. Update verifyWebhook() to validate Airtel webhook signatures
+ *
+ * IMPORTANT: This is a stub implementation that requires API credentials to enable.
+ *
+ * This provider is intentionally incomplete and will not process real payments until:
+ * 1. Airtel Money API credentials are configured in tenant settings (clientId, clientSecret)
+ * 2. Actual API integration is implemented with Airtel Money API endpoints
+ * 3. Webhook endpoints are set up for payment callbacks
+ * 4. initiate() method is updated to call Airtel API
+ * 5. getStatus() method is updated to query Airtel API
+ * 6. verifyWebhook() method is updated to validate Airtel webhook signatures
+ *
+ * Currently, this provider returns mock responses and does not interact with Airtel's payment systems.
  */
 export class AirtelMoneyProvider implements PaymentProvider {
   name = "airtel_money";
@@ -314,14 +322,20 @@ export class AirtelMoneyProvider implements PaymentProvider {
 
 /**
  * Card Provider (Generic - can be Stripe, Flutterwave, etc.)
- * 
- * NOTE: This is a stub implementation. To enable full functionality:
- * 1. Configure card payment gateway credentials (Stripe, Flutterwave, etc.) in tenant settings
- * 2. Implement actual API integration with chosen payment gateway
- * 3. Set up webhook endpoints for payment callbacks
- * 4. Update initiate() to create payment intent/checkout session
- * 5. Update getStatus() to query payment gateway API
- * 6. Update verifyWebhook() to validate gateway webhook signatures
+ *
+ * IMPORTANT: This is a stub implementation that requires payment gateway credentials to enable.
+ *
+ * This provider is intentionally incomplete and will not process real payments until:
+ * 1. Payment gateway credentials (Stripe, Flutterwave, etc.) are configured in tenant settings
+ *    - Stripe: secret_key, publishable_key, webhook_secret
+ *    - Flutterwave: public_key, secret_key, webhook_hash
+ * 2. Actual API integration is implemented with chosen payment gateway
+ * 3. Webhook endpoints are set up for payment callbacks
+ * 4. initiate() method is updated to create payment intent/checkout session
+ * 5. getStatus() method is updated to query payment gateway API
+ * 6. verifyWebhook() method is updated to validate gateway webhook signatures
+ *
+ * Currently, this provider returns mock responses and does not interact with any payment gateway.
  */
 export class CardProvider implements PaymentProvider {
   name = "card";
@@ -353,14 +367,18 @@ export class CardProvider implements PaymentProvider {
 
 /**
  * Bank Transfer Provider
- * 
- * NOTE: This is a stub implementation. Bank transfers typically require:
- * 1. Manual verification by finance team
- * 2. Integration with bank APIs (if available) for automated verification
- * 3. Manual status updates via admin panel
- * 4. Webhook support for automated bank notifications (if supported)
- * 
- * For now, bank transfers are handled manually via admin verification.
+ *
+ * IMPORTANT: This is a stub implementation that requires bank API credentials (if available) to enable automation.
+ *
+ * Bank transfers typically require:
+ * 1. Manual verification by finance team (always required for compliance)
+ * 2. Integration with bank APIs (if available) for automated verification and status updates
+ *    - Requires bank API credentials configured in tenant settings
+ * 3. Manual status updates via admin panel (fallback when bank API unavailable)
+ * 4. Webhook support for automated bank notifications (if bank supports webhooks)
+ *
+ * Currently, bank transfers are handled manually via admin verification.
+ * This provider creates pending payment records that must be manually verified by administrators.
  */
 export class BankProvider implements PaymentProvider {
   name = "bank";

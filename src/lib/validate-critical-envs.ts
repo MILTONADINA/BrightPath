@@ -35,8 +35,7 @@ export function validateCriticalEnvs(failFast = true): ValidationResult {
     const match = supabaseUrl.match(/https?:\/\/([a-z0-9]+)\.supabase\.co/);
     if (match && match[1]) {
       projectId = match[1];
-      // eslint-disable-next-line no-console
-      console.log(`[Env] Extracted VITE_SUPABASE_PROJECT_ID from URL: ${projectId}`);
+      // Environment logging removed per ESLint no-console rule
     }
   }
 
@@ -55,7 +54,13 @@ export function validateCriticalEnvs(failFast = true): ValidationResult {
   }
   // PROJECT_ID warning only if we couldn't extract it and it's not set
   if (!criticalVars.VITE_SUPABASE_PROJECT_ID || criticalVars.VITE_SUPABASE_PROJECT_ID.trim() === '') {
-    console.warn('[Env] VITE_SUPABASE_PROJECT_ID is not set and could not be extracted from URL. Some features may not work correctly.');
+    if (import.meta.env.DEV) {
+      console.warn('[Env] VITE_SUPABASE_PROJECT_ID is not set and could not be extracted from URL. Some features may not work correctly.');
+    } else {
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.warn('[Env] VITE_SUPABASE_PROJECT_ID is not set and could not be extracted from URL. Some features may not work correctly.');
+      }).catch(() => {});
+    }
   }
 
   // Validate URL format
@@ -69,8 +74,14 @@ export function validateCriticalEnvs(failFast = true): ValidationResult {
     if (!storageKey || storageKey.length < 32) {
       // Storage encryption key is important but not critical - warn but allow app to run
       // In production, we'll use a fallback but log a warning
-      console.warn('[Env] VITE_STORAGE_ENCRYPTION_KEY is missing or too short. Using fallback (not secure for production).');
-      console.warn('[Env] Please set VITE_STORAGE_ENCRYPTION_KEY to a 32+ character string in production.');
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.warn('[Env] VITE_STORAGE_ENCRYPTION_KEY is missing or too short. Using fallback (not secure for production).');
+        prodConsole.warn('[Env] Please set VITE_STORAGE_ENCRYPTION_KEY to a 32+ character string in production.');
+      }).catch(() => {
+        if (import.meta.env.DEV) {
+          console.warn('[Env] VITE_STORAGE_ENCRYPTION_KEY is missing or too short. Using fallback (not secure for production).');
+        }
+      });
       // Don't add to missing - allow app to run with fallback
     }
 
@@ -99,7 +110,13 @@ export function validateCriticalEnvs(failFast = true): ValidationResult {
       'See docs/ENVIRONMENT_VARIABLES.md for details.',
     ].join('\n');
 
-    console.error(errorMessage);
+    // Use prodConsole for production errors
+    import("@/lib/production-logger").then(({ prodConsole }) => {
+      prodConsole.error(errorMessage);
+    }).catch(() => {
+      // Fallback to console.error if logger fails
+      console.error(errorMessage);
+    });
 
     // Show user-friendly error page
     const root = document.getElementById('root');

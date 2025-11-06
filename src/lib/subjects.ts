@@ -74,7 +74,7 @@ export interface CreateOptionGroupData {
 export async function getSubjectCatalog(): Promise<SubjectCatalog[]> {
   const { data, error } = await (supabase as Record<string, unknown>)
     .from('subject_catalog')
-    .select('*')
+    .select('id, tenant_id, subject_code, name, department_id, is_core, optional_group_id, applicable_levels, weighting, credits, description, created_at, updated_at')
     .order('name');
 
   if (error) throw error;
@@ -189,7 +189,7 @@ export async function deleteSubject(
 export async function getOptionGroups(): Promise<SubjectOptionGroup[]> {
   const { data, error } = await (supabase as Record<string, unknown>)
     .from('subject_option_groups')
-    .select('*')
+    .select('id, tenant_id, name, description, min_selections, max_selections, created_at, updated_at')
     .order('name');
 
   if (error) throw error;
@@ -245,7 +245,7 @@ export async function getStudentSubjectEnrollments(
 ): Promise<StudentSubjectEnrollment[]> {
   const { data, error } = await (supabase as Record<string, unknown>)
     .from('student_subject_enrollment')
-    .select('*')
+    .select('id, student_id, subject_catalog_id, enrolled_at, withdrawn_at, created_at, updated_at')
     .eq('student_id', studentId)
     .is('withdrawn_at', null)
     .order('enrolled_at');
@@ -337,7 +337,10 @@ export async function withdrawStudentFromSubject(
 export async function validateOptionGroupSelections(
   studentId: string,
   groupId: string
-): Promise<any> {
+): Promise<{
+  valid: boolean;
+  errors?: Array<{ field: string; message: string }>;
+}> {
   const { data, error } = await (supabase as Record<string, unknown>).rpc('validate_option_group_selections', {
     p_student_id: studentId,
     p_group_id: groupId

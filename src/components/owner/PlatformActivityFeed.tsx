@@ -24,7 +24,7 @@ export function PlatformActivityFeed() {
     queryFn: async () => {
       const { data, error } = await query
         .from("audit_logs")
-        .select("*")
+        .select("id, tenant_id, user_id, action, entity_type, entity_id, old_values, new_values, metadata, ip_address, user_agent, created_at")
         .order("created_at", { ascending: false })
         .limit(20);
 

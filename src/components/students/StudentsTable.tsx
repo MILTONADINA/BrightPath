@@ -42,7 +42,7 @@ export function StudentsTable({
   const isMobile = useIsMobile();
   const [localSelected, setLocalSelected] = useState<string[]>(selectedStudents);
 
-  const { data: students, isLoading } = useQuery({
+  const { data: students, isLoading, error } = useQuery({
     queryKey: ["students", searchQuery],
     queryFn: async () => {
       let query = supabase
@@ -82,8 +82,11 @@ export function StudentsTable({
       const { data, error } = await query;
 
       if (error) throw error;
-      return data;
+      return data || [];
     },
+    staleTime: 2 * 60 * 1000, // Cache for 2 minutes
+    refetchOnWindowFocus: false,
+    retry: 1,
   });
 
   const deleteMutation = useMutation({
@@ -140,6 +143,21 @@ export function StudentsTable({
     setLocalSelected(newSelected);
     onSelectionChange?.(newSelected);
   };
+
+  if (error) {
+    return (
+      <div className="p-4 text-center">
+        <p className="text-destructive">Failed to load students: {error.message}</p>
+        <Button
+          variant="outline"
+          onClick={() => queryClient.invalidateQueries({ queryKey: ["students"] })}
+          className="mt-2"
+        >
+          Retry
+        </Button>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return <StudentsTableSkeleton isMobile={isMobile} />;

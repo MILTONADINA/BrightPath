@@ -64,7 +64,7 @@ export async function getStudentEnrollmentHistory(
 ): Promise<EnrollmentHistory[]> {
   const { data, error } = await (supabase as Record<string, unknown>)
     .from('enrollment_history')
-    .select('*')
+    .select('id, student_id, class_section_id, tenant_id, enrolled_at, exited_at, is_repeat, is_transfer, exit_reason, transfer_from_class_id, house, created_at, updated_at')
     .eq('student_id', studentId)
     .order('enrolled_at', { ascending: false });
 
@@ -80,7 +80,7 @@ export async function getCurrentEnrollment(
 ): Promise<EnrollmentHistory | null> {
   const { data, error } = await (supabase as Record<string, unknown>)
     .from('enrollment_history')
-    .select('*')
+    .select('id, student_id, class_section_id, tenant_id, enrolled_at, exited_at, is_repeat, is_transfer, exit_reason, transfer_from_class_id, house, created_at, updated_at')
     .eq('student_id', studentId)
     .is('exited_at', null)
     .single();
@@ -291,7 +291,7 @@ export async function getClassEnrollmentHistory(
 ): Promise<EnrollmentHistory[]> {
   const { data, error } = await (supabase as Record<string, unknown>)
     .from('enrollment_history')
-    .select('*')
+    .select('id, student_id, class_section_id, tenant_id, enrolled_at, exited_at, is_repeat, is_transfer, exit_reason, transfer_from_class_id, house, created_at, updated_at')
     .eq('class_section_id', classId)
     .order('enrolled_at', { ascending: false });
 
@@ -307,7 +307,7 @@ export async function getCurrentClassEnrollments(
 ): Promise<EnrollmentHistory[]> {
   const { data, error } = await (supabase as Record<string, unknown>)
     .from('enrollment_history')
-    .select('*')
+    .select('id, student_id, class_section_id, tenant_id, enrolled_at, exited_at, is_repeat, is_transfer, exit_reason, transfer_from_class_id, house, created_at, updated_at')
     .eq('class_section_id', classId)
     .is('exited_at', null)
     .order('enrolled_at', { ascending: false });

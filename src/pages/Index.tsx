@@ -41,7 +41,14 @@ const Index = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [planTemplates, setPlanTemplates] = useState<any[]>([]);
+  const [planTemplates, setPlanTemplates] = useState<Array<{
+    id: string;
+    name: string;
+    description: string | null;
+    monthly_price: number;
+    annual_price: number;
+    features: string[];
+  }>>([]);
   const [groupPricing, setGroupPricing] = useState<Record<string, number>>({});
   const [pricingLoading, setPricingLoading] = useState(true);
   const [expandedPlan, setExpandedPlan] = useState<string | null>(null);

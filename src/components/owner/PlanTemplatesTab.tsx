@@ -115,14 +115,14 @@ export function PlanTemplatesTab() {
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1">
-                    <Button variant="ghost" size="sm">
-                      <Edit className="h-4 w-4" />
+                    <Button variant="ghost" size="sm" aria-label={`Edit plan ${plan.name}`}>
+                      <Edit className="h-4 w-4" aria-hidden="true" />
                     </Button>
-                    <Button variant="ghost" size="sm">
-                      <Copy className="h-4 w-4" />
+                    <Button variant="ghost" size="sm" aria-label={`Duplicate plan ${plan.name}`}>
+                      <Copy className="h-4 w-4" aria-hidden="true" />
                     </Button>
-                    <Button variant="ghost" size="sm">
-                      <Archive className="h-4 w-4" />
+                    <Button variant="ghost" size="sm" aria-label={`Archive plan ${plan.name}`}>
+                      <Archive className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                 </TableCell>

@@ -48,7 +48,7 @@ export function useMessaging() {
       const { data, error } = await supabase
         .from("message_channels")
         .select("id, tenant_id, channel_type, provider, is_active, created_at")
-        .eq("tenant_id", profile?.tenant_id!);
+        .eq("tenant_id", profile?.tenant_id ?? "");
 
       if (error) throw error;
       return data as unknown as MessageChannel[];
@@ -61,8 +61,8 @@ export function useMessaging() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("message_opt_ins")
-        .select("*")
-        .eq("user_id", profile?.id!);
+        .select("id, user_id, channel_type, opted_in, consented_at, revoked_at")
+        .eq("user_id", profile?.id ?? "");
 
       if (error) throw error;
       return data as unknown as MessageOptIn[];
@@ -75,8 +75,8 @@ export function useMessaging() {
       const { error } = await supabase
         .from("message_opt_ins")
         .upsert({
-          user_id: profile?.id!,
-          tenant_id: profile?.tenant_id!,
+          user_id: profile?.id ?? "",
+          tenant_id: profile?.tenant_id ?? "",
           channel_type: channelType,
           opted_in: optedIn,
           consented_at: optedIn ? new Date().toISOString() : null,

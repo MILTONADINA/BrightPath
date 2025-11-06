@@ -48,7 +48,7 @@ export function isSupabaseError(error: unknown): error is SupabaseError {
     typeof error === 'object' &&
     error !== null &&
     'message' in error &&
-    typeof (error as any).message === 'string'
+    typeof (error as Record<string, unknown>).message === 'string'
   );
 }
 
@@ -79,19 +79,19 @@ export function getErrorMessage(error: unknown): string {
   if (error instanceof Error) {
     return error.message;
   }
-  
+
   if (typeof error === 'string') {
     return error;
   }
-  
+
   if (isSupabaseError(error)) {
     return error.message;
   }
-  
+
   if (typeof error === 'object' && error !== null && 'message' in error) {
     return String(error.message);
   }
-  
+
   return 'An unknown error occurred';
 }
 
@@ -102,11 +102,11 @@ export function getErrorCode(error: unknown): string | undefined {
   if (isSupabaseError(error)) {
     return error.code;
   }
-  
+
   if (typeof error === 'object' && error !== null && 'code' in error) {
     return String(error.code);
   }
-  
+
   return undefined;
 }
 
@@ -116,22 +116,22 @@ export function getErrorCode(error: unknown): string | undefined {
 export function normalizeError(error: unknown): AppError {
   const message = getErrorMessage(error);
   const code = getErrorCode(error);
-  
+
   const appError = new Error(message) as AppError;
   appError.code = code;
-  
+
   if (isSupabaseError(error)) {
     appError.details = {
       hint: error.hint,
       details: error.details,
     };
   }
-  
+
   if (isNetworkError(error)) {
     appError.status = error.status;
     appError.details = error.response;
   }
-  
+
   return appError;
 }
 
@@ -189,22 +189,22 @@ export async function retryAsync<T>(
   config: RetryConfig = { maxAttempts: 3, delayMs: 1000, backoff: true }
 ): Promise<T> {
   let lastError: AppError | null = null;
-  
+
   for (let attempt = 1; attempt <= config.maxAttempts; attempt++) {
     try {
       return await fn();
     } catch (error) {
       lastError = normalizeError(error);
-      
+
       if (attempt < config.maxAttempts) {
-        const delay = config.backoff 
+        const delay = config.backoff
           ? config.delayMs * Math.pow(2, attempt - 1)
           : config.delayMs;
-        
+
         await new Promise(resolve => setTimeout(resolve, delay));
       }
     }
   }
-  
+
   throw lastError;
 }

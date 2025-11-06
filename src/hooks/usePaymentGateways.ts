@@ -40,7 +40,7 @@ export function usePaymentGateways() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("payment_gateways")
-        .select("*")
+        .select("id, tenant_id, provider, config, is_active, is_test_mode, created_at, updated_at")
         .order("created_at", { ascending: false });
 
       if (error) throw error;

@@ -49,7 +49,7 @@ export function useSharedResources(resourceType?: string) {
     queryFn: async () => {
       let query = (supabase as Record<string, unknown>)
         .from("shared_resources")
-        .select("*")
+        .select("id, tenant_id, school_id, resource_type, title, description, file_url, file_size, mime_type, is_published, published_at, download_count, created_at, updated_at")
         .eq("is_published", true)
         .order("created_at", { ascending: false });
 
@@ -70,7 +70,7 @@ export function useSharedResources(resourceType?: string) {
         .from("shared_resources")
         .insert({
           ...resourceData,
-          created_by: profile?.id!,
+          created_by: profile?.id ?? "",
         })
         .select()
         .single();
@@ -130,7 +130,7 @@ export function useSharedResources(resourceType?: string) {
         .from("resource_permissions")
         .insert({
           ...permissionData,
-          granted_by: profile?.id!,
+          granted_by: profile?.id ?? "",
         });
 
       if (error) throw error;
@@ -158,8 +158,8 @@ export function useSharedResources(resourceType?: string) {
         .from("resource_usage_log")
         .insert({
           resource_id: resourceId,
-          tenant_id: profile?.tenant_id!,
-          user_id: profile?.id!,
+          tenant_id: profile?.tenant_id ?? "",
+          user_id: profile?.id ?? "",
           action,
           metadata: metadata || {},
         });

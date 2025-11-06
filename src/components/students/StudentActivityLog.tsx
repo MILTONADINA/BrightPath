@@ -32,7 +32,7 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
       // Fetch activities related to this student
       const { data: activitiesData } = await supabase
         .from("activities")
-        .select("*")
+        .select("id, tenant_id, user_id, action, entity_type, entity_id, old_values, new_values, metadata, ip_address, user_agent, created_at")
         .eq("entity_type", "student")
         .eq("entity_id", studentId)
         .order("created_at", { ascending: false })

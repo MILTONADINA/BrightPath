@@ -24,10 +24,12 @@ export function AppSidebar() {
 
   // Debug logging for empty navigation
   if (navigationItems.length === 0) {
-    console.warn('[AppSidebar] No navigation items available. User may not have roles assigned.', {
-      primaryRole,
-      pathname: location.pathname
-    });
+    import("@/lib/production-logger").then(({ prodConsole }) => {
+      prodConsole.warn('[AppSidebar] No navigation items available. User may not have roles assigned.', {
+        primaryRole,
+        pathname: location.pathname
+      });
+    }).catch(() => {});
   }
 
   // Mobile: Full sidebar in sheet

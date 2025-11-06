@@ -3,10 +3,10 @@
  * Abstract base class for all repositories
  * Handles schema-scoped queries automatically
  *
- * NOTE: Using 'any' types temporarily until Supabase types regenerate
+ * Generic type T should be the table row type from Supabase
  */
 
-export abstract class BaseRepository<T = any> {
+export abstract class BaseRepository<T = unknown> {
   protected client: unknown;
   protected tableName: string;
 
@@ -24,10 +24,12 @@ export abstract class BaseRepository<T = any> {
 
   /**
    * Find by ID
+   * Note: Subclasses should override this to specify explicit columns
    */
   async findById(id: string): Promise<T | null> {
+    // Use select with explicit columns - subclasses should override
     const { data, error } = await this.table()
-      .select("*")
+      .select("id")
       .eq("id", id)
       .single();
 
@@ -43,9 +45,11 @@ export abstract class BaseRepository<T = any> {
 
   /**
    * Find all (with optional limit)
+   * Note: Subclasses should override this to specify explicit columns
    */
   async findAll(limit?: number): Promise<T[]> {
-    let query = this.table().select("*");
+    // Use select with explicit columns - subclasses should override
+    let query = this.table().select("id");
 
     if (limit) {
       query = query.limit(limit);

@@ -25,20 +25,26 @@ import { useInvoices, useDeleteInvoice } from "@/hooks/useFees";
 import { format } from "date-fns";
 import { CreateInvoiceDialog } from "./InvoiceDialog";
 import { useNavigate } from "react-router-dom";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 export function InvoicesTab() {
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [manualPaymentInvoice, setManualPaymentInvoice] = useState<Invoice | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   const { data: invoices, isLoading } = useInvoices(undefined, statusFilter);
   const deleteMutation = useDeleteInvoice();
   const navigate = useNavigate();
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this invoice?")) {
-      await deleteMutation.mutateAsync(id);
+    setDeleteConfirmation({ open: true, id });
+  };
+
+  const confirmDelete = async () => {
+    if (deleteConfirmation.id) {
+      await deleteMutation.mutateAsync(deleteConfirmation.id);
     }
   };
 
@@ -199,7 +205,7 @@ export function InvoicesTab() {
         open={isCreateDialogOpen}
         onOpenChange={setIsCreateDialogOpen}
       />
-      
+
       <InvoiceExportDialog
         open={exportDialogOpen}
         onOpenChange={setExportDialogOpen}
@@ -214,6 +220,17 @@ export function InvoicesTab() {
           outstandingAmount={manualPaymentInvoice.total_amount - (manualPaymentInvoice.paid_amount || 0)}
         />
       )}
+
+      <ConfirmationDialog
+        open={deleteConfirmation.open}
+        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
+        title="Delete Invoice"
+        description="Are you sure you want to delete this invoice? This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={confirmDelete}
+      />
     </>
   );
 }

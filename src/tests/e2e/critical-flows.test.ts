@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { describe, beforeAll, it, expect } from 'vitest';
 import { supabase } from '@/integrations/supabase/client.ts';
 
 /**
@@ -10,7 +10,7 @@ let testTenantId: string;
 let testSchoolId: string;
 let testUserId: string;
 
-test.beforeAll(async () => {
+beforeAll(async () => {
     // Setup test environment
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
@@ -28,8 +28,8 @@ test.beforeAll(async () => {
     }
   });
 
-test.describe('Authentication & Onboarding Flow', () => {
-  test('should have proper RLS policies on all tables', async () => {
+describe('Authentication & Onboarding Flow', () => {
+  it('should have proper RLS policies on all tables', async () => {
       const tables = [
         'profiles', 'students', 'invoices', 'payments', 'grades',
         'assessments', 'attendance_sessions', 'mpesa_settings'
@@ -41,7 +41,7 @@ test.describe('Authentication & Onboarding Flow', () => {
       }
     });
 
-  test('should validate tenant isolation', async () => {
+  it('should validate tenant isolation', async () => {
       if (!testTenantId) return;
 
       const { data: profiles } = await supabase
@@ -55,8 +55,8 @@ test.describe('Authentication & Onboarding Flow', () => {
     });
   });
 
-test.describe('Student Management Flow', () => {
-  test('should validate student data integrity', async () => {
+describe('Student Management Flow', () => {
+  it('should validate student data integrity', async () => {
       if (!testSchoolId) return;
 
       const { data: students } = await supabase
@@ -70,7 +70,7 @@ test.describe('Student Management Flow', () => {
       });
     });
 
-  test('should enforce unique admission numbers per school', async () => {
+  it('should enforce unique admission numbers per school', async () => {
       const { data } = await supabase
         .from('students')
         .select('admission_number')
@@ -82,8 +82,8 @@ test.describe('Student Management Flow', () => {
     });
   });
 
-test.describe('Fee Management Flow', () => {
-  test('should validate invoice calculations', async () => {
+describe('Fee Management Flow', () => {
+  it('should validate invoice calculations', async () => {
       const { data: invoices } = await supabase
         .from('invoices')
         .select('total_amount, paid_amount')
@@ -96,7 +96,7 @@ test.describe('Fee Management Flow', () => {
       });
     });
 
-  test('should validate payment records integrity', async () => {
+  it('should validate payment records integrity', async () => {
       const { data: payments } = await supabase
         .from('payments')
         .select('invoice_id, amount, status')
@@ -110,8 +110,8 @@ test.describe('Fee Management Flow', () => {
     });
   });
 
-test.describe('Grades & Assessment Flow', () => {
-  test('should validate grade data consistency', async () => {
+describe('Grades & Assessment Flow', () => {
+  it('should validate grade data consistency', async () => {
       const { data: grades } = await supabase
         .from('grades')
         .select('score, assessment_id, student_id')
@@ -124,7 +124,7 @@ test.describe('Grades & Assessment Flow', () => {
       });
     });
 
-  test('should validate assessment workflow states', async () => {
+  it('should validate assessment workflow states', async () => {
       const { data: assessments } = await supabase
         .from('assessments')
         .select('status, workflow_status')
@@ -137,8 +137,8 @@ test.describe('Grades & Assessment Flow', () => {
     });
   });
 
-test.describe('Attendance Tracking Flow', () => {
-  test('should validate attendance session data', async () => {
+describe('Attendance Tracking Flow', () => {
+  it('should validate attendance session data', async () => {
       const { data: sessions } = await supabase
         .from('attendance_sessions')
         .select('date, class_section_id')
@@ -150,7 +150,7 @@ test.describe('Attendance Tracking Flow', () => {
       });
     });
 
-  test('should validate attendance records', async () => {
+  it('should validate attendance records', async () => {
       const { data: records } = await supabase
         .from('attendance_records')
         .select('status, student_id, session_id')
@@ -165,15 +165,15 @@ test.describe('Attendance Tracking Flow', () => {
     });
   });
 
-test.describe('Database Performance', () => {
-  test('should execute queries within acceptable time', async () => {
+describe('Database Performance', () => {
+  it('should execute queries within acceptable time', async () => {
       const start = Date.now();
       await supabase.from('profiles').select('*').limit(100);
       const duration = Date.now() - start;
       expect(duration).toBeLessThan(1000); // Should be under 1 second
     });
 
-  test('should handle pagination efficiently', async () => {
+  it('should handle pagination efficiently', async () => {
       const start = Date.now();
       await supabase
         .from('students')
@@ -184,8 +184,8 @@ test.describe('Database Performance', () => {
     });
   });
 
-test.describe('Data Integrity', () => {
-  test('should have no orphaned student records', async () => {
+describe('Data Integrity', () => {
+  it('should have no orphaned student records', async () => {
       const { data: students } = await supabase
         .from('students')
         .select('profile_id, profiles!inner(id)')
@@ -196,7 +196,7 @@ test.describe('Data Integrity', () => {
       });
     });
 
-  test('should have no orphaned invoice items', async () => {
+  it('should have no orphaned invoice items', async () => {
       const { data: items } = await supabase
         .from('invoice_items')
         .select('invoice_id, invoices!inner(id)')

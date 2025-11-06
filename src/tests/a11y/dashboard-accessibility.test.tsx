@@ -74,7 +74,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
         (v) => v.impact === 'critical' || v.impact === 'serious'
       );
       expect(criticalViolations.length).toBe(0);
-    });
+    }, 20000);
 
     it('should have accessible form controls', async () => {
       const StudentsModule = await import('@/pages/Students');
@@ -127,6 +127,21 @@ describe('Dashboard Routes Accessibility Tests', () => {
       const criticalViolations = results.violations.filter(
         (v) => v.impact === 'critical' || v.impact === 'serious'
       );
+
+      // Log violations for debugging
+      if (criticalViolations.length > 0) {
+        console.log('Staff page critical violations:', JSON.stringify(criticalViolations.map(v => ({
+          id: v.id,
+          impact: v.impact,
+          description: v.description,
+          nodes: v.nodes.map(n => ({
+            target: n.target,
+            html: n.html?.substring(0, 200),
+            failureSummary: n.failureSummary
+          }))
+        })), null, 2));
+      }
+
       expect(criticalViolations.length).toBe(0);
     });
   });

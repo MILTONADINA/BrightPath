@@ -98,26 +98,27 @@ export function InvoicePreviewDialog({
 
           {/* Line Items */}
           <div className="mb-8">
-            {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
             <table className="w-full" role="table" aria-label="Invoice line items">
+              <caption className="sr-only">
+                Invoice line items showing descriptions and amounts for {invoice.invoice_number}
+              </caption>
               <thead className="border-b-2">
                 <tr>
-                  <th className="text-left py-2">Description</th>
-                  <th className="text-right py-2">Amount</th>
+                  <th className="text-left py-2" scope="col" id="description-header">Description</th>
+                  <th className="text-right py-2" scope="col" id="amount-header">Amount</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="border-b">
-                  {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
-                  <td className="py-3">
+                  <th className="py-3 text-left font-normal" scope="row" headers="description-header" aria-label="Subscription plan item">
                     <div>
                       <p className="font-medium">
                         {invoice.plan_name || "Subscription Plan"}
                       </p>
                       <p className="text-sm text-gray-600">Monthly subscription</p>
                     </div>
-                  </td>
-                  <td className="text-right py-3">
+                  </th>
+                  <td className="text-right py-3" headers="amount-header">
                     {new Intl.NumberFormat("en-KE", {
                       style: "currency",
                       currency: "KES",
@@ -127,16 +128,15 @@ export function InvoicePreviewDialog({
 
                 {(invoice.usage_charges || 0) > 0 && (
                   <tr className="border-b">
-                    {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
-                    <td className="py-3">
+                    <th className="py-3 text-left font-normal" scope="row" headers="description-header" aria-label="Usage charges item">
                       <div>
                         <p className="font-medium">Usage Charges</p>
                         <p className="text-sm text-gray-600">
                           Overage fees for additional resources
                         </p>
                       </div>
-                    </td>
-                    <td className="text-right py-3">
+                    </th>
+                    <td className="text-right py-3" headers="amount-header">
                       {new Intl.NumberFormat("en-KE", {
                         style: "currency",
                         currency: "KES",
@@ -147,16 +147,15 @@ export function InvoicePreviewDialog({
 
                 {(invoice.addon_charges || 0) > 0 && (
                   <tr className="border-b">
-                    {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
-                    <td className="py-3">
+                    <th className="py-3 text-left font-normal" scope="row" headers="description-header" aria-label="Add-on services item">
                       <div>
                         <p className="font-medium">Add-on Services</p>
                         <p className="text-sm text-gray-600">
                           Additional features and services
                         </p>
                       </div>
-                    </td>
-                    <td className="text-right py-3">
+                    </th>
+                    <td className="text-right py-3" headers="amount-header">
                       {new Intl.NumberFormat("en-KE", {
                         style: "currency",
                         currency: "KES",
@@ -167,14 +166,13 @@ export function InvoicePreviewDialog({
 
                 {(invoice.discount_amount || 0) > 0 && (
                   <tr className="border-b text-green-600">
-                    {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
-                    <td className="py-3">
+                    <th className="py-3 text-left font-normal" scope="row" headers="description-header" aria-label="Discount item">
                       <div>
                         <p className="font-medium">Discount</p>
                         <p className="text-sm">Promotional discount applied</p>
                       </div>
-                    </td>
-                    <td className="text-right py-3">
+                    </th>
+                    <td className="text-right py-3" headers="amount-header">
                       -
                       {new Intl.NumberFormat("en-KE", {
                         style: "currency",

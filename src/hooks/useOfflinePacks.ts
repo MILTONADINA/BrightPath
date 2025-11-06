@@ -38,8 +38,8 @@ export function useOfflinePacks(classSectionId?: string) {
     queryFn: async () => {
       let query = supabase
         .from("offline_packs")
-        .select("*")
-        .eq("tenant_id", profile?.tenant_id!)
+        .select("id, tenant_id, school_id, name, description, course_id, department_id, class_section_id, term_id, manifest, size_bytes, file_count, version, is_published, published_at, download_count, created_at")
+        .eq("tenant_id", profile?.tenant_id ?? "")
         .eq("is_published", true)
         .order("created_at", { ascending: false });
 
@@ -60,7 +60,7 @@ export function useOfflinePacks(classSectionId?: string) {
         .from("offline_packs")
         .insert({
           ...packData,
-          tenant_id: profile?.tenant_id!,
+          tenant_id: profile?.tenant_id ?? "",
         })
         .select()
         .single();
@@ -90,7 +90,7 @@ export function useOfflinePacks(classSectionId?: string) {
         .from("offline_pack_downloads")
         .insert({
           pack_id: packId,
-          user_id: profile?.id!,
+          user_id: profile?.id ?? "",
           device_info: deviceInfo,
         })
         .select()

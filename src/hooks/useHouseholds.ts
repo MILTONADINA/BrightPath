@@ -30,8 +30,8 @@ export function useHouseholds() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("households")
-        .select("*")
-        .eq("tenant_id", profile?.tenant_id!)
+        .select("id, tenant_id, school_id, primary_guardian_id, household_name, phone, email, address, created_at")
+        .eq("tenant_id", profile?.tenant_id ?? "")
         .order("household_name", { ascending: true });
 
       if (error) throw error;
@@ -46,7 +46,7 @@ export function useHouseholds() {
         .from("households")
         .insert({
           ...householdData,
-          tenant_id: profile?.tenant_id!,
+          tenant_id: profile?.tenant_id ?? "",
         })
         .select()
         .single();

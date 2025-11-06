@@ -98,7 +98,8 @@ export function InvoicePreviewDialog({
 
           {/* Line Items */}
           <div className="mb-8">
-            <table className="w-full">
+            {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
+            <table className="w-full" role="table" aria-label="Invoice line items">
               <thead className="border-b-2">
                 <tr>
                   <th className="text-left py-2">Description</th>

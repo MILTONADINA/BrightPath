@@ -5,7 +5,7 @@
 import { sanitizeHtml, sanitizeFilename } from './input-validation';
 
 export interface SanitizedFormData {
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 /**

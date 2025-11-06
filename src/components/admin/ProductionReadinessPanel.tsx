@@ -181,7 +181,7 @@ function QuickValidationPanel() {
                     <p className="text-sm text-muted-foreground mb-2">
                       {result.message}
                     </p>
-                    {result.details && (
+                    {(result.details as any) && (
                       <details className="text-xs">
                         <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
                           View details
@@ -193,7 +193,7 @@ function QuickValidationPanel() {
                             } catch {
                               return 'Details unavailable';
                             }
-                          })()}
+                          })() as string}
                         </pre>
                       </details>
                     )}

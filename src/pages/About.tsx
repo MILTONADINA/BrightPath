@@ -7,16 +7,15 @@ export default function About() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
       <div className="container mx-auto px-8 sm:px-6 md:px-4 py-12 sm:py-10 md:py-8 max-w-4xl">
-        <Button
-          variant="ghost"
-          className="mb-10 sm:mb-8 md:mb-6 touch-manipulation min-h-[56px] sm:min-h-[48px] md:min-h-[40px]"
-          asChild
-        >
-          <Link to="/">
+        <Link to="/">
+          <Button
+            variant="ghost"
+            className="mb-10 sm:mb-8 md:mb-6 touch-manipulation min-h-[56px] sm:min-h-[48px] md:min-h-[40px]"
+          >
             <ArrowLeft className="mr-4 sm:mr-3 md:mr-2 h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4" />
             <span className="text-lg sm:text-base md:text-sm">Back to Home</span>
-          </Link>
-        </Button>
+          </Button>
+        </Link>
 
         <div className="space-y-12 sm:space-y-10 md:space-y-8">
           <div className="text-center space-y-6 sm:space-y-5 md:space-y-4">

@@ -1,9 +1,9 @@
 /**
  * Payment Gateway Settings Component
  * Allows admins to configure M-Pesa and Stripe credentials
+ * Uses shared usePaymentGatewaySettings hook for centralized logic
  */
 
-import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -11,181 +11,40 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { supabase } from "@/integrations/supabase/client.ts";
-import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "sonner";
+import { usePaymentGatewaySettings } from "@/hooks/usePaymentGatewaySettings";
 import { Loader2, Shield, CheckCircle2, AlertCircle } from "lucide-react";
 
-interface MPesaSettings {
-  shortcode: string;
-  consumer_key: string;
-  consumer_secret: string;
-  passkey: string;
-  is_sandbox: boolean;
-  is_enabled: boolean;
-}
-
-interface StripeSettings {
-  secret_key: string;
-  publishable_key: string;
-  webhook_secret: string;
-  is_test_mode: boolean;
-  is_enabled: boolean;
-}
-
 export function PaymentGatewaySettings() {
-  const { profile } = useAuth();
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [isTesting, setIsTesting] = useState<"mpesa" | "stripe" | null>(null);
+  const {
+    mpesaSettings,
+    stripeSettings,
+    isLoading,
+    isSaving,
+    isTesting,
+    mpesaConfigured,
+    stripeConfigured,
+    setMpesaSettings,
+    setStripeSettings,
+    saveMpesaSettings,
+    saveStripeSettings,
+    testMpesaConnection,
+    testStripeConnection,
+  } = usePaymentGatewaySettings();
 
-  const [mpesaSettings, setMpesaSettings] = useState<MPesaSettings>({
-    shortcode: "",
-    consumer_key: "",
-    consumer_secret: "",
-    passkey: "",
-    is_sandbox: true,
-    is_enabled: false
-  });
-
-  const [stripeSettings, setStripeSettings] = useState<StripeSettings>({
-    secret_key: "",
-    publishable_key: "",
-    webhook_secret: "",
-    is_test_mode: true,
-    is_enabled: false
-  });
-
-  useEffect(() => {
-    loadSettings();
-  }, [profile?.tenant_id]);
-
-  const loadSettings = async () => {
-    if (!profile?.tenant_id) return;
-
-    try {
-      // Load M-Pesa settings
-      const { data: mpesa } = await supabase
-        .from("mpesa_settings")
-        .select("id, tenant_id, callback_url, consumer_key, consumer_secret, created_at, is_enabled, is_sandbox, passkey, provider, shortcode, updated_at")
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      if (mpesa && !Array.isArray(mpesa)) {
-        setMpesaSettings({
-          shortcode: (mpesa as unknown)?.shortcode || "",
-          consumer_key: (mpesa as unknown)?.consumer_key || "",
-          consumer_secret: (mpesa as unknown)?.consumer_secret || "",
-          passkey: (mpesa as unknown)?.passkey || "",
-          is_sandbox: (mpesa as unknown)?.is_sandbox ?? true,
-          is_enabled: (mpesa as unknown)?.is_enabled ?? false
-        });
-      }
-
-      // Load Stripe settings
-      const { data: stripe } = await supabase
-        .from("stripe_settings")
-        .select("id, tenant_id, created_at, is_enabled, is_test_mode, publishable_key, secret_key, updated_at, webhook_secret")
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      if (stripe && !Array.isArray(stripe)) {
-        setStripeSettings({
-          secret_key: (stripe as unknown)?.secret_key || "",
-          publishable_key: (stripe as unknown)?.publishable_key || "",
-          webhook_secret: (stripe as unknown)?.webhook_secret || "",
-          is_test_mode: (stripe as unknown)?.is_test_mode ?? true,
-          is_enabled: (stripe as unknown)?.is_enabled ?? false
-        });
-      }
-    } catch (error) {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error("Error loading payment settings:", error);
-    } finally {
-      setIsLoading(false);
-    }
+  const handleSaveMpesa = async () => {
+    await saveMpesaSettings(mpesaSettings);
   };
 
-  const saveMpesaSettings = async () => {
-    if (!profile?.tenant_id) return;
-
-    setIsSaving(true);
-    try {
-      const { error } = await supabase
-        .from("mpesa_settings")
-        .upsert({
-          tenant_id: profile.tenant_id,
-          ...mpesaSettings
-        });
-
-      if (error) throw error;
-      toast.success("M-Pesa settings saved successfully");
-    } catch (error: unknown) {
-      toast.error(`Failed to save M-Pesa settings: ${(error instanceof Error ? error.message : String(error))}`);
-    } finally {
-      setIsSaving(false);
-    }
+  const handleSaveStripe = async () => {
+    await saveStripeSettings(stripeSettings);
   };
 
-  const saveStripeSettings = async () => {
-    if (!profile?.tenant_id) return;
-
-    setIsSaving(true);
-    try {
-      const { error } = await supabase
-        .from("stripe_settings")
-        .upsert({
-          tenant_id: profile.tenant_id,
-          ...stripeSettings
-        });
-
-      if (error) throw error;
-      toast.success("Stripe settings saved successfully");
-    } catch (error: unknown) {
-      toast.error(`Failed to save Stripe settings: ${(error instanceof Error ? error.message : String(error))}`);
-    } finally {
-      setIsSaving(false);
-    }
+  const handleTestMpesa = async () => {
+    await testMpesaConnection();
   };
 
-  const testMpesaConnection = async () => {
-    setIsTesting("mpesa");
-    try {
-      const { data, error } = await supabase.functions.invoke("test-mpesa-connection", {
-        body: { ...mpesaSettings }
-      });
-
-      if (error) throw error;
-      if (data.success) {
-        toast.success("M-Pesa connection successful!");
-      } else {
-        toast.error("M-Pesa connection failed: " + data.error);
-      }
-    } catch (error: unknown) {
-      toast.error(`Test failed: ${(error instanceof Error ? error.message : String(error))}`);
-    } finally {
-      setIsTesting(null);
-    }
-  };
-
-  const testStripeConnection = async () => {
-    setIsTesting("stripe");
-    try {
-      const { data, error } = await supabase.functions.invoke("test-stripe-connection", {
-        body: { ...stripeSettings }
-      });
-
-      if (error) throw error;
-      if (data.success) {
-        toast.success("Stripe connection successful!");
-      } else {
-        toast.error("Stripe connection failed: " + data.error);
-      }
-    } catch (error: unknown) {
-      toast.error(`Test failed: ${(error instanceof Error ? error.message : String(error))}`);
-    } finally {
-      setIsTesting(null);
-    }
+  const handleTestStripe = async () => {
+    await testStripeConnection();
   };
 
   if (isLoading) {
@@ -315,7 +174,7 @@ export function PaymentGatewaySettings() {
 
               <div className="flex gap-2">
                 <Button
-                  onClick={saveMpesaSettings}
+                  onClick={handleSaveMpesa}
                   disabled={isSaving}
                   className="flex-1"
                 >
@@ -323,7 +182,7 @@ export function PaymentGatewaySettings() {
                   Save M-Pesa Settings
                 </Button>
                 <Button
-                  onClick={testMpesaConnection}
+                  onClick={handleTestMpesa}
                   disabled={!mpesaConfigured || isTesting === "mpesa"}
                   variant="outline"
                 >
@@ -411,7 +270,7 @@ export function PaymentGatewaySettings() {
 
               <div className="flex gap-2">
                 <Button
-                  onClick={saveStripeSettings}
+                  onClick={handleSaveStripe}
                   disabled={isSaving}
                   className="flex-1"
                 >
@@ -419,7 +278,7 @@ export function PaymentGatewaySettings() {
                   Save Stripe Settings
                 </Button>
                 <Button
-                  onClick={testStripeConnection}
+                  onClick={handleTestStripe}
                   disabled={!stripeConfigured || isTesting === "stripe"}
                   variant="outline"
                 >

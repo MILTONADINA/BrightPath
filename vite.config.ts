@@ -13,26 +13,29 @@ function chunkOrderPlugin() {
     name: 'chunk-order-tdz-fix',
     generateBundle(options, bundle) {
       // Find entry chunk (should contain React)
-      const entryChunks = Object.entries(bundle).filter(([name, asset]) => 
-        asset.type === 'chunk' && 
+      const entryChunks = Object.entries(bundle).filter(([name, asset]) =>
+        asset.type === 'chunk' &&
         (name.includes('index-') || name.includes('main') || asset.isEntry)
       );
-      
+
       // Find all vendor chunks
       const chunks = Object.entries(bundle).filter(([_, asset]) => asset.type === 'chunk');
       const reactChunkEntry = chunks.find(([name]) => name.includes('vendor-react'));
       const zodChunkEntry = chunks.find(([name]) => name.includes('vendor-zod'));
       const formsChunkEntry = chunks.find(([name]) => name.includes('vendor-forms'));
-      const otherVendorChunks = chunks.filter(([name]) => 
-        name.includes('vendor-') && 
-        !name.includes('vendor-react') && 
-        !name.includes('vendor-zod') && 
+      const otherVendorChunks = chunks.filter(([name]) =>
+        name.includes('vendor-') &&
+        !name.includes('vendor-react') &&
+        !name.includes('vendor-zod') &&
         !name.includes('vendor-forms')
       );
-      
-      // If React is in entry chunk, make all vendor chunks depend on entry chunk
+
+      // If React is in entry chunk, make all vendor chunks AND route chunks depend on entry chunk
       if (entryChunks.length > 0) {
         const [entryChunkName, entryChunk] = entryChunks[0];
+        
+        // Find all route chunks (they might try to access React before it loads)
+        const routeChunks = chunks.filter(([name]) => name.includes('route-'));
         
         // Make ALL vendor chunks depend on entry chunk (which contains React)
         const allVendorChunks = [
@@ -50,12 +53,23 @@ function chunkOrderPlugin() {
             }
           }
         });
+        
+        // CRITICAL: Make ALL route chunks depend on entry chunk
+        // This prevents "Cannot set properties of undefined (setting 'Children')" errors
+        routeChunks.forEach(([chunkName, chunk]) => {
+          if (chunk.type === 'chunk' && chunkName !== entryChunkName) {
+            if (!chunk.imports) chunk.imports = [];
+            if (!chunk.imports.includes(entryChunkName)) {
+              chunk.imports.push(entryChunkName);
+            }
+          }
+        });
       }
-      
+
       // Also ensure vendor chunks depend on vendor-react if it exists separately
       if (reactChunkEntry) {
         const [reactChunkName, reactChunk] = reactChunkEntry;
-        
+
         // Make vendor-zod depend on vendor-react
         if (zodChunkEntry) {
           const [zodChunkName, zodChunk] = zodChunkEntry;
@@ -66,7 +80,7 @@ function chunkOrderPlugin() {
             }
           }
         }
-        
+
         // Make vendor-forms depend on vendor-react and vendor-zod
         if (formsChunkEntry) {
           const [formsChunkName, formsChunk] = formsChunkEntry;
@@ -80,7 +94,7 @@ function chunkOrderPlugin() {
             }
           }
         }
-        
+
         // Make ALL other vendor chunks depend on vendor-react
         // This is CRITICAL to prevent "Cannot read properties of undefined (reading 'forwardRef')" errors
         otherVendorChunks.forEach(([chunkName, chunk]) => {
@@ -188,7 +202,7 @@ export default defineConfig(({ mode }) => ({
             // Don't split React from main entry - return null to keep it in entry chunk
             return null;
           }
-          
+
           // Route-based code splitting for better performance
           if (id.includes('/routes/') || id.includes('/pages/')) {
             const routeMatch = id.match(/\/(routes|pages)\/([^/]+)/);

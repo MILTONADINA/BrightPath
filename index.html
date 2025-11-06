@@ -22,7 +22,7 @@
     <div id="root"></div>
     <noscript>This app requires JavaScript to run. Please enable JavaScript.</noscript>
     <script src="/sw-cleanup.js"></script>
-    <!-- CRITICAL: Load React polyfill BEFORE main entry to prevent forwardRef errors -->
+    <!-- CRITICAL: React polyfill will be inlined by Vite plugin for immediate execution -->
     <script src="/react-preload.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,4 +1,4 @@
-// CRITICAL: This script MUST load before ANY module scripts
+// CRITICAL: This script MUST execute IMMEDIATELY before ANY module scripts
 // It creates a React placeholder that handles ALL property access and setting
 // This prevents "Cannot set properties of undefined" errors
 
@@ -7,11 +7,11 @@
   
   if (typeof window === 'undefined') return;
   
-  // Create a comprehensive React placeholder that handles everything
+  // CRITICAL: Create React object IMMEDIATELY - don't wait for anything
   var reactStorage = {};
   var childrenStorage = {};
   
-  // Create Children object placeholder
+  // Create Children object placeholder that can be set
   var ChildrenProxy = new Proxy(childrenStorage, {
     get: function(target, prop) {
       if (window.__REACT_LOADED__ && window.React && window.React.Children) {
@@ -44,7 +44,10 @@
     }
   });
   
-  // Create main React proxy
+  // Pre-initialize Children in storage
+  reactStorage.Children = ChildrenProxy;
+  
+  // Create main React proxy that handles EVERYTHING
   var ReactProxy = new Proxy(reactStorage, {
     get: function(target, prop) {
       // If React is loaded, use real React
@@ -57,7 +60,7 @@
         return target[prop];
       }
       
-      // Handle Children specially
+      // Handle Children specially - always return the proxy
       if (prop === 'Children') {
         return ChildrenProxy;
       }
@@ -84,8 +87,15 @@
       return undefined;
     },
     set: function(target, prop, value) {
-      // CRITICAL: Always allow setting properties
+      // CRITICAL: Always allow setting properties - this is the key fix
       target[prop] = value;
+      
+      // Special handling for Children
+      if (prop === 'Children') {
+        // Store it in both places
+        reactStorage.Children = value;
+        childrenStorage = value;
+      }
       
       // If React is loaded, sync to real React
       if (window.__REACT_LOADED__ && window.React && typeof window.React === 'object' && !window.React.__isProxy) {
@@ -96,7 +106,7 @@
         }
       }
       
-      return true;
+      return true; // CRITICAL: Always return true to allow setting
     },
     has: function(target, prop) {
       if (target[prop] !== undefined) return true;
@@ -109,12 +119,9 @@
     }
   });
   
-  // Set React immediately
+  // CRITICAL: Set React IMMEDIATELY - before any chunks can load
   window.React = ReactProxy;
   window.React.__isProxy = true;
-  
-  // Pre-initialize Children
-  reactStorage.Children = ChildrenProxy;
   
   // Monitor for real React and sync
   var syncCheck = setInterval(function() {

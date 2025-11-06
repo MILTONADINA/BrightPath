@@ -33,7 +33,7 @@ export function useRecaptcha() {
     }
 
     return new Promise((resolve) => {
-      if (typeof (window as unknown).grecaptcha === "undefined") {
+      if (typeof (window as any).grecaptcha === "undefined") {
         // Only warn in development
         if (import.meta.env.DEV) {
           import("@/lib/production-logger").then(({ prodConsole }) => {
@@ -44,8 +44,8 @@ export function useRecaptcha() {
         return;
       }
 
-      (window as unknown).grecaptcha.ready(() => {
-        (window as unknown).grecaptcha
+      (window as any).grecaptcha.ready(() => {
+        (window as any).grecaptcha
           .execute(SITE_KEY, { action })
           .then((token: string) => resolve(token))
           .catch(() => resolve(null));

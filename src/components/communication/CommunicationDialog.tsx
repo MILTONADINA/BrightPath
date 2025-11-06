@@ -184,11 +184,11 @@ export function CreateCommunicationDialog({
   const handleSelectAll = (type: "students" | "parents" | "staff") => {
     let ids: string[] = [];
     if (type === "students") {
-      ids = students?.map((s: StudentWithProfile) => s.id) || [];
+      ids = students?.map((s: any) => s.id) || [];
     } else if (type === "parents") {
-      ids = parents?.map((p: ParentProfile) => p.guardian_email) || [];
+      ids = parents?.map((p: any) => p.guardian_email) || [];
     } else if (type === "staff") {
-      ids = staff?.map((s: StaffWithProfile) => s.id) || [];
+      ids = staff?.map((s: any) => s.id) || [];
     }
 
     setFormData(prev => ({
@@ -261,7 +261,7 @@ export function CreateCommunicationDialog({
 
   const getFilteredStudents = () => {
     if (!students) return [];
-    return students.filter((s: StudentWithProfile) =>
+    return students.filter((s: any) =>
       s.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.profiles?.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.admission_number?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -270,7 +270,7 @@ export function CreateCommunicationDialog({
 
   const getFilteredParents = () => {
     if (!parents) return [];
-    return parents.filter((p: ParentProfile) =>
+    return parents.filter((p: any) =>
       p.guardian_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.guardian_phone?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.guardian_email?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -279,7 +279,7 @@ export function CreateCommunicationDialog({
 
   const getFilteredStaff = () => {
     if (!staff) return [];
-    return staff.filter((s: StaffWithProfile) =>
+    return staff.filter((s: any) =>
       s.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.profiles?.email?.toLowerCase().includes(searchQuery.toLowerCase())
     );
@@ -293,19 +293,19 @@ export function CreateCommunicationDialog({
 
   const getRecipientDetails = () => {
     const studentDetails = formData.recipients.students
-      .map(id => students?.find((s: StudentWithProfile) => s.id === id))
+      .map(id => students?.find((s: any) => s.id === id))
       .filter(Boolean)
-      .map((s: unknown) => ({ name: s.profiles?.full_name, type: "Student" }));
+      .map((s: any) => ({ name: s.profiles?.full_name, type: "Student" }));
 
     const parentDetails = formData.recipients.parents
-      .map(email => parents?.find((p: ParentProfile) => p.guardian_email === email))
+      .map(email => parents?.find((p: any) => p.guardian_email === email))
       .filter(Boolean)
-      .map((p: unknown) => ({ name: p.guardian_name, type: "Parent" }));
+      .map((p: any) => ({ name: p.guardian_name, type: "Parent" }));
 
     const staffDetails = formData.recipients.staff
-      .map(id => staff?.find((s: StaffWithProfile) => s.id === id))
+      .map(id => staff?.find((s: any) => s.id === id))
       .filter(Boolean)
-      .map((s: unknown) => ({ name: s.profiles?.full_name, type: "Staff" }));
+      .map((s: any) => ({ name: s.profiles?.full_name, type: "Staff" }));
 
     return [...studentDetails, ...parentDetails, ...staffDetails];
   };
@@ -341,31 +341,31 @@ export function CreateCommunicationDialog({
               <div>
                 <Label className="text-base sm:text-sm">Type</Label>
                 <div className="flex items-center gap-3 sm:gap-2 mt-2 sm:mt-1">
-                  <span className="text-2xl sm:text-xl md:text-lg">{getCommunicationIcon(communication.type)}</span>
-                  <span className="font-medium text-base sm:text-sm">{communication.type.toUpperCase()}</span>
+                  <span className="text-2xl sm:text-xl md:text-lg">{getCommunicationIcon(communication?.type || "")}</span>
+                  <span className="font-medium text-base sm:text-sm">{communication?.type?.toUpperCase()}</span>
                 </div>
               </div>
               <div>
                 <Label className="text-base sm:text-sm">Status</Label>
                 <div className="mt-2 sm:mt-1">
                   <span className={`px-3 py-2 sm:px-2 sm:py-1 rounded text-base sm:text-sm ${
-                    communication.status === "sent" ? "bg-green-100 text-green-800" :
-                    communication.status === "sending" ? "bg-yellow-100 text-yellow-800" :
-                    communication.status === "failed" ? "bg-red-100 text-red-800" :
+                    communication?.status === "sent" ? "bg-green-100 text-green-800" :
+                    communication?.status === "sending" ? "bg-yellow-100 text-yellow-800" :
+                    communication?.status === "failed" ? "bg-red-100 text-red-800" :
                     "bg-gray-100 text-gray-800"
                   }`}>
-                    {communication.status}
+                    {communication?.status}
                   </span>
                 </div>
               </div>
             </div>
             <div>
               <Label className="text-base sm:text-sm">Subject</Label>
-              <div className="mt-2 sm:mt-1 p-4 sm:p-3 md:p-2 bg-gray-50 rounded text-base sm:text-sm">{communication.subject}</div>
+              <div className="mt-2 sm:mt-1 p-4 sm:p-3 md:p-2 bg-gray-50 rounded text-base sm:text-sm">{communication?.subject}</div>
             </div>
             <div>
               <Label className="text-base sm:text-sm">Content</Label>
-              <div className="mt-2 sm:mt-1 p-4 sm:p-3 md:p-2 bg-gray-50 rounded whitespace-pre-wrap text-base sm:text-sm">{communication.body}</div>
+              <div className="mt-2 sm:mt-1 p-4 sm:p-3 md:p-2 bg-gray-50 rounded whitespace-pre-wrap text-base sm:text-sm">{communication?.body}</div>
             </div>
           </div>
         ) : (
@@ -485,7 +485,7 @@ export function CreateCommunicationDialog({
                                 <SelectValue placeholder="Select a class" />
                               </SelectTrigger>
                               <SelectContent className="bg-popover z-50">
-                                {classes?.map((cls: unknown) => (
+                                {classes?.map((cls: any) => (
                                   <SelectItem key={cls.id} value={cls.id}>
                                     {cls.name}
                                   </SelectItem>
@@ -514,7 +514,7 @@ export function CreateCommunicationDialog({
                                 <SelectValue placeholder="Select a department" />
                               </SelectTrigger>
                               <SelectContent className="bg-popover z-50">
-                                {departments?.map((dept: unknown) => (
+                                {departments?.map((dept: any) => (
                                   <SelectItem key={dept.id} value={dept.id}>
                                     {dept.name}
                                   </SelectItem>
@@ -558,7 +558,7 @@ export function CreateCommunicationDialog({
                             </Label>
                           </div>
                           <ScrollArea className="h-40 border rounded-lg p-2">
-                            {getFilteredStudents().map((student: StudentWithProfile) => (
+                            {getFilteredStudents().map((student: any) => (
                               <div key={student.id} className="flex items-center space-x-2 py-2 hover:bg-muted/50 px-2 rounded">
                                 <Checkbox
                                   id={`student-${student.id}`}
@@ -587,7 +587,7 @@ export function CreateCommunicationDialog({
                             </Label>
                           </div>
                           <ScrollArea className="h-40 border rounded-lg p-2">
-                            {getFilteredParents().map((parent: ParentProfile, index: number) => (
+                            {getFilteredParents().map((parent: any, index: number) => (
                               <div key={`parent-${index}`} className="flex items-center space-x-2 py-2 hover:bg-muted/50 px-2 rounded">
                                 <Checkbox
                                   id={`parent-${index}`}
@@ -616,7 +616,7 @@ export function CreateCommunicationDialog({
                             </Label>
                           </div>
                           <ScrollArea className="h-40 border rounded-lg p-2">
-                            {getFilteredStaff().map((staffMember: StaffWithProfile) => (
+                            {getFilteredStaff().map((staffMember: any) => (
                               <div key={staffMember.id} className="flex items-center space-x-2 py-2 hover:bg-muted/50 px-2 rounded">
                                 <Checkbox
                                   id={`staff-${staffMember.id}`}

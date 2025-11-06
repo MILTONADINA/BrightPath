@@ -67,7 +67,7 @@ export default function CreateEventDialog() {
       const { data: tenant } = await supabase
         .from("profiles")
         .select("tenant_id")
-        .eq("id", user?.id)
+        .eq("id", user?.id || "")
         .single();
 
       const { error } = await supabase.from("calendar_events").insert({
@@ -78,7 +78,7 @@ export default function CreateEventDialog() {
         end_date: values.end_date,
         description: values.description,
         color: values.color,
-        created_by: user?.id,
+        created_by: user?.id || "",
       });
       if (error) throw error;
     },

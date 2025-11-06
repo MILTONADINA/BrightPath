@@ -4,7 +4,7 @@ export interface ValidationResult {
   category: string;
   status: 'pass' | 'warning' | 'fail';
   message: string;
-  details?: any;
+  details?: unknown;
 }
 
 export class ProductionValidator {

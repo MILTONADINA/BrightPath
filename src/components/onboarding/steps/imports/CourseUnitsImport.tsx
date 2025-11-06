@@ -132,7 +132,7 @@ export function CourseUnitsImport({
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
           const workbook = XLSX.read(data, { type: 'array' });
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as any[][];
+          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as unknown[][];
 
           const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
           const parsed = jsonData.slice(1).map((row, index) => {

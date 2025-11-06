@@ -35,7 +35,7 @@ export function useAccessibility() {
         const { data, error } = await supabase
           .from("accessibility_preferences")
           .select("id, user_id, high_contrast, large_text, reduced_motion, screen_reader_mode, keyboard_navigation, focus_indicators, dark_mode_style, created_at, updated_at")
-          .eq("user_id", profile?.id!)
+          .eq("user_id", profile?.id || "")
           .maybeSingle();
 
         if (error) {
@@ -62,7 +62,7 @@ export function useAccessibility() {
       const { error } = await supabase
         .from("accessibility_preferences")
         .upsert({
-          user_id: profile?.id!,
+          user_id: profile?.id || "",
           ...updates,
         });
 

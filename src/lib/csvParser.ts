@@ -26,6 +26,24 @@ export interface StaffCSVRow {
   hire_date?: string;
 }
 
+export interface CourseCSVRow {
+  code: string;
+  name: string;
+  program?: string;
+  department?: string;
+  credits?: number;
+  description?: string;
+}
+
+export interface FeeStructureCSVRow {
+  name: string;
+  description?: string;
+  amount: number;
+  due_date?: string;
+  category?: string;
+  is_mandatory?: boolean;
+}
+
 export interface ImportResult {
   success: number;
   failed: number;
@@ -523,5 +541,329 @@ export async function bulkImportStaff(
   }
 
   safeLogger.logMetrics({ action: 'bulk_staff_import_complete', success: result.success, failed: result.failed, errorCount: result.errors.length });
+  return result;
+}
+
+/**
+ * Normalize course row headers
+ */
+function normalizeCourseRow(row: Record<string, unknown>): CourseCSVRow {
+  const normalized: Record<string, unknown> = {};
+  
+  Object.entries(row).forEach(([key, value]) => {
+    const lowerKey = key.toLowerCase().trim();
+    if (lowerKey === "course_code" || lowerKey === "code") normalized.code = value;
+    else if (lowerKey === "course_name" || lowerKey === "name" || lowerKey === "title") normalized.name = value;
+    else if (lowerKey === "program" || lowerKey === "program_name") normalized.program = value;
+    else if (lowerKey === "department" || lowerKey === "department_name" || lowerKey === "dept") normalized.department = value;
+    else if (lowerKey === "credits" || lowerKey === "credit_hours") normalized.credits = value;
+    else if (lowerKey === "description" || lowerKey === "desc") normalized.description = value;
+    else normalized[key] = value;
+  });
+
+  return normalized as CourseCSVRow;
+}
+
+/**
+ * Validate and import courses in bulk
+ */
+export async function bulkImportCourses(
+  data: Array<Record<string, unknown> & { _rowNumber?: number }>,
+  onProgress?: (progress: number, current: number, total: number) => void
+): Promise<ImportResult> {
+  const result: ImportResult = {
+    success: 0,
+    failed: 0,
+    errors: []
+  };
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    throw new Error("You must be signed in to import courses.");
+  }
+
+  safeLogger.logMetrics({ action: 'bulk_course_import_start', totalRows: data.length });
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('tenant_id, school_id')
+    .eq('id', user.id)
+    .single();
+
+  if (profileError || !profile) {
+    throw new Error('Unable to load your profile (tenant/school).');
+  }
+
+  if (!profile.school_id) {
+    throw new Error('You must have a school assigned to import courses. Contact your administrator.');
+  }
+
+  // Get or create programs and departments cache
+  const programCache: Record<string, string> = {};
+  const departmentCache: Record<string, string> = {};
+
+  // Fetch existing programs
+  const { data: programs } = await supabase
+    .from('programs')
+    .select('id, name')
+    .eq('school_id', profile.school_id);
+
+  programs?.forEach(p => {
+    programCache[p.name.toLowerCase()] = p.id;
+  });
+
+  // Fetch existing departments
+  const { data: departments } = await supabase
+    .from('departments')
+    .select('id, name')
+    .eq('school_id', profile.school_id);
+
+  departments?.forEach(d => {
+    departmentCache[d.name.toLowerCase()] = d.id;
+  });
+
+  for (let i = 0; i < data.length; i++) {
+    const rawRow = data[i];
+    const rowNum = rawRow._rowNumber || i + 2;
+    const row = normalizeCourseRow(rawRow);
+
+    safeLogger.logRow(rowNum, 'processing');
+
+    try {
+      if (!row.code || !row.name) {
+        throw new Error("Missing required fields: code, name");
+      }
+
+      // Get or create program
+      let programId: string | null = null;
+      if (row.program) {
+        const programKey = row.program.toLowerCase().trim();
+        if (programCache[programKey]) {
+          programId = programCache[programKey];
+        } else {
+          // Try to find by name
+          const { data: existingProgram } = await supabase
+            .from('programs')
+            .select('id')
+            .eq('school_id', profile.school_id)
+            .ilike('name', row.program)
+            .maybeSingle();
+
+          if (existingProgram) {
+            programId = existingProgram.id;
+            programCache[programKey] = programId;
+          } else {
+            // Create new program
+            const { data: newProgram, error: progError } = await supabase
+              .from('programs')
+              .insert({
+                school_id: profile.school_id,
+                name: row.program,
+                level: 'other', // Default level
+              })
+              .select('id')
+              .single();
+
+            if (!progError && newProgram) {
+              programId = newProgram.id;
+              programCache[programKey] = programId;
+            }
+          }
+        }
+      }
+
+      // Get or create department
+      let departmentId: string | null = null;
+      if (row.department) {
+        const deptKey = row.department.toLowerCase().trim();
+        if (departmentCache[deptKey]) {
+          departmentId = departmentCache[deptKey];
+        } else {
+          const { data: existingDept } = await supabase
+            .from('departments')
+            .select('id')
+            .eq('school_id', profile.school_id)
+            .ilike('name', row.department)
+            .maybeSingle();
+
+          if (existingDept) {
+            departmentId = existingDept.id;
+            departmentCache[deptKey] = departmentId;
+          } else {
+            const code = row.department.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4) || 'DEPT';
+            const { data: newDept, error: deptError } = await supabase
+              .from('departments')
+              .insert({
+                school_id: profile.school_id,
+                name: row.department,
+                code,
+              })
+              .select('id')
+              .single();
+
+            if (!deptError && newDept) {
+              departmentId = newDept.id;
+              departmentCache[deptKey] = departmentId;
+            }
+          }
+        }
+      }
+
+      // Check if course already exists
+      const { data: existing } = await supabase
+        .from('courses')
+        .select('id')
+        .eq('code', row.code.trim().toUpperCase())
+        .maybeSingle();
+
+      if (existing) {
+        throw new Error(`Course with code ${row.code} already exists`);
+      }
+
+      // Create course
+      const { error: courseError } = await supabase
+        .from('courses')
+        .insert({
+          code: row.code.trim().toUpperCase(),
+          name: row.name.trim(),
+          program_id: programId,
+          department_id: departmentId,
+          credits: row.credits ? Number(row.credits) : null,
+        });
+
+      if (courseError) {
+        throw new Error(courseError.message || 'Failed to create course');
+      }
+
+      result.success++;
+      safeLogger.logRow(rowNum, 'success');
+    } catch (error: unknown) {
+      safeLogger.logRow(rowNum, 'error', sanitizeErrorMessage(error));
+      result.failed++;
+      result.errors.push({
+        row: rowNum,
+        error: sanitizeErrorMessage(error),
+        data: { code: row.code, name: row.name }
+      });
+    }
+
+    if (onProgress) {
+      const progress = Math.round(((i + 1) / data.length) * 100);
+      onProgress(progress, i + 1, data.length);
+    }
+  }
+
+  safeLogger.logMetrics({ action: 'bulk_course_import_complete', success: result.success, failed: result.failed, errorCount: result.errors.length });
+  return result;
+}
+
+/**
+ * Normalize fee structure row headers
+ */
+function normalizeFeeStructureRow(row: Record<string, unknown>): FeeStructureCSVRow {
+  const normalized: Record<string, unknown> = {};
+  
+  Object.entries(row).forEach(([key, value]) => {
+    const lowerKey = key.toLowerCase().trim();
+    if (lowerKey === "fee_name" || lowerKey === "name" || lowerKey === "title") normalized.name = value;
+    else if (lowerKey === "description" || lowerKey === "desc") normalized.description = value;
+    else if (lowerKey === "amount" || lowerKey === "fee_amount") normalized.amount = value;
+    else if (lowerKey === "due_date" || lowerKey === "due") normalized.due_date = value;
+    else if (lowerKey === "category" || lowerKey === "fee_category") normalized.category = value;
+    else if (lowerKey === "is_mandatory" || lowerKey === "mandatory") {
+      normalized.is_mandatory = value === "true" || value === true || value === "yes" || value === 1;
+    }
+    else normalized[key] = value;
+  });
+
+  return normalized as FeeStructureCSVRow;
+}
+
+/**
+ * Validate and import fee structures in bulk
+ */
+export async function bulkImportFeeStructures(
+  data: Array<Record<string, unknown> & { _rowNumber?: number }>,
+  onProgress?: (progress: number, current: number, total: number) => void
+): Promise<ImportResult> {
+  const result: ImportResult = {
+    success: 0,
+    failed: 0,
+    errors: []
+  };
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    throw new Error("You must be signed in to import fee structures.");
+  }
+
+  safeLogger.logMetrics({ action: 'bulk_fee_structure_import_start', totalRows: data.length });
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('tenant_id, school_id')
+    .eq('id', user.id)
+    .single();
+
+  if (profileError || !profile) {
+    throw new Error('Unable to load your profile (tenant/school).');
+  }
+
+  if (!profile.school_id) {
+    throw new Error('You must have a school assigned to import fee structures. Contact your administrator.');
+  }
+
+  for (let i = 0; i < data.length; i++) {
+    const rawRow = data[i];
+    const rowNum = rawRow._rowNumber || i + 2;
+    const row = normalizeFeeStructureRow(rawRow);
+
+    safeLogger.logRow(rowNum, 'processing');
+
+    try {
+      if (!row.name || !row.amount) {
+        throw new Error("Missing required fields: name, amount");
+      }
+
+      const amount = Number(row.amount);
+      if (isNaN(amount) || amount <= 0) {
+        throw new Error(`Invalid amount: ${row.amount}`);
+      }
+
+      // Create fee profile (fee structure)
+      const { error: feeError } = await supabase
+        .from('fee_profiles')
+        .insert({
+          tenant_id: profile.tenant_id,
+          school_id: profile.school_id,
+          name: row.name.trim(),
+          description: row.description?.trim() || null,
+          amount: amount,
+          is_mandatory: row.is_mandatory ?? true,
+        });
+
+      if (feeError) {
+        throw new Error(feeError.message || 'Failed to create fee structure');
+      }
+
+      result.success++;
+      safeLogger.logRow(rowNum, 'success');
+    } catch (error: unknown) {
+      safeLogger.logRow(rowNum, 'error', sanitizeErrorMessage(error));
+      result.failed++;
+      result.errors.push({
+        row: rowNum,
+        error: sanitizeErrorMessage(error),
+        data: { name: row.name, amount: row.amount }
+      });
+    }
+
+    if (onProgress) {
+      const progress = Math.round(((i + 1) / data.length) * 100);
+      onProgress(progress, i + 1, data.length);
+    }
+  }
+
+  safeLogger.logMetrics({ action: 'bulk_fee_structure_import_complete', success: result.success, failed: result.failed, errorCount: result.errors.length });
   return result;
 }

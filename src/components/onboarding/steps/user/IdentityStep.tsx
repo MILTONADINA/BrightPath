@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,7 +33,9 @@ export function IdentityStep({ onNext, correlationId }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [authMethod, setAuthMethod] = useState<"password" | "passkey">("password");
+  const [isSettingUpPasskey, setIsSettingUpPasskey] = useState(false);
   const { toast } = useToast();
+  const { user, profile } = useAuth();
 
   const {
     register,
@@ -50,10 +53,57 @@ export function IdentityStep({ onNext, correlationId }: OnboardingStepProps) {
   const enableMFA = watch("enableMFA");
 
   const setupPasskey = async () => {
-    toast({
-      title: "Coming Soon",
-      description: "Passkey authentication will be available soon",
-    });
+    if (!isWebAuthnSupported()) {
+      toast({
+        title: "Not Supported",
+        description: "Passkey authentication is not supported in this browser. Please use a modern browser with biometric support.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!user || !profile) {
+      toast({
+        title: "Authentication Required",
+        description: "Please ensure you are logged in before setting up a passkey",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSettingUpPasskey(true);
+    try {
+      const result = await registerPasskey(
+        user.id,
+        profile.full_name || user.email || "User",
+        profile.full_name || user.email || "User"
+      );
+
+      if (result.success) {
+        toast({
+          title: "Passkey Set Up Successfully",
+          description: "You can now use biometric authentication to sign in",
+        });
+        // Continue to next step
+        setTimeout(() => {
+          onNext();
+        }, 1000);
+      } else {
+        toast({
+          title: "Failed to Set Up Passkey",
+          description: result.error || "An error occurred while setting up your passkey",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to set up passkey",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSettingUpPasskey(false);
+    }
   };
 
   const onSubmit = async (data: PasswordForm) => {
@@ -206,9 +256,22 @@ export function IdentityStep({ onNext, correlationId }: OnboardingStepProps) {
               </AlertDescription>
             </Alert>
 
-            <Button onClick={setupPasskey} className="w-full">
-              <Key className="mr-2 h-4 w-4" />
-              Set Up Passkey
+            <Button 
+              onClick={setupPasskey} 
+              disabled={isSettingUpPasskey || !isWebAuthnSupported()}
+              className="w-full"
+            >
+              {isSettingUpPasskey ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Setting Up...
+                </>
+              ) : (
+                <>
+                  <Key className="mr-2 h-4 w-4" />
+                  Set Up Passkey
+                </>
+              )}
             </Button>
 
             <p className="text-xs text-center text-muted-foreground">

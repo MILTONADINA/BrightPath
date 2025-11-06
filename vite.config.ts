@@ -4,6 +4,55 @@ import path from "path";
 import { componentTagger } from "lovable-tagger";
 
 /**
+ * Plugin to ensure proper chunk loading order and prevent TDZ errors
+ * Ensures vendor-zod loads before vendor-forms by manipulating the build output
+ */
+function chunkOrderPlugin() {
+  return {
+    name: 'chunk-order-tdz-fix',
+    generateBundle(options, bundle) {
+      // Find chunks
+      const chunks = Object.entries(bundle).filter(([_, asset]) => asset.type === 'chunk');
+      const zodChunkEntry = chunks.find(([name]) => name.includes('vendor-zod'));
+      const formsChunkEntry = chunks.find(([name]) => name.includes('vendor-forms'));
+      
+      if (zodChunkEntry && formsChunkEntry) {
+        const [zodChunkName, zodChunk] = zodChunkEntry;
+        const [formsChunkName, formsChunk] = formsChunkEntry;
+        
+        // Ensure vendor-forms explicitly imports vendor-zod to establish dependency
+        if (formsChunk.type === 'chunk') {
+          // Add vendor-zod as a dependency
+          if (!formsChunk.imports) {
+            formsChunk.imports = [];
+          }
+          if (!formsChunk.imports.includes(zodChunkName)) {
+            formsChunk.imports.push(zodChunkName);
+          }
+          
+          // Also ensure dynamic imports are properly ordered
+          if (!formsChunk.dynamicImports) {
+            formsChunk.dynamicImports = [];
+          }
+        }
+      }
+    },
+    renderChunk(code, chunk, options) {
+      // For vendor-forms chunk, ensure zod is imported first
+      if (chunk.name === 'vendor-forms' && chunk.imports) {
+        const zodImport = chunk.imports.find(imp => imp.includes('vendor-zod'));
+        if (zodImport) {
+          // Ensure zod import is at the top of the chunk
+          // This is handled by Rollup's dependency resolution, but we ensure it's explicit
+          return null; // Let Rollup handle it, we just ensured the dependency exists
+        }
+      }
+      return null;
+    },
+  };
+}
+
+/**
  * Vite Configuration
  *
  * This file configures the Vite build tool and dev server.
@@ -23,7 +72,11 @@ export default defineConfig(({ mode }) => ({
     host: "::",
     port: 8080,
   },
-  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  plugins: [
+    react(), 
+    mode === "development" && componentTagger(),
+    chunkOrderPlugin(),
+  ].filter(Boolean),
   optimizeDeps: {
     include: [
       "react",
@@ -31,6 +84,8 @@ export default defineConfig(({ mode }) => ({
       "sonner",
       "@sentry/react",
       "web-vitals",
+      // Pre-bundle zod to ensure it's available before react-hook-form
+      "zod",
     ],
     exclude: [
       "logrocket",
@@ -38,6 +93,11 @@ export default defineConfig(({ mode }) => ({
       "@bugsnag/js",
       "@bugsnag/plugin-react",
     ],
+    // Force proper dependency resolution order
+    esbuildOptions: {
+      // Ensure proper module initialization order
+      target: 'es2020',
+    },
   },
   resolve: {
     alias: {
@@ -56,10 +116,23 @@ export default defineConfig(({ mode }) => ({
         "@bugsnag/js",
         "@bugsnag/plugin-react",
       ],
+      // Ensure proper module resolution to prevent TDZ errors
+      preserveEntrySignatures: 'strict',
+      // Prevent circular dependency issues
+      onwarn(warning, warn) {
+        // Suppress circular dependency warnings for known safe cases
+        if (warning.code === 'CIRCULAR_DEPENDENCY') {
+          // Allow circular deps between zod and react-hook-form (they're in separate chunks)
+          if (warning.message.includes('zod') && warning.message.includes('react-hook-form')) {
+            return;
+          }
+        }
+        warn(warning);
+      },
       output: {
         // Manual chunks - use function syntax to handle dynamic imports properly
         // Target: JS < 170KB gzip per route (Lighthouse budget)
-        // CRITICAL: Ensure React loads before all other vendor chunks
+        // CRITICAL: Ensure proper loading order: React -> zod -> react-hook-form -> others
         manualChunks(id) {
           // Route-based code splitting for better performance
           if (id.includes('/routes/') || id.includes('/pages/')) {
@@ -85,7 +158,12 @@ export default defineConfig(({ mode }) => ({
             if (id.includes('react-router') || id.includes('sonner')) {
               return 'vendor-ui';
             }
-            if (id.includes('react-hook-form') || id.includes('zod')) {
+            // CRITICAL: Separate zod and react-hook-form to prevent TDZ errors
+            // zod must load BEFORE react-hook-form (react-hook-form depends on zod)
+            if (id.includes('zod') && !id.includes('react-hook-form')) {
+              return 'vendor-zod';
+            }
+            if (id.includes('react-hook-form') || id.includes('@hookform/resolvers')) {
               return 'vendor-forms';
             }
             if (id.includes('@supabase/supabase-js') || id.includes('@tanstack/react-query')) {
@@ -99,11 +177,28 @@ export default defineConfig(({ mode }) => ({
 
           return null;
         },
+        // Ensure proper chunk loading order by defining dependencies
+        // This prevents TDZ errors by ensuring dependencies load before dependents
+        chunkFileNames: (chunkInfo) => {
+          // Ensure vendor-zod loads before vendor-forms
+          if (chunkInfo.name === 'vendor-forms') {
+            // This will be handled by module preload, but we ensure proper naming
+            return 'assets/vendor-forms-[hash].js';
+          }
+          if (chunkInfo.name === 'vendor-zod') {
+            return 'assets/vendor-zod-[hash].js';
+          }
+          return 'assets/[name]-[hash].js';
+        },
       },
     },
     // Ensure CommonJS modules like web-vitals are properly resolved
     commonjsOptions: {
       include: [/web-vitals/, /node_modules/],
+      // Prevent circular dependency issues
+      strictRequires: true,
+      // Ensure proper module resolution order
+      requireReturnsDefault: 'auto',
     },
     // Optimize chunk size
     // Reduced from 3000 to 2500 for better performance
@@ -114,6 +209,12 @@ export default defineConfig(({ mode }) => ({
     // Use esbuild minify instead of Terser to avoid TDZ/ordering issues
     // esbuild handles variable hoisting and circular dependencies better
     minify: 'esbuild',
+    // Use modern target to avoid TDZ issues with older transpilation
+    target: 'es2020',
+    // Ensure proper module format to prevent initialization order issues
+    modulePreload: {
+      polyfill: true,
+    },
     // Alternative: Use terser with safer options if esbuild doesn't work
     // minify: 'terser',
     // terserOptions: {

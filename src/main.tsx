@@ -4,9 +4,27 @@ import { createRoot } from "react-dom/client";
 
 import "./index.css";
 
-// Ensure React is available globally for any code that might access it
-if (typeof window !== 'undefined' && !window.React) {
+// Ensure React is available globally IMMEDIATELY for any code that might access it
+// This prevents "Cannot read properties of undefined (reading 'forwardRef')" errors
+// This MUST execute synchronously before any other modules try to use React
+if (typeof window !== 'undefined') {
+  // Mark React as loaded immediately
+  (window as any).__REACT_LOADED__ = true;
+  
+  // Expose React globally - this is CRITICAL for vendor-other and other chunks
   (window as any).React = React;
+  (window as any).ReactDOM = { createRoot };
+  
+  // Also expose commonly used React APIs that libraries might access at module init time
+  (window as any).ReactForwardRef = React.forwardRef;
+  (window as any).ReactUseState = React.useState;
+  (window as any).ReactUseEffect = React.useEffect;
+  (window as any).ReactUseCallback = React.useCallback;
+  (window as any).ReactUseMemo = React.useMemo;
+  (window as any).ReactUseRef = React.useRef;
+  (window as any).ReactUseContext = React.useContext;
+  (window as any).ReactCreateElement = React.createElement;
+  (window as any).ReactFragment = React.Fragment;
 }
 // Initialize Sentry in production
 if (import.meta.env.PROD) {

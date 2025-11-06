@@ -21,7 +21,6 @@ import {
   PRICING_VALIDATION,
 } from "@/lib/pricing/constants";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
 
 export function CustomPlanBuilder() {
   const navigate = useNavigate();

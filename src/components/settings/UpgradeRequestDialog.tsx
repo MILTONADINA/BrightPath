@@ -22,6 +22,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
+import type { PlanInstance } from "@/types/common";
 
 interface PlanTemplate {
   id: string;
@@ -34,8 +35,6 @@ interface PlanTemplate {
   features: unknown;
   parameters: unknown;
 }
-
-type PlanInstance = any;
 
 type UpgradeRequestDialogProps = {
   open: boolean;

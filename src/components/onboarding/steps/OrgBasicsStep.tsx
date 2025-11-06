@@ -61,7 +61,7 @@ export function OrgBasicsStep({ onNext, correlationId }: OnboardingStepProps) {
 
       if (error) throw error;
       setCountryPresets(data || []);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Failed to load country presets:", error);
       toast({
         title: "Error",
@@ -119,11 +119,11 @@ export function OrgBasicsStep({ onNext, correlationId }: OnboardingStepProps) {
       });
 
       onNext();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Failed to save org basics:", error);
       toast({
         title: "Error",
-        description: error.message || "Failed to save organization basics",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to save organization basics",
         variant: "destructive",
       });
     } finally {

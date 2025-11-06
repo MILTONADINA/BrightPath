@@ -106,10 +106,10 @@ export function useCreateTransferRequest() {
         description: "Principal transfer request has been sent to vendor for approval.",
       });
     },
-    onError: (error: any) => {
-      const message = error.message.includes("uniq_pending_principal_request")
+    onError: (error: unknown) => {
+      const message = (error instanceof Error ? error.message : String(error)).includes("uniq_pending_principal_request")
         ? "You already have a pending principal transfer request"
-        : error.message;
+        : (error instanceof Error ? error.message : String(error));
       
       toast({
         title: "Error",
@@ -142,10 +142,10 @@ export function useCancelTransferRequest() {
         description: "Principal transfer request has been cancelled.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Error",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },
@@ -185,10 +185,10 @@ export function useDecideTransferRequest() {
         description: `Principal transfer request has been ${variables.decision.toLowerCase()}.`,
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Error",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },

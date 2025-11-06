@@ -73,10 +73,10 @@ export function useReauth(options: UseReauthOptions) {
         success: result.success || false,
         error: result.error
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         success: false,
-        error: error.message || 'Re-authentication failed'
+        error: (error instanceof Error ? error.message : String(error)) || 'Re-authentication failed'
       };
     } finally {
       setIsReauthing(false);

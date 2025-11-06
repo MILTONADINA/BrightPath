@@ -72,7 +72,7 @@ export default function ResumeSignup() {
     if (tokenFromUrl) {
       loadSignupIntent(tokenFromUrl);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [tokenFromUrl]);
 
   const loadSignupIntent = async (intentToken: string) => {
@@ -114,7 +114,7 @@ export default function ResumeSignup() {
           full_name: intent.full_name,
           choice: intent.choice,
         }));
-      } catch (storageError: any) {
+      } catch (storageError: unknown) {
         // localStorage quota exceeded - log but don't fail
         prodConsole.warn("Failed to save signup intent to localStorage:", storageError);
         // Continue anyway - user can still use token
@@ -122,7 +122,7 @@ export default function ResumeSignup() {
 
       // Try to load onboarding state if user was created (requires auth)
       // This will be done after user confirms email
-    } catch (err: any) {
+    } catch (err: unknown) {
       prodConsole.error("Error loading signup intent:", err);
       setError(err.message || "Failed to load signup information");
     } finally {
@@ -172,7 +172,7 @@ export default function ResumeSignup() {
         }
 
         await loadSignupIntent(intent.token);
-      } catch (err: any) {
+      } catch (err: unknown) {
         prodConsole.error("Error looking up signup:", err);
         setError(err.message || "Failed to find signup information");
       } finally {
@@ -199,7 +199,7 @@ export default function ResumeSignup() {
       if (emailError) throw emailError;
 
       toast.success("Resume email sent! Please check your inbox.");
-    } catch (err: any) {
+    } catch (err: unknown) {
       prodConsole.error("Error sending resume email:", err);
       setError(err.message || "Failed to send resume email");
     } finally {

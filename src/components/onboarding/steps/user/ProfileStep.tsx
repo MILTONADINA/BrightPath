@@ -76,10 +76,10 @@ export function ProfileStep({ onNext, correlationId }: OnboardingStepProps) {
       });
 
       onNext();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to update profile",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to update profile",
         variant: "destructive",
       });
     } finally {

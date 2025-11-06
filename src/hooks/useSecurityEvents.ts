@@ -10,7 +10,7 @@ export interface SecurityEvent {
   severity: "info" | "warning" | "critical";
   description: string;
   ip_address?: string;
-  metadata?: any;
+  metadata?: Record<string, unknown>;
   resolved: boolean;
   resolved_by?: string;
   resolved_at?: string;
@@ -27,8 +27,8 @@ export function useSecurityEvents(filters?: {
   const { data: events, isLoading } = useQuery({
     queryKey: ["security-events", filters],
     queryFn: async () => {
-      let query = supabase
-        .from("security_events" as any)
+      let query = (supabase as Record<string, unknown>)
+        .from("security_events")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(50);
@@ -49,8 +49,8 @@ export function useSecurityEvents(filters?: {
 
   const createEvent = useMutation({
     mutationFn: async (event: Partial<SecurityEvent>) => {
-      const { data, error } = await supabase
-        .from("security_events" as any)
+      const { data, error } = await (supabase as Record<string, unknown>)
+        .from("security_events")
         .insert([event])
         .select()
         .single();
@@ -66,9 +66,9 @@ export function useSecurityEvents(filters?: {
   const resolveEvent = useMutation({
     mutationFn: async (id: string) => {
       const { data: user } = await supabase.auth.getUser();
-      
-      const { data, error } = await supabase
-        .from("security_events" as any)
+
+      const { data, error } = await (supabase as Record<string, unknown>)
+        .from("security_events")
         .update({
           resolved: true,
           resolved_by: user.user?.id,

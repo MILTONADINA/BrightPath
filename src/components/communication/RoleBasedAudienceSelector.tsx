@@ -37,13 +37,13 @@ export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienc
 
   // Get unique recipient roles user can send to
   const availableRecipientRoles = Array.from(
-    new Set(allowedRecipients?.map((p: any) => p.recipient_role) || [])
+    new Set(allowedRecipients?.map((p: unknown) => p.recipient_role) || [])
   );
 
   // Get permission for selected recipient role
   const selectedPermission = allowedRecipients?.find(
-    (p: any) => p.recipient_role === selectedRecipientRole
-  ) as any;
+    (p: unknown) => p.recipient_role === selectedRecipientRole
+  ) as unknown;
 
   const roleLabels: Record<string, string> = {
     admin: "Administrators",
@@ -122,7 +122,7 @@ export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienc
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent className="bg-popover z-50">
-                {departments?.map((dept: any) => (
+                {departments?.map((dept: unknown) => (
                   <SelectItem key={dept.id} value={dept.id}>
                     {dept.name}
                   </SelectItem>
@@ -137,7 +137,7 @@ export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienc
                 <SelectValue placeholder="Select class" />
               </SelectTrigger>
               <SelectContent className="bg-popover z-50">
-                {classes?.map((cls: any) => (
+                {classes?.map((cls: unknown) => (
                   <SelectItem key={cls.id} value={cls.id}>
                     {cls.name}
                   </SelectItem>

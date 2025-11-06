@@ -75,7 +75,7 @@ export const createEmailSchema = (domainValidation?: {
   enabled?: boolean;
   domains?: string[];
 }) => {
-  let schema = z.string().email("Please enter a valid email address");
+  const schema = z.string().email("Please enter a valid email address");
   
   if (domainValidation?.enabled && domainValidation?.domains?.length) {
     return schema.refine(

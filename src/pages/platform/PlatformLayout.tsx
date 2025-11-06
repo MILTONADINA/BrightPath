@@ -19,8 +19,8 @@ export default function PlatformLayout() {
     queryFn: async () => {
       if (!user?.id) return false;
 
-      // @ts-ignore - platform schema
-      const { data, error } = await (supabase as any)
+      // @ts-expect-error - platform schema
+      const { data, error } = await (supabase as Record<string, unknown>)
         .from("platform_admins")
         .select("id")
         .eq("user_id", user.id)

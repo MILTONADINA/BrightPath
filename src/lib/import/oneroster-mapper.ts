@@ -57,7 +57,15 @@ export interface OneRosterEnrollment {
 /**
  * Map OneRoster user to internal student format
  */
-export function mapOneRosterUserToStudent(user: OneRosterUser): any {
+export function mapOneRosterUserToStudent(user: OneRosterUser): {
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  admission_number: string;
+  external_system_id: string;
+  external_source: string;
+  status: 'active' | 'inactive';
+} {
   if (user.role !== 'student') {
     throw new Error('User is not a student');
   }
@@ -77,7 +85,15 @@ export function mapOneRosterUserToStudent(user: OneRosterUser): any {
 /**
  * Map OneRoster user to internal staff format
  */
-export function mapOneRosterUserToStaff(user: OneRosterUser): any {
+export function mapOneRosterUserToStaff(user: OneRosterUser): {
+  full_name: string;
+  email: string;
+  phone: string | null;
+  role: string;
+  external_system_id: string;
+  external_source: string;
+  hire_date: string;
+} {
   if (!['teacher', 'administrator', 'aide'].includes(user.role)) {
     throw new Error('User is not staff');
   }
@@ -112,24 +128,24 @@ export function isOneRosterFormat(headers: string[]): { isOneRoster: boolean; en
   const lowerHeaders = headers.map(h => h.toLowerCase());
 
   // Users.csv
-  if (lowerHeaders.includes('sourcedid') && 
-      lowerHeaders.includes('givenname') && 
-      lowerHeaders.includes('familyname') && 
+  if (lowerHeaders.includes('sourcedid') &&
+      lowerHeaders.includes('givenname') &&
+      lowerHeaders.includes('familyname') &&
       lowerHeaders.includes('role')) {
     return { isOneRoster: true, entityType: 'users' };
   }
 
   // Classes.csv
-  if (lowerHeaders.includes('sourcedid') && 
-      lowerHeaders.includes('title') && 
-      lowerHeaders.includes('classtype') && 
+  if (lowerHeaders.includes('sourcedid') &&
+      lowerHeaders.includes('title') &&
+      lowerHeaders.includes('classtype') &&
       lowerHeaders.includes('schoolsourcedid')) {
     return { isOneRoster: true, entityType: 'classes' };
   }
 
   // Enrollments.csv
-  if (lowerHeaders.includes('classsourcedid') && 
-      lowerHeaders.includes('usersourcedid') && 
+  if (lowerHeaders.includes('classsourcedid') &&
+      lowerHeaders.includes('usersourcedid') &&
       lowerHeaders.includes('schoolsourcedid')) {
     return { isOneRoster: true, entityType: 'enrollments' };
   }
@@ -140,7 +156,7 @@ export function isOneRosterFormat(headers: string[]): { isOneRoster: boolean; en
 /**
  * Parse OneRoster CSV row based on entity type
  */
-export function parseOneRosterRow(row: any, entityType: OneRosterEntityType): any {
+export function parseOneRosterRow(row: Record<string, unknown>, entityType: OneRosterEntityType): OneRosterUser | OneRosterClass | OneRosterEnrollment {
   switch (entityType) {
     case 'users':
       return parseOneRosterUser(row);
@@ -153,7 +169,7 @@ export function parseOneRosterRow(row: any, entityType: OneRosterEntityType): an
   }
 }
 
-function parseOneRosterUser(row: any): OneRosterUser {
+function parseOneRosterUser(row: Record<string, unknown>): OneRosterUser {
   return {
     sourcedId: row.sourcedId || row.sourcedid,
     status: row.status,
@@ -174,7 +190,7 @@ function parseOneRosterUser(row: any): OneRosterUser {
   };
 }
 
-function parseOneRosterClass(row: any): OneRosterClass {
+function parseOneRosterClass(row: Record<string, unknown>): OneRosterClass {
   return {
     sourcedId: row.sourcedId || row.sourcedid,
     status: row.status,
@@ -192,7 +208,7 @@ function parseOneRosterClass(row: any): OneRosterClass {
   };
 }
 
-function parseOneRosterEnrollment(row: any): OneRosterEnrollment {
+function parseOneRosterEnrollment(row: Record<string, unknown>): OneRosterEnrollment {
   return {
     sourcedId: row.sourcedId || row.sourcedid,
     status: row.status,
@@ -210,7 +226,22 @@ function parseOneRosterEnrollment(row: any): OneRosterEnrollment {
 /**
  * Map OneRoster class to internal class section format
  */
-export function mapOneRosterClassToSection(cls: OneRosterClass): any {
+export function mapOneRosterClassToSection(cls: OneRosterClass): {
+  name: string;
+  section_code: string;
+  external_system_id: string;
+  external_source: string;
+  location: string | null;
+  status: 'active' | 'inactive';
+  class_type: string;
+  metadata: {
+    grades: string[];
+    subjects: string[];
+    course_id?: string;
+    term_ids: string[];
+    periods: string[];
+  };
+} {
   return {
     name: cls.title,
     section_code: cls.classCode || cls.sourcedId,
@@ -233,7 +264,17 @@ export function mapOneRosterClassToSection(cls: OneRosterClass): any {
 /**
  * Map OneRoster enrollment to internal enrollment format
  */
-export function mapOneRosterEnrollmentToInternal(enrollment: OneRosterEnrollment): any {
+export function mapOneRosterEnrollmentToInternal(enrollment: OneRosterEnrollment): {
+  student_external_id: string;
+  class_external_id: string;
+  role: string;
+  is_primary: boolean;
+  enrollment_date: string;
+  end_date: string | null;
+  status: 'active' | 'inactive';
+  external_system_id: string;
+  external_source: string;
+} {
   return {
     student_external_id: enrollment.userSourcedId,
     class_external_id: enrollment.classSourcedId,
@@ -298,7 +339,7 @@ export function getOneRosterMapping(entityType: OneRosterEntityType): Record<str
 /**
  * Validate OneRoster data completeness
  */
-export function validateOneRosterData(row: any, entityType: OneRosterEntityType): { valid: boolean; errors: string[] } {
+export function validateOneRosterData(row: unknown, entityType: OneRosterEntityType): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
 
   if (entityType === 'users') {

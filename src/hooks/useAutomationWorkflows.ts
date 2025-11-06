@@ -8,9 +8,9 @@ export interface AutomationWorkflow {
   name: string;
   description?: string;
   trigger_type: string;
-  trigger_config: any;
-  actions: any[];
-  conditions: any[];
+  trigger_config: unknown;
+  actions: unknown[];
+  conditions: unknown[];
   is_active: boolean;
   execution_count: number;
   last_executed_at?: string;
@@ -22,8 +22,8 @@ export interface WorkflowExecution {
   id: string;
   workflow_id: string;
   status: "success" | "failed" | "partial";
-  trigger_data: any;
-  execution_log: any;
+  trigger_data: unknown;
+  execution_log: unknown;
   error_message?: string;
   duration_ms: number;
   created_at: string;
@@ -37,7 +37,7 @@ export function useAutomationWorkflows() {
     queryKey: ["automation-workflows"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("automation_workflows" as any)
+        .from("automation_workflows")
         .select("*")
         .order("created_at", { ascending: false });
 
@@ -51,12 +51,12 @@ export function useAutomationWorkflows() {
       name: string;
       description?: string;
       trigger_type: string;
-      trigger_config: any;
-      actions: any[];
-      conditions?: any[];
+      trigger_config: unknown;
+      actions: unknown[];
+      conditions?: unknown[];
     }) => {
       const { data, error } = await supabase
-        .from("automation_workflows" as any)
+        .from("automation_workflows")
         .insert([params])
         .select()
         .single();
@@ -83,7 +83,7 @@ export function useAutomationWorkflows() {
   const updateWorkflow = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<AutomationWorkflow> & { id: string }) => {
       const { data, error } = await supabase
-        .from("automation_workflows" as any)
+        .from("automation_workflows")
         .update(updates)
         .eq("id", id)
         .select()
@@ -111,7 +111,7 @@ export function useAutomationWorkflows() {
   const toggleWorkflow = useMutation({
     mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
       const { data, error } = await supabase
-        .from("automation_workflows" as any)
+        .from("automation_workflows")
         .update({ is_active })
         .eq("id", id)
         .select()
@@ -139,7 +139,7 @@ export function useAutomationWorkflows() {
   const deleteWorkflow = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from("automation_workflows" as any)
+        .from("automation_workflows")
         .delete()
         .eq("id", id);
 
@@ -176,7 +176,7 @@ export function useWorkflowExecutions(workflowId: string) {
     queryKey: ["workflow-executions", workflowId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("workflow_executions" as any)
+        .from("workflow_executions")
         .select("*")
         .eq("workflow_id", workflowId)
         .order("created_at", { ascending: false })

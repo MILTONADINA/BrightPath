@@ -65,8 +65,10 @@ export default function MessagesTable({ searchQuery, messageType }: MessagesTabl
   }
 
   return (
-    <Table>
-      <TableHeader>
+    <div className="border rounded-lg overflow-hidden">
+      <div className="overflow-x-auto">
+        <Table role="table" aria-label={`${messageType === "sent" ? "Sent" : "Inbox"} messages list`}>
+          <TableHeader>
         <TableRow>
           <TableHead>{messageType === "sent" ? "To" : "From"}</TableHead>
           <TableHead>Subject</TableHead>
@@ -117,5 +119,7 @@ export default function MessagesTable({ searchQuery, messageType }: MessagesTabl
         )}
       </TableBody>
     </Table>
+      </div>
+    </div>
   );
 }

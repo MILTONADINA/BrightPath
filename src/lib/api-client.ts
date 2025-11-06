@@ -23,7 +23,7 @@ async function fetchWithTimeout(
 ): Promise<Response> {
   const config = getConfig();
   const timeout = options.timeout ?? config.api.timeout;
-  
+
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
 
@@ -34,9 +34,9 @@ async function fetchWithTimeout(
     });
     clearTimeout(timeoutId);
     return response;
-  } catch (error: any) {
+  } catch (error: unknown) {
     clearTimeout(timeoutId);
-    if (error.name === 'AbortError') {
+    if (error instanceof Error && error.name === 'AbortError') {
       throw new TimeoutError(`Request timeout after ${timeout}ms`);
     }
     throw error;
@@ -56,7 +56,7 @@ async function fetchWithRetry(
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const response = await fetchWithTimeout(url, options);
-      
+
       // Don't retry on 4xx errors (client errors)
       if (response.status >= 400 && response.status < 500) {
         return response;
@@ -69,9 +69,9 @@ async function fetchWithRetry(
       }
 
       return response;
-    } catch (error: any) {
-      lastError = error;
-      
+    } catch (error: unknown) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+
       if (attempt < retries) {
         // Exponential backoff
         await new Promise((resolve) => setTimeout(resolve, retryDelay * Math.pow(2, attempt)));
@@ -85,8 +85,8 @@ async function fetchWithRetry(
 export const apiClient = {
   get: (url: string, options?: ApiRequestOptions) =>
     fetchWithRetry(url, { ...options, method: 'GET' }),
-  
-  post: (url: string, body?: any, options?: ApiRequestOptions) =>
+
+  post: (url: string, body?: Record<string, unknown> | unknown[], options?: ApiRequestOptions) =>
     fetchWithRetry(url, {
       ...options,
       method: 'POST',
@@ -96,8 +96,8 @@ export const apiClient = {
       },
       body: body ? JSON.stringify(body) : undefined,
     }),
-  
-  put: (url: string, body?: any, options?: ApiRequestOptions) =>
+
+  put: (url: string, body?: Record<string, unknown> | unknown[], options?: ApiRequestOptions) =>
     fetchWithRetry(url, {
       ...options,
       method: 'PUT',
@@ -107,11 +107,11 @@ export const apiClient = {
       },
       body: body ? JSON.stringify(body) : undefined,
     }),
-  
+
   delete: (url: string, options?: ApiRequestOptions) =>
     fetchWithRetry(url, { ...options, method: 'DELETE' }),
-  
-  patch: (url: string, body?: any, options?: ApiRequestOptions) =>
+
+  patch: (url: string, body?: Record<string, unknown> | unknown[], options?: ApiRequestOptions) =>
     fetchWithRetry(url, {
       ...options,
       method: 'PATCH',

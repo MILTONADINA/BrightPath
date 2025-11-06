@@ -65,8 +65,8 @@ export function CreateFeeStructureDialog({
       toast.success("Fee structure created successfully");
       form.reset();
       onOpenChange(false);
-    } catch (error: any) {
-      toast.error(error.message || "Failed to create fee structure");
+    } catch (error: unknown) {
+      toast.error((error instanceof Error ? error.message : String(error)) || "Failed to create fee structure");
     } finally {
       setIsLoading(false);
     }

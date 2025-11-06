@@ -16,35 +16,35 @@ const PHONE_REGEX = /(\+?\d{1,4}[\s-]?)?\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{4}/g;
 /**
  * Redact sensitive fields from an object
  */
-export function redactPII<T extends Record<string, any>>(obj: T): T {
+export function redactPII<T extends Record<string, unknown>>(obj: T): T {
   if (!obj || typeof obj !== 'object') return obj;
-  
+
   const redacted = { ...obj };
-  
+
   for (const key in redacted) {
     const value = redacted[key];
     const lowerKey = key.toLowerCase();
-    
+
     // Redact known PII fields
     if (PII_FIELDS.some(field => lowerKey.includes(field))) {
       if (typeof value === 'string' && value.length > 0) {
-        redacted[key] = '[REDACTED]' as any;
+        redacted[key] = '[REDACTED]' as T[Extract<keyof T, string>];
       }
     }
-    
+
     // Recursively redact nested objects
     if (value && typeof value === 'object' && !Array.isArray(value)) {
       redacted[key] = redactPII(value);
     }
-    
+
     // Redact arrays of objects
     if (Array.isArray(value)) {
-      redacted[key] = value.map(item => 
-        typeof item === 'object' ? redactPII(item) : item
-      ) as any;
+      redacted[key] = value.map(item =>
+        typeof item === 'object' && item !== null ? redactPII(item as Record<string, unknown>) : item
+      ) as T[Extract<keyof T, string>];
     }
   }
-  
+
   return redacted;
 }
 
@@ -53,7 +53,7 @@ export function redactPII<T extends Record<string, any>>(obj: T): T {
  */
 export function redactPIIFromText(text: string): string {
   if (!text || typeof text !== 'string') return text;
-  
+
   return text
     .replace(EMAIL_REGEX, '[EMAIL]')
     .replace(PHONE_REGEX, '[PHONE]');
@@ -63,38 +63,38 @@ export function redactPIIFromText(text: string): string {
  * Safe logger that automatically redacts PII
  */
 export const safeLogger = {
-  log: (...args: any[]) => {
-    const redacted = args.map(arg => 
+  log: (...args: unknown[]) => {
+    const redacted = args.map(arg =>
       typeof arg === 'object' ? redactPII(arg) : redactPIIFromText(String(arg))
     );
     console.log('[SAFE]', ...redacted);
   },
-  
-  error: (...args: any[]) => {
-    const redacted = args.map(arg => 
+
+  error: (...args: unknown[]) => {
+    const redacted = args.map(arg =>
       typeof arg === 'object' ? redactPII(arg) : redactPIIFromText(String(arg))
     );
     console.error('[SAFE]', ...redacted);
   },
-  
-  warn: (...args: any[]) => {
-    const redacted = args.map(arg => 
+
+  warn: (...args: unknown[]) => {
+    const redacted = args.map(arg =>
       typeof arg === 'object' ? redactPII(arg) : redactPIIFromText(String(arg))
     );
     console.warn('[SAFE]', ...redacted);
   },
-  
+
   /**
    * Log row-level info with minimal details (no PII)
    */
   logRow: (rowNum: number, status: 'processing' | 'success' | 'error', message?: string) => {
     console.log(`[SAFE] Row ${rowNum}: ${status}${message ? ` - ${message}` : ''}`);
   },
-  
+
   /**
    * Log aggregate metrics only (safe)
    */
-  logMetrics: (metrics: { total?: number; success?: number; failed?: number; [key: string]: any }) => {
+  logMetrics: (metrics: { total?: number; success?: number; failed?: number; [key: string]: unknown }) => {
     console.log('[SAFE] Metrics:', metrics);
   }
 };
@@ -102,11 +102,11 @@ export const safeLogger = {
 /**
  * Create a sanitized error message for user display
  */
-export function sanitizeErrorMessage(error: any): string {
+export function sanitizeErrorMessage(error: unknown): string {
   if (!error) return 'Unknown error';
-  
-  const message = error.message || String(error);
-  
+
+  const message = (error instanceof Error ? error.message : String(error));
+
   // Redact PII from error messages
   return redactPIIFromText(message)
     .replace(/user_id|profile_id|tenant_id=[a-f0-9-]+/gi, '[ID]')

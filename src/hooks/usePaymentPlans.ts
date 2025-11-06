@@ -32,7 +32,7 @@ export function usePaymentPlans(studentId?: string) {
     queryKey: ["payment-plans", studentId, profile?.tenant_id],
     queryFn: async () => {
       let query = supabase
-        .from("payment_plans" as any)
+        .from("payment_plans")
         .select("*")
         .eq("tenant_id", profile?.tenant_id!)
         .order("created_at", { ascending: false });
@@ -51,7 +51,7 @@ export function usePaymentPlans(studentId?: string) {
   const createMutation = useMutation({
     mutationFn: async (planData: Omit<PaymentPlan, 'id' | 'created_at' | 'tenant_id' | 'installments_paid' | 'status'>) => {
       const { data, error } = await supabase
-        .from("payment_plans" as any)
+        .from("payment_plans")
         .insert({
           ...planData,
           tenant_id: profile?.tenant_id!,
@@ -69,10 +69,10 @@ export function usePaymentPlans(studentId?: string) {
         description: "Installment schedule has been set up successfully.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to create payment plan",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },
@@ -87,7 +87,7 @@ export function usePaymentPlans(studentId?: string) {
       const newStatus = newInstallmentsPaid >= plan.num_installments ? 'completed' : 'active';
 
       const { error } = await supabase
-        .from("payment_plans" as any)
+        .from("payment_plans")
         .update({
           installments_paid: newInstallmentsPaid,
           status: newStatus,
@@ -103,10 +103,10 @@ export function usePaymentPlans(studentId?: string) {
         description: "Installment payment has been logged.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to record payment",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },

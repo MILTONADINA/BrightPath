@@ -66,7 +66,7 @@ export default function AcceptInvitation() {
 
       setInvitation(data);
       setLoading(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError("Failed to load invitation");
       setLoading(false);
     }
@@ -177,7 +177,7 @@ export default function AcceptInvitation() {
       setTimeout(() => {
         navigate("/");
       }, 1000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(err.message || "Failed to accept invitation");
       setSubmitting(false);
     }

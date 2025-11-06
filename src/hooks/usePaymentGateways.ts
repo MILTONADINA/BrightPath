@@ -8,7 +8,7 @@ export interface PaymentGateway {
   id: string;
   tenant_id: string;
   provider: PaymentProvider;
-  config: any;
+  config: unknown;
   is_active: boolean;
   is_test_mode: boolean;
   created_at: string;
@@ -25,7 +25,7 @@ export interface PaymentTransaction {
   currency: string;
   status: "pending" | "processing" | "completed" | "failed" | "refunded";
   payment_method?: string;
-  metadata: any;
+  metadata?: Record<string, unknown>;
   error_message?: string;
   created_at: string;
   completed_at?: string;
@@ -39,7 +39,7 @@ export function usePaymentGateways() {
     queryKey: ["payment-gateways"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("payment_gateways" as any)
+        .from("payment_gateways")
         .select("*")
         .order("created_at", { ascending: false });
 
@@ -51,11 +51,11 @@ export function usePaymentGateways() {
   const configureGateway = useMutation({
     mutationFn: async (params: {
       provider: PaymentProvider;
-      config: any;
+      config: unknown;
       is_test_mode?: boolean;
     }) => {
       const { data, error } = await supabase
-        .from("payment_gateways" as any)
+        .from("payment_gateways")
         .upsert({
           provider: params.provider,
           config: params.config,
@@ -87,7 +87,7 @@ export function usePaymentGateways() {
   const toggleGateway = useMutation({
     mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
       const { data, error } = await supabase
-        .from("payment_gateways" as any)
+        .from("payment_gateways")
         .update({ is_active })
         .eq("id", id)
         .select()
@@ -125,7 +125,7 @@ export function usePaymentTransactions(filters?: { status?: string; invoice_id?:
     queryKey: ["payment-transactions", filters],
     queryFn: async () => {
       let query = supabase
-        .from("payment_transactions" as any)
+        .from("payment_transactions")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(100);

@@ -8,7 +8,7 @@ export interface TenantFeatureFlag {
   feature_key: string;
   is_enabled: boolean;
   rollout_percentage?: number;
-  metadata: any;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }

@@ -32,7 +32,7 @@ export function useStudentAnalytics() {
         .eq("status", "active");
 
       const classDistribution: Record<string, number> = {};
-      enrollments?.forEach((e: any) => {
+      enrollments?.forEach((e: unknown) => {
         const className = e.class_sections.name;
         classDistribution[className] = (classDistribution[className] || 0) + 1;
       });
@@ -80,7 +80,7 @@ export function useAcademicAnalytics() {
 
       const subjectPerformance: Record<string, { total: number; count: number; name: string }> = {};
 
-      grades?.forEach((g: any) => {
+      grades?.forEach((g: unknown) => {
         // Safely access nested properties with null checks
         const courseCode = g?.assessment?.course?.code || "Unknown";
         const courseName = g?.assessment?.course?.name || "Unknown";
@@ -109,7 +109,7 @@ export function useAcademicAnalytics() {
         A: 0, B: 0, C: 0, D: 0, E: 0, F: 0
       };
 
-      grades?.forEach((g: any) => {
+      grades?.forEach((g: unknown) => {
         const score = Number(g?.score || 0);
         // Only process valid scores
         if (isNaN(score) || score < 0 || score > 100) {
@@ -306,7 +306,7 @@ export function useStaffAnalytics() {
 
       const departmentDistribution: Record<string, number> = {};
       staffDepts?.forEach((sd) => {
-        const deptName = (sd.departments as any)?.name;
+        const deptName = (sd.departments as { name?: string })?.name;
         if (deptName) {
           departmentDistribution[deptName] = (departmentDistribution[deptName] || 0) + 1;
         }

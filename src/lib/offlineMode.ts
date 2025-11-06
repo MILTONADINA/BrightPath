@@ -46,7 +46,7 @@ export const disableOfflineMode = () => {
 /**
  * Handle Supabase errors and enable offline mode if needed
  */
-export const handleSupabaseError = (error: any): boolean => {
+export const handleSupabaseError = (error: unknown): boolean => {
   if (!error) return false;
 
   // Network errors

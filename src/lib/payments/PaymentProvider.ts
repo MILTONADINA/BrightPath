@@ -12,7 +12,7 @@ export interface PaymentInitiateRequest {
   email?: string;
   reference: string;
   description?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 export interface PaymentInitiateResponse {
@@ -39,14 +39,14 @@ export interface WebhookPayload {
   currency: string;
   reference: string;
   timestamp: string;
-  raw: any;
+  raw: unknown;
 }
 
 export interface PaymentProvider {
   name: string;
   initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse>;
   getStatus(transactionId: string): Promise<PaymentStatusResponse>;
-  verifyWebhook(payload: any, signature: string): Promise<WebhookPayload | null>;
+  verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null>;
 }
 
 /**
@@ -92,7 +92,7 @@ export class MPesaProvider implements PaymentProvider {
     };
   }
 
-  async verifyWebhook(payload: any, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
     // Stub - actual webhook verification logic
     return null;
   }
@@ -129,7 +129,7 @@ export class MTNMoMoProvider implements PaymentProvider {
     };
   }
 
-  async verifyWebhook(payload: any, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
     return null;
   }
 }
@@ -163,7 +163,7 @@ export class AirtelMoneyProvider implements PaymentProvider {
     };
   }
 
-  async verifyWebhook(payload: any, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
     return null;
   }
 }
@@ -191,7 +191,7 @@ export class CardProvider implements PaymentProvider {
     };
   }
 
-  async verifyWebhook(payload: any, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
     return null;
   }
 }
@@ -218,7 +218,7 @@ export class BankProvider implements PaymentProvider {
     };
   }
 
-  async verifyWebhook(payload: any, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
     return null;
   }
 }
@@ -264,7 +264,7 @@ export class PaymentManager {
 
   async verifyWebhook(
     providerName: string,
-    payload: any,
+    payload: Record<string, unknown>,
     signature: string
   ): Promise<WebhookPayload | null> {
     const provider = this.providers.get(providerName);

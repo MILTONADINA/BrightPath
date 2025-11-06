@@ -147,19 +147,19 @@ export function getPasswordValidation(options?: {
   let schema = z.string().min(minLength, `Password must be at least ${minLength} characters`);
 
   if (requireUppercase) {
-    schema = schema.regex(/[A-Z]/, 'Password must contain at least one uppercase letter') as any;
+    schema = schema.regex(/[A-Z]/, 'Password must contain at least one uppercase letter') as unknown;
   }
   if (requireLowercase) {
-    schema = schema.regex(/[a-z]/, 'Password must contain at least one lowercase letter') as any;
+    schema = schema.regex(/[a-z]/, 'Password must contain at least one lowercase letter') as unknown;
   }
   if (requireNumbers) {
-    schema = schema.regex(/\d/, 'Password must contain at least one number') as any;
+    schema = schema.regex(/\d/, 'Password must contain at least one number') as unknown;
   }
   if (requireSpecialChars) {
     schema = schema.regex(
       /[!@#$%^&*(),.?":{}|<>]/,
       'Password must contain at least one special character'
-    ) as any;
+    ) as unknown;
   }
 
   return schema;

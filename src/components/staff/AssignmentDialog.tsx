@@ -99,7 +99,7 @@ export function CreateAssignmentDialog({
                   <SelectValue placeholder="Select teacher" />
                 </SelectTrigger>
                 <SelectContent>
-                  {staff?.map((s: any) => (
+                  {staff?.map((s: unknown) => (
                     <SelectItem key={s.id} value={s.id}>
                       {s.profiles?.full_name || "N/A"}
                     </SelectItem>
@@ -119,7 +119,7 @@ export function CreateAssignmentDialog({
                   <SelectValue placeholder="Select course" />
                 </SelectTrigger>
                 <SelectContent>
-                  {courses?.map((course: any) => (
+                  {courses?.map((course: unknown) => (
                     <SelectItem key={course.id} value={course.id}>
                       {course.code} - {course.name}
                     </SelectItem>
@@ -139,7 +139,7 @@ export function CreateAssignmentDialog({
                   <SelectValue placeholder="Select class section" />
                 </SelectTrigger>
                 <SelectContent>
-                  {classSections?.map((section: any) => (
+                  {classSections?.map((section: unknown) => (
                     <SelectItem key={section.id} value={section.id}>
                       {section.name}
                     </SelectItem>

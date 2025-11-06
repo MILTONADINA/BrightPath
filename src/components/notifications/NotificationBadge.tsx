@@ -52,17 +52,17 @@ export function NotificationBadge() {
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case "high":
-        return "text-red-500";
+        return "text-destructive";
       case "normal":
-        return "text-blue-500";
+        return "text-primary";
       case "low":
-        return "text-gray-500";
+        return "text-muted-foreground";
       default:
-        return "text-gray-500";
+        return "text-muted-foreground";
     }
   };
 
-  const getTypeIcon = (type: string) => {
+  const getTypeIcon = () => {
     return <Bell className="h-4 w-4" />;
   };
 
@@ -111,7 +111,7 @@ export function NotificationBadge() {
                 >
                   <div className="flex items-start gap-3">
                     <div className={getPriorityColor(notification.priority)}>
-                      {getTypeIcon(notification.type)}
+                      {getTypeIcon()}
                     </div>
                     <div className="flex-1 space-y-1">
                       <p className="font-medium text-sm">{notification.title}</p>
@@ -125,7 +125,7 @@ export function NotificationBadge() {
                       </p>
                     </div>
                     {!notification.read && (
-                      <div className="h-2 w-2 rounded-full bg-blue-500" />
+                      <div className="h-2 w-2 rounded-full bg-primary" />
                     )}
                   </div>
                 </div>

@@ -30,7 +30,7 @@ interface PaymentGatewayCardProps {
 export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardProps) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
-  const [formData, setFormData] = useState<Record<string, any>>({});
+  const [formData, setFormData] = useState<Record<string, unknown>>({});
   const [isConfiguring, setIsConfiguring] = useState(false);
 
   // Fetch existing settings
@@ -38,26 +38,26 @@ export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardP
     queryKey: ["payment-gateway", profile?.tenant_id, gateway.key],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("payment_gateway_settings" as any)
+        .from("payment_gateway_settings")
         .select("id, tenant_id, provider, config, is_active, is_test_mode, created_at, updated_at")
         .eq("tenant_id", profile?.tenant_id)
         .eq("provider", gateway.key)
         .maybeSingle();
 
       if (error && error.code !== "PGRST116") throw error;
-      return data as any;
+      return data as unknown;
     },
     enabled: !!profile?.tenant_id,
   });
 
   useEffect(() => {
     if (settings?.config) {
-      setFormData(settings.config as any);
+      setFormData(settings.config as unknown);
     }
   }, [settings]);
 
   const saveMutation = useMutation({
-    mutationFn: async (data: { config: Record<string, any>; is_enabled: boolean }) => {
+    mutationFn: async (data: { config: Record<string, unknown>; is_enabled: boolean }) => {
       const payload = {
         tenant_id: profile?.tenant_id,
         country_code: countryCode,
@@ -70,14 +70,14 @@ export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardP
 
       if (settings?.id) {
         const { error } = await supabase
-          .from("payment_gateway_settings" as any)
-          .update(payload as any)
+          .from("payment_gateway_settings")
+          .update(payload as unknown)
           .eq("id", settings.id);
         if (error) throw error;
       } else {
         const { error } = await supabase
-          .from("payment_gateway_settings" as any)
-          .insert(payload as any);
+          .from("payment_gateway_settings")
+          .insert(payload as unknown);
         if (error) throw error;
       }
     },

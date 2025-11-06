@@ -134,11 +134,11 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
         title: "Invitation created!",
         description: "Share the link and temporary password with the user",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Create invitation error:", error);
       toast({
         title: "Error",
-        description: error.message || "Failed to create invitation",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to create invitation",
         variant: "destructive",
       });
     } finally {

@@ -14,10 +14,25 @@ export function LoadingSpinner({ size = "md", text, className }: LoadingSpinnerP
     lg: "h-20 w-20 sm:h-14 sm:w-14",
   };
 
+  const loadingText = text || "Loading...";
+
   return (
-    <div className={cn("flex flex-col items-center justify-center gap-5 sm:gap-3", className)}>
-      <Loader2 className={cn("animate-spin text-primary", sizeClasses[size])} />
-      {text && <p className="text-xl sm:text-base text-muted-foreground">{text}</p>}
+    <div
+      className={cn("flex flex-col items-center justify-center gap-5 sm:gap-3", className)}
+      role="status"
+      aria-live="polite"
+      aria-label={loadingText}
+    >
+      <Loader2
+        className={cn("animate-spin text-primary", sizeClasses[size])}
+        aria-hidden="true"
+      />
+      {text && (
+        <p className="text-xl sm:text-base text-muted-foreground" aria-hidden="false">
+          {text}
+        </p>
+      )}
+      {!text && <span className="sr-only">{loadingText}</span>}
     </div>
   );
 }

@@ -43,7 +43,7 @@ export interface TransferStudentData {
  * Get current class for a student
  */
 export async function getCurrentClass(studentId: string): Promise<string | null> {
-  const { data, error } = await (supabase as any).rpc('get_current_class', {
+  const { data, error } = await (supabase as Record<string, unknown>).rpc('get_current_class', {
     p_student_id: studentId
   });
 
@@ -61,7 +61,7 @@ export async function getCurrentClass(studentId: string): Promise<string | null>
 export async function getStudentEnrollmentHistory(
   studentId: string
 ): Promise<EnrollmentHistory[]> {
-  const { data, error } = await (supabase as any)
+  const { data, error } = await (supabase as Record<string, unknown>)
     .from('enrollment_history')
     .select('*')
     .eq('student_id', studentId)
@@ -77,7 +77,7 @@ export async function getStudentEnrollmentHistory(
 export async function getCurrentEnrollment(
   studentId: string
 ): Promise<EnrollmentHistory | null> {
-  const { data, error } = await (supabase as any)
+  const { data, error } = await (supabase as Record<string, unknown>)
     .from('enrollment_history')
     .select('*')
     .eq('student_id', studentId)
@@ -104,7 +104,7 @@ export async function createEnrollment(
       return { success: false, error: 'Not authenticated' };
     }
 
-    const { data: profile } = await (supabase as any)
+    const { data: profile } = await (supabase as Record<string, unknown>)
       .from('profiles')
       .select('tenant_id')
       .eq('id', user.id)
@@ -114,7 +114,7 @@ export async function createEnrollment(
       return { success: false, error: 'User profile not found' };
     }
 
-    const { data, error } = await (supabase as any)
+    const { data, error } = await (supabase as Record<string, unknown>)
       .from('enrollment_history')
       .insert({
         ...enrollmentData,
@@ -126,9 +126,9 @@ export async function createEnrollment(
     if (error) throw error;
 
     return { success: true, enrollment: data };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Create enrollment error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -144,7 +144,7 @@ export async function transferStudent(
       return { success: false, error: 'Not authenticated' };
     }
 
-    const { data: profile } = await (supabase as any)
+    const { data: profile } = await (supabase as Record<string, unknown>)
       .from('profiles')
       .select('tenant_id')
       .eq('id', user.id)
@@ -157,7 +157,7 @@ export async function transferStudent(
     const transferDate = transferData.transfer_date || new Date().toISOString();
 
     // Close current enrollment
-    const { error: closeError } = await (supabase as any)
+    const { error: closeError } = await (supabase as Record<string, unknown>)
       .from('enrollment_history')
       .update({
         exited_at: transferDate,
@@ -170,7 +170,7 @@ export async function transferStudent(
     if (closeError) throw closeError;
 
     // Create new enrollment
-    const { error: createError } = await (supabase as any)
+    const { error: createError } = await (supabase as Record<string, unknown>)
       .from('enrollment_history')
       .insert({
         student_id: transferData.student_id,
@@ -184,9 +184,9 @@ export async function transferStudent(
     if (createError) throw createError;
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Transfer student error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -204,7 +204,7 @@ export async function markStudentRepeating(
       return { success: false, error: 'Not authenticated' };
     }
 
-    const { data: profile } = await (supabase as any)
+    const { data: profile } = await (supabase as Record<string, unknown>)
       .from('profiles')
       .select('tenant_id')
       .eq('id', user.id)
@@ -217,7 +217,7 @@ export async function markStudentRepeating(
     const now = new Date().toISOString();
 
     // Close current enrollment
-    const { error: closeError } = await (supabase as any)
+    const { error: closeError } = await (supabase as Record<string, unknown>)
       .from('enrollment_history')
       .update({
         exited_at: now,
@@ -230,7 +230,7 @@ export async function markStudentRepeating(
     if (closeError) throw closeError;
 
     // Create new enrollment for repeat
-    const { error: createError } = await (supabase as any)
+    const { error: createError } = await (supabase as Record<string, unknown>)
       .from('enrollment_history')
       .insert({
         student_id: studentId,
@@ -243,9 +243,9 @@ export async function markStudentRepeating(
     if (createError) throw createError;
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Mark student repeating error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -259,7 +259,7 @@ export async function exitStudent(
   exitDate?: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as any)
+    const { error } = await (supabase as Record<string, unknown>)
       .from('enrollment_history')
       .update({
         exited_at: exitDate || new Date().toISOString(),
@@ -272,9 +272,9 @@ export async function exitStudent(
     if (error) throw error;
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Exit student error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -284,7 +284,7 @@ export async function exitStudent(
 export async function getClassEnrollmentHistory(
   classId: string
 ): Promise<EnrollmentHistory[]> {
-  const { data, error } = await (supabase as any)
+  const { data, error } = await (supabase as Record<string, unknown>)
     .from('enrollment_history')
     .select('*')
     .eq('class_section_id', classId)
@@ -300,7 +300,7 @@ export async function getClassEnrollmentHistory(
 export async function getCurrentClassEnrollments(
   classId: string
 ): Promise<EnrollmentHistory[]> {
-  const { data, error } = await (supabase as any)
+  const { data, error } = await (supabase as Record<string, unknown>)
     .from('enrollment_history')
     .select('*')
     .eq('class_section_id', classId)

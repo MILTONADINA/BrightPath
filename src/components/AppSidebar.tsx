@@ -34,21 +34,21 @@ import { Separator } from "@/components/ui/separator";
 const getMenuItems = (): Array<{
   title: string;
   url: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   isLogout?: boolean;
 }> => {
   return [
     // Platform Admin
     { title: "Platform Dashboard", url: "/platform-admin/dashboard", icon: Home },
     { title: "Tenant Directory", url: "/platform-admin/tenants", icon: Building },
-    
+
     // Owner
     { title: "Subscriptions", url: "/platform-admin/subscriptions", icon: CreditCard },
     { title: "Principal Transfers", url: "/platform-admin/transfers", icon: UserCheck },
     { title: "Country Presets", url: "/platform-admin/presets", icon: UserCog },
     { title: "Feature Flags", url: "/platform-admin/feature-flags", icon: BookOpen },
     { title: "System Settings", url: "/platform-admin/settings", icon: UserCog },
-    
+
     // Admin
     { title: "Dashboard", url: "/dashboard", icon: Home },
     { title: "Users & Roles", url: "/user-management", icon: Users },
@@ -59,26 +59,26 @@ const getMenuItems = (): Array<{
     { title: "Integrations", url: "/integrations", icon: BookOpen },
     { title: "Comms Settings", url: "/communication/settings", icon: MessageSquare },
     { title: "Data Tools", url: "/data-tools", icon: BookOpen },
-    
+
     // Principal
     { title: "Analytics", url: "/analytics", icon: BarChart3 },
     { title: "Reports", url: "/reports", icon: BookOpen },
     { title: "Approvals", url: "/approvals", icon: UserCheck },
     { title: "Grade Release", url: "/grades/release", icon: BookOpen },
     { title: "Broadcast Comms", url: "/communication/broadcast", icon: MessageSquare },
-    
+
     // Exam Officer
     { title: "Assessments", url: "/assessments/manage", icon: BookOpen },
     { title: "Verification", url: "/assessments/verification", icon: UserCheck },
     { title: "Exam Schedule", url: "/exams/schedule", icon: Calendar },
     { title: "Exam Reports", url: "/exams/reports", icon: BarChart3 },
-    
+
     // HOD
     { title: "Department Dashboard", url: "/department/courses", icon: Home },
     { title: "Dept Staff", url: "/department/staff", icon: Users },
     { title: "Dept Grades", url: "/department/grades", icon: BookOpen },
     { title: "Dept Comms", url: "/department/communication", icon: MessageSquare },
-    
+
     // Finance
     { title: "Finance Dashboard", url: "/dashboard", icon: Home },
     { title: "Fee Profiles", url: "/fees/profiles", icon: CreditCard },
@@ -88,7 +88,7 @@ const getMenuItems = (): Array<{
     { title: "Reconciliation", url: "/payments/reconcile", icon: UserCheck },
     { title: "Aging Reports", url: "/reports/aging", icon: BarChart3 },
     { title: "Finance Reports", url: "/reports/finance", icon: BarChart3 },
-    
+
     // Teacher
     { title: "My Classes", url: "/my-classes", icon: Users },
     { title: "Attendance", url: "/attendance", icon: UserCheck },
@@ -97,7 +97,7 @@ const getMenuItems = (): Array<{
     { title: "Materials", url: "/materials", icon: Library },
     { title: "My Calendar", url: "/calendar", icon: Calendar },
     { title: "Communication", url: "/communication", icon: MessageSquare },
-    
+
     // Parent
     { title: "Parent Home", url: "/parent-dashboard", icon: Home },
     { title: "Child Grades", url: "/child/grades", icon: BookOpen },
@@ -105,7 +105,7 @@ const getMenuItems = (): Array<{
     { title: "Fees & Payment", url: "/fees", icon: CreditCard },
     { title: "Messages", url: "/communication", icon: MessageSquare },
     { title: "Profile", url: "/profile", icon: Users },
-    
+
     // Student
     { title: "Student Home", url: "/dashboard", icon: Home },
     { title: "My Grades", url: "/grades", icon: BookOpen },
@@ -114,11 +114,11 @@ const getMenuItems = (): Array<{
     { title: "Course Materials", url: "/courses/materials", icon: Library },
     { title: "My Fees", url: "/fees", icon: CreditCard },
     { title: "Messages", url: "/messages", icon: MessageSquare },
-    
+
     // School Admin
     { title: "School Network", url: "/school-admin/institutions", icon: Building2 },
     { title: "Network Dashboard", url: "/school-admin/dashboard", icon: Home },
-    
+
     // Logout (all roles)
     {
       title: "Logout",
@@ -139,17 +139,17 @@ export function AppSidebar() {
   const isActive = (url: string) => location.pathname === url;
 
   const menuItems = getMenuItems();
-  
+
   // Strict filtering: only show items user can access via capabilities
   const visibleMenuItems = menuItems.filter((item) => {
     // Always show logout
     if (item.isLogout) return true;
-    
+
     // Check route access capability
     if (item.url !== "#") {
       return canAccessRoute(item.url);
     }
-    
+
     return false;
   });
 

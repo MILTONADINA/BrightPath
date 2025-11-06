@@ -72,7 +72,7 @@ export function CountrySettingsCard({ tenantId }: CountrySettingsCardProps) {
         <div className="pt-4 border-t">
           <h4 className="text-sm font-medium mb-2">Education System</h4>
           <div className="flex flex-wrap gap-2">
-            {education.levels?.slice(0, 3).map((level: any, index: number) => (
+            {education.levels?.slice(0, 3).map((level: unknown, index: number) => (
               <Badge key={index} variant="outline">
                 {level.name}
               </Badge>
@@ -88,7 +88,7 @@ export function CountrySettingsCard({ tenantId }: CountrySettingsCardProps) {
         <div className="pt-4 border-t">
           <h4 className="text-sm font-medium mb-2">Grading Scale</h4>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-            {education.gradeScales?.slice(0, 6).map((scale: any, index: number) => (
+            {education.gradeScales?.slice(0, 6).map((scale: unknown, index: number) => (
               <div key={index} className="text-center p-2 border rounded-md">
                 <div className="font-bold">{scale.grade}</div>
                 <div className="text-xs text-muted-foreground">

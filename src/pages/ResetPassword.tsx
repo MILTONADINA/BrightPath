@@ -96,10 +96,10 @@ export default function ResetPassword() {
       });
 
       navigate("/auth");
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to reset password",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to reset password",
         variant: "destructive"
       });
     } finally {

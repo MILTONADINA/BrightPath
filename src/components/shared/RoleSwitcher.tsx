@@ -15,7 +15,7 @@ import { useState } from "react";
  */
 export function RoleSwitcher() {
   const { userRoles, roleHierarchy } = useRoleHierarchy();
-  const [activeRole, setActiveRole] = useState<string>((userRoles as any)[0]?.role || "");
+  const [activeRole, setActiveRole] = useState<string>((userRoles as unknown)[0]?.role || "");
 
   // Only show if user has multiple roles
   if (!userRoles || userRoles.length <= 1) {
@@ -41,7 +41,7 @@ export function RoleSwitcher() {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {(userRoles as any[]).map((roleAssignment: any) => {
+          {(userRoles as any[]).map((roleAssignment: unknown) => {
             const level = getRoleLevel(roleAssignment.role);
             return (
               <SelectItem

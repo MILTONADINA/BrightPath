@@ -130,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         // Normalize roles preserving 'owner' and adding backward-compatible aliases
         const normalized: UserRole[] = [];
-        (rolesData || []).forEach((r: any) => {
+        (rolesData || []).forEach((r: unknown) => {
           const raw = String(r.role);
           if (raw === 'vendor') {
             normalized.push({ role: 'platform_admin' });
@@ -226,7 +226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // If username, look up email
     if (!isEmail) {
       try {
-        const { data: identity } = await (supabase as any)
+        const { data: identity } = await (supabase as Record<string, unknown>)
           .from('user_identity')
           .select('user_id')
           .eq('canonical_username', identifier.toLowerCase())
@@ -259,7 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          await (supabase as any)
+          await (supabase as Record<string, unknown>)
             .from('user_identity')
             .update({ last_reauth_at: new Date().toISOString() })
             .eq('user_id', user.id);

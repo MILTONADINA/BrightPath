@@ -44,7 +44,7 @@ export function AttendanceAlertsCard() {
     },
   ];
 
-  const getNotificationRoute = (alert: any) => {
+  const getNotificationRoute = (alert: unknown) => {
     if (hasRole('teacher')) {
       return {
         route: 'Class Teacher',
@@ -71,7 +71,7 @@ export function AttendanceAlertsCard() {
     };
   };
 
-  const handleNotify = (alert: any) => {
+  const handleNotify = (alert: unknown) => {
     setSelectedAlert(alert);
     setShowCommunicationDialog(true);
     
@@ -168,7 +168,7 @@ export function AttendanceAlertsCard() {
 interface AttendanceNotificationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  alert: any;
+  alert: unknown;
 }
 
 function AttendanceNotificationDialog({ open, onOpenChange, alert }: AttendanceNotificationDialogProps) {

@@ -179,7 +179,7 @@ export function CustomPlanBuilder() {
       }
     }
 
-    let monthlyPrice = basePrice;
+    const monthlyPrice = basePrice;
     let annualPrice = basePrice * 12;
 
     // Apply annual discount

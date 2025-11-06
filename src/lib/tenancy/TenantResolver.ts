@@ -28,8 +28,8 @@ class TenantResolverService {
 
     // Fetch from platform.tenants_registry
     try {
-      // @ts-ignore - platform schema not in types yet
-      const { data, error } = await (supabase as any)
+      // @ts-expect-error - platform schema not in types yet
+      const { data, error } = await (supabase as Record<string, unknown>)
         .from("tenants_registry")
         .select("*")
         .eq("id", tenantId)
@@ -46,7 +46,7 @@ class TenantResolverService {
         return info;
       }
 
-      const record = data as any;
+      const record = data as { id: string; schema_name: string | null; isolation_type: string };
       const info: TenantInfo = {
         tenantId: record.id,
         schemaName: record.schema_name,
@@ -73,14 +73,14 @@ class TenantResolverService {
    */
   async registerTenant(tenantId: string, schemaName: string): Promise<void> {
     try {
-      // @ts-ignore - platform schema not in types yet
-      const { error } = await (supabase as any)
+      // @ts-expect-error - platform schema not in types yet
+      const { error } = await (supabase as Record<string, unknown>)
         .from("tenants_registry")
         .insert({
           id: tenantId,
           schema_name: schemaName,
           isolation_type: "per_schema",
-        } as any);
+        } as Record<string, unknown>);
 
       if (error) throw error;
 

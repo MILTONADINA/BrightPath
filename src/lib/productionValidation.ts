@@ -41,12 +41,12 @@ export class ProductionValidator {
         status: error ? 'fail' : 'pass',
         message: error ? 'Database connection failed' : 'Database connection successful'
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.addResult({
         category: 'Database',
         status: 'fail',
         message: 'Database connectivity error',
-        details: error.message
+        details: (error instanceof Error ? error.message : String(error))
       });
     }
   }
@@ -112,12 +112,12 @@ export class ProductionValidator {
           invalidInvoices: invoices?.length || 0
         }
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.addResult({
         category: 'Data Integrity',
         status: 'fail',
         message: 'Data integrity check failed',
-        details: error.message
+        details: (error instanceof Error ? error.message : String(error))
       });
     }
   }
@@ -152,12 +152,12 @@ export class ProductionValidator {
           : `${slowQueries} slow queries detected`,
         details: { slowQueries, totalChecked: queries.length }
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.addResult({
         category: 'Performance',
         status: 'fail',
         message: 'Performance check failed',
-        details: error.message
+        details: (error instanceof Error ? error.message : String(error))
       });
     }
   }
@@ -187,12 +187,12 @@ export class ProductionValidator {
         message: `${passedChecks}/${checks.length} security checks passed`,
         details: checks
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.addResult({
         category: 'Security Settings',
         status: 'warning',
         message: 'Some security checks could not be completed',
-        details: error.message
+        details: (error instanceof Error ? error.message : String(error))
       });
     }
   }
@@ -236,12 +236,12 @@ export class ProductionValidator {
           : 'All integrations ready for production',
         details: integrations
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.addResult({
         category: 'Integrations',
         status: 'warning',
         message: 'Integration readiness check incomplete',
-        details: error.message
+        details: (error instanceof Error ? error.message : String(error))
       });
     }
   }
@@ -259,12 +259,12 @@ export class ProductionValidator {
         message: 'Authentication system configured',
         details: { hasSession: !!session }
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.addResult({
         category: 'Authentication',
         status: 'fail',
         message: 'Authentication check failed',
-        details: error.message
+        details: (error instanceof Error ? error.message : String(error))
       });
     }
   }
@@ -298,12 +298,12 @@ export class ProductionValidator {
         message: 'Error handling infrastructure in place',
         details: { hasErrorBoundary }
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.addResult({
         category: 'Error Handling',
         status: 'warning',
         message: 'Could not verify error handling',
-        details: error.message
+        details: (error instanceof Error ? error.message : String(error))
       });
     }
   }
@@ -327,12 +327,12 @@ export class ProductionValidator {
         message: `${passedChecks}/${totalChecks} accessibility checks passed`,
         details: checks
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.addResult({
         category: 'Accessibility',
         status: 'warning',
         message: 'Accessibility check incomplete',
-        details: error.message
+        details: (error instanceof Error ? error.message : String(error))
       });
     }
   }
@@ -354,12 +354,12 @@ export class ProductionValidator {
           : 'Responsive design may need attention',
         details: { hasViewport, hasResponsiveContainers }
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.addResult({
         category: 'Responsive Design',
         status: 'warning',
         message: 'Responsive design check incomplete',
-        details: error.message
+        details: (error instanceof Error ? error.message : String(error))
       });
     }
   }

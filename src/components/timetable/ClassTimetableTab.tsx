@@ -51,7 +51,7 @@ export function ClassTimetableTab() {
       return;
     }
 
-    const className = classSections?.find((c: any) => c.id === selectedClass)?.name || "Class";
+    const className = classSections?.find((c: unknown) => c.id === selectedClass)?.name || "Class";
     
     try {
       printTimetable(timetable, className, profile?.school_id ? "School Timetable" : undefined);
@@ -78,7 +78,7 @@ export function ClassTimetableTab() {
       return;
     }
 
-    const className = classSections?.find((c: any) => c.id === selectedClass)?.name || "Class";
+    const className = classSections?.find((c: unknown) => c.id === selectedClass)?.name || "Class";
     
     try {
       exportTimetableToExcel(timetable, className);
@@ -105,7 +105,7 @@ export function ClassTimetableTab() {
       return;
     }
 
-    const className = classSections?.find((c: any) => c.id === selectedClass)?.name || "Class";
+    const className = classSections?.find((c: unknown) => c.id === selectedClass)?.name || "Class";
     
     try {
       exportTimetableToCSV(timetable, className);
@@ -138,7 +138,7 @@ export function ClassTimetableTab() {
                   <SelectValue placeholder="Choose a class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {classSections?.map((section: any) => (
+                  {classSections?.map((section: unknown) => (
                     <SelectItem key={section.id} value={section.id}>
                       {section.name} {section.programs?.name && `(${section.programs.name})`}
                     </SelectItem>
@@ -189,7 +189,7 @@ export function ClassTimetableTab() {
         <Card>
           <CardHeader>
             <CardTitle>
-              Weekly Schedule - {classSections?.find((c: any) => c.id === selectedClass)?.name}
+              Weekly Schedule - {classSections?.find((c: unknown) => c.id === selectedClass)?.name}
             </CardTitle>
           </CardHeader>
           <CardContent>

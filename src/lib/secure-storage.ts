@@ -5,7 +5,7 @@
  */
 
 interface StorageData {
-  value: any;
+  value: unknown;
   timestamp: number;
   expiry?: number;
 }
@@ -132,7 +132,7 @@ export const secureStorage = {
    * @param value Value to store
    * @param ttlMinutes Time to live in minutes (optional)
    */
-  async setItem(key: string, value: any, ttlMinutes?: number): Promise<void> {
+  async setItem(key: string, value: unknown, ttlMinutes?: number): Promise<void> {
     try {
       const storageData: StorageData = {
         value,

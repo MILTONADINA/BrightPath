@@ -53,7 +53,7 @@ export function mapOneRosterRole(role: string): string {
 /**
  * Convert OneRoster user to SchoolHub student format
  */
-export function mapOneRosterUserToStudent(user: OneRosterUser): any {
+export function mapOneRosterUserToStudent(user: OneRosterUser): unknown{
   if (user.role.toLowerCase() !== "student") {
     throw new Error(`User ${user.sourcedId} is not a student`);
   }
@@ -71,7 +71,7 @@ export function mapOneRosterUserToStudent(user: OneRosterUser): any {
 /**
  * Convert OneRoster user to SchoolHub staff format
  */
-export function mapOneRosterUserToStaff(user: OneRosterUser): any {
+export function mapOneRosterUserToStaff(user: OneRosterUser): unknown{
   const role = mapOneRosterRole(user.role);
 
   if (role === "student" || role === "parent") {

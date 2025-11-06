@@ -28,7 +28,7 @@ export default function InventoryManagement() {
     queryKey: ["inventory-items"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("inventory_items" as any)
+        .from("inventory_items")
         .select("*")
         .order("item_name");
       if (error) throw error;
@@ -48,7 +48,7 @@ export default function InventoryManagement() {
         .single();
 
       const { data, error } = await supabase
-        .from("inventory_items" as any)
+        .from("inventory_items")
         .insert([{ ...item, tenant_id: profile?.tenant_id }])
         .select()
         .single();
@@ -177,7 +177,7 @@ export default function InventoryManagement() {
                   <TableCell colSpan={5} className="text-center">No items found</TableCell>
                 </TableRow>
               ) : (
-                items?.map((item: any) => (
+                items?.map((item: unknown) => (
                   <TableRow key={item.id}>
                     <TableCell className="font-medium">{item.item_name}</TableCell>
                     <TableCell>{item.category}</TableCell>

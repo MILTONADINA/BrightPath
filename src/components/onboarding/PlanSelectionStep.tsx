@@ -20,7 +20,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [expandedPlan, setExpandedPlan] = useState<string | null>(null);
-  const [featureLevels, setFeatureLevels] = useState<Record<string, any>>({});
+  const [featureLevels, setFeatureLevels] = useState<Record<string, unknown>>({});
   const [groupConfig, setGroupConfig] = useState<any>(null);
   const [isGroup, setIsGroup] = useState(false);
   const [showAllPlans, setShowAllPlans] = useState(false);
@@ -38,7 +38,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
       if (!user) return;
 
       // Determine if this onboarding is for a group based on auth metadata
-      const setupType = (user.user_metadata as any)?.setup_type;
+      const setupType = (user.user_metadata as unknown)?.setup_type;
       if (setupType === 'group') {
         setIsGroup(true);
       }
@@ -56,7 +56,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         return;
       }
       
-      const metadata = data?.metadata as any;
+      const metadata = data?.metadata as unknown;
       if (metadata?.group_configuration) {
         setGroupConfig(metadata.group_configuration);
       }
@@ -116,8 +116,8 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
       if (error) throw error;
       
       // Group by feature_key and level
-      const levelsMap: Record<string, any> = {};
-      (data || []).forEach((item: any) => {
+      const levelsMap: Record<string, unknown> = {};
+      (data || []).forEach((item: unknown) => {
         if (!levelsMap[item.feature_key]) {
           levelsMap[item.feature_key] = {};
         }
@@ -130,7 +130,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     }
   };
 
-  const getFeatureDisplay = (featureKey: string, featureValue: any) => {
+  const getFeatureDisplay = (featureKey: string, featureValue: unknown) => {
     if (typeof featureValue === 'string') {
       // It's a level
       const levelData = featureLevels[featureKey]?.[featureValue];

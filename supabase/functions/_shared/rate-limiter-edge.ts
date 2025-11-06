@@ -103,7 +103,7 @@ export function getClientIP(req: Request): string {
  * Usage:
  * ```typescript
  * serve(withRateLimit(
- *   async (req) => { /* handler */ },
+ *   async (req) => { // handler implementation },
  *   { maxRequests: 10, windowMs: 60000 } // 10 req/min
  * ));
  * ```

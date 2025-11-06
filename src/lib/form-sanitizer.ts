@@ -11,7 +11,7 @@ export interface SanitizedFormData {
 /**
  * Sanitize all string inputs in form data
  */
-export function sanitizeFormData(formData: Record<string, any>): SanitizedFormData {
+export function sanitizeFormData(formData: Record<string, unknown>): SanitizedFormData {
   const sanitized: SanitizedFormData = {};
 
   for (const [key, value] of Object.entries(formData)) {

@@ -70,7 +70,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
     return matchesSearch && matchesRole && matchesDepartment;
   });
 
-  const handleEdit = (staff: any) => {
+  const handleEdit = (staff: unknown) => {
     setEditingStaff(staff);
     setIsCreateDialogOpen(true);
   };
@@ -152,7 +152,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Departments</SelectItem>
-                {departments?.map((dept: any) => (
+                {departments?.map((dept: unknown) => (
                   <SelectItem key={dept.id} value={dept.id}>
                     {dept.name}
                   </SelectItem>

@@ -48,7 +48,7 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
       const result = await loginWithUsernameOrEmail(data.identifier, data.password);
 
       if (!result.success) {
-        throw new Error(result.error || "Login failed");
+        throw new Error(result.error || "Sign in failed");
       }
 
       // Navigate to dashboard or password change
@@ -58,8 +58,8 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
         onSuccess?.();
         navigate("/dashboard");
       }
-    } catch (err: any) {
-      console.error("Login error:", err);
+    } catch (err: unknown) {
+      console.error("Sign in error:", err);
       setError(err.message || "Invalid username/email or password");
     } finally {
       setIsSubmitting(false);

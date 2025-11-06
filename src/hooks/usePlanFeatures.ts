@@ -72,7 +72,7 @@ export function usePlanFeatures() {
   // Compute effective features
   const getEffectiveFeatures = (): PlanFeatures => {
     const snapshot = planInstance?.template_snapshot as TemplateSnapshot | undefined;
-    let features = snapshot?.features || {};
+    const features = snapshot?.features || {};
     const parameters = snapshot?.parameters || {};
 
     // Apply overrides

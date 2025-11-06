@@ -6,6 +6,7 @@ import { PaymentGatewaysTab } from "@/components/integrations/PaymentGatewaysTab
 import { AutomationWorkflowsTab } from "@/components/integrations/AutomationWorkflowsTab";
 import { IntegrationLogsTab } from "@/components/integrations/IntegrationLogsTab";
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { FeatureGate } from "@/components/ui/FeatureGate";
 
 export default function IntegrationsManagement() {
   return (
@@ -46,11 +47,15 @@ export default function IntegrationsManagement() {
           </TabsList>
 
           <TabsContent value="api-keys">
-            <APIKeysTab />
+            <FeatureGate featureKey="api_access">
+              <APIKeysTab />
+            </FeatureGate>
           </TabsContent>
 
           <TabsContent value="webhooks">
-            <WebhooksTab />
+            <FeatureGate featureKey="api_access">
+              <WebhooksTab />
+            </FeatureGate>
           </TabsContent>
 
           <TabsContent value="payments">

@@ -12,7 +12,7 @@ export interface SystemNotification {
   is_read: boolean;
   expires_at?: string;
   action_url?: string;
-  metadata: any;
+  metadata: Record<string, unknown>;
   created_at: string;
 }
 

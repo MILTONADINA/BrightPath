@@ -69,7 +69,7 @@ const StaffManagement = () => {
     });
   };
 
-  const handleImport = async (data: any[]) => {
+  const handleImport = async (data: unknown[]) => {
     const result = await bulkImportStaff(data);
     
     if (result.success > 0) {

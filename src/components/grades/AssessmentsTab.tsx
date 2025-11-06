@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Pencil, Trash2, FileText, CheckCircle2, Eye, XCircle } from "lucide-react";
-import { ProtectedFeature, usePermission, useAnyPermission } from "@/lib/rbac";
+import { FeatureGate } from "@/components/ui/FeatureGate";
+import { usePermission, useAnyPermission } from "@/lib/rbac";
 import {
   Table,
   TableBody,
@@ -48,7 +49,7 @@ export function AssessmentsTab() {
   const deleteMutation = useDeleteAssessment();
   const updateStatusMutation = useUpdateAssessmentStatus();
   const navigate = useNavigate();
-  
+
   const canManageAssessments = usePermission("manage_assessments");
   const canCreateAssessments = usePermission("create_assessments");
   const canVerifyGrades = useAnyPermission(["verify_grades_hod", "verify_grades_exam", "release_grades"]);
@@ -127,7 +128,7 @@ export function AssessmentsTab() {
                   ))}
                 </SelectContent>
               </Select>
-              <ProtectedFeature permission="create_assessments">
+              <FeatureGate permission="create_assessments">
                 <Button onClick={() => {
                   setEditingAssessment(null);
                   setIsCreateDialogOpen(true);
@@ -137,7 +138,7 @@ export function AssessmentsTab() {
                   <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                   Create Assessment
                 </Button>
-              </ProtectedFeature>
+              </FeatureGate>
             </div>
           </div>
         </CardHeader>

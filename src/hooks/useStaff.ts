@@ -69,8 +69,8 @@ export function useStaff() {
 
           const departments = depts?.map(d => ({
             department_id: d.department_id,
-            department_name: (d.departments as any).name,
-            department_code: (d.departments as any).code,
+            department_name: (d.departments as { name?: string })?.name || '',
+            department_code: (d.departments as { code?: string })?.code || '',
             is_primary: d.is_primary || false,
           })) || [];
 
@@ -140,7 +140,7 @@ export function useCreateStaff() {
 
       const { checkQuotaAvailable, incrementUsage } = await import("@/lib/entitlements/quotaService");
       const quotaCheck = await checkQuotaAvailable(profile.tenant_id, "max_staff", 1);
-      
+
       if (!quotaCheck.allowed) {
         throw new Error(quotaCheck.reason || "Staff limit reached. Please upgrade your plan.");
       }
@@ -167,7 +167,7 @@ export function useCreateStaff() {
           context: {
             function: "create_staff_with_profile",
             data: { full_name: data.full_name, email: data.email },
-          } as any,
+          } as Record<string, unknown>,
         }).then(({ error: logError }) => {
           if (logError) prodConsole.error("Failed to log error:", logError);
         });
@@ -297,7 +297,7 @@ export function useStaffStats() {
 
       // Get role distribution from user_roles
       const staffIds = staff.map(s => s.profiles!.id);
-      
+
       const { data: roles } = await supabase
         .from("user_roles")
         .select("role")
@@ -402,7 +402,7 @@ export function useTeacherAssignments() {
 
 export function useCreateTeacherAssignment() {
   return useMutation({
-    mutationFn: async (data: any) => data,
+    mutationFn: async (data: Record<string, unknown>) => data,
   });
 }
 

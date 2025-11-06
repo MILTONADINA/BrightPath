@@ -5,10 +5,10 @@ import { useToast } from "@/hooks/use-toast";
 interface CountryPreset {
   id: string;
   name: string;
-  currency: any;
-  education: any;
-  formats: any;
-  messaging: any;
+  currency: unknown;
+  education: unknown;
+  formats: unknown;
+  messaging: unknown;
 }
 
 interface TenantWithCountryPreset {
@@ -70,7 +70,7 @@ export function useCountryPreset(tenantId?: string) {
         return;
       }
       setPreset(presetData);
-    } catch (error: any) {
+    } catch (error: unknown) {
       import('@/lib/production-logger').then(({ prodConsole }) => {
         prodConsole.error('Error loading country preset:', error);
       });

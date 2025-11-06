@@ -13,7 +13,7 @@ interface ActivityItem {
   type: string;
   description: string;
   timestamp: string;
-  icon: any;
+  icon: unknown;
   color: string;
   score?: string;
   amount?: string;

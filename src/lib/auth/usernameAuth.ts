@@ -29,16 +29,17 @@ export interface UserIdentity {
  */
 export async function validateUsername(username: string): Promise<UsernameValidation> {
   try {
-    const { data, error } = await (supabase as any)
+    const { data, error } = await (supabase as Record<string, unknown>)
       .rpc('validate_username', { p_username: username });
-    
+
     if (error) throw error;
     return data as UsernameValidation;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Username validation error:', error);
+    const message = error instanceof Error ? error.message : 'Failed to validate username';
     return {
       valid: false,
-      error: error.message || 'Failed to validate username'
+      error: message
     };
   }
 }
@@ -48,9 +49,9 @@ export async function validateUsername(username: string): Promise<UsernameValida
  */
 export async function usernameExists(username: string): Promise<boolean> {
   try {
-    const { data, error } = await (supabase as any)
+    const { data, error } = await (supabase as Record<string, unknown>)
       .rpc('username_exists', { p_username: username });
-    
+
     if (error) throw error;
     return data as boolean;
   } catch (error) {
@@ -64,12 +65,12 @@ export async function usernameExists(username: string): Promise<boolean> {
  */
 export async function getUserIdentity(userId: string): Promise<UserIdentity | null> {
   try {
-    const { data, error } = await (supabase as any)
+    const { data, error } = await (supabase as Record<string, unknown>)
       .from('username_identities')
       .select('*')
       .eq('user_id', userId)
       .maybeSingle();
-    
+
     if (error) throw error;
     return data as UserIdentity | null;
   } catch (error) {
@@ -83,12 +84,12 @@ export async function getUserIdentity(userId: string): Promise<UserIdentity | nu
  */
 export async function getUserIdentityByUsername(username: string): Promise<UserIdentity | null> {
   try {
-    const { data, error } = await (supabase as any)
+    const { data, error } = await (supabase as Record<string, unknown>)
       .from('username_identities')
       .select('*')
       .eq('canonical_username', username.toLowerCase())
       .maybeSingle();
-    
+
     if (error) throw error;
     return data as UserIdentity | null;
   } catch (error) {
@@ -108,7 +109,7 @@ export async function setUsername(userId: string, username: string, displayName?
       return { success: false, error: validation.error };
     }
 
-    const { error } = await (supabase as any)
+    const { error } = await (supabase as Record<string, unknown>)
       .from('username_identities')
       .upsert({
         user_id: userId,
@@ -120,11 +121,12 @@ export async function setUsername(userId: string, username: string, displayName?
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Set username error:', error);
+    const message = error instanceof Error ? error.message : 'Failed to set username';
     return {
       success: false,
-      error: error.message || 'Failed to set username'
+      error: message
     };
   }
 }
@@ -134,7 +136,7 @@ export async function setUsername(userId: string, username: string, displayName?
  */
 export async function updateLastReauth(userId: string): Promise<void> {
   try {
-    await (supabase as any)
+    await (supabase as Record<string, unknown>)
       .from('username_identities')
       .update({ last_reauth_at: new Date().toISOString() })
       .eq('user_id', userId);
@@ -173,27 +175,27 @@ export async function loginWithUsernameOrEmail(
   try {
     // Check if identifier is an email (contains @) or username
     const isEmail = identifier.includes('@');
-    
+
     let email = identifier;
-    
+
     // If username, look up the associated email from profiles
     if (!isEmail) {
       const identity = await getUserIdentityByUsername(identifier);
       if (!identity) {
         return { success: false, error: 'Invalid username or password' };
       }
-      
+
       // Get email from profiles
       const { data: profile } = await supabase
         .from('profiles')
         .select('email')
         .eq('id', identity.user_id)
         .single();
-      
+
       if (!profile?.email) {
         return { success: false, error: 'Account not properly configured' };
       }
-      
+
       email = profile.email;
     }
 
@@ -215,11 +217,11 @@ export async function loginWithUsernameOrEmail(
     await updateLastReauth(data.user.id);
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Login error:', error);
     return {
       success: false,
-      error: error.message || 'Login failed'
+      error: (error instanceof Error ? error.message : String(error)) || 'Login failed'
     };
   }
 }

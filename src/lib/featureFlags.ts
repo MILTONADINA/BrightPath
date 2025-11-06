@@ -53,8 +53,8 @@ class FeatureFlagsService {
 
     // Fetch from database
     try {
-      // @ts-ignore - platform schema not in types yet
-      const { data, error } = await (supabase as any)
+      // @ts-expect-error - platform schema not in types yet
+      const { data, error } = await (supabase as Record<string, unknown>)
         .from("feature_flags")
         .select("value")
         .eq("key", key)
@@ -62,7 +62,7 @@ class FeatureFlagsService {
 
       if (error) throw error;
 
-      const value = (data as any).value;
+      const value = (data as { value?: boolean | Record<string, unknown> })?.value;
       const enabled = typeof value === "boolean" ? value : value === true;
 
       // Update cache
@@ -83,15 +83,15 @@ class FeatureFlagsService {
    */
   async getAll(): Promise<FeatureFlag[]> {
     try {
-      // @ts-ignore - platform schema not in types yet
-      const { data, error } = await (supabase as any)
+      // @ts-expect-error - platform schema not in types yet
+      const { data, error } = await (supabase as Record<string, unknown>)
         .from("feature_flags")
         .select("*")
         .order("key");
 
       if (error) throw error;
 
-      return (data as any[]).map((flag: any) => ({
+      return ((data as Array<{ key: string; value: boolean | Record<string, unknown>; description?: string; updated_at: string }>) || []).map((flag) => ({
         key: flag.key,
         value: flag.value,
         description: flag.description || undefined,
@@ -108,10 +108,10 @@ class FeatureFlagsService {
    */
   async toggle(key: FeatureFlagKey, value: boolean): Promise<void> {
     try {
-      // @ts-ignore - platform schema not in types yet
-      const { error } = await (supabase as any)
+      // @ts-expect-error - platform schema not in types yet
+      const { error } = await (supabase as Record<string, unknown>)
         .from("feature_flags")
-        .update({ value } as any)
+        .update({ value } as Record<string, unknown>)
         .eq("key", key);
 
       if (error) throw error;

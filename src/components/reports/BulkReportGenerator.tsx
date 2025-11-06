@@ -36,7 +36,8 @@ export function BulkReportGenerator() {
   };
 
   return (
-    <Card>
+    <FeatureGate featureKey="custom_reports">
+      <Card>
       <CardHeader className="p-6 sm:p-5 md:p-6">
         <CardTitle className="flex items-center gap-3 sm:gap-2 text-2xl sm:text-xl md:text-lg">
           <FileText className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
@@ -55,7 +56,7 @@ export function BulkReportGenerator() {
                 <SelectValue placeholder="Choose a class" />
               </SelectTrigger>
               <SelectContent>
-                {classes?.map((cls: any) => (
+                {classes?.map((cls: unknown) => (
                   <SelectItem key={cls.id} value={cls.id}>
                     {cls.name}
                   </SelectItem>
@@ -137,5 +138,6 @@ export function BulkReportGenerator() {
         </Button>
       </CardContent>
     </Card>
+    </FeatureGate>
   );
 }

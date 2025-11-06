@@ -75,10 +75,10 @@ export default function PlanSelection() {
       // Create new plan (type assertion for custom fields)
       const { error, data } = await supabase.from("tenant_plans").insert({
         tenant_id: profile.tenant_id,
-        plan_tier: planTier as any,
+        plan_tier: planTier as unknown,
         status: "active",
         billing_cycle: billingCycle,
-      } as any).select();
+      } as Record<string, unknown>).select();
 
       if (error) {
         if (error.code === "23505") {
@@ -97,10 +97,10 @@ export default function PlanSelection() {
       toast({ title: "Plan updated successfully" });
       navigate("/");
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to update plan",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },
@@ -188,9 +188,9 @@ export default function PlanSelection() {
                 {/* Features */}
                 <div className="space-y-3 sm:space-y-2 min-h-[240px] sm:min-h-[200px]">
                   {(plan.plan_entitlements || [])
-                    .filter((e: any) => e.is_enabled)
+                    .filter((e: unknown) => e.is_enabled)
                     .slice(0, 6)
-                    .map((entitlement: any) => (
+                    .map((entitlement: unknown) => (
                       <div key={entitlement.id} className="flex items-start gap-3 sm:gap-2 text-base sm:text-sm">
                         <Check className="h-6 w-6 sm:h-4 sm:w-4 text-primary mt-1 sm:mt-0.5 flex-shrink-0" />
                         <span className="text-muted-foreground">

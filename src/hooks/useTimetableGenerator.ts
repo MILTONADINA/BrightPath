@@ -55,8 +55,9 @@ export function useGenerateTimetable() {
     onSuccess: () => {
       toast.success("Timetable generated successfully");
     },
-    onError: (error: any) => {
-      toast.error(error.message || "Failed to generate timetable");
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : "Failed to generate timetable";
+      toast.error(message);
     },
   });
 }

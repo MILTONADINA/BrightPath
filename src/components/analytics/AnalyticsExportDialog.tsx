@@ -8,6 +8,7 @@ import { Loader2, FileSpreadsheet, FileText, File } from "lucide-react";
 import { useExport } from "@/hooks/useExport";
 import { exportToExcel } from "@/lib/exportUtils";
 import { toast } from "sonner";
+import { FeatureGate } from "@/components/ui/FeatureGate";
 
 interface AnalyticsExportDialogProps {
   open: boolean;
@@ -29,7 +30,7 @@ export function AnalyticsExportDialog({
   const [format, setFormat] = useState<"csv" | "excel" | "pdf" | "json">("excel");
   const [isExporting, setIsExporting] = useState(false);
   const { exportToCSV, exportToJSON } = useExport();
-  
+
   const [selectedSections, setSelectedSections] = useState({
     overview: true,
     academic: true,
@@ -78,12 +79,12 @@ export function AnalyticsExportDialog({
         // Create multi-sheet Excel workbook
         const XLSX = await import("xlsx");
         const wb = XLSX.utils.book_new();
-        
+
         Object.entries(dataToExport).forEach(([sheetName, data]) => {
           const ws = XLSX.utils.json_to_sheet(data);
           XLSX.utils.book_append_sheet(wb, ws, sheetName);
         });
-        
+
         XLSX.writeFile(wb, `${filename}.xlsx`);
         toast.success("Excel report exported successfully");
       } else if (format === "csv") {
@@ -93,7 +94,7 @@ export function AnalyticsExportDialog({
           exportToCSV(firstSection, filename);
         }
       } else if (format === "json") {
-        exportToJSON(dataToExport as any, filename);
+        exportToJSON(dataToExport as unknown, filename);
       } else if (format === "pdf") {
         // Trigger print dialog for PDF
         window.print();
@@ -110,7 +111,8 @@ export function AnalyticsExportDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <FeatureGate featureKey="custom_reports">
+      <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Export Analytics Report</DialogTitle>
@@ -122,7 +124,7 @@ export function AnalyticsExportDialog({
         <div className="space-y-6 py-4">
           <div className="space-y-2">
             <Label>Export Format</Label>
-            <Select value={format} onValueChange={(value: any) => setFormat(value)}>
+            <Select value={format} onValueChange={(value: unknown) => setFormat(value)}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -195,5 +197,6 @@ export function AnalyticsExportDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    </FeatureGate>
   );
 }

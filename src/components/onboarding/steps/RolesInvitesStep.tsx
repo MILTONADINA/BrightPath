@@ -124,10 +124,10 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
         title: "Invites Sent",
         description: `Successfully sent ${successCount} of ${invites.length} invites`,
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to send invites",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to send invites",
         variant: "destructive",
       });
     } finally {
@@ -170,7 +170,7 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
 
               <div className="space-y-2">
                 <Label htmlFor="role">Role *</Label>
-                <Select value={selectedRole} onValueChange={(value: any) => setValue("role", value)}>
+                <Select value={selectedRole} onValueChange={(value: unknown) => setValue("role", value)}>
                   <SelectTrigger id="role">
                     <SelectValue />
                   </SelectTrigger>
@@ -188,7 +188,7 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
             <div className="flex items-end gap-2">
               <div className="flex-1 space-y-2">
                 <Label htmlFor="channel">Invitation Channel</Label>
-                <Select value={selectedChannel} onValueChange={(value: any) => setValue("channel", value)}>
+                <Select value={selectedChannel} onValueChange={(value: unknown) => setValue("channel", value)}>
                   <SelectTrigger id="channel">
                     <SelectValue />
                   </SelectTrigger>

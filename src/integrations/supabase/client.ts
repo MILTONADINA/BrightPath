@@ -11,7 +11,7 @@ const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 // Create encrypted storage adapter for auth tokens
 // Synchronously hydrates cache from localStorage on initialization to prevent session loss
 const createEncryptedStorage = () => {
-  let cache: Record<string, string> = {};
+  const cache: Record<string, string> = {};
 
   // Synchronously hydrate cache from localStorage on initialization
   // This prevents session loss on page refresh by ensuring tokens are available immediately

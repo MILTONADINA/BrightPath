@@ -29,7 +29,16 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 interface CreateStaffDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  staff?: any;
+  staff?: Partial<{
+    id: string;
+    user_id: string;
+    full_name: string;
+    email: string;
+    phone: string;
+    role: string;
+    department_id: string;
+    hire_date: string;
+  }>;
 }
 
 export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDialogProps) {

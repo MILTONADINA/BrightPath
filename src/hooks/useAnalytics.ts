@@ -12,7 +12,7 @@ export function useStudentAnalytics() {
       const { data: profilesInTenant } = await supabase
         .from("profiles")
         .select("id")
-        .eq("tenant_id", profile?.tenant_id!);
+        .eq("tenant_id", profile?.tenant_id || "");
 
       const profileIds = (profilesInTenant || []).map(p => p?.id).filter((id): id is string => !!id);
 

@@ -21,7 +21,25 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [expandedPlan, setExpandedPlan] = useState<string | null>(null);
   const [featureLevels, setFeatureLevels] = useState<Record<string, unknown>>({});
-  const [groupConfig, setGroupConfig] = useState<any>(null);
+  interface GroupConfig {
+    numberOfSchools: number;
+    currency: string;
+    schools: Array<{
+      name: string;
+      level: string;
+      country: string;
+      principalName: string;
+      principalEmail: string;
+      principalPhone: string;
+    }>;
+    configured_at?: string;
+    totals?: {
+      schools: number;
+      students: number;
+      staff: number;
+    };
+  }
+  const [groupConfig, setGroupConfig] = useState<GroupConfig | null>(null);
   const [isGroup, setIsGroup] = useState(false);
   const [showAllPlans, setShowAllPlans] = useState(false);
   const { toast } = useToast();

@@ -41,7 +41,7 @@ export function SubscriptionBillingView() {
           created_at,
           updated_at
         `)
-        .eq("tenant_id", profile?.tenant_id!)
+        .eq("tenant_id", profile?.tenant_id ?? "")
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -118,11 +118,11 @@ export function SubscriptionBillingView() {
             }} 
           />
         )}
-        <SubscriptionInvoiceList invoices={(invoices || []).slice(0, 5) as any} />
+        <SubscriptionInvoiceList invoices={(invoices || []).slice(0, 5)} />
       </TabsContent>
 
       <TabsContent value="invoices">
-        <SubscriptionInvoiceList invoices={(invoices || []) as any} />
+        <SubscriptionInvoiceList invoices={invoices || []} />
       </TabsContent>
 
       <TabsContent value="payments">

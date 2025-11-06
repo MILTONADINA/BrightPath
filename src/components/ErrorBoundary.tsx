@@ -1,4 +1,4 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { Component, ErrorInfo, ReactNode } from 'react';
 import { Button } from './ui/button';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { AlertTriangle } from 'lucide-react';
@@ -32,11 +32,11 @@ export class ErrorBoundary extends Component<Props, State> {
     try {
       const { logger } = await import('@/lib/logger');
       const { data: { user } } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
+      const { data: profile } = user?.id ? await supabase
         .from('profiles')
         .select('tenant_id')
-        .eq('id', user?.id)
-        .maybeSingle();
+        .eq('id', user.id)
+        .maybeSingle() : { data: null };
       
       logger.error('React Error Boundary caught error', error, {
         componentStack: errorInfo.componentStack,

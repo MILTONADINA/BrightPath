@@ -24,7 +24,6 @@ interface Notification {
 export function NotificationsPanel() {
   const { profile } = useAuth();
   const navigate = useNavigate();
-  const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
   const [showReplyDialog, setShowReplyDialog] = useState(false);
 
   const { data: notifications, isLoading } = useQuery({

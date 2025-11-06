@@ -13,7 +13,6 @@ import {
   BarChart3,
   GraduationCap,
   UserCheck,
-  MessageSquare,
   Library,
   LogOut,
 } from "lucide-react";
@@ -79,10 +78,10 @@ interface IconSidebarProps {
   setIsExpanded: (expanded: boolean) => void;
 }
 
-export function IconSidebar({ isExpanded, setIsExpanded }: IconSidebarProps) {
+export function IconSidebar({ isExpanded }: IconSidebarProps) {
   const location = useLocation();
-  const { signOut, roles } = useAuth();
-  const { canAccessRoute, capabilities } = useCapabilities();
+  const { signOut } = useAuth();
+  const { canAccessRoute } = useCapabilities();
 
   const isActive = (url: string) => location.pathname === url;
 

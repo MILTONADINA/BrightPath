@@ -15,14 +15,17 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { useAccessibility } from "@/hooks/useAccessibility";
+import { useAccessibility, AccessibilityPreferences } from "@/hooks/useAccessibility";
 
 export function AccessibilityMenu() {
   const { preferences, updatePreferences, isUpdating } = useAccessibility();
 
-  const toggleSetting = (key: keyof typeof preferences) => {
+  const toggleSetting = (key: keyof AccessibilityPreferences) => {
     if (!preferences) return;
-    updatePreferences({ [key]: !preferences[key] });
+    const currentValue = preferences[key];
+    if (typeof currentValue === 'boolean') {
+      updatePreferences({ [key]: !currentValue });
+    }
   };
 
   return (

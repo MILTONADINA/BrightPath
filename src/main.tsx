@@ -7,12 +7,11 @@ import "./index.css";
 // CRITICAL: React must be available globally BEFORE any chunks load
 // This prevents ALL "Cannot read/set properties of undefined" errors
 if (typeof window !== 'undefined') {
-  // Mark React as loaded immediately
-  (window as any).__REACT_LOADED__ = true;
-
+  // Get the proxy if it exists
+  const previousReact = (window as any).React;
+  
   // CRITICAL: Replace proxy with real React object
   // This ensures all chunks that loaded before this point now get the real React
-  const previousReact = (window as any).React;
   (window as any).React = React;
   (window as any).ReactDOM = { createRoot };
   
@@ -24,11 +23,26 @@ if (typeof window !== 'undefined') {
   
   // If there was a proxy, sync any properties that were set on it
   if (previousReact && previousReact.__isProxy && typeof previousReact === 'object') {
-    // The proxy should have synced, but ensure Children is set
+    // Sync all properties from proxy storage
+    if (previousReact._storage) {
+      for (const key in previousReact._storage) {
+        if (previousReact._storage.hasOwnProperty(key) && key !== '__isProxy' && key !== '_storage') {
+          try {
+            (React as any)[key] = previousReact._storage[key];
+          } catch(e) {
+            // Ignore errors - some properties might be read-only
+          }
+        }
+      }
+    }
+    // Ensure Children is set
     if (previousReact.Children && !React.Children) {
       (React as any).Children = previousReact.Children;
     }
   }
+  
+  // Mark React as loaded AFTER everything is set up
+  (window as any).__REACT_LOADED__ = true;
 }
 // Initialize Sentry in production
 if (import.meta.env.PROD) {

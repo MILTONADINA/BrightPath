@@ -35,11 +35,11 @@ A comprehensive, mobile-first school management platform built for African educa
 - Role: `vendor` → maps to `platform_admin` in frontend
 
 **2. Group Owner (Network)**
-- Manages multiple institutions under one organization  
+- Manages multiple institutions under one organization
 - Centralized billing and policy templates
 - Role: `owner` → maps to `school_admin` in frontend
 
-**3. Standalone Principal** 
+**3. Standalone Principal**
 - Full admin for a single school
 - Sets up departments, staff, academic structure
 - Roles: `admin` + `principal`
@@ -49,7 +49,7 @@ A comprehensive, mobile-first school management platform built for African educa
 - **Multi-tenancy**: Complete data isolation per school
 - **RBAC**: Granular permissions for 12+ roles
 - **Offline Support**: PWA with service workers
-- **Mobile Payments**: M-Pesa, bank, card integration  
+- **Mobile Payments**: M-Pesa, bank, card integration
 - **Multi-channel Messaging**: Email, SMS, WhatsApp
 - **Grading Workflow**: Multi-stage approval (Teacher → HOD → Exam Officer → Principal)
 - **Fee Management**: Flexible invoicing, partial payments
@@ -77,7 +77,7 @@ A comprehensive, mobile-first school management platform built for African educa
 src/
 ├── components/       # React components
 ├── contexts/         # Auth and global state
-├── hooks/           # Custom React hooks  
+├── hooks/           # Custom React hooks
 ├── lib/             # RBAC, utilities, secure storage
 ├── pages/           # Route pages
 ├── types/           # TypeScript types
@@ -218,17 +218,14 @@ For detailed setup instructions, see [SETUP.md](./SETUP.md).
 
 Deployed via Lovable Cloud with automatic:
 - Edge function deployment
-- Database migrations  
+- Database migrations
 - SSL certificates
 - CDN distribution
 
 ## Documentation
 
 For comprehensive documentation, see the `docs/` directory:
-- [Project Status](docs/STATUS.md) - Current status and quick links
 - [Architecture Guide](docs/ARCHITECTURE.md) - System architecture and patterns
-- [Decisions Log](docs/DECISIONS.md) - Key architectural decisions
-- [Production Status](docs/PRODUCTION_STATUS.md) - Deployment readiness
 - [RBAC Guide](docs/CAPABILITY_BASED_RBAC.md) - Role-based access control
 
 ## License

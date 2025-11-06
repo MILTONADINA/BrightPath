@@ -17,10 +17,12 @@ import { formatDistanceToNow } from "date-fns";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 export function CommunicationsTab() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [viewingCommunication, setViewingCommunication] = useState<CommunicationWithDetails | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
   const queryClient = useQueryClient();
 
   const { data: communications, isLoading } = useCommunications(50);
@@ -30,6 +32,31 @@ export function CommunicationsTab() {
     await sendMutation.mutateAsync(id);
   };
 
+  const handleDeleteClick = (id: string) => {
+    setDeleteConfirmation({ open: true, id });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteConfirmation.id) return;
+
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .delete()
+        .eq('id', deleteConfirmation.id);
+
+      if (error) throw error;
+
+      toast.success("Communication deleted successfully");
+      queryClient.invalidateQueries({ queryKey: ["communications"] });
+    } catch (error) {
+      import('@/lib/production-logger').then(({ prodConsole }) => {
+        prodConsole.error('Failed to delete communication:', error);
+      });
+      toast.error("Failed to delete communication");
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     const statusMap: Record<string, { variant: "default" | "secondary" | "destructive" | "outline"; label: string }> = {
       draft: { variant: "outline", label: "Draft" },
@@ -37,7 +64,7 @@ export function CommunicationsTab() {
       sent: { variant: "default", label: "Sent" },
       failed: { variant: "destructive", label: "Failed" },
     };
-    
+
     const statusInfo = statusMap[status] || { variant: "outline" as const, label: status };
     return <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>;
   };
@@ -146,26 +173,8 @@ export function CommunicationsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={async () => {
-                            if (confirm("Are you sure you want to delete this communication?")) {
-                              try {
-                                const { error } = await supabase
-                                  .from('notifications')
-                                  .delete()
-                                  .eq('id', communication.id);
-                                
-                                if (error) throw error;
-                                
-                                toast.success("Communication deleted successfully");
-                                queryClient.invalidateQueries({ queryKey: ["communications"] });
-                              } catch (error) {
-                                import('@/lib/production-logger').then(({ prodConsole }) => {
-                                  prodConsole.error('Failed to delete communication:', error);
-                                });
-                                toast.error("Failed to delete communication");
-                              }
-                            }
-                          }}
+                          onClick={() => handleDeleteClick(communication.id)}
+                          aria-label={`Delete communication ${communication.id}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -192,6 +201,17 @@ export function CommunicationsTab() {
           isViewOnly={true}
         />
       )}
+
+      <ConfirmationDialog
+        open={deleteConfirmation.open}
+        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
+        title="Delete Communication"
+        description="Are you sure you want to delete this communication? This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={confirmDelete}
+      />
     </>
   );
 }

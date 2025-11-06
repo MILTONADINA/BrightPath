@@ -89,7 +89,14 @@ export default function AISettings() {
   // Update settings mutation
   const updateSettings = useMutation({
     mutationFn: async (updates: unknown) => {
-      if (!profile?.tenant_id) throw new Error("No tenant ID");
+      if (!profile?.tenant_id) {
+        toast({
+          title: "Configuration Error",
+          description: "Unable to save settings: School information not found.",
+          variant: "destructive",
+        });
+        return;
+      }
 
       const { error } = await supabase
         .from("ai_settings")

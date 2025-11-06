@@ -119,7 +119,9 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
       }
     };
     loadUserCurrency();
-  }, [setValue]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // setValue is stable from react-hook-form and doesn't need to be in deps
+  }, []);
 
   const handleContinueToDetails = () => {
     const count = numberOfSchools;
@@ -149,7 +151,15 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
     setIsSaving(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user) {
+        toast({
+          title: "Authentication Required",
+          description: "Please log in to save configuration.",
+          variant: "destructive",
+        });
+        setIsSaving(false);
+        return;
+      }
 
       // Get existing metadata first
       const { data: existingState } = await supabase

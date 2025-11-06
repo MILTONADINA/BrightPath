@@ -33,7 +33,7 @@ export function useDepartmentPresets() {
       // Get presets for this level
       const { data, error } = await (supabase as Record<string, unknown>)
         .from("department_presets")
-        .select("*")
+        .select("id, institution_level, name, code, type, tags, description, sort_order")
         .eq("institution_level", (school as unknown).institution_level)
         .order("sort_order");
 

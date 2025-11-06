@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus, Trash2, Send, CheckCircle2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -55,6 +54,19 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
   const selectedRole = watch("role");
   const selectedChannel = watch("channel");
 
+  // Type-safe handlers for Select components
+  const handleRoleChange = (value: string): void => {
+    if (value === "admin" || value === "teacher" || value === "finance" || value === "principal" || value === "exam_officer") {
+      setValue("role", value, { shouldValidate: true });
+    }
+  };
+
+  const handleChannelChange = (value: string): void => {
+    if (value === "email" || value === "sms" || value === "whatsapp") {
+      setValue("channel", value, { shouldValidate: true });
+    }
+  };
+
   const addInvite = (data: InviteForm) => {
     const newInvite: Invite = {
       ...data,
@@ -88,7 +100,14 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
 
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user) {
+        toast({
+          title: "Authentication Required",
+          description: "Please log in to send invitations.",
+          variant: "destructive",
+        });
+        return;
+      }
 
       for (const invite of invites) {
         try {
@@ -188,7 +207,10 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
 
               <div className="space-y-2">
                 <Label htmlFor="role">Role *</Label>
-                <Select value={selectedRole} onValueChange={(value: unknown) => setValue("role", value)}>
+                <Select
+                  value={selectedRole}
+                  onValueChange={handleRoleChange}
+                >
                   <SelectTrigger id="role">
                     <SelectValue />
                   </SelectTrigger>
@@ -206,7 +228,10 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
             <div className="flex items-end gap-2">
               <div className="flex-1 space-y-2">
                 <Label htmlFor="channel">Invitation Channel</Label>
-                <Select value={selectedChannel} onValueChange={(value: unknown) => setValue("channel", value)}>
+                <Select
+                  value={selectedChannel}
+                  onValueChange={handleChannelChange}
+                >
                   <SelectTrigger id="channel">
                     <SelectValue />
                   </SelectTrigger>
@@ -268,8 +293,9 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
                               variant="ghost"
                               size="icon"
                               onClick={() => removeInvite(invite.id)}
+                              aria-label={`Remove invitation for ${invite.email}`}
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
                             </Button>
                           )}
                         </TableCell>

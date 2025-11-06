@@ -26,7 +26,7 @@ export const useErrorLogs = (tenantId?: string) => {
     queryFn: async () => {
       const query = supabase
         .from("error_logs")
-        .select("*")
+        .select("id, tenant_id, user_id, error_type, severity, message, stack_trace, context, resolved, resolved_at, resolved_by, created_at")
         .order("created_at", { ascending: false })
         .limit(100);
 
@@ -59,7 +59,7 @@ export const useErrorLogs = (tenantId?: string) => {
   const resolveError = useMutation({
     mutationFn: async (errorId: string) => {
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       const { data, error } = await supabase
         .from("error_logs")
         .update({

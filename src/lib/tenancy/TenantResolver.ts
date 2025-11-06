@@ -31,7 +31,7 @@ class TenantResolverService {
       // @ts-expect-error - platform schema not in types yet
       const { data, error } = await (supabase as Record<string, unknown>)
         .from("tenants_registry")
-        .select("*")
+        .select("id, schema_name, isolation_type, migrated_at, created_at, updated_at, metadata")
         .eq("id", tenantId)
         .maybeSingle();
 

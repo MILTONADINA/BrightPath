@@ -64,7 +64,7 @@ export function useCommunicationPermissions() {
 
       const { data, error } = await supabase
         .from("communication_permissions")
-        .select("*")
+        .select("id, tenant_id, sender_role, recipient_role, can_send_email, can_send_sms, can_send_whatsapp, can_send_push, requires_approval, created_at, updated_at")
         .eq("tenant_id", profile.tenant_id)
         .order("sender_role", { ascending: true });
 

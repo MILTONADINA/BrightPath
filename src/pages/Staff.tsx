@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { useStaffStats } from "@/hooks/useStaff";
 import { StaffDirectoryTab } from "@/components/staff/StaffDirectoryTab";
 import { DepartmentsTab } from "@/components/staff/DepartmentsTab";
@@ -27,70 +27,70 @@ const Staff = () => {
 
         {/* Statistics Cards */}
         <div className="grid gap-4 sm:gap-4 grid-cols-2 md:grid-cols-4">
-          <Card
-            className={`cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
+          <Button
+            variant="ghost"
+            className={`h-auto p-0 rounded-lg border bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
               selectedFilter === "all" ? "ring-2 ring-primary" : ""
             }`}
             onClick={() => setSelectedFilter("all")}
+            aria-label="Filter by all staff members"
           >
-            <CardHeader className="pb-3 sm:pb-2">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <Users className="h-6 w-6 sm:h-4 sm:w-4 text-primary" />
-                <p className="text-base sm:text-sm text-muted-foreground">Total Staff</p>
+            <div className="w-full p-8 sm:p-6">
+              <div className="flex items-center gap-3 sm:gap-2 pb-3 sm:pb-2">
+                <Users className="h-6 w-6 sm:h-4 sm:w-4 text-primary" aria-hidden="true" />
+                <span className="text-base sm:text-sm text-muted-foreground">Total Staff</span>
               </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl sm:text-2xl font-bold">{stats?.totalStaff || 0}</p>
-            </CardContent>
-          </Card>
-          <Card
-            className={`cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
+              <span className="text-3xl sm:text-2xl font-bold">{stats?.totalStaff || 0}</span>
+            </div>
+          </Button>
+          <Button
+            variant="ghost"
+            className={`h-auto p-0 rounded-lg border bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
               selectedFilter === "teacher" ? "ring-2 ring-success" : ""
             }`}
             onClick={() => setSelectedFilter("teacher")}
+            aria-label="Filter by teachers only"
           >
-            <CardHeader className="pb-3 sm:pb-2">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <UserCheck className="h-6 w-6 sm:h-4 sm:w-4 text-success" />
-                <p className="text-base sm:text-sm text-muted-foreground">Teachers</p>
+            <div className="w-full p-8 sm:p-6">
+              <div className="flex items-center gap-3 sm:gap-2 pb-3 sm:pb-2">
+                <UserCheck className="h-6 w-6 sm:h-4 sm:w-4 text-success" aria-hidden="true" />
+                <span className="text-base sm:text-sm text-muted-foreground">Teachers</span>
               </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl sm:text-2xl font-bold text-success">{stats?.teachers || 0}</p>
-            </CardContent>
-          </Card>
-          <Card
-            className={`cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
+              <span className="text-3xl sm:text-2xl font-bold text-success">{stats?.teachers || 0}</span>
+            </div>
+          </Button>
+          <Button
+            variant="ghost"
+            className={`h-auto p-0 rounded-lg border bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
               selectedFilter === "admin" ? "ring-2 ring-warning" : ""
             }`}
             onClick={() => setSelectedFilter("admin")}
+            aria-label="Filter by administrative staff"
           >
-            <CardHeader className="pb-3 sm:pb-2">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <Building2 className="h-6 w-6 sm:h-4 sm:w-4 text-warning" />
-                <p className="text-base sm:text-sm text-muted-foreground">Admin</p>
+            <div className="w-full p-8 sm:p-6">
+              <div className="flex items-center gap-3 sm:gap-2 pb-3 sm:pb-2">
+                <Building2 className="h-6 w-6 sm:h-4 sm:w-4 text-warning" aria-hidden="true" />
+                <span className="text-base sm:text-sm text-muted-foreground">Admin</span>
               </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl sm:text-2xl font-bold text-warning">{stats?.admin || 0}</p>
-            </CardContent>
-          </Card>
-          <Card
-            className={`cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
+              <span className="text-3xl sm:text-2xl font-bold text-warning">{stats?.admin || 0}</span>
+            </div>
+          </Button>
+          <Button
+            variant="ghost"
+            className={`h-auto p-0 rounded-lg border bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
               selectedFilter === "support" ? "ring-2 ring-blue-500" : ""
             }`}
             onClick={() => setSelectedFilter("support")}
+            aria-label="Filter by support staff"
           >
-            <CardHeader className="pb-3 sm:pb-2">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <BookOpen className="h-6 w-6 sm:h-4 sm:w-4 text-blue-500" />
-                <p className="text-base sm:text-sm text-muted-foreground">Support</p>
+            <div className="w-full p-8 sm:p-6">
+              <div className="flex items-center gap-3 sm:gap-2 pb-3 sm:pb-2">
+                <BookOpen className="h-6 w-6 sm:h-4 sm:w-4 text-blue-500" aria-hidden="true" />
+                <span className="text-base sm:text-sm text-muted-foreground">Support</span>
               </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl sm:text-2xl font-bold text-blue-500">{stats?.support || 0}</p>
-            </CardContent>
-          </Card>
+              <span className="text-3xl sm:text-2xl font-bold text-blue-500">{stats?.support || 0}</span>
+            </div>
+          </Button>
         </div>
 
         {/* Tabs */}

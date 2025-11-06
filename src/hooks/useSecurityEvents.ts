@@ -29,7 +29,7 @@ export function useSecurityEvents(filters?: {
     queryFn: async () => {
       let query = (supabase as Record<string, unknown>)
         .from("security_events")
-        .select("*")
+        .select("id, tenant_id, user_id, event_type, severity, description, ip_address, metadata, resolved, resolved_by, resolved_at, created_at")
         .order("created_at", { ascending: false })
         .limit(50);
 

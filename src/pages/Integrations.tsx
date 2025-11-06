@@ -29,12 +29,26 @@ const Integrations = () => {
         .eq("id", tenant.country_code)
         .single();
 
-      return preset as unknown;
+      return preset as {
+        id: string;
+        name: string;
+        payment_gateways?: Array<{
+          provider: string;
+          name: string;
+          is_active: boolean;
+          config?: unknown;
+        }>;
+      } | null;
     },
     enabled: !!profile?.tenant_id,
   });
 
-  const paymentGateways = (countryData?.payment_gateways as any[]) || [];
+  const paymentGateways = (countryData?.payment_gateways as Array<{
+    provider: string;
+    name: string;
+    is_active: boolean;
+    config?: unknown;
+  }>) || [];
 
   return (
     <DashboardLayout>

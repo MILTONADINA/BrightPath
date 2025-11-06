@@ -38,7 +38,7 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
       // Try to load existing state
       const { data: existingState, error: fetchError } = await supabase
         .from("onboarding_state")
-        .select("*")
+        .select("id, user_id, tenant_id, persona, current_step, total_steps, completed_steps, skipped_steps, correlation_id, metadata, started_at, completed_at, last_updated_at, created_at")
         .eq("user_id", user.id)
         .eq("persona", persona)
         .maybeSingle();

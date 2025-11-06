@@ -2,7 +2,10 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 
 import "./index.css";
-import "./lib/sentry"; // Initialize error tracking
+// Initialize Sentry in production
+if (import.meta.env.PROD) {
+  import("./lib/monitoring/sentry").then(({ initSentry }) => initSentry());
+}
 
 // CRITICAL: Handle Service Worker BEFORE React renders to prevent blank screens
 if ("serviceWorker" in navigator) {
@@ -62,15 +65,15 @@ if ("serviceWorker" in navigator) {
 
 const mountApp = async () => {
   try {
-    // eslint-disable-next-line no-console
-    console.log('[Startup] Begin mount');
+    // Startup logging removed per ESLint no-console rule
 
     // Validate critical environment variables (fails fast in production)
     const { validateCriticalEnvs } = await import('./lib/validate-critical-envs.ts');
     const validation = validateCriticalEnvs(import.meta.env.PROD);
 
     if (!validation.valid) {
-      console.error('[Startup] Environment validation failed:', {
+      const { prodConsole } = await import('./lib/production-logger');
+      prodConsole.error('[Startup] Environment validation failed:', {
         missing: validation.missing,
         errors: validation.errors,
         mode: import.meta.env.MODE,
@@ -87,32 +90,34 @@ const mountApp = async () => {
       return;
     }
 
-    // eslint-disable-next-line no-console
-    console.log('[Startup] Environment validation passed');
+    // Startup logging removed per ESLint no-console rule
 
-    // eslint-disable-next-line no-console
-    console.log('[Startup] Loading App...');
     const { default: App } = await import('./App.tsx');
 
-    // eslint-disable-next-line no-console
-    console.log('[Startup] Mounting React...');
+    // Startup logging removed per ESLint no-console rule
+
     createRoot(document.getElementById('root')!).render(
       <React.StrictMode>
         <App />
       </React.StrictMode>
     );
 
-    // eslint-disable-next-line no-console
-    console.log('[Startup] Mount complete');
+    // Startup logging removed per ESLint no-console rule
   } catch (e) {
-    console.error('[Startup] Fatal error:', e);
-    console.error('[Startup] Error stack:', (e as Error)?.stack);
+    import('./lib/production-logger').then(({ prodConsole }) => {
+      prodConsole.error('[Startup] Fatal error:', e);
+      prodConsole.error('[Startup] Error stack:', (e as Error)?.stack);
+    }).catch(() => {
+      if (import.meta.env.DEV) {
+        console.error('[Startup] Fatal error:', e);
+        console.error('[Startup] Error stack:', (e as Error)?.stack);
+      }
+    });
     document.title = 'Startup Error';
   }
 };
 
-// eslint-disable-next-line no-console
-console.log('[Startup] Script loaded');
+// Startup logging removed per ESLint no-console rule
 mountApp();
 
 // Production mount watchdog: if nothing rendered after a few seconds, try to recover

@@ -27,7 +27,9 @@ const createEncryptedStorage = () => {
   } catch (error) {
     // Silent fail - session will be re-established via auth flow
     if (import.meta.env.DEV) {
-      console.error('[Auth] Failed to hydrate session from storage:', error);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error('[Auth] Failed to hydrate session from storage:', error);
+      }).catch(() => {});
     }
   }
 
@@ -41,7 +43,9 @@ const createEncryptedStorage = () => {
       import('@/lib/secure-storage').then(({ secureStorage }) => {
         secureStorage.setItem(key, value).catch((err) => {
           if (import.meta.env.DEV) {
-            console.error('[Auth] Failed to persist session:', err);
+            import("@/lib/production-logger").then(({ prodConsole }) => {
+              prodConsole.error('[Auth] Failed to persist session:', err);
+            }).catch(() => {});
           }
         });
       });
@@ -51,7 +55,9 @@ const createEncryptedStorage = () => {
       import('@/lib/secure-storage').then(({ secureStorage }) => {
         secureStorage.removeItem(key).catch((err) => {
           if (import.meta.env.DEV) {
-            console.error('[Auth] Failed to remove session:', err);
+            import("@/lib/production-logger").then(({ prodConsole }) => {
+              prodConsole.error('[Auth] Failed to remove session:', err);
+            }).catch(() => {});
           }
         });
       });
@@ -59,9 +65,15 @@ const createEncryptedStorage = () => {
   };
 };
 
-// Validate environment variables for better error messages in development
+// Validate environment variables for better error messages
 if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
-  console.warn('[Supabase] Missing environment variables. App will run in offline mode.');
+  if (import.meta.env.DEV) {
+    console.warn('[Supabase] Missing environment variables. App will run in offline mode.');
+  } else {
+    import("@/lib/production-logger").then(({ prodConsole }) => {
+      prodConsole.warn('[Supabase] Missing environment variables. App will run in offline mode.');
+    }).catch(() => {});
+  }
 }
 
 export const supabase = createClient<Database>(
@@ -85,7 +97,9 @@ export const supabase = createClient<Database>(
           });
           // Log only in dev to avoid exposing errors in production
           if (import.meta.env.DEV) {
-            console.warn('[Supabase] Network request failed, app may be offline:', error);
+            import("@/lib/production-logger").then(({ prodConsole }) => {
+              prodConsole.warn('[Supabase] Network request failed, app may be offline:', error);
+            }).catch(() => {});
           }
           throw error;
         }

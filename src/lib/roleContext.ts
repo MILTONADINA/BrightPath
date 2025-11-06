@@ -53,7 +53,7 @@ export async function getEffectiveRoles(
 export async function getUserRoleContexts(userId: string): Promise<RoleContext[]> {
   const { data, error } = await (supabase as Record<string, unknown>)
     .from('role_context')
-    .select('*')
+    .select('id, user_id, tenant_id, role, department_id, title, is_acting, effective_from, effective_to, reports_to, created_at, updated_at')
     .eq('user_id', userId)
     .order('effective_from', { ascending: false });
 
@@ -166,7 +166,7 @@ export async function deleteRoleContext(
 export async function listTenantRoleContexts(): Promise<RoleContext[]> {
   const { data, error } = await (supabase as Record<string, unknown>)
     .from('role_context')
-    .select('*')
+    .select('id, user_id, tenant_id, role, department_id, title, is_acting, effective_from, effective_to, reports_to, created_at, updated_at')
     .order('created_at', { ascending: false });
 
   if (error) throw error;

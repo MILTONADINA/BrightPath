@@ -1,6 +1,58 @@
 import { supabase } from "@/integrations/supabase/client.ts";
 import { createInvitation } from "./auth/invitations";
 import { safeLogger, sanitizeErrorMessage } from "@/lib/pii-safe-logger";
+import { z } from "zod";
+
+// CSV-friendly validation schemas (handle string dates, optional fields)
+const studentCSVSchema = z.object({
+  full_name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
+  email: z.string().trim().email("Invalid email address").max(255).optional().or(z.literal("")),
+  phone: z.string().trim().regex(/^\+?[0-9\s-()]{8,20}$/, "Invalid phone number").optional().or(z.literal("")),
+  date_of_birth: z.string().optional().transform((val) => {
+    if (!val || val.trim() === "") return null;
+    const date = new Date(val);
+    return isNaN(date.getTime()) ? null : date.toISOString().split('T')[0];
+  }),
+  gender: z.enum(["male", "female", "other"]).optional().default("male"),
+  admission_number: z.string().trim().min(3, "Admission number must be at least 3 characters").max(50),
+  admission_date: z.string().optional().transform((val) => {
+    if (!val || val.trim() === "") return new Date().toISOString().split('T')[0];
+    const date = new Date(val);
+    return isNaN(date.getTime()) ? new Date().toISOString().split('T')[0] : date.toISOString().split('T')[0];
+  }),
+  guardian_name: z.string().trim().min(2, "Guardian name must be at least 2 characters").max(100).optional().or(z.literal("")),
+  guardian_phone: z.string().trim().regex(/^\+?[0-9\s-()]{8,20}$/, "Invalid guardian phone number").optional().or(z.literal("")),
+  guardian_email: z.string().trim().email("Invalid guardian email address").max(255).optional().or(z.literal("")),
+  guardian_relationship: z.string().trim().min(2, "Relationship must be specified").max(50).optional().or(z.literal("")),
+  medical_info: z.string().trim().max(1000).optional().or(z.literal("")),
+}).passthrough(); // Allow extra fields from CSV
+
+const staffCSVSchema = z.object({
+  full_name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
+  email: z.string().trim().email("Invalid email address").max(255).optional().or(z.literal("")),
+  phone: z.string().trim().regex(/^\+?[0-9\s-()]{8,20}$/, "Invalid phone number").optional().or(z.literal("")),
+  role: z.string().trim().min(1, "Role is required"),
+  department_name: z.string().trim().optional().or(z.literal("")),
+  hire_date: z.string().optional().transform((val) => {
+    if (!val || val.trim() === "") return new Date().toISOString().split('T')[0];
+    const date = new Date(val);
+    return isNaN(date.getTime()) ? new Date().toISOString().split('T')[0] : date.toISOString().split('T')[0];
+  }),
+  username: z.string().trim().optional().or(z.literal("")),
+}).passthrough();
+
+const courseCSVSchema = z.object({
+  code: z.string().trim().min(2, "Course code must be at least 2 characters").max(20),
+  name: z.string().trim().min(2, "Course name must be at least 2 characters").max(200),
+  program: z.string().trim().optional().or(z.literal("")),
+  department: z.string().trim().optional().or(z.literal("")),
+  credits: z.string().optional().transform((val) => {
+    if (!val || val.trim() === "") return undefined;
+    const num = Number(val);
+    return isNaN(num) ? undefined : num;
+  }),
+  description: z.string().trim().max(1000).optional().or(z.literal("")),
+}).passthrough();
 
 export interface StudentCSVRow {
   full_name: string;
@@ -216,40 +268,29 @@ export async function bulkImportStudents(
     safeLogger.logRow(rowNum, 'processing');
 
     try {
-      // Validate required fields
-      if (!row.full_name || !row.admission_number) {
-        throw new Error("Missing required fields: full_name, admission_number");
+      // Validate with Zod schema
+      const validationResult = studentCSVSchema.safeParse(row);
+      if (!validationResult.success) {
+        const errors = validationResult.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join('; ');
+        throw new Error(`Validation failed: ${errors}`);
       }
-
-      // Validate email format if provided
-      if (row.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
-        throw new Error(`Invalid email format: ${row.email}`);
-      }
-
-      // Validate guardian email if provided
-      if (row.guardian_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.guardian_email)) {
-        throw new Error(`Invalid guardian email format: ${row.guardian_email}`);
-      }
+      const validatedRow = validationResult.data;
 
       safeLogger.logRow(rowNum, 'processing', 'Creating profile');
-      // Call RPC function - normalize gender to ensure valid enum value
-      const validGender = ['male', 'female', 'other'].includes(row.gender?.toLowerCase())
-        ? row.gender.toLowerCase()
-        : 'male';
-
+      // Call RPC function with validated data
       const { data: created, error } = await supabase.rpc('create_student_with_profile', {
-        p_full_name: row.full_name,
-        p_email: (row.email && row.email.trim()) || `${row.admission_number}@students.local`,
-        p_phone: row.phone || '',
-        p_date_of_birth: row.date_of_birth || null,
-        p_gender: validGender,
-        p_admission_number: row.admission_number,
-        p_admission_date: row.admission_date || new Date().toISOString().split('T')[0],
-        p_guardian_name: row.guardian_name || '',
-        p_guardian_phone: row.guardian_phone || '',
-        p_guardian_email: row.guardian_email || '',
-        p_guardian_relationship: row.guardian_relationship || '',
-        p_medical_info: row.medical_info || null,
+        p_full_name: validatedRow.full_name,
+        p_email: (validatedRow.email && validatedRow.email.trim()) || `${validatedRow.admission_number}@students.local`,
+        p_phone: validatedRow.phone || '',
+        p_date_of_birth: validatedRow.date_of_birth || null,
+        p_gender: validatedRow.gender || 'male',
+        p_admission_number: validatedRow.admission_number,
+        p_admission_date: validatedRow.admission_date || new Date().toISOString().split('T')[0],
+        p_guardian_name: validatedRow.guardian_name || '',
+        p_guardian_phone: validatedRow.guardian_phone || '',
+        p_guardian_email: validatedRow.guardian_email || '',
+        p_guardian_relationship: validatedRow.guardian_relationship || '',
+        p_medical_info: validatedRow.medical_info || null,
       });
 
       if (error) {
@@ -270,15 +311,15 @@ export async function bulkImportStudents(
       safeLogger.logRow(rowNum, 'success', 'Profile created');
 
       // Step 2: Optionally create invitation if contact info available
-      if (row.email || row.phone) {
-        const username = row.admission_number.toLowerCase().replace(/\s+/g, '.');
+      if (validatedRow.email || validatedRow.phone) {
+        const username = validatedRow.admission_number.toLowerCase().replace(/\s+/g, '.');
         safeLogger.logRow(rowNum, 'processing', 'Creating invitation');
 
         const inviteResult = await createInvitation({
           username,
-          display_name: row.full_name,
-          email: row.email || undefined,
-          phone: row.phone || undefined,
+          display_name: validatedRow.full_name,
+          email: validatedRow.email || undefined,
+          phone: validatedRow.phone || undefined,
           role: 'student',
           tenant_note: `Bulk imported on ${new Date().toLocaleDateString()}`
         });
@@ -426,20 +467,23 @@ export async function bulkImportStaff(
     safeLogger.logRow(rowNum, 'processing');
 
     try {
-      // Validate required fields
-      if (!row.full_name || !row.role) {
-        throw new Error("Missing required fields: full_name, role");
+      // Validate with Zod schema
+      const validationResult = staffCSVSchema.safeParse(row);
+      if (!validationResult.success) {
+        const errors = validationResult.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join('; ');
+        throw new Error(`Validation failed: ${errors}`);
       }
+      const validatedRow = validationResult.data;
 
       // Validate role
-      const normalizedRole = row.role.toLowerCase().trim();
+      const normalizedRole = validatedRow.role.toLowerCase().trim();
       if (!validRoles.includes(normalizedRole)) {
-        throw new Error(`Invalid role: ${row.role}. Must be one of: ${validRoles.join(', ')}`);
+        throw new Error(`Invalid role: ${validatedRow.role}. Must be one of: ${validRoles.join(', ')}`);
       }
 
       // Get department ID if specified
       let departmentId: string | null = null;
-      const rawDept = (row.department_name || '').toString().trim();
+      const rawDept = (validatedRow.department_name || '').toString().trim();
       if (rawDept) {
         const names = rawDept.split(',').map((s: string) => s.trim()).filter(Boolean);
         if (normalizedRole === 'hod') {
@@ -475,12 +519,12 @@ export async function bulkImportStaff(
 
       // Step 1: Create staff in DB first (DB-first approach)
       const { data: dbResult, error: dbError } = await supabase.rpc('create_staff_member_atomic', {
-        p_full_name: row.full_name,
-        p_email: row.email || `${row.full_name.toLowerCase().replace(/\s+/g, '.')}@temp.local`,
-        p_phone: row.phone || '',
+        p_full_name: validatedRow.full_name,
+        p_email: validatedRow.email || `${validatedRow.full_name.toLowerCase().replace(/\s+/g, '.')}@temp.local`,
+        p_phone: validatedRow.phone || '',
         p_role: normalizedRole,
         p_department_id: departmentId,
-        p_hire_date: row.hire_date || new Date().toISOString().split('T')[0]
+        p_hire_date: validatedRow.hire_date || new Date().toISOString().split('T')[0]
       });
 
       const rpcResult = dbResult as { success?: boolean; error?: string } | null;
@@ -494,15 +538,15 @@ export async function bulkImportStaff(
       safeLogger.logRow(rowNum, 'success', 'Staff created');
 
       // Step 2: Optionally create invitation
-      const username = row.username || row.full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
+      const username = validatedRow.username || validatedRow.full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
 
       try {
         safeLogger.logRow(rowNum, 'processing', 'Creating invitation');
         const inviteResult = await createInvitation({
           username,
-          display_name: row.full_name,
-          email: row.email || undefined,
-          phone: row.phone || undefined,
+          display_name: validatedRow.full_name,
+          email: validatedRow.email || undefined,
+          phone: validatedRow.phone || undefined,
           role: normalizedRole,
           department_id: departmentId || undefined,
           tenant_note: `Imported from CSV on ${new Date().toLocaleDateString()}`
@@ -510,8 +554,8 @@ export async function bulkImportStaff(
 
         if (inviteResult.success) {
           result.credentials!.push({
-            email: row.email || username,
-            name: row.full_name,
+            email: validatedRow.email || username,
+            name: validatedRow.full_name,
             temporaryPassword: inviteResult.tempPassword || 'N/A'
           });
         } else {
@@ -529,7 +573,7 @@ export async function bulkImportStaff(
       result.errors.push({
         row: rowNum,
         error: sanitizeErrorMessage(error),
-        data: { name: '[REDACTED]', email: '[REDACTED]', role: row.role }
+        data: { name: '[REDACTED]', email: '[REDACTED]', role: validatedRow?.role || '[REDACTED]' }
       });
     }
 
@@ -549,7 +593,7 @@ export async function bulkImportStaff(
  */
 function normalizeCourseRow(row: Record<string, unknown>): CourseCSVRow {
   const normalized: Record<string, unknown> = {};
-  
+
   Object.entries(row).forEach(([key, value]) => {
     const lowerKey = key.toLowerCase().trim();
     if (lowerKey === "course_code" || lowerKey === "code") normalized.code = value;
@@ -630,14 +674,18 @@ export async function bulkImportCourses(
     safeLogger.logRow(rowNum, 'processing');
 
     try {
-      if (!row.code || !row.name) {
-        throw new Error("Missing required fields: code, name");
+      // Validate with Zod schema
+      const validationResult = courseCSVSchema.safeParse(row);
+      if (!validationResult.success) {
+        const errors = validationResult.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join('; ');
+        throw new Error(`Validation failed: ${errors}`);
       }
+      const validatedRow = validationResult.data;
 
       // Get or create program
       let programId: string | null = null;
-      if (row.program) {
-        const programKey = row.program.toLowerCase().trim();
+      if (validatedRow.program) {
+        const programKey = validatedRow.program.toLowerCase().trim();
         if (programCache[programKey]) {
           programId = programCache[programKey];
         } else {
@@ -646,7 +694,7 @@ export async function bulkImportCourses(
             .from('programs')
             .select('id')
             .eq('school_id', profile.school_id)
-            .ilike('name', row.program)
+            .ilike('name', validatedRow.program)
             .maybeSingle();
 
           if (existingProgram) {
@@ -658,7 +706,7 @@ export async function bulkImportCourses(
               .from('programs')
               .insert({
                 school_id: profile.school_id,
-                name: row.program,
+                name: validatedRow.program,
                 level: 'other', // Default level
               })
               .select('id')
@@ -674,8 +722,8 @@ export async function bulkImportCourses(
 
       // Get or create department
       let departmentId: string | null = null;
-      if (row.department) {
-        const deptKey = row.department.toLowerCase().trim();
+      if (validatedRow.department) {
+        const deptKey = validatedRow.department.toLowerCase().trim();
         if (departmentCache[deptKey]) {
           departmentId = departmentCache[deptKey];
         } else {
@@ -683,19 +731,19 @@ export async function bulkImportCourses(
             .from('departments')
             .select('id')
             .eq('school_id', profile.school_id)
-            .ilike('name', row.department)
+            .ilike('name', validatedRow.department)
             .maybeSingle();
 
           if (existingDept) {
             departmentId = existingDept.id;
             departmentCache[deptKey] = departmentId;
           } else {
-            const code = row.department.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4) || 'DEPT';
+            const code = validatedRow.department.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4) || 'DEPT';
             const { data: newDept, error: deptError } = await supabase
               .from('departments')
               .insert({
                 school_id: profile.school_id,
-                name: row.department,
+                name: validatedRow.department,
                 code,
               })
               .select('id')
@@ -713,22 +761,22 @@ export async function bulkImportCourses(
       const { data: existing } = await supabase
         .from('courses')
         .select('id')
-        .eq('code', row.code.trim().toUpperCase())
+        .eq('code', validatedRow.code.trim().toUpperCase())
         .maybeSingle();
 
       if (existing) {
-        throw new Error(`Course with code ${row.code} already exists`);
+        throw new Error(`Course with code ${validatedRow.code} already exists`);
       }
 
       // Create course
       const { error: courseError } = await supabase
         .from('courses')
         .insert({
-          code: row.code.trim().toUpperCase(),
-          name: row.name.trim(),
+          code: validatedRow.code.trim().toUpperCase(),
+          name: validatedRow.name.trim(),
           program_id: programId,
           department_id: departmentId,
-          credits: row.credits ? Number(row.credits) : null,
+          credits: validatedRow.credits || null,
         });
 
       if (courseError) {
@@ -743,7 +791,7 @@ export async function bulkImportCourses(
       result.errors.push({
         row: rowNum,
         error: sanitizeErrorMessage(error),
-        data: { code: row.code, name: row.name }
+        data: { code: validatedRow?.code || '[REDACTED]', name: validatedRow?.name || '[REDACTED]' }
       });
     }
 
@@ -762,7 +810,7 @@ export async function bulkImportCourses(
  */
 function normalizeFeeStructureRow(row: Record<string, unknown>): FeeStructureCSVRow {
   const normalized: Record<string, unknown> = {};
-  
+
   Object.entries(row).forEach(([key, value]) => {
     const lowerKey = key.toLowerCase().trim();
     if (lowerKey === "fee_name" || lowerKey === "name" || lowerKey === "title") normalized.name = value;

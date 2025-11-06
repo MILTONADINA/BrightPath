@@ -33,7 +33,7 @@ export function useTenantPlan() {
 
       const { data, error } = await supabase
         .from("tenant_plans")
-        .select("*")
+        .select("id, tenant_id, plan_tier, status, started_at, expires_at, billing_cycle")
         .eq("tenant_id", profile.tenant_id)
         .eq("status", "active")
         .order("started_at", { ascending: false })

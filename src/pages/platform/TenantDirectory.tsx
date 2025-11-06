@@ -54,7 +54,14 @@ export default function TenantDirectory() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const [selectedTenant, setSelectedTenant] = useState<any>(null);
+  const [selectedTenant, setSelectedTenant] = useState<{
+    id: string;
+    name: string | null;
+    country_code: string | null;
+    currency: string | null;
+    institution_level: string | null;
+    created_at: string;
+  } | null>(null);
   const [subscriptionDialogOpen, setSubscriptionDialogOpen] = useState(false);
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
   const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
@@ -68,7 +75,14 @@ export default function TenantDirectory() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data as any[];
+      return (data || []) as Array<{
+        id: string;
+        name: string | null;
+        country_code: string | null;
+        currency: string | null;
+        institution_level: string | null;
+        created_at: string;
+      }>;
     },
   });
 
@@ -76,7 +90,7 @@ export default function TenantDirectory() {
   const { data: registry } = useQuery({
     queryKey: ["platform-registry"],
     queryFn: async () => {
-      // @ts-expect-error
+      // @ts-expect-error - tenants_registry table not in generated types yet
       const { data, error } = await (supabase as Record<string, unknown>)
         .from("tenants_registry")
         .select("id, schema_name, isolation_type, created_at");

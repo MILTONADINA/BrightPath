@@ -8,19 +8,21 @@ import { AlertCircle, PlayCircle, Trash2, Copy, CheckCircle, RefreshCw } from "l
 import { supabase } from "@/integrations/supabase/client.ts";
 import { toast } from "sonner";
 import { TestAccount, SeedResult } from "@/types/common";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 export function TestAccountsTab() {
   const [testAccounts, setTestAccounts] = useState<TestAccount[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [seedMode, setSeedMode] = useState<'full' | 'smoke'>('smoke');
   const [lastSeeded, setLastSeeded] = useState<string | null>(null);
+  const [clearConfirmation, setClearConfirmation] = useState(false);
 
   const runSeed = async (mode: 'full' | 'smoke') => {
     setIsLoading(true);
     setSeedMode(mode);
-    
+
     toast.info(`Starting ${mode} seed... This may take 1-2 minutes.`);
-    
+
     try {
       const { data, error } = await supabase.functions.invoke('seed-production-test-data', {
         body: { mode },
@@ -53,10 +55,6 @@ export function TestAccountsTab() {
   };
 
   const clearTestData = async () => {
-    if (!confirm('⚠️ This will delete ALL test data. This action cannot be undone. Continue?')) {
-      return;
-    }
-
     setIsLoading(true);
     try {
       // This would call a cleanup edge function
@@ -106,7 +104,7 @@ export function TestAccountsTab() {
               )}
               Smoke Seed (10 students)
             </Button>
-            
+
             <Button
               onClick={() => runSeed('full')}
               disabled={isLoading}
@@ -121,7 +119,7 @@ export function TestAccountsTab() {
             </Button>
 
             <Button
-              onClick={clearTestData}
+              onClick={() => setClearConfirmation(true)}
               disabled={isLoading}
               variant="destructive"
               className="ml-auto"
@@ -252,7 +250,7 @@ export function TestAccountsTab() {
               </div>
               <Badge variant="outline">Check Settings</Badge>
             </div>
-            
+
             <div className="flex items-center justify-between p-3 border rounded-lg">
               <div>
                 <div className="font-medium">SMS (Africa's Talking)</div>
@@ -285,6 +283,17 @@ export function TestAccountsTab() {
           </div>
         </CardContent>
       </Card>
+
+      <ConfirmationDialog
+        open={clearConfirmation}
+        onOpenChange={setClearConfirmation}
+        title="Clear All Test Data"
+        description="⚠️ This will delete ALL test data. This action cannot be undone. Continue?"
+        confirmText="Clear All Data"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={clearTestData}
+      />
     </div>
   );
 }

@@ -29,7 +29,7 @@ export default function InventoryManagement() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("inventory_items")
-        .select("*")
+        .select("id, tenant_id, item_name, item_code, category, quantity, unit_price, location, supplier, created_at, updated_at")
         .order("item_name");
       if (error) throw error;
       return data;
@@ -39,7 +39,14 @@ export default function InventoryManagement() {
   const addItemMutation = useMutation({
     mutationFn: async (item: typeof newItem) => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user) {
+        toast({
+          title: "Authentication Required",
+          description: "Please log in to add items.",
+          variant: "destructive",
+        });
+        return;
+      }
 
       const { data: profile } = await supabase
         .from("profiles")

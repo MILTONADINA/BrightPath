@@ -74,7 +74,7 @@ export function useOnboardingStatus() {
       // Check for incomplete onboarding state
       const { data: onboardingState } = await supabase
         .from("onboarding_state")
-        .select("*")
+        .select("id, user_id, tenant_id, persona, current_step, total_steps, completed_steps, skipped_steps, correlation_id, metadata, started_at, completed_at, last_updated_at, created_at")
         .eq("user_id", user!.id)
         .is("completed_at", null)
         .order("started_at", { ascending: false })

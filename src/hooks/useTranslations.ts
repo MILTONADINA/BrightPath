@@ -30,7 +30,7 @@ export function useTranslations(localeCode?: string) {
       let query = supabase
         .from("translations")
         .select("id, tenant_id, translation_key, locale_code, translation_value, context, created_at, updated_at")
-        .eq("tenant_id", profile?.tenant_id!);
+        .eq("tenant_id", profile?.tenant_id ?? "");
 
       if (localeCode) {
         query = query.eq("locale_code", localeCode);
@@ -49,7 +49,7 @@ export function useTranslations(localeCode?: string) {
         .from("translations")
         .insert({
           ...translationData,
-          tenant_id: profile?.tenant_id!,
+          tenant_id: profile?.tenant_id ?? "",
         })
         .select()
         .single();

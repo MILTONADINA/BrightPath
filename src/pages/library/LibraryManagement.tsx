@@ -49,7 +49,14 @@ export default function LibraryManagement() {
   const addBookMutation = useMutation({
     mutationFn: async (book: typeof newBook) => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user) {
+        toast({
+          title: "Authentication Required",
+          description: "Please log in to add books.",
+          variant: "destructive",
+        });
+        return;
+      }
 
       const { data: profile } = await supabase
         .from("profiles")

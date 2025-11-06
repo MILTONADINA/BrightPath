@@ -15,7 +15,11 @@ export default function StudentRankings() {
     queryKey: ["student-rankings", selectedClass, selectedSubject],
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user) {
+        const { toast } = await import("sonner");
+        toast.error("Authentication required. Please log in.");
+        return [];
+      }
 
       const { data: profile } = await supabase
         .from("profiles")
@@ -23,7 +27,11 @@ export default function StudentRankings() {
         .eq("id", user.id)
         .maybeSingle();
 
-      if (!profile?.tenant_id) throw new Error("No tenant found");
+      if (!profile?.tenant_id) {
+        const { toast } = await import("sonner");
+        toast.error("Unable to access rankings: School information not found.");
+        return [];
+      }
 
       // Build query for student rankings
       let enrollmentsQuery = supabase

@@ -180,7 +180,13 @@ export async function initWebVitals() {
     }
   } catch (error) {
     // If web-vitals library fails to load, just log and continue
-    console.warn('[Web Vitals] Failed to initialize:', error);
+    if (import.meta.env.DEV) {
+      console.warn('[Web Vitals] Failed to initialize:', error);
+    } else {
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.warn('[Web Vitals] Failed to initialize:', error);
+      }).catch(() => {});
+    }
   }
 }
 
@@ -207,7 +213,13 @@ export function measureTiming(name: string, startMark: string, endMark?: string)
     const measure = window.performance.measure(name, startMark, endMark);
     reportCustomMetric(name, measure.duration);
   } catch (error) {
-    console.warn(`[Web Vitals] Failed to measure ${name}:`, error);
+    if (import.meta.env.DEV) {
+      console.warn(`[Web Vitals] Failed to measure ${name}:`, error);
+    } else {
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.warn(`[Web Vitals] Failed to measure ${name}:`, error);
+      }).catch(() => {});
+    }
   }
 }
 

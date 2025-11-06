@@ -8,13 +8,13 @@ import { Upload, Download, FileText, CheckCircle, XCircle, AlertCircle } from "l
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { parseCSV, bulkImportStudents, bulkImportStaff } from "@/lib/csvParser";
+import { parseCSV, bulkImportStudents, bulkImportStaff, bulkImportCourses, bulkImportFeeStructures } from "@/lib/csvParser";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { safeLogger } from "@/lib/pii-safe-logger";
 
-type EntityType = "students" | "staff";
+type EntityType = "students" | "staff" | "courses" | "fees";
 
 interface LocalImportResult {
   success: number;
@@ -91,6 +91,14 @@ export function CSVImportWizard() {
         importResult = await bulkImportStaff(data, (prog, current, total) => {
           setProgress(prog);
         });
+      } else if (entityType === "courses") {
+        importResult = await bulkImportCourses(data, (prog, current, total) => {
+          setProgress(prog);
+        });
+      } else if (entityType === "fees") {
+        importResult = await bulkImportFeeStructures(data, (prog, current, total) => {
+          setProgress(prog);
+        });
       } else {
         throw new Error(`Bulk import not yet implemented for ${entityType}`);
       }
@@ -144,6 +152,8 @@ export function CSVImportWizard() {
     const templates = {
       students: "full_name,email,phone,date_of_birth,gender,admission_number,admission_date,guardian_name,guardian_phone,guardian_email,guardian_relationship,medical_info\nJohn Doe,john@example.com,+254712345678,2010-01-15,male,STU-2025-001,2025-01-17,Jane Doe,+254723456789,jane@example.com,Mother,No known allergies",
       staff: "full_name,role,email,phone,department_name,username\nJohn Smith,teacher,john.smith@school.com,+254712345678,Mathematics,john.smith",
+      courses: "code,name,program,department,credits,description\nMATH101,Introduction to Algebra,Form 1,Mathematics,4,Basic algebraic concepts\nPHYS101,Physics Fundamentals,Form 1,Science,4,Introduction to physics principles",
+      fees: "name,description,amount,due_date,category,is_mandatory\nTuition Fees,Annual tuition fees,50000,2025-09-01,tuition,true\nActivity Fees,School activities and events,5000,2025-09-01,activities,false",
     };
 
     const content = templates[entityType];
@@ -178,6 +188,8 @@ export function CSVImportWizard() {
               <SelectContent>
                 <SelectItem value="students">Students</SelectItem>
                 <SelectItem value="staff">Staff</SelectItem>
+                <SelectItem value="courses">Courses</SelectItem>
+                <SelectItem value="fees">Fee Structures</SelectItem>
               </SelectContent>
             </Select>
           </div>

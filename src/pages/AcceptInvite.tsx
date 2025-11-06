@@ -72,14 +72,15 @@ export default function AcceptInvite() {
     setIsLoading(true);
     try {
       const invite = await getInvitationByToken(token);
-      
+
       if (!invite) {
         setError("Invitation not found or has expired");
       } else {
         setInvitation(invite);
       }
     } catch (err: unknown) {
-      console.error("Load invitation error:", err);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Load invitation error:", err);
       setError(err.message || "Failed to load invitation");
     } finally {
       setIsLoading(false);
@@ -113,7 +114,8 @@ export default function AcceptInvite() {
         navigate("/auth");
       }, 1500);
     } catch (err: unknown) {
-      console.error("Accept invitation error:", err);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Accept invitation error:", err);
       setError(err.message || "Failed to create account");
     } finally {
       setIsSubmitting(false);

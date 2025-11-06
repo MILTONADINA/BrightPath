@@ -35,7 +35,8 @@ export async function validateUsername(username: string): Promise<UsernameValida
     if (error) throw error;
     return data as UsernameValidation;
   } catch (error: unknown) {
-    console.error('Username validation error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Username validation error:', error);
     const message = error instanceof Error ? error.message : 'Failed to validate username';
     return {
       valid: false,
@@ -55,7 +56,8 @@ export async function usernameExists(username: string): Promise<boolean> {
     if (error) throw error;
     return data as boolean;
   } catch (error) {
-    console.error('Username check error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Username check error:', error);
     return false;
   }
 }
@@ -74,7 +76,8 @@ export async function getUserIdentity(userId: string): Promise<UserIdentity | nu
     if (error) throw error;
     return data as UserIdentity | null;
   } catch (error) {
-    console.error('Get user identity error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Get user identity error:', error);
     return null;
   }
 }
@@ -93,7 +96,8 @@ export async function getUserIdentityByUsername(username: string): Promise<UserI
     if (error) throw error;
     return data as UserIdentity | null;
   } catch (error) {
-    console.error('Get user identity by username error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Get user identity by username error:', error);
     return null;
   }
 }
@@ -122,7 +126,8 @@ export async function setUsername(userId: string, username: string, displayName?
     if (error) throw error;
     return { success: true };
   } catch (error: unknown) {
-    console.error('Set username error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Set username error:', error);
     const message = error instanceof Error ? error.message : 'Failed to set username';
     return {
       success: false,
@@ -141,7 +146,8 @@ export async function updateLastReauth(userId: string): Promise<void> {
       .update({ last_reauth_at: new Date().toISOString() })
       .eq('user_id', userId);
   } catch (error) {
-    console.error('Update reauth error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Update reauth error:', error);
   }
 }
 
@@ -159,7 +165,8 @@ export async function isReauthRequired(userId: string): Promise<boolean> {
 
     return diffMinutes > 15;
   } catch (error) {
-    console.error('Check reauth required error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Check reauth required error:', error);
     return true; // Fail safe: require reauth on error
   }
 }
@@ -218,7 +225,8 @@ export async function loginWithUsernameOrEmail(
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Login error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Login error:', error);
     return {
       success: false,
       error: (error instanceof Error ? error.message : String(error)) || 'Login failed'

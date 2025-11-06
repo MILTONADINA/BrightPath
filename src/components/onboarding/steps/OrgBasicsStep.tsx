@@ -62,7 +62,8 @@ export function OrgBasicsStep({ onNext, correlationId }: OnboardingStepProps) {
       if (error) throw error;
       setCountryPresets(data || []);
     } catch (error: unknown) {
-      console.error("Failed to load country presets:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Failed to load country presets:", error);
       toast({
         title: "Error",
         description: "Failed to load country presets",
@@ -120,7 +121,8 @@ export function OrgBasicsStep({ onNext, correlationId }: OnboardingStepProps) {
 
       onNext();
     } catch (error: unknown) {
-      console.error("Failed to save org basics:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Failed to save org basics:", error);
       toast({
         title: "Error",
         description: (error instanceof Error ? error.message : String(error)) || "Failed to save organization basics",

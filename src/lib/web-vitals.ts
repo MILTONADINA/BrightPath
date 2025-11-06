@@ -27,6 +27,7 @@ interface WebVitalMetric {
 function sendToAnalytics(metric: WebVitalMetric) {
   // Log to console in development
   if (import.meta.env.DEV) {
+    // eslint-disable-next-line no-console
     console.log('[Web Vitals]', metric);
   }
 
@@ -174,6 +175,7 @@ export async function initWebVitals() {
     });
 
     if (import.meta.env.DEV) {
+      // eslint-disable-next-line no-console
       console.log('[Web Vitals] Monitoring initialized');
     }
   } catch (error) {

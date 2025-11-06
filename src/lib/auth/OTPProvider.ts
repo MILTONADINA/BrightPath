@@ -54,7 +54,8 @@ export class AfricasTalkingOTPProvider implements OTPProvider {
 
       return { success: false, error: "Failed to send OTP" };
     } catch (error) {
-      console.error("Africa's Talking OTP error:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Africa's Talking OTP error:", error);
       return { success: false, error: String(error) };
     }
   }
@@ -112,7 +113,8 @@ export class InfobipOTPProvider implements OTPProvider {
 
       return { success: false, error: "Failed to send OTP" };
     } catch (error) {
-      console.error("Infobip OTP error:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Infobip OTP error:", error);
       return { success: false, error: String(error) };
     }
   }
@@ -147,7 +149,8 @@ export class OTPManager {
 
     // Try fallback if available
     if (this.fallback) {
-      console.warn("Primary OTP provider failed, trying fallback");
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.warn("Primary OTP provider failed, trying fallback");
       const fallbackResult = await this.fallback.sendOTP(phoneNumber, code);
       if (fallbackResult.success) {
         return { ...fallbackResult, provider: "fallback" };

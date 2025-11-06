@@ -123,9 +123,8 @@ export function useTenantConfig() {
 
       if (error) {
         // Use prodConsole for production safety
-        if (import.meta.env.DEV) {
-          console.error("Error fetching tenant config:", error);
-        }
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Error fetching tenant config:", error);
         return DEFAULT_CONFIG;
       }
 

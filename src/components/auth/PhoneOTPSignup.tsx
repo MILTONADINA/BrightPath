@@ -48,7 +48,7 @@ export function PhoneOTPSignup() {
     setIsLoading(true);
     try {
       const result = await otpService.sendOTP(data.phone);
-      
+
       if (result.success && result.verificationId) {
         setVerificationId(result.verificationId);
         setPhoneNumber(data.phone);
@@ -61,7 +61,8 @@ export function PhoneOTPSignup() {
         throw new Error(result.error || "Failed to send OTP");
       }
     } catch (error) {
-      console.error("Error sending OTP:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error sending OTP:", error);
       toast({
         title: "Error",
         description: "Failed to send verification code. Please try again.",
@@ -78,12 +79,12 @@ export function PhoneOTPSignup() {
     setIsLoading(true);
     try {
       const result = await otpService.verifyOTP(verificationId, otpCode);
-      
+
       if (result.success) {
         // Create account
         const email = form.getValues("email");
         const password = Math.random().toString(36).slice(-12); // Generate temp password
-        
+
         const { data: authData, error: signUpError } = await supabase.auth.signUp({
           email: email || `${phoneNumber.replace(/\D/g, "")}@temp.local`,
           password,
@@ -101,13 +102,13 @@ export function PhoneOTPSignup() {
         if (authData.user) {
           // Mark phone as verified
           await otpService.markPhoneVerified(authData.user.id, phoneNumber);
-          
+
           setStep("complete");
           toast({
             title: "Account created",
             description: "Your phone has been verified successfully",
           });
-          
+
           // Redirect to onboarding
           setTimeout(() => navigate("/onboarding/welcome"), 1500);
         }
@@ -115,7 +116,8 @@ export function PhoneOTPSignup() {
         throw new Error(result.error || "Invalid code");
       }
     } catch (error) {
-      console.error("Error verifying OTP:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error verifying OTP:", error);
       toast({
         title: "Verification failed",
         description: error instanceof Error ? error.message : "Invalid code. Please try again.",

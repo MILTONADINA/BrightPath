@@ -47,7 +47,8 @@ export function useOnboardingStatus() {
 
       // If RLS blocks profile access or other error, log and allow access
       if (profileError) {
-        console.error("Error fetching profile in onboarding check:", profileError);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Error fetching profile in onboarding check:", profileError);
         setStatus({
           isLoading: false,
           isComplete: true, // Assume complete to prevent blocking
@@ -115,7 +116,8 @@ export function useOnboardingStatus() {
         redirectPath: null,
       });
     } catch (error) {
-      console.error("Error checking onboarding status:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error checking onboarding status:", error);
       setStatus({
         isLoading: false,
         isComplete: false,

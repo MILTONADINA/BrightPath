@@ -32,7 +32,16 @@ class RateLimiter {
   check(key: string): boolean {
     const config = this.configs.get(key);
     if (!config) {
-      console.warn(`No rate limit config for key: ${key}`);
+      // Only warn in development - missing config is not critical
+      if (import.meta.env.DEV) {
+        // Use dynamic import to avoid blocking synchronous method
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.warn(`No rate limit config for key: ${key}`);
+        }).catch(() => {
+          // Fallback to console in dev if logger fails to load
+          console.warn(`No rate limit config for key: ${key}`);
+        });
+      }
       return true;
     }
 
@@ -175,7 +184,7 @@ export function rateLimit(key: string) {
         const resetMinutes = Math.ceil(resetTime / 60000);
 
         throw new Error(
-          config?.message || 
+          config?.message ||
           `Rate limit exceeded. Try again in ${resetMinutes} minute(s).`
         );
       }

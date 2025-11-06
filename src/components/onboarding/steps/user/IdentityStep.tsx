@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, Key, Shield, Eye, EyeOff, Info } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
+import { registerPasskey, isWebAuthnSupported } from "@/lib/auth/passkey";
 
 const passwordSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters")
@@ -256,8 +257,8 @@ export function IdentityStep({ onNext, correlationId }: OnboardingStepProps) {
               </AlertDescription>
             </Alert>
 
-            <Button 
-              onClick={setupPasskey} 
+            <Button
+              onClick={setupPasskey}
               disabled={isSettingUpPasskey || !isWebAuthnSupported()}
               className="w-full"
             >

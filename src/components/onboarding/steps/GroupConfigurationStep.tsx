@@ -113,10 +113,9 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
         }
       } catch (error) {
         // Silent fail - currency is optional
-        // Use production-safe logger if available
-        if (import.meta.env.DEV) {
-          console.error("Failed to load user currency:", error);
-        }
+        // Use production-safe logger
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Failed to load user currency:", error);
       }
     };
     loadUserCurrency();

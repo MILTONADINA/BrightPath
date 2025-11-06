@@ -22,7 +22,7 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   const [mustChangePassword, setMustChangePassword] = useState<boolean | null>(null);
   const [checkingPassword, setCheckingPassword] = useState(true);
   const [showSetupError, setShowSetupError] = useState(false);
-  
+
   // Check if user must change password
   useEffect(() => {
     async function checkPasswordStatus() {
@@ -42,7 +42,8 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
           setMustChangePassword(data.must_change_password || false);
         }
       } catch (error) {
-        console.error('Error checking password status:', error);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error('Error checking password status:', error);
       } finally {
         setCheckingPassword(false);
       }
@@ -139,22 +140,26 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   const currentPath = location.pathname;
   const skipPaths = ['/onboarding', '/auth', '/profile'];
   const shouldSkipCheck = skipPaths.some(path => currentPath.startsWith(path));
-  
+
   if (!shouldSkipCheck && !canAccessRoute(currentPath)) {
     const homeRoute = getHomeRoute();
-    
+
     // Prevent self-redirect loop
     if (currentPath === homeRoute) {
-      console.warn('[ProtectedRoute] Prevented self-redirect to:', homeRoute);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.warn('[ProtectedRoute] Prevented self-redirect to:', homeRoute);
+      }).catch(() => {});
       return <Outlet />;
     }
-    
+
     // Verify homeRoute is accessible
     if (homeRoute && !canAccessRoute(homeRoute)) {
-      console.warn('[ProtectedRoute] Home route not accessible, fallback to /');
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.warn('[ProtectedRoute] Home route not accessible, fallback to /');
+      }).catch(() => {});
       return <Navigate to="/" replace />;
     }
-    
+
     return <Navigate to={homeRoute || '/'} replace />;
   }
 

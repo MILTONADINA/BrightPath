@@ -166,6 +166,7 @@ export function PricingPreview({
                 <input
                   id="scheduled-date"
                   type="date"
+                  aria-label="Scheduled effective date"
                   value={scheduledDate}
                   onChange={(e) => setScheduledDate(e.target.value)}
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"

@@ -59,10 +59,12 @@ class AnalyticsService {
 
       // Also log to console in development
       if (import.meta.env.DEV) {
-        console.warn(`[Analytics] ${eventName}`, properties);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.warn(`[Analytics] ${eventName}`, properties);
       }
     } catch (error) {
-      console.error("Failed to track analytics event:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Failed to track analytics event:", error);
     }
   }
 
@@ -235,7 +237,10 @@ class AnalyticsService {
 
   static trackPerformance(metric: string, value: number, unit: string = "ms") {
     const instance = new AnalyticsService();
-    instance.trackEvent("performance.metric", { metric, value, unit }).catch(console.error);
+    instance.trackEvent("performance.metric", { metric, value, unit }).catch(async (error) => {
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Performance tracking error:", error);
+    });
   }
 
   // Instance version for backwards compatibility

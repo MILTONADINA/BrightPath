@@ -36,7 +36,8 @@ export function useUsernameAuth() {
       setIdentity(data);
       setHasUsername(!!data);
     } catch (error) {
-      console.error('Load identity error:', error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error('Load identity error:', error);
     } finally {
       setIsLoading(false);
     }

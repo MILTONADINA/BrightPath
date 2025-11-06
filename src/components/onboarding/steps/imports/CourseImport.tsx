@@ -393,6 +393,7 @@ export function CourseImport({
             accept=".csv,.xlsx,.xls"
             className="hidden"
             onChange={handleFileUpload}
+            aria-label="Upload courses file"
           />
         </div>
 

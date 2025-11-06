@@ -120,6 +120,11 @@ export async function recordInviteAttempt(
   // This function is a placeholder for future enhancements
   // Log rate limit usage (dev only - production uses structured logging via prodConsole)
   if (import.meta.env.DEV) {
-    console.warn(`Recorded ${count} invite attempts for tenant ${tenantId}`);
+    import("@/lib/production-logger").then(({ prodConsole }) => {
+      prodConsole.warn(`Recorded ${count} invite attempts for tenant ${tenantId}`);
+    }).catch(() => {
+      // Fallback to console in dev if logger fails to load
+      console.warn(`Recorded ${count} invite attempts for tenant ${tenantId}`);
+    });
   }
 }

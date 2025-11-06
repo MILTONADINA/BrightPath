@@ -138,14 +138,14 @@ export function StudentImport({
   const parseExcel = (file: File): Promise<ParsedStudent[]> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      
+
       reader.onload = (e) => {
         try {
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
           const workbook = XLSX.read(data, { type: 'array' });
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
           const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as any[][];
-          
+
           if (jsonData.length < 2) {
             reject(new Error('Excel file must contain headers and at least one data row'));
             return;
@@ -184,7 +184,7 @@ export function StudentImport({
       await Analytics.trackImportValidationStarted("students", correlationId);
 
       let parsed: ParsedStudent[];
-      
+
       // Check file type and parse accordingly
       if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
         parsed = await parseExcel(file);
@@ -396,6 +396,7 @@ export function StudentImport({
             accept=".csv,.xlsx,.xls"
             className="hidden"
             onChange={handleFileUpload}
+            aria-label="Upload students file"
           />
         </div>
 

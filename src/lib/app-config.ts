@@ -131,7 +131,8 @@ export function initializeAppConfig(overrides?: Partial<AppConfig>): AppConfig {
     activeConfig = configSchema.parse(mergedConfig);
     return activeConfig;
   } catch (error) {
-    console.error('Configuration validation failed:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Configuration validation failed:', error);
     return defaultConfig;
   }
 }
@@ -155,7 +156,8 @@ export function updateAppConfig(updates: Partial<AppConfig>): AppConfig {
     activeConfig = configSchema.parse(mergedConfig);
     return activeConfig;
   } catch (error) {
-    console.error('Configuration update validation failed:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Configuration update validation failed:', error);
     // Return current config unchanged on validation failure
     return activeConfig;
   }

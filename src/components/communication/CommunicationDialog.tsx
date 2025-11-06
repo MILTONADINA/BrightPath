@@ -210,7 +210,8 @@ export function CreateCommunicationDialog({
         .eq("status", "active");
 
       if (error) {
-        console.error("Error fetching class enrollments:", error);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Error fetching class enrollments:", error);
         return;
       }
 
@@ -224,7 +225,8 @@ export function CreateCommunicationDialog({
         }
       }));
     } catch (error) {
-      console.error("Error selecting students by class:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error selecting students by class:", error);
     }
   };
 
@@ -237,7 +239,8 @@ export function CreateCommunicationDialog({
         .eq("department_id", deptId);
 
       if (error) {
-        console.error("Error fetching staff by department:", error);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Error fetching staff by department:", error);
         return;
       }
 
@@ -251,7 +254,8 @@ export function CreateCommunicationDialog({
         }
       }));
     } catch (error) {
-      console.error("Error selecting staff by department:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error selecting staff by department:", error);
     }
   };
 

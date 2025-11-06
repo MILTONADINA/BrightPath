@@ -62,6 +62,7 @@ if ("serviceWorker" in navigator) {
 
 const mountApp = async () => {
   try {
+    // eslint-disable-next-line no-console
     console.log('[Startup] Begin mount');
 
     // Validate critical environment variables (fails fast in production)
@@ -86,11 +87,14 @@ const mountApp = async () => {
       return;
     }
 
+    // eslint-disable-next-line no-console
     console.log('[Startup] Environment validation passed');
 
+    // eslint-disable-next-line no-console
     console.log('[Startup] Loading App...');
     const { default: App } = await import('./App.tsx');
 
+    // eslint-disable-next-line no-console
     console.log('[Startup] Mounting React...');
     createRoot(document.getElementById('root')!).render(
       <React.StrictMode>
@@ -98,6 +102,7 @@ const mountApp = async () => {
       </React.StrictMode>
     );
 
+    // eslint-disable-next-line no-console
     console.log('[Startup] Mount complete');
   } catch (e) {
     console.error('[Startup] Fatal error:', e);
@@ -106,6 +111,7 @@ const mountApp = async () => {
   }
 };
 
+// eslint-disable-next-line no-console
 console.log('[Startup] Script loaded');
 mountApp();
 

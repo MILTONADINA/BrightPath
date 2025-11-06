@@ -19,7 +19,7 @@ export async function verifyWebhookSignature(
     // Convert secret to Uint8Array
     const encoder = new TextEncoder();
     const keyData = encoder.encode(secret);
-    
+
     // Import the key for HMAC
     const key = await crypto.subtle.importKey(
       'raw',
@@ -28,19 +28,20 @@ export async function verifyWebhookSignature(
       false,
       ['sign']
     );
-    
+
     // Create signature
     const dataBuffer = encoder.encode(payload);
     const signatureBuffer = await crypto.subtle.sign('HMAC', key, dataBuffer);
-    
+
     // Convert to hex string
     const hashArray = Array.from(new Uint8Array(signatureBuffer));
     const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-    
+
     // Compare signatures (constant-time comparison)
     return timingSafeEqual(hashHex, signature.toLowerCase());
   } catch (error) {
-    console.error('Webhook signature verification failed:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Webhook signature verification failed:', error);
     return false;
   }
 }
@@ -52,12 +53,12 @@ function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) {
     return false;
   }
-  
+
   let result = 0;
   for (let i = 0; i < a.length; i++) {
     result |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
-  
+
   return result === 0;
 }
 
@@ -70,7 +71,7 @@ export async function generateWebhookSignature(
 ): Promise<string> {
   const encoder = new TextEncoder();
   const keyData = encoder.encode(secret);
-  
+
   const key = await crypto.subtle.importKey(
     'raw',
     keyData,
@@ -78,10 +79,10 @@ export async function generateWebhookSignature(
     false,
     ['sign']
   );
-  
+
   const dataBuffer = encoder.encode(payload);
   const signatureBuffer = await crypto.subtle.sign('HMAC', key, dataBuffer);
-  
+
   const hashArray = Array.from(new Uint8Array(signatureBuffer));
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
@@ -97,7 +98,7 @@ export function validateWebhookTimestamp(
 ): boolean {
   const now = Math.floor(Date.now() / 1000);
   const age = now - timestamp;
-  
+
   return age >= 0 && age <= toleranceSeconds;
 }
 
@@ -112,18 +113,18 @@ export function validateMpesaCallback(
   if (!payload.TransID || !payload.TransAmount || !payload.MSISDN) {
     return { valid: false, error: 'Missing required M-Pesa fields' };
   }
-  
+
   // Validate shortcode if provided
   if (expectedShortcode && payload.BusinessShortCode !== expectedShortcode) {
     return { valid: false, error: 'Invalid business shortcode' };
   }
-  
+
   // Validate amount is positive
   const amount = parseFloat(payload.TransAmount);
   if (isNaN(amount) || amount <= 0) {
     return { valid: false, error: 'Invalid transaction amount' };
   }
-  
+
   return { valid: true };
 }
 
@@ -140,16 +141,16 @@ export async function validateStripeSignature(
     const elements = signature.split(',');
     const timestamp = elements.find(e => e.startsWith('t='))?.split('=')[1];
     const sig = elements.find(e => e.startsWith('v1='))?.split('=')[1];
-    
+
     if (!timestamp || !sig) {
       return false;
     }
-    
+
     // Validate timestamp (within 5 minutes)
     if (!validateWebhookTimestamp(parseInt(timestamp))) {
       return false;
     }
-    
+
     // Verify signature
     const signedPayload = `${timestamp}.${payload}`;
     return await verifyWebhookSignature(signedPayload, sig, secret);

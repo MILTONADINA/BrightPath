@@ -62,22 +62,21 @@ ChartContainer.displayName = "Chart";
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(([_, config]) => config.theme || config.color);
 
-  if (!colorConfig.length) {
-    return null;
-  }
-
   // SECURITY FIX: Use programmatic style injection instead of dangerouslySetInnerHTML
   // to prevent XSS attacks via malicious color values in config
   React.useEffect(() => {
+    if (!colorConfig.length) {
+      return;
+    }
     const root = document.documentElement;
-    
+
     // Validate color format - only allow safe CSS color values
     const isSafeColor = (color: string): boolean => {
       // Allow: hsl(), rgb(), hex colors, CSS color keywords
       const safeColorPattern = /^(hsl|rgb|#)[\w\s(),./%-]+$|^(transparent|currentColor|inherit)$/i;
       return safeColorPattern.test(color);
     };
-    
+
     Object.entries(THEMES).forEach(([theme, prefix]) => {
       colorConfig.forEach(([key, itemConfig]) => {
         const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;

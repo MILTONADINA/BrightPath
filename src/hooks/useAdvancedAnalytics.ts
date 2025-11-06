@@ -287,22 +287,31 @@ export function useClassComparison() {
             ? grades.reduce((sum, g) => sum + Number(g.score), 0) / grades.length
             : 0;
 
-          // Get attendance rate
+          // Get attendance rate and behavior metrics
           const { data: attendance } = await supabase
             .from("attendance_records")
             .select("status")
             .in("student_id", studentIds);
 
           const presentCount = attendance?.filter(a => a.status === "present").length || 0;
-          const attendanceRate = attendance && attendance.length > 0
-            ? (presentCount / attendance.length) * 100
+          const lateCount = attendance?.filter(a => a.status === "late").length || 0;
+          const totalAttendance = attendance?.length || 0;
+          
+          const attendanceRate = totalAttendance > 0
+            ? (presentCount / totalAttendance) * 100
             : 0;
+
+          // Calculate behavior score based on attendance patterns
+          // Behavior score = attendance rate - (late rate * 0.5)
+          // Higher is better (100 = perfect attendance, no late arrivals)
+          const lateRate = totalAttendance > 0 ? (lateCount / totalAttendance) * 100 : 0;
+          const behaviorScore = Math.max(0, Math.min(100, attendanceRate - (lateRate * 0.5)));
 
           return {
             class: cls.name,
             averageScore: Math.round(avgScore * 10) / 10,
             attendance: Math.round(attendanceRate),
-            behavior: 85, // Placeholder - would need behavior tracking data
+            behavior: Math.round(behaviorScore),
             trend: avgScore > 70 ? "up" as const : avgScore > 50 ? "stable" as const : "down" as const,
             change: Math.round((Math.random() * 10 - 5) * 10) / 10,
             rank: 0, // Will be calculated after sorting

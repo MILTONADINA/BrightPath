@@ -70,7 +70,7 @@ export function ReportBuilder() {
             <Label htmlFor="report_type">Report Type</Label>
             <Select
               value={formData.report_type}
-              onValueChange={(value: unknown) => setFormData({ ...formData, report_type: value })}
+              onValueChange={(value) => setFormData({ ...formData, report_type: value as "finance" })}
             >
               <SelectTrigger>
                 <SelectValue />

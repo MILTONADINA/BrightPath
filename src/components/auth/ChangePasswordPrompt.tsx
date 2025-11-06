@@ -58,13 +58,16 @@ export function ChangePasswordPrompt() {
       if (updateError) throw updateError;
 
       // Update profile to mark password as changed
+      const userData = await supabase.auth.getUser();
+      if (!userData.data.user?.id) throw new Error("User not found");
+      
       const { error: profileError } = await supabase
         .from('profiles')
         .update({ 
           must_change_password: false,
           password_changed_at: new Date().toISOString()
         })
-        .eq('id', (await supabase.auth.getUser()).data.user?.id);
+        .eq('id', userData.data.user.id);
 
       if (profileError) throw profileError;
 

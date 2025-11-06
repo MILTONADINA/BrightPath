@@ -20,8 +20,9 @@ export const enableOfflineMode = () => {
   if (!isOfflineMode) {
     isOfflineMode = true;
     if (!offlineModeNotified) {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.warn('[Offline Mode] App is running in offline mode');
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.warn('[Offline Mode] App is running in offline mode');
+      });
       toast.warning('Working offline', {
         description: 'Some features may be limited. Changes will sync when connection is restored.',
       });
@@ -36,8 +37,9 @@ export const enableOfflineMode = () => {
 export const disableOfflineMode = () => {
   if (isOfflineMode) {
     isOfflineMode = false;
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.log('[Offline Mode] Back online');
+    import("@/lib/production-logger").then(({ prodConsole }) => {
+      prodConsole.log('[Offline Mode] Back online');
+    });
     toast.success('Connection restored', {
       description: 'All features are now available.',
     });

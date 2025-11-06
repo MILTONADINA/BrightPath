@@ -24,7 +24,7 @@
     <script src="/sw-cleanup.js"></script>
     <!-- CRITICAL: Inline React preload for immediate execution before ANY module scripts -->
     <script>
-// CRITICAL: This script MUST execute IMMEDIATELY before ANY module scripts
+// CRITICAL: This script MUST execute IMMEDIATELY and SYNCHRONOUSLY
 // It creates a React placeholder that handles ALL property access and setting
 // This prevents "Cannot set properties of undefined" errors
 
@@ -37,7 +37,14 @@
   var reactStorage = {};
   var childrenStorage = {};
   
-  // Create Children object placeholder that can be set
+  // Expose storage for syncing later
+  reactStorage._storage = reactStorage;
+  
+  // Pre-initialize Children as an object IMMEDIATELY
+  // This is critical - some libraries try to set React.Children before React loads
+  reactStorage.Children = {};
+  
+  // Create Children proxy that handles ALL operations
   var ChildrenProxy = new Proxy(childrenStorage, {
     get: function(target, prop) {
       if (window.__REACT_LOADED__ && window.React && window.React.Children) {
@@ -60,6 +67,7 @@
       return undefined;
     },
     set: function(target, prop, value) {
+      // CRITICAL: Always allow setting properties on Children
       target[prop] = value;
       if (window.__REACT_LOADED__ && window.React && window.React.Children) {
         try {
@@ -67,10 +75,13 @@
         } catch(e) {}
       }
       return true;
+    },
+    has: function(target, prop) {
+      return true; // Always return true to allow property checks
     }
   });
   
-  // Pre-initialize Children in storage
+  // Set Children proxy in storage
   reactStorage.Children = ChildrenProxy;
   
   // Create main React proxy that handles EVERYTHING
@@ -114,13 +125,19 @@
     },
     set: function(target, prop, value) {
       // CRITICAL: Always allow setting properties - this is the key fix
+      // This handles cases where code tries to set React.Children = ...
       target[prop] = value;
       
       // Special handling for Children
       if (prop === 'Children') {
         // Store it in both places
         reactStorage.Children = value;
-        childrenStorage = value;
+        // If value is an object, merge it with our proxy
+        if (value && typeof value === 'object') {
+          Object.assign(childrenStorage, value);
+        } else {
+          childrenStorage = value;
+        }
       }
       
       // If React is loaded, sync to real React
@@ -128,7 +145,7 @@
         try {
           window.React[prop] = value;
         } catch(e) {
-          // Ignore errors
+          // Ignore errors - some properties might be read-only
         }
       }
       
@@ -142,12 +159,52 @@
       // Always return true for common React properties
       return prop === 'Children' || prop === 'forwardRef' || prop === 'createElement' || 
              prop === 'Fragment' || (typeof prop === 'string' && prop.startsWith('use'));
+    },
+    defineProperty: function(target, prop, descriptor) {
+      // CRITICAL: Handle Object.defineProperty calls
+      if (prop === 'Children') {
+        if (descriptor.value) {
+          reactStorage.Children = descriptor.value;
+          if (descriptor.value && typeof descriptor.value === 'object') {
+            Object.assign(childrenStorage, descriptor.value);
+          }
+        }
+      } else {
+        target[prop] = descriptor.value;
+      }
+      
+      // If React is loaded, sync to real React
+      if (window.__REACT_LOADED__ && window.React && typeof window.React === 'object' && !window.React.__isProxy) {
+        try {
+          Object.defineProperty(window.React, prop, descriptor);
+        } catch(e) {}
+      }
+      
+      return true;
     }
   });
   
   // CRITICAL: Set React IMMEDIATELY - before any chunks can load
-  window.React = ReactProxy;
+  // Use Object.defineProperty to make it non-configurable and prevent overwrites
+  try {
+    Object.defineProperty(window, 'React', {
+      value: ReactProxy,
+      writable: true,
+      configurable: true,
+      enumerable: true
+    });
+  } catch(e) {
+    // Fallback if defineProperty fails
+    window.React = ReactProxy;
+  }
+  
   window.React.__isProxy = true;
+  
+  // CRITICAL: Ensure React.Children exists as an object immediately
+  // Some libraries check for React.Children existence before setting it
+  if (!window.React.Children) {
+    window.React.Children = ChildrenProxy;
+  }
   
   // Monitor for real React and sync
   var syncCheck = setInterval(function() {

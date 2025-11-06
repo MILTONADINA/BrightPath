@@ -9,20 +9,8 @@ import { InvoiceDetailDialog } from "../owner/billing/InvoiceDetailDialog";
 import { MpesaSubscriptionPaymentDialog } from "../owner/billing/MpesaSubscriptionPaymentDialog";
 import { BillingInvoice } from "@/types/common";
 
-type Invoice = BillingInvoice | {
-  id: string;
-  invoice_number: string;
-  billing_period_start: string;
-  billing_period_end: string;
-  total_amount: number;
-  paid_amount: number;
-  status: string;
-  due_date: string;
-  issued_at: string;
-};
-
-export function SubscriptionInvoiceList({ invoices }: { invoices: Invoice[] | BillingInvoice[] }) {
-  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+export function SubscriptionInvoiceList({ invoices }: { invoices: BillingInvoice[] }) {
+  const [selectedInvoice, setSelectedInvoice] = useState<BillingInvoice | null>(null);
   const [showDetailDialog, setShowDetailDialog] = useState(false);
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
 
@@ -41,12 +29,12 @@ export function SubscriptionInvoiceList({ invoices }: { invoices: Invoice[] | Bi
     }
   };
 
-  const handleViewInvoice = (invoice: Invoice) => {
+  const handleViewInvoice = (invoice: BillingInvoice) => {
     setSelectedInvoice(invoice);
     setShowDetailDialog(true);
   };
 
-  const handlePayInvoice = (invoice: Invoice) => {
+  const handlePayInvoice = (invoice: BillingInvoice) => {
     setSelectedInvoice(invoice);
     setShowPaymentDialog(true);
   };
@@ -133,12 +121,12 @@ export function SubscriptionInvoiceList({ invoices }: { invoices: Invoice[] | Bi
       {selectedInvoice && (
         <>
           <InvoiceDetailDialog
-            invoice={selectedInvoice as any}
+            invoice={selectedInvoice}
             open={showDetailDialog}
             onOpenChange={setShowDetailDialog}
           />
           <MpesaSubscriptionPaymentDialog
-            invoice={selectedInvoice as any}
+            invoice={selectedInvoice}
             open={showPaymentDialog}
             onOpenChange={setShowPaymentDialog}
           />

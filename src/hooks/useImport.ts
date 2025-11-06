@@ -37,7 +37,7 @@ export function useImport() {
       // Validate required fields
       const requiredFields = ["full_name", "admission_number", "date_of_birth"];
       const missingFields = requiredFields.filter(
-        field => !students[0].hasOwnProperty(field)
+        field => !Object.prototype.hasOwnProperty.call(students[0], field)
       );
 
       if (missingFields.length > 0) {

@@ -45,11 +45,8 @@ export default defineConfig(({ mode }) => ({
     },
     extensions: [".mjs", ".js", ".mts", ".ts", ".jsx", ".tsx", ".json"],
   },
-  define: {
-    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(process.env.VITE_SUPABASE_URL),
-    'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(process.env.VITE_SUPABASE_PUBLISHABLE_KEY),
-    'import.meta.env.VITE_SUPABASE_PROJECT_ID': JSON.stringify(process.env.VITE_SUPABASE_PROJECT_ID),
-  },
+  // Note: Vite automatically injects import.meta.env.VITE_* variables at build time
+  // No need to manually define them here
   build: {
     rollupOptions: {
       // Externalize optional monitoring packages (not Sentry - needs to be bundled)

@@ -160,6 +160,7 @@ const Dashboard = () => {
             <RecentActivityCard />
           </div>
         </div>
+        </section>
     </div>
   );
 };

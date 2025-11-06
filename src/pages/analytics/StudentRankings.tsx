@@ -14,49 +14,140 @@ export default function StudentRankings() {
   const { data: rankings, isLoading } = useQuery({
     queryKey: ["student-rankings", selectedClass, selectedSubject],
     queryFn: async () => {
-      // Mock ranking data
-      return [
-        {
-          rank: 1,
-          studentName: "Alice Johnson",
-          admissionNumber: "2024001",
-          meanScore: 92.5,
-          grade: "A",
-          classSection: "Form 4A",
-        },
-        {
-          rank: 2,
-          studentName: "Bob Smith",
-          admissionNumber: "2024002",
-          meanScore: 89.3,
-          grade: "A-",
-          classSection: "Form 4A",
-        },
-        {
-          rank: 3,
-          studentName: "Carol Williams",
-          admissionNumber: "2024003",
-          meanScore: 87.8,
-          grade: "B+",
-          classSection: "Form 4B",
-        },
-        {
-          rank: 4,
-          studentName: "David Brown",
-          admissionNumber: "2024004",
-          meanScore: 85.2,
-          grade: "B+",
-          classSection: "Form 4A",
-        },
-        {
-          rank: 5,
-          studentName: "Emma Davis",
-          admissionNumber: "2024005",
-          meanScore: 83.7,
-          grade: "B",
-          classSection: "Form 4B",
-        },
-      ];
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id, school_id")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!profile?.tenant_id) throw new Error("No tenant found");
+
+      // Build query for student rankings
+      let enrollmentsQuery = supabase
+        .from("enrollments")
+        .select(`
+          student_id,
+          class_section_id,
+          students!inner(
+            id,
+            admission_number,
+            profiles!inner(
+              id,
+              full_name
+            )
+          ),
+          class_sections!inner(
+            id,
+            name
+          )
+        `)
+        .eq("students.tenant_id", profile.tenant_id);
+
+      if (selectedClass !== "all") {
+        enrollmentsQuery = enrollmentsQuery.eq("class_section_id", selectedClass);
+      }
+
+      const { data: enrollments, error: enrollmentsError } = await enrollmentsQuery;
+
+      if (enrollmentsError) throw enrollmentsError;
+      if (!enrollments || enrollments.length === 0) return [];
+
+      const studentIds = enrollments.map(e => e.student_id).filter(Boolean) as string[];
+
+      // Get grades for these students
+      let gradesQuery = supabase
+        .from("grades")
+        .select(`
+          student_id,
+          score,
+          assessments!inner(
+            id,
+            total_marks,
+            term_id,
+            courses!inner(
+              id,
+              name,
+              code
+            )
+          )
+        `)
+        .in("student_id", studentIds);
+
+      if (selectedSubject !== "all") {
+        gradesQuery = gradesQuery.eq("assessments.courses.code", selectedSubject);
+      }
+
+      const { data: grades, error: gradesError } = await gradesQuery;
+
+      if (gradesError) throw gradesError;
+
+      // Calculate mean scores per student
+      const studentScores = new Map<string, { total: number; count: number; possible: number }>();
+
+      grades?.forEach(grade => {
+        const studentId = grade.student_id;
+        const score = Number(grade.score) || 0;
+        const totalMarks = Number(grade.assessments?.total_marks) || 100;
+
+        if (!studentScores.has(studentId)) {
+          studentScores.set(studentId, { total: 0, count: 0, possible: 0 });
+        }
+
+        const studentData = studentScores.get(studentId)!;
+        studentData.total += score;
+        studentData.count += 1;
+        studentData.possible += totalMarks;
+      });
+
+      // Build rankings array
+      const rankingsData = enrollments
+        .map(enrollment => {
+          const studentId = enrollment.student_id;
+          const scores = studentScores.get(studentId);
+
+          if (!scores || scores.count === 0) {
+            return null;
+          }
+
+          const meanScore = (scores.total / scores.possible) * 100;
+          const meanScoreRounded = Math.round(meanScore * 10) / 10;
+
+          // Calculate grade from mean score
+          let grade = "F";
+          if (meanScoreRounded >= 90) grade = "A";
+          else if (meanScoreRounded >= 80) grade = "B+";
+          else if (meanScoreRounded >= 70) grade = "B";
+          else if (meanScoreRounded >= 60) grade = "C+";
+          else if (meanScoreRounded >= 50) grade = "C";
+
+          return {
+            studentId,
+            studentName: enrollment.students?.profiles?.full_name || "Unknown",
+            admissionNumber: enrollment.students?.admission_number || "N/A",
+            meanScore: meanScoreRounded,
+            grade,
+            classSection: enrollment.class_sections?.name || "Unknown",
+          };
+        })
+        .filter(Boolean) as Array<{
+          studentId: string;
+          studentName: string;
+          admissionNumber: string;
+          meanScore: number;
+          grade: string;
+          classSection: string;
+        }>;
+
+      // Sort by mean score descending and add rank
+      rankingsData.sort((a, b) => b.meanScore - a.meanScore);
+
+      return rankingsData.map((student, index) => ({
+        rank: index + 1,
+        ...student,
+      }));
     },
   });
 

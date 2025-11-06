@@ -25,7 +25,7 @@ interface ImportWizardProps {
   templateData?: Record<string, unknown>[];
   onImport: (data: unknown[]) => Promise<{ success: number; failed: number; errors?: unknown[] }>;
   onComplete?: () => void;
-  dataCleaners?: Record<string, (value: unknown) => any>;
+  dataCleaners?: Record<string, (value: unknown) => unknown>;
 }
 
 export function ImportWizard({
@@ -41,11 +41,11 @@ export function ImportWizard({
 }: ImportWizardProps) {
   const [step, setStep] = useState<Step>("upload");
   const [file, setFile] = useState<File | null>(null);
-  const [rows, setRows] = useState<any[]>([]);
-  const [editedRows, setEditedRows] = useState<any[]>([]);
+  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [editedRows, setEditedRows] = useState<Record<string, unknown>[]>([]);
   const [headers, setHeaders] = useState<string[]>([]);
   const [mapping, setMapping] = useState<Record<string, string>>({});
-  const [validationErrors, setValidationErrors] = useState<any[]>([]);
+  const [validationErrors, setValidationErrors] = useState<Array<{ row: number; errors: string[]; data: Record<string, unknown> }>>([]);
   const [importResult, setImportResult] = useState<{ success: number; failed: number } | null>(null);
   const { toast } = useToast();
 
@@ -292,8 +292,16 @@ export function ImportWizard({
           <div className="space-y-6">
             <div
               className="border-2 border-dashed rounded-lg p-12 text-center transition-colors hover:border-primary/50"
-              onDragOver={handleDragOver}
-              onDrop={handleDrop}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const file = e.dataTransfer.files?.[0];
+                if (file) handleFileUpload(file);
+              }}
             >
               <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
               <p className="text-sm text-muted-foreground mb-2">
@@ -302,9 +310,13 @@ export function ImportWizard({
               <input
                 type="file"
                 accept=".csv,.tsv,.xlsx,.xls"
-                onChange={handleFileInputChange}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleFileUpload(file);
+                }}
                 className="hidden"
                 id="file-upload"
+                aria-label="Upload import file"
               />
               <label htmlFor="file-upload">
                 <Button asChild className="cursor-pointer">

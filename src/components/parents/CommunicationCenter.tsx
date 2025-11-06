@@ -1,25 +1,107 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client.ts";
+import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { MessageSquare, Send, Phone, Mail, MessageCircle, Clock, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
+import { format } from "date-fns";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface CommunicationCenterProps {
   studentId: string;
 }
 
+interface Message {
+  id: string;
+  type: "sms" | "email" | "whatsapp" | "push";
+  content: string;
+  timestamp: string;
+  status: "sent" | "delivered" | "read" | "failed" | "pending";
+  sender: string;
+}
+
 export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
   const [newMessage, setNewMessage] = useState("");
+  const { profile } = useAuth();
 
-  // Mock data for demonstration
-  const mockStudents = [
-    { id: "1", name: "John Kamau", class: "Form 1 East", admissionNumber: "2024/001" },
-    { id: "2", name: "Sarah Wanjiku", class: "Form 2 West", admissionNumber: "2024/002" },
-  ];
+  // Fetch real messages from notifications table
+  const { data: messages, isLoading } = useQuery({
+    queryKey: ["communication-messages", studentId, profile?.id],
+    queryFn: async (): Promise<Message[]> => {
+      if (!profile?.id) return [];
 
-  const mockMessages = [
+      // Get student's profile ID
+      const { data: student } = await supabase
+        .from("students")
+        .select("profile_id")
+        .eq("id", studentId)
+        .maybeSingle();
+
+      if (!student?.profile_id) return [];
+
+      // Fetch notifications for the student
+      const { data: notifications } = await supabase
+        .from("notifications")
+        .select(`
+          id,
+          channel,
+          subject,
+          body,
+          status,
+          created_at,
+          profiles!sender_id(
+            full_name
+          )
+        `)
+        .eq("recipient_id", student.profile_id)
+        .order("created_at", { ascending: false })
+        .limit(20);
+
+      // Also fetch messages sent to parent (if profile is parent)
+      const { data: parentMessages } = await supabase
+        .from("notifications")
+        .select(`
+          id,
+          channel,
+          subject,
+          body,
+          status,
+          created_at,
+          profiles!sender_id(
+            full_name
+          )
+        `)
+        .eq("recipient_id", profile.id)
+        .order("created_at", { ascending: false })
+        .limit(20);
+
+      const allNotifications = [
+        ...(notifications || []),
+        ...(parentMessages || []),
+      ];
+
+      return allNotifications.map((notif) => ({
+        id: notif.id,
+        type: (notif.channel || "email") as "sms" | "email" | "whatsapp" | "push",
+        content: notif.body || notif.subject || "",
+        timestamp: notif.created_at,
+        status: (notif.status || "pending") as "sent" | "delivered" | "read" | "failed" | "pending",
+        sender: (notif.profiles as { full_name?: string })?.full_name || "School Administration",
+      }));
+    },
+    enabled: !!studentId && !!profile?.id,
+  });
+
+  // Calculate stats from messages
+  const totalMessages = messages?.length || 0;
+  const readMessages = messages?.filter(m => m.status === "read").length || 0;
+  const readRate = totalMessages > 0 ? Math.round((readMessages / totalMessages) * 100) : 0;
+
+  const mockMessages: Message[] = messages || [
     {
       id: "1",
       type: "sms",
@@ -95,7 +177,7 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
 
   const handleSendMessage = async () => {
     if (!newMessage.trim()) return;
-    
+
     try {
       // Feature not yet implemented - button should be disabled
       toast.warning(
@@ -122,8 +204,14 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
                 </div>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold">{mockMessages.length}</p>
-                <p className="text-xs text-muted-foreground">This month</p>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16 mb-2" />
+                ) : (
+                  <>
+                    <p className="text-2xl font-bold">{totalMessages}</p>
+                    <p className="text-xs text-muted-foreground">Total messages</p>
+                  </>
+                )}
               </CardContent>
             </Card>
 
@@ -135,8 +223,14 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
                 </div>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold">85%</p>
-                <p className="text-xs text-muted-foreground">Message read rate</p>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16 mb-2" />
+                ) : (
+                  <>
+                    <p className="text-2xl font-bold">{readRate}%</p>
+                    <p className="text-xs text-muted-foreground">Message read rate</p>
+                  </>
+                )}
               </CardContent>
             </Card>
 
@@ -148,8 +242,14 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
                 </div>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold">2.5h</p>
-                <p className="text-xs text-muted-foreground">Average response</p>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16 mb-2" />
+                ) : (
+                  <>
+                    <p className="text-2xl font-bold">N/A</p>
+                    <p className="text-xs text-muted-foreground">Average response</p>
+                  </>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -188,28 +288,43 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
               <CardTitle>Message History</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {mockMessages.map((message) => (
-                  <div key={message.id} className="flex items-start gap-3 p-4 border rounded-lg">
-                    <div className="flex-shrink-0">
-                      {getMessageIcon(message.type)}
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="font-medium">{message.sender}</p>
-                        <div className="flex items-center gap-2">
-                          {getStatusIcon(message.status)}
-                          <Badge variant={getStatusColor(message.status)}>
-                            {message.status}
-                          </Badge>
-                        </div>
+              {isLoading ? (
+                <div className="space-y-4">
+                  {[...Array(3)].map((_, i) => (
+                    <Skeleton key={i} className="h-24 w-full" />
+                  ))}
+                </div>
+              ) : messages && messages.length > 0 ? (
+                <div className="space-y-4">
+                  {messages.map((message) => (
+                    <div key={message.id} className="flex items-start gap-3 p-4 border rounded-lg">
+                      <div className="flex-shrink-0">
+                        {getMessageIcon(message.type)}
                       </div>
-                      <p className="text-sm text-muted-foreground mb-2">{message.content}</p>
-                      <p className="text-xs text-muted-foreground">{message.timestamp}</p>
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between mb-2">
+                          <p className="font-medium">{message.sender}</p>
+                          <div className="flex items-center gap-2">
+                            {getStatusIcon(message.status)}
+                            <Badge variant={getStatusColor(message.status)}>
+                              {message.status}
+                            </Badge>
+                          </div>
+                        </div>
+                        <p className="text-sm text-muted-foreground mb-2">{message.content}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {format(new Date(message.timestamp), "MMM d, yyyy h:mm a")}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  <p>No messages found</p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </>

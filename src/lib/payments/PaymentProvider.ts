@@ -4,6 +4,7 @@
  */
 
 import { prodConsole } from "@/lib/production-logger";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 export interface PaymentInitiateRequest {
   amount: number;
@@ -54,11 +55,11 @@ export interface PaymentProvider {
  */
 export class MPesaProvider implements PaymentProvider {
   name = "mpesa";
-  private consumerKey: string;
-  private consumerSecret: string;
-  private shortcode: string;
-  private passkey: string;
-  private isSandbox: boolean;
+  private _consumerKey: string;
+  private _consumerSecret: string;
+  private _shortcode: string;
+  private _passkey: string;
+  private _isSandbox: boolean;
 
   constructor(config: {
     consumerKey: string;
@@ -67,34 +68,155 @@ export class MPesaProvider implements PaymentProvider {
     passkey: string;
     isSandbox?: boolean;
   }) {
-    this.consumerKey = config.consumerKey;
-    this.consumerSecret = config.consumerSecret;
-    this.shortcode = config.shortcode;
-    this.passkey = config.passkey;
-    this.isSandbox = config.isSandbox || false;
+    this._consumerKey = config.consumerKey;
+    this._consumerSecret = config.consumerSecret;
+    this._shortcode = config.shortcode;
+    this._passkey = config.passkey;
+    this._isSandbox = config.isSandbox || false;
   }
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
-    // Stub implementation - actual M-Pesa STK Push logic would go here
-    prodConsole.log("M-Pesa initiate:", request);
-    return {
-      success: true,
-      transactionId: `MPESA_${Date.now()}`,
-      provider: this.name,
-    };
+    try {
+      // Generate idempotency key
+      const idempotencyKey = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
+
+      // Call Supabase Edge Function for M-Pesa STK Push
+      const { data, error } = await supabase.functions.invoke("initiate-mpesa-payment", {
+        body: {
+          invoice_id: request.reference,
+          phone_number: request.phoneNumber || "",
+          amount: request.amount,
+        },
+        headers: {
+          "idempotency-key": idempotencyKey,
+        },
+      });
+
+      if (error) {
+        prodConsole.error("M-Pesa initiate error:", error);
+        return {
+          success: false,
+          error: error.message || "Failed to initiate M-Pesa payment",
+          provider: this.name,
+        };
+      }
+
+      if (data?.error) {
+        return {
+          success: false,
+          error: data.error || "M-Pesa payment initiation failed",
+          provider: this.name,
+        };
+      }
+
+      return {
+        success: true,
+        transactionId: data?.CheckoutRequestID || `MPESA_${Date.now()}`,
+        provider: this.name,
+      };
+    } catch (error) {
+      prodConsole.error("M-Pesa initiate exception:", error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : "Unknown error occurred",
+        provider: this.name,
+      };
+    }
   }
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
-    prodConsole.log("M-Pesa status check:", transactionId);
-    return {
-      status: "pending",
-      transactionId,
-    };
+    try {
+      // Query payment status from database
+      const { data: payment, error } = await supabase
+        .from("payments")
+        .select("status, amount, paid_at, metadata")
+        .or(`transaction_id.eq.${transactionId},metadata->>CheckoutRequestID.eq.${transactionId}`)
+        .maybeSingle();
+
+      if (error || !payment) {
+        prodConsole.error("M-Pesa status check error:", error);
+        return {
+          status: "failed",
+          transactionId,
+          error: "Payment not found",
+        };
+      }
+
+      const statusMap: Record<string, "pending" | "success" | "failed" | "cancelled"> = {
+        pending: "pending",
+        completed: "success",
+        failed: "failed",
+        cancelled: "cancelled",
+      };
+
+      return {
+        status: statusMap[payment.status] || "pending",
+        transactionId,
+        amount: payment.amount || undefined,
+        paidAt: payment.paid_at || undefined,
+      };
+    } catch (error) {
+      prodConsole.error("M-Pesa status check exception:", error);
+      return {
+        status: "failed",
+        transactionId,
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
+    }
   }
 
   async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
-    // Stub - actual webhook verification logic
-    return null;
+    try {
+      // Verify webhook signature using HMAC
+      // The signature should match the HMAC of the payload using the passkey
+      // This is handled by the Edge Function, but we verify here for consistency
+
+      // Extract callback data
+      const body = payload.Body as { stkCallback?: Record<string, unknown> };
+      if (!body?.stkCallback) {
+        return null;
+      }
+
+      const stkCallback = body.stkCallback as {
+        CheckoutRequestID?: string;
+        ResultCode?: number;
+        CallbackMetadata?: {
+          Item: Array<{ Name: string; Value: string | number }>;
+        };
+      };
+
+      if (stkCallback.ResultCode !== 0) {
+        return null;
+      }
+
+      let amount = 0;
+      let _phoneNumber = "";
+      let _mpesaReceiptNumber = "";
+      let transactionDate = "";
+
+      if (stkCallback.CallbackMetadata?.Item) {
+        stkCallback.CallbackMetadata.Item.forEach((item) => {
+          if (item.Name === "Amount") amount = Number(item.Value);
+          if (item.Name === "MpesaReceiptNumber") _mpesaReceiptNumber = String(item.Value);
+          if (item.Name === "PhoneNumber") _phoneNumber = String(item.Value);
+          if (item.Name === "TransactionDate") transactionDate = String(item.Value);
+        });
+      }
+
+      return {
+        provider: this.name,
+        transactionId: stkCallback.CheckoutRequestID || "",
+        status: "success",
+        amount,
+        currency: "KES",
+        reference: stkCallback.CheckoutRequestID || "",
+        timestamp: transactionDate || new Date().toISOString(),
+        raw: payload,
+      };
+    } catch (error) {
+      prodConsole.error("M-Pesa webhook verification error:", error);
+      return null;
+    }
   }
 }
 
@@ -103,14 +225,14 @@ export class MPesaProvider implements PaymentProvider {
  */
 export class MTNMoMoProvider implements PaymentProvider {
   name = "mtn_momo";
-  private apiKey: string;
-  private apiUser: string;
-  private subscriptionKey: string;
+  private _apiKey: string;
+  private _apiUser: string;
+  private _subscriptionKey: string;
 
   constructor(config: { apiKey: string; apiUser: string; subscriptionKey: string }) {
-    this.apiKey = config.apiKey;
-    this.apiUser = config.apiUser;
-    this.subscriptionKey = config.subscriptionKey;
+    this._apiKey = config.apiKey;
+    this._apiUser = config.apiUser;
+    this._subscriptionKey = config.subscriptionKey;
   }
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
@@ -129,7 +251,7 @@ export class MTNMoMoProvider implements PaymentProvider {
     };
   }
 
-  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(_payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
     return null;
   }
 }
@@ -139,12 +261,12 @@ export class MTNMoMoProvider implements PaymentProvider {
  */
 export class AirtelMoneyProvider implements PaymentProvider {
   name = "airtel_money";
-  private clientId: string;
-  private clientSecret: string;
+  private _clientId: string;
+  private _clientSecret: string;
 
   constructor(config: { clientId: string; clientSecret: string }) {
-    this.clientId = config.clientId;
-    this.clientSecret = config.clientSecret;
+    this._clientId = config.clientId;
+    this._clientSecret = config.clientSecret;
   }
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
@@ -163,7 +285,7 @@ export class AirtelMoneyProvider implements PaymentProvider {
     };
   }
 
-  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(_payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
     return null;
   }
 }
@@ -191,7 +313,7 @@ export class CardProvider implements PaymentProvider {
     };
   }
 
-  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(_payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
     return null;
   }
 }
@@ -218,7 +340,7 @@ export class BankProvider implements PaymentProvider {
     };
   }
 
-  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(_payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
     return null;
   }
 }

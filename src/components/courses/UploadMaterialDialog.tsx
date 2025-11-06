@@ -252,6 +252,7 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
                   className="hidden"
                   onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                   accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx"
+                  aria-label="Upload course material file"
                 />
               </div>
             </div>

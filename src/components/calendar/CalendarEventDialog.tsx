@@ -152,7 +152,7 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
       eventId = created.id;
 
       // Add attendees for new events
-      const attendee: unknown = {
+      const attendee: any = {
         attendee_type: attendeeSettings.attendee_type,
       };
 
@@ -370,7 +370,7 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
                 <Label className="text-base sm:text-sm">Attendee Type</Label>
                 <Select
                   value={attendeeSettings.attendee_type}
-                  onValueChange={(value: unknown) =>
+                  onValueChange={(value: any) =>
                     setAttendeeSettings({ ...attendeeSettings, attendee_type: value })
                   }
                 >

@@ -103,7 +103,7 @@ export function isPWA(): boolean {
  * Show install prompt for PWA
  */
 export function setupInstallPrompt() {
-  let deferredPrompt: any = null;
+  let deferredPrompt: unknown = null;
 
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();

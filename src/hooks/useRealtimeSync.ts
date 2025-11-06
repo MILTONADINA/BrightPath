@@ -25,25 +25,25 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
 
           // Optionally update cache directly for faster UI updates
           if (payload.eventType === "INSERT") {
-            queryClient.setQueryData(queryKey, (oldData: any) => {
+            queryClient.setQueryData(queryKey, (oldData: unknown) => {
               if (Array.isArray(oldData)) {
                 return [...oldData, payload.new];
               }
               return oldData;
             });
           } else if (payload.eventType === "UPDATE") {
-            queryClient.setQueryData(queryKey, (oldData: any) => {
+            queryClient.setQueryData(queryKey, (oldData: unknown) => {
               if (Array.isArray(oldData)) {
-                return oldData.map((item: any) =>
+                return oldData.map((item: unknown) =>
                   item.id === payload.new.id ? payload.new : item
                 );
               }
               return oldData;
             });
           } else if (payload.eventType === "DELETE") {
-            queryClient.setQueryData(queryKey, (oldData: any) => {
+            queryClient.setQueryData(queryKey, (oldData: unknown) => {
               if (Array.isArray(oldData)) {
-                return oldData.filter((item: any) => item.id !== payload.old.id);
+                return oldData.filter((item: unknown) => item.id !== payload.old.id);
               }
               return oldData;
             });

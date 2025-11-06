@@ -28,14 +28,14 @@ export function useRecaptcha() {
     }
 
     return new Promise((resolve) => {
-      if (typeof (window as any).grecaptcha === "undefined") {
+      if (typeof (window as unknown).grecaptcha === "undefined") {
         console.warn("reCAPTCHA not loaded");
         resolve(null);
         return;
       }
 
-      (window as any).grecaptcha.ready(() => {
-        (window as any).grecaptcha
+      (window as unknown).grecaptcha.ready(() => {
+        (window as unknown).grecaptcha
           .execute(SITE_KEY, { action })
           .then((token: string) => resolve(token))
           .catch(() => resolve(null));

@@ -75,19 +75,19 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
 
   const validateRow = (row: ParsedClass): ValidationError[] => {
     const errors: ValidationError[] = [];
-    
+
     if (!row.name?.trim()) {
       errors.push({ row: row.row, field: "name", message: "Class name is required" });
     }
-    
+
     if (!row.program?.trim()) {
       errors.push({ row: row.row, field: "program", message: "Program is required" });
     }
-    
+
     if (row.capacity && isNaN(Number(row.capacity))) {
       errors.push({ row: row.row, field: "capacity", message: "Capacity must be a number", value: String(row.capacity) });
     }
-    
+
     return errors;
   };
 
@@ -99,7 +99,7 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
 
     return lines.slice(1).map((line, index) => {
       const values = line.split(delimiter);
-      const row: any = { row: index + 2 };
+      const row: unknown = { row: index + 2 };
 
       headers.forEach((header, i) => {
         row[header] = values[i]?.trim() || "";
@@ -112,22 +112,22 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
   const parseExcel = (file: File): Promise<ParsedClass[]> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      
+
       reader.onload = (e) => {
         try {
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
           const workbook = XLSX.read(data, { type: 'array' });
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
           const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as any[][];
-          
+
           if (jsonData.length < 2) {
             reject(new Error('Excel file must contain headers and at least one data row'));
             return;
           }
 
-          const headers = jsonData[0].map((h: any) => String(h).trim().toLowerCase());
-          const parsed = jsonData.slice(1).map((values: any[], index: number) => {
-            const row: any = { row: index + 2 };
+          const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
+          const parsed = jsonData.slice(1).map((values: unknown[], index: number) => {
+            const row: unknown = { row: index + 2 };
             headers.forEach((header: string, i: number) => {
               row[header] = values[i] ? String(values[i]).trim() : "";
             });
@@ -135,8 +135,8 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
           });
 
           resolve(parsed);
-        } catch (error: any) {
-          reject(new Error(`Failed to parse Excel file: ${error.message}`));
+        } catch (error: unknown) {
+          reject(new Error(`Failed to parse Excel file: ${(error instanceof Error ? error.message : String(error))}`));
         }
       };
 
@@ -158,7 +158,7 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
       await Analytics.trackImportValidationStarted("classes", correlationId);
 
       let parsed: ParsedClass[];
-      
+
       if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
         parsed = await parseExcel(file);
       } else if (file.name.endsWith('.csv')) {
@@ -192,10 +192,10 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
           variant: "destructive",
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to parse file",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to parse file",
         variant: "destructive",
       });
     } finally {
@@ -244,7 +244,7 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
 
         try {
           // Get program ID
-          // @ts-ignore - Supabase type inference issue
+          // @ts-expect-error - Supabase type inference issue
           const programQuery = await supabase
             .from("programs")
             .select("id")
@@ -266,7 +266,7 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
           const programId = programQuery.data.id;
 
           // Check for duplicate class name
-          // @ts-ignore - Supabase type inference issue
+          // @ts-expect-error - Supabase type inference issue
           const existingQuery = await supabase
             .from("class_sections")
             .select("id")
@@ -288,14 +288,14 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
           // Get academic year ID if provided
           let academicYearId: string | null = null;
           if (classData.academic_year) {
-            // @ts-ignore - Supabase type inference issue
+            // @ts-expect-error - Supabase type inference issue
             const yearQuery = await supabase
               .from("academic_years")
               .select("id")
               .eq("name", classData.academic_year)
               .eq("tenant_id", profile.tenant_id)
               .maybeSingle();
-            
+
             academicYearId = yearQuery.data?.id || null;
           }
 
@@ -310,11 +310,11 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
           if (insertError) throw insertError;
 
           result.successful++;
-        } catch (error: any) {
+        } catch (error: unknown) {
           result.errors.push({
             row: classData.row,
             field: "import",
-            message: error.message,
+            message: (error instanceof Error ? error.message : String(error)),
           });
           result.failed++;
         }
@@ -336,10 +336,10 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
         });
         onComplete();
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Import Failed",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     } finally {

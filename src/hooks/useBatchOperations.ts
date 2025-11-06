@@ -11,9 +11,9 @@ export interface BatchOperation {
   processed_records: number;
   failed_records: number;
   status: "pending" | "processing" | "completed" | "failed" | "cancelled";
-  parameters: any;
-  results: any[];
-  error_log: any[];
+  parameters: unknown;
+  results: unknown[];
+  error_log: unknown[];
   created_at: string;
   started_at?: string;
   completed_at?: string;
@@ -27,7 +27,7 @@ export function useBatchOperations() {
     queryKey: ["batch-operations"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("batch_operations" as any)
+        .from("batch_operations")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(50);
@@ -42,10 +42,10 @@ export function useBatchOperations() {
       operation_type: string;
       entity_type: string;
       total_records: number;
-      parameters: any;
+      parameters: unknown;
     }) => {
       const { data, error } = await supabase
-        .from("batch_operations" as any)
+        .from("batch_operations")
         .insert([{ ...params, status: "pending" }])
         .select()
         .single();
@@ -72,7 +72,7 @@ export function useBatchOperations() {
   const cancelBatchOperation = useMutation({
     mutationFn: async (id: string) => {
       const { data, error } = await supabase
-        .from("batch_operations" as any)
+        .from("batch_operations")
         .update({ status: "cancelled" })
         .eq("id", id)
         .select()

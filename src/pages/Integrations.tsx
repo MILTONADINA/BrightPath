@@ -24,12 +24,12 @@ const Integrations = () => {
       if (!tenant) return null;
 
       const { data: preset } = await supabase
-        .from("country_presets" as any)
+        .from("country_presets")
         .select("id, name, payment_gateways")
         .eq("id", tenant.country_code)
         .single();
 
-      return preset as any;
+      return preset as unknown;
     },
     enabled: !!profile?.tenant_id,
   });
@@ -62,7 +62,7 @@ const Integrations = () => {
               </p>
             </div>
             <div className="grid gap-6 md:grid-cols-2">
-              {paymentGateways.map((gateway: any) => (
+              {paymentGateways.map((gateway: unknown) => (
                 <PaymentGatewayCard
                   key={gateway.key}
                   gateway={gateway}

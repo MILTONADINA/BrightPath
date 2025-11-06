@@ -78,10 +78,10 @@ export function PoliciesDefaultsStep({ onNext, onSkip, correlationId }: Onboardi
       });
 
       onNext();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to save policies",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to save policies",
         variant: "destructive",
       });
     } finally {
@@ -117,7 +117,7 @@ export function PoliciesDefaultsStep({ onNext, onSkip, correlationId }: Onboardi
                     <Label htmlFor="gradingSystem">Default Grading System</Label>
                     <Select
                       value={formValues.gradingSystem}
-                      onValueChange={(value: any) => setValue("gradingSystem", value)}
+                      onValueChange={(value: unknown) => setValue("gradingSystem", value)}
                     >
                       <SelectTrigger id="gradingSystem">
                         <SelectValue />

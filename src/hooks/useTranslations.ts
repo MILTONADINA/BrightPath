@@ -28,7 +28,7 @@ export function useTranslations(localeCode?: string) {
     queryKey: ["translations", profile?.tenant_id, localeCode],
     queryFn: async () => {
       let query = supabase
-        .from("translations" as any)
+        .from("translations")
         .select("id, tenant_id, translation_key, locale_code, translation_value, context, created_at, updated_at")
         .eq("tenant_id", profile?.tenant_id!);
 
@@ -46,7 +46,7 @@ export function useTranslations(localeCode?: string) {
   const createMutation = useMutation({
     mutationFn: async (translationData: Omit<Translation, 'id' | 'created_at' | 'updated_at' | 'tenant_id'>) => {
       const { data, error } = await supabase
-        .from("translations" as any)
+        .from("translations")
         .insert({
           ...translationData,
           tenant_id: profile?.tenant_id!,
@@ -64,10 +64,11 @@ export function useTranslations(localeCode?: string) {
         description: "The translation has been successfully added.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Failed to add translation';
       toast({
         title: "Failed to add translation",
-        description: error.message,
+        description: message,
         variant: "destructive",
       });
     },
@@ -76,7 +77,7 @@ export function useTranslations(localeCode?: string) {
   const updateMutation = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<Translation> & { id: string }) => {
       const { error } = await supabase
-        .from("translations" as any)
+        .from("translations")
         .update(updates)
         .eq("id", id);
 
@@ -89,10 +90,11 @@ export function useTranslations(localeCode?: string) {
         description: "The translation has been successfully updated.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Failed to update translation';
       toast({
         title: "Failed to update translation",
-        description: error.message,
+        description: message,
         variant: "destructive",
       });
     },

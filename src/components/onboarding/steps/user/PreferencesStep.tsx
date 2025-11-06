@@ -88,10 +88,10 @@ export function PreferencesStep({ onNext, onSkip, correlationId }: OnboardingSte
       });
 
       onNext();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to save preferences",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to save preferences",
         variant: "destructive",
       });
     } finally {

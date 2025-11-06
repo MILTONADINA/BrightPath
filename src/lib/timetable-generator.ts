@@ -71,9 +71,9 @@ export interface GenerationResult {
 
 class TimetableGenerator {
   private config: GenerationConfig;
-  private classSections: any[] = [];
-  private courses: any[] = [];
-  private teachers: any[] = [];
+  private classSections: unknown[] = [];
+  private courses: unknown[] = [];
+  private teachers: unknown[] = [];
   private rooms: string[] = [];
   private existingSlots: Map<string, Set<string>> = new Map();
   
@@ -207,7 +207,7 @@ class TimetableGenerator {
   }
 
   private createRequirements() {
-    const requirements: any[] = [];
+    const requirements: unknown[] = [];
 
     for (const classSection of this.classSections) {
       for (const course of this.courses) {
@@ -231,7 +231,7 @@ class TimetableGenerator {
     return requirements;
   }
 
-  private calculatePriority(course: any): number {
+  private calculatePriority(course: unknown): number {
     // Higher priority for:
     // 1. Lab subjects (need specific rooms)
     // 2. Core subjects
@@ -245,7 +245,7 @@ class TimetableGenerator {
   }
 
   private assignRequirement(
-    req: any, 
+    req: unknown, 
     availableSlots: TimeSlot[], 
     existingAssignments: Assignment[]
   ): boolean {
@@ -276,7 +276,7 @@ class TimetableGenerator {
   }
 
   private findBestSlot(
-    req: any,
+    req: unknown,
     slots: TimeSlot[],
     existing: Assignment[],
     attemptNumber: number
@@ -302,7 +302,7 @@ class TimetableGenerator {
 
   private scoreSlot(
     slot: TimeSlot,
-    req: any,
+    req: unknown,
     existing: Assignment[],
     attemptNumber: number
   ): number {

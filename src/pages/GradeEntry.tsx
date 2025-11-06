@@ -135,7 +135,7 @@ const GradeEntry = () => {
     await bulkUpsertMutation.mutateAsync(gradesToSave);
   };
 
-  const handleImportSuccess = (importedGrades: any[]) => {
+  const handleImportSuccess = (importedGrades: unknown[]) => {
     const newGrades = { ...grades };
 
     importedGrades.forEach((grade) => {

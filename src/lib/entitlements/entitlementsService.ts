@@ -28,7 +28,7 @@ export interface EntitlementCheckResult {
  * Get all entitlements for a tenant (plan + addons)
  */
 export async function getTenantEntitlements(tenantId: string): Promise<Entitlement[]> {
-  const { data, error } = await supabase.rpc('get_tenant_entitlements_v2' as any, {
+  const { data, error } = await supabase.rpc("get_tenant_entitlements_v2", {
     p_tenant_id: tenantId
   });
 
@@ -44,7 +44,7 @@ export async function getTenantEntitlements(tenantId: string): Promise<Entitleme
  * Check if tenant has access to a specific feature
  */
 export async function hasFeatureAccess(
-  tenantId: string, 
+  tenantId: string,
   featureKey: string
 ): Promise<boolean> {
   const entitlements = await getTenantEntitlements(tenantId);
@@ -73,10 +73,10 @@ export async function logEntitlementDenial(
   featureKey: string,
   denialReason: string,
   requestedAction?: string,
-  metadata?: Record<string, any>
+  metadata?: Record<string, unknown>
 ): Promise<void> {
   const { error } = await supabase
-    .from('entitlement_denials' as any)
+    .from("entitlement_denials")
     .insert({
       tenant_id: tenantId,
       user_id: userId,
@@ -101,7 +101,7 @@ export async function checkFeatureAccess(
   requestedAction?: string
 ): Promise<EntitlementCheckResult> {
   const hasAccess = await hasFeatureAccess(tenantId, featureKey);
-  
+
   if (!hasAccess) {
     await logEntitlementDenial(
       tenantId,

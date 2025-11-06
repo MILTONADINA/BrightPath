@@ -121,7 +121,7 @@ export function StaffImport({
 
     return lines.slice(1).map((line, index) => {
       const values = line.split(",");
-      const row: any = { row: index + 2 };
+      const row: unknown = { row: index + 2 };
 
       headers.forEach((header, i) => {
         row[header] = values[i]?.trim() || "";
@@ -147,9 +147,9 @@ export function StaffImport({
             return;
           }
 
-          const headers = jsonData[0].map((h: any) => String(h).trim().toLowerCase());
-          const parsed = jsonData.slice(1).map((values: any[], index: number) => {
-            const row: any = { row: index + 2 };
+          const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
+          const parsed = jsonData.slice(1).map((values: unknown[], index: number) => {
+            const row: unknown = { row: index + 2 };
             headers.forEach((header: string, i: number) => {
               row[header] = values[i] ? String(values[i]).trim() : "";
             });
@@ -157,8 +157,8 @@ export function StaffImport({
           });
 
           resolve(parsed);
-        } catch (error: any) {
-          reject(new Error(`Failed to parse Excel file: ${error.message}`));
+        } catch (error: unknown) {
+          reject(new Error(`Failed to parse Excel file: ${(error instanceof Error ? error.message : String(error))}`));
         }
       };
 
@@ -214,10 +214,10 @@ export function StaffImport({
           variant: "destructive",
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to parse file",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to parse file",
         variant: "destructive",
       });
     } finally {
@@ -334,11 +334,11 @@ export function StaffImport({
           if (staffError) throw staffError;
 
           result.successful++;
-        } catch (error: any) {
+        } catch (error: unknown) {
           result.errors.push({
             row: staff.row,
             field: "import",
-            message: error.message,
+            message: (error instanceof Error ? error.message : String(error)),
           });
           result.failed++;
         }
@@ -360,10 +360,10 @@ export function StaffImport({
         });
         onComplete();
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Import Failed",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     } finally {

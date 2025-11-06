@@ -74,10 +74,10 @@ export function ChangePasswordPrompt() {
       });
 
       navigate("/dashboard");
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error Changing Password",
-        description: error.message || "Please try again",
+        description: (error instanceof Error ? error.message : String(error)) || "Please try again",
         variant: "destructive"
       });
     } finally {

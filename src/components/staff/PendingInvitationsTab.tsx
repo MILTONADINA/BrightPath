@@ -51,10 +51,10 @@ export function PendingInvitationsTab() {
         description: "Expiry extended by 72 hours",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to resend invitation",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to resend invitation",
         variant: "destructive",
       });
     },
@@ -73,10 +73,10 @@ export function PendingInvitationsTab() {
         description: "The invitation has been cancelled",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to cancel invitation",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to cancel invitation",
         variant: "destructive",
       });
     },

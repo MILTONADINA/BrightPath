@@ -61,7 +61,7 @@ export function useDepartmentStats(departmentId?: string) {
       }
 
       // Get average pass rate for department
-      let gradeData: any[] = [];
+      let gradeData: unknown[] = [];
       if (assessmentIds.length > 0) {
         const { data } = await supabase
           .from("grades")

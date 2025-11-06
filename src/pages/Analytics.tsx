@@ -8,6 +8,7 @@ import { AttendanceAnalytics } from "@/components/analytics/AttendanceAnalytics"
 import { AttendanceAlertsCard } from "@/components/analytics/AttendanceAlertsCard";
 import { PerformanceTrendsCard } from "@/components/analytics/PerformanceTrendsCard";
 import { FeeCollectionCard } from "@/components/analytics/FeeCollectionCard";
+import { FeatureGate } from "@/components/ui/FeatureGate";
 import { BarChart3, TrendingUp, Users, BookOpen, CreditCard, Calendar } from "lucide-react";
 
 const Analytics = () => {
@@ -93,7 +94,9 @@ const Analytics = () => {
 
           <TabsContent value="academic" className="space-y-5 sm:space-y-4">
             <AcademicAnalytics />
-            <PerformanceTrendsCard />
+            <FeatureGate featureKey="custom_reports">
+              <PerformanceTrendsCard />
+            </FeatureGate>
           </TabsContent>
 
           <TabsContent value="financial">

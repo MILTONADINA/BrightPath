@@ -6,14 +6,14 @@ import { Plus, Minus, Edit } from "lucide-react";
 
 interface DiffItem {
   field: string;
-  oldValue: any;
-  newValue: any;
+  oldValue: unknown;
+  newValue: unknown;
   changeType: "added" | "removed" | "changed";
 }
 
 interface PlanTemplateDiffViewerProps {
-  oldVersion: any;
-  newVersion: any;
+  oldVersion: unknown;
+  newVersion: unknown;
 }
 
 export function PlanTemplateDiffViewer({ oldVersion, newVersion }: PlanTemplateDiffViewerProps) {
@@ -85,7 +85,7 @@ export function PlanTemplateDiffViewer({ oldVersion, newVersion }: PlanTemplateD
   };
 
   const getChangeBadge = (changeType: string) => {
-    const variants: Record<string, any> = {
+    const variants: Record<string, unknown> = {
       added: "default",
       removed: "destructive",
       changed: "secondary",

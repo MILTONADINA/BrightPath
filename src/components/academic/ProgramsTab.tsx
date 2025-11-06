@@ -203,7 +203,7 @@ export function ProgramsTab() {
                   <SelectContent className="bg-popover z-50">
                     <ScrollArea className="h-[200px]">
                       {educationLevels.length > 0 ? (
-                        educationLevels.map((level: any) => (
+                        educationLevels.map((level: { key: string; label: string }) => (
                           <SelectItem key={level.key} value={level.label}>
                             {level.label}
                           </SelectItem>

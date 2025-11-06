@@ -145,7 +145,7 @@ function normalizePhone(phone: string): string {
  */
 export async function batchCheckDuplicates(
   entityType: 'students' | 'staff',
-  rows: any[]
+  rows: unknown[]
 ): Promise<Map<number, DedupResult>> {
   const results = new Map<number, DedupResult>();
 

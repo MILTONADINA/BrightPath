@@ -8,7 +8,7 @@ export interface SystemHealthMetric {
   metric_type: string;
   value: number;
   unit: string;
-  metadata: any;
+  metadata: Record<string, unknown>;
   recorded_at: string;
   created_at: string;
 }

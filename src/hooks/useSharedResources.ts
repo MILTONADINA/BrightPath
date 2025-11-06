@@ -15,7 +15,7 @@ export interface SharedResource {
   resource_type: 'course_material' | 'assessment' | 'lesson_plan' | 'policy' | 'template';
   title: string;
   description: string | null;
-  content: any;
+  content: Record<string, unknown> | string;
   file_paths: string[];
   tags: string[];
   version: number;
@@ -47,8 +47,8 @@ export function useSharedResources(resourceType?: string) {
   const { data: resources, isLoading } = useQuery({
     queryKey: ["shared-resources", resourceType, profile?.tenant_id],
     queryFn: async () => {
-      let query = supabase
-        .from("shared_resources" as any)
+      let query = (supabase as Record<string, unknown>)
+        .from("shared_resources")
         .select("*")
         .eq("is_published", true)
         .order("created_at", { ascending: false });
@@ -66,8 +66,8 @@ export function useSharedResources(resourceType?: string) {
 
   const createMutation = useMutation({
     mutationFn: async (resourceData: Omit<SharedResource, 'id' | 'created_at' | 'updated_at' | 'download_count' | 'rating_avg' | 'version' | 'published_at'>) => {
-      const { data, error } = await supabase
-        .from("shared_resources" as any)
+      const { data, error } = await (supabase as Record<string, unknown>)
+        .from("shared_resources")
         .insert({
           ...resourceData,
           created_by: profile?.id!,
@@ -85,10 +85,11 @@ export function useSharedResources(resourceType?: string) {
         description: "Resource is ready to be shared with other schools.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Failed to create resource';
       toast({
         title: "Failed to create resource",
-        description: error.message,
+        description: message,
         variant: "destructive",
       });
     },
@@ -96,8 +97,8 @@ export function useSharedResources(resourceType?: string) {
 
   const publishMutation = useMutation({
     mutationFn: async (resourceId: string) => {
-      const { error } = await supabase
-        .from("shared_resources" as any)
+      const { error } = await (supabase as Record<string, unknown>)
+        .from("shared_resources")
         .update({
           is_published: true,
           published_at: new Date().toISOString(),
@@ -113,10 +114,11 @@ export function useSharedResources(resourceType?: string) {
         description: "Other schools in your organization can now access this resource.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Failed to publish resource';
       toast({
         title: "Failed to publish resource",
-        description: error.message,
+        description: message,
         variant: "destructive",
       });
     },
@@ -124,8 +126,8 @@ export function useSharedResources(resourceType?: string) {
 
   const grantPermissionMutation = useMutation({
     mutationFn: async (permissionData: Omit<ResourcePermission, 'id' | 'granted_at' | 'granted_by'>) => {
-      const { error } = await supabase
-        .from("resource_permissions" as any)
+      const { error } = await (supabase as Record<string, unknown>)
+        .from("resource_permissions")
         .insert({
           ...permissionData,
           granted_by: profile?.id!,
@@ -140,19 +142,20 @@ export function useSharedResources(resourceType?: string) {
         description: "The school can now access this resource.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : 'Failed to grant permission';
       toast({
         title: "Failed to grant permission",
-        description: error.message,
+        description: message,
         variant: "destructive",
       });
     },
   });
 
   const logUsageMutation = useMutation({
-    mutationFn: async ({ resourceId, action, metadata }: { resourceId: string; action: string; metadata?: any }) => {
-      const { error } = await supabase
-        .from("resource_usage_log" as any)
+    mutationFn: async ({ resourceId, action, metadata }: { resourceId: string; action: string; metadata?: Record<string, unknown> }) => {
+      const { error } = await (supabase as Record<string, unknown>)
+        .from("resource_usage_log")
         .insert({
           resource_id: resourceId,
           tenant_id: profile?.tenant_id!,
@@ -165,7 +168,7 @@ export function useSharedResources(resourceType?: string) {
 
       // Increment download count if action is download
       if (action === 'download') {
-        await supabase.rpc('increment_resource_downloads' as any, { resource_id: resourceId });
+        await (supabase as Record<string, unknown>).rpc('increment_resource_downloads', { resource_id: resourceId });
       }
     },
   });

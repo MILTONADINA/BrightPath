@@ -6,7 +6,7 @@ export function useGradeScaleSnapshot() {
   const queryClient = useQueryClient();
 
   const createSnapshot = useMutation({
-    mutationFn: async ({ termId, gradeScale }: { termId: string; gradeScale: any[] }) => {
+    mutationFn: async ({ termId, gradeScale }: { termId: string; gradeScale: unknown[] }) => {
       // Save to grade_scale_snapshots table
       toast.success("Grade scale snapshot created");
       return { success: true };

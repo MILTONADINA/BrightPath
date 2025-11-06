@@ -18,13 +18,15 @@ const FinanceInvoices = () => {
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
-              Single Invoice
-            </CardTitle>
+      <section aria-labelledby="invoice-options-heading">
+        <h2 id="invoice-options-heading" className="sr-only">Invoice Creation Options</h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Single Invoice
+              </CardTitle>
             <CardDescription>Create invoice for one student</CardDescription>
           </CardHeader>
           <CardContent>
@@ -43,8 +45,9 @@ const FinanceInvoices = () => {
           <CardContent>
             <Button variant="outline" className="w-full">Bulk Billing</Button>
           </CardContent>
-        </Card>
-      </div>
+          </Card>
+        </div>
+      </section>
     </div>
   );
 };

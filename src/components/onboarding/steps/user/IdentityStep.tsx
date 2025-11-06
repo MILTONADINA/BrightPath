@@ -67,10 +67,10 @@ export function IdentityStep({ onNext, correlationId }: OnboardingStepProps) {
       });
 
       onNext();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to set up authentication",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to set up authentication",
         variant: "destructive",
       });
     } finally {
@@ -87,7 +87,7 @@ export function IdentityStep({ onNext, correlationId }: OnboardingStepProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Tabs value={authMethod} onValueChange={(v: any) => setAuthMethod(v)}>
+        <Tabs value={authMethod} onValueChange={(v: unknown) => setAuthMethod(v)}>
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="password">Password</TabsTrigger>
             <TabsTrigger value="passkey">Passkey</TabsTrigger>
@@ -117,16 +117,25 @@ export function IdentityStep({ onNext, correlationId }: OnboardingStepProps) {
                     size="icon"
                     className="absolute right-0 top-0"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
                     ) : (
-                      <Eye className="h-4 w-4" />
+                      <Eye className="h-4 w-4" aria-hidden="true" />
                     )}
                   </Button>
                 </div>
                 {errors.password && (
-                  <p className="text-sm text-destructive">{errors.password.message}</p>
+                  <p
+                    id="password-error"
+                    className="text-sm text-destructive font-medium"
+                    role="alert"
+                    aria-live="polite"
+                    aria-atomic="true"
+                  >
+                    {errors.password.message}
+                  </p>
                 )}
               </div>
 
@@ -139,7 +148,15 @@ export function IdentityStep({ onNext, correlationId }: OnboardingStepProps) {
                   aria-invalid={!!errors.confirmPassword}
                 />
                 {errors.confirmPassword && (
-                  <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>
+                  <p
+                    id="confirmPassword-error"
+                    className="text-sm text-destructive font-medium"
+                    role="alert"
+                    aria-live="polite"
+                    aria-atomic="true"
+                  >
+                    {errors.confirmPassword.message}
+                  </p>
                 )}
               </div>
 

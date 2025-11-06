@@ -12,8 +12,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 interface PromoteStudentsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  enrollments: any[];
-  currentClassSection: any;
+  enrollments: unknown[];
+  currentClassSection: unknown;
 }
 
 export function PromoteStudentsDialog({

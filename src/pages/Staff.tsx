@@ -7,7 +7,8 @@ import { DepartmentsTab } from "@/components/staff/DepartmentsTab";
 import { TeacherAssignmentsTab } from "@/components/staff/TeacherAssignmentsTab";
 import { UserInvitationForm } from "@/components/admin/UserInvitationForm";
 import { Users, UserCheck, Building2, BookOpen } from "lucide-react";
-import { ProtectedFeature, usePermission } from "@/lib/rbac";
+import { FeatureGate } from "@/components/ui/FeatureGate";
+import { usePermission } from "@/lib/rbac";
 
 const Staff = () => {
   const [selectedFilter, setSelectedFilter] = useState<string>("all");

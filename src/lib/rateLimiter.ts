@@ -162,13 +162,13 @@ export function useRateLimit(key: string) {
  */
 export function rateLimit(key: string) {
   return function (
-    target: any,
+    target: unknown,
     propertyKey: string,
     descriptor: PropertyDescriptor
   ) {
     const originalMethod = descriptor.value;
 
-    descriptor.value = async function (...args: any[]) {
+    descriptor.value = async function (...args: unknown[]) {
       if (!rateLimiter.check(key)) {
         const config = rateLimiter['configs'].get(key);
         const resetTime = rateLimiter.getResetTime(key);

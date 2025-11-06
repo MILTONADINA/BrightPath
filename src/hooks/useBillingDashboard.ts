@@ -22,7 +22,7 @@ export function useBillingDashboard() {
     queryKey: ["billing-dashboard-stats", profile?.tenant_id],
     queryFn: async () => {
       // Fetch all invoices with pagination
-      let allInvoices: any[] = [];
+      let allInvoices: unknown[] = [];
       let from = 0;
       const pageSize = 1000;
       let hasMore = true;

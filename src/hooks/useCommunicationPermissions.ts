@@ -29,7 +29,7 @@ export function useUpdateCommunicationSettings() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (settings: any) => {
+    mutationFn: async (settings: unknown) => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
 
       const { data, error } = await supabase
@@ -63,7 +63,7 @@ export function useCommunicationPermissions() {
       if (!profile?.tenant_id) return [];
 
       const { data, error } = await supabase
-        .from("communication_permissions" as any)
+        .from("communication_permissions")
         .select("*")
         .eq("tenant_id", profile.tenant_id)
         .order("sender_role", { ascending: true });
@@ -87,12 +87,12 @@ export function useUpdateCommunicationPermission() {
     }: {
       senderRole: string;
       recipientRole: string;
-      permissions: any;
+      permissions: unknown;
     }) => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
 
       const { data, error } = await supabase
-        .from("communication_permissions" as any)
+        .from("communication_permissions")
         .upsert({
           tenant_id: profile.tenant_id,
           sender_role: senderRole,
@@ -134,12 +134,12 @@ export function useAllowedRecipients() {
 
       // Get permissions for user's roles
       const { data: permissions, error: permError } = await supabase
-        .from("communication_permissions" as any)
+        .from("communication_permissions")
         .select("*")
         .eq("tenant_id", profile.tenant_id)
         .in(
           "sender_role",
-          userRoles.map((r: any) => r.role)
+          userRoles.map((r: unknown) => r.role)
         );
 
       if (permError) throw permError;
@@ -160,7 +160,7 @@ export function useMessageApprovals() {
       if (!profile?.tenant_id) return [];
 
       const { data, error } = await supabase
-        .from("message_approvals" as any)
+        .from("message_approvals")
         .select(`
           *,
           requested_by_profile:profiles!message_approvals_requested_by_fkey(full_name, email),
@@ -190,7 +190,7 @@ export function useApproveMessage() {
       rejectionReason?: string;
     }) => {
       const { data, error } = await supabase
-        .from("message_approvals" as any)
+        .from("message_approvals")
         .update({
           status,
           reviewed_by: (await supabase.auth.getUser()).data.user?.id,

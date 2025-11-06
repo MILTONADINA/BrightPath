@@ -27,4 +27,39 @@ export default tseslint.config(
       "jsx-a11y/control-has-associated-label": "error",
     },
   },
+  // Override for test files - allow more flexibility
+  {
+    files: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "**/tests/**/*.{ts,tsx}"],
+    plugins: {
+      "@typescript-eslint": tseslint.plugin,
+    },
+    rules: {
+      "@typescript-eslint/no-explicit-any": "warn", // Downgrade to warning in tests
+      "no-console": "off", // Allow console in tests for debugging
+      "@typescript-eslint/ban-ts-comment": "warn", // Downgrade to warning
+    },
+  },
+  // Override for Supabase Edge Functions - allow console and any
+  {
+    files: ["supabase/functions/**/*.ts"],
+    plugins: {
+      "@typescript-eslint": tseslint.plugin,
+    },
+    rules: {
+      "@typescript-eslint/no-explicit-any": "warn", // Edge functions often need any
+      "no-console": "off", // Console is standard in edge functions for logging
+      "@typescript-eslint/ban-ts-comment": "warn",
+    },
+  },
+  // Override for config files
+  {
+    files: ["*.config.{ts,js}", "**/*.config.{ts,js}"],
+    plugins: {
+      "@typescript-eslint": tseslint.plugin,
+    },
+    rules: {
+      "@typescript-eslint/no-require-imports": "off", // Config files often use require
+      "@typescript-eslint/no-explicit-any": "warn",
+    },
+  },
 );

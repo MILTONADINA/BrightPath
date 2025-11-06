@@ -32,7 +32,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
     queryKey: ["staff", searchQuery, roleFilter],
     queryFn: async () => {
       // Build existing staff list based on roles table
-      let staffList: any[] = [];
+      let staffList: unknown[] = [];
       if (profile?.school_id) {
         const { data: rolesData, error: rolesError } = await supabase
           .from('user_roles')
@@ -40,7 +40,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
           .eq('school_id', profile.school_id);
         if (!rolesError && rolesData && rolesData.length > 0) {
           const byUser: Record<string, string[]> = {};
-          rolesData.forEach((r: any) => {
+          rolesData.forEach((r: unknown) => {
             byUser[r.user_id] = byUser[r.user_id] || [];
             if (!byUser[r.user_id].includes(r.role)) byUser[r.user_id].push(r.role);
           });
@@ -49,9 +49,9 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
             const { data: profs, error: profErr } = await supabase
               .from('profiles')
               .select('id, full_name, email, phone')
-              .in('id', userIds as any);
+              .in('id', userIds as unknown);
             if (!profErr && profs) {
-              staffList = profs.map((p: any) => ({
+              staffList = profs.map((p: unknown) => ({
                 id: p.id,
                 full_name: p.full_name,
                 email: p.email,
@@ -65,12 +65,12 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
 
       // Apply client-side filters to existing staff
       if (roleFilter !== 'all') {
-        staffList = staffList.filter((s: any) => s.roles.includes(roleFilter));
+        staffList = staffList.filter((s: unknown) => s.roles.includes(roleFilter));
       }
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
         staffList = staffList.filter(
-          (s: any) =>
+          (s: unknown) =>
             (s.full_name || '').toLowerCase().includes(q) ||
             (s.email || '').toLowerCase().includes(q)
         );
@@ -83,13 +83,13 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
         .from('user_invitations_v2')
         .select('id, username, display_name, email, phone, role, status, temp_password, created_at')
         .eq('status','pending')
-        .in('role', staffRoles as any);
+        .in('role', staffRoles as unknown);
       if (invitesError) {
         // If RLS blocks invites, just return staff
         return staffList;
       }
 
-      let invites = (invitesData || []).map((inv: any) => ({
+      let invites = (invitesData || []).map((inv: unknown) => ({
         id: `invite-${inv.id}`,
         full_name: inv.display_name,
         username: inv.username,
@@ -103,11 +103,11 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
 
       // Apply client-side filters to invites
       if (roleFilter !== 'all') {
-        invites = invites.filter((i: any) => i.roles.includes(roleFilter));
+        invites = invites.filter((i: unknown) => i.roles.includes(roleFilter));
       }
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
-        invites = invites.filter((i: any) =>
+        invites = invites.filter((i: unknown) =>
           (i.full_name || '').toLowerCase().includes(q) ||
           (i.email || '').toLowerCase().includes(q)
         );
@@ -142,8 +142,9 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
 
   return (
     <>
-      <div className="border rounded-lg">
-        <Table>
+      <div className="border rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <Table role="table" aria-label="Staff list">
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
@@ -156,7 +157,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-              {staff.map((member: any) => (
+              {staff.map((member: unknown) => (
                 <TableRow key={member.id}>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">
@@ -212,8 +213,9 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                       onClick={() => handleManageRoles(member.id)}
                       disabled={member.isPending}
                       className={member.isPending ? "opacity-50 pointer-events-none" : ""}
+                      aria-label={`Manage roles for ${member.full_name}`}
                     >
-                      <Shield className="h-4 w-4" />
+                      <Shield className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     <Button
                       size="sm"
@@ -221,8 +223,9 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                       onClick={() => navigate(`/staff/${member.id}`)}
                       disabled={member.isPending}
                       className={member.isPending ? "opacity-50 pointer-events-none" : ""}
+                      aria-label={`View ${member.full_name}`}
                     >
-                      <Eye className="h-4 w-4" />
+                      <Eye className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     <Button
                       size="sm"
@@ -230,8 +233,9 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                       onClick={() => navigate(`/staff/${member.id}/edit`)}
                       disabled={member.isPending}
                       className={member.isPending ? "opacity-50 pointer-events-none" : ""}
+                      aria-label={`Edit ${member.full_name}`}
                     >
-                      <Edit className="h-4 w-4" />
+                      <Edit className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                 </TableCell>
@@ -239,6 +243,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
             ))}
           </TableBody>
         </Table>
+        </div>
       </div>
 
       {selectedStaffId && (

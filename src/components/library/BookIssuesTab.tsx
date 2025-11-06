@@ -33,14 +33,14 @@ export function BookIssuesTab() {
       if (result.error) throw result.error;
 
       // Get student profiles
-      const studentIds = result.data?.map((t: any) => t.students?.profile_id).filter(Boolean) || [];
+      const studentIds = result.data?.map((t: unknown) => t.students?.profile_id).filter(Boolean) || [];
       const profilesResult = await query.from("profiles")
         .select("id, full_name")
         .in("id", studentIds);
 
-      const profileMap = new Map(profilesResult.data?.map((p: any) => [p.id, p.full_name]) || []);
+      const profileMap = new Map(profilesResult.data?.map((p: unknown) => [p.id, p.full_name]) || []);
 
-      return result.data?.map((t: any) => ({
+      return result.data?.map((t: unknown) => ({
         ...t,
         student_name: profileMap.get(t.students?.profile_id) || 'N/A'
       })) || [];
@@ -97,7 +97,7 @@ export function BookIssuesTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {transactions.map((transaction: any) => (
+                {transactions.map((transaction: unknown) => (
                   <TableRow key={transaction.id}>
                     <TableCell className="font-medium">
                       {transaction.library_books?.title || 'N/A'}

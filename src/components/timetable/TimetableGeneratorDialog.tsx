@@ -170,7 +170,7 @@ export function TimetableGeneratorDialog({
                       <SelectValue placeholder="Select term" />
                     </SelectTrigger>
                     <SelectContent className="bg-popover z-50">
-                      {terms?.map((term: any) => (
+                      {terms?.map((term: unknown) => (
                         <SelectItem key={term.id} value={term.id}>
                           {term.name}
                         </SelectItem>

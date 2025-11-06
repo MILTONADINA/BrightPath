@@ -62,21 +62,21 @@ export function ClassComparisonCard() {
   const getComparisonItems = () => {
     switch (comparisonType) {
       case "department":
-        return departments?.map((d: any) => ({
+        return departments?.map((d: unknown) => ({
           id: d.id,
           name: d.name,
           code: d.code,
         })) || [];
       case "course":
         // Would filter by HOD's department if applicable
-        return sections?.map((s: any) => ({
+        return sections?.map((s: unknown) => ({
           id: s.id,
           name: s.name,
           code: s.name,
         })) || [];
       case "class":
       default:
-        return sections?.map((s: any) => ({
+        return sections?.map((s: unknown) => ({
           id: s.id,
           name: s.name,
           code: s.name,
@@ -117,7 +117,7 @@ export function ClassComparisonCard() {
     }
 
     // Filter based on selected items
-    return classComparison.filter((cls: any) => {
+    return classComparison.filter((cls: unknown) => {
       // This would need to match based on the actual data structure
       return selectedItems.length === 0 || selectedItems.includes(cls.id);
     }).slice(0, 10);
@@ -182,7 +182,7 @@ export function ClassComparisonCard() {
               </Badge>
             )}
 
-            <Select value={comparisonType} onValueChange={(value: any) => setComparisonType(value)}>
+            <Select value={comparisonType} onValueChange={(value: unknown) => setComparisonType(value)}>
               <SelectTrigger className="w-[200px] sm:w-[180px] text-base sm:text-sm">
                 <SelectValue />
               </SelectTrigger>

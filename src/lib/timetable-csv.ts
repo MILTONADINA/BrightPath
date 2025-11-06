@@ -25,7 +25,7 @@ export const DAYS_OF_WEEK = [
  * @param className - Name of the class
  */
 export function exportTimetableToCSV(
-  timetable: any[],
+  timetable: unknown[],
   className: string
 ): void {
   if (!timetable || timetable.length === 0) {
@@ -33,13 +33,13 @@ export function exportTimetableToCSV(
   }
 
   // Group slots by day
-  const slotsByDay = timetable.reduce((acc, slot) => {
+  const slotsByDay = (timetable as TimetableSlot[]).reduce((acc, slot) => {
     if (!acc[slot.day_of_week]) {
       acc[slot.day_of_week] = [];
     }
     acc[slot.day_of_week].push(slot);
     return acc;
-  }, {} as Record<number, any[]>);
+  }, {} as Record<number, TimetableSlot[]>);
 
   // Get unique time slots
   const timeSlots = Array.from(

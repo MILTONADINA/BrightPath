@@ -58,7 +58,7 @@ export function useAdvancedFilters<T>(
       result = result.filter(item => {
         // Type guard: check if item has status property
         if (typeof item === 'object' && item !== null && 'status' in item) {
-          const status = (item as any).status;
+          const status = (item as unknown).status;
           return status && filters.status?.includes(String(status));
         }
         return false;
@@ -81,7 +81,7 @@ export function useAdvancedFilters<T>(
     return result;
   }, [data, filters, searchFields, dateField]);
 
-  const updateFilter = (key: keyof FilterConfig, value: any) => {
+  const updateFilter = (key: keyof FilterConfig, value: unknown) => {
     setFilters(prev => ({ ...prev, [key]: value }));
   };
 

@@ -46,7 +46,7 @@ export function useMessaging() {
     queryKey: ["message-channels", profile?.tenant_id],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("message_channels" as any)
+        .from("message_channels")
         .select("id, tenant_id, channel_type, provider, is_active, created_at")
         .eq("tenant_id", profile?.tenant_id!);
 
@@ -60,7 +60,7 @@ export function useMessaging() {
     queryKey: ["message-opt-ins", profile?.id],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("message_opt_ins" as any)
+        .from("message_opt_ins")
         .select("*")
         .eq("user_id", profile?.id!);
 
@@ -73,7 +73,7 @@ export function useMessaging() {
   const updateOptInMutation = useMutation({
     mutationFn: async ({ channelType, optedIn }: { channelType: 'sms' | 'whatsapp' | 'push'; optedIn: boolean }) => {
       const { error } = await supabase
-        .from("message_opt_ins" as any)
+        .from("message_opt_ins")
         .upsert({
           user_id: profile?.id!,
           tenant_id: profile?.tenant_id!,
@@ -92,10 +92,10 @@ export function useMessaging() {
         description: "Your messaging preferences have been saved.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to update preferences",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },
@@ -103,7 +103,7 @@ export function useMessaging() {
 
   const getDeliveryStatus = async (messageId: string) => {
     const { data, error } = await supabase
-      .from("message_deliveries" as any)
+      .from("message_deliveries")
       .select("*")
       .eq("message_id", messageId);
 

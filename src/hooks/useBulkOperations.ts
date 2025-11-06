@@ -171,7 +171,7 @@ export function useBulkUpdateGrades() {
       const existingGrades = grades.filter((g) => g.id);
 
       let insertedData = [];
-      let updatedData = [];
+      const updatedData = [];
 
       // Insert new grades
       if (newGrades.length > 0) {

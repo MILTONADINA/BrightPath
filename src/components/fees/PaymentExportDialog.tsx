@@ -103,10 +103,10 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
         query = query.lte("created_at", endOfDay.toISOString());
       }
       if (validated.status) {
-        query = query.eq("status", validated.status as any);
+        query = query.eq("status", validated.status as unknown);
       }
       if (validated.method) {
-        query = query.eq("method", validated.method as any);
+        query = query.eq("method", validated.method as unknown);
       }
 
       query = query.order("created_at", { ascending: false });

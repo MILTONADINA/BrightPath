@@ -24,7 +24,7 @@ const SelectTrigger = React.forwardRef<
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown className="h-6 w-6 sm:h-4 sm:w-4 opacity-50" />
+      <ChevronDown className="h-6 w-6 sm:h-4 sm:w-4 opacity-50" aria-hidden="true" />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ));
@@ -37,9 +37,10 @@ const SelectScrollUpButton = React.forwardRef<
   <SelectPrimitive.ScrollUpButton
     ref={ref}
     className={cn("flex cursor-default items-center justify-center py-1", className)}
+    aria-label="Scroll up"
     {...props}
   >
-    <ChevronUp className="h-5 w-5 sm:h-4 sm:w-4" />
+    <ChevronUp className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />
   </SelectPrimitive.ScrollUpButton>
 ));
 SelectScrollUpButton.displayName = SelectPrimitive.ScrollUpButton.displayName;
@@ -51,9 +52,10 @@ const SelectScrollDownButton = React.forwardRef<
   <SelectPrimitive.ScrollDownButton
     ref={ref}
     className={cn("flex cursor-default items-center justify-center py-1", className)}
+    aria-label="Scroll down"
     {...props}
   >
-    <ChevronDown className="h-5 w-5 sm:h-4 sm:w-4" />
+    <ChevronDown className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />
   </SelectPrimitive.ScrollDownButton>
 ));
 SelectScrollDownButton.displayName = SelectPrimitive.ScrollDownButton.displayName;

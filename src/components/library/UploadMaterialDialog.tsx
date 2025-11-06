@@ -174,7 +174,7 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
               <Label>Category *</Label>
               <Select
                 value={formData.category}
-                onValueChange={(value: any) => setFormData(prev => ({ ...prev, category: value }))}
+                onValueChange={(value: unknown) => setFormData(prev => ({ ...prev, category: value }))}
               >
                 <SelectTrigger>
                   <SelectValue />

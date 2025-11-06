@@ -72,8 +72,8 @@ export function RequestPrincipalTransfer({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      // @ts-ignore - New table not in types yet
-      const { error } = await (supabase as any)
+      // @ts-expect-error - New table not in types yet
+      const { error } = await (supabase as Record<string, unknown>)
         .from("principal_transfer_requests")
         .insert({
           tenant_id: profile.tenant_id,
@@ -100,10 +100,10 @@ export function RequestPrincipalTransfer({
       setSelectedUserId("");
       setReason("");
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Error",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },

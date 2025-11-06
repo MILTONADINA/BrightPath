@@ -33,10 +33,16 @@ const userSchema = z.object({
 
 type UserRow = z.infer<typeof userSchema>;
 
+interface ImportError {
+  row: number;
+  error: string;
+  data: Partial<UserRow>;
+}
+
 interface ImportResult {
   success: number;
   failed: number;
-  errors: Array<{ row: number; error: string; data: any }>;
+  errors: ImportError[];
   credentials?: Array<{
     email: string;
     name: string;
@@ -67,7 +73,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<ImportResult | null>(null);
-  const [validationErrors, setValidationErrors] = useState<any[]>([]);
+  const [validationErrors, setValidationErrors] = useState<ValidationIssue[]>([]);
   const [previewData, setPreviewData] = useState<PreviewData | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [showCredentials, setShowCredentials] = useState(false);
@@ -221,7 +227,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
             severity: 'error'
           });
         }
-      } catch (usernameError: any) {
+      } catch (usernameError: unknown) {
         // Log but don't fail validation if username check fails
         prodConsole.warn(`Failed to validate username for row ${rowNum}:`, usernameError);
         validationIssues.push({
@@ -268,7 +274,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
         throw new Error("Tenant or school information missing");
       }
 
-      const errors: Array<{ row: number; error: string; data: any }> = [];
+      const errors: ImportError[] = [];
       let successCount = 0;
       const credentials: Array<{ email: string; name: string; username: string; temporaryPassword: string }> = [];
 
@@ -324,7 +330,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
             });
           } else if (data?.results) {
             // Process individual results
-            data.results.forEach((result: any, i: number) => {
+            data.results.forEach((result: { success?: boolean; credentials?: { email: string; name: string; username: string; temporaryPassword: string }; error?: string; email?: string }, i: number) => {
               const batchItem = batchData[i];
               const globalIndex = batchItem.globalIndex;
 
@@ -342,13 +348,13 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
           }
 
           processedCount += batch.length;
-        } catch (error: any) {
+        } catch (error: unknown) {
           // If batch processing fails, add errors for all users in batch
           batch.forEach((user, i) => {
             const globalIndex = batchStart + i;
             errors.push({
               row: globalIndex + 2,
-              error: error.message || "Unknown error",
+              error: (error instanceof Error ? error.message : String(error)) || "Unknown error",
               data: user,
             });
           });
@@ -382,8 +388,9 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
         toast.warning(`Invited ${result.success} users, ${result.failed} failed`);
       }
     },
-    onError: (error: any) => {
-      toast.error(error.message || "Failed to import users");
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : "Failed to import users";
+      toast.error(message);
     },
   });
 
@@ -413,7 +420,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
       const arrayBuffer = await uploadedFile.arrayBuffer();
       const workbook = read(arrayBuffer, { type: "array" });
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const jsonData = utils.sheet_to_json(worksheet) as any[];
+      const jsonData = utils.sheet_to_json(worksheet) as Record<string, unknown>[];
 
       if (jsonData.length === 0) {
         toast.error("File is empty. Please upload a file with user data.");
@@ -421,19 +428,20 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
       }
 
       // Basic schema validation first
-      const validationErrors: any[] = [];
+      const validationErrors: ValidationIssue[] = [];
       const validUsers: UserRow[] = [];
 
       jsonData.forEach((row, index) => {
         try {
           const validated = userSchema.parse(row);
           validUsers.push(validated);
-        } catch (error: any) {
+        } catch (error: unknown) {
           if (error instanceof z.ZodError) {
             validationErrors.push({
               row: index + 2,
-              errors: error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(", "),
-              data: row,
+              field: 'validation',
+              message: error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(", "),
+              severity: 'error'
             });
           }
         }
@@ -453,11 +461,13 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
         const preview = await validateUsers(validUsers);
         setPreviewData(preview);
         setShowPreview(true);
-      } catch (error: any) {
-        toast.error(`Validation failed: ${error.message}`);
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : 'Unknown validation error';
+        toast.error(`Validation failed: ${message}`);
       }
-    } catch (error: any) {
-      toast.error("Failed to parse file. Please check the format.");
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Failed to parse file. Please check the format.";
+      toast.error(message);
     }
   };
 
@@ -571,6 +581,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
                 disabled={importMutation.isPending}
                 className="hidden"
                 id="file-upload"
+                aria-label="Upload user data file"
               />
               <Button
                 variant="outline"

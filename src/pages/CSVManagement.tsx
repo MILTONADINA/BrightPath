@@ -70,7 +70,7 @@ export default function CSVManagement() {
       if (error) throw error;
       
       // Flatten the data
-      return (data || []).map((s: any) => ({
+      return (data || []).map((s: unknown) => ({
         full_name: s.profiles?.full_name || null,
         email: s.profiles?.email || null,
         phone: s.profiles?.phone || null,
@@ -113,7 +113,7 @@ export default function CSVManagement() {
       if (error) throw error;
       
       // Flatten the data
-      return (data || []).map((s: any) => ({
+      return (data || []).map((s: unknown) => ({
         full_name: s.profiles?.full_name || null,
         email: s.profiles?.email || null,
         phone: s.profiles?.phone || null,

@@ -33,16 +33,16 @@ import { Separator } from "@/components/ui/separator";
 const getMenuItems = (): Array<{
   title: string;
   url: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   isLogout?: boolean;
 }> => {
   return [
     // Platform Admin
     { title: "Platform Dashboard", url: "/platform-admin/dashboard", icon: Home },
     { title: "Tenant Directory", url: "/platform-admin/tenants", icon: Building },
-    
+
     // Owner
-    
+
     // Admin
     { title: "Dashboard", url: "/dashboard", icon: Home },
     { title: "Users & Roles", url: "/user-management", icon: Users },
@@ -50,36 +50,36 @@ const getMenuItems = (): Array<{
     { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap },
     { title: "Students", url: "/students", icon: Users },
     { title: "Staff", url: "/staff", icon: UserCog },
-    
+
     // Principal
     { title: "Analytics", url: "/analytics", icon: BarChart3 },
     { title: "Grade Release", url: "/grades/release", icon: BookOpen },
-    
+
     // Finance
     { title: "Fees", url: "/fees", icon: CreditCard },
     { title: "Invoices", url: "/invoices", icon: BookOpen },
     { title: "Payments", url: "/payments", icon: CreditCard },
-    
+
     // Teacher
     { title: "My Classes", url: "/my-classes", icon: Users },
     { title: "Attendance", url: "/attendance", icon: UserCheck },
     { title: "Grades", url: "/grades", icon: BookOpen },
     { title: "Materials", url: "/materials", icon: Library },
-    
+
     // Parent
     { title: "Parent Home", url: "/parent-dashboard", icon: Home },
     { title: "Child Grades", url: "/child/grades", icon: BookOpen },
     { title: "Fees & Payment", url: "/fees", icon: CreditCard },
-    
+
     // Student
     { title: "My Grades", url: "/grades", icon: BookOpen },
     { title: "My Attendance", url: "/attendance", icon: UserCheck },
     { title: "My Schedule", url: "/calendar", icon: Calendar },
     { title: "Materials", url: "/courses/materials", icon: Library },
-    
+
     // School Admin
     { title: "School Network", url: "/school-admin/institutions", icon: Building2 },
-    
+
     // Logout (all roles)
     { title: "Logout", url: "#", icon: LogOut, isLogout: true },
   ];
@@ -93,17 +93,17 @@ export function FloatingMenu() {
   const location = useLocation();
 
   const menuItems = getMenuItems();
-  
+
   // Strict filtering: only show items user can access via capabilities
   const filteredItems = menuItems.filter((item) => {
     // Always show logout
     if (item.isLogout) return true;
-    
+
     // Check route access capability
     if (item.url !== "#") {
       return canAccessRoute(item.url);
     }
-    
+
     return false;
   });
 
@@ -126,7 +126,7 @@ export function FloatingMenu() {
         className="h-14 w-14 sm:h-12 sm:w-12 md:h-11 md:w-11 lg:h-10 lg:w-10 min-h-[56px] sm:min-h-[48px] md:min-h-[44px] lg:min-h-[40px] min-w-[56px] sm:min-w-[48px] md:min-w-[44px] lg:min-w-[40px] touch-manipulation"
         aria-label="Open menu"
       >
-        <Menu className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
+        <Menu className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" aria-hidden="true" />
       </Button>
 
       <Sheet open={open} onOpenChange={setOpen}>

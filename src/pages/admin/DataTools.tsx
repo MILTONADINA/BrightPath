@@ -114,7 +114,7 @@ export default function DataTools() {
     setImportDialogOpen(true);
   };
 
-  const handleStaffImport = async (data: any[]) => {
+  const handleStaffImport = async (data: unknown[]) => {
     const result = await bulkImportStaff(data);
 
     // Record in import history
@@ -140,7 +140,7 @@ export default function DataTools() {
     return result;
   };
 
-  const handleStudentsImport = async (data: any[]) => {
+  const handleStudentsImport = async (data: unknown[]) => {
     const result = await bulkImportStudents(data);
 
     // Record in import history

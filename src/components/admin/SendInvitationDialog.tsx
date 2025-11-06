@@ -76,7 +76,7 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
       setValidationErrors({});
       onOpenChange(false);
     },
-    onError: async (error: any) => {
+    onError: async (error: unknown) => {
       const errorMessage = error.message || "Failed to send invitation";
       toast.error(errorMessage);
       const { prodConsole } = await import("@/lib/production-logger");

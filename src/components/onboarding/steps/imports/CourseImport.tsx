@@ -104,7 +104,7 @@ export function CourseImport({
 
     return lines.slice(1).map((line, index) => {
       const values = line.split(",");
-      const row: any = { row: index + 2 };
+      const row: unknown = { row: index + 2 };
 
       headers.forEach((header, i) => {
         const value = values[i]?.trim() || "";
@@ -122,22 +122,22 @@ export function CourseImport({
   const parseExcel = (file: File): Promise<ParsedCourse[]> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      
+
       reader.onload = (e) => {
         try {
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
           const workbook = XLSX.read(data, { type: 'array' });
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
           const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as any[][];
-          
+
           if (jsonData.length < 2) {
             reject(new Error('Excel file must contain headers and at least one data row'));
             return;
           }
 
-          const headers = jsonData[0].map((h: any) => String(h).trim().toLowerCase());
-          const parsed = jsonData.slice(1).map((values: any[], index: number) => {
-            const row: any = { row: index + 2 };
+          const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
+          const parsed = jsonData.slice(1).map((values: unknown[], index: number) => {
+            const row: unknown = { row: index + 2 };
             headers.forEach((header: string, i: number) => {
               const value = values[i] ? String(values[i]).trim() : "";
               if (header === 'credits' && value) {
@@ -150,8 +150,8 @@ export function CourseImport({
           });
 
           resolve(parsed);
-        } catch (error: any) {
-          reject(new Error(`Failed to parse Excel file: ${error.message}`));
+        } catch (error: unknown) {
+          reject(new Error(`Failed to parse Excel file: ${(error instanceof Error ? error.message : String(error))}`));
         }
       };
 
@@ -173,7 +173,7 @@ export function CourseImport({
       await Analytics.trackImportValidationStarted("courses", correlationId);
 
       let parsed: ParsedCourse[];
-      
+
       if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
         parsed = await parseExcel(file);
       } else if (file.name.endsWith('.csv')) {
@@ -207,10 +207,10 @@ export function CourseImport({
           variant: "destructive",
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to parse file",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to parse file",
         variant: "destructive",
       });
     } finally {
@@ -277,7 +277,7 @@ export function CourseImport({
           }
 
           // Get program ID by name
-          // @ts-ignore - Supabase type inference issue
+          // @ts-expect-error - Supabase type inference issue
           const programQuery = await supabase
             .from("programs")
             .select("id")
@@ -299,13 +299,13 @@ export function CourseImport({
           // Get department ID by name if provided
           let departmentId: string | null = null;
           if (course.department) {
-            // @ts-ignore - Supabase type inference issue
+            // @ts-expect-error - Supabase type inference issue
             const deptQuery = await supabase
               .from("departments")
               .select("id")
               .eq("name", course.department)
               .maybeSingle();
-            
+
             departmentId = deptQuery.data?.id || null;
           }
 
@@ -323,11 +323,11 @@ export function CourseImport({
           if (courseError) throw courseError;
 
           result.successful++;
-        } catch (error: any) {
+        } catch (error: unknown) {
           result.errors.push({
             row: course.row,
             field: "import",
-            message: error.message,
+            message: (error instanceof Error ? error.message : String(error)),
           });
           result.failed++;
         }
@@ -349,10 +349,10 @@ export function CourseImport({
         });
         onComplete();
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Import Failed",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     } finally {

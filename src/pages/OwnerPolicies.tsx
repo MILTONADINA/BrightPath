@@ -59,7 +59,7 @@ export default function OwnerPolicies() {
     queryKey: ["policy-templates", selectedOrgId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("policy_templates" as any)
+        .from("policy_templates")
         .select("*")
         .eq("organization_id", selectedOrgId!)
         .order("created_at", { ascending: false });
@@ -73,7 +73,7 @@ export default function OwnerPolicies() {
   // Create template mutation
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
-      const { error } = await supabase.from("policy_templates" as any).insert({
+      const { error } = await supabase.from("policy_templates").insert({
         organization_id: selectedOrgId!,
         template_type: data.template_type,
         name: data.name,
@@ -95,10 +95,10 @@ export default function OwnerPolicies() {
         template_data: "{}",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to create template",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },
@@ -120,7 +120,7 @@ export default function OwnerPolicies() {
       }));
 
       const { error } = await supabase
-        .from("policy_template_distributions" as any)
+        .from("policy_template_distributions")
         .insert(distributions);
 
       if (error) throw error;
@@ -130,10 +130,10 @@ export default function OwnerPolicies() {
       setDistributeOpen(false);
       setSelectedTemplate("");
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to distribute template",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },

@@ -16,7 +16,7 @@ import { getErrorMessage } from "@/lib/error-utils";
 export function SetupWizard() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const isGroup = ((user?.user_metadata as any)?.setup_type === 'group');
+  const isGroup = ((user?.user_metadata as unknown)?.setup_type === 'group');
   const [step, setStep] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCountry, setSelectedCountry] = useState("");

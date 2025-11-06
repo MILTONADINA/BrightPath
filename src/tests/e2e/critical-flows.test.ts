@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { test, expect } from '@playwright/test';
 import { supabase } from '@/integrations/supabase/client.ts';
 
 /**
@@ -6,12 +6,11 @@ import { supabase } from '@/integrations/supabase/client.ts';
  * Tests the most important user journeys for production readiness
  */
 
-describe('Critical E2E Flows - Production Readiness', () => {
-  let testTenantId: string;
-  let testSchoolId: string;
-  let testUserId: string;
+let testTenantId: string;
+let testSchoolId: string;
+let testUserId: string;
 
-  beforeAll(async () => {
+test.beforeAll(async () => {
     // Setup test environment
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
@@ -21,7 +20,7 @@ describe('Critical E2E Flows - Production Readiness', () => {
         .select('tenant_id, school_id')
         .eq('id', user.id)
         .maybeSingle();
-      
+
       if (profile) {
         testTenantId = profile.tenant_id;
         testSchoolId = profile.school_id;
@@ -29,8 +28,8 @@ describe('Critical E2E Flows - Production Readiness', () => {
     }
   });
 
-  describe('Authentication & Onboarding Flow', () => {
-    it('should have proper RLS policies on all tables', async () => {
+test.describe('Authentication & Onboarding Flow', () => {
+  test('should have proper RLS policies on all tables', async () => {
       const tables = [
         'profiles', 'students', 'invoices', 'payments', 'grades',
         'assessments', 'attendance_sessions', 'mpesa_settings'
@@ -42,7 +41,7 @@ describe('Critical E2E Flows - Production Readiness', () => {
       }
     });
 
-    it('should validate tenant isolation', async () => {
+  test('should validate tenant isolation', async () => {
       if (!testTenantId) return;
 
       const { data: profiles } = await supabase
@@ -56,8 +55,8 @@ describe('Critical E2E Flows - Production Readiness', () => {
     });
   });
 
-  describe('Student Management Flow', () => {
-    it('should validate student data integrity', async () => {
+test.describe('Student Management Flow', () => {
+  test('should validate student data integrity', async () => {
       if (!testSchoolId) return;
 
       const { data: students } = await supabase
@@ -71,7 +70,7 @@ describe('Critical E2E Flows - Production Readiness', () => {
       });
     });
 
-    it('should enforce unique admission numbers per school', async () => {
+  test('should enforce unique admission numbers per school', async () => {
       const { data } = await supabase
         .from('students')
         .select('admission_number')
@@ -83,8 +82,8 @@ describe('Critical E2E Flows - Production Readiness', () => {
     });
   });
 
-  describe('Fee Management Flow', () => {
-    it('should validate invoice calculations', async () => {
+test.describe('Fee Management Flow', () => {
+  test('should validate invoice calculations', async () => {
       const { data: invoices } = await supabase
         .from('invoices')
         .select('total_amount, paid_amount')
@@ -97,7 +96,7 @@ describe('Critical E2E Flows - Production Readiness', () => {
       });
     });
 
-    it('should validate payment records integrity', async () => {
+  test('should validate payment records integrity', async () => {
       const { data: payments } = await supabase
         .from('payments')
         .select('invoice_id, amount, status')
@@ -111,8 +110,8 @@ describe('Critical E2E Flows - Production Readiness', () => {
     });
   });
 
-  describe('Grades & Assessment Flow', () => {
-    it('should validate grade data consistency', async () => {
+test.describe('Grades & Assessment Flow', () => {
+  test('should validate grade data consistency', async () => {
       const { data: grades } = await supabase
         .from('grades')
         .select('score, assessment_id, student_id')
@@ -125,7 +124,7 @@ describe('Critical E2E Flows - Production Readiness', () => {
       });
     });
 
-    it('should validate assessment workflow states', async () => {
+  test('should validate assessment workflow states', async () => {
       const { data: assessments } = await supabase
         .from('assessments')
         .select('status, workflow_status')
@@ -138,8 +137,8 @@ describe('Critical E2E Flows - Production Readiness', () => {
     });
   });
 
-  describe('Attendance Tracking Flow', () => {
-    it('should validate attendance session data', async () => {
+test.describe('Attendance Tracking Flow', () => {
+  test('should validate attendance session data', async () => {
       const { data: sessions } = await supabase
         .from('attendance_sessions')
         .select('date, class_section_id')
@@ -151,7 +150,7 @@ describe('Critical E2E Flows - Production Readiness', () => {
       });
     });
 
-    it('should validate attendance records', async () => {
+  test('should validate attendance records', async () => {
       const { data: records } = await supabase
         .from('attendance_records')
         .select('status, student_id, session_id')
@@ -166,15 +165,15 @@ describe('Critical E2E Flows - Production Readiness', () => {
     });
   });
 
-  describe('Database Performance', () => {
-    it('should execute queries within acceptable time', async () => {
+test.describe('Database Performance', () => {
+  test('should execute queries within acceptable time', async () => {
       const start = Date.now();
       await supabase.from('profiles').select('*').limit(100);
       const duration = Date.now() - start;
       expect(duration).toBeLessThan(1000); // Should be under 1 second
     });
 
-    it('should handle pagination efficiently', async () => {
+  test('should handle pagination efficiently', async () => {
       const start = Date.now();
       await supabase
         .from('students')
@@ -185,8 +184,8 @@ describe('Critical E2E Flows - Production Readiness', () => {
     });
   });
 
-  describe('Data Integrity', () => {
-    it('should have no orphaned student records', async () => {
+test.describe('Data Integrity', () => {
+  test('should have no orphaned student records', async () => {
       const { data: students } = await supabase
         .from('students')
         .select('profile_id, profiles!inner(id)')
@@ -197,7 +196,7 @@ describe('Critical E2E Flows - Production Readiness', () => {
       });
     });
 
-    it('should have no orphaned invoice items', async () => {
+  test('should have no orphaned invoice items', async () => {
       const { data: items } = await supabase
         .from('invoice_items')
         .select('invoice_id, invoices!inner(id)')
@@ -208,4 +207,3 @@ describe('Critical E2E Flows - Production Readiness', () => {
       });
     });
   });
-});

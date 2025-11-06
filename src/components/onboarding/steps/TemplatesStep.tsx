@@ -101,10 +101,10 @@ export function TemplatesStep({ onNext, onSkip, correlationId }: OnboardingStepP
         description: "Communication templates saved successfully",
       });
       onNext();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to save templates",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to save templates",
         variant: "destructive",
       });
     } finally {

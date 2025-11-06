@@ -122,8 +122,8 @@ export function CreateSessionDialog({
       // Navigate to mark attendance page
       navigate(`/attendance/mark/${session.id}`);
     },
-    onError: (error: any) => {
-      toast.error(error.message || "Failed to create session");
+    onError: (error: unknown) => {
+      toast.error((error instanceof Error ? error.message : String(error)) || "Failed to create session");
     },
   });
 
@@ -156,7 +156,7 @@ export function CreateSessionDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {classes?.map((cls: any) => (
+                      {classes?.map((cls: unknown) => (
                         <SelectItem key={cls.id} value={cls.id}>
                           {cls.name}
                         </SelectItem>
@@ -182,7 +182,7 @@ export function CreateSessionDialog({
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="">General</SelectItem>
-                      {courses?.map((course: any) => (
+                      {courses?.map((course: unknown) => (
                         <SelectItem key={course.id} value={course.id}>
                           {course.name}
                         </SelectItem>

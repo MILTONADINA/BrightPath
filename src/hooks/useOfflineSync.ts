@@ -6,7 +6,7 @@ interface QueuedOperation {
   id: string;
   type: "create" | "update" | "delete";
   table: string;
-  data: any;
+  data: unknown;
   timestamp: number;
 }
 

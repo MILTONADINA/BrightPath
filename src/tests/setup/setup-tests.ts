@@ -1,9 +1,57 @@
-import { expect, afterEach, vi, beforeAll } from 'vitest';
-import { cleanup } from '@testing-library/react';
-import * as matchers from '@testing-library/jest-dom/matchers';
+// Only run Vitest setup if we're in a Vitest environment
+// Skip this file entirely if not in Vitest (e.g., when Playwright runs)
+// Check for Playwright first - if we're in Playwright, don't run any Vitest setup
+const isPlaywright = typeof (globalThis as any).playwright !== 'undefined' ||
+                     process.env.PLAYWRIGHT === 'true' ||
+                     typeof (globalThis as any).__playwright_worker__ !== 'undefined' ||
+                     typeof (globalThis as any).__PW_INSTALLED__ !== 'undefined';
 
-// Extend Vitest's expect with jest-dom matchers
-expect.extend(matchers);
+const isVitest = typeof (globalThis as any).vi !== 'undefined' ||
+                 process.env.VITEST !== undefined ||
+                 typeof (globalThis as any).__vitest__ !== 'undefined';
+
+// If we're in Playwright or not in Vitest, don't execute any setup code
+if (!isPlaywright && isVitest) {
+  // Only execute in Vitest environment
+  // With globals: true, expect, afterEach, vi, beforeAll are available globally
+  // Access them from globalThis (they're injected by Vitest)
+  const expect = (globalThis as any).expect;
+  const afterEach = (globalThis as any).afterEach;
+  const vi = (globalThis as any).vi;
+  const beforeAll = (globalThis as any).beforeAll;
+
+  // Import testing library modules (ESM)
+  const [{ cleanup }] = await Promise.all([
+    import('@testing-library/react'),
+    import('@testing-library/jest-dom/matchers').then((matchers) => {
+      // Extend Vitest's expect with jest-dom matchers
+      if (expect && expect.extend) {
+        expect.extend(matchers);
+      }
+    })
+  ]);
+
+  // Export the functions so they can be used
+  (globalThis as any).__vitest_setup__ = { expect, afterEach, vi, beforeAll, cleanup };
+} else {
+  // Create no-op exports to prevent errors if someone tries to import
+  const noop = () => {};
+  (globalThis as any).__vitest_setup__ = {
+    expect: { extend: noop },
+    afterEach: noop,
+    vi: { stubEnv: noop, fn: () => noop, mock: noop },
+    beforeAll: noop,
+    cleanup: noop
+  };
+}
+
+// Get the setup functions (either real or no-op)
+const setup = (globalThis as any).__vitest_setup__ || {};
+const expect = setup.expect || { extend: () => {} };
+const afterEach = setup.afterEach || (() => {});
+const vi = setup.vi || { stubEnv: () => {}, fn: () => (() => {}), mock: () => {} };
+const beforeAll = setup.beforeAll || (() => {});
+const cleanup = setup.cleanup || (() => {});
 
 // Cleanup after each test
 afterEach(() => {
@@ -87,23 +135,23 @@ if (!global.authAttempts) {
 }
 
 // Mock function responses
-const mockFunctionResponses: Record<string, any> = {
+const mockFunctionResponses: Record<string, unknown> = {
   'send-email': { success: true },
   'send-sms': { success: true },
   'generate-pdf-report': { url: 'https://example.com/report.pdf' },
   'initiate-mpesa-payment': { checkout_request_id: 'mock-checkout-id' },
   'create-stripe-payment-intent': { client_secret: 'mock-secret' },
-  'bulk-import-validate': (body: any) => {
+  'bulk-import-validate': (body: unknown) => {
     const { rows = [], entityType } = body;
-    const errors: any[] = [];
+    const errors: unknown[] = [];
     const seenKeys = new Map<string, number>(); // Track first occurrence index
-    const validRows: any[] = [];
-    const duplicates: any[] = [];
-    const warnings: any[] = [];
+    const validRows: unknown[] = [];
+    const duplicates: unknown[] = [];
+    const warnings: unknown[] = [];
     const mockDb = (global as any).mockDatabase;
 
     rows.forEach((row: any, index: number) => {
-      let rowErrors: any[] = [];
+      const rowErrors: unknown[] = [];
 
       // Validate required fields
       if (entityType === 'students') {
@@ -177,7 +225,7 @@ const mockFunctionResponses: Record<string, any> = {
       warnings: warnings.length > 0 ? warnings : undefined,
     };
   },
-  'bulk-import-execute': (body: any) => {
+  'bulk-import-execute': (body: unknown) => {
     // Track idempotency keys for caching
     if (!global.idempotencyCache) {
       (global as any).idempotencyCache = new Map();
@@ -192,7 +240,7 @@ const mockFunctionResponses: Record<string, any> = {
 
     // Validate rows and count successes/failures
     const rows = body.rows || [];
-    const errors: any[] = [];
+    const errors: unknown[] = [];
     const validRows = rows.filter((r: any, index: number) => {
       if (body.entityType === 'students') {
         if (!r.full_name || !r.admission_number) {
@@ -292,7 +340,7 @@ vi.mock('@/integrations/supabase/client.ts', () => ({
           this._operation = 'update';
           return this;
         }),
-        delete: vi.fn(function(this: any) {
+        delete: vi.fn(function(this: unknown) {
           this._operation = 'delete';
           return this;
         }),
@@ -329,7 +377,7 @@ vi.mock('@/integrations/supabase/client.ts', () => ({
         is: vi.fn(function(this: any, column: string, value: any) {
           return this;
         }),
-        in: vi.fn(function(this: any, column: string, values: any[]) {
+        in: vi.fn(function(this: any, column: string, values: unknown[]) {
           return this;
         }),
         contains: vi.fn(function(this: any, column: string, value: any) {
@@ -347,11 +395,11 @@ vi.mock('@/integrations/supabase/client.ts', () => ({
         range: vi.fn(function(this: any, from: number, to: number) {
           return this;
         }),
-        single: vi.fn(function(this: any) {
+        single: vi.fn(function(this: unknown) {
           // Handle import_audit_log queries
           if (this._table === 'import_audit_log' && this._eqFilters) {
             const auditLogs = (global as any).mockAuditLogs || new Map();
-            const idFilter = this._eqFilters.find((f: any) => f.column === 'id');
+            const idFilter = this._eqFilters.find((f: unknown) => f.column === 'id');
             if (idFilter) {
               const auditLog = auditLogs.get(idFilter.value);
               if (auditLog) {
@@ -365,7 +413,7 @@ vi.mock('@/integrations/supabase/client.ts', () => ({
             error: null
           });
         }),
-        maybeSingle: vi.fn(function(this: any) {
+        maybeSingle: vi.fn(function(this: unknown) {
           // Check for duplicate error
           if (this._duplicateError) {
             return Promise.resolve({
@@ -433,7 +481,7 @@ vi.mock('@/integrations/supabase/client.ts', () => ({
             return Promise.resolve(result).then(resolve);
           }
 
-          let resultData: any[] = [];
+          let resultData: unknown[] = [];
           if (this._operation === 'insert' || this._operation === 'update') {
             // If data is already an array, use it; otherwise wrap in array
             resultData = Array.isArray(this._data) ? this._data : [this._data];
@@ -497,10 +545,10 @@ vi.mock('@/integrations/supabase/client.ts', () => ({
         if (typeof queryBuilder[key as keyof typeof queryBuilder] === 'function' &&
             !['single', 'maybeSingle', 'then'].includes(key)) {
           const original = queryBuilder[key as keyof typeof queryBuilder] as any;
-          queryBuilder[key as keyof typeof queryBuilder] = function(this: any, ...args: any[]) {
+          queryBuilder[key as keyof typeof queryBuilder] = function(this: any, ...args: unknown[]) {
             original.call(this, ...args);
             return this;
-          } as any;
+          } as Record<string, unknown>;
         }
       });
 
@@ -824,7 +872,7 @@ global.IntersectionObserver = class IntersectionObserver {
     return [];
   }
   unobserve() {}
-} as any;
+} as Record<string, unknown>;
 
 // Mock fetch for webhook tests (edge functions not available in test env)
 const originalFetch = global.fetch;

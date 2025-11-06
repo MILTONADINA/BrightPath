@@ -28,13 +28,13 @@ export function useDepartmentPresets() {
         .eq("id", profile.school_id)
         .single();
 
-      if (!(school as any)?.institution_level) return [];
+      if (!(school as unknown)?.institution_level) return [];
 
       // Get presets for this level
-      const { data, error } = await (supabase as any)
+      const { data, error } = await (supabase as Record<string, unknown>)
         .from("department_presets")
         .select("*")
-        .eq("institution_level", (school as any).institution_level)
+        .eq("institution_level", (school as unknown).institution_level)
         .order("sort_order");
 
       if (error) throw error;

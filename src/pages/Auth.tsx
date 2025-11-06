@@ -32,7 +32,7 @@ function Auth() {
 
     // Owner role: redirect to owner console
     if (hasRole("owner")) {
-      const s: any = location.state || {};
+      const s: unknown = location.state || {};
       const from = s?.from?.pathname || s?.from;
       if (from && typeof from === "string" && from.startsWith("/owner")) {
         navigate(from, { replace: true });
@@ -43,7 +43,7 @@ function Auth() {
     }
 
     // Check if redirected from a protected route
-    const s: any = location.state || {};
+    const s: unknown = location.state || {};
     const from = s?.from?.pathname || s?.from;
     if (from && typeof from === "string") {
       navigate(from, { replace: true });
@@ -92,12 +92,12 @@ function Auth() {
           description: "Logged in successfully"
         });
       }, 0);
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Defer toast to avoid render-phase update warning
       setTimeout(() => {
         toast({
           title: "Error",
-          description: error.message || "An unexpected error occurred",
+          description: (error instanceof Error ? error.message : String(error)) || "An unexpected error occurred",
           variant: "destructive"
         });
       }, 0);
@@ -140,12 +140,12 @@ function Auth() {
 
       setShowPasswordReset(false);
       setResetEmail("");
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Defer toast to avoid render-phase update warning
       setTimeout(() => {
         toast({
           title: "Error",
-          description: error.message || "Failed to send reset email",
+          description: (error instanceof Error ? error.message : String(error)) || "Failed to send reset email",
           variant: "destructive"
         });
       }, 0);
@@ -161,9 +161,9 @@ function Auth() {
         <Card className="w-full max-w-md shadow-lg">
           <CardHeader className="space-y-3 sm:space-y-2.5 md:space-y-3 text-center px-6 sm:px-5 md:px-6 pt-8 sm:pt-7 md:pt-8">
             <div className="flex justify-center mb-4 sm:mb-3">
-              <GraduationCap className="h-14 w-14 sm:h-12 sm:w-12 text-primary" />
+              <GraduationCap className="h-14 w-14 sm:h-12 sm:w-12 text-primary" aria-hidden="true" />
             </div>
-            <CardTitle className="text-2xl sm:text-xl md:text-2xl font-bold">Reset Password</CardTitle>
+            <h1 className="text-2xl sm:text-xl md:text-2xl font-bold">Reset Password</h1>
             <CardDescription className="text-base sm:text-sm md:text-base">
               Enter your email to receive a password reset link
             </CardDescription>
@@ -217,9 +217,9 @@ function Auth() {
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="space-y-3 sm:space-y-2.5 md:space-y-3 text-center px-6 sm:px-5 md:px-6 pt-8 sm:pt-7 md:pt-8">
           <div className="flex justify-center mb-4 sm:mb-3">
-            <GraduationCap className="h-14 w-14 sm:h-12 sm:w-12 text-primary" />
+            <GraduationCap className="h-14 w-14 sm:h-12 sm:w-12 text-primary" aria-hidden="true" />
           </div>
-          <CardTitle className="text-2xl sm:text-xl md:text-2xl font-bold">School Portal Login</CardTitle>
+          <h1 className="text-2xl sm:text-xl md:text-2xl font-bold">School Portal Login</h1>
           <CardDescription className="text-base sm:text-sm md:text-base">
             Sign in with your username or email address
           </CardDescription>

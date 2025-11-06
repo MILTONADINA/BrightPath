@@ -15,7 +15,7 @@ export interface PlanCatalog {
   trial_days: number;
   is_active: boolean;
   sort_order: number;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -26,7 +26,7 @@ export interface PlanFeature {
   feature_key: string;
   is_enabled: boolean;
   limit_value: number | null;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -42,7 +42,7 @@ export interface TenantSubscription {
   cancel_at_period_end: boolean;
   cancelled_at: string | null;
   grace_period_ends_at: string | null;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -56,7 +56,7 @@ export interface TenantAddon {
   price: number;
   starts_at: string;
   ends_at: string | null;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -66,7 +66,7 @@ export interface TenantAddon {
  */
 export async function getActivePlans(): Promise<PlanCatalog[]> {
   const { data, error } = await supabase
-    .from('plan_catalog' as any)
+    .from("plan_catalog")
     .select('*')
     .eq('is_active', true)
     .order('sort_order', { ascending: true });
@@ -80,7 +80,7 @@ export async function getActivePlans(): Promise<PlanCatalog[]> {
  */
 export async function getPlanFeatures(planId: string): Promise<PlanFeature[]> {
   const { data, error } = await supabase
-    .from('plan_features' as any)
+    .from("plan_features")
     .select('*')
     .eq('plan_id', planId);
 
@@ -93,7 +93,7 @@ export async function getPlanFeatures(planId: string): Promise<PlanFeature[]> {
  */
 export async function getTenantSubscription(tenantId: string): Promise<TenantSubscription | null> {
   const { data, error } = await supabase
-    .from('tenant_subscription' as any)
+    .from("tenant_subscription")
     .select('*')
     .eq('tenant_id', tenantId)
     .maybeSingle();
@@ -107,7 +107,7 @@ export async function getTenantSubscription(tenantId: string): Promise<TenantSub
  */
 export async function getTenantAddons(tenantId: string): Promise<TenantAddon[]> {
   const { data, error } = await supabase
-    .from('tenant_addons' as any)
+    .from("tenant_addons")
     .select('*')
     .eq('tenant_id', tenantId)
     .eq('is_active', true)
@@ -127,7 +127,7 @@ export async function subscribeToPlan(
   startTrial: boolean = true
 ): Promise<TenantSubscription> {
   const plan = await supabase
-    .from('plan_catalog' as any)
+    .from("plan_catalog")
     .select('trial_days')
     .eq('id', planId)
     .single();
@@ -135,16 +135,16 @@ export async function subscribeToPlan(
   if (plan.error) throw plan.error;
 
   const now = new Date();
-  const planData = plan.data as any;
+  const planData = plan.data as { trial_days?: number } | null;
   const trialDays = startTrial ? (planData?.trial_days || 0) : 0;
-  const trialEndsAt = trialDays > 0 
+  const trialEndsAt = trialDays > 0
     ? new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000)
     : null;
-  
+
   const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate());
 
   const { data, error } = await supabase
-    .from('tenant_subscription' as any)
+    .from("tenant_subscription")
     .upsert({
       tenant_id: tenantId,
       plan_id: planId,
@@ -172,7 +172,7 @@ export async function addAddon(
   price: number
 ): Promise<TenantAddon> {
   const { data, error } = await supabase
-    .from('tenant_addons' as any)
+    .from("tenant_addons")
     .insert({
       tenant_id: tenantId,
       addon_key: addonKey,
@@ -192,7 +192,7 @@ export async function addAddon(
  */
 export async function cancelSubscription(tenantId: string): Promise<void> {
   const { error } = await supabase
-    .from('tenant_subscription' as any)
+    .from("tenant_subscription")
     .update({
       cancel_at_period_end: true,
       cancelled_at: new Date().toISOString()

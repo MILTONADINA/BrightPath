@@ -1,5 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Set environment variable to indicate we're running Playwright
+process.env.PLAYWRIGHT = 'true';
+
+// Set default environment variables for E2E tests if not already set
+process.env.VITE_SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://test.supabase.co';
+process.env.VITE_SUPABASE_PUBLISHABLE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'test-anon-key';
+process.env.VITE_SUPABASE_PROJECT_ID = process.env.VITE_SUPABASE_PROJECT_ID || 'test-project';
+process.env.VITE_API_BASE_URL = process.env.VITE_API_BASE_URL || 'http://localhost:8080';
+process.env.VITE_STORAGE_ENCRYPTION_KEY = process.env.VITE_STORAGE_ENCRYPTION_KEY || 'dGVzdC1lbmNyeXB0aW9uLWtleS1mb3ItdGVzdHMtMTIzNDU2Nzg5MA==';
+
 export default defineConfig({
   testDir: './src/tests/e2e',
   fullyParallel: true,
@@ -9,6 +19,8 @@ export default defineConfig({
   reporter: process.env.CI
     ? [['html', { outputFolder: 'playwright-report' }], ['json', { outputFile: 'test-results.json' }]]
     : 'html',
+  // Global setup
+  globalSetup: require.resolve('./src/tests/e2e/global-setup.ts'),
   use: {
     baseURL: 'http://localhost:8080',
     trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
@@ -53,5 +65,12 @@ export default defineConfig({
     command: 'npm run dev',
     url: 'http://localhost:8080',
     reuseExistingServer: !process.env.CI,
+    env: {
+      VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL || 'https://test.supabase.co',
+      VITE_SUPABASE_PUBLISHABLE_KEY: process.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'test-anon-key',
+      VITE_SUPABASE_PROJECT_ID: process.env.VITE_SUPABASE_PROJECT_ID || 'test-project',
+      VITE_API_BASE_URL: process.env.VITE_API_BASE_URL || 'http://localhost:8080',
+      VITE_STORAGE_ENCRYPTION_KEY: process.env.VITE_STORAGE_ENCRYPTION_KEY || 'dGVzdC1lbmNyeXB0aW9uLWtleS1mb3ItdGVzdHMtMTIzNDU2Nzg5MA==',
+    },
   },
 });

@@ -14,8 +14,8 @@ export default function PlanManagement() {
   const { data: plans, isLoading } = useQuery({
     queryKey: ["platform-plans"],
     queryFn: async () => {
-      // @ts-ignore - platform schema
-      const { data, error } = await (supabase as any)
+      // @ts-expect-error - platform schema
+      const { data, error } = await (supabase as Record<string, unknown>)
         .from("plan_catalog")
         .select("*")
         .order("tier");

@@ -29,7 +29,7 @@ export interface StaffCSVRow {
 export interface ImportResult {
   success: number;
   failed: number;
-  errors: Array<{ row: number; error: string; data: any }>;
+  errors: Array<{ row: number; error: string; data: Partial<StudentCSVRow | StaffCSVRow> }>;
   credentials?: Array<{
     email: string;
     name: string;
@@ -67,15 +67,15 @@ const roleNormalizeMap: Record<string, string> = {
   "finance": "finance",
 };
 
-function getFirstDefined(row: any, keys: string[]): any {
+function getFirstDefined(row: Record<string, unknown>, keys: string[]): unknown {
   for (const k of keys) {
     if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") return row[k];
   }
   return "";
 }
 
-function normalizeStudentRow(row: any) {
-  const norm: any = {};
+function normalizeStudentRow(row: Record<string, unknown>) {
+  const norm: Record<string, unknown> = {};
   // copy direct fields if present
   Object.keys(studentHeaderAliases).forEach((target) => {
     const aliases = [target, ...studentHeaderAliases[target]];
@@ -88,13 +88,13 @@ function normalizeStudentRow(row: any) {
   return norm;
 }
 
-function normalizeRole(role: any): string {
+function normalizeRole(role: unknown): string {
   if (!role) return "";
   const r = String(role).toLowerCase().trim().replace(/\s+/g, " ");
   return roleNormalizeMap[r] || r.replace(/\s+/g, "_");
 }
 
-function normalizeStaffRow(row: any) {
+function normalizeStaffRow(row: Record<string, unknown>) {
   return {
     full_name: (row.full_name || row.name || "").toString().trim(),
     email: (row.email || "").toString().trim(),
@@ -109,7 +109,7 @@ function normalizeStaffRow(row: any) {
 /**
  * Parse CSV file to JSON
  */
-export async function parseCSV(file: File): Promise<any[]> {
+export async function parseCSV(file: File): Promise<Array<Record<string, unknown> & { _rowNumber: number }>> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
 
@@ -125,7 +125,7 @@ export async function parseCSV(file: File): Promise<any[]> {
       const headers = lines[0].split(',').map(h => h.trim());
       const data = lines.slice(1).map((line, index) => {
         const values = line.split(',').map(v => v.trim());
-        const row: any = { _rowNumber: index + 2 }; // +2 because of 0-index and header
+        const row: Record<string, unknown> & { _rowNumber: number } = { _rowNumber: index + 2 }; // +2 because of 0-index and header
 
         headers.forEach((header, i) => {
           row[header] = values[i] || '';
@@ -146,7 +146,7 @@ export async function parseCSV(file: File): Promise<any[]> {
  * Validate and import students in bulk
  */
 export async function bulkImportStudents(
-  data: any[],
+  data: Array<Record<string, unknown> & { _rowNumber?: number }>,
   onProgress?: (progress: number, current: number, total: number) => void
 ): Promise<ImportResult> {
   safeLogger.logMetrics({ action: 'bulk_student_import_start', totalRows: data.length });
@@ -273,7 +273,7 @@ export async function bulkImportStudents(
 
       result.success++;
       safeLogger.logRow(rowNum, 'success');
-    } catch (error: any) {
+    } catch (error: unknown) {
       safeLogger.logRow(rowNum, 'error', sanitizeErrorMessage(error));
       result.failed++;
       result.errors.push({
@@ -298,7 +298,7 @@ export async function bulkImportStudents(
  * Validate and import staff in bulk using new invitation system
  */
 export async function bulkImportStaff(
-  data: any[],
+  data: Array<Record<string, unknown> & { _rowNumber?: number }>,
   onProgress?: (progress: number, current: number, total: number) => void
 ): Promise<ImportResult> {
   const result: ImportResult = {
@@ -395,7 +395,7 @@ export async function bulkImportStaff(
     .eq('tenant_id', profile.tenant_id)
     .eq('role', 'principal')
     .eq('status', 'pending');
-  let principalTaken = (existingPrincipals?.length || 0) + (pendingPrincipals?.length || 0) > 0;
+  const principalTaken = (existingPrincipals?.length || 0) + (pendingPrincipals?.length || 0) > 0;
   let principalAssignedInThisImport = false;
 
   for (let i = 0; i < data.length; i++) {
@@ -460,12 +460,12 @@ export async function bulkImportStaff(
         p_full_name: row.full_name,
         p_email: row.email || `${row.full_name.toLowerCase().replace(/\s+/g, '.')}@temp.local`,
         p_phone: row.phone || '',
-        p_role: normalizedRole as any,
+        p_role: normalizedRole,
         p_department_id: departmentId,
         p_hire_date: row.hire_date || new Date().toISOString().split('T')[0]
       });
 
-      const rpcResult = dbResult as any;
+      const rpcResult = dbResult as { success?: boolean; error?: string } | null;
 
       if (dbError || !rpcResult?.success) {
         const errorDetail = rpcResult?.error || dbError?.message || 'Failed to create staff in database';
@@ -485,7 +485,7 @@ export async function bulkImportStaff(
           display_name: row.full_name,
           email: row.email || undefined,
           phone: row.phone || undefined,
-          role: normalizedRole as any,
+          role: normalizedRole,
           department_id: departmentId || undefined,
           tenant_note: `Imported from CSV on ${new Date().toLocaleDateString()}`
         });
@@ -499,13 +499,13 @@ export async function bulkImportStaff(
         } else {
           safeLogger.logRow(rowNum, 'error', 'Invitation failed');
         }
-      } catch (inviteError: any) {
+      } catch (inviteError: unknown) {
         safeLogger.logRow(rowNum, 'error', 'Invitation failed');
       }
 
       result.success++;
       safeLogger.logRow(rowNum, 'success');
-    } catch (error: any) {
+    } catch (error: unknown) {
       safeLogger.logRow(rowNum, 'error', sanitizeErrorMessage(error));
       result.failed++;
       result.errors.push({

@@ -13,7 +13,7 @@ export function useAssignHOD() {
 
   return useMutation({
     mutationFn: async ({ departmentId, newHodId, reason }: AssignHODParams) => {
-      const { data, error } = await (supabase as any).rpc("assign_hod", {
+      const { data, error } = await (supabase as Record<string, unknown>).rpc("assign_hod", {
         p_department_id: departmentId,
         p_new_hod_id: newHodId,
         p_reason: reason || null,
@@ -48,7 +48,7 @@ export function useHODAssignments(schoolId?: string) {
     queryFn: async () => {
       if (!schoolId) return [];
 
-      const { data, error } = await (supabase as any)
+      const { data, error } = await (supabase as Record<string, unknown>)
         .from("hod_assignments")
         .select(`
           *,

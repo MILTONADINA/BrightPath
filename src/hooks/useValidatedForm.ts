@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
  * Hook for form validation with Zod schemas
  * Provides type-safe form handling with client-side validation
  */
-export function useValidatedForm<T extends Record<string, any>>({
+export function useValidatedForm<T extends Record<string, unknown>>({
   schema,
   onSubmit,
   initialValues,
@@ -24,7 +24,7 @@ export function useValidatedForm<T extends Record<string, any>>({
 
   const handleChange = (
     field: keyof T,
-    value: any
+    value: unknown
   ) => {
     setValues((prev) => ({ ...prev, [field]: value }));
     // Clear error for this field when user starts typing
@@ -39,10 +39,10 @@ export function useValidatedForm<T extends Record<string, any>>({
 
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    
+
     // Validate
     const result = validateWithErrors(schema, values);
-    
+
     if (!result.success) {
       const errResult = result as { success: false; errors: Record<string, string> };
       setErrors(errResult.errors);
@@ -99,14 +99,21 @@ export function useValidatedForm<T extends Record<string, any>>({
 
 /**
  * Helper component for displaying field errors
+ * Accessible with role="alert" and aria-live for screen readers
  */
-export function FieldError({ error }: { error?: string }) {
+export function FieldError({ error, id }: { error?: string; id?: string }) {
   if (!error) return null;
-  
-  return React.createElement(
-    "p",
-    { className: "text-sm text-destructive mt-1", role: "alert" },
-    error
+
+  return (
+    <p
+      id={id}
+      className="text-sm text-destructive font-medium mt-1"
+      role="alert"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      {error}
+    </p>
   );
 }
 

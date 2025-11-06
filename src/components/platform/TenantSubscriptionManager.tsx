@@ -182,7 +182,7 @@ export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: Ten
         <div className="space-y-2">
           <Label className="text-base font-semibold">Active Add-ons</Label>
           <div className="space-y-2">
-            {addons.map((addon: any) => (
+            {addons.map((addon: unknown) => (
               <div key={addon.id} className="p-3 border rounded-lg flex items-center justify-between">
                 <div>
                   <p className="font-medium">{addon.addon_key}</p>
@@ -208,7 +208,7 @@ export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: Ten
               <SelectValue placeholder="Select a plan" />
             </SelectTrigger>
             <SelectContent>
-              {plans?.map((plan: any) => (
+              {plans?.map((plan: unknown) => (
                 <SelectItem key={plan.id} value={plan.id}>
                   {plan.name} - ${plan.monthly_price}/mo ({plan.tier})
                 </SelectItem>
@@ -231,7 +231,7 @@ export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: Ten
       <div className="space-y-2">
         <Label className="text-base font-semibold">Available Plans</Label>
         <div className="grid gap-2">
-          {plans?.map((plan: any) => (
+          {plans?.map((plan: unknown) => (
             <div 
               key={plan.id}
               className={`p-3 border rounded-lg ${

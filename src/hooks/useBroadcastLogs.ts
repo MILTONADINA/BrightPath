@@ -38,7 +38,7 @@ export function useBroadcastLogs() {
       const { data, error } = await supabase
         .from("broadcast_logs")
         .select("*")
-        .eq("tenant_id", profile?.tenant_id!)
+        .eq("tenant_id", profile?.tenant_id || "")
         .order("created_at", { ascending: false })
         .limit(50);
 
@@ -60,7 +60,7 @@ export function useBroadcastLogs() {
       const { data, error } = await supabase
         .from("broadcast_logs")
         .insert({
-          tenant_id: profile?.tenant_id!,
+          tenant_id: profile?.tenant_id || "",
           organization_id: null,
           broadcast_type: broadcastData.broadcastType,
           template_id: broadcastData.templateId,
@@ -68,7 +68,7 @@ export function useBroadcastLogs() {
           content: broadcastData.content,
           channels: broadcastData.channels,
           recipient_count: broadcastData.recipientCount,
-          initiated_by: profile?.id!,
+          initiated_by: profile?.id || "",
         })
         .select()
         .single();

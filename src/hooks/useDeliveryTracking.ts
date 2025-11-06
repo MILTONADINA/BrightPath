@@ -71,7 +71,7 @@ export function useDeliveryTracking(messageId?: string) {
 
       // Update notification metadata with tracking information
       const updateData: Record<string, unknown> = {};
-      
+
       if (data.status) {
         // Map delivery status to notification status
         const statusMap: Record<string, string> = {

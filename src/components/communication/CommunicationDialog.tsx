@@ -54,10 +54,10 @@ interface CreateCommunicationDialogProps {
   initialRecipientType?: "students" | "parents" | "staff";
 }
 
-export function CreateCommunicationDialog({ 
-  open, 
-  onOpenChange, 
-  communication, 
+export function CreateCommunicationDialog({
+  open,
+  onOpenChange,
+  communication,
   isViewOnly = false,
   initialSubject,
   initialBody,
@@ -174,7 +174,7 @@ export function CreateCommunicationDialog({
       ...prev,
       recipients: {
         ...prev.recipients,
-        [type]: checked 
+        [type]: checked
           ? [...prev.recipients[type], id]
           : prev.recipients[type].filter(recipientId => recipientId !== id)
       }
@@ -190,7 +190,7 @@ export function CreateCommunicationDialog({
     } else if (type === "staff") {
       ids = staff?.map((s: StaffWithProfile) => s.id) || [];
     }
-    
+
     setFormData(prev => ({
       ...prev,
       recipients: {
@@ -215,7 +215,7 @@ export function CreateCommunicationDialog({
       }
 
       const classStudentIds = enrollments?.map((e) => e.student_id).filter(Boolean) as string[] || [];
-      
+
       setFormData(prev => ({
         ...prev,
         recipients: {
@@ -242,7 +242,7 @@ export function CreateCommunicationDialog({
       }
 
       const deptStaffIds = staffDepts?.map((sd) => sd.staff_id).filter(Boolean) as string[] || [];
-      
+
       setFormData(prev => ({
         ...prev,
         recipients: {
@@ -257,7 +257,7 @@ export function CreateCommunicationDialog({
 
   const getFilteredStudents = () => {
     if (!students) return [];
-    return students.filter((s: StudentWithProfile) => 
+    return students.filter((s: StudentWithProfile) =>
       s.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.profiles?.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.admission_number?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -266,7 +266,7 @@ export function CreateCommunicationDialog({
 
   const getFilteredParents = () => {
     if (!parents) return [];
-    return parents.filter((p: ParentProfile) => 
+    return parents.filter((p: ParentProfile) =>
       p.guardian_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.guardian_phone?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.guardian_email?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -275,15 +275,15 @@ export function CreateCommunicationDialog({
 
   const getFilteredStaff = () => {
     if (!staff) return [];
-    return staff.filter((s: StaffWithProfile) => 
+    return staff.filter((s: StaffWithProfile) =>
       s.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.profiles?.email?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   };
 
   const getTotalRecipients = () => {
-    return formData.recipients.students.length + 
-           formData.recipients.parents.length + 
+    return formData.recipients.students.length +
+           formData.recipients.parents.length +
            formData.recipients.staff.length;
   };
 
@@ -292,17 +292,17 @@ export function CreateCommunicationDialog({
       .map(id => students?.find((s: StudentWithProfile) => s.id === id))
       .filter(Boolean)
       .map((s: unknown) => ({ name: s.profiles?.full_name, type: "Student" }));
-    
+
     const parentDetails = formData.recipients.parents
       .map(email => parents?.find((p: ParentProfile) => p.guardian_email === email))
       .filter(Boolean)
       .map((p: unknown) => ({ name: p.guardian_name, type: "Parent" }));
-    
+
     const staffDetails = formData.recipients.staff
       .map(id => staff?.find((s: StaffWithProfile) => s.id === id))
       .filter(Boolean)
       .map((s: unknown) => ({ name: s.profiles?.full_name, type: "Staff" }));
-    
+
     return [...studentDetails, ...parentDetails, ...staffDetails];
   };
 
@@ -324,13 +324,13 @@ export function CreateCommunicationDialog({
             <span className="truncate">{isViewOnly ? "View Communication" : communication ? "Edit Communication" : "Create Communication"}</span>
           </DialogTitle>
           <DialogDescription className="text-base sm:text-sm">
-            {isViewOnly 
+            {isViewOnly
               ? "View communication details and recipients"
               : "Create a new communication to send to students, parents, or staff"
             }
           </DialogDescription>
         </DialogHeader>
-        
+
         {isViewOnly ? (
           <div className="space-y-6 sm:space-y-5 md:space-y-4 py-5 sm:py-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-5 md:gap-4">
@@ -559,7 +559,7 @@ export function CreateCommunicationDialog({
                                 <Checkbox
                                   id={`student-${student.id}`}
                                   checked={formData.recipients.students.includes(student.id)}
-                                  onCheckedChange={(checked) => 
+                                  onCheckedChange={(checked) =>
                                     handleRecipientChange("students", student.id, checked as boolean)
                                   }
                                 />
@@ -588,7 +588,7 @@ export function CreateCommunicationDialog({
                                 <Checkbox
                                   id={`parent-${index}`}
                                   checked={formData.recipients.parents.includes(parent.guardian_email)}
-                                  onCheckedChange={(checked) => 
+                                  onCheckedChange={(checked) =>
                                     handleRecipientChange("parents", parent.guardian_email, checked as boolean)
                                   }
                                 />
@@ -617,7 +617,7 @@ export function CreateCommunicationDialog({
                                 <Checkbox
                                   id={`staff-${staffMember.id}`}
                                   checked={formData.recipients.staff.includes(staffMember.id)}
-                                  onCheckedChange={(checked) => 
+                                  onCheckedChange={(checked) =>
                                     handleRecipientChange("staff", staffMember.id, checked as boolean)
                                   }
                                 />
@@ -723,7 +723,7 @@ export function CreateCommunicationDialog({
                           </div>
                         )}
                       </div>
-                      
+
                       {/* Recipient List Preview */}
                       <ScrollArea className="max-h-32 border rounded p-2 mt-2">
                         <div className="space-y-1">
@@ -753,15 +753,15 @@ export function CreateCommunicationDialog({
                 </>
               )}
             </div>
-            
+
             <DialogFooter>
               {step === 1 && (
                 <>
                   <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                     Cancel
                   </Button>
-                  <Button 
-                    type="button" 
+                  <Button
+                    type="button"
                     onClick={() => setStep(2)}
                     disabled={!formData.body.trim()}
                   >

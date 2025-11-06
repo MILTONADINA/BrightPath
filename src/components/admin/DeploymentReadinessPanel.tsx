@@ -184,7 +184,7 @@ export function DeploymentReadinessPanel() {
               <CardContent className="space-y-2">
                 <p className="text-sm text-muted-foreground">{result.message}</p>
                 
-                {result.details && (
+                {(result.details as any) && (
                   <details className="text-xs">
                     <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
                       View details
@@ -192,11 +192,11 @@ export function DeploymentReadinessPanel() {
                     <pre className="mt-2 rounded bg-muted p-2 overflow-x-auto">
                       {(() => {
                         try {
-                          return typeof result.details === 'string' ? result.details : JSON.stringify(result.details, null, 2);
+                          return String(typeof result.details === 'string' ? result.details : JSON.stringify(result.details, null, 2));
                         } catch {
                           return 'Details unavailable';
                         }
-                      })()}
+                      })() as string}
                     </pre>
                   </details>
                 )}

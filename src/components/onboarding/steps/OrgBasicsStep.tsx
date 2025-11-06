@@ -48,10 +48,6 @@ export function OrgBasicsStep({ onNext, correlationId }: OnboardingStepProps) {
 
   const selectedCountry = watch("countryPresetId");
 
-  useEffect(() => {
-    loadCountryPresets();
-  }, []);
-
   const loadCountryPresets = async () => {
     try {
       const { data, error } = await supabase
@@ -74,11 +70,24 @@ export function OrgBasicsStep({ onNext, correlationId }: OnboardingStepProps) {
     }
   };
 
+  useEffect(() => {
+    loadCountryPresets();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const onSubmit = async (data: OrgBasicsForm) => {
     setIsSaving(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user) {
+        toast({
+          title: "Authentication Required",
+          description: "Please log in to save organization details.",
+          variant: "destructive",
+        });
+        setIsSaving(false);
+        return;
+      }
 
       const { data: profile } = await supabase
         .from("profiles")
@@ -173,7 +182,9 @@ export function OrgBasicsStep({ onNext, correlationId }: OnboardingStepProps) {
             <Label htmlFor="countryPresetId">Country *</Label>
             <Select
               value={selectedCountry}
-              onValueChange={(value) => setValue("countryPresetId", value)}
+              onValueChange={(value: string) => {
+                setValue("countryPresetId", value, { shouldValidate: true });
+              }}
             >
               <SelectTrigger id="countryPresetId" aria-invalid={!!errors.countryPresetId}>
                 <SelectValue placeholder="Select your country" />
@@ -200,7 +211,9 @@ export function OrgBasicsStep({ onNext, correlationId }: OnboardingStepProps) {
             <Label htmlFor="timezone">Timezone *</Label>
             <Select
               value={watch("timezone")}
-              onValueChange={(value) => setValue("timezone", value)}
+              onValueChange={(value: string) => {
+                setValue("timezone", value, { shouldValidate: true });
+              }}
             >
               <SelectTrigger id="timezone">
                 <SelectValue />
@@ -233,7 +246,9 @@ export function OrgBasicsStep({ onNext, correlationId }: OnboardingStepProps) {
             <Label htmlFor="locale">Language / Locale *</Label>
             <Select
               value={watch("locale")}
-              onValueChange={(value) => setValue("locale", value)}
+              onValueChange={(value: string) => {
+                setValue("locale", value, { shouldValidate: true });
+              }}
             >
               <SelectTrigger id="locale">
                 <SelectValue />

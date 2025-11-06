@@ -33,6 +33,7 @@ import { useAcademicYears } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Term, TermFormData } from "@/types/database";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 export function TermsTab() {
   const { data: allTerms, isLoading } = useTerms();
@@ -51,6 +52,7 @@ export function TermsTab() {
     end_date: "",
     is_current: false,
   });
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   const handleCreate = () => {
     setEditingTerm(null);
@@ -94,8 +96,12 @@ export function TermsTab() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this term? This will affect enrollments and assessments.")) {
-      await deleteMutation.mutateAsync(id);
+    setDeleteConfirmation({ open: true, id });
+  };
+
+  const confirmDelete = async () => {
+    if (deleteConfirmation.id) {
+      await deleteMutation.mutateAsync(deleteConfirmation.id);
     }
   };
 
@@ -307,6 +313,17 @@ export function TermsTab() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmationDialog
+        open={deleteConfirmation.open}
+        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
+        title="Delete Term"
+        description="Are you sure you want to delete this term? This will affect enrollments and assessments. This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={confirmDelete}
+      />
     </>
   );
 }

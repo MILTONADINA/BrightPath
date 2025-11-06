@@ -54,7 +54,7 @@ export async function incrementUsage(
   // Check if counter exists for this period
   const { data: existing } = await supabase
     .from("usage_counters")
-    .select('*')
+    .select('id, tenant_id, counter_key, count_value, period_start, period_end, created_at, updated_at')
     .eq('tenant_id', tenantId)
     .eq('counter_key', counterKey)
     .gte('period_start', periodStart.toISOString())

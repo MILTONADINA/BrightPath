@@ -109,11 +109,15 @@ describe('Accessibility Tests', () => {
   it('should detect missing button labels', async () => {
     const { container } = render(
       <button>
-        <span className="icon" />
+        <span aria-hidden="true">×</span>
       </button>
     );
 
-    const results = await axe(container);
+    const results = await axe(container, {
+      rules: {
+        'button-name': { enabled: true },
+      },
+    });
     expect(results.violations.length).toBeGreaterThan(0);
   });
 

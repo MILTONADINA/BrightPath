@@ -51,7 +51,7 @@ export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: Ten
     queryFn: async () => {
       const { data, error } = await query
         .from("subscription_plans")
-        .select("*")
+        .select("id, tier_name, display_name, description, monthly_price, annual_price, trial_days, is_active, sort_order, metadata, created_at, updated_at")
         .order("monthly_price", { ascending: true });
 
       if (error) throw error;
@@ -65,7 +65,7 @@ export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: Ten
     queryFn: async () => {
       const { data, error } = await query
         .from("tenant_addons")
-        .select("*")
+        .select("id, tenant_id, addon_key, is_active, limit_value, price, starts_at, ends_at, metadata, created_at, updated_at")
         .eq("tenant_id", tenantId)
         .eq("is_active", true);
 
@@ -155,8 +155,8 @@ export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: Ten
               <div>
                 <p className="text-muted-foreground">Price</p>
                 <p className="font-medium">
-                  ${subscription.billing_cycle === "monthly" 
-                    ? currentPlan.monthly_price 
+                  ${subscription.billing_cycle === "monthly"
+                    ? currentPlan.monthly_price
                     : currentPlan.annual_price}/{subscription.billing_cycle === "monthly" ? "mo" : "yr"}
                 </p>
               </div>
@@ -215,8 +215,8 @@ export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: Ten
               ))}
             </SelectContent>
           </Select>
-          
-          <Button 
+
+          <Button
             onClick={() => selectedPlanId && updateSubscription.mutate(selectedPlanId)}
             disabled={!selectedPlanId || updateSubscription.isPending}
             className="w-full"
@@ -232,7 +232,7 @@ export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: Ten
         <Label className="text-base font-semibold">Available Plans</Label>
         <div className="grid gap-2">
           {plans?.map((plan: unknown) => (
-            <div 
+            <div
               key={plan.id}
               className={`p-3 border rounded-lg ${
                 currentPlan?.id === plan.id ? 'bg-muted' : ''

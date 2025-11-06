@@ -29,12 +29,26 @@ const App = () => {
               refetchOnWindowFocus: config.api.query.refetchOnWindowFocus,
               refetchOnMount: config.api.query.refetchOnMount,
               retry: config.api.query.retry,
+              onError: (error) => {
+                import("@/lib/production-logger").then(({ prodConsole }) => {
+                  prodConsole.error('[QueryClient] Query error:', error);
+                }).catch(() => {});
+              },
+            },
+            mutations: {
+              onError: (error) => {
+                import("@/lib/production-logger").then(({ prodConsole }) => {
+                  prodConsole.error('[QueryClient] Mutation error:', error);
+                }).catch(() => {});
+              },
             },
           },
         });
         setQueryClient(client);
       } catch (error) {
-        console.error('[App] Failed to initialize QueryClient:', error);
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.error('[App] Failed to initialize QueryClient:', error);
+        }).catch(() => {});
         // Fallback to default config
         const client = new QueryClient({
           defaultOptions: {
@@ -44,6 +58,18 @@ const App = () => {
               refetchOnWindowFocus: false,
               refetchOnMount: false,
               retry: 1,
+              onError: (error) => {
+                import("@/lib/production-logger").then(({ prodConsole }) => {
+                  prodConsole.error('[QueryClient] Query error:', error);
+                }).catch(() => {});
+              },
+            },
+            mutations: {
+              onError: (error) => {
+                import("@/lib/production-logger").then(({ prodConsole }) => {
+                  prodConsole.error('[QueryClient] Mutation error:', error);
+                }).catch(() => {});
+              },
             },
           },
         });
@@ -68,7 +94,9 @@ const App = () => {
     ]).then(() => {
       setComponentsLoaded(true);
     }).catch((error) => {
-      console.error('[App] Failed to load components:', error);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error('[App] Failed to load components:', error);
+      }).catch(() => {});
       setComponentsLoaded(true); // Still allow app to load
     });
   }, []);
@@ -170,7 +198,7 @@ const DynamicAppContent = React.lazy(async () => {
     import("@/components/ui/toaster"),
     import("@/components/ui/sonner"),
     import("@/components/theme-provider"),
-    import("@/components/pwa/InstallPrompt"),
+    import("@/components/pwa/PWAInstallPrompt"),
     import("@/components/pwa/UpdateNotification"),
     import("@/components/navigation/CommandMenu"),
     import("@/components/auth/OnboardingGuard"),

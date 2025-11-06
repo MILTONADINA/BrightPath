@@ -13,7 +13,15 @@ import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 
 export default function StudentFees() {
   const { profile } = useAuth();
-  const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
+  const [selectedInvoice, setSelectedInvoice] = useState<{
+    id: string;
+    invoice_number: string;
+    total_amount: number;
+    paid_amount: number;
+    balance: number;
+    status: string;
+    due_date: string;
+  } | null>(null);
   const [mpesaDialogOpen, setMpesaDialogOpen] = useState(false);
 
   const { data: studentData, isLoading: studentLoading } = useQuery({
@@ -24,7 +32,7 @@ export default function StudentFees() {
         .select("id")
         .eq("profile_id", profile?.id)
         .maybeSingle();
-      
+
       if (error) throw error;
       if (!data) {
         throw new Error('Student record not found. This account may not be linked to a student profile.');
@@ -66,7 +74,7 @@ export default function StudentFees() {
         `)
         .eq("student_id", studentData?.id)
         .order("created_at", { ascending: false });
-      
+
       if (error) throw error;
       return data;
     },

@@ -23,6 +23,8 @@ import { useStaff, useDeleteStaff } from "@/hooks/useStaff";
 import { useDepartments } from "@/hooks/useStaff";
 import { CreateStaffDialog } from "./StaffDialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import type { StaffMember } from "@/types/common";
 
 interface StaffDirectoryTabProps {
   initialRoleFilter?: string;
@@ -33,7 +35,8 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
   const [roleFilter, setRoleFilter] = useState<string>(initialRoleFilter);
   const [departmentFilter, setDepartmentFilter] = useState<string>("all");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [editingStaff, setEditingStaff] = useState<any>(null);
+  const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   const { data: allStaff, isLoading } = useStaff();
   const { data: departments } = useDepartments();
@@ -76,8 +79,12 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this staff member? This will also delete their profile.")) {
-      await deleteMutation.mutateAsync(id);
+    setDeleteConfirmation({ open: true, id });
+  };
+
+  const confirmDelete = async () => {
+    if (deleteConfirmation.id) {
+      await deleteMutation.mutateAsync(deleteConfirmation.id);
     }
   };
 
@@ -135,7 +142,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
               </div>
             </div>
             <Select value={roleFilter} onValueChange={setRoleFilter}>
-              <SelectTrigger className="w-[150px]">
+              <SelectTrigger className="w-[150px]" aria-label="Filter by role">
                 <SelectValue placeholder="All Roles" />
               </SelectTrigger>
               <SelectContent>
@@ -147,7 +154,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
               </SelectContent>
             </Select>
             <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-              <SelectTrigger className="w-[150px]">
+              <SelectTrigger className="w-[150px]" aria-label="Filter by department">
                 <SelectValue placeholder="All Departments" />
               </SelectTrigger>
               <SelectContent>
@@ -287,6 +294,17 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
           if (!open) setEditingStaff(null);
         }}
         staff={editingStaff}
+      />
+
+      <ConfirmationDialog
+        open={deleteConfirmation.open}
+        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
+        title="Delete Staff Member"
+        description="Are you sure you want to delete this staff member? This will also delete their profile. This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={confirmDelete}
       />
     </>
   );

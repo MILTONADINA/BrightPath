@@ -90,12 +90,34 @@ describe('Form Components Accessibility Tests', () => {
 
   describe('FormMessage component', () => {
     it('should announce errors with role="alert"', async () => {
-      const { FormMessage } = await import('@/components/ui/form');
-      const { container } = render(
-        <FormMessage role="alert" aria-live="polite" aria-atomic="true">
-          This field is required
-        </FormMessage>
-      );
+      const { FormMessage, Form, FormField, FormItem, FormLabel, FormControl } = await import('@/components/ui/form');
+      const { useForm } = await import('react-hook-form');
+
+      const TestForm = () => {
+        const form = useForm({
+          defaultValues: { testField: '' }
+        });
+
+        return (
+          <Form {...form}>
+            <FormField
+              control={form.control}
+              name="testField"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Test Field</FormLabel>
+                  <FormControl>
+                    <input {...field} />
+                  </FormControl>
+                  <FormMessage>This field is required</FormMessage>
+                </FormItem>
+              )}
+            />
+          </Form>
+        );
+      };
+
+      const { container } = render(<TestForm />);
 
       const results = await axe(container, {
         rules: {

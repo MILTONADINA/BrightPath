@@ -27,14 +27,20 @@ export default function UsersRoles() {
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [selectedUser, setSelectedUser] = useState<{
+    id: string;
+    email: string;
+    full_name: string | null;
+    role: string;
+    is_active: boolean;
+  } | null>(null);
 
   // Fetch users in the tenant
   const { data: users, isLoading } = useQuery({
     queryKey: ["tenant-users", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      
+
       // Get all profiles in tenant
       const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
@@ -43,7 +49,7 @@ export default function UsersRoles() {
         .order("created_at", { ascending: false });
 
       if (profilesError) throw profilesError;
-      
+
       // Get roles for each user
       const usersWithRoles = await Promise.all(
         (profiles || []).map(async (profile) => {
@@ -51,7 +57,7 @@ export default function UsersRoles() {
             .from("user_roles")
             .select("role")
             .eq("user_id", profile.id);
-          
+
           return {
             ...profile,
             user_roles: roles || [],
@@ -160,8 +166,8 @@ export default function UsersRoles() {
                         {new Date(user.created_at).toLocaleDateString()}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button 
-                          variant="ghost" 
+                        <Button
+                          variant="ghost"
                           size="sm"
                           onClick={() => {
                             setSelectedUser(user);
@@ -188,8 +194,8 @@ export default function UsersRoles() {
 
       <SendInvitationDialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen} />
       <BulkUserImportDialog open={bulkImportOpen} onOpenChange={setBulkImportOpen} />
-      <EditUserRoleDialog 
-        open={editDialogOpen} 
+      <EditUserRoleDialog
+        open={editDialogOpen}
         onOpenChange={setEditDialogOpen}
         user={selectedUser}
       />

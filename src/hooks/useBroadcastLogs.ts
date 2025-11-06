@@ -37,7 +37,7 @@ export function useBroadcastLogs() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("broadcast_logs")
-        .select("*")
+        .select("id, tenant_id, organization_id, broadcast_type, template_id, subject, content, channels, recipient_count, sent_count, delivered_count, failed_count, initiated_by, approved_by, sent_at, created_at")
         .eq("tenant_id", profile?.tenant_id || "")
         .order("created_at", { ascending: false })
         .limit(50);

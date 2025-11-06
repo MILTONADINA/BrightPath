@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
 import { CheckCircle2, XCircle, Clock } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { toast } from "sonner";
 
 export function ApprovalQueue() {
   const { pendingApprovals, reviewApproval, isReviewing } = useCommunicationTemplates();
@@ -26,7 +27,7 @@ export function ApprovalQueue() {
 
   const handleReject = (id: string) => {
     if (!rejectionReason.trim()) {
-      alert("Please provide a reason for rejection");
+      toast.error("Please provide a reason for rejection");
       return;
     }
     reviewApproval({

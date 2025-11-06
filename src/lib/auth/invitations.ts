@@ -135,7 +135,7 @@ export async function getInvitationByToken(token: string): Promise<Invitation | 
   try {
     const { data, error } = await (supabase as Record<string, unknown>)
       .from('user_invitations_v2')
-      .select('*')
+      .select('id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, created_at, expires_at, accepted_at, invitation_token, tenant_note')
       .eq('invitation_token', token)
       .eq('status', 'pending')
       .gt('expires_at', new Date().toISOString())
@@ -157,7 +157,7 @@ export async function listInvitations(tenantId?: string, status?: string): Promi
   try {
     let query = (supabase as Record<string, unknown>)
       .from('user_invitations_v2')
-      .select('*')
+      .select('id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, created_at, expires_at, accepted_at, invitation_token, tenant_note')
       .order('created_at', { ascending: false });
 
     if (tenantId) {

@@ -19,7 +19,7 @@ export function RolePermissionsReference() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("role_descriptions")
-        .select("*")
+        .select("id, role_name, role_key, description, hierarchy_level, permissions, created_at, updated_at")
         .order("hierarchy_level", { ascending: false });
 
       if (error) throw error;

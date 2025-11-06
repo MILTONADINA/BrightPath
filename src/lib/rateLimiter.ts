@@ -38,8 +38,7 @@ class RateLimiter {
         import("@/lib/production-logger").then(({ prodConsole }) => {
           prodConsole.warn(`No rate limit config for key: ${key}`);
         }).catch(() => {
-          // Fallback to console in dev if logger fails to load
-          console.warn(`No rate limit config for key: ${key}`);
+          // Silent fallback - missing config is not critical
         });
       }
       return true;

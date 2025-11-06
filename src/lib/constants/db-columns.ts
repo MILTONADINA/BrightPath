@@ -197,8 +197,8 @@ export const WHATSAPP_SETTINGS_COLUMNS = [
 // Audit & Security
 export const AUDIT_LOG_COLUMNS = [
   'id', 'tenant_id', 'user_id', 'action', 'entity_type',
-  'entity_id', 'changes', 'ip_address', 'user_agent',
-  'created_at'
+  'entity_id', 'old_values', 'new_values', 'metadata',
+  'ip_address', 'user_agent', 'created_at'
 ] as const;
 
 export const SECURITY_AUDIT_COLUMNS = [

@@ -38,7 +38,7 @@ export function useAutomationWorkflows() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("automation_workflows")
-        .select("*")
+        .select("id, tenant_id, name, description, trigger_type, trigger_config, actions, conditions, is_active, execution_count, last_executed_at, created_at, updated_at")
         .order("created_at", { ascending: false });
 
       if (error) throw error;

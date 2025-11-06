@@ -21,6 +21,7 @@ import {
 import { useTimetableSlots, useDeleteTimetableSlot, DAYS_OF_WEEK, type TimetableSlotWithDetails } from "@/hooks/useTimetable";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { CreateSlotDialog } from "./SlotDialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 export function ManageSlotsTab() {
   const [classFilter, setClassFilter] = useState<string>("");
@@ -32,9 +33,18 @@ export function ManageSlotsTab() {
   const { data: classSections } = useClassSections();
   const deleteMutation = useDeleteTimetableSlot();
 
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({
+    open: false,
+    id: null,
+  });
+
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this timetable slot?")) {
-      await deleteMutation.mutateAsync(id);
+    setDeleteConfirmation({ open: true, id });
+  };
+
+  const confirmDelete = async () => {
+    if (deleteConfirmation.id) {
+      await deleteMutation.mutateAsync(deleteConfirmation.id);
     }
   };
 
@@ -185,6 +195,17 @@ export function ManageSlotsTab() {
           if (!open) setEditingSlot(null);
         }}
         slot={editingSlot}
+      />
+
+      <ConfirmationDialog
+        open={deleteConfirmation.open}
+        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
+        title="Delete Timetable Slot"
+        description="Are you sure you want to delete this timetable slot? This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={confirmDelete}
       />
     </>
   );

@@ -38,7 +38,14 @@ export default function TransportManagement() {
   const addRouteMutation = useMutation({
     mutationFn: async (route: typeof newRoute) => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user) {
+        toast({
+          title: "Authentication Required",
+          description: "Please log in to add routes.",
+          variant: "destructive",
+        });
+        return;
+      }
 
       const { data: profile } = await supabase
         .from("profiles")

@@ -31,7 +31,13 @@ export function VendorTransferRequests() {
   const { data: requests, isLoading } = usePendingTransferRequests();
   const decideMutation = useDecideTransferRequest();
 
-  const [selectedRequest, setSelectedRequest] = useState<any>(null);
+  const [selectedRequest, setSelectedRequest] = useState<{
+    id: string;
+    from_principal_email: string;
+    to_principal_email: string;
+    status: string;
+    created_at: string;
+  } | null>(null);
   const [decision, setDecision] = useState<"APPROVED" | "REJECTED" | null>(null);
   const [retirePrevious, setRetirePrevious] = useState(false);
 

@@ -4,6 +4,7 @@
 
 import { Route } from "react-router-dom";
 import { RBACRoute } from "@/components/RBACRoute";
+import { FeatureGate } from "@/components/ui/FeatureGate";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Lazy load all pages with retry logic for better reliability
@@ -85,9 +86,9 @@ export const dashboardRoutes = (
     <Route path="/hod-dashboard" element={<HODDashboard />} />
     <Route path="/reports" element={<Reports />} />
     <Route path="/library" element={<Library />} />
-    <Route path="/library-management" element={<LibraryManagement />} />
+    <Route path="/library-management" element={<FeatureGate featureKey="library"><LibraryManagement /></FeatureGate>} />
     <Route path="/calendar" element={<Calendar />} />
-    <Route path="/calendar-management" element={<CalendarManagement />} />
+    <Route path="/calendar-management" element={<FeatureGate featureKey="calendar_management"><CalendarManagement /></FeatureGate>} />
     <Route path="/academic-setup" element={<AcademicSetup />} />
     <Route path="/timetable" element={<Timetable />} />
     <Route path="/courses" element={<CoursesManagement />} />
@@ -95,8 +96,8 @@ export const dashboardRoutes = (
     <Route path="/fees-management" element={<FeesManagement />} />
     <Route path="/invoices" element={<InvoicesManagement />} />
     <Route path="/csv-management" element={<RBACRoute path="/csv-management"><CSVManagement /></RBACRoute>} />
-    <Route path="/transport" element={<TransportManagement />} />
-    <Route path="/inventory" element={<InventoryManagement />} />
-    <Route path="/scheduling" element={<AdvancedScheduling />} />
+    <Route path="/transport" element={<FeatureGate featureKey="transport"><TransportManagement /></FeatureGate>} />
+    <Route path="/inventory" element={<FeatureGate featureKey="inventory"><InventoryManagement /></FeatureGate>} />
+    <Route path="/scheduling" element={<FeatureGate featureKey="advanced_scheduling"><AdvancedScheduling /></FeatureGate>} />
   </>
 );

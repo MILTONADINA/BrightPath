@@ -87,8 +87,8 @@ class FeatureFlagsService {
       // @ts-expect-error - platform schema not in types yet
       const { data, error } = await (supabase as Record<string, unknown>)
         .from("feature_flags")
-        .select("*")
-        .order("key");
+        .select("id, name, tier_required, description, created_at")
+        .order("name");
 
       if (error) throw error;
 

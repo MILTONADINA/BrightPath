@@ -20,7 +20,20 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [expandedPlan, setExpandedPlan] = useState<string | null>(null);
-  const [featureLevels, setFeatureLevels] = useState<Record<string, unknown>>({});
+  interface FeatureLevel {
+    feature_key: string;
+    level: string;
+    description?: string;
+    [key: string]: unknown;
+  }
+
+  interface FeatureLevelsMap {
+    [featureKey: string]: {
+      [level: string]: FeatureLevel;
+    };
+  }
+
+  const [featureLevels, setFeatureLevels] = useState<FeatureLevelsMap>({});
   interface GroupConfig {
     numberOfSchools: number;
     currency: string;
@@ -56,7 +69,11 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
       if (!user) return;
 
       // Determine if this onboarding is for a group based on auth metadata
-      const setupType = (user.user_metadata as unknown)?.setup_type;
+      interface UserMetadata {
+        setup_type?: string;
+        [key: string]: unknown;
+      }
+      const setupType = (user.user_metadata as UserMetadata)?.setup_type;
       if (setupType === 'group') {
         setIsGroup(true);
       }
@@ -75,7 +92,11 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         return;
       }
 
-      const metadata = data?.metadata as unknown;
+      interface OnboardingMetadata {
+        group_configuration?: GroupConfig;
+        [key: string]: unknown;
+      }
+      const metadata = data?.metadata as OnboardingMetadata;
       if (metadata?.group_configuration) {
         setGroupConfig(metadata.group_configuration);
       }
@@ -131,13 +152,14 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     try {
       const { data, error } = await supabase
         .from('feature_levels')
-        .select('*');
+        .select('feature_key, level, description, metadata, created_at, updated_at');
 
       if (error) throw error;
 
       // Group by feature_key and level
-      const levelsMap: Record<string, unknown> = {};
-      (data || []).forEach((item: unknown) => {
+      const levelsMap: FeatureLevelsMap = {};
+      (data || []).forEach((item: FeatureLevel) => {
+        if (!item.feature_key || !item.level) return;
         if (!levelsMap[item.feature_key]) {
           levelsMap[item.feature_key] = {};
         }
@@ -151,7 +173,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     }
   };
 
-  const getFeatureDisplay = (featureKey: string, featureValue: unknown) => {
+  const getFeatureDisplay = (featureKey: string, featureValue: string | number | boolean) => {
     if (typeof featureValue === 'string') {
       // It's a level
       const levelData = featureLevels[featureKey]?.[featureValue];

@@ -7,7 +7,7 @@ interface CacheEntry<T> {
 }
 
 class Cache {
-  private cache: Map<string, CacheEntry<any>> = new Map();
+  private cache: Map<string, CacheEntry<unknown>> = new Map();
   private cleanupInterval: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
@@ -99,7 +99,7 @@ export function Cached(ttl: number = 5 * 60 * 1000) {
 
     descriptor.value = async function (...args: unknown[]) {
       const cacheKey = createCacheKey(propertyKey, ...args);
-      
+
       // Check cache first
       const cachedResult = cache.get(cacheKey);
       if (cachedResult !== null) {
@@ -108,10 +108,10 @@ export function Cached(ttl: number = 5 * 60 * 1000) {
 
       // Execute original method
       const result = await originalMethod.apply(this, args);
-      
+
       // Store in cache
       cache.set(cacheKey, result, ttl);
-      
+
       return result;
     };
 

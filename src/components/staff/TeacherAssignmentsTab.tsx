@@ -20,18 +20,24 @@ import {
 } from "@/components/ui/select";
 import { useTeacherAssignments, useDeleteTeacherAssignment, useStaff } from "@/hooks/useStaff";
 import { CreateAssignmentDialog } from "./AssignmentDialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 export function TeacherAssignmentsTab() {
   const [teacherFilter, setTeacherFilter] = useState<string>("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   const { data: assignments, isLoading } = useTeacherAssignments();
   const { data: teachers } = useStaff();
   const deleteMutation = useDeleteTeacherAssignment();
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to remove this teacher assignment?")) {
-      await deleteMutation.mutateAsync(id);
+    setDeleteConfirmation({ open: true, id });
+  };
+
+  const confirmDelete = async () => {
+    if (deleteConfirmation.id) {
+      await deleteMutation.mutateAsync(deleteConfirmation.id);
     }
   };
 
@@ -138,6 +144,17 @@ export function TeacherAssignmentsTab() {
       <CreateAssignmentDialog
         open={isCreateDialogOpen}
         onOpenChange={setIsCreateDialogOpen}
+      />
+
+      <ConfirmationDialog
+        open={deleteConfirmation.open}
+        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
+        title="Remove Teacher Assignment"
+        description="Are you sure you want to remove this teacher assignment? This action cannot be undone."
+        confirmText="Remove"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={confirmDelete}
       />
     </>
   );

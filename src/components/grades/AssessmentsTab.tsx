@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAssessments, useDeleteAssessment, useUpdateAssessmentStatus } from "@/hooks/useGrades";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useTerms } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
 import { CreateAssessmentDialog } from "./AssessmentDialog";
@@ -43,6 +44,7 @@ export function AssessmentsTab() {
   const [editingAssessment, setEditingAssessment] = useState<Assessment | null>(null);
   const [rejectDialog, setRejectDialog] = useState<{ open: boolean; assessmentId: string | null }>({ open: false, assessmentId: null });
   const [rejectReason, setRejectReason] = useState("");
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   const { data: terms } = useTerms();
   const { data: assessments, isLoading } = useAssessments(undefined, selectedTerm);
@@ -63,8 +65,12 @@ export function AssessmentsTab() {
   const rejectMutation = useRejectAssessment();
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this assessment? All grades will be deleted.")) {
-      await deleteMutation.mutateAsync(id);
+    setDeleteConfirmation({ open: true, id });
+  };
+
+  const confirmDelete = async () => {
+    if (deleteConfirmation.id) {
+      await deleteMutation.mutateAsync(deleteConfirmation.id);
     }
   };
 
@@ -305,6 +311,17 @@ export function AssessmentsTab() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ConfirmationDialog
+        open={deleteConfirmation.open}
+        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
+        title="Delete Assessment"
+        description="Are you sure you want to delete this assessment? All grades will be deleted. This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={confirmDelete}
+      />
     </>
   );
 }

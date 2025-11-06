@@ -16,10 +16,12 @@ import { Badge } from "@/components/ui/badge";
 import { useFeeProfiles, useDeleteFeeProfile } from "@/hooks/useFees";
 import { CreateFeeProfileDialog } from "./FeeProfileDialog";
 import type { FeeProfile } from "@/types/database";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 export function FeeProfilesTab() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState<FeeProfile | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   const { data: feeProfiles, isLoading } = useFeeProfiles();
   const deleteMutation = useDeleteFeeProfile();
@@ -30,8 +32,12 @@ export function FeeProfilesTab() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this fee profile?")) {
-      await deleteMutation.mutateAsync(id);
+    setDeleteConfirmation({ open: true, id });
+  };
+
+  const confirmDelete = async () => {
+    if (deleteConfirmation.id) {
+      await deleteMutation.mutateAsync(deleteConfirmation.id);
     }
   };
 
@@ -150,6 +156,17 @@ export function FeeProfilesTab() {
           if (!open) setEditingProfile(null);
         }}
         feeProfile={editingProfile}
+      />
+
+      <ConfirmationDialog
+        open={deleteConfirmation.open}
+        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
+        title="Delete Fee Profile"
+        description="Are you sure you want to delete this fee profile? This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={confirmDelete}
       />
     </>
   );

@@ -25,7 +25,7 @@ export function sanitizeFormData(formData: Record<string, unknown>): SanitizedFo
         sanitized[key] = sanitizeHtml(value);
       }
     } else if (Array.isArray(value)) {
-      sanitized[key] = value.map(item => 
+      sanitized[key] = value.map(item =>
         typeof item === 'string' ? sanitizeHtml(item) : item
       );
     } else if (value !== null && typeof value === 'object') {
@@ -49,7 +49,7 @@ export function createSanitizedChangeHandler(
     const value = e.target.value;
     if (sanitize && typeof value === 'string') {
       // Check if it's a password field
-      const isPassword = e.target.type === 'password' || 
+      const isPassword = e.target.type === 'password' ||
                         e.target.name?.toLowerCase().includes('password');
       setter(isPassword ? value : sanitizeHtml(value));
     } else {

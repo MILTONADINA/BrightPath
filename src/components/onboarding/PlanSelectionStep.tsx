@@ -52,21 +52,23 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         .maybeSingle();
 
       if (error) {
-        console.warn("onboarding_state not found or error:", error);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.warn("onboarding_state not found or error:", error);
         return;
       }
-      
+
       const metadata = data?.metadata as unknown;
       if (metadata?.group_configuration) {
         setGroupConfig(metadata.group_configuration);
       }
     } catch (error) {
-      console.error("Error loading group configuration:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error loading group configuration:", error);
     }
   };
   const getPlanPrice = (plan: PlanTemplate): number => {
     const planKey = plan.name.toLowerCase() as keyof typeof STANDALONE_BASE_PRICES;
-    
+
     // Use GROUP_BASE_PRICES when user selected the group route, otherwise standalone
     if (isGroup) {
       return (GROUP_BASE_PRICES as Record<string, number>)[planKey] || 0;
@@ -114,7 +116,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         .select('*');
 
       if (error) throw error;
-      
+
       // Group by feature_key and level
       const levelsMap: Record<string, unknown> = {};
       (data || []).forEach((item: unknown) => {
@@ -123,10 +125,11 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         }
         levelsMap[item.feature_key][item.level] = item;
       });
-      
+
       setFeatureLevels(levelsMap);
     } catch (error) {
-      console.error("Error loading feature levels:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error loading feature levels:", error);
     }
   };
 
@@ -283,7 +286,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                   );
                 })}
                 {Object.keys(plan.features).length > 4 && (
-                  <Collapsible 
+                  <Collapsible
                     open={expandedPlan === plan.id}
                     onOpenChange={(open) => setExpandedPlan(open ? plan.id : null)}
                   >
@@ -330,7 +333,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
             </CardContent>
           </Card>
         ))}
-        
+
         {/* Show More Plans Button */}
         {!showAllPlans && plans.length > 2 && (
           <Card

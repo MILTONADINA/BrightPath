@@ -31,7 +31,8 @@ export async function checkReauthRequired(
 
     return required;
   } catch (error) {
-    console.error('Check reauth error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Check reauth error:', error);
     return true; // Fail safe
   }
 }
@@ -90,7 +91,8 @@ export async function performReauth(
       success: true
     };
   } catch (error: unknown) {
-    console.error('Reauth error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Reauth error:', error);
     const message = error instanceof Error ? error.message : 'Re-authentication failed';
     return {
       required: true,
@@ -134,7 +136,8 @@ export async function logSensitiveAction(
         reauth_method: 'password'
       });
   } catch (error) {
-    console.error('Log sensitive action error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Log sensitive action error:', error);
   }
 }
 

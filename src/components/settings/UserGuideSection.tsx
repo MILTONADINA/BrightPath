@@ -38,7 +38,8 @@ export function UserGuideSection() {
         });
       }
     } catch (error) {
-      console.error("Error downloading guide:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error downloading guide:", error);
       toast({
         title: "Download Failed",
         description: error instanceof Error ? error.message : "Failed to generate user guide",
@@ -87,8 +88,8 @@ export function UserGuideSection() {
           </div>
         </div>
 
-        <Button 
-          onClick={handleDownloadGuide} 
+        <Button
+          onClick={handleDownloadGuide}
           disabled={isGenerating}
           className="w-full"
           size="lg"

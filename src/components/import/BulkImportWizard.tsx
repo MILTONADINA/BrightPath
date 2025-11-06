@@ -368,7 +368,8 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
           }
         }
         } catch (error) {
-          console.error("Error releasing import lock:", error);
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.error("Error releasing import lock:", error);
         }
     } finally {
       setIsProcessing(false);

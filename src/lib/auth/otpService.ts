@@ -56,7 +56,8 @@ export class OTPService {
           };
         }
       } catch (error) {
-        console.error(`Provider ${provider.constructor.name} failed:`, error);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error(`Provider ${provider.constructor.name} failed:`, error);
         // Continue to next provider
       }
     }
@@ -119,7 +120,8 @@ export class OTPService {
 
       return { success: true };
     } catch (error) {
-      console.error("Error verifying OTP:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error verifying OTP:", error);
       return { success: false, error: "Verification failed. Please try again." };
     }
   }

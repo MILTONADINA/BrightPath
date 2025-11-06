@@ -30,7 +30,8 @@ export function UsageMonitoringTab() {
       });
 
       if (error) {
-        console.error("Usage fetch error:", error);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Usage fetch error:", error);
         return [];
       }
 
@@ -108,11 +109,11 @@ export function UsageMonitoringTab() {
         <CardContent>
           <div className="space-y-4">
             {usageData?.map((school) => {
-              const studentPct = school.quota_students > 0 
-                ? (school.students_count / school.quota_students) * 100 
+              const studentPct = school.quota_students > 0
+                ? (school.students_count / school.quota_students) * 100
                 : 0;
-              const staffPct = school.quota_staff > 0 
-                ? (school.staff_count / school.quota_staff) * 100 
+              const staffPct = school.quota_staff > 0
+                ? (school.staff_count / school.quota_staff) * 100
                 : 0;
               const isNearLimit = studentPct > 85 || staffPct > 85;
 

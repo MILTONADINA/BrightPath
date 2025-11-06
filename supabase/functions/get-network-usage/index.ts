@@ -57,20 +57,35 @@ serve(withCors(async (req) => {
           ).data?.map(p => p.id) || []);
 
         // Get plan entitlements
-        const { data: entitlements } = await supabaseClient
-          .from("get_tenant_entitlements_v2")
-          .select("*")
-          .eq("p_tenant_id", tenant_id);
+        const { data: entitlements } = await supabaseClient.rpc(
+          "get_tenant_entitlements_v2",
+          { p_tenant_id: tenant_id }
+        );
 
-        const studentQuota = entitlements?.find(e => e.feature_key === "students")?.limit_value || 0;
-        const staffQuota = entitlements?.find(e => e.feature_key === "staff")?.limit_value || 0;
+        const studentQuota = entitlements?.find((e: { feature_key: string; limit_value: number | null }) => e.feature_key === "max_students" || e.feature_key === "students")?.limit_value || 0;
+        const staffQuota = entitlements?.find((e: { feature_key: string; limit_value: number | null }) => e.feature_key === "max_staff" || e.feature_key === "staff")?.limit_value || 0;
+
+        // Get plan tier from subscription
+        const { data: subscription } = await supabaseClient
+          .from("tenant_subscription")
+          .select(`
+            plan_id,
+            plan_catalog!inner(
+              tier_name
+            )
+          `)
+          .eq("tenant_id", tenant_id)
+          .eq("status", "active")
+          .maybeSingle();
+
+        const planTier = (subscription?.plan_catalog as { tier_name?: string } | null)?.tier_name || "Free";
 
         return {
           school_id: school.id,
           school_name: school.name,
           students_count: studentsCount || 0,
           staff_count: staffCount || 0,
-          plan_tier: "Professional", // TODO: Get from tenant subscription
+          plan_tier: planTier,
           quota_students: studentQuota,
           quota_staff: staffQuota,
         };

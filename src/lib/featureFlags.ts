@@ -73,7 +73,8 @@ class FeatureFlagsService {
 
       return enabled;
     } catch (error) {
-      console.error(`Error fetching feature flag ${key}:`, error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error(`Error fetching feature flag ${key}:`, error);
       return false; // Fail closed
     }
   }
@@ -98,7 +99,8 @@ class FeatureFlagsService {
         updated_at: flag.updated_at,
       }));
     } catch (error) {
-      console.error("Error fetching feature flags:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error fetching feature flags:", error);
       return [];
     }
   }
@@ -119,7 +121,8 @@ class FeatureFlagsService {
       // Invalidate cache
       this.cache.delete(key);
     } catch (error) {
-      console.error(`Error toggling feature flag ${key}:`, error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error(`Error toggling feature flag ${key}:`, error);
       throw error;
     }
   }

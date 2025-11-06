@@ -23,7 +23,8 @@ export class StudentsRepository extends BaseRepository<Student> {
       .single();
 
     if (error) {
-      console.error("Error fetching student by admission number:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error fetching student by admission number:", error);
       return null;
     }
 
@@ -45,7 +46,8 @@ export class StudentsRepository extends BaseRepository<Student> {
     const { data, error } = await query;
 
     if (error) {
-      console.error("Error fetching active students:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error fetching active students:", error);
       return [];
     }
 
@@ -61,7 +63,8 @@ export class StudentsRepository extends BaseRepository<Student> {
       .eq("status", status);
 
     if (error) {
-      console.error("Error counting students:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error counting students:", error);
       return 0;
     }
 

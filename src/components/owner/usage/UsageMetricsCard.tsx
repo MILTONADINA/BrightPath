@@ -1,57 +1,195 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client.ts";
+import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Users, FileText, Database, Activity } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getUsageSummary } from "@/lib/features/usageTracking";
+import { getPlanLimit, type PlanCode } from "@/lib/features/planMatrix";
 
 type UsageMetric = {
   label: string;
   current: number;
-  limit: number;
+  limit: number | null;
   unit: string;
   icon: React.ComponentType<{ className?: string }>;
 };
 
 export function UsageMetricsCard({ organizationId }: { organizationId: string }) {
-  // Mock data - would come from actual usage tracking
-  const metrics: UsageMetric[] = [
-    {
-      label: "Active Students",
-      current: 450,
-      limit: 500,
-      unit: "students",
-      icon: Users,
+  const { profile } = useAuth();
+
+  // Get tenant's plan code
+  const { data: tenantPlan } = useQuery({
+    queryKey: ["tenant-plan", profile?.tenant_id],
+    queryFn: async (): Promise<PlanCode | null> => {
+      if (!profile?.tenant_id) return null;
+
+      const { data: subscription } = await supabase
+        .from("tenant_subscription")
+        .select(`
+          plan_id,
+          plan_catalog!inner(
+            tier_name
+          )
+        `)
+        .eq("tenant_id", profile.tenant_id)
+        .eq("status", "active")
+        .maybeSingle();
+
+      if (!subscription) return null;
+
+      const tierName = (subscription.plan_catalog as { tier_name?: string } | null)?.tier_name;
+
+      // Map tier_name to PlanCode format (e.g., "free" -> "standalone-free")
+      // This is a simplified mapping - adjust based on actual tier names in your database
+      if (!tierName) return null;
+
+      // Try to match as-is first (in case it's already in PlanCode format)
+      const directMatch = tierName as PlanCode;
+      if (["standalone-free", "standalone-basic", "standalone-pro", "standalone-enterprise", "group-core", "group-standard", "group-enterprise"].includes(directMatch)) {
+        return directMatch;
+      }
+
+      // Map common tier names to PlanCode format
+      const tierMapping: Record<string, PlanCode> = {
+        "free": "standalone-free",
+        "basic": "standalone-basic",
+        "standard": "standalone-basic",
+        "pro": "standalone-pro",
+        "professional": "standalone-pro",
+        "enterprise": "standalone-enterprise",
+        "starter": "group-core",
+        "growth": "group-standard",
+      };
+
+      return tierMapping[tierName.toLowerCase()] || "standalone-free";
     },
-    {
-      label: "Staff Members",
-      current: 35,
-      limit: 50,
-      unit: "staff",
-      icon: Users,
+    enabled: !!profile?.tenant_id,
+  });
+
+  // Get real usage metrics
+  const { data: metrics, isLoading } = useQuery({
+    queryKey: ["usage-metrics", organizationId, profile?.tenant_id, tenantPlan],
+    queryFn: async (): Promise<UsageMetric[]> => {
+      if (!profile?.tenant_id || !tenantPlan) return [];
+
+      // Get usage summary from database
+      const usageSummary = await getUsageSummary(profile.tenant_id, tenantPlan);
+
+      // Get current counts for students and staff
+      const { count: studentsCount } = await supabase
+        .from("students")
+        .select("*", { count: "exact", head: true })
+        .eq("tenant_id", profile.tenant_id)
+        .eq("status", "active");
+
+      const { count: staffCount } = await supabase
+        .from("staff")
+        .select("*", { count: "exact", head: true })
+        .eq("tenant_id", profile.tenant_id)
+        .eq("status", "active");
+
+      // Get storage usage (from storage buckets or usage snapshots)
+      const { data: latestSnapshot } = await supabase
+        .from("usage_snapshots_daily")
+        .select("storage_gb")
+        .eq("tenant_id", profile.tenant_id)
+        .order("snapshot_date", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const storageUsed = latestSnapshot?.storage_gb || 0;
+      const storageLimit = getPlanLimit(tenantPlan, "storage_gb");
+
+      // Get student and staff limits
+      const studentLimit = getPlanLimit(tenantPlan, "max_students");
+      const staffLimit = getPlanLimit(tenantPlan, "max_staff");
+
+      // Get transaction count (from usage counters)
+      const transactionUsage = usageSummary.find(u => u.featureKey === "monthly_transactions") || {
+        current: 0,
+        limit: null,
+        percentUsed: 0,
+      };
+
+      return [
+        {
+          label: "Active Students",
+          current: studentsCount || 0,
+          limit: studentLimit?.value || null,
+          unit: "students",
+          icon: Users,
+        },
+        {
+          label: "Staff Members",
+          current: staffCount || 0,
+          limit: staffLimit?.value || null,
+          unit: "staff",
+          icon: Users,
+        },
+        {
+          label: "Storage Used",
+          current: storageUsed,
+          limit: storageLimit?.value || null,
+          unit: "GB",
+          icon: Database,
+        },
+        {
+          label: "Monthly Transactions",
+          current: transactionUsage.current,
+          limit: transactionUsage.limit,
+          unit: "transactions",
+          icon: Activity,
+        },
+      ];
     },
-    {
-      label: "Storage Used",
-      current: 2.5,
-      limit: 10,
-      unit: "GB",
-      icon: Database,
-    },
-    {
-      label: "Monthly Transactions",
-      current: 1200,
-      limit: 2000,
-      unit: "transactions",
-      icon: Activity,
-    },
-  ];
+    enabled: !!profile?.tenant_id && !!tenantPlan,
+  });
 
   type BadgeVariant = "default" | "secondary" | "destructive" | "outline";
 
-  const getUsageStatus = (current: number, limit: number): { color: BadgeVariant; status: string } => {
+  const getUsageStatus = (current: number, limit: number | null): { color: BadgeVariant; status: string } => {
+    if (!limit) return { color: "default", status: "Unlimited" };
     const percentage = (current / limit) * 100;
     if (percentage >= 90) return { color: "destructive", status: "Critical" };
     if (percentage >= 75) return { color: "secondary", status: "Warning" };
     return { color: "default", status: "Normal" };
   };
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Usage Metrics</CardTitle>
+          <CardDescription>Current usage against plan limits</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="space-y-2">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-2 w-full" />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!metrics || metrics.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Usage Metrics</CardTitle>
+          <CardDescription>Current usage against plan limits</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">No usage data available</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -62,7 +200,7 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
 
       <CardContent className="space-y-6">
         {metrics.map((metric, index) => {
-          const percentage = (metric.current / metric.limit) * 100;
+          const percentage = metric.limit ? (metric.current / metric.limit) * 100 : 0;
           const status = getUsageStatus(metric.current, metric.limit);
           const Icon = metric.icon;
 
@@ -79,14 +217,18 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
               <div className="space-y-1">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">
-                    {metric.current} / {metric.limit} {metric.unit}
+                    {metric.current} / {metric.limit !== null ? metric.limit : "∞"} {metric.unit}
                   </span>
-                  <span className="font-medium">{percentage.toFixed(0)}%</span>
+                  {metric.limit !== null && (
+                    <span className="font-medium">{percentage.toFixed(0)}%</span>
+                  )}
                 </div>
-                <Progress value={percentage} className="h-2" />
+                {metric.limit !== null && (
+                  <Progress value={percentage} className="h-2" />
+                )}
               </div>
 
-              {percentage >= 75 && (
+              {metric.limit !== null && percentage >= 75 && (
                 <p className="text-xs text-muted-foreground">
                   {percentage >= 90
                     ? "⚠️ Approaching limit - consider upgrading"

@@ -43,12 +43,14 @@ export function useAccessibility() {
           if (error.message?.includes('not find the table')) {
             return null;
           }
-          console.error('Error fetching accessibility preferences:', error);
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.error('Error fetching accessibility preferences:', error);
           return null;
         }
         return data as unknown as AccessibilityPreferences | null;
       } catch (err) {
-        console.error('Unexpected error fetching accessibility preferences:', err);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error('Unexpected error fetching accessibility preferences:', err);
         return null;
       }
     },

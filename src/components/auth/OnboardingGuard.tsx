@@ -42,8 +42,10 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
   // Show loading while checking status (but not on routes that skip checks)
   if (isLoading && !SKIP_ONBOARDING_CHECK.some(route => location.pathname.startsWith(route))) {
     // Add timeout fallback to prevent infinite loading
-    const timeoutId = setTimeout(() => {
-      console.warn("OnboardingGuard: Loading timeout - rendering children anyway");
+    setTimeout(() => {
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.warn("OnboardingGuard: Loading timeout - rendering children anyway");
+      }).catch(() => {});
     }, 5000);
 
     return (

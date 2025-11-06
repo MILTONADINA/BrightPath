@@ -97,7 +97,8 @@ export async function createRoleContext(
 
     return { success: true, roleContext: data };
   } catch (error: unknown) {
-    console.error('Create role context error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Create role context error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
@@ -119,7 +120,8 @@ export async function updateRoleContext(
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Update role context error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Update role context error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
@@ -152,7 +154,8 @@ export async function deleteRoleContext(
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Delete role context error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Delete role context error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }

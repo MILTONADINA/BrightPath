@@ -67,6 +67,7 @@ export const safeLogger = {
     const redacted = args.map(arg =>
       typeof arg === 'object' ? redactPII(arg) : redactPIIFromText(String(arg))
     );
+    // eslint-disable-next-line no-console
     console.log('[SAFE]', ...redacted);
   },
 
@@ -88,6 +89,7 @@ export const safeLogger = {
    * Log row-level info with minimal details (no PII)
    */
   logRow: (rowNum: number, status: 'processing' | 'success' | 'error', message?: string) => {
+    // eslint-disable-next-line no-console
     console.log(`[SAFE] Row ${rowNum}: ${status}${message ? ` - ${message}` : ''}`);
   },
 
@@ -95,6 +97,7 @@ export const safeLogger = {
    * Log aggregate metrics only (safe)
    */
   logMetrics: (metrics: { total?: number; success?: number; failed?: number; [key: string]: unknown }) => {
+    // eslint-disable-next-line no-console
     console.log('[SAFE] Metrics:', metrics);
   }
 };

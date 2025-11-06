@@ -20,7 +20,8 @@ export const enableOfflineMode = () => {
   if (!isOfflineMode) {
     isOfflineMode = true;
     if (!offlineModeNotified) {
-      console.warn('[Offline Mode] App is running in offline mode');
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.warn('[Offline Mode] App is running in offline mode');
       toast.warning('Working offline', {
         description: 'Some features may be limited. Changes will sync when connection is restored.',
       });
@@ -35,7 +36,8 @@ export const enableOfflineMode = () => {
 export const disableOfflineMode = () => {
   if (isOfflineMode) {
     isOfflineMode = false;
-    console.log('[Offline Mode] Back online');
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.log('[Offline Mode] Back online');
     toast.success('Connection restored', {
       description: 'All features are now available.',
     });
@@ -50,7 +52,7 @@ export const handleSupabaseError = (error: unknown): boolean => {
   if (!error) return false;
 
   // Network errors
-  const isNetworkError = 
+  const isNetworkError =
     error.message?.includes('Failed to fetch') ||
     error.message?.includes('NetworkError') ||
     error.message?.includes('fetch failed') ||
@@ -90,7 +92,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('online', () => {
     disableOfflineMode();
   });
-  
+
   window.addEventListener('offline', () => {
     enableOfflineMode();
   });

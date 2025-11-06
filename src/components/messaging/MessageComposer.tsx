@@ -69,7 +69,8 @@ export function MessageComposer({
       );
       setConsentStatus(result);
     } catch (error) {
-      console.error("Error checking consent:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error checking consent:", error);
       toast({
         title: "Error",
         description: "Failed to check consent status",
@@ -99,7 +100,8 @@ export function MessageComposer({
       });
       onSent?.();
     } catch (error) {
-      console.error("Error sending message:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error sending message:", error);
       toast({
         title: "Error",
         description: "Failed to send message",

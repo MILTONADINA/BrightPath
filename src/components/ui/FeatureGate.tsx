@@ -63,7 +63,9 @@ export function FeatureGate({
   loading = <Loader2 className="h-4 w-4 animate-spin" />,
 }: FeatureGateProps) {
   const { canUseFeature, canPerformAction } = useCapabilities();
-  const hasPermission = permission ? usePermission(permission) : false;
+  // Always call hooks unconditionally - check permission value separately
+  const permissionResult = usePermission(permission || "");
+  const hasPermission = permission ? permissionResult : false;
   const [isAllowed, setIsAllowed] = useState(false);
   const [checking, setChecking] = useState(true);
 
@@ -94,7 +96,8 @@ export function FeatureGate({
           setIsAllowed(true);
         }
       } catch (error) {
-        console.error("Feature gate check failed:", error);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Feature gate check failed:", error);
         setIsAllowed(false);
       } finally {
         setChecking(false);

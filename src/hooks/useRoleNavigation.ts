@@ -8,10 +8,10 @@ import { useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useEntitlements } from "@/hooks/useEntitlements";
-import { 
-  LayoutDashboard, Users, Settings, BookOpen, Calendar, 
+import {
+  LayoutDashboard, Users, Settings, BookOpen, Calendar,
   FileText, DollarSign, BarChart3, MessageSquare, Building2,
-  School, UserCog, Shield, Flag, Package, Activity, 
+  School, UserCog, Shield, Flag, Package, Activity,
   GraduationCap, ClipboardCheck, FolderKanban, Database
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -68,10 +68,12 @@ export function useRoleNavigation() {
 
     // Debug logging
     if (roles.length === 0) {
-      console.warn('[useRoleNavigation] User has no roles assigned', {
-        userId: profile?.id,
-        email: profile?.email
-      });
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.warn('[useRoleNavigation] User has no roles assigned', {
+          userId: profile?.id,
+          email: profile?.email
+        });
+      }).catch(() => {});
     }
 
     // Helper to add item if route not already added
@@ -193,11 +195,13 @@ export function useRoleNavigation() {
 
     // Final warning if still no items
     if (items.length === 0) {
-      console.warn('[useRoleNavigation] No navigation items generated', {
-        rolesCount: roles.length,
-        roles: roles.map(r => r.role),
-        primaryRole
-      });
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.warn('[useRoleNavigation] No navigation items generated', {
+          rolesCount: roles.length,
+          roles: roles.map(r => r.role),
+          primaryRole
+        });
+      }).catch(() => {});
     }
 
     return items;

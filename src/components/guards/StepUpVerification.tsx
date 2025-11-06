@@ -47,7 +47,8 @@ export function StepUpVerification({
         setStep("send");
       }
     } catch (error) {
-      console.error("Error checking verification:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error checking verification:", error);
       setStep("send");
     } finally {
       setIsLoading(false);
@@ -85,7 +86,8 @@ export function StepUpVerification({
         throw new Error(result.error || "Failed to send OTP");
       }
     } catch (error) {
-      console.error("Error sending OTP:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error sending OTP:", error);
       toast({
         title: "Error",
         description: "Failed to send verification code. Please try again.",
@@ -118,7 +120,8 @@ export function StepUpVerification({
         throw new Error(result.error || "Invalid code");
       }
     } catch (error) {
-      console.error("Error verifying OTP:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error verifying OTP:", error);
       toast({
         title: "Verification failed",
         description: error instanceof Error ? error.message : "Invalid code. Please try again.",

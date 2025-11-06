@@ -23,19 +23,19 @@ export const securityHeaders = {
     "base-uri 'self'",
     "form-action 'self'",
   ].join('; '),
-  
+
   // Prevent MIME type sniffing
   'X-Content-Type-Options': 'nosniff',
-  
+
   // Enable XSS protection
   'X-XSS-Protection': '1; mode=block',
-  
+
   // Prevent clickjacking (omit in dev/sandbox to allow iframe embedding)
   ...(isDev || isSandbox ? {} : { 'X-Frame-Options': 'DENY' }),
-  
+
   // Referrer policy
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  
+
   // Permissions policy
   'Permissions-Policy': [
     'camera=()',
@@ -51,6 +51,7 @@ export const securityHeaders = {
  */
 export function logSecurityHeaders() {
   if (import.meta.env.DEV) {
+    // eslint-disable-next-line no-console
     console.log('Security Headers (should be configured in production):', securityHeaders);
   }
 }

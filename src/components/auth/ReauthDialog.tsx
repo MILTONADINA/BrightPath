@@ -49,7 +49,7 @@ export function ReauthDialog({
         setError(result.error || "Authentication failed");
       }
     } catch (err: unknown) {
-      setError(err.message || "Authentication failed");
+      setError((err as Error).message || "Authentication failed");
     } finally {
       setIsSubmitting(false);
     }

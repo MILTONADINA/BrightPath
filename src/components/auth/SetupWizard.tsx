@@ -16,11 +16,12 @@ import { getErrorMessage } from "@/lib/error-utils";
 export function SetupWizard() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const isGroup = ((user?.user_metadata as unknown)?.setup_type === 'group');
+  const metadata = (user?.user_metadata || {}) as { setup_type?: string };
+  const isGroup = metadata.setup_type === 'group';
   const [step, setStep] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCountry, setSelectedCountry] = useState("");
-  const [selectedPlan, setSelectedPlan] = useState("");
+  const [, setSelectedPlan] = useState("");
   const [formData, setFormData] = useState({
     schoolName: "",
     currency: "KES",

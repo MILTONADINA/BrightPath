@@ -10,13 +10,14 @@ interface RBACRouteProps {
   path: string;
 }
 
-// Global flag to prevent multiple toasts during navigation
+// Global flags to prevent multiple toasts during navigation
 let lastToastTime = 0;
+let hasShownToastThisSession = false;
 const TOAST_COOLDOWN = 2000; // 2 seconds between toasts
 
 /**
  * Route wrapper with strict role-based access control
- * Soft redirects unauthorized access with toast (no 403 page)
+ * Soft redirects unauthorized access - first redirect is silent, subsequent show toast
  */
 export function RBACRoute({ children, path }: RBACRouteProps) {
   const { user, isLoading } = useAuth();
@@ -34,12 +35,17 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
         const now = Date.now();
         const homeRoute = getHomeRoute();
 
-        // Only show toast if cooldown period has passed
-        if (now - lastToastTime > TOAST_COOLDOWN) {
+        // First redirect in session is silent, subsequent ones show toast
+        if (hasShownToastThisSession && (now - lastToastTime > TOAST_COOLDOWN)) {
+          // Show toast for subsequent violations
           lastToastTime = now;
           toast.info("You don't have access to that page", {
             description: "Redirecting to your dashboard",
           });
+        } else if (!hasShownToastThisSession) {
+          // First violation: silent redirect, just mark that we've redirected
+          hasShownToastThisSession = true;
+          lastToastTime = now;
         }
 
         navigate(homeRoute, { replace: true });

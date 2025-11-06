@@ -61,7 +61,7 @@ const App = () => {
     Promise.all([
       import("@/components/ui/toaster"),
       import("@/components/theme-provider"),
-      import("@/components/pwa/InstallPrompt"),
+      import("@/components/pwa/PWAInstallPrompt"),
       import("@/components/pwa/UpdateNotification"),
       import("@/components/navigation/CommandMenu"),
       import("@/components/auth/OnboardingGuard"),
@@ -162,7 +162,7 @@ const DynamicAppContent = React.lazy(async () => {
     { Toaster },
     { Toaster: Sonner },
     { ThemeProvider },
-    { InstallPrompt },
+    { PWAInstallPrompt },
     { UpdateNotification },
     { CommandMenu },
     { OnboardingGuard },
@@ -191,7 +191,7 @@ const DynamicAppContent = React.lazy(async () => {
                 <main id="main-content" tabIndex={-1}>
                   <AppRoutes />
                 </main>
-                <InstallPrompt />
+                <PWAInstallPrompt />
                 <UpdateNotification />
               </OnboardingGuard>
             </AuthProvider>

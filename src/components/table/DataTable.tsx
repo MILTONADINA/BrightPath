@@ -33,6 +33,7 @@ interface DataTableProps<TData, TValue> {
   searchPlaceholder?: string;
   onRowSelectionChange?: (selectedRows: TData[]) => void;
   bulkActions?: React.ReactNode;
+  caption?: string;
 }
 
 type Density = "compact" | "comfortable";
@@ -44,6 +45,7 @@ export function DataTable<TData, TValue>({
   searchPlaceholder = "Search...",
   onRowSelectionChange,
   bulkActions,
+  caption,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
@@ -193,25 +195,46 @@ export function DataTable<TData, TValue>({
       {/* Table */}
       <div className="rounded-lg border overflow-hidden">
         <div className="overflow-x-auto">
-          <Table role="table" aria-label="Data table">
+          <Table role="table" aria-label={caption || "Data table"}>
+            {caption && (
+              <caption className="sr-only">{caption}</caption>
+            )}
           <TableHeader className="sticky top-0 bg-background z-10">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                   <TableHead
-                    key={header.id}
-                    className={cn(
-                      density === "compact" ? "py-2" : "py-2 sm:py-3"
-                    )}
-                  >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                  </TableHead>
-                ))}
+                {headerGroup.headers.map((header) => {
+                  const isSortable = header.column.getCanSort();
+                  const sortDirection = header.column.getIsSorted();
+                  const ariaSort = sortDirection === 'asc' ? 'ascending' : sortDirection === 'desc' ? 'descending' : 'none';
+
+                  return (
+                    <TableHead
+                      key={header.id}
+                      className={cn(
+                        density === "compact" ? "py-2" : "py-2 sm:py-3",
+                        isSortable && "cursor-pointer select-none"
+                      )}
+                      aria-sort={isSortable ? ariaSort : undefined}
+                      onClick={header.column.getToggleSortingHandler()}
+                      onKeyDown={(e) => {
+                        if (isSortable && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          header.column.toggleSorting();
+                        }
+                      }}
+                      tabIndex={isSortable ? 0 : undefined}
+                      role={isSortable ? "columnheader button" : "columnheader"}
+                      aria-label={isSortable ? `Sort by ${header.column.id}${sortDirection ? ` (currently ${sortDirection === 'asc' ? 'ascending' : 'descending'})` : ''}` : undefined}
+                    >
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext()
+                          )}
+                    </TableHead>
+                  );
+                })}
               </TableRow>
             ))}
           </TableHeader>
@@ -221,6 +244,32 @@ export function DataTable<TData, TValue>({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      row.toggleSelected();
+                    }
+                    // Arrow key navigation
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      const nextRow = table.getRowModel().rows[row.index + 1];
+                      if (nextRow) {
+                        (nextRow.original as { focus?: () => void }).focus?.();
+                        (nextRow as unknown as HTMLElement).focus();
+                      }
+                    }
+                    if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      const prevRow = table.getRowModel().rows[row.index - 1];
+                      if (prevRow) {
+                        (prevRow.original as { focus?: () => void }).focus?.();
+                        (prevRow as unknown as HTMLElement).focus();
+                      }
+                    }
+                  }}
+                  role="row"
+                  aria-selected={row.getIsSelected()}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
@@ -228,6 +277,7 @@ export function DataTable<TData, TValue>({
                       className={cn(
                         density === "compact" ? "py-2" : "py-2 sm:py-3"
                       )}
+                      role="gridcell"
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>

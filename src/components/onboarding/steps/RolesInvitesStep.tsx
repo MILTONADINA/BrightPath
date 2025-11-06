@@ -92,22 +92,40 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
 
       for (const invite of invites) {
         try {
-          // Simulate sending invite
-          await new Promise<void>((resolve) => setTimeout(resolve, 500));
+          // Generate invitation token
+          const invitationToken = crypto.randomUUID();
 
-          // In production, this would call an edge function to send the actual invite
-          const success = Math.random() > 0.1; // 90% success rate
+          // Generate temporary password
+          const tempPassword = Math.random().toString(36).slice(-8) + Math.random().toString(36).slice(-8).toUpperCase() + "!@#";
+
+          // Create invitation via edge function
+          const { data, error: inviteError } = await supabase.functions.invoke('create-invitation', {
+            body: {
+              email: invite.email,
+              role: invite.role,
+              username: invite.email.split('@')[0],
+              display_name: invite.email.split('@')[0],
+              temp_password: tempPassword,
+              invitation_token: invitationToken,
+              expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days
+              channel: invite.channel
+            }
+          });
+
+          if (inviteError || !data?.success) {
+            throw new Error(data?.error || inviteError?.message || 'Failed to create invitation');
+          }
 
           setInvites((prev) =>
             prev.map((inv) =>
-              inv.id === invite.id
-                ? { ...inv, status: success ? "sent" : "failed" }
-                : inv
+              inv.id === invite.id ? { ...inv, status: "sent" } : inv
             )
           );
 
-          if (success) successCount++;
+          successCount++;
         } catch (error) {
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.error("Failed to send invite:", error);
           setInvites((prev) =>
             prev.map((inv) =>
               inv.id === invite.id ? { ...inv, status: "failed" } : inv

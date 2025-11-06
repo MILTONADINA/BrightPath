@@ -50,7 +50,7 @@ export function useCommunicationTemplates() {
       const { data, error } = await supabase
         .from("communication_templates")
         .select("*")
-        .eq("tenant_id", profile?.tenant_id!)
+        .eq("tenant_id", profile?.tenant_id || "")
         .eq("is_active", true)
         .order("created_at", { ascending: false });
 
@@ -66,7 +66,7 @@ export function useCommunicationTemplates() {
       const { data, error } = await supabase
         .from("message_approvals")
         .select("*")
-        .eq("tenant_id", profile?.tenant_id!)
+        .eq("tenant_id", profile?.tenant_id || "")
         .eq("status", "pending")
         .order("created_at", { ascending: false });
 
@@ -82,7 +82,7 @@ export function useCommunicationTemplates() {
         .from("communication_templates")
         .insert({
           ...templateData,
-          created_by: profile?.id!,
+          created_by: profile?.id || "",
         })
         .select()
         .single();
@@ -111,9 +111,9 @@ export function useCommunicationTemplates() {
       const { error } = await supabase
         .from("message_approvals")
         .insert({
-          tenant_id: profile?.tenant_id!,
+          tenant_id: profile?.tenant_id || "",
           message_id: approvalData.messageId,
-          requested_by: profile?.id!,
+          requested_by: profile?.id || "",
           reviewer_role: approvalData.reviewerRole,
           expires_at: approvalData.expiresAt || new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
         });
@@ -142,7 +142,7 @@ export function useCommunicationTemplates() {
         .from("message_approvals")
         .update({
           status,
-          reviewed_by: profile?.id!,
+          reviewed_by: profile?.id || "",
           reviewed_at: new Date().toISOString(),
           rejection_reason: rejectionReason,
         })

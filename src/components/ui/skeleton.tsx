@@ -9,6 +9,9 @@ function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>)
         "before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent",
         className
       )}
+      aria-busy="true"
+      aria-label="Loading content"
+      role="status"
       {...props}
     />
   );

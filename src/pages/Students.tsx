@@ -26,6 +26,7 @@ import { BulkEnrollDialog } from "@/components/students/BulkEnrollDialog";
 import { PromoteStudentsDialog } from "@/components/students/PromoteStudentsDialog";
 import { useExport } from "@/hooks/useExport";
 import { FeatureGate } from "@/components/ui/FeatureGate";
+import { StudentsTableSkeleton } from "@/components/students/StudentsTableSkeleton";
 
 const Students = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -127,9 +128,7 @@ const Students = () => {
 
           <CardContent>
             {isLoading ? (
-              <div className="flex items-center justify-center py-16 sm:py-8">
-                <Loader2 className="h-16 w-16 sm:h-8 sm:w-8 animate-spin text-primary" />
-              </div>
+              <StudentsTableSkeleton count={10} />
             ) : error ? (
               <div className="text-center py-16 sm:py-8">
                 <p className="text-destructive text-xl sm:text-base">Error loading students: {error.message}</p>

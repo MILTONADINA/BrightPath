@@ -2,6 +2,27 @@
 
 This document details all Supabase Edge Functions that have `verify_jwt = false` configured and the security measures implemented to protect them.
 
+## Required Environment Variables
+
+### CORS Configuration
+- **`ALLOWED_ORIGIN`** (Required in production): The frontend origin URL that is allowed to call edge functions (e.g., `https://yourdomain.com`)
+  - In development: defaults to `*` (allows all origins)
+  - In production: Must be set to your production domain (no wildcards)
+  - Must match the domain in `vercel.json` CSP `connect-src` directive
+  - Example: `ALLOWED_ORIGIN=https://brightpath.africa`
+
+### CSP/CORS Alignment
+The `vercel.json` Content-Security-Policy must include:
+- `connect-src 'self' https://*.supabase.co wss://*.supabase.co` - for Supabase API connections
+- Edge function CORS `ALLOWED_ORIGIN` must match your production/staging frontend domains
+- All external services used (fonts, CDNs, analytics) must be whitelisted in CSP
+
+**Deployment Checklist:**
+- [ ] Set `ALLOWED_ORIGIN` env var in Supabase Edge Functions to production domain
+- [ ] Verify `vercel.json` CSP includes all external domains used
+- [ ] Test CORS from production frontend to edge functions
+- [ ] Verify CSP doesn't block required resources in browser console
+
 ## Overview
 
 Functions with `verify_jwt = false` bypass Supabase's automatic JWT verification. These functions are used for:

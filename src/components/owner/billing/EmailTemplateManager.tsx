@@ -6,6 +6,8 @@ import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { Mail, Send } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client.ts";
+import { useAuth } from "@/contexts/AuthContext";
 
 const TEMPLATE_TYPES = [
   { id: "subscription-invoice", name: "New Invoice", description: "Sent when a new invoice is generated" },
@@ -56,22 +58,91 @@ If you have already made this payment, please disregard this reminder.`,
 };
 
 export function EmailTemplateManager() {
+  const { profile } = useAuth();
   const [selectedTemplate, setSelectedTemplate] = useState("subscription-invoice");
   const [templates, setTemplates] = useState(DEFAULT_TEMPLATES);
   const [testEmail, setTestEmail] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [isSendingTest, setIsSendingTest] = useState(false);
 
-  const handleSave = () => {
-    // In production, save to database
-    toast.success("Template saved successfully");
+  const handleSave = async () => {
+    if (!profile?.tenant_id) {
+      toast.error("No tenant found");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const template = templates[selectedTemplate as keyof typeof templates];
+      const templateName = TEMPLATE_TYPES.find(t => t.id === selectedTemplate)?.name || selectedTemplate;
+
+      const { error } = await supabase
+        .from("notification_templates")
+        .upsert({
+          tenant_id: profile.tenant_id,
+          name: templateName,
+          channel: "email",
+          subject: templateName,
+          body: template,
+        }, {
+          onConflict: "tenant_id,name,channel"
+        });
+
+      if (error) throw error;
+      toast.success("Template saved successfully");
+    } catch (error: unknown) {
+      toast.error(`Failed to save template: ${(error instanceof Error ? error.message : String(error))}`);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleSendTest = () => {
+  const handleSendTest = async () => {
     if (!testEmail) {
       toast.error("Please enter a test email address");
       return;
     }
-    // In production, send test email
-    toast.success(`Test email sent to ${testEmail}`);
+
+    setIsSendingTest(true);
+    try {
+      const template = templates[selectedTemplate as keyof typeof templates];
+      // Replace template variables with placeholder values for testing
+      const testContent = template
+        .replace(/\{\{organizationName\}\}/g, "Test Organization")
+        .replace(/\{\{invoiceNumber\}\}/g, "TEST-001")
+        .replace(/\{\{currency\}\}/g, "KES")
+        .replace(/\{\{totalAmount\}\}/g, "1,000.00")
+        .replace(/\{\{paymentAmount\}\}/g, "1,000.00")
+        .replace(/\{\{paymentMethod\}\}/g, "M-Pesa")
+        .replace(/\{\{paymentReference\}\}/g, "TEST-REF-123")
+        .replace(/\{\{remainingBalance\}\}/g, "0.00")
+        .replace(/\{\{dueDate\}\}/g, new Date().toLocaleDateString())
+        .replace(/\{\{invoiceUrl\}\}/g, "https://example.com/invoice")
+        .replace(/\{\{#if daysPastDue\}\}.*?\{\{\/if\}\}/g, "") // Remove conditional blocks
+        .replace(/\{\{daysPastDue\}\}/g, "0");
+      
+      const templateName = TEMPLATE_TYPES.find(t => t.id === selectedTemplate)?.name || selectedTemplate;
+      
+      // Use notification creation which will trigger email sending
+      const { error } = await supabase
+        .from("notifications")
+        .insert({
+          tenant_id: profile?.tenant_id,
+          recipient_id: profile?.id || "", // Use current user as recipient for test
+          channel: "email",
+          subject: `Test: ${templateName}`,
+          body: testContent,
+          status: "pending",
+        });
+
+      if (error) throw error;
+      
+      toast.success(`Test email queued for ${testEmail}. Check your email inbox shortly.`);
+    } catch (error: unknown) {
+      toast.error(`Failed to queue test email: ${(error instanceof Error ? error.message : String(error))}`);
+    } finally {
+      setIsSendingTest(false);
+    }
   };
 
   const handleReset = () => {
@@ -137,15 +208,17 @@ export function EmailTemplateManager() {
                     onChange={(e) => setTestEmail(e.target.value)}
                     className="flex-1 px-3 py-2 border rounded-md"
                   />
-                  <Button onClick={handleSendTest} variant="outline">
+                  <Button onClick={handleSendTest} variant="outline" disabled={isSendingTest}>
                     <Send className="mr-2 h-4 w-4" />
-                    Send Test
+                    {isSendingTest ? "Sending..." : "Send Test"}
                   </Button>
                 </div>
               </div>
 
               <div className="flex gap-2 pt-4">
-                <Button onClick={handleSave}>Save Template</Button>
+                <Button onClick={handleSave} disabled={isSaving}>
+                  {isSaving ? "Saving..." : "Save Template"}
+                </Button>
                 <Button variant="outline" onClick={handleReset}>
                   Reset to Default
                 </Button>

@@ -54,11 +54,13 @@ export const handleSupabaseError = (error: unknown): boolean => {
   if (!error) return false;
 
   // Network errors
+  const errorMessage = error instanceof Error ? error.message : String(error);
+  const errorCode = (error as { code?: string })?.code;
   const isNetworkError =
-    error.message?.includes('Failed to fetch') ||
-    error.message?.includes('NetworkError') ||
-    error.message?.includes('fetch failed') ||
-    error.code === 'ECONNREFUSED' ||
+    errorMessage?.includes('Failed to fetch') ||
+    errorMessage?.includes('NetworkError') ||
+    errorMessage?.includes('fetch failed') ||
+    errorCode === 'ECONNREFUSED' ||
     !navigator.onLine;
 
   if (isNetworkError) {

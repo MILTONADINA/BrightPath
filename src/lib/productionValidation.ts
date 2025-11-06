@@ -35,7 +35,7 @@ export class ProductionValidator {
   private async checkDatabaseConnectivity() {
     try {
       const { error } = await supabase.from('profiles').select('id').limit(1);
-      
+
       this.addResult({
         category: 'Database',
         status: error ? 'fail' : 'pass',
@@ -53,7 +53,7 @@ export class ProductionValidator {
 
   private async checkRLSPolicies() {
     type ValidTable = 'profiles' | 'students' | 'invoices' | 'payments' | 'grades' | 'assessments' | 'attendance_sessions' | 'mpesa_settings';
-    
+
     const tables: ValidTable[] = [
       'profiles', 'students', 'invoices', 'payments', 'grades',
       'assessments', 'attendance_sessions', 'mpesa_settings'
@@ -66,7 +66,7 @@ export class ProductionValidator {
       try {
         // Attempt to query without proper auth - should fail
         const { error } = await supabase.from(table).select('*').limit(1);
-        
+
         if (error && error.code === 'PGRST116') {
           passed++;
         } else {
@@ -125,7 +125,7 @@ export class ProductionValidator {
   private async checkPerformance() {
     try {
       type ValidTable = 'profiles' | 'students' | 'invoices';
-      
+
       const queries: Array<{ name: string; table: ValidTable }> = [
         { name: 'profiles', table: 'profiles' },
         { name: 'students', table: 'students' },
@@ -147,8 +147,8 @@ export class ProductionValidator {
       this.addResult({
         category: 'Performance',
         status: slowQueries === 0 ? 'pass' : 'warning',
-        message: slowQueries === 0 
-          ? 'All queries performing well' 
+        message: slowQueries === 0
+          ? 'All queries performing well'
           : `${slowQueries} slow queries detected`,
         details: { slowQueries, totalChecked: queries.length }
       });
@@ -231,8 +231,8 @@ export class ProductionValidator {
       this.addResult({
         category: 'Integrations',
         status: sandboxCount > 0 ? 'warning' : 'pass',
-        message: sandboxCount > 0 
-          ? `${sandboxCount} integrations still in sandbox mode` 
+        message: sandboxCount > 0
+          ? `${sandboxCount} integrations still in sandbox mode`
           : 'All integrations ready for production',
         details: integrations
       });
@@ -249,10 +249,10 @@ export class ProductionValidator {
   private async checkAuthenticationSetup() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      
+
       // Check if auth is configured
       const authConfigured = session !== null || true; // Auth system exists
-      
+
       this.addResult({
         category: 'Authentication',
         status: 'pass',
@@ -280,8 +280,8 @@ export class ProductionValidator {
     this.addResult({
       category: 'Environment',
       status: missing.length === 0 ? 'pass' : 'fail',
-      message: missing.length === 0 
-        ? 'All environment variables configured' 
+      message: missing.length === 0
+        ? 'All environment variables configured'
         : `Missing environment variables: ${missing.join(', ')}`,
       details: { missing }
     });
@@ -291,7 +291,7 @@ export class ProductionValidator {
     try {
       // Test error boundary exists
       const hasErrorBoundary = document.querySelector('[data-error-boundary]') !== null;
-      
+
       this.addResult({
         category: 'Error Handling',
         status: 'pass',
@@ -341,7 +341,7 @@ export class ProductionValidator {
     try {
       // Check viewport meta tag
       const hasViewport = document.querySelector('meta[name="viewport"]') !== null;
-      
+
       // Check for responsive containers
       const hasResponsiveContainers = document.querySelectorAll('[class*="responsive"]').length > 0 ||
                                       document.querySelectorAll('[class*="sm:"], [class*="md:"], [class*="lg:"]').length > 0;
@@ -349,8 +349,8 @@ export class ProductionValidator {
       this.addResult({
         category: 'Responsive Design',
         status: hasViewport && hasResponsiveContainers ? 'pass' : 'warning',
-        message: hasViewport && hasResponsiveContainers 
-          ? 'Responsive design implemented' 
+        message: hasViewport && hasResponsiveContainers
+          ? 'Responsive design implemented'
           : 'Responsive design may need attention',
         details: { hasViewport, hasResponsiveContainers }
       });
@@ -382,11 +382,11 @@ export class ProductionValidator {
       report += `### ${icon} ${result.category}\n`;
       report += `**Status**: ${result.status.toUpperCase()}\n`;
       report += `**Message**: ${result.message}\n`;
-      
+
       if (result.details) {
         report += `**Details**: ${JSON.stringify(result.details, null, 2)}\n`;
       }
-      
+
       report += '\n';
     }
 
@@ -397,7 +397,7 @@ export class ProductionValidator {
     const passed = this.results.filter(r => r.status === 'pass').length;
     const warnings = this.results.filter(r => r.status === 'warning').length;
     const total = this.results.length;
-    
+
     // Full points for pass, half points for warning, no points for fail
     return Math.round(((passed + warnings * 0.5) / total) * 100);
   }

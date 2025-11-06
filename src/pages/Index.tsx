@@ -172,6 +172,7 @@ const Index = () => {
   const groupPlans = planTemplates.filter(p => !p.name.toLowerCase().includes('custom'));
   return (
     <div className="min-h-screen bg-background">
+      <h1 className="sr-only">SchoolHub - Modern School Management for Africa</h1>
       {/* Navigation */}
       <NavBar scrolled={scrolled}>
         <div className="container mx-auto px-4 sm:px-6">

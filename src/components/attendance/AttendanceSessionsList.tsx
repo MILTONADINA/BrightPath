@@ -84,9 +84,9 @@ export function AttendanceSessionsList() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {sessions.map((session: unknown) => {
+          {sessions.map((session: any) => {
             const present = session.attendance_records?.filter(
-              (r: unknown) => r.status === "present"
+              (r: any) => r.status === "present"
             ).length || 0;
             const total = session.attendance_records?.length || 0;
 
@@ -95,14 +95,14 @@ export function AttendanceSessionsList() {
                 <TableCell className="font-medium">
                   {format(new Date(session.date), "MMM dd, yyyy")}
                 </TableCell>
-                <TableCell>{session.class_sections?.name || "—"}</TableCell>
-                <TableCell>{session.courses?.name || "General"}</TableCell>
+                <TableCell>{String(session.class_sections?.name || "—")}</TableCell>
+                <TableCell>{String(session.courses?.name || "General")}</TableCell>
                 <TableCell>
                   <Badge variant="outline" className="capitalize">
-                    {session.session_type || "Regular"}
+                    {String(session.session_type || "Regular")}
                   </Badge>
                 </TableCell>
-                <TableCell>{session.profiles?.full_name || "—"}</TableCell>
+                <TableCell>{String(session.profiles?.full_name || "—")}</TableCell>
                 <TableCell>
                   <span className="text-sm">
                     {present}/{total} present
@@ -113,14 +113,14 @@ export function AttendanceSessionsList() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => navigate(`/attendance/session/${session.id}`)}
+                      onClick={() => navigate(`/attendance/session/${String(session.id)}`)}
                     >
                       <Eye className="h-4 w-4" />
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => navigate(`/attendance/mark/${session.id}`)}
+                      onClick={() => navigate(`/attendance/mark/${String(session.id)}`)}
                     >
                       <Edit className="h-4 w-4" />
                     </Button>

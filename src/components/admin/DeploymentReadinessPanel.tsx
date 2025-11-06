@@ -190,7 +190,7 @@ export function DeploymentReadinessPanel() {
                       View details
                     </summary>
                     <pre className="mt-2 rounded bg-muted p-2 overflow-x-auto">
-                      {JSON.stringify(result.details, null, 2) as string}
+                      {typeof result.details === 'string' ? result.details : JSON.stringify(result.details, null, 2)}
                     </pre>
                   </details>
                 )}

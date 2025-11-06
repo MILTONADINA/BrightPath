@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client.ts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Activity, BookOpen, CreditCard, UserCheck, MessageSquare } from "lucide-react";
+import { Activity, BookOpen, CreditCard, UserCheck } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 

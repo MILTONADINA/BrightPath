@@ -2,7 +2,6 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
-import { readFileSync, writeFileSync } from "fs";
 
 /**
  * Plugin to ensure proper chunk loading order and prevent TDZ/React errors
@@ -112,28 +111,6 @@ function chunkOrderPlugin() {
 }
 
 /**
- * Plugin to ensure react-preload.js is inlined in HTML for immediate execution
- */
-function inlineReactPreloadPlugin() {
-  return {
-    name: 'inline-react-preload',
-    transformIndexHtml(html) {
-      try {
-        const preloadScript = readFileSync(path.resolve(__dirname, 'public/react-preload.js'), 'utf-8');
-        // Replace script tag with inline script
-        return html.replace(
-          /<script src="\/react-preload\.js"><\/script>/,
-          `<script>${preloadScript}</script>`
-        );
-      } catch (e) {
-        console.warn('Could not inline react-preload.js:', e);
-        return html;
-      }
-    },
-  };
-}
-
-/**
  * Vite Configuration
  *
  * This file configures the Vite build tool and dev server.
@@ -157,7 +134,6 @@ export default defineConfig(({ mode }) => ({
     react(),
     mode === "development" && componentTagger(),
     chunkOrderPlugin(),
-    inlineReactPreloadPlugin(),
   ].filter(Boolean),
   optimizeDeps: {
     include: [
@@ -188,9 +164,19 @@ export default defineConfig(({ mode }) => ({
     extensions: [".mjs", ".js", ".mts", ".ts", ".jsx", ".tsx", ".json"],
   },
   // Note: Vite automatically injects import.meta.env.VITE_* variables at build time
+  // No need to manually define them here
   build: {
     rollupOptions: {
-      // Suppress circular dependency warnings for known safe cases
+      // Externalize optional monitoring packages (not Sentry - needs to be bundled)
+      external: [
+        "logrocket",
+        "@datadog/browser-rum",
+        "@bugsnag/js",
+        "@bugsnag/plugin-react",
+      ],
+      // Ensure proper module resolution to prevent TDZ errors
+      preserveEntrySignatures: 'strict',
+      // Prevent circular dependency issues
       onwarn(warning, warn) {
         // Suppress circular dependency warnings for known safe cases
         if (warning.code === 'CIRCULAR_DEPENDENCY') {
@@ -316,13 +302,28 @@ export default defineConfig(({ mode }) => ({
     modulePreload: {
       polyfill: true,
     },
+    // Alternative: Use terser with safer options if esbuild doesn't work
+    // minify: 'terser',
+    // terserOptions: {
+    //   compress: {
+    //     passes: 1,
+    //     defaults: true,
+    //     hoist_funs: false,  // Disable function hoisting to avoid TDZ issues
+    //     hoist_vars: false,  // Disable variable hoisting to avoid TDZ issues
+    //   },
+    //   mangle: {
+    //     safari10: true,
+    //     reserved: ['React', 'ReactDOM'],  // Preserve React names
+    //   },
+    //   keep_fnames: true,
+    // },
   },
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: ['./src/tests/setup.ts'],
-    include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
-    exclude: ['node_modules', 'dist', '.idea', '.git', '.cache'],
+    setupFiles: ['./src/tests/setup/setup-tests.ts'],
+    include: ['src/tests/**/*.test.{ts,tsx}'],
+    exclude: ['src/tests/e2e/**/*.test.ts', 'node_modules/**', 'dist/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
@@ -332,7 +333,8 @@ export default defineConfig(({ mode }) => ({
         '**/*.d.ts',
         '**/*.config.*',
         '**/mockData',
+        'dist/',
       ],
     },
   },
-});
+}));

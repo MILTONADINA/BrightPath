@@ -70,7 +70,14 @@ export default function ConsentManagement() {
       channel: MessageChannel;
       enabled: boolean;
     }) => {
-      if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!user?.id || !profile?.tenant_id) {
+        toast({
+          title: "Authentication Required",
+          description: "Please log in to manage consent preferences.",
+          variant: "destructive",
+        });
+        return;
+      }
 
       if (enabled) {
         await consentService.grantConsent(

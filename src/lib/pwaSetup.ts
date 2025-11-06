@@ -18,7 +18,7 @@ export function registerServiceWorker() {
       localStorage.removeItem('sw:disable');
     }
     const killSwitch = localStorage.getItem('sw:disable') === '1';
-    
+
     if (isPreview || killSwitch) {
       // Unregister any existing service workers
       navigator.serviceWorker.getRegistrations().then((registrations) => {
@@ -26,7 +26,7 @@ export function registerServiceWorker() {
           registration.unregister();
         });
       });
-      
+
       // Clear all caches
       caches.keys().then((cacheNames) => {
         cacheNames.forEach((cacheName) => {
@@ -40,7 +40,7 @@ export function registerServiceWorker() {
         sessionStorage.setItem('sw_fix_reloaded', '1');
         setTimeout(() => window.location.replace(window.location.pathname), 150);
       }
-      
+
       return;
     }
 
@@ -59,15 +59,13 @@ export function registerServiceWorker() {
                 newWorker.state === "installed" &&
                 navigator.serviceWorker.controller
               ) {
-                // New version available
-                if (
-                  confirm(
-                    "New version available! Click OK to update and reload."
-                  )
-                ) {
-                  newWorker.postMessage({ type: "SKIP_WAITING" });
+                // New version available - reload automatically in production
+                // User can dismiss by not reloading (they'll get the update on next page load)
+                newWorker.postMessage({ type: "SKIP_WAITING" });
+                // Small delay to ensure message is processed
+                setTimeout(() => {
                   window.location.reload();
-                }
+                }, 100);
               }
             });
           }
@@ -91,7 +89,7 @@ export function isPWA(): boolean {
   interface NavigatorStandalone extends Navigator {
     standalone?: boolean;
   }
-  
+
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
     (window.navigator as NavigatorStandalone).standalone === true ||

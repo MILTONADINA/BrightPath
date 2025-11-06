@@ -326,7 +326,7 @@ export function useDepartments() {
 
       const { data, error } = await supabase
         .from("departments")
-        .select("*")
+        .select("id, tenant_id, school_id, name, code, description, hod_id, is_active, created_at, updated_at")
         .eq("school_id", profile.school_id)
         .order("name");
 

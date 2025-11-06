@@ -14,8 +14,14 @@ export async function initializeAxe() {
     // @ts-expect-error - axe-core types
     axe.default(React, ReactDOM, 1000);
 
-    console.warn('[A11Y] Axe accessibility checks enabled');
+    // Axe is dev-only, console.warn is acceptable here
+    if (import.meta.env.DEV) {
+      console.warn('[A11Y] Axe accessibility checks enabled');
+    }
   } catch (error) {
-    console.warn('[A11Y] Failed to initialize axe-core:', error);
+    // Axe is dev-only, console.warn is acceptable here
+    if (import.meta.env.DEV) {
+      console.warn('[A11Y] Failed to initialize axe-core:', error);
+    }
   }
 }

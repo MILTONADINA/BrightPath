@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
 
@@ -20,16 +20,7 @@ export function useCountryPreset(tenantId?: string) {
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
 
-  useEffect(() => {
-    if (!tenantId) {
-      setIsLoading(false);
-      return;
-    }
-
-    loadCountryPreset();
-  }, [tenantId]);
-
-  const loadCountryPreset = async () => {
+  const loadCountryPreset = useCallback(async () => {
     try {
       // Get tenant's country preset
       const { data: tenant, error: tenantError } = await supabase
@@ -39,7 +30,7 @@ export function useCountryPreset(tenantId?: string) {
         .maybeSingle();
 
       if (tenantError) throw tenantError;
-      
+
       const typedTenant = tenant as TenantWithCountryPreset | null;
       if (!typedTenant?.country_preset_id) {
         setIsLoading(false);
@@ -82,15 +73,24 @@ export function useCountryPreset(tenantId?: string) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [tenantId, toast]);
+
+  useEffect(() => {
+    if (!tenantId) {
+      setIsLoading(false);
+      return;
+    }
+
+    loadCountryPreset();
+  }, [tenantId, loadCountryPreset]);
 
   const formatCurrency = (amount: number): string => {
     if (!preset?.currency) return amount.toString();
-    
+
     const { code, symbol, position } = preset.currency;
     const formatted = amount.toLocaleString();
-    
-    return position === 'before' 
+
+    return position === 'before'
       ? `${symbol} ${formatted}`
       : `${formatted} ${symbol}`;
   };
@@ -103,17 +103,17 @@ export function useCountryPreset(tenantId?: string) {
 
   const formatDate = (date: Date | string): string => {
     if (!preset?.formats?.date) return new Date(date).toLocaleDateString();
-    
+
     const d = new Date(date);
     const format = preset.formats.date;
-    
+
     // Simple format conversion
     if (format === 'DD/MM/YYYY') {
       return d.toLocaleDateString('en-GB');
     } else if (format === 'MM/DD/YYYY') {
       return d.toLocaleDateString('en-US');
     }
-    
+
     return d.toLocaleDateString();
   };
 

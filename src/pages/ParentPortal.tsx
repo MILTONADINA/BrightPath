@@ -37,7 +37,7 @@ const ParentPortal = () => {
           expires_at,
           created_at
         `)
-        .eq("parent_id", profile?.id!)
+        .eq("parent_id", profile?.id ?? "")
         .not("verified_at", "is", null)
         .maybeSingle();
 

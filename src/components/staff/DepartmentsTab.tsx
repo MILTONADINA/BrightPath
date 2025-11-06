@@ -1,4 +1,5 @@
 import { useDepartments } from "@/hooks/useDepartments";
+import type { Department } from "@/hooks/useDepartments";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Plus, Pencil, Trash2, UserPlus, Users, BookOpen, AlertTriangle } from "lucide-react";
@@ -35,40 +36,60 @@ export function DepartmentsTab() {
   const navigate = useNavigate();
   const [showPresetsWizard, setShowPresetsWizard] = useState(false);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [editingDepartment, setEditingDepartment] = useState<any>(null);
-  const [deletingDepartment, setDeletingDepartment] = useState<any>(null);
-  const [assigningHOD, setAssigningHOD] = useState<any>(null);
+  const [editingDepartment, setEditingDepartment] = useState<Department | null>(null);
+  const [deletingDepartment, setDeletingDepartment] = useState<Department | null>(null);
+  const [assigningHOD, setAssigningHOD] = useState<Department | null>(null);
 
-  // Get enhanced stats for each department
+  // Get enhanced stats for each department (optimized with parallel queries)
   const { data: departmentStats } = useQuery({
     queryKey: ["department-stats-all", departments?.map(d => d.id)],
     queryFn: async () => {
       if (!departments || departments.length === 0) return {};
 
-      const stats: Record<string, unknown> = {};
+      const departmentIds = departments.map(d => d.id);
 
-      for (const dept of departments) {
-        // Staff count
-        const { count: staffCount } = await supabase
+      // Parallel queries instead of sequential
+      const [staffResults, coursesResults] = await Promise.all([
+        supabase
           .from("staff_departments")
-          .select("*", { count: "exact", head: true })
-          .eq("department_id", dept.id);
-
-        // Courses count
-        const { count: coursesCount } = await supabase
+          .select("department_id")
+          .in("department_id", departmentIds),
+        supabase
           .from("courses")
-          .select("*", { count: "exact", head: true })
-          .eq("department_id", dept.id);
+          .select("department_id")
+          .in("department_id", departmentIds)
+      ]);
 
-        stats[dept.id] = {
-          staffCount: staffCount || 0,
-          coursesCount: coursesCount || 0,
-        };
+      // Count by department
+      const stats: Record<string, { staffCount: number; coursesCount: number }> = {};
+
+      // Initialize all departments with zero counts
+      departments.forEach(dept => {
+        stats[dept.id] = { staffCount: 0, coursesCount: 0 };
+      });
+
+      // Count staff per department
+      if (staffResults.data) {
+        staffResults.data.forEach(item => {
+          if (stats[item.department_id]) {
+            stats[item.department_id].staffCount++;
+          }
+        });
+      }
+
+      // Count courses per department
+      if (coursesResults.data) {
+        coursesResults.data.forEach(item => {
+          if (stats[item.department_id]) {
+            stats[item.department_id].coursesCount++;
+          }
+        });
       }
 
       return stats;
     },
     enabled: !!departments && departments.length > 0,
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
   });
 
   // Check for orphaned HODs
@@ -124,8 +145,8 @@ export function DepartmentsTab() {
         </div>
         <div className="flex gap-2">
           {orphanedHODsCount && orphanedHODsCount > 0 && (
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => navigate("/principal/hod-audit")}
               className="border-warning text-warning hover:bg-warning/10"
             >
@@ -166,7 +187,7 @@ export function DepartmentsTab() {
           <TableBody>
             {departments.map((dept: unknown) => {
               const stats = departmentStats?.[dept.id] || { staffCount: 0, coursesCount: 0 };
-              
+
               return (
                 <TableRow key={dept.id}>
                   <TableCell className="font-medium">{dept.name}</TableCell>
@@ -222,6 +243,7 @@ export function DepartmentsTab() {
                         variant="ghost"
                         size="sm"
                         onClick={() => setAssigningHOD(dept)}
+                        aria-label="Assign or change Head of Department"
                         title="Assign/Change HOD"
                       >
                         <UserPlus className="h-4 w-4" />
@@ -233,6 +255,8 @@ export function DepartmentsTab() {
                           setEditingDepartment(dept);
                           setShowCreateDialog(true);
                         }}
+                        aria-label={`Edit ${dept.name} department`}
+                        title="Edit department"
                       >
                         <Pencil className="h-4 w-4" />
                       </Button>
@@ -240,6 +264,8 @@ export function DepartmentsTab() {
                         variant="ghost"
                         size="sm"
                         onClick={() => setDeletingDepartment(dept)}
+                        aria-label={`Delete ${dept.name} department`}
+                        title="Delete department"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>

@@ -19,16 +19,28 @@ import { Loader2 } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 /**
- * Error Step - Throws error for unmapped onboarding steps
+ * Error Step - Fallback for unmapped onboarding steps
  *
- * This should never be reached if all steps are properly configured.
- * All steps in OWNER_ONBOARDING_STEPS must be mapped to actual components.
+ * This is a safety fallback that should never be reached in production.
+ * All 9 steps in OWNER_ONBOARDING_STEPS are mapped:
+ * - org_basics → OrgBasicsStep
+ * - branding → BrandingStep
+ * - group_config → GroupConfigurationStep
+ * - integrations → IntegrationsStep
+ * - import → DataImportStep
+ * - roles → RolesInvitesStep
+ * - policies → PoliciesDefaultsStep
+ * - templates → TemplatesStep
+ * - billing → PlanStepAdapter
+ *
+ * If this step is reached, it indicates a configuration error in the step mapping.
  */
 function ErrorStep({ stepId }: { stepId: string }) {
   if (typeof window !== "undefined") {
     import("@/lib/production-logger").then(({ prodConsole }) => {
       prodConsole.error(
-        `Onboarding step "${stepId}" is not configured. All steps must be mapped to components.`
+        `[Onboarding] Unmapped step "${stepId}" reached. This indicates a configuration error. All steps in OWNER_ONBOARDING_STEPS should be mapped.`,
+        { stepId, allSteps: OWNER_ONBOARDING_STEPS.map(s => s.id) }
       );
     }).catch(() => {});
   }
@@ -44,6 +56,9 @@ function ErrorStep({ stepId }: { stepId: string }) {
       <CardContent>
         <p className="text-sm text-muted-foreground">
           Step ID: {stepId}
+        </p>
+        <p className="text-xs text-muted-foreground mt-2">
+          All steps should be mapped. This is a fallback that should never be reached.
         </p>
       </CardContent>
     </Card>

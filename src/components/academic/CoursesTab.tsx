@@ -35,6 +35,7 @@ import {
 } from "@/hooks/useAcademicData";
 import { usePrograms } from "@/hooks/useAcademicData";
 import { CourseWithRelations, CourseFormData } from "@/types/database";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 export function CoursesTab() {
   const { data: courses, isLoading } = useCourses();
@@ -51,6 +52,7 @@ export function CoursesTab() {
     name: "",
     credits: 4,
   });
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   const handleCreate = () => {
     setEditingCourse(null);
@@ -90,8 +92,12 @@ export function CoursesTab() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this course? This will affect assessments and timetables.")) {
-      await deleteMutation.mutateAsync(id);
+    setDeleteConfirmation({ open: true, id });
+  };
+
+  const confirmDelete = async () => {
+    if (deleteConfirmation.id) {
+      await deleteMutation.mutateAsync(deleteConfirmation.id);
     }
   };
 
@@ -265,6 +271,17 @@ export function CoursesTab() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmationDialog
+        open={deleteConfirmation.open}
+        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
+        title="Delete Course"
+        description="Are you sure you want to delete this course? This will affect assessments and timetables. This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={confirmDelete}
+      />
     </>
   );
 }

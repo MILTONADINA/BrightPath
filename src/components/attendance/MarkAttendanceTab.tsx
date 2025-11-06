@@ -13,6 +13,7 @@ import { useClassSections } from "@/hooks/useAcademicData";
 import { useNavigate } from "react-router-dom";
 import { Calendar } from "lucide-react";
 import type { ClassSectionWithProgram } from "@/types/database";
+import { toast } from "sonner";
 
 export function MarkAttendanceTab() {
   const [selectedClass, setSelectedClass] = useState<string>("");
@@ -26,7 +27,7 @@ export function MarkAttendanceTab() {
 
   const handleStartAttendance = () => {
     if (!selectedClass) {
-      alert("Please select a class");
+      toast.error("Please select a class");
       return;
     }
 

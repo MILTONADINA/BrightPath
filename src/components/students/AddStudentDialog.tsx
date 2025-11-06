@@ -114,7 +114,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
 
       // If class enrollment is requested, create enrollment
       if (values.class_section_id && values.academic_year_id) {
-        const studentId = (data as any[])[0]?.student_id;
+        const studentId = Array.isArray(data) && data.length > 0
+          ? (data[0] as { student_id?: string })?.student_id
+          : undefined;
         if (studentId && profile?.tenant_id) {
           const { error: enrollError } = await supabase
             .from("enrollments")

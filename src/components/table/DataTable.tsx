@@ -199,6 +199,9 @@ export function DataTable<TData, TValue>({
             {caption && (
               <caption className="sr-only">{caption}</caption>
             )}
+            {!caption && (
+              <caption className="sr-only">Data table with {table.getRowModel().rows.length} rows</caption>
+            )}
           <TableHeader className="sticky top-0 bg-background z-10">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
@@ -212,7 +215,7 @@ export function DataTable<TData, TValue>({
                       key={header.id}
                       className={cn(
                         density === "compact" ? "py-2" : "py-2 sm:py-3",
-                        isSortable && "cursor-pointer select-none"
+                        isSortable && "cursor-pointer select-none focus:outline focus:outline-2 focus:outline-primary focus:outline-offset-2"
                       )}
                       aria-sort={isSortable ? ariaSort : undefined}
                       onClick={header.column.getToggleSortingHandler()}
@@ -255,19 +258,21 @@ export function DataTable<TData, TValue>({
                       e.preventDefault();
                       const nextRow = table.getRowModel().rows[row.index + 1];
                       if (nextRow) {
-                        (nextRow.original as { focus?: () => void }).focus?.();
-                        (nextRow as unknown as HTMLElement).focus();
+                        const nextElement = document.querySelector(`[data-row-id="${nextRow.id}"]`) as HTMLElement;
+                        nextElement?.focus();
                       }
                     }
                     if (e.key === 'ArrowUp') {
                       e.preventDefault();
                       const prevRow = table.getRowModel().rows[row.index - 1];
                       if (prevRow) {
-                        (prevRow.original as { focus?: () => void }).focus?.();
-                        (prevRow as unknown as HTMLElement).focus();
+                        const prevElement = document.querySelector(`[data-row-id="${prevRow.id}"]`) as HTMLElement;
+                        prevElement?.focus();
                       }
                     }
                   }}
+                  data-row-id={row.id}
+                  className="focus:outline focus:outline-2 focus:outline-primary focus:outline-offset-2"
                   role="row"
                   aria-selected={row.getIsSelected()}
                 >

@@ -60,12 +60,21 @@ export default function OwnerPolicies() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("policy_templates")
-        .select("*")
+        .select("id, organization_id, policy_type, policy_key, policy_value, is_active, created_at, updated_at")
         .eq("organization_id", selectedOrgId!)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data as any[];
+      return (data || []) as Array<{
+        id: string;
+        organization_id: string;
+        policy_type: string;
+        policy_key: string;
+        policy_value: unknown;
+        is_active: boolean;
+        created_at: string;
+        updated_at: string;
+      }>;
     },
     enabled: !!selectedOrgId,
   });

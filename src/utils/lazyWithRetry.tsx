@@ -12,7 +12,7 @@ const RETRY_DELAY = 1000;
  * Enhanced lazy loading that retries on chunk load failure
  * and reloads the page if all retries fail (to get fresh chunk names)
  */
-export function lazyWithRetry<T extends ComponentType<any>>(
+export function lazyWithRetry<T extends ComponentType<Record<string, unknown>>>(
   componentImport: () => Promise<{ default: T }>,
   componentName?: string
 ) {

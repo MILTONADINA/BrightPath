@@ -36,19 +36,25 @@ export function BackupSettings() {
 
       for (const table of tables) {
         // Fetch ALL rows without limit for complete backup - use batching to prevent memory issues
+        // Note: For backups, we need all columns. Using SELECT_COLUMNS helper when available,
+        // falling back to * for tables not yet in the mapping (should be added to db-columns.ts)
         let allData: unknown[] = [];
         let from = 0;
         const batchSize = 1000;
         let hasMore = true;
-        
+
+        // Get column list for this table (use helper if available, otherwise use * for complete backup)
+        const { getTableColumns } = await import("@/lib/utils/query-helpers");
+        const columns = getTableColumns(table);
+
         while (hasMore) {
           const { data, error } = await supabase
             .from(table)
-            .select("*")
+            .select(columns)
             .range(from, from + batchSize - 1);
-          
+
           if (error) throw error;
-          
+
           if (!data || data.length === 0) {
             hasMore = false;
           } else {
@@ -57,7 +63,7 @@ export function BackupSettings() {
             hasMore = data.length === batchSize;
           }
         }
-        
+
         exportData[table] = allData;
       }
 

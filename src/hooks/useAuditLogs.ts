@@ -33,7 +33,7 @@ export function useAuditLogs(filters?: {
     queryFn: async () => {
       let query = supabase
         .from("audit_logs")
-        .select("*")
+        .select("id, tenant_id, user_id, action, entity_type, entity_id, old_values, new_values, metadata, ip_address, user_agent, created_at")
         .order("created_at", { ascending: false })
         .limit(100);
 
@@ -62,9 +62,21 @@ export function useAuditLogs(filters?: {
 
   const logAuditEvent = useMutation({
     mutationFn: async (event: Partial<AuditLog>) => {
+      // Ensure correlation ID is included
+      const { getCorrelationId } = await import("@/lib/utils/correlationId");
+      const correlationId = event.metadata?.correlationId || getCorrelationId();
+
+      const eventWithCorrelation = {
+        ...event,
+        metadata: {
+          ...event.metadata,
+          correlationId,
+        },
+      };
+
       const { data, error } = await supabase
         .from("audit_logs")
-        .insert([event])
+        .insert([eventWithCorrelation])
         .select()
         .single();
 

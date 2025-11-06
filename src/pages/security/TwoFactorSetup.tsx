@@ -18,7 +18,10 @@ export default function TwoFactorSetup() {
     queryKey: ["2fa-status"],
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user) {
+        // Return null for unauthenticated users - query will handle gracefully
+        return null;
+      }
 
       const { data, error } = await supabase
         .from("user_2fa")
@@ -34,7 +37,14 @@ export default function TwoFactorSetup() {
   const enableMutation = useMutation({
     mutationFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user) {
+        toast({
+          title: "Authentication Required",
+          description: "Please log in to enable two-factor authentication.",
+          variant: "destructive",
+        });
+        throw new Error("Not authenticated");
+      }
 
       // Generate a random secret (in production, use proper TOTP library)
       const secret = Math.random().toString(36).substring(2, 15);
@@ -72,7 +82,14 @@ export default function TwoFactorSetup() {
   const disableMutation = useMutation({
     mutationFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user) {
+        toast({
+          title: "Authentication Required",
+          description: "Please log in to disable two-factor authentication.",
+          variant: "destructive",
+        });
+        throw new Error("Not authenticated");
+      }
 
       const { error } = await supabase
         .from("user_2fa")

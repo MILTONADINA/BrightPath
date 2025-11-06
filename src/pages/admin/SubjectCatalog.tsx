@@ -21,7 +21,7 @@ export default function SubjectCatalog() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("subject_catalog")
-        .select("*")
+        .select("id, tenant_id, subject_code, name, department_id, is_core, optional_group_id, applicable_levels, weighting, credits, description, created_at, updated_at")
         .eq("tenant_id", profile?.tenant_id)
         .order("name", { ascending: true });
 
@@ -36,7 +36,7 @@ export default function SubjectCatalog() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("subject_option_groups")
-        .select("*")
+        .select("id, tenant_id, name, description, min_selections, max_selections, created_at, updated_at")
         .eq("tenant_id", profile?.tenant_id);
 
       if (error) throw error;
@@ -127,7 +127,7 @@ export default function SubjectCatalog() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {optionalSubjects.map((subject: unknown) => {
               const groupName = getOptionGroupName(subject.optional_group_id);
-              
+
               return (
                 <Card key={subject.id}>
                   <CardHeader>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Search, Plus, Download, Filter, MoreVertical, Loader2 } from "lucide-react";
+import { Search, Plus, Download, Filter, MoreVertical } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,8 +22,6 @@ import {
 import { useStudents, useStudentStats, useUpdateStudentStatus } from "@/hooks/useStudents";
 import { AddStudentDialog } from "@/components/students/StudentDialog";
 import { EnrollStudentDialog } from "@/components/students/EnrollStudentDialog";
-import { BulkEnrollDialog } from "@/components/students/BulkEnrollDialog";
-import { PromoteStudentsDialog } from "@/components/students/PromoteStudentsDialog";
 import { useExport } from "@/hooks/useExport";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { StudentsTableSkeleton } from "@/components/students/StudentsTableSkeleton";

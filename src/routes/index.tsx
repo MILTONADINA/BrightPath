@@ -13,6 +13,8 @@ import { RoleBasedLayout } from "@/components/layout/RoleBasedLayout";
 // Public routes
 import Index from "@/pages/Index";
 import Auth from "@/pages/Auth";
+import NotFound from "@/pages/NotFound";
+import Forbidden from "@/pages/Forbidden";
 import { publicRoutes } from "./public.routes";
 
 // Protected route modules
@@ -44,7 +46,7 @@ export function AppRoutes() {
 
         {/* Protected Routes with Role-Based Layout */}
         <Route element={<ErrorBoundary><ProtectedRoute /></ErrorBoundary>}>
-          <Route element={<RoleBasedLayout />}>
+          <Route element={<ErrorBoundary><RoleBasedLayout /></ErrorBoundary>}>
             {dashboardRoutes}
             {adminRoutes}
             {principalRoutes}
@@ -65,6 +67,11 @@ export function AppRoutes() {
 
         {/* Platform Routes (Vendor/Owner only) */}
         {platformRoutes}
+
+        {/* Error Routes */}
+        <Route path="/404" element={<NotFound />} />
+        <Route path="/403" element={<Forbidden />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   );

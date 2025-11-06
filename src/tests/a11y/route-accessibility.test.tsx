@@ -97,6 +97,17 @@ describe('Route Accessibility Tests', () => {
       const criticalViolations = results.violations.filter(
         (v) => v.impact === 'critical' || v.impact === 'serious'
       );
+
+      // Log violations for debugging
+      if (criticalViolations.length > 0) {
+        console.log('Critical violations found:', criticalViolations.map(v => ({
+          id: v.id,
+          impact: v.impact,
+          description: v.description,
+          nodes: v.nodes.length
+        })));
+      }
+
       expect(criticalViolations.length).toBe(0);
     });
 
@@ -126,14 +137,26 @@ describe('Route Accessibility Tests', () => {
         rules: {
           'focus-order-semantics': { enabled: true },
           'tabindex': { enabled: true },
-          'focusable-no-name': { enabled: true },
+          'button-name': { enabled: true },
+          'link-name': { enabled: true },
           'color-contrast': { enabled: false },
         },
       });
 
       const keyboardViolations = results.violations.filter(
-        (v) => v.id === 'focus-order-semantics' || v.id === 'tabindex' || v.id === 'focusable-no-name'
+        (v) => v.id === 'focus-order-semantics' || v.id === 'tabindex' || v.id === 'button-name' || v.id === 'link-name'
       );
+
+      // Log violations for debugging
+      if (keyboardViolations.length > 0) {
+        console.log('Keyboard violations found:', keyboardViolations.map(v => ({
+          id: v.id,
+          impact: v.impact,
+          description: v.description,
+          nodes: v.nodes.length
+        })));
+      }
+
       expect(keyboardViolations.length).toBe(0);
     });
   });
@@ -310,11 +333,17 @@ describe('Route Accessibility Tests', () => {
     it('should detect missing aria-labels on icon buttons', async () => {
       const { container } = render(
         <button>
-          <span className="icon">×</span>
+          <svg viewBox="0 0 24 24" width="16" height="16">
+            <path d="M6 18L18 6M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+          </svg>
         </button>
       );
 
-      const results = await axe(container);
+      const results = await axe(container, {
+        rules: {
+          'button-name': { enabled: true },
+        },
+      });
       expect(results.violations.length).toBeGreaterThan(0);
     });
 
@@ -406,13 +435,13 @@ describe('Route Accessibility Tests', () => {
       const results = await axe(container, {
         rules: {
           'focus-order-semantics': { enabled: true },
-          'keyboard': { enabled: false }, // Not a valid rule in this axe-core version
+          'tabindex': { enabled: true },
           'color-contrast': { enabled: false },
         },
       });
 
       const keyboardViolations = results.violations.filter(
-        (v) => v.id === 'focus-order-semantics' || v.id === 'tabindex' || v.id === 'focusable-no-name'
+        (v) => v.id === 'focus-order-semantics' || v.id === 'tabindex'
       );
       expect(keyboardViolations.length).toBe(0);
     });

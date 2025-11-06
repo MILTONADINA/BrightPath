@@ -28,7 +28,7 @@ export function useBatchOperations() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("batch_operations")
-        .select("*")
+        .select("id, tenant_id, operation_type, entity_type, total_records, processed_records, failed_records, status, parameters, results, error_log, created_at, started_at, completed_at")
         .order("created_at", { ascending: false })
         .limit(50);
 

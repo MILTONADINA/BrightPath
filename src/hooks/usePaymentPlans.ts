@@ -33,8 +33,8 @@ export function usePaymentPlans(studentId?: string) {
     queryFn: async () => {
       let query = supabase
         .from("payment_plans")
-        .select("*")
-        .eq("tenant_id", profile?.tenant_id!)
+        .select("id, tenant_id, student_id, invoice_id, total_amount, installment_amount, frequency, start_date, num_installments, installments_paid, status, created_at")
+        .eq("tenant_id", profile?.tenant_id ?? "")
         .order("created_at", { ascending: false });
 
       if (studentId) {
@@ -54,7 +54,7 @@ export function usePaymentPlans(studentId?: string) {
         .from("payment_plans")
         .insert({
           ...planData,
-          tenant_id: profile?.tenant_id!,
+          tenant_id: profile?.tenant_id ?? "",
         })
         .select()
         .single();

@@ -61,11 +61,22 @@ export default defineConfig(({ mode }) => ({
       ],
       output: {
         // Manual chunks - use function syntax to handle dynamic imports properly
+        // Target: JS < 170KB gzip per route (Lighthouse budget)
         manualChunks(id) {
+          // Route-based code splitting for better performance
+          if (id.includes('/routes/') || id.includes('/pages/')) {
+            const routeMatch = id.match(/\/(routes|pages)\/([^/]+)/);
+            if (routeMatch) {
+              const routeName = routeMatch[2];
+              return `route-${routeName}`;
+            }
+          }
+
           // Handle web-vitals dynamic import
           if (id.includes('web-vitals')) {
             return 'vendor-web-vitals';
           }
+
           // Handle vendor chunks
           if (id.includes('node_modules')) {
             if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom') || id.includes('sonner')) {
@@ -80,7 +91,10 @@ export default defineConfig(({ mode }) => ({
             if (id.includes('i18next') || id.includes('react-i18next')) {
               return 'vendor-i18n';
             }
+            return 'vendor-other';
           }
+
+          return null;
         },
       },
     },
@@ -90,6 +104,7 @@ export default defineConfig(({ mode }) => ({
     },
     // Optimize chunk size
     // Reduced from 3000 to 2500 for better performance
+    // Target: JS < 170KB gzip per route (Lighthouse budget)
     chunkSizeWarningLimit: 2500,
     // Source maps for production debugging
     sourcemap: false,

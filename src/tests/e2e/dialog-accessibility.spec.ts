@@ -53,6 +53,33 @@ test.describe("Dialog Accessibility", () => {
     }
   });
 
+  test("tab order is correct in dialog", async ({ page }) => {
+    const openButton = page.getByRole("button", { name: /add|create|new/i }).first();
+
+    if (await openButton.isVisible()) {
+      await openButton.click();
+
+      const dialog = page.locator('[role="dialog"]');
+      await expect(dialog).toBeVisible({ timeout: 2000 });
+
+      // Tab through dialog elements
+      await page.keyboard.press('Tab');
+      const firstFocused = page.locator(':focus');
+      await expect(firstFocused).toBeVisible();
+
+      // Continue tabbing - focus should stay within dialog
+      await page.keyboard.press('Tab');
+      const secondFocused = page.locator(':focus');
+      await expect(secondFocused).toBeVisible();
+
+      // Focus should be within dialog
+      const isWithinDialog = await dialog.evaluate((el, focused) => {
+        return el.contains(focused);
+      }, await firstFocused.elementHandle());
+      expect(isWithinDialog).toBe(true);
+    }
+  });
+
   test("dialog has aria-label or aria-labelledby", async ({ page }) => {
     // Find a button that opens a dialog
     const openButton = page.getByRole("button", { name: /add|create|new/i }).first();

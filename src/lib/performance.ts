@@ -21,12 +21,12 @@ export function lazyLoadImage(img: HTMLImageElement) {
 }
 
 // Debounce function for search inputs - returns cleanup function
-export function debounce<T extends (...args: unknown[]) => any>(
+export function debounce<T extends (...args: unknown[]) => unknown>(
   func: T,
   wait: number
 ): { execute: (...args: Parameters<T>) => void; cancel: () => void } {
   let timeout: ReturnType<typeof setTimeout> | null = null;
-  
+
   const execute = (...args: Parameters<T>) => {
     if (timeout) clearTimeout(timeout);
     timeout = setTimeout(() => {
@@ -45,13 +45,13 @@ export function debounce<T extends (...args: unknown[]) => any>(
 }
 
 // Throttle function for scroll events - returns cleanup function
-export function throttle<T extends (...args: unknown[]) => any>(
+export function throttle<T extends (...args: unknown[]) => unknown>(
   func: T,
   limit: number
 ): { execute: (...args: Parameters<T>) => void; cancel: () => void } {
   let inThrottle: boolean = false;
   let timeout: ReturnType<typeof setTimeout> | null = null;
-  
+
   const execute = (...args: Parameters<T>) => {
     if (!inThrottle) {
       func(...args);
@@ -75,7 +75,7 @@ export function throttle<T extends (...args: unknown[]) => any>(
 }
 
 // Memoization helper
-export function memoize<T extends (...args: unknown[]) => any>(fn: T): T {
+export function memoize<T extends (...args: unknown[]) => unknown>(fn: T): T {
   const cache = new Map();
   return ((...args: unknown[]) => {
     const key = JSON.stringify(args);
@@ -95,13 +95,13 @@ export async function batchProcess<T, R>(
   batchSize: number = 10
 ): Promise<R[]> {
   const results: R[] = [];
-  
+
   for (let i = 0; i < items.length; i += batchSize) {
     const batch = items.slice(i, i + batchSize);
     const batchResults = await Promise.all(batch.map(processor));
     results.push(...batchResults);
   }
-  
+
   return results;
 }
 
@@ -115,7 +115,7 @@ export function calculateVisibleRange(
   const start = Math.floor(scrollTop / itemHeight);
   const visibleItems = Math.ceil(containerHeight / itemHeight);
   const end = Math.min(start + visibleItems + 1, totalItems);
-  
+
   return { start: Math.max(0, start - 1), end };
 }
 

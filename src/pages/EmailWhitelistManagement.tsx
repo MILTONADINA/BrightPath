@@ -47,7 +47,7 @@ export default function EmailWhitelistManagement() {
 
       const { data, error } = await supabase
         .from("email_whitelist")
-        .select("*")
+        .select("id, email, user_type, first_name, last_name, used, used_at, expires_at, created_at, tenant_id, school_id, approved_by")
         .eq("tenant_id", profile.tenant_id)
         .order("created_at", { ascending: false });
 
@@ -60,7 +60,10 @@ export default function EmailWhitelistManagement() {
   // Add email mutation
   const addEmailMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
-      if (!profile?.tenant_id) throw new Error("No tenant ID");
+      if (!profile?.tenant_id) {
+        toast.error("Unable to add email: Missing tenant information");
+        return;
+      }
 
       const expiresAt = data.expires_days
         ? new Date(Date.now() + parseInt(data.expires_days) * 24 * 60 * 60 * 1000).toISOString()
@@ -131,7 +134,7 @@ export default function EmailWhitelistManagement() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Validate email
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       toast({
@@ -240,16 +243,16 @@ export default function EmailWhitelistManagement() {
                 </div>
 
                 <DialogFooter className="gap-3 sm:gap-2">
-                  <Button 
-                    type="button" 
-                    variant="outline" 
+                  <Button
+                    type="button"
+                    variant="outline"
                     onClick={() => setIsDialogOpen(false)}
                     className="touch-manipulation min-h-[56px] sm:min-h-[44px] flex-1 sm:flex-initial"
                   >
                     Cancel
                   </Button>
-                  <Button 
-                    type="submit" 
+                  <Button
+                    type="submit"
                     disabled={addEmailMutation.isPending}
                     className="touch-manipulation min-h-[56px] sm:min-h-[44px] flex-1 sm:flex-initial"
                   >

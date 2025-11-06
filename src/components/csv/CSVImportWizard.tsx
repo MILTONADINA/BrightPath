@@ -74,14 +74,14 @@ export function CSVImportWizard() {
       safeLogger.log('Parsing CSV file');
       const data = await parseCSV(file);
       safeLogger.logMetrics({ action: 'csv_parsed', rows: data.length });
-      
+
       if (data.length === 0) {
         throw new Error("No data found in CSV file");
       }
 
       // Import based on entity type
       let importResult;
-      
+
       safeLogger.log('Executing bulk import for:', entityType);
       if (entityType === "students") {
         importResult = await bulkImportStudents(data, (prog, current, total) => {
@@ -100,13 +100,19 @@ export function CSVImportWizard() {
           setProgress(prog);
         });
       } else {
-        throw new Error(`Bulk import not yet implemented for ${entityType}`);
+        // This should never be reached due to TypeScript type checking, but serves as a safety check
+        // Supported entity types: students, staff, courses, fees
+        // If additional entity types are needed, implement the corresponding bulkImport function
+        throw new Error(
+          `Bulk import for "${entityType}" is not yet supported. ` +
+          `Currently supported entity types are: students, staff, courses, and fees.`
+        );
       }
 
       safeLogger.logMetrics({ action: 'import_completed', success: importResult.success, failed: importResult.failed });
-      
+
       // Format errors for display
-      const formattedErrors = importResult.errors.map(err => 
+      const formattedErrors = importResult.errors.map(err =>
         `Row ${err.row}: ${err.error} (${JSON.stringify(err.data)})`
       );
 
@@ -163,7 +169,7 @@ export function CSVImportWizard() {
     a.href = url;
     a.download = `${entityType}_template.csv`;
     a.click();
-    
+
     toast({
       title: "Template Downloaded",
       description: `${entityType} CSV template has been downloaded`,

@@ -49,7 +49,7 @@ export function useCommunicationTemplates() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("communication_templates")
-        .select("*")
+        .select("id, organization_id, tenant_id, template_name, template_type, subject_template, body_template, variables, default_channels, requires_approval, is_active, created_by, created_at, updated_at")
         .eq("tenant_id", profile?.tenant_id || "")
         .eq("is_active", true)
         .order("created_at", { ascending: false });
@@ -65,7 +65,7 @@ export function useCommunicationTemplates() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("message_approvals")
-        .select("*")
+        .select("id, tenant_id, message_id, reviewer_role, reviewer_id, status, rejection_reason, created_at, updated_at")
         .eq("tenant_id", profile?.tenant_id || "")
         .eq("status", "pending")
         .order("created_at", { ascending: false });

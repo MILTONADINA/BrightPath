@@ -14,7 +14,8 @@ export function useSubscriptionBilling() {
     queryKey: ["subscription-invoices", profile?.tenant_id],
     queryFn: async () => {
       try {
-        const { data, error } = await supabase
+        // Use safe parameterized queries to prevent SQL injection
+        let query = supabase
           .from("subscription_invoices")
           .select(`
             id,
@@ -31,8 +32,25 @@ export function useSubscriptionBilling() {
             paid_at,
             created_at,
             updated_at
-          `)
-          .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
+          `);
+
+        // Apply filters safely
+        if (profile?.tenant_id) {
+          query = query.eq('tenant_id', profile.tenant_id);
+        } else if (profile?.id) {
+          // Use a safe subquery approach
+          const { data: orgUsers } = await supabase
+            .from('org_users')
+            .select('organization_id')
+            .eq('user_id', profile.id);
+
+          if (orgUsers && orgUsers.length > 0) {
+            const orgIds = orgUsers.map(ou => ou.organization_id);
+            query = query.in('organization_id', orgIds);
+          }
+        }
+
+        const { data, error } = await query
           .order("created_at", { ascending: false })
           .limit(100);
 
@@ -106,7 +124,7 @@ export function useSubscriptionBilling() {
             metadata,
             created_at
           `)
-          .eq("tenant_id", profile?.tenant_id!)
+          .eq("tenant_id", profile?.tenant_id ?? "")
           .order("created_at", { ascending: false })
           .limit(100);
 
@@ -186,7 +204,7 @@ export function useSubscriptionBilling() {
         // Validate payment amount BEFORE inserting payment record
         const invoice = invoices?.find((inv) => inv.id === invoiceId);
         if (!invoice) throw new Error('Invoice not found');
-        
+
         const remainingBalance = invoice.total_amount - (invoice.paid_amount || 0);
         if (amount <= 0 || amount > remainingBalance) {
           throw new Error(`Invalid payment amount. Remaining balance: ${remainingBalance}`);
@@ -222,7 +240,7 @@ export function useSubscriptionBilling() {
             paid_at: status === "paid" ? new Date().toISOString() : null,
           })
           .eq("id", invoiceId);
-        
+
         if (updateError) throw updateError;
 
         // Send payment receipt email if invoice is fully paid
@@ -232,7 +250,7 @@ export function useSubscriptionBilling() {
             const { data: billingContact } = await supabase
               .from("organization_billing_contacts")
               .select("billing_email, billing_contact_name")
-              .eq("tenant_id", profile?.tenant_id!)
+              .eq("tenant_id", profile?.tenant_id ?? "")
               .maybeSingle();
 
             const recipientEmail = billingContact?.billing_email || profile?.email;

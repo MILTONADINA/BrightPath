@@ -43,8 +43,12 @@ export function TimetableGeneratorDialog({
   const { data: terms } = useTerms();
 
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generationResult, setGenerationResult] = useState<any>(null);
-  
+  const [generationResult, setGenerationResult] = useState<{
+    success: boolean;
+    message: string;
+    conflicts?: Array<{ day: string; time: string; course: string }>;
+  } | null>(null);
+
   const [config, setConfig] = useState({
     termId: "",
     startTime: "08:00",
@@ -161,7 +165,7 @@ export function TimetableGeneratorDialog({
             {/* Basic Configuration */}
             <div className="space-y-4">
               <h3 className="text-lg font-semibold">Basic Settings</h3>
-              
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="term">Academic Term *</Label>
@@ -196,7 +200,7 @@ export function TimetableGeneratorDialog({
             {/* School Day Times */}
             <div className="space-y-4">
               <h3 className="text-lg font-semibold">School Day Schedule</h3>
-              
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="startTime">Start Time</Label>
@@ -298,7 +302,7 @@ export function TimetableGeneratorDialog({
             {generationResult && (
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold">Generation Results</h3>
-                
+
                 {generationResult.success ? (
                   <Alert>
                     <CheckCircle className="h-4 w-4" />

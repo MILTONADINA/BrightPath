@@ -30,13 +30,18 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
       const activitiesList: ActivityItem[] = [];
 
       // Fetch activities related to this student
-      const { data: activitiesData } = await supabase
+      const { data: activitiesData, error: activitiesError } = await supabase
         .from("activities")
-        .select("id, tenant_id, user_id, action, entity_type, entity_id, old_values, new_values, metadata, ip_address, user_agent, created_at")
+        .select("id, tenant_id, user_id, action, entity_type, entity_id, metadata, created_at")
         .eq("entity_type", "student")
         .eq("entity_id", studentId)
         .order("created_at", { ascending: false })
         .limit(50);
+
+      if (activitiesError) {
+        console.error("Error fetching activities:", activitiesError);
+        // Continue with other data sources even if activities fail
+      }
 
       // Fetch recent grades
       const { data: grades } = await supabase
@@ -125,25 +130,27 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
       });
 
       // Convert activities table entries
-      activitiesData?.forEach(activity => {
-        const icon = Activity;
-        const color = "text-gray-500";
-        let description = activity.action;
+      if (activitiesData) {
+        activitiesData.forEach(activity => {
+          const icon = Activity;
+          const color = "text-gray-500";
+          let description = activity.action;
 
-        if (activity.metadata) {
-          const meta = activity.metadata as Record<string, unknown>;
-          if (meta.description) description = String(meta.description);
-        }
+          if (activity.metadata) {
+            const meta = activity.metadata as Record<string, unknown>;
+            if (meta.description) description = String(meta.description);
+          }
 
-        activitiesList.push({
-          id: activity.id,
-          type: activity.entity_type,
-          description,
-          timestamp: activity.created_at,
-          icon,
-          color,
+          activitiesList.push({
+            id: activity.id,
+            type: activity.entity_type,
+            description,
+            timestamp: activity.created_at,
+            icon,
+            color,
+          });
         });
-      });
+      }
 
       // Sort by timestamp and return
       return activitiesList

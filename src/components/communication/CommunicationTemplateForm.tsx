@@ -47,7 +47,7 @@ export function CommunicationTemplateForm() {
   };
 
   const getTypeIcon = (type: string) => {
-    const icons: Record<string, unknown> = {
+    const icons: Record<string, React.ComponentType<{ className?: string }>> = {
       announcement: Mail,
       alert: AlertTriangle,
       reminder: Bell,
@@ -83,7 +83,7 @@ export function CommunicationTemplateForm() {
             <Label htmlFor="template_type">Template Type</Label>
             <Select
               value={formData.template_type}
-              onValueChange={(value: unknown) => setFormData({ ...formData, template_type: value })}
+              onValueChange={(value) => setFormData({ ...formData, template_type: value as "announcement" })}
             >
               <SelectTrigger>
                 <SelectValue />

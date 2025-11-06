@@ -207,7 +207,7 @@ if (import.meta.env.PROD) {
     const tried = sessionStorage.getItem('mount_recover') === '1';
     if (empty && !tried) {
       sessionStorage.setItem('mount_recover', '1');
-      
+
       // Show error message instead of reloading (reloads cause blank screens)
       rootEl.innerHTML = `
         <div style="
@@ -237,8 +237,8 @@ if (import.meta.env.PROD) {
               <li>Network connectivity issues</li>
               <li>JavaScript errors preventing initialization</li>
             </ul>
-            <button 
-              onclick="window.location.reload()" 
+            <button
+              onclick="window.location.reload()"
               style="
                 margin-top: 1rem;
                 padding: 0.5rem 1rem;

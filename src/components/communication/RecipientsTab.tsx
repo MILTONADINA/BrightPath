@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client.ts";
+import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,73 +19,169 @@ import {
 import { Users, Search, Filter, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+interface Recipient {
+  id: string;
+  name: string;
+  type: "student" | "parent" | "staff";
+  class?: string;
+  student?: string;
+  role?: string;
+  phone: string;
+  email: string;
+  status: "active" | "inactive";
+}
+
 export function RecipientsTab() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
   const [filterType, setFilterType] = useState("all");
+  const { profile } = useAuth();
 
-  // Mock data for demonstration
-  const mockRecipients = [
-    {
-      id: "1",
-      name: "John Kamau",
-      type: "student",
-      class: "Form 1 East",
-      phone: "+254712345678",
-      email: "john.kamau@email.com",
-      status: "active",
-    },
-    {
-      id: "2",
-      name: "Sarah Wanjiku",
-      type: "student",
-      class: "Form 2 West",
-      phone: "+254723456789",
-      email: "sarah.wanjiku@email.com",
-      status: "active",
-    },
-    {
-      id: "3",
-      name: "Mary Ochieng",
-      type: "parent",
-      student: "John Kamau",
-      phone: "+254734567890",
-      email: "mary.ochieng@email.com",
-      status: "active",
-    },
-    {
-      id: "4",
-      name: "Peter Kimani",
-      type: "staff",
-      role: "Teacher",
-      phone: "+254745678901",
-      email: "peter.kimani@school.edu",
-      status: "active",
-    },
-    {
-      id: "5",
-      name: "Jane Muthoni",
-      type: "parent",
-      student: "Sarah Wanjiku",
-      phone: "+254756789012",
-      email: "jane.muthoni@email.com",
-      status: "inactive",
-    },
-  ];
+  // Fetch real recipients data
+  const { data: recipients } = useQuery({
+    queryKey: ["recipients", profile?.tenant_id, filterType],
+    queryFn: async (): Promise<Recipient[]> => {
+      if (!profile?.tenant_id) return [];
 
-  const filteredRecipients = mockRecipients.filter(recipient => {
+      const recipientsList: Recipient[] = [];
+
+      // Fetch students
+      if (filterType === "all" || filterType === "student") {
+        const { data: students } = await supabase
+          .from("students")
+          .select(`
+            id,
+            admission_number,
+            profiles!inner(
+              id,
+              full_name,
+              email,
+              phone
+            ),
+            enrollments!inner(
+              class_sections!inner(
+                id,
+                name
+              )
+            )
+          `)
+          .eq("tenant_id", profile.tenant_id)
+          .eq("status", "active")
+          .limit(100);
+
+        students?.forEach(student => {
+          recipientsList.push({
+            id: student.id,
+            name: student.profiles?.full_name || "Unknown",
+            type: "student",
+            class: student.enrollments?.[0]?.class_sections?.name || "Unassigned",
+            phone: student.profiles?.phone || "",
+            email: student.profiles?.email || "",
+            status: "active",
+          });
+        });
+      }
+
+      // Fetch staff
+      if (filterType === "all" || filterType === "staff") {
+        const { data: staff } = await supabase
+          .from("staff")
+          .select(`
+            id,
+            profiles!inner(
+              id,
+              full_name,
+              email,
+              phone
+            )
+          `)
+          .eq("tenant_id", profile.tenant_id)
+          .eq("status", "active")
+          .limit(100);
+
+        // Get user roles separately for staff members
+        const staffIds = staff?.map(s => s.id).filter(Boolean) as string[];
+        let staffRoles: Record<string, string> = {};
+
+        if (staffIds.length > 0 && staff) {
+          const { data: roles } = await supabase
+            .from("user_roles")
+            .select("user_id, role")
+            .in("user_id", staff.map(s => s.profiles?.id).filter(Boolean) as string[]);
+
+          roles?.forEach(role => {
+            if (role.user_id) {
+              staffRoles[role.user_id] = role.role || "staff";
+            }
+          });
+        }
+
+        staff?.forEach(member => {
+          const profileId = member.profiles?.id;
+          recipientsList.push({
+            id: member.id,
+            name: member.profiles?.full_name || "Unknown",
+            type: "staff",
+            role: profileId ? (staffRoles[profileId] || "staff") : "staff",
+            phone: member.profiles?.phone || "",
+            email: member.profiles?.email || "",
+            status: "active",
+          });
+        });
+      }
+
+      // Fetch parents (via students)
+      if (filterType === "all" || filterType === "parent") {
+        const { data: students } = await supabase
+          .from("students")
+          .select(`
+            id,
+            admission_number,
+            profiles!inner(
+              id,
+              full_name
+            ),
+            guardian_name,
+            guardian_phone,
+            guardian_email
+          `)
+          .eq("tenant_id", profile.tenant_id)
+          .not("guardian_name", "is", null)
+          .limit(100);
+
+        students?.forEach(student => {
+          if (student.guardian_name && student.guardian_phone) {
+            recipientsList.push({
+              id: `parent-${student.id}`,
+              name: student.guardian_name,
+              type: "parent",
+              student: student.profiles?.full_name || student.admission_number || "Unknown",
+              phone: student.guardian_phone || "",
+              email: student.guardian_email || "",
+              status: "active",
+            });
+          }
+        });
+      }
+
+      return recipientsList;
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  const filteredRecipients = (recipients || []).filter(recipient => {
     const matchesSearch = recipient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                         recipient.phone.includes(searchTerm) ||
                         recipient.email.toLowerCase().includes(searchTerm.toLowerCase());
-    
+
     const matchesFilter = filterType === "all" || recipient.type === filterType;
-    
+
     return matchesSearch && matchesFilter;
   });
 
   const handleSelectRecipient = (id: string) => {
-    setSelectedRecipients(prev => 
-      prev.includes(id) 
+    setSelectedRecipients(prev =>
+      prev.includes(id)
         ? prev.filter(recipientId => recipientId !== id)
         : [...prev, id]
     );
@@ -98,7 +197,7 @@ export function RecipientsTab() {
 
   const handleBulkAction = async (action: string) => {
     if (selectedRecipients.length === 0) return;
-    
+
     try {
       if (action === "add") {
         // Add recipients to a message draft or recipient list
@@ -171,7 +270,7 @@ export function RecipientsTab() {
               </select>
             </div>
           </div>
-          
+
           {selectedRecipients.length > 0 && (
             <div className="flex items-center gap-2 p-3 bg-muted rounded-lg">
               <span className="text-sm font-medium">

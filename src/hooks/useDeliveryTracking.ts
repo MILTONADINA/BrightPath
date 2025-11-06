@@ -19,13 +19,45 @@ export function useDeliveryTracking(messageId?: string) {
   const { data: deliveryStatus, isLoading } = useQuery({
     queryKey: ["delivery-status", messageId],
     queryFn: async () => {
-      // Mock implementation - replace with actual API call
+      if (!messageId) throw new Error("Message ID is required");
+
+      // Fetch notification from database
+      const { data: notification, error } = await supabase
+        .from("notifications")
+        .select(`
+          id,
+          channel,
+          status,
+          sent_at,
+          metadata
+        `)
+        .eq("id", messageId)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!notification) {
+        throw new Error("Notification not found");
+      }
+
+      // Map database status to delivery status
+      const statusMap: Record<string, "sent" | "delivered" | "read" | "failed"> = {
+        pending: "sent",
+        sent: "delivered",
+        delivered: "delivered",
+        read: "read",
+        failed: "failed",
+      };
+
+      const metadata = notification.metadata as Record<string, unknown> | null;
+
       return {
-        id: "1",
-        messageId: messageId || "",
-        channel: "email" as const,
-        status: "delivered" as const,
-        deliveredAt: new Date().toISOString(),
+        id: notification.id,
+        messageId,
+        channel: (notification.channel || "email") as "email" | "sms" | "whatsapp",
+        status: statusMap[notification.status || "pending"] || "sent",
+        deliveredAt: notification.sent_at || undefined,
+        readAt: metadata?.read_at ? String(metadata.read_at) : undefined,
+        errorMessage: notification.status === "failed" ? String(metadata?.error || "Delivery failed") : undefined,
       } as DeliveryStatus;
     },
     enabled: !!messageId,

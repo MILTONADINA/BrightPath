@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { X, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,11 +18,7 @@ export function ContinueSetupBanner({
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const navigate = useNavigate();
 
-  useEffect(() => {
-    checkOnboardingStatus();
-  }, [persona]);
-
-  const checkOnboardingStatus = async () => {
+  const checkOnboardingStatus = useCallback(async () => {
     try {
       const {
         data: { user },
@@ -46,7 +42,11 @@ export function ContinueSetupBanner({
     } catch (error) {
       console.error("Failed to check onboarding status:", error);
     }
-  };
+  }, [persona]);
+
+  useEffect(() => {
+    checkOnboardingStatus();
+  }, [checkOnboardingStatus]);
 
   const handleDismiss = () => {
     setShow(false);

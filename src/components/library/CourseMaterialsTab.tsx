@@ -5,11 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { 
-  useCourseMaterials, 
-  usePublishCourseMaterial, 
-  useDeleteCourseMaterial, 
-  useDownloadCourseMaterial 
+import {
+  useCourseMaterials,
+  usePublishCourseMaterial,
+  useDeleteCourseMaterial,
+  useDownloadCourseMaterial
 } from "@/hooks/useCourseMaterials";
 import { UploadMaterialDialog } from "./UploadMaterialDialog";
 import { useAuth } from "@/contexts/AuthContext";
@@ -33,18 +33,18 @@ export function CourseMaterialsTab() {
   const isStudent = hasRole('student');
 
   const filteredMaterials = materials?.filter((material: unknown) => {
-    const matchesSearch = 
+    const matchesSearch =
       material.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       material.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       material.courses?.name?.toLowerCase().includes(searchQuery.toLowerCase());
-    
+
     const matchesCategory = categoryFilter === "all" || material.category === categoryFilter;
-    
+
     // Students only see published materials
     if (isStudent) {
       return matchesSearch && matchesCategory && material.is_published;
     }
-    
+
     return matchesSearch && matchesCategory;
   });
 
@@ -58,7 +58,7 @@ export function CourseMaterialsTab() {
   };
 
   const getCategoryBadge = (category: string) => {
-    const badges: Record<string, { label: string; variant: any }> = {
+    const badges: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
       notes: { label: "Notes", variant: "default" },
       assignment: { label: "Assignment", variant: "secondary" },
       past_paper: { label: "Past Paper", variant: "outline" },
@@ -99,8 +99,8 @@ export function CourseMaterialsTab() {
             <div>
               <CardTitle>Course Materials</CardTitle>
               <CardDescription>
-                {isStudent 
-                  ? "Download study materials, notes, and assignments" 
+                {isStudent
+                  ? "Download study materials, notes, and assignments"
                   : "Manage and upload learning materials for students"}
               </CardDescription>
             </div>
@@ -245,10 +245,10 @@ export function CourseMaterialsTab() {
               <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p className="font-medium">No materials found</p>
               <p className="text-sm">
-                {searchQuery || categoryFilter !== "all" 
-                  ? "Try adjusting your filters" 
-                  : canManage 
-                    ? "Upload your first material to get started" 
+                {searchQuery || categoryFilter !== "all"
+                  ? "Try adjusting your filters"
+                  : canManage
+                    ? "Upload your first material to get started"
                     : "No materials available yet"}
               </p>
             </div>

@@ -152,7 +152,7 @@ const InvoiceDetail = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {invoice.invoice_items?.map((item: any) => (
+                    {invoice.invoice_items?.map((item: unknown) => (
                       <TableRow key={item.id}>
                         <TableCell>{item.description}</TableCell>
                         <TableCell className="text-right">

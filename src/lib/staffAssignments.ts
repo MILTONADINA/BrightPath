@@ -33,7 +33,7 @@ export interface CreateStaffAssignmentData {
 export async function getUserStaffAssignments(
   userId: string
 ): Promise<StaffAssignment[]> {
-  const { data, error } = await (supabase as any)
+  const { data, error } = await (supabase as Record<string, unknown>)
     .from('staff_assignments')
     .select('*')
     .eq('user_id', userId)
@@ -51,7 +51,7 @@ export async function getCurrentStaffAssignments(
 ): Promise<StaffAssignment[]> {
   const now = new Date().toISOString();
   
-  const { data, error } = await (supabase as any)
+  const { data, error } = await (supabase as Record<string, unknown>)
     .from('staff_assignments')
     .select('*')
     .eq('user_id', userId)
@@ -69,7 +69,7 @@ export async function getCurrentStaffAssignments(
 export async function getClassStaffAssignments(
   classId: string
 ): Promise<StaffAssignment[]> {
-  const { data, error } = await (supabase as any)
+  const { data, error } = await (supabase as Record<string, unknown>)
     .from('staff_assignments')
     .select('*')
     .eq('class_section_id', classId)
@@ -86,7 +86,7 @@ export async function isHomeroomTeacher(
   userId: string,
   classId: string
 ): Promise<boolean> {
-  const { data, error } = await (supabase as any).rpc('is_homeroom_teacher', {
+  const { data, error } = await (supabase as Record<string, unknown>).rpc('is_homeroom_teacher', {
     p_user_id: userId,
     p_class_id: classId
   });
@@ -111,7 +111,7 @@ export async function createStaffAssignment(
       return { success: false, error: 'Not authenticated' };
     }
 
-    const { data: profile } = await (supabase as any)
+    const { data: profile } = await (supabase as Record<string, unknown>)
       .from('profiles')
       .select('tenant_id')
       .eq('id', user.id)
@@ -121,7 +121,7 @@ export async function createStaffAssignment(
       return { success: false, error: 'User profile not found' };
     }
 
-    const { data, error } = await (supabase as any)
+    const { data, error } = await (supabase as Record<string, unknown>)
       .from('staff_assignments')
       .insert({
         ...assignmentData,
@@ -133,9 +133,9 @@ export async function createStaffAssignment(
     if (error) throw error;
 
     return { success: true, assignment: data };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Create staff assignment error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -147,7 +147,7 @@ export async function updateStaffAssignment(
   updates: Partial<CreateStaffAssignmentData>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as any)
+    const { error } = await (supabase as Record<string, unknown>)
       .from('staff_assignments')
       .update(updates)
       .eq('id', assignmentId);
@@ -155,9 +155,9 @@ export async function updateStaffAssignment(
     if (error) throw error;
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Update staff assignment error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -180,7 +180,7 @@ export async function deleteStaffAssignment(
   assignmentId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as any)
+    const { error } = await (supabase as Record<string, unknown>)
       .from('staff_assignments')
       .delete()
       .eq('id', assignmentId);
@@ -188,9 +188,9 @@ export async function deleteStaffAssignment(
     if (error) throw error;
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Delete staff assignment error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -198,7 +198,7 @@ export async function deleteStaffAssignment(
  * List all staff assignments for tenant
  */
 export async function listTenantStaffAssignments(): Promise<StaffAssignment[]> {
-  const { data, error } = await (supabase as any)
+  const { data, error } = await (supabase as Record<string, unknown>)
     .from('staff_assignments')
     .select('*')
     .order('created_at', { ascending: false });

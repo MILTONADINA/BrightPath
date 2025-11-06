@@ -117,7 +117,7 @@ const Reports = () => {
                         <SelectValue placeholder="Select student" />
                       </SelectTrigger>
                       <SelectContent>
-                        {students?.map((student: any) => (
+                        {students?.map((student: unknown) => (
                           <SelectItem key={student.id} value={student.id}>
                             {student.profiles?.full_name} ({student.admission_number})
                           </SelectItem>

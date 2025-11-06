@@ -15,7 +15,7 @@ export interface NotificationWithDetails {
   sent_at: string | null;
   error: string | null;
   template_id: string | null;
-  metadata: any;
+  metadata?: Record<string, unknown>;
   created_at: string;
 }
 

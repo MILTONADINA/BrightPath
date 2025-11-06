@@ -109,7 +109,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
         await createMutation.mutateAsync(submitData);
       }
       onOpenChange(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Error is already shown via toast in the mutation
       prodConsole.error("Failed to save slot:", error);
     }
@@ -149,7 +149,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                     <SelectValue placeholder="Select class" />
                   </SelectTrigger>
                   <SelectContent>
-                    {classSections?.map((section: any) => (
+                    {classSections?.map((section: unknown) => (
                       <SelectItem key={section.id} value={section.id}>
                         {section.name}
                       </SelectItem>
@@ -171,7 +171,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                     <SelectValue placeholder="Select course" />
                   </SelectTrigger>
                   <SelectContent>
-                    {courses?.map((course: any) => (
+                    {courses?.map((course: unknown) => (
                       <SelectItem key={course.id} value={course.id}>
                         {course.code} - {course.name}
                       </SelectItem>

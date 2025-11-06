@@ -156,7 +156,7 @@ export function VendorDashboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {transferRequests.map((request: any) => (
+                {transferRequests.map((request: unknown) => (
                   <TableRow key={request.id}>
                     <TableCell className="font-medium">{request.tenant?.name}</TableCell>
                     <TableCell>{request.requester?.full_name}</TableCell>
@@ -210,7 +210,7 @@ export function VendorDashboard() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {tenants?.map((tenant: any) => (
+              {tenants?.map((tenant: unknown) => (
                 <TableRow key={tenant.id}>
                   <TableCell className="font-medium">{tenant.name}</TableCell>
                   <TableCell>{tenant.country_code}</TableCell>

@@ -19,7 +19,7 @@ import { toast } from "@/hooks/use-toast";
 interface ImportError {
   row: number;
   field: string;
-  value: any;
+  value: unknown;
   message: string;
   suggestion: string;
 }
@@ -28,7 +28,7 @@ interface ValidationResult {
   valid: boolean;
   errors: ImportError[];
   warnings: ImportError[];
-  data: any[];
+  data: unknown[];
 }
 
 interface GradeImportDialogProps {
@@ -42,7 +42,7 @@ interface GradeImportDialogProps {
     name: string;
     admissionNumber: string;
   }>;
-  onImportSuccess: (grades: any[]) => void;
+  onImportSuccess: (grades: unknown[]) => void;
 }
 
 export function GradeImportDialog({
@@ -59,7 +59,7 @@ export function GradeImportDialog({
   const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
   const [progress, setProgress] = useState(0);
 
-  const cleanString = (value: any): string => {
+  const cleanString = (value: unknown): string => {
     if (value === null || value === undefined) return "";
     return String(value)
       .trim()
@@ -75,10 +75,10 @@ export function GradeImportDialog({
       .join(" ");
   };
 
-  const validateGrades = (data: any[]): ValidationResult => {
+  const validateGrades = (data: unknown[]): ValidationResult => {
     const errors: ImportError[] = [];
     const warnings: ImportError[] = [];
-    const validData: any[] = [];
+    const validData: unknown[] = [];
 
     data.forEach((row, index) => {
       const rowNumber = index + 2; // +2 because Excel rows start at 1 and we have header

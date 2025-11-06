@@ -72,7 +72,7 @@ export interface CreateOptionGroupData {
  * Get all subjects in catalog
  */
 export async function getSubjectCatalog(): Promise<SubjectCatalog[]> {
-  const { data, error } = await (supabase as any)
+  const { data, error } = await (supabase as Record<string, unknown>)
     .from('subject_catalog')
     .select('*')
     .order('name');
@@ -87,8 +87,8 @@ export async function getSubjectCatalog(): Promise<SubjectCatalog[]> {
 export async function getClassSubjects(
   classId: string,
   level: string
-): Promise<any[]> {
-  const { data, error } = await (supabase as any).rpc('get_class_subjects', {
+): Promise<SubjectCatalog[]> {
+  const { data, error } = await (supabase as Record<string, unknown>).rpc('get_class_subjects', {
     p_class_id: classId,
     p_level: level
   });
@@ -109,7 +109,7 @@ export async function createSubject(
       return { success: false, error: 'Not authenticated' };
     }
 
-    const { data: profile } = await (supabase as any)
+    const { data: profile } = await (supabase as Record<string, unknown>)
       .from('profiles')
       .select('tenant_id')
       .eq('id', user.id)
@@ -119,7 +119,7 @@ export async function createSubject(
       return { success: false, error: 'User profile not found' };
     }
 
-    const { data, error } = await (supabase as any)
+    const { data, error } = await (supabase as Record<string, unknown>)
       .from('subject_catalog')
       .insert({
         ...subjectData,
@@ -131,9 +131,9 @@ export async function createSubject(
     if (error) throw error;
 
     return { success: true, subject: data };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Create subject error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -145,7 +145,7 @@ export async function updateSubject(
   updates: Partial<CreateSubjectData>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as any)
+    const { error } = await (supabase as Record<string, unknown>)
       .from('subject_catalog')
       .update(updates)
       .eq('id', subjectId);
@@ -153,9 +153,9 @@ export async function updateSubject(
     if (error) throw error;
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Update subject error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -166,7 +166,7 @@ export async function deleteSubject(
   subjectId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as any)
+    const { error } = await (supabase as Record<string, unknown>)
       .from('subject_catalog')
       .delete()
       .eq('id', subjectId);
@@ -174,9 +174,9 @@ export async function deleteSubject(
     if (error) throw error;
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Delete subject error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -184,7 +184,7 @@ export async function deleteSubject(
  * Get all option groups
  */
 export async function getOptionGroups(): Promise<SubjectOptionGroup[]> {
-  const { data, error } = await (supabase as any)
+  const { data, error } = await (supabase as Record<string, unknown>)
     .from('subject_option_groups')
     .select('*')
     .order('name');
@@ -205,7 +205,7 @@ export async function createOptionGroup(
       return { success: false, error: 'Not authenticated' };
     }
 
-    const { data: profile } = await (supabase as any)
+    const { data: profile } = await (supabase as Record<string, unknown>)
       .from('profiles')
       .select('tenant_id')
       .eq('id', user.id)
@@ -215,7 +215,7 @@ export async function createOptionGroup(
       return { success: false, error: 'User profile not found' };
     }
 
-    const { data, error } = await (supabase as any)
+    const { data, error } = await (supabase as Record<string, unknown>)
       .from('subject_option_groups')
       .insert({
         ...groupData,
@@ -227,9 +227,9 @@ export async function createOptionGroup(
     if (error) throw error;
 
     return { success: true, group: data };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Create option group error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -239,7 +239,7 @@ export async function createOptionGroup(
 export async function getStudentSubjectEnrollments(
   studentId: string
 ): Promise<StudentSubjectEnrollment[]> {
-  const { data, error } = await (supabase as any)
+  const { data, error } = await (supabase as Record<string, unknown>)
     .from('student_subject_enrollment')
     .select('*')
     .eq('student_id', studentId)
@@ -264,7 +264,7 @@ export async function enrollStudentInSubject(
       return { success: false, error: 'Not authenticated' };
     }
 
-    const { data: profile } = await (supabase as any)
+    const { data: profile } = await (supabase as Record<string, unknown>)
       .from('profiles')
       .select('tenant_id')
       .eq('id', user.id)
@@ -274,7 +274,7 @@ export async function enrollStudentInSubject(
       return { success: false, error: 'User profile not found' };
     }
 
-    const { data, error } = await (supabase as any)
+    const { data, error } = await (supabase as Record<string, unknown>)
       .from('student_subject_enrollment')
       .insert({
         student_id: studentId,
@@ -288,9 +288,9 @@ export async function enrollStudentInSubject(
     if (error) throw error;
 
     return { success: true, enrollment: data };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Enroll student error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -307,7 +307,7 @@ export async function withdrawStudentFromSubject(
       return { success: false, error: 'Not authenticated' };
     }
 
-    const { error } = await (supabase as any)
+    const { error } = await (supabase as Record<string, unknown>)
       .from('student_subject_enrollment')
       .update({
         withdrawn_at: new Date().toISOString(),
@@ -319,9 +319,9 @@ export async function withdrawStudentFromSubject(
     if (error) throw error;
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Withdraw student error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -332,7 +332,7 @@ export async function validateOptionGroupSelections(
   studentId: string,
   groupId: string
 ): Promise<any> {
-  const { data, error } = await (supabase as any).rpc('validate_option_group_selections', {
+  const { data, error } = await (supabase as Record<string, unknown>).rpc('validate_option_group_selections', {
     p_student_id: studentId,
     p_group_id: groupId
   });
@@ -349,7 +349,7 @@ export async function autoEnrollCoreSubjects(
   classId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as any).rpc('auto_enroll_core_subjects', {
+    const { error } = await (supabase as Record<string, unknown>).rpc('auto_enroll_core_subjects', {
       p_student_id: studentId,
       p_class_id: classId
     });
@@ -357,8 +357,8 @@ export async function autoEnrollCoreSubjects(
     if (error) throw error;
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Auto-enroll core subjects error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }

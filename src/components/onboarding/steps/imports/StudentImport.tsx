@@ -125,7 +125,7 @@ export function StudentImport({
 
     return lines.slice(1).map((line, index) => {
       const values = line.split(",");
-      const row: any = { row: index + 2 }; // +2 because row 1 is headers and we're 0-indexed
+      const row: unknown = { row: index + 2 }; // +2 because row 1 is headers and we're 0-indexed
 
       headers.forEach((header, i) => {
         row[header] = values[i]?.trim() || "";
@@ -151,9 +151,9 @@ export function StudentImport({
             return;
           }
 
-          const headers = jsonData[0].map((h: any) => String(h).trim().toLowerCase());
-          const parsed = jsonData.slice(1).map((values: any[], index: number) => {
-            const row: any = { row: index + 2 };
+          const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
+          const parsed = jsonData.slice(1).map((values: unknown[], index: number) => {
+            const row: unknown = { row: index + 2 };
             headers.forEach((header: string, i: number) => {
               row[header] = values[i] ? String(values[i]).trim() : "";
             });
@@ -161,8 +161,8 @@ export function StudentImport({
           });
 
           resolve(parsed);
-        } catch (error: any) {
-          reject(new Error(`Failed to parse Excel file: ${error.message}`));
+        } catch (error: unknown) {
+          reject(new Error(`Failed to parse Excel file: ${(error instanceof Error ? error.message : String(error))}`));
         }
       };
 
@@ -220,10 +220,10 @@ export function StudentImport({
           variant: "destructive",
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to parse file",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to parse file",
         variant: "destructive",
       });
     } finally {
@@ -326,11 +326,11 @@ export function StudentImport({
           if (studentError) throw studentError;
 
           result.successful++;
-        } catch (error: any) {
+        } catch (error: unknown) {
           result.errors.push({
             row: student.row,
             field: "import",
-            message: error.message,
+            message: (error instanceof Error ? error.message : String(error)),
           });
           result.failed++;
         }
@@ -352,10 +352,10 @@ export function StudentImport({
         });
         onComplete();
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Import Failed",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     } finally {

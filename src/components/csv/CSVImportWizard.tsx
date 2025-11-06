@@ -106,7 +106,7 @@ export function CSVImportWizard() {
         success: importResult.success,
         failed: importResult.failed,
         errors: formattedErrors,
-        credentials: (importResult as any).credentials,
+        credentials: (importResult as unknown).credentials,
       });
 
       if (importResult.success > 0) {

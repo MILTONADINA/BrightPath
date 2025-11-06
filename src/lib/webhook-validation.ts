@@ -105,7 +105,7 @@ export function validateWebhookTimestamp(
  * Parse and validate M-Pesa callback signature
  */
 export function validateMpesaCallback(
-  payload: any,
+  payload: Record<string, unknown>,
   expectedShortcode?: string
 ): { valid: boolean; error?: string } {
   // Validate required fields

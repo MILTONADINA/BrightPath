@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { Checkbox } from "@/components/ui/checkbox";
 
 interface StudentCardProps {
-  student: any;
+  student: unknown;
   isSelected?: boolean;
   onSelect?: (id: string, selected: boolean) => void;
   onDelete?: (id: string) => void;

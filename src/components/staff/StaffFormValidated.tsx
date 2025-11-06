@@ -44,7 +44,7 @@ export function StaffFormValidated({
         <FieldError error={form.getFieldError("full_name")} />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="email">Email *</Label>
           <Input
@@ -72,7 +72,7 @@ export function StaffFormValidated({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="department_id">Department *</Label>
           <Select
@@ -109,7 +109,7 @@ export function StaffFormValidated({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="date_of_birth">Date of Birth</Label>
           <Input

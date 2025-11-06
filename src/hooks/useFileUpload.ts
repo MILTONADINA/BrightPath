@@ -35,8 +35,8 @@ export function useFileUpload() {
       setUploadProgress(100);
       toast.success("File uploaded successfully");
       return urlData.publicUrl;
-    } catch (error: any) {
-      toast.error(`Upload failed: ${error.message}`);
+    } catch (error: unknown) {
+      toast.error(`Upload failed: ${(error instanceof Error ? error.message : String(error))}`);
       return null;
     } finally {
       setIsUploading(false);
@@ -53,8 +53,8 @@ export function useFileUpload() {
 
       toast.success("File deleted successfully");
       return true;
-    } catch (error: any) {
-      toast.error(`Delete failed: ${error.message}`);
+    } catch (error: unknown) {
+      toast.error(`Delete failed: ${(error instanceof Error ? error.message : String(error))}`);
       return false;
     }
   };
@@ -66,8 +66,8 @@ export function useFileUpload() {
       if (error) throw error;
 
       return data;
-    } catch (error: any) {
-      toast.error(`Download failed: ${error.message}`);
+    } catch (error: unknown) {
+      toast.error(`Download failed: ${(error instanceof Error ? error.message : String(error))}`);
       return null;
     }
   };

@@ -18,7 +18,7 @@ export interface OfflinePack {
   department_id: string | null;
   class_section_id: string | null;
   term_id: string | null;
-  manifest: any;
+  manifest: Record<string, unknown>;
   size_bytes: number | null;
   file_count: number;
   version: number;
@@ -37,7 +37,7 @@ export function useOfflinePacks(classSectionId?: string) {
     queryKey: ["offline-packs", classSectionId, profile?.tenant_id],
     queryFn: async () => {
       let query = supabase
-        .from("offline_packs" as any)
+        .from("offline_packs")
         .select("*")
         .eq("tenant_id", profile?.tenant_id!)
         .eq("is_published", true)
@@ -57,7 +57,7 @@ export function useOfflinePacks(classSectionId?: string) {
   const createMutation = useMutation({
     mutationFn: async (packData: Omit<OfflinePack, 'id' | 'created_at' | 'tenant_id' | 'download_count' | 'version'>) => {
       const { data, error } = await supabase
-        .from("offline_packs" as any)
+        .from("offline_packs")
         .insert({
           ...packData,
           tenant_id: profile?.tenant_id!,
@@ -75,19 +75,19 @@ export function useOfflinePacks(classSectionId?: string) {
         description: "Content is now available for offline download.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to create offline pack",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },
   });
 
   const downloadMutation = useMutation({
-    mutationFn: async ({ packId, deviceInfo }: { packId: string; deviceInfo: any }) => {
+    mutationFn: async ({ packId, deviceInfo }: { packId: string; deviceInfo: Record<string, unknown> }) => {
       const { data, error } = await supabase
-        .from("offline_pack_downloads" as any)
+        .from("offline_pack_downloads")
         .insert({
           pack_id: packId,
           user_id: profile?.id!,
@@ -99,7 +99,7 @@ export function useOfflinePacks(classSectionId?: string) {
       if (error) throw error;
 
       // Increment download count
-      await supabase.rpc("increment_pack_downloads" as any, { pack_id: packId });
+      await supabase.rpc("increment_pack_downloads", { pack_id: packId });
 
       return data;
     },
@@ -110,10 +110,10 @@ export function useOfflinePacks(classSectionId?: string) {
         description: "Offline pack is being downloaded to your device.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Download failed",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },

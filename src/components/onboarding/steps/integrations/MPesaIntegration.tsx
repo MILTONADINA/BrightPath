@@ -91,10 +91,10 @@ export function MPesaIntegration({
           variant: "destructive",
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       const result: TestResult = {
         success: false,
-        message: error.message || "Test failed",
+        message: (error instanceof Error ? error.message : String(error)) || "Test failed",
         timestamp: new Date().toISOString(),
       };
       setTestResult(result);
@@ -146,11 +146,11 @@ export function MPesaIntegration({
       });
 
       onComplete();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Failed to save M-Pesa settings:", error);
       toast({
         title: "Error",
-        description: error.message || "Failed to save M-Pesa settings",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to save M-Pesa settings",
         variant: "destructive",
       });
     } finally {

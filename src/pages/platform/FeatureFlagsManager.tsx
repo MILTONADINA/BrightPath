@@ -24,7 +24,7 @@ export default function FeatureFlagsManager() {
 
   const toggleMutation = useMutation({
     mutationFn: ({ key, value }: { key: string; value: boolean }) =>
-      featureFlags.toggle(key as any, value),
+      featureFlags.toggle(key as unknown, value),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["platform-feature-flags"] });
       toast({
@@ -78,7 +78,7 @@ export default function FeatureFlagsManager() {
           {flags?.map((flag) => {
             const isEnabled = typeof flag.value === "boolean" 
               ? flag.value 
-              : (flag.value as any) === true;
+              : (flag.value as unknown) === true;
             
             return (
               <div

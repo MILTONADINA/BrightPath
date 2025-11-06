@@ -160,7 +160,7 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
         .eq("persona", "owner")
         .single();
 
-      const existingMetadata = (existingState?.metadata as any) || {};
+      const existingMetadata = (existingState?.metadata as unknown) || {};
 
       // Save group configuration to onboarding state metadata
       const { error: stateError } = await supabase
@@ -187,7 +187,7 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
       });
 
       onNext();
-    } catch (error: any) {
+    } catch (error: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Failed to save group configuration:", error);
       toast({

@@ -28,7 +28,7 @@ const Dashboard = () => {
     }
   }, [authLoading, hasRole, navigate]);
   const [schoolName, setSchoolName] = useState<string>("");
-  
+
   // Enable real-time notifications
   useRealtimeNotifications(user?.id);
 
@@ -52,35 +52,35 @@ const Dashboard = () => {
   }, [profile?.tenant_id]);
 
   const stats = [
-    { 
-      label: "Total Students", 
-      value: isLoading ? "..." : dashboardStats?.totalStudents.toString() || "0", 
-      change: "+12%", 
-      icon: Users, 
+    {
+      label: "Total Students",
+      value: isLoading ? "..." : dashboardStats?.totalStudents.toString() || "0",
+      change: "+12%",
+      icon: Users,
       color: "text-primary",
       onClick: () => navigate("/students")
     },
-    { 
-      label: "Active Courses", 
-      value: isLoading ? "..." : dashboardStats?.activeCourses.toString() || "0", 
-      change: "+3", 
-      icon: BookOpen, 
+    {
+      label: "Active Courses",
+      value: isLoading ? "..." : dashboardStats?.activeCourses.toString() || "0",
+      change: "+3",
+      icon: BookOpen,
       color: "text-accent",
       onClick: () => navigate("/academic-setup")
     },
-    { 
-      label: "Pending Fees", 
-      value: isLoading ? "..." : `KES ${(dashboardStats?.pendingFees || 0).toLocaleString()}`, 
-      change: "-8%", 
-      icon: DollarSign, 
+    {
+      label: "Pending Fees",
+      value: isLoading ? "..." : `KES ${(dashboardStats?.pendingFees || 0).toLocaleString()}`,
+      change: "-8%",
+      icon: DollarSign,
       color: "text-destructive",
       onClick: () => navigate("/fees")
     },
-    { 
-      label: "Avg. Attendance", 
-      value: isLoading ? "..." : `${dashboardStats?.attendancePercentage || 0}%`, 
-      change: "+2%", 
-      icon: TrendingUp, 
+    {
+      label: "Avg. Attendance",
+      value: isLoading ? "..." : `${dashboardStats?.attendancePercentage || 0}%`,
+      change: "+2%",
+      icon: TrendingUp,
       color: "text-success",
       onClick: () => navigate("/attendance")
     },
@@ -99,16 +99,18 @@ const Dashboard = () => {
         </div>
 
         {/* Stats Grid with Staggered Animation */}
-        <div className="grid gap-6 sm:gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-          {stats.map((stat, index) => (
-            <Card 
-              key={index} 
-              className="group transition-all duration-300 hover:shadow-lg hover:-translate-y-1 animate-fade-in cursor-pointer touch-manipulation"
-              style={{ animationDelay: `${index * 100}ms` }}
-              onClick={stat.onClick}
-            >
-              <CardHeader className="flex flex-row items-center justify-between pb-4 sm:pb-3 md:pb-2">
-                <CardTitle className="text-base sm:text-sm md:text-base font-medium text-muted-foreground transition-colors group-hover:text-foreground">
+        <section aria-labelledby="stats-heading">
+          <h2 id="stats-heading" className="sr-only">Statistics Overview</h2>
+          <div className="grid gap-6 sm:gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            {stats.map((stat, index) => (
+              <Card
+                key={index}
+                className="group transition-all duration-300 hover:shadow-lg hover:-translate-y-1 animate-fade-in cursor-pointer touch-manipulation"
+                style={{ animationDelay: `${index * 100}ms` }}
+                onClick={stat.onClick}
+              >
+                <CardHeader className="flex flex-row items-center justify-between pb-4 sm:pb-3 md:pb-2">
+                  <CardTitle className="text-base sm:text-sm md:text-base font-medium text-muted-foreground transition-colors group-hover:text-foreground">
                   {stat.label}
                 </CardTitle>
                 <div className="h-14 w-14 sm:h-12 sm:w-12 md:h-10 md:w-10 min-h-[56px] sm:min-h-[48px] md:min-h-[40px] min-w-[56px] sm:min-w-[48px] md:min-w-[40px] rounded-lg bg-primary/10 flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/20">
@@ -130,15 +132,18 @@ const Dashboard = () => {
                   <span>from last month</span>
                 </p>
               </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        <div className="grid gap-6 sm:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-          {/* Quick Actions */}
-          <div className="md:col-span-2 lg:col-span-2 animate-slide-up" style={{ animationDelay: "400ms" }}>
-            <QuickActions />
+              </Card>
+            ))}
           </div>
+        </section>
+
+        <section aria-labelledby="dashboard-actions-heading">
+          <h2 id="dashboard-actions-heading" className="sr-only">Dashboard Actions and Information</h2>
+          <div className="grid gap-6 sm:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+            {/* Quick Actions */}
+            <div className="md:col-span-2 lg:col-span-2 animate-slide-up" style={{ animationDelay: "400ms" }}>
+              <QuickActions />
+            </div>
 
           {/* Upcoming Events */}
           <div className="md:col-span-2 lg:col-span-1 animate-slide-up" style={{ animationDelay: "500ms" }}>

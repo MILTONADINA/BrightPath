@@ -31,8 +31,8 @@ function sendToAnalytics(metric: WebVitalMetric) {
   }
 
   // Send to Sentry for performance monitoring
-  if (typeof window !== 'undefined' && (window as any).Sentry) {
-    const Sentry = (window as any).Sentry;
+  if (typeof window !== 'undefined' && (window as unknown).Sentry) {
+    const Sentry = (window as unknown).Sentry;
 
     // Use Sentry's performance API for better tracking
     if (Sentry.setMeasurement) {
@@ -70,8 +70,8 @@ function sendToAnalytics(metric: WebVitalMetric) {
   });
 
   // Send to Google Analytics if available
-  if (typeof window !== 'undefined' && (window as any).gtag) {
-    (window as any).gtag('event', metric.name, {
+  if (typeof window !== 'undefined' && (window as unknown).gtag) {
+    (window as unknown).gtag('event', metric.name, {
       event_category: 'Web Vitals',
       value: Math.round(metric.name === 'CLS' ? metric.value * 1000 : metric.value),
       event_label: metric.id,

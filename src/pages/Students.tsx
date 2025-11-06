@@ -25,6 +25,7 @@ import { EnrollStudentDialog } from "@/components/students/EnrollStudentDialog";
 import { BulkEnrollDialog } from "@/components/students/BulkEnrollDialog";
 import { PromoteStudentsDialog } from "@/components/students/PromoteStudentsDialog";
 import { useExport } from "@/hooks/useExport";
+import { FeatureGate } from "@/components/ui/FeatureGate";
 
 const Students = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -63,16 +64,18 @@ const Students = () => {
             </p>
           </div>
           <div className="flex flex-wrap gap-4 sm:gap-2">
-            <Button
-              variant="outline"
-              size="default"
-              onClick={() => exportToCSV(students as unknown as Record<string, unknown>[] || [], "students")}
-              disabled={!students?.length}
-              className="min-h-[56px] sm:min-h-[44px]"
-            >
-              <Download className="mr-4 sm:mr-2 h-8 w-8 sm:h-4 sm:w-4" />
-              <span className="text-lg sm:text-base">Export</span>
-            </Button>
+            <FeatureGate featureKey="bulk_operations">
+              <Button
+                variant="outline"
+                size="default"
+                onClick={() => exportToCSV(students as unknown as Record<string, unknown>[] || [], "students")}
+                disabled={!students?.length}
+                className="min-h-[56px] sm:min-h-[44px]"
+              >
+                <Download className="mr-4 sm:mr-2 h-8 w-8 sm:h-4 sm:w-4" />
+                <span className="text-lg sm:text-base">Export</span>
+              </Button>
+            </FeatureGate>
             <Button
               variant="accent"
               size="default"

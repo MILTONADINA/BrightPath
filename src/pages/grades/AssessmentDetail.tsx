@@ -129,7 +129,7 @@ export default function AssessmentDetail() {
     );
   }
 
-  const gradeCount = (assessment.grades as any)?.[0]?.count || 0;
+  const gradeCount = (assessment.grades as unknown)?.[0]?.count || 0;
 
   return (
     <DashboardLayout>
@@ -285,7 +285,7 @@ export default function AssessmentDetail() {
           <CardContent>
             <GradeWorkflowActions
               assessmentId={assessment.id}
-              currentStatus={((assessment as any).grade_status || "draft") as GradeStatus}
+              currentStatus={((assessment as unknown).grade_status || "draft") as GradeStatus}
               courseId={assessment.course_id || ""}
               departmentId={assessment.courses?.department_id}
               onStatusChange={() => refetch()}

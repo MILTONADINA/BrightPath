@@ -21,7 +21,7 @@ export function lazyLoadImage(img: HTMLImageElement) {
 }
 
 // Debounce function for search inputs - returns cleanup function
-export function debounce<T extends (...args: any[]) => any>(
+export function debounce<T extends (...args: unknown[]) => any>(
   func: T,
   wait: number
 ): { execute: (...args: Parameters<T>) => void; cancel: () => void } {
@@ -45,7 +45,7 @@ export function debounce<T extends (...args: any[]) => any>(
 }
 
 // Throttle function for scroll events - returns cleanup function
-export function throttle<T extends (...args: any[]) => any>(
+export function throttle<T extends (...args: unknown[]) => any>(
   func: T,
   limit: number
 ): { execute: (...args: Parameters<T>) => void; cancel: () => void } {
@@ -75,9 +75,9 @@ export function throttle<T extends (...args: any[]) => any>(
 }
 
 // Memoization helper
-export function memoize<T extends (...args: any[]) => any>(fn: T): T {
+export function memoize<T extends (...args: unknown[]) => any>(fn: T): T {
   const cache = new Map();
-  return ((...args: any[]) => {
+  return ((...args: unknown[]) => {
     const key = JSON.stringify(args);
     if (cache.has(key)) {
       return cache.get(key);
@@ -131,7 +131,7 @@ export function preloadCriticalResources(urls: string[]) {
 }
 
 // Utility: Set/get with expiry using secure storage
-export async function setWithExpiry(key: string, value: any, ttlMs: number) {
+export async function setWithExpiry(key: string, value: unknown, ttlMs: number) {
   const { secureStorage } = await import('./secure-storage');
   await secureStorage.setItem(key, value, ttlMs / 60000); // Convert ms to minutes
 }

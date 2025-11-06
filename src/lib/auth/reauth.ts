@@ -23,12 +23,12 @@ export async function checkReauthRequired(
   try {
     // Always check last reauth time
     const required = await isReauthRequired(userId);
-    
+
     // Log the check
     if (required) {
       await logSensitiveAction(userId, actionType, entityType, null, false);
     }
-    
+
     return required;
   } catch (error) {
     console.error('Check reauth error:', error);
@@ -44,7 +44,7 @@ export async function performReauth(
 ): Promise<ReauthResult> {
   try {
     const { data: { user }, error } = await supabase.auth.getUser();
-    
+
     if (error || !user) {
       return {
         required: true,
@@ -89,12 +89,13 @@ export async function performReauth(
       required: false,
       success: true
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Reauth error:', error);
+    const message = error instanceof Error ? error.message : 'Re-authentication failed';
     return {
       required: true,
       success: false,
-      error: error.message || 'Re-authentication failed'
+      error: message
     };
   }
 }
@@ -121,7 +122,7 @@ export async function logSensitiveAction(
 
     if (!profile) return;
 
-    await (supabase as any)
+    await (supabase as Record<string, unknown>)
       .from('sensitive_action_log')
       .insert({
         tenant_id: profile.tenant_id,
@@ -157,5 +158,5 @@ export const SENSITIVE_ENTITIES = {
  * Check if entity type is sensitive
  */
 export function isSensitiveEntity(entityType: string): boolean {
-  return Object.values(SENSITIVE_ENTITIES).includes(entityType as any);
+  return Object.values(SENSITIVE_ENTITIES).includes(entityType as typeof SENSITIVE_ENTITIES[keyof typeof SENSITIVE_ENTITIES]);
 }

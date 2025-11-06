@@ -57,7 +57,7 @@ export function usePWAInstall() {
     };
 
     await supabase
-      .from("pwa_installations" as any)
+      .from("pwa_installations")
       .insert({
         user_id: profile?.id || null,
         tenant_id: profile.tenant_id,

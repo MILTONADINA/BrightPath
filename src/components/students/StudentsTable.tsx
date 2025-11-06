@@ -165,7 +165,8 @@ export function StudentsTable({
   // Desktop table view
   return (
     <div className="border rounded-lg overflow-hidden">
-      <Table>
+      <div className="overflow-x-auto">
+        <Table role="table" aria-label="Students list">
         <TableHeader>
           <TableRow>
             {onSelectionChange && (
@@ -275,6 +276,7 @@ export function StudentsTable({
           ))}
         </TableBody>
       </Table>
+      </div>
     </div>
   );
 }

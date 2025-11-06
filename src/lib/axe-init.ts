@@ -10,11 +10,11 @@ export async function initializeAxe() {
     const axe = await import('@axe-core/react');
     const React = await import('react');
     const ReactDOM = await import('react-dom');
-    
-    // @ts-ignore - axe-core types
+
+    // @ts-expect-error - axe-core types
     axe.default(React, ReactDOM, 1000);
-    
-    console.log('[A11Y] Axe accessibility checks enabled');
+
+    console.warn('[A11Y] Axe accessibility checks enabled');
   } catch (error) {
     console.warn('[A11Y] Failed to initialize axe-core:', error);
   }

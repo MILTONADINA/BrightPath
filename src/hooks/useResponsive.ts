@@ -19,9 +19,9 @@ export function useResponsive() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const isMobile = windowSize.width < breakpoints.tablet;
-  const isTablet = windowSize.width >= breakpoints.tablet && windowSize.width < breakpoints.laptop;
-  const isDesktop = windowSize.width >= breakpoints.laptop;
+  const isMobile = windowSize.width < breakpoints.md;
+  const isTablet = windowSize.width >= breakpoints.md && windowSize.width < breakpoints.lg;
+  const isDesktop = windowSize.width >= breakpoints.lg;
 
   return {
     windowSize,

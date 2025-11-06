@@ -29,12 +29,12 @@ export function useMFA() {
       if (!user?.id) return [];
 
       const { data, error } = await supabase
-        .from("user_mfa" as any)
+        .from("user_mfa")
         .select("id, user_id, method, is_verified, created_at, verified_at, last_used_at")
         .eq("user_id", user.id);
 
       if (error) throw error;
-      return data as any as MFAMethod[];
+      return (data || []) as MFAMethod[];
     },
     enabled: !!user?.id,
   });
@@ -47,7 +47,7 @@ export function useMFA() {
       const secret = method === 'totp' ? generateTOTPSecret() : undefined;
 
       const { data, error } = await supabase
-        .from("user_mfa" as any)
+        .from("user_mfa")
         .insert({
           user_id: user.id,
           method,
@@ -67,10 +67,10 @@ export function useMFA() {
         description: "Please verify your MFA method to activate it.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to setup MFA",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },
@@ -80,7 +80,7 @@ export function useMFA() {
     mutationFn: async ({ id, code }: { id: string; code: string }) => {
       // In production, verify code against secret server-side
       const { error } = await supabase
-        .from("user_mfa" as any)
+        .from("user_mfa")
         .update({
           is_verified: true,
           verified_at: new Date().toISOString(),
@@ -96,10 +96,10 @@ export function useMFA() {
         description: "Your MFA method is now active.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Verification failed",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },
@@ -108,7 +108,7 @@ export function useMFA() {
   const removeMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from("user_mfa" as any)
+        .from("user_mfa")
         .delete()
         .eq("id", id);
 
@@ -120,10 +120,10 @@ export function useMFA() {
         title: "MFA method removed",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to remove MFA",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },

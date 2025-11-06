@@ -36,7 +36,7 @@ export function useBroadcastLogs() {
     queryKey: ["broadcast-logs", profile?.tenant_id],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("broadcast_logs" as any)
+        .from("broadcast_logs")
         .select("*")
         .eq("tenant_id", profile?.tenant_id!)
         .order("created_at", { ascending: false })
@@ -58,7 +58,7 @@ export function useBroadcastLogs() {
       recipientCount: number;
     }) => {
       const { data, error } = await supabase
-        .from("broadcast_logs" as any)
+        .from("broadcast_logs")
         .insert({
           tenant_id: profile?.tenant_id!,
           organization_id: null,
@@ -83,10 +83,10 @@ export function useBroadcastLogs() {
         description: "Your message is being sent to recipients.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to create broadcast",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },
@@ -94,13 +94,13 @@ export function useBroadcastLogs() {
 
   const updateBroadcastMutation = useMutation({
     mutationFn: async ({ id, sentCount, deliveredCount, failedCount }: { id: string; sentCount?: number; deliveredCount?: number; failedCount?: number }) => {
-      const updates: any = {};
+      const updates: unknown = {};
       if (sentCount !== undefined) updates.sent_count = sentCount;
       if (deliveredCount !== undefined) updates.delivered_count = deliveredCount;
       if (failedCount !== undefined) updates.failed_count = failedCount;
 
       const { error } = await supabase
-        .from("broadcast_logs" as any)
+        .from("broadcast_logs")
         .update(updates)
         .eq("id", id);
 

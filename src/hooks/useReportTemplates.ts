@@ -15,9 +15,9 @@ export interface ReportTemplate {
   name: string;
   description: string | null;
   report_type: 'finance' | 'academic' | 'attendance' | 'enrollment' | 'custom';
-  query_config: any;
-  visualization_config: any;
-  filters: any;
+  query_config: unknown;
+  visualization_config: unknown;
+  filters: unknown;
   is_public: boolean;
   created_by: string | null;
   created_at: string;
@@ -33,7 +33,7 @@ export function useReportTemplates() {
     queryKey: ["report-templates", profile?.tenant_id],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("report_templates" as any)
+        .from("report_templates")
         .select("*")
         .eq("tenant_id", profile?.tenant_id!)
         .order("created_at", { ascending: false });
@@ -47,7 +47,7 @@ export function useReportTemplates() {
   const createMutation = useMutation({
     mutationFn: async (templateData: Omit<ReportTemplate, 'id' | 'created_at' | 'updated_at' | 'tenant_id' | 'created_by'>) => {
       const { data, error } = await supabase
-        .from("report_templates" as any)
+        .from("report_templates")
         .insert({
           ...templateData,
           tenant_id: profile?.tenant_id!,
@@ -66,10 +66,10 @@ export function useReportTemplates() {
         description: "You can now use this template to generate reports.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to create template",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },
@@ -78,7 +78,7 @@ export function useReportTemplates() {
   const updateMutation = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<ReportTemplate> & { id: string }) => {
       const { error } = await supabase
-        .from("report_templates" as any)
+        .from("report_templates")
         .update(updates)
         .eq("id", id);
 
@@ -90,10 +90,10 @@ export function useReportTemplates() {
         title: "Template updated",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to update template",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },
@@ -102,7 +102,7 @@ export function useReportTemplates() {
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from("report_templates" as any)
+        .from("report_templates")
         .delete()
         .eq("id", id);
 
@@ -114,10 +114,10 @@ export function useReportTemplates() {
         title: "Template deleted",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to delete template",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },

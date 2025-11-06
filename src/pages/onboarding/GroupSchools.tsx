@@ -107,7 +107,7 @@ export default function GroupSchools() {
       });
 
       navigate("/dashboard");
-    } catch (error: any) {
+    } catch (error: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error adding schools:", error);
       toast({

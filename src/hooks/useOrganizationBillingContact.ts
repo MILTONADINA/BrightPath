@@ -31,7 +31,7 @@ export function useOrganizationBillingContact(organizationId?: string) {
 
       try {
         const { data, error } = await supabase
-          .from("organization_billing_contacts" as any)
+          .from("organization_billing_contacts")
           .select(`
             id,
             organization_id,
@@ -52,7 +52,7 @@ export function useOrganizationBillingContact(organizationId?: string) {
           return null;
         }
 
-        return (data as any) as OrganizationBillingContact | null;
+        return (data as unknown) as OrganizationBillingContact | null;
         } catch (err) {
           import('@/lib/production-logger').then(({ prodConsole }) => {
             prodConsole.warn('Billing contact query failed:', err);
@@ -67,7 +67,7 @@ export function useOrganizationBillingContact(organizationId?: string) {
   const upsertContact = useMutation({
     mutationFn: async (contactData: Partial<OrganizationBillingContact>) => {
       const { data, error } = await supabase
-        .from("organization_billing_contacts" as any)
+        .from("organization_billing_contacts")
         .upsert(contactData)
         .select()
         .maybeSingle();

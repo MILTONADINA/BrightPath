@@ -119,14 +119,14 @@ export function CourseMaterialsTable({ searchQuery }: CourseMaterialsTableProps)
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-2">
-                  <Button variant="ghost" size="sm">
-                    <Eye className="h-4 w-4" />
+                  <Button variant="ghost" size="sm" aria-label={`View ${material.title}`}>
+                    <Eye className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                  <Button variant="ghost" size="sm">
-                    <Download className="h-4 w-4" />
+                  <Button variant="ghost" size="sm" aria-label={`Download ${material.title}`}>
+                    <Download className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                  <Button variant="ghost" size="sm">
-                    <Trash2 className="h-4 w-4" />
+                  <Button variant="ghost" size="sm" aria-label={`Delete ${material.title}`}>
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
               </TableCell>
@@ -134,6 +134,7 @@ export function CourseMaterialsTable({ searchQuery }: CourseMaterialsTableProps)
           ))}
         </TableBody>
       </Table>
+      </div>
     </div>
   );
 }

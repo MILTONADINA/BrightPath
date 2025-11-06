@@ -43,7 +43,7 @@ export function StudentFormValidated({
         <FieldError error={form.getFieldError("full_name")} />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input
@@ -71,7 +71,7 @@ export function StudentFormValidated({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="date_of_birth">Date of Birth *</Label>
           <Input
@@ -106,7 +106,7 @@ export function StudentFormValidated({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="admission_number">Admission Number *</Label>
           <Input
@@ -151,7 +151,7 @@ export function StudentFormValidated({
         <FieldError error={form.getFieldError("guardian_name")} />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="guardian_phone">Guardian Phone *</Label>
           <Input

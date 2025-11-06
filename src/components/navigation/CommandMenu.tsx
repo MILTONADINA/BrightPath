@@ -27,7 +27,7 @@ import {
 
 interface CommandItem {
   label: string;
-  icon: any;
+  icon: unknown;
   action: () => void;
   keywords?: string[];
 }

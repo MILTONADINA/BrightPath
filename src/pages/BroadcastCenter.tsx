@@ -51,7 +51,7 @@ export default function BroadcastCenter() {
     });
   };
 
-  const getStatusIcon = (log: any) => {
+  const getStatusIcon = (log: unknown) => {
     if (log.sent_at) {
       const successRate = log.delivered_count / log.sent_count;
       if (successRate > 0.9) return <CheckCircle2 className="h-4 w-4 text-green-500" />;
@@ -96,7 +96,7 @@ export default function BroadcastCenter() {
                   <Label htmlFor="broadcast_type">Broadcast Scope</Label>
                   <Select
                     value={formData.broadcast_type}
-                    onValueChange={(value: any) => setFormData({ ...formData, broadcast_type: value })}
+                    onValueChange={(value: unknown) => setFormData({ ...formData, broadcast_type: value })}
                   >
                     <SelectTrigger>
                       <SelectValue />

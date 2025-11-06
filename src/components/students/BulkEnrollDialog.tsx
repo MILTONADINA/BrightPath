@@ -13,7 +13,7 @@ import { Users, Loader2 } from "lucide-react";
 interface BulkEnrollDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  students: any[];
+  students: unknown[];
 }
 
 export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDialogProps) {

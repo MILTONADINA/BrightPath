@@ -49,14 +49,14 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
         // Resume existing onboarding
         setState({
           ...existingState,
-          completed_steps: (existingState.completed_steps as any) || [],
-          skipped_steps: (existingState.skipped_steps as any) || [],
-          metadata: (existingState.metadata as any) || {},
+          completed_steps: (existingState.completed_steps as number[]) || [],
+          skipped_steps: (existingState.skipped_steps as SkippedStep[]) || [],
+          metadata: (existingState.metadata as Record<string, unknown>) || {},
         } as OnboardingState);
-        
+
         const hoursSinceStart =
           (Date.now() - new Date(existingState.started_at).getTime()) / (1000 * 60 * 60);
-        
+
         await Analytics.trackOnboardingResumed(
           existingState.current_step.toString(),
           hoursSinceStart,
@@ -78,18 +78,18 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
         };
 
         // Try insert, handle race creating duplicate gracefully
-        let createdState: any | null = null;
+        let createdState: OnboardingState | null = null;
         try {
           const insertResult = await supabase
             .from("onboarding_state")
             .insert(newState)
             .select()
             .single();
-          if (insertResult.error) throw insertResult.error as any;
-          createdState = insertResult.data;
-        } catch (err: any) {
+          if (insertResult.error) throw insertResult.error;
+          createdState = insertResult.data as OnboardingState;
+        } catch (err: unknown) {
           // If another process created it concurrently, load it instead of erroring
-          const isDuplicate = err?.code === "23505" || String(err?.message || "").includes("duplicate key value");
+          const isDuplicate = (err as { code?: string; message?: string })?.code === "23505" || String((err as { message?: string })?.message || "").includes("duplicate key value");
           if (isDuplicate) {
             const { data: concurrentState, error: refetchErr } = await supabase
               .from("onboarding_state")
@@ -106,9 +106,9 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
 
         setState({
           ...createdState,
-          completed_steps: (createdState.completed_steps as any) || [],
-          skipped_steps: (createdState.skipped_steps as any) || [],
-          metadata: (createdState.metadata as any) || {},
+          completed_steps: (createdState.completed_steps as number[]) || [],
+          skipped_steps: (createdState.skipped_steps as SkippedStep[]) || [],
+          metadata: (createdState.metadata as Record<string, unknown>) || {},
         } as OnboardingState);
 
         await Analytics.trackOnboardingStarted(persona, correlationId, "direct");
@@ -131,7 +131,7 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
     try {
       const { error } = await supabase
         .from("onboarding_state")
-        .update(updates as any)
+        .update(updates as Partial<OnboardingState>)
         .eq("id", state.id);
 
       if (error) throw error;

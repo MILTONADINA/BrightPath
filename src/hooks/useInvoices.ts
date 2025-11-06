@@ -24,19 +24,19 @@ export function useCreateInvoice() {
         p_term_id: params.term_id,
         p_due_date: params.due_date,
         p_notes: params.notes || "",
-        p_items: params.items as any,
+        p_items: params.items as Array<{ description: string; amount: number; fee_profile_id?: string }>,
       });
 
       if (error) throw error;
-      
-      const result = data as any;
+
+      const result = data as { success?: boolean; error?: string; invoice_number?: string };
       if (!result?.success) {
         throw new Error(result?.error || "Failed to create invoice");
       }
 
       return result;
     },
-    onSuccess: (data: any) => {
+    onSuccess: (data: { invoice_number?: string }) => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       toast.success(`Invoice ${data.invoice_number} created successfully`);
     },

@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { CustomPlanBuilder } from "@/components/pricing/CustomPlanBuilder";
 import { STANDALONE_BASE_PRICES, GROUP_BASE_PRICES } from "@/lib/pricing/constants";
+import { NavBar } from "@/components/shared/NavBar";
 import { Loader2 } from "lucide-react";
 import {
   GraduationCap,
@@ -150,7 +151,7 @@ const Index = () => {
     loadData();
   }, []);
 
-  const getFeatureDisplay = (featureKey: string, featureValue: any) => {
+  const getFeatureDisplay = (featureKey: string, featureValue: unknown) => {
     if (typeof featureValue === 'string') {
       return featureKey.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
     }
@@ -162,9 +163,7 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Navigation */}
-      <nav className={`sticky top-0 z-50 border-b bg-background/80 backdrop-blur-sm supports-[backdrop-filter]:bg-background/60 transition-shadow duration-300 ${
-        scrolled ? 'shadow-md' : ''
-      }`}>
+      <NavBar scrolled={scrolled}>
         <div className="container mx-auto px-4 sm:px-6">
           <div className="flex h-18 sm:h-16 items-center justify-between">
             <div className="flex items-center gap-3 sm:gap-2">
@@ -220,7 +219,7 @@ const Index = () => {
             </div>
           </div>
         )}
-      </nav>
+      </NavBar>
 
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b bg-gradient-to-b from-background via-background to-muted/20">

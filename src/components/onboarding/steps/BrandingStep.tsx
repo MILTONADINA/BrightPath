@@ -97,10 +97,10 @@ export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepPr
       });
 
       onNext();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to save branding settings",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to save branding settings",
         variant: "destructive",
       });
     } finally {

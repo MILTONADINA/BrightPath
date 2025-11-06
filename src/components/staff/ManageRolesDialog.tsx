@@ -45,7 +45,7 @@ export function ManageRolesDialog({
         .eq("user_id", staffId);
 
       if (error) throw error;
-      return data.map((r: any) => r.role);
+      return data.map((r: unknown) => r.role);
     },
     enabled: open && !!staffId,
   });
@@ -73,7 +73,7 @@ export function ManageRolesDialog({
           user_id: staffId,
           tenant_id: profile.tenant_id,
           school_id: profile.school_id,
-          role: role as any,
+          role: role as unknown,
         }))
       );
 
@@ -85,8 +85,8 @@ export function ManageRolesDialog({
       toast.success("Roles updated successfully");
       onOpenChange(false);
     },
-    onError: (error: any) => {
-      toast.error(error.message || "Failed to update roles");
+    onError: (error: unknown) => {
+      toast.error((error instanceof Error ? error.message : String(error)) || "Failed to update roles");
     },
   });
 

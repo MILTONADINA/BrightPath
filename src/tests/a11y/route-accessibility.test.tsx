@@ -124,13 +124,15 @@ describe('Route Accessibility Tests', () => {
 
       const results = await axe(container, {
         rules: {
-          'keyboard': { enabled: true },
+          'focus-order-semantics': { enabled: true },
+          'tabindex': { enabled: true },
+          'focusable-no-name': { enabled: true },
           'color-contrast': { enabled: false },
         },
       });
 
       const keyboardViolations = results.violations.filter(
-        (v) => v.id === 'keyboard' || v.id === 'focus-order-semantics'
+        (v) => v.id === 'focus-order-semantics' || v.id === 'tabindex' || v.id === 'focusable-no-name'
       );
       expect(keyboardViolations.length).toBe(0);
     });
@@ -330,7 +332,7 @@ describe('Route Accessibility Tests', () => {
 
   describe('Skip links', () => {
     it('should have skip link present', async () => {
-      const SkipToContent = (await import('@/components/accessibility/SkipToContent')).default;
+      const { SkipToContent } = await import('@/components/accessibility/SkipToContent');
       const { container } = renderWithProviders(<SkipToContent />);
 
       const results = await axe(container);
@@ -403,13 +405,14 @@ describe('Route Accessibility Tests', () => {
 
       const results = await axe(container, {
         rules: {
-          'keyboard': { enabled: true },
+          'focus-order-semantics': { enabled: true },
+          'keyboard': { enabled: false }, // Not a valid rule in this axe-core version
           'color-contrast': { enabled: false },
         },
       });
 
       const keyboardViolations = results.violations.filter(
-        (v) => v.id === 'keyboard' || v.id === 'focus-order-semantics'
+        (v) => v.id === 'focus-order-semantics' || v.id === 'tabindex' || v.id === 'focusable-no-name'
       );
       expect(keyboardViolations.length).toBe(0);
     });
@@ -518,9 +521,9 @@ describe('Route Accessibility Tests', () => {
 
   describe('Finance Tables', () => {
     it('should have no accessibility violations on payments page', async () => {
-      const FinancePaymentsModule = await import('@/pages/finance/FinancePayments');
-      const FinancePayments = FinancePaymentsModule.default || FinancePaymentsModule;
-      const { container } = renderWithProviders(<FinancePayments />);
+      const PaymentsReceiptsModule = await import('@/pages/finance/PaymentsReceipts');
+      const PaymentsReceipts = PaymentsReceiptsModule.default || PaymentsReceiptsModule;
+      const { container } = renderWithProviders(<PaymentsReceipts />);
 
       const results = await axe(container, {
         rules: {
@@ -536,9 +539,9 @@ describe('Route Accessibility Tests', () => {
     });
 
     it('should have no accessibility violations on receipts page', async () => {
-      const FinanceReceiptsModule = await import('@/pages/finance/FinanceReceipts');
-      const FinanceReceipts = FinanceReceiptsModule.default || FinanceReceiptsModule;
-      const { container } = renderWithProviders(<FinanceReceipts />);
+      const PaymentsReceiptsModule = await import('@/pages/finance/PaymentsReceipts');
+      const PaymentsReceipts = PaymentsReceiptsModule.default || PaymentsReceiptsModule;
+      const { container } = renderWithProviders(<PaymentsReceipts />);
 
       const results = await axe(container, {
         rules: {
@@ -554,9 +557,9 @@ describe('Route Accessibility Tests', () => {
     });
 
     it('should have accessible table markup on finance pages', async () => {
-      const FinancePaymentsModule = await import('@/pages/finance/FinancePayments');
-      const FinancePayments = FinancePaymentsModule.default || FinancePaymentsModule;
-      const { container } = renderWithProviders(<FinancePayments />);
+      const PaymentsReceiptsModule = await import('@/pages/finance/PaymentsReceipts');
+      const PaymentsReceipts = PaymentsReceiptsModule.default || PaymentsReceiptsModule;
+      const { container } = renderWithProviders(<PaymentsReceipts />);
 
       const results = await axe(container, {
         rules: {
@@ -574,9 +577,9 @@ describe('Route Accessibility Tests', () => {
     });
 
     it('should have proper heading hierarchy on finance pages', async () => {
-      const FinancePaymentsModule = await import('@/pages/finance/FinancePayments');
-      const FinancePayments = FinancePaymentsModule.default || FinancePaymentsModule;
-      const { container } = renderWithProviders(<FinancePayments />);
+      const PaymentsReceiptsModule = await import('@/pages/finance/PaymentsReceipts');
+      const PaymentsReceipts = PaymentsReceiptsModule.default || PaymentsReceiptsModule;
+      const { container } = renderWithProviders(<PaymentsReceipts />);
 
       const results = await axe(container, {
         rules: {

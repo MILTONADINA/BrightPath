@@ -118,7 +118,7 @@ export class ErrorHandler {
           originalContext: context,
           errorDetails: appError.details,
           timestamp: appError.timestamp.toISOString(),
-        } as any,
+        } as Record<string, unknown>,
       });
     } catch (logError) {
       // Silent fail for logging errors - don't interrupt user flow

@@ -21,7 +21,7 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
   const { data: structures, isLoading } = useQuery({
     queryKey: ["fee-structures", searchQuery],
     queryFn: async () => {
-      let query = (supabase as any)
+      let query = (supabase as Record<string, unknown>)
         .from("fee_structures")
         .select(`
           id,
@@ -65,8 +65,9 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
   }
 
   return (
-    <div className="border rounded-lg">
-      <Table>
+    <div className="border rounded-lg overflow-hidden">
+      <div className="overflow-x-auto">
+        <Table role="table" aria-label="Fee structures list">
         <TableHeader>
           <TableRow>
             <TableHead>Name</TableHead>
@@ -77,7 +78,7 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {structures.map((structure: any) => (
+          {structures.map((structure: unknown) => (
             <TableRow key={structure.id}>
               <TableCell className="font-medium">{structure.name}</TableCell>
               <TableCell>${Number(structure.amount).toLocaleString()}</TableCell>
@@ -89,11 +90,11 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-2">
-                  <Button size="sm" variant="ghost">
-                    <Edit className="h-4 w-4" />
+                  <Button size="sm" variant="ghost" aria-label={`Edit ${structure.name}`}>
+                    <Edit className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                  <Button size="sm" variant="ghost">
-                    <Trash2 className="h-4 w-4" />
+                  <Button size="sm" variant="ghost" aria-label={`Delete ${structure.name}`}>
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
               </TableCell>
@@ -101,6 +102,7 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
           ))}
         </TableBody>
       </Table>
+      </div>
     </div>
   );
 }

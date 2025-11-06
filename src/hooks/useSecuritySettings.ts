@@ -12,17 +12,17 @@ export interface SecuritySettings {
   two_factor_enabled: boolean;
   two_factor_method: 'sms' | 'email' | 'authenticator' | null;
   two_factor_phone: string | null;
-  
+
   // Session Settings
   session_timeout_minutes: number;
   auto_logout_enabled: boolean;
   remember_device_enabled: boolean;
-  
+
   // Privacy Settings
   profile_visibility: 'private' | 'school' | 'public';
   data_sharing_enabled: boolean;
   analytics_tracking_enabled: boolean;
-  
+
   // Security Alerts
   login_alerts_enabled: boolean;
   password_change_alerts_enabled: boolean;
@@ -59,8 +59,8 @@ export function useSecuritySettings() {
       }
 
       try {
-        const { data, error } = await supabase
-          .from("user_security_settings" as any)
+        const { data, error } = await (supabase as Record<string, unknown>)
+          .from("user_security_settings")
           .select(`
             id,
             user_id,
@@ -101,8 +101,8 @@ export function useSecuritySettings() {
         throw new Error("User not authenticated");
       }
 
-      const { data, error } = await supabase
-        .from("user_security_settings" as any)
+      const { data, error } = await (supabase as Record<string, unknown>)
+        .from("user_security_settings")
         .upsert({
           user_id: user.id,
           tenant_id: profile.tenant_id,

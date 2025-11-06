@@ -23,7 +23,7 @@ export async function checkQuotaAvailable(
   counterKey: string,
   increment: number = 1
 ): Promise<QuotaStatus> {
-  const { data, error } = await supabase.rpc('check_quota_available' as any, {
+  const { data, error } = await supabase.rpc("check_quota_available", {
     p_tenant_id: tenantId,
     p_counter_key: counterKey,
     p_increment: increment
@@ -52,7 +52,7 @@ export async function incrementUsage(
 
   // Check if counter exists for this period
   const { data: existing } = await supabase
-    .from('usage_counters' as any)
+    .from("usage_counters")
     .select('*')
     .eq('tenant_id', tenantId)
     .eq('counter_key', counterKey)
@@ -62,9 +62,9 @@ export async function incrementUsage(
 
   if (existing) {
     // Update existing counter
-    const existingData = existing as any;
+    const existingData = existing as { id: string; current_value: number };
     const { error } = await supabase
-      .from('usage_counters' as any)
+      .from("usage_counters")
       .update({
         current_value: existingData.current_value + incrementBy
       })
@@ -74,7 +74,7 @@ export async function incrementUsage(
   } else {
     // Create new counter for this period
     const { error } = await supabase
-      .from('usage_counters' as any)
+      .from("usage_counters")
       .insert({
         tenant_id: tenantId,
         counter_key: counterKey,
@@ -99,7 +99,7 @@ export async function getCurrentUsage(
   const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
 
   const { data, error } = await supabase
-    .from('usage_counters' as any)
+    .from("usage_counters")
     .select('current_value')
     .eq('tenant_id', tenantId)
     .eq('counter_key', counterKey)
@@ -112,7 +112,7 @@ export async function getCurrentUsage(
     return 0;
   }
 
-  const usageData = data as any;
+  const usageData = data as { current_value?: number } | null;
   return usageData?.current_value || 0;
 }
 

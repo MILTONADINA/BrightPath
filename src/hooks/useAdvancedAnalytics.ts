@@ -51,7 +51,7 @@ export function useAttendancePatterns(classSectionId?: string, startDate?: strin
         consecutiveAbsences: number;
       }>();
 
-      data?.forEach((record: any) => {
+      data?.forEach((record: unknown) => {
         const studentId = record.student_id;
         if (!studentStats.has(studentId)) {
           studentStats.set(studentId, {
@@ -132,7 +132,7 @@ export function usePerformanceTrends(studentId?: string, termId?: string) {
         monthlyScores: Record<string, number[]>;
       }> = {};
 
-      grades.forEach((g: any) => {
+      grades.forEach((g: unknown) => {
         const courseId = g.assessment?.course?.id;
         const courseName = g.assessment?.course?.name || "Unknown";
         const month = new Date(g.created_at).toISOString().slice(0, 7);
@@ -262,8 +262,8 @@ export function useClassComparison() {
       if (!classes) return [];
 
       const classStats = await Promise.all(
-        classes.map(async (cls: any) => {
-          const studentIds = cls.enrollments?.map((e: any) => e.student_id) || [];
+        classes.map(async (cls: unknown) => {
+          const studentIds = cls.enrollments?.map((e: unknown) => e.student_id) || [];
 
           if (studentIds.length === 0) {
             return {
@@ -585,7 +585,7 @@ export function useClassPerformanceComparison(academicYearId: string) {
             classId: classSection.id,
             className: classSection.name,
             averagePerformance: averagePercentage,
-            studentCount: new Set(grades?.map((g: any) => g.student_id)).size,
+            studentCount: new Set(grades?.map((g: unknown) => g.student_id)).size,
             assessmentCount: grades?.length || 0,
           };
         })

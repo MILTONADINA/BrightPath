@@ -54,8 +54,10 @@ export default function EventsList({ selectedDate }: EventsListProps) {
   }
 
   return (
-    <Table>
-      <TableHeader>
+    <div className="border rounded-lg overflow-hidden">
+      <div className="overflow-x-auto">
+        <Table role="table" aria-label="Calendar events list">
+          <TableHeader>
         <TableRow>
           <TableHead>Title</TableHead>
           <TableHead>Type</TableHead>
@@ -99,5 +101,7 @@ export default function EventsList({ selectedDate }: EventsListProps) {
         )}
       </TableBody>
     </Table>
+      </div>
+    </div>
   );
 }

@@ -109,7 +109,7 @@ export function CourseUnitsImport({
 
     return lines.slice(1).map((line, index) => {
       const values = line.split(',').map(v => v.trim());
-      const row: any = { row: index + 2 };
+      const row: unknown = { row: index + 2 };
 
       headers.forEach((header, i) => {
         const value = values[i];
@@ -134,9 +134,9 @@ export function CourseUnitsImport({
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
           const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as any[][];
 
-          const headers = jsonData[0].map((h: any) => String(h).trim().toLowerCase());
+          const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
           const parsed = jsonData.slice(1).map((row, index) => {
-            const rowData: any = { row: index + 2 };
+            const rowData: unknown = { row: index + 2 };
             headers.forEach((header, i) => {
               const value = row[i];
               if (header === 'credits' || header === 'order_number') {
@@ -205,10 +205,10 @@ export function CourseUnitsImport({
           variant: "destructive",
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to parse file",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to parse file",
         variant: "destructive",
       });
     } finally {
@@ -309,11 +309,11 @@ export function CourseUnitsImport({
           if (insertError) throw insertError;
 
           result.successful++;
-        } catch (error: any) {
+        } catch (error: unknown) {
           result.errors.push({
             row: unit.row,
             field: "general",
-            message: error.message || "Failed to import unit",
+            message: (error instanceof Error ? error.message : String(error)) || "Failed to import unit",
           });
           result.failed++;
         }
@@ -329,10 +329,10 @@ export function CourseUnitsImport({
         });
         onComplete();
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Import Failed",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     } finally {

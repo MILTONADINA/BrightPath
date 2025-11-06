@@ -47,7 +47,7 @@ const STATUS_CONFIG: Record<
   {
     label: string;
     color: string;
-    icon: any;
+    icon: unknown;
     description: string;
   }
 > = {
@@ -110,7 +110,7 @@ export function GradeWorkflowActions({
       newStatus: GradeStatus;
       comments: string;
     }) => {
-      const updateData: any = { grade_status: newStatus };
+      const updateData: unknown = { grade_status: newStatus };
 
       // Set appropriate timestamp and comment fields
       if (newStatus === "submitted") {
@@ -144,10 +144,10 @@ export function GradeWorkflowActions({
       setComments("");
       onStatusChange?.();
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Error",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },
@@ -172,8 +172,8 @@ export function GradeWorkflowActions({
       status: GradeStatus;
       label: string;
       description: string;
-      variant: any;
-      icon: any;
+      variant: unknown;
+      icon: unknown;
       canPerform: boolean;
     }> = [];
 

@@ -96,13 +96,13 @@ export function useTenantConfig() {
   const getTenantId = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return null;
-    
+
     const { data } = await supabase
       .from("profiles")
       .select("tenant_id")
       .eq("id", user.id)
       .maybeSingle();
-    
+
     return data?.tenant_id || null;
   };
 
@@ -110,7 +110,7 @@ export function useTenantConfig() {
     queryKey: ["tenant-config"],
     queryFn: async () => {
       const tenantId = await getTenantId();
-      
+
       if (!tenantId) {
         return DEFAULT_CONFIG;
       }
@@ -134,7 +134,7 @@ export function useTenantConfig() {
       }
 
       // Merge with defaults to ensure all fields present
-      const cfg = data.config as any;
+      const cfg = data.config as Record<string, unknown>;
       return {
         currency: { ...DEFAULT_CONFIG.currency, ...cfg.currency },
         phone: { ...DEFAULT_CONFIG.phone, ...cfg.phone },
@@ -163,15 +163,15 @@ export function useTenantConfig() {
 
   const formatPhone = (phone: string): string => {
     const cfg = config?.phone || DEFAULT_CONFIG.phone;
-    
+
     // Remove all non-digit characters
     const digits = phone.replace(/\D/g, '');
-    
+
     // If starts with country code, use as-is
     if (digits.startsWith(cfg.dial_code.replace('+', ''))) {
       return `${cfg.dial_code} ${digits.slice(cfg.dial_code.length - 1).replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3')}`;
     }
-    
+
     // Otherwise, add dial code
     return `${cfg.dial_code} ${digits.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3')}`;
   };
@@ -202,7 +202,7 @@ export function useTenantConfig() {
     locale: config?.locale || DEFAULT_CONFIG.locale,
     grading: config?.grading || DEFAULT_CONFIG.grading,
     isLoading,
-    
+
     // Helper functions
     formatCurrency,
     formatPhone,

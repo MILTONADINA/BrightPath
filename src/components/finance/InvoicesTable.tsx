@@ -81,8 +81,10 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
   }
 
   return (
-    <Table>
-      <TableHeader>
+    <div className="border rounded-lg overflow-hidden">
+      <div className="overflow-x-auto">
+        <Table role="table" aria-label="Invoices list">
+          <TableHeader>
         <TableRow>
           <TableHead>Invoice #</TableHead>
           <TableHead>Student</TableHead>
@@ -143,5 +145,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
         )}
       </TableBody>
     </Table>
+      </div>
+    </div>
   );
 }

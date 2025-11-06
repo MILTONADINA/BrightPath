@@ -27,7 +27,7 @@ export default function TransportManagement() {
     queryKey: ["transport-routes"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("transport_routes" as any)
+        .from("transport_routes")
         .select("id, route_name, driver_name, driver_phone, vehicle_number, capacity, fee_amount, created_at, updated_at")
         .order("route_name");
       if (error) throw error;
@@ -47,7 +47,7 @@ export default function TransportManagement() {
         .single();
 
       const { data, error } = await supabase
-        .from("transport_routes" as any)
+        .from("transport_routes")
         .insert([{ ...route, tenant_id: profile?.tenant_id }])
         .select()
         .single();
@@ -173,7 +173,7 @@ export default function TransportManagement() {
                   <TableCell colSpan={5} className="text-center">No routes found</TableCell>
                 </TableRow>
               ) : (
-                routes?.map((route: any) => (
+                routes?.map((route: unknown) => (
                   <TableRow key={route.id}>
                     <TableCell className="font-medium">{route.route_name}</TableCell>
                     <TableCell>

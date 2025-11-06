@@ -149,7 +149,7 @@ export default function UsersRoles() {
                       <TableCell>{user.phone || 'N/A'}</TableCell>
                       <TableCell>
                         <div className="flex gap-1 flex-wrap">
-                          {user.user_roles?.map((ur: any, idx: number) => (
+                          {user.user_roles?.map((ur: unknown, idx: number) => (
                             <Badge key={idx} variant="outline">
                               {ur.role.replace('_', ' ')}
                             </Badge>

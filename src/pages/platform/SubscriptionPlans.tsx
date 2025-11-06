@@ -21,7 +21,7 @@ export default function SubscriptionPlans() {
     queryKey: ["plan-catalog"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("plan_catalog" as any)
+        .from("plan_catalog")
         .select("*")
         .order("sort_order", { ascending: true });
 
@@ -34,7 +34,7 @@ export default function SubscriptionPlans() {
     queryKey: ["plan-features"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("plan_features" as any)
+        .from("plan_features")
         .select("*");
 
       if (error) throw error;
@@ -45,7 +45,7 @@ export default function SubscriptionPlans() {
   const deletePlan = useMutation({
     mutationFn: async (planId: string) => {
       const { error } = await supabase
-        .from("plan_catalog" as any)
+        .from("plan_catalog")
         .delete()
         .eq("id", planId);
 
@@ -69,7 +69,7 @@ export default function SubscriptionPlans() {
   }
 
   const getPlanFeatures = (planId: string) => {
-    return planFeatures?.filter((f: any) => f.plan_id === planId) || [];
+    return planFeatures?.filter((f: unknown) => f.plan_id === planId) || [];
   };
 
   return (
@@ -88,9 +88,9 @@ export default function SubscriptionPlans() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {plans?.map((plan: any) => {
+        {plans?.map((plan: unknown) => {
           const features = getPlanFeatures(plan.id);
-          const enabledFeatures = features.filter((f: any) => f.is_enabled);
+          const enabledFeatures = features.filter((f: unknown) => f.is_enabled);
 
           return (
             <Card key={plan.id} className={!plan.is_active ? "opacity-60" : ""}>
@@ -141,7 +141,7 @@ export default function SubscriptionPlans() {
                 <div className="space-y-2">
                   <p className="text-sm font-medium">Features ({enabledFeatures.length})</p>
                   <div className="space-y-1">
-                    {enabledFeatures.slice(0, 5).map((feature: any) => (
+                    {enabledFeatures.slice(0, 5).map((feature: unknown) => (
                       <div key={feature.id} className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">{feature.feature_key}</span>
                         {feature.limit_value && (

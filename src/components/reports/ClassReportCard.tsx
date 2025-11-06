@@ -63,14 +63,14 @@ export function ClassReportCard() {
 
       if (enrollResult.error) throw enrollResult.error;
 
-      const studentIds = enrollResult.data?.map((e: any) => e.student_id) || [];
+      const studentIds = enrollResult.data?.map((e: unknown) => e.student_id) || [];
       
       // Get student profiles separately
       const profileResult = await query.from("profiles")
         .select("id, full_name")
-        .in("id", enrollResult.data?.map((e: any) => e.students?.profile_id).filter(Boolean) || []);
+        .in("id", enrollResult.data?.map((e: unknown) => e.students?.profile_id).filter(Boolean) || []);
 
-      const profileMap = new Map(profileResult.data?.map((p: any) => [p.id, p.full_name]) || []);
+      const profileMap = new Map(profileResult.data?.map((p: unknown) => [p.id, p.full_name]) || []);
       
       const gradesResult = await query.from("grades")
         .select("score, student_id, assessment_id")
@@ -79,23 +79,23 @@ export function ClassReportCard() {
       if (gradesResult.error) throw gradesResult.error;
 
       // Get assessment details separately
-      const assessmentIds = [...new Set(gradesResult.data?.map((g: any) => g.assessment_id).filter(Boolean))] as string[];
+      const assessmentIds = [...new Set(gradesResult.data?.map((g: unknown) => g.assessment_id).filter(Boolean))] as string[];
       const assessResult = await query.from("assessments")
         .select("id, title, term_id")
         .in("id", assessmentIds)
         .eq("term_id", selectedTerm);
 
-      const assessmentMap = new Map(assessResult.data?.map((a: any) => [a.id, a]) || []);
+      const assessmentMap = new Map(assessResult.data?.map((a: unknown) => [a.id, a]) || []);
 
       // Enrich grades with assessment data
-      const enrichedGrades = gradesResult.data?.map((g: any) => ({
+      const enrichedGrades = gradesResult.data?.map((g: unknown) => ({
         ...g,
         assessments: assessmentMap.get(g.assessment_id)
       })) || [];
 
       // Calculate statistics
       const totalStudents = enrollResult.data?.length || 0;
-      const scores = enrichedGrades?.map((g: any) => g.score).filter((s: any) => s != null) || [];
+      const scores = enrichedGrades?.map((g: unknown) => g.score).filter((s: unknown) => s != null) || [];
       const avgScore = scores.length > 0 
         ? scores.reduce((sum: number, score: number) => sum + score, 0) / scores.length 
         : 0;
@@ -125,8 +125,8 @@ export function ClassReportCard() {
       return;
     }
 
-    const exportData = performanceData.grades.map((grade: any) => {
-      const enrollment = performanceData.students.find((s: any) => s.student_id === grade.student_id);
+    const exportData = performanceData.grades.map((grade: unknown) => {
+      const enrollment = performanceData.students.find((s: unknown) => s.student_id === grade.student_id);
       const profileId = enrollment?.students?.profile_id;
       const studentName = performanceData.profileMap?.get(profileId) || 'N/A';
       
@@ -166,7 +166,7 @@ export function ClassReportCard() {
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {classes?.map((cls: any) => (
+                  {classes?.map((cls: unknown) => (
                     <SelectItem key={cls.id} value={cls.id}>
                       {cls.name}
                     </SelectItem>
@@ -182,7 +182,7 @@ export function ClassReportCard() {
                   <SelectValue placeholder="Select term" />
                 </SelectTrigger>
                 <SelectContent>
-                  {terms?.map((term: any) => (
+                  {terms?.map((term: unknown) => (
                     <SelectItem key={term.id} value={term.id}>
                       {term.name}
                     </SelectItem>

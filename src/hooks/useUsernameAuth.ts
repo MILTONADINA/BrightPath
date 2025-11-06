@@ -52,16 +52,17 @@ export function useUsernameAuth() {
 
     try {
       const result = await setUsernameService(user.id, username, displayName);
-      
+
       if (result.success) {
         await loadIdentity();
       }
 
       return result;
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Failed to set username';
       return {
         success: false,
-        error: error.message || 'Failed to set username'
+        error: message
       };
     }
   };
@@ -75,10 +76,11 @@ export function useUsernameAuth() {
         available: validation.valid,
         error: validation.error
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Failed to check username';
       return {
         available: false,
-        error: error.message || 'Failed to check username'
+        error: message
       };
     }
   };

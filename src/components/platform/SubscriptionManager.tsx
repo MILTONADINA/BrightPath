@@ -9,13 +9,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Plus, Edit2, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { 
-  useSubscriptionPlans, 
-  useCreateSubscriptionPlan, 
-  useUpdateSubscriptionPlan, 
+import {
+  useSubscriptionPlans,
+  useCreateSubscriptionPlan,
+  useUpdateSubscriptionPlan,
   useDeleteSubscriptionPlan,
   useSubscriptionAddons,
-  useCreateAddon 
+  useCreateAddon
 } from "@/hooks/useSubscriptionManagement";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 
@@ -23,11 +23,11 @@ export function SubscriptionManager() {
   const [createPlanOpen, setCreatePlanOpen] = useState(false);
   const [editPlanOpen, setEditPlanOpen] = useState(false);
   const [createAddonOpen, setCreateAddonOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<any>(null);
+  const [selectedPlan, setSelectedPlan] = useState<{ id: string; name: string; tier: string; monthly_price: number; annual_price: number; is_active: boolean | null } | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [planToDelete, setPlanToDelete] = useState<string | null>(null);
 
-  // @ts-ignore - Types regenerate after migration
+  // @ts-expect-error - Types regenerate after migration
   const { data: plans, isLoading } = useSubscriptionPlans();
   const { data: addons } = useSubscriptionAddons();
   const createPlan = useCreateSubscriptionPlan();
@@ -158,7 +158,7 @@ export function SubscriptionManager() {
     });
   };
 
-  const openEditDialog = (plan: any) => {
+  const openEditDialog = (plan: unknown) => {
     setSelectedPlan(plan);
     setFormData({
       name: plan.name,
@@ -202,8 +202,8 @@ export function SubscriptionManager() {
                 {isLoading ? (
                   <p>Loading plans...</p>
                 ) : plans && plans.length > 0 ? (
-                  // @ts-ignore - Types regenerate after migration
-                  plans.map((plan: any) => (
+                  // @ts-expect-error - Types regenerate after migration
+                  plans.map((plan: unknown) => (
                     <Card key={plan.id} className="overflow-hidden">
                       <CardHeader className="bg-muted/50">
                         <div className="flex items-start justify-between">
@@ -286,8 +286,8 @@ export function SubscriptionManager() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {addons && addons.length > 0 ? (
-                  // @ts-ignore - Types regenerate after migration
-                  addons.map((addon: any) => (
+                  // @ts-expect-error - Types regenerate after migration
+                  addons.map((addon: unknown) => (
                     <Card key={addon.id}>
                       <CardHeader>
                         <CardTitle className="text-lg">{addon.name}</CardTitle>

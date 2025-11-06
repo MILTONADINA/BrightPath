@@ -20,7 +20,7 @@ export function useRealtimeNotifications(userId: string | undefined) {
           filter: `recipient_id=eq.${userId}`
         },
         (payload) => {
-          const notification = payload.new as any;
+          const notification = payload.new as unknown;
           
           // Show toast for new notification
           toast.info(notification.subject || "New notification", {

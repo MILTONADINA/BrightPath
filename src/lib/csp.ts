@@ -45,8 +45,11 @@ const productionCSP: CSPDirectives = {
   'connect-src': [
     "'self'",
     // Explicit Supabase URL (no wildcards in production)
-    import.meta.env.VITE_SUPABASE_URL || 'https://ffvsnhehnjdgowbubxub.supabase.co',
-    import.meta.env.VITE_SUPABASE_URL?.replace('https://', 'wss://') || 'wss://ffvsnhehnjdgowbubxub.supabase.co',
+    // Use environment variable only - fail if not configured
+    ...(import.meta.env.VITE_SUPABASE_URL ? [
+      import.meta.env.VITE_SUPABASE_URL,
+      import.meta.env.VITE_SUPABASE_URL.replace('https://', 'wss://'),
+    ] : []),
     // Payment providers
     'https://api.stripe.com',
     // Error tracking (explicit domains, no wildcards)
@@ -115,7 +118,7 @@ export function applyCSP(): void {
   document.head.appendChild(meta);
 
   if (isDevelopment) {
-    console.log('[CSP] Applied Content Security Policy (Development Mode)');
+    console.warn('[CSP] Applied Content Security Policy (Development Mode)');
   }
 }
 

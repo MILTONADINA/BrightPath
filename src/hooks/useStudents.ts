@@ -194,7 +194,7 @@ export function useCreateStudent() {
           context: {
             function: "create_student_with_profile",
             data: { full_name: studentData.full_name, email: studentData.email, admission_number: studentData.admission_number },
-          } as any,
+          } as Record<string, unknown>,
         }).then(({ error: logError }) => {
           if (logError) prodConsole.error("Failed to log error:", logError);
         });

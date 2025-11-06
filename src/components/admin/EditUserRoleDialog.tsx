@@ -108,7 +108,7 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
               user_id: user.id,
               tenant_id: profile.tenant_id,
               school_id: profile.school_id,
-              role: role as any,
+              role: role as unknown,
             }))
           );
 
@@ -123,7 +123,7 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       onOpenChange(false);
     },
-    onError: async (error: any) => {
+    onError: async (error: unknown) => {
       const errorMessage = error.message || "Failed to update user";
       toast.error(errorMessage);
       const { prodConsole } = await import("@/lib/production-logger");

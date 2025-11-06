@@ -28,7 +28,7 @@ export default function LibraryManagement() {
     queryFn: async () => {
       // Explicit columns to prevent over-fetching, limit to prevent unbounded queries
       let query = supabase
-        .from("library_books" as any)
+        .from("library_books")
         .select("id, title, author, isbn, publisher, category, total_copies, available_copies, created_at, updated_at")
         .order("title")
         .limit(1000); // Prevent unbounded queries
@@ -58,7 +58,7 @@ export default function LibraryManagement() {
         .single();
 
       const { data, error } = await supabase
-        .from("library_books" as any)
+        .from("library_books")
         .insert([{
           ...book,
           tenant_id: profile?.tenant_id,
@@ -186,7 +186,7 @@ export default function LibraryManagement() {
                   <TableCell colSpan={5} className="text-center">No books found</TableCell>
                 </TableRow>
               ) : (
-                (books as any)?.map((book: any) => (
+                (books as unknown)?.map((book: unknown) => (
                   <TableRow key={book.id}>
                     <TableCell className="font-medium">{book.title}</TableCell>
                     <TableCell>{book.author}</TableCell>

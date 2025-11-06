@@ -29,7 +29,7 @@ export function useHouseholds() {
     queryKey: ["households", profile?.tenant_id],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("households" as any)
+        .from("households")
         .select("*")
         .eq("tenant_id", profile?.tenant_id!)
         .order("household_name", { ascending: true });
@@ -43,7 +43,7 @@ export function useHouseholds() {
   const createMutation = useMutation({
     mutationFn: async (householdData: Omit<Household, 'id' | 'created_at' | 'tenant_id'>) => {
       const { data, error } = await supabase
-        .from("households" as any)
+        .from("households")
         .insert({
           ...householdData,
           tenant_id: profile?.tenant_id!,
@@ -61,10 +61,10 @@ export function useHouseholds() {
         description: "You can now link students to this household.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to create household",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },
@@ -73,7 +73,7 @@ export function useHouseholds() {
   const updateMutation = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<Household> & { id: string }) => {
       const { error } = await supabase
-        .from("households" as any)
+        .from("households")
         .update(updates)
         .eq("id", id);
 
@@ -85,10 +85,10 @@ export function useHouseholds() {
         title: "Household updated",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to update household",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },
@@ -98,7 +98,7 @@ export function useHouseholds() {
     mutationFn: async ({ studentId, householdId }: { studentId: string; householdId: string }) => {
       const { error } = await supabase
         .from("students")
-        .update({ household_id: householdId } as any)
+        .update({ household_id: householdId } as Record<string, unknown>)
         .eq("id", studentId);
 
       if (error) throw error;
@@ -109,10 +109,10 @@ export function useHouseholds() {
         title: "Student linked to household",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to link student",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },

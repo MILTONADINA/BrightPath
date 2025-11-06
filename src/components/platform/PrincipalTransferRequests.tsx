@@ -68,7 +68,7 @@ export function PrincipalTransferRequests() {
   const { data: requests, isLoading } = useQuery({
     queryKey: ["principal-transfer-requests"],
     queryFn: async () => {
-      // @ts-ignore - New table not in types yet
+      // @ts-expect-error - New table not in types yet
       const { data, error } = await supabase
         .from("principal_transfer_requests")
         .select(
@@ -83,7 +83,7 @@ export function PrincipalTransferRequests() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data as any as TransferRequest[];
+      return data as unknown as TransferRequest[];
     },
   });
 
@@ -101,8 +101,8 @@ export function PrincipalTransferRequests() {
       if (!user) throw new Error("Not authenticated");
 
       // Update request status
-      // @ts-ignore - New table not in types yet
-      const { error: updateError } = await (supabase as any)
+      // @ts-expect-error - New table not in types yet
+      const { error: updateError } = await (supabase as Record<string, unknown>)
         .from("principal_transfer_requests")
         .update({
           status: action === "approve" ? "approved" : "rejected",
@@ -139,8 +139,8 @@ export function PrincipalTransferRequests() {
         });
 
         // Record in audit
-        // @ts-ignore - New table not in types yet
-        await (supabase as any).from("role_assignment_audit").insert({
+        // @ts-expect-error - New table not in types yet
+        await (supabase as Record<string, unknown>).from("role_assignment_audit").insert({
           tenant_id: request.tenant_id,
           user_id: request.requested_principal_id,
           role: "principal",
@@ -162,10 +162,10 @@ export function PrincipalTransferRequests() {
       queryClient.invalidateQueries({ queryKey: ["principal-transfer-requests"] });
       closeDialog();
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Error",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },

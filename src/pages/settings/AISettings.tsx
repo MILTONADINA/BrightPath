@@ -35,7 +35,7 @@ export default function AISettings() {
       if (!profile?.tenant_id) return null;
 
       const { data, error } = await supabase
-        .from("ai_settings" as any)
+        .from("ai_settings")
         .select("id, tenant_id, summaries_enabled, templates_enabled, heuristics_enabled, ocr_enabled, speech_enabled, study_aids_enabled, student_privacy_mode, default_tts_language, default_stt_language, created_at, updated_at")
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
@@ -49,7 +49,7 @@ export default function AISettings() {
       // Create default settings if none exist
       if (!data) {
         const { data: newSettings, error: insertError } = await supabase
-          .from("ai_settings" as any)
+          .from("ai_settings")
           .insert({
             tenant_id: profile.tenant_id,
             summaries_enabled: true,
@@ -88,11 +88,11 @@ export default function AISettings() {
 
   // Update settings mutation
   const updateSettings = useMutation({
-    mutationFn: async (updates: any) => {
+    mutationFn: async (updates: unknown) => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
 
       const { error } = await supabase
-        .from("ai_settings" as any)
+        .from("ai_settings")
         .update(updates)
         .eq("tenant_id", profile.tenant_id);
 
@@ -225,7 +225,7 @@ export default function AISettings() {
               </div>
               <Switch
                 id="summaries"
-                checked={(settings as any)?.summaries_enabled ?? true}
+                checked={(settings as unknown)?.summaries_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("summaries_enabled", checked)}
                 disabled={isSaving}
               />
@@ -243,7 +243,7 @@ export default function AISettings() {
               </div>
               <Switch
                 id="templates"
-                checked={(settings as any)?.templates_enabled ?? true}
+                checked={(settings as unknown)?.templates_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("templates_enabled", checked)}
                 disabled={isSaving}
               />
@@ -261,7 +261,7 @@ export default function AISettings() {
               </div>
               <Switch
                 id="heuristics"
-                checked={(settings as any)?.heuristics_enabled ?? true}
+                checked={(settings as unknown)?.heuristics_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("heuristics_enabled", checked)}
                 disabled={isSaving}
               />
@@ -279,7 +279,7 @@ export default function AISettings() {
               </div>
               <Switch
                 id="ocr"
-                checked={(settings as any)?.ocr_enabled ?? true}
+                checked={(settings as unknown)?.ocr_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("ocr_enabled", checked)}
                 disabled={isSaving}
               />
@@ -297,7 +297,7 @@ export default function AISettings() {
               </div>
               <Switch
                 id="speech"
-                checked={(settings as any)?.speech_enabled ?? true}
+                checked={(settings as unknown)?.speech_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("speech_enabled", checked)}
                 disabled={isSaving}
               />
@@ -315,7 +315,7 @@ export default function AISettings() {
               </div>
               <Switch
                 id="study"
-                checked={(settings as any)?.study_aids_enabled ?? true}
+                checked={(settings as unknown)?.study_aids_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("study_aids_enabled", checked)}
                 disabled={isSaving}
               />
@@ -345,7 +345,7 @@ export default function AISettings() {
             </div>
             <Switch
               id="privacy"
-              checked={(settings as any)?.student_privacy_mode ?? true}
+              checked={(settings as unknown)?.student_privacy_mode ?? true}
               onCheckedChange={(checked) => handleToggle("student_privacy_mode", checked)}
               disabled={isSaving}
             />
@@ -368,7 +368,7 @@ export default function AISettings() {
           <div className="space-y-2">
             <Label htmlFor="tts-lang">Text-to-Speech Language</Label>
             <Select
-              value={(settings as any)?.default_tts_language || "en-US"}
+              value={(settings as unknown)?.default_tts_language || "en-US"}
               onValueChange={(value) => handleLanguageChange("default_tts_language", value)}
             >
               <SelectTrigger id="tts-lang">
@@ -388,7 +388,7 @@ export default function AISettings() {
           <div className="space-y-2">
             <Label htmlFor="stt-lang">Speech-to-Text Language</Label>
             <Select
-              value={(settings as any)?.default_stt_language || "en-US"}
+              value={(settings as unknown)?.default_stt_language || "en-US"}
               onValueChange={(value) => handleLanguageChange("default_stt_language", value)}
             >
               <SelectTrigger id="stt-lang">

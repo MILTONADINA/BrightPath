@@ -53,10 +53,10 @@ export function UserInvitationForm() {
       setEmail("");
       setPhone("");
       setRole("");
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error Creating Invitation",
-        description: error.message || "Failed to create user invitation",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to create user invitation",
         variant: "destructive"
       });
     } finally {

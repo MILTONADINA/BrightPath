@@ -91,13 +91,13 @@ export function createCacheKey(...parts: (string | number)[]): string {
 // Decorator for caching function results
 export function Cached(ttl: number = 5 * 60 * 1000) {
   return function (
-    target: any,
+    target: unknown,
     propertyKey: string,
     descriptor: PropertyDescriptor
   ) {
     const originalMethod = descriptor.value;
 
-    descriptor.value = async function (...args: any[]) {
+    descriptor.value = async function (...args: unknown[]) {
       const cacheKey = createCacheKey(propertyKey, ...args);
       
       // Check cache first

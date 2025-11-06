@@ -1,126 +1,135 @@
-// CRITICAL: This script MUST load before any vendor chunks
-// It provides a React polyfill that ensures React is available globally
-// even if vendor chunks try to access it before the entry chunk loads
+// CRITICAL: This script MUST load before ANY module scripts
+// It creates a React placeholder that handles ALL property access and setting
+// This prevents "Cannot set properties of undefined" errors
 
 (function() {
   'use strict';
-
-  // Create a placeholder React object that will be replaced when the real React loads
-  if (typeof window !== 'undefined' && !window.React) {
-    // Create a storage object to hold properties that are set before React loads
-    var reactStorage = {};
-    
-    // Create a proxy that handles both get and set operations
-    var ReactProxy = new Proxy(reactStorage, {
-      get: function(target, prop) {
-        // If React is already loaded, use it
-        if (window.__REACT_LOADED__ && window.React) {
-          return window.React[prop];
-        }
-
-        // If we have a stored value, return it
-        if (target[prop] !== undefined) {
-          return target[prop];
-        }
-
-        // Handle Children property specially - it's an object, not a function
-        if (prop === 'Children') {
-          // Return a proxy for Children that will forward to real React.Children when available
-          if (!target._childrenProxy) {
-            target._childrenProxy = new Proxy({}, {
-              get: function(childrenTarget, childrenProp) {
-                if (window.__REACT_LOADED__ && window.React && window.React.Children) {
-                  return window.React.Children[childrenProp];
-                }
-                // Return a no-op function for Children methods
-                return function() { return arguments[0]; };
-              }
-            });
-          }
-          return target._childrenProxy;
-        }
-
-        // Otherwise, return a function that will wait for React
-        if (typeof prop === 'string' && (prop === 'forwardRef' || prop.startsWith('use') || prop === 'createElement' || prop === 'Fragment')) {
-          return function() {
-            // Wait for React to be available
-            var attempts = 0;
-            var maxAttempts = 100; // 1 second max wait
-
-            function checkReact() {
-              if (window.__REACT_LOADED__ && window.React && window.React[prop]) {
-                return window.React[prop].apply(window.React, arguments);
-              }
-              attempts++;
-              if (attempts < maxAttempts) {
-                // Wait 10ms and try again
-                var start = Date.now();
-                while (Date.now() - start < 10) {
-                  // Busy wait
-                }
-                return checkReact();
-              }
-              throw new Error('React.' + prop + ' is not available. React may not have loaded correctly.');
-            }
-
-            return checkReact();
-          };
-        }
-
-        return undefined;
-      },
-      set: function(target, prop, value) {
-        // CRITICAL: Handle setting properties like React.Children
-        // Store the value in our storage object
-        target[prop] = value;
-        
-        // If React is already loaded, also set it on the real React object
-        if (window.__REACT_LOADED__ && window.React) {
-          try {
-            window.React[prop] = value;
-          } catch (e) {
-            // Ignore errors if React doesn't allow setting this property
-          }
-        }
-        
-        return true; // Indicate success
-      },
-      has: function(target, prop) {
-        // Check if property exists in storage or in real React
-        if (target[prop] !== undefined) {
-          return true;
-        }
-        if (window.__REACT_LOADED__ && window.React) {
-          return prop in window.React;
-        }
-        return false;
+  
+  if (typeof window === 'undefined') return;
+  
+  // Create a comprehensive React placeholder that handles everything
+  var reactStorage = {};
+  var childrenStorage = {};
+  
+  // Create Children object placeholder
+  var ChildrenProxy = new Proxy(childrenStorage, {
+    get: function(target, prop) {
+      if (window.__REACT_LOADED__ && window.React && window.React.Children) {
+        return window.React.Children[prop];
       }
-    });
-
-    // Set the proxy as React
-    window.React = ReactProxy;
-    
-    // When React loads, sync stored properties to the real React object
-    var syncInterval = setInterval(function() {
+      // Return a safe function for Children methods
+      if (typeof prop === 'string') {
+        return function() {
+          if (window.__REACT_LOADED__ && window.React && window.React.Children && window.React.Children[prop]) {
+            return window.React.Children[prop].apply(window.React.Children, arguments);
+          }
+          // Return safe defaults
+          if (prop === 'map' || prop === 'forEach') return function() { return arguments[0]; };
+          if (prop === 'count') return function() { return 0; };
+          if (prop === 'only') return function() { return arguments[0]; };
+          if (prop === 'toArray') return function() { return []; };
+          return function() { return arguments[0]; };
+        };
+      }
+      return undefined;
+    },
+    set: function(target, prop, value) {
+      target[prop] = value;
+      if (window.__REACT_LOADED__ && window.React && window.React.Children) {
+        try {
+          window.React.Children[prop] = value;
+        } catch(e) {}
+      }
+      return true;
+    }
+  });
+  
+  // Create main React proxy
+  var ReactProxy = new Proxy(reactStorage, {
+    get: function(target, prop) {
+      // If React is loaded, use real React
       if (window.__REACT_LOADED__ && window.React && typeof window.React === 'object' && !window.React.__isProxy) {
-        // Sync all stored properties to real React
-        for (var key in reactStorage) {
-          if (reactStorage.hasOwnProperty(key)) {
-            try {
-              window.React[key] = reactStorage[key];
-            } catch (e) {
-              // Ignore errors
-            }
-          }
-        }
-        clearInterval(syncInterval);
+        return window.React[prop];
       }
-    }, 10);
-    
-    // Stop syncing after 5 seconds
-    setTimeout(function() {
-      clearInterval(syncInterval);
-    }, 5000);
-  }
+      
+      // Return stored value if exists
+      if (target[prop] !== undefined) {
+        return target[prop];
+      }
+      
+      // Handle Children specially
+      if (prop === 'Children') {
+        return ChildrenProxy;
+      }
+      
+      // Handle other React APIs
+      if (prop === 'forwardRef' || prop === 'createElement' || prop === 'Fragment' || 
+          (typeof prop === 'string' && prop.startsWith('use'))) {
+        return function() {
+          // Wait for React
+          var maxWait = 2000; // 2 seconds
+          var start = Date.now();
+          while (Date.now() - start < maxWait) {
+            if (window.__REACT_LOADED__ && window.React && window.React[prop]) {
+              return window.React[prop].apply(window.React, arguments);
+            }
+            // Busy wait 1ms
+            var waitStart = Date.now();
+            while (Date.now() - waitStart < 1) {}
+          }
+          throw new Error('React.' + prop + ' not available after ' + maxWait + 'ms');
+        };
+      }
+      
+      return undefined;
+    },
+    set: function(target, prop, value) {
+      // CRITICAL: Always allow setting properties
+      target[prop] = value;
+      
+      // If React is loaded, sync to real React
+      if (window.__REACT_LOADED__ && window.React && typeof window.React === 'object' && !window.React.__isProxy) {
+        try {
+          window.React[prop] = value;
+        } catch(e) {
+          // Ignore errors
+        }
+      }
+      
+      return true;
+    },
+    has: function(target, prop) {
+      if (target[prop] !== undefined) return true;
+      if (window.__REACT_LOADED__ && window.React) {
+        return prop in window.React;
+      }
+      // Always return true for common React properties
+      return prop === 'Children' || prop === 'forwardRef' || prop === 'createElement' || 
+             prop === 'Fragment' || (typeof prop === 'string' && prop.startsWith('use'));
+    }
+  });
+  
+  // Set React immediately
+  window.React = ReactProxy;
+  window.React.__isProxy = true;
+  
+  // Pre-initialize Children
+  reactStorage.Children = ChildrenProxy;
+  
+  // Monitor for real React and sync
+  var syncCheck = setInterval(function() {
+    if (window.__REACT_LOADED__ && window.React && typeof window.React === 'object' && !window.React.__isProxy) {
+      // Sync all stored properties
+      for (var key in reactStorage) {
+        if (reactStorage.hasOwnProperty(key) && key !== '__isProxy') {
+          try {
+            window.React[key] = reactStorage[key];
+          } catch(e) {}
+        }
+      }
+      clearInterval(syncCheck);
+    }
+  }, 10);
+  
+  setTimeout(function() { clearInterval(syncCheck); }, 5000);
 })();
-

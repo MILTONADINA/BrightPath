@@ -5,13 +5,19 @@ import { componentTagger } from "lovable-tagger";
 
 /**
  * Plugin to ensure proper chunk loading order and prevent TDZ/React errors
- * Ensures: vendor-react -> vendor-zod -> vendor-forms -> all other vendor chunks
  * CRITICAL: This plugin ensures React loads before any other vendor chunks
+ * Strategy: Keep React in entry chunk, ensure all vendor chunks depend on entry chunk
  */
 function chunkOrderPlugin() {
   return {
     name: 'chunk-order-tdz-fix',
     generateBundle(options, bundle) {
+      // Find entry chunk (should contain React)
+      const entryChunks = Object.entries(bundle).filter(([name, asset]) => 
+        asset.type === 'chunk' && 
+        (name.includes('index-') || name.includes('main') || asset.isEntry)
+      );
+      
       // Find all vendor chunks
       const chunks = Object.entries(bundle).filter(([_, asset]) => asset.type === 'chunk');
       const reactChunkEntry = chunks.find(([name]) => name.includes('vendor-react'));
@@ -24,7 +30,29 @@ function chunkOrderPlugin() {
         !name.includes('vendor-forms')
       );
       
-      // Ensure ALL vendor chunks depend on vendor-react (React must load first)
+      // If React is in entry chunk, make all vendor chunks depend on entry chunk
+      if (entryChunks.length > 0) {
+        const [entryChunkName, entryChunk] = entryChunks[0];
+        
+        // Make ALL vendor chunks depend on entry chunk (which contains React)
+        const allVendorChunks = [
+          ...(reactChunkEntry ? [reactChunkEntry] : []),
+          ...(zodChunkEntry ? [zodChunkEntry] : []),
+          ...(formsChunkEntry ? [formsChunkEntry] : []),
+          ...otherVendorChunks
+        ];
+        
+        allVendorChunks.forEach(([chunkName, chunk]) => {
+          if (chunk.type === 'chunk' && chunkName !== entryChunkName) {
+            if (!chunk.imports) chunk.imports = [];
+            if (!chunk.imports.includes(entryChunkName)) {
+              chunk.imports.push(entryChunkName);
+            }
+          }
+        });
+      }
+      
+      // Also ensure vendor chunks depend on vendor-react if it exists separately
       if (reactChunkEntry) {
         const [reactChunkName, reactChunk] = reactChunkEntry;
         
@@ -61,20 +89,9 @@ function chunkOrderPlugin() {
             if (!chunk.imports.includes(reactChunkName)) {
               chunk.imports.push(reactChunkName);
             }
-            // Also ensure vendor-other explicitly imports from vendor-react
-            // This creates a hard dependency that Rollup will respect
-            if (chunkName.includes('vendor-other') && reactChunk.type === 'chunk') {
-              // Force a dependency by ensuring vendor-other has vendor-react in its imports
-              // Rollup will then ensure vendor-react loads before vendor-other
-            }
           }
         });
       }
-    },
-    // Use writeBundle to modify the HTML output and ensure proper script order
-    writeBundle(options, bundle) {
-      // This hook runs after all chunks are written
-      // We can't modify the HTML here, but we've ensured dependencies are set
     },
   };
 }
@@ -163,6 +180,15 @@ export default defineConfig(({ mode }) => ({
         // Ensure React is in the main entry chunk or loads first
         entryFileNames: 'assets/index-[hash].js',
         manualChunks(id, { getModuleInfo }) {
+          // CRITICAL: DO NOT split React from the main entry chunk
+          // React MUST be in the same chunk as main.tsx to ensure it loads synchronously
+          // This prevents "Cannot read properties of undefined (reading 'forwardRef')" errors
+          // Check if this is the main entry point
+          if (id.includes('main.tsx') || id.includes('App.tsx')) {
+            // Don't split React from main entry - return null to keep it in entry chunk
+            return null;
+          }
+          
           // Route-based code splitting for better performance
           if (id.includes('/routes/') || id.includes('/pages/')) {
             const routeMatch = id.match(/\/(routes|pages)\/([^/]+)/);
@@ -177,11 +203,14 @@ export default defineConfig(({ mode }) => ({
             return 'vendor-web-vitals';
           }
 
-          // Handle vendor chunks - React MUST be in its own chunk that loads first
+          // Handle vendor chunks - BUT DO NOT split React from main entry
           if (id.includes('node_modules')) {
-            // React and react-dom MUST be together and load first
+            // CRITICAL: Do NOT split React/ReactDOM - keep in entry chunk
+            // This ensures React is available synchronously before any vendor chunks load
             if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('\\react\\') || id.includes('\\react-dom\\')) {
-              return 'vendor-react';
+              // NEVER split React - always keep it in entry chunk
+              // This prevents "Cannot read properties of undefined (reading 'forwardRef')" errors
+              return null;
             }
             // React Router and other React-dependent UI libraries
             if (id.includes('react-router') || id.includes('sonner')) {

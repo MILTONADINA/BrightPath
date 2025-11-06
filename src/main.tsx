@@ -10,11 +10,11 @@ import "./index.css";
 if (typeof window !== 'undefined') {
   // Mark React as loaded immediately
   (window as any).__REACT_LOADED__ = true;
-  
+
   // Expose React globally - this is CRITICAL for vendor-other and other chunks
   (window as any).React = React;
   (window as any).ReactDOM = { createRoot };
-  
+
   // Also expose commonly used React APIs that libraries might access at module init time
   (window as any).ReactForwardRef = React.forwardRef;
   (window as any).ReactUseState = React.useState;

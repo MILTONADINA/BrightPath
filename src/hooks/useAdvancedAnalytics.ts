@@ -354,7 +354,7 @@ export function useStudentsAtRisk() {
             class_sections(name)
           )
         `)
-        .eq("profile.tenant_id", profile?.tenant_id!)
+        .eq("profile.tenant_id", profile?.tenant_id || "")
         .eq("status", "active");
 
       if (!students) return [];

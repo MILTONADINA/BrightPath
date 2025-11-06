@@ -41,11 +41,11 @@ export function RoleSwitcher() {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {(userRoles as any[]).map((roleAssignment: unknown) => {
+          {userRoles.map((roleAssignment) => {
             const level = getRoleLevel(roleAssignment.role);
             return (
               <SelectItem
-                key={`${roleAssignment.role}-${roleAssignment.school_id}`}
+                key={`${roleAssignment.role}-${roleAssignment.school_id || ""}`}
                 value={roleAssignment.role}
               >
                 <div className="flex items-center gap-2">

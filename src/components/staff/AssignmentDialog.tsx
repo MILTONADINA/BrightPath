@@ -26,7 +26,12 @@ import { prodConsole } from "@/lib/production-logger";
 interface CreateAssignmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  assignment?: any;
+  assignment?: {
+    staff_id?: string;
+    course_id?: string;
+    class_section_id?: string;
+    is_primary?: boolean;
+  };
 }
 
 export function CreateAssignmentDialog({

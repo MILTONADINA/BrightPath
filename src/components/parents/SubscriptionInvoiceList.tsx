@@ -9,7 +9,7 @@ import { InvoiceDetailDialog } from "../owner/billing/InvoiceDetailDialog";
 import { MpesaSubscriptionPaymentDialog } from "../owner/billing/MpesaSubscriptionPaymentDialog";
 import { BillingInvoice } from "@/types/common";
 
-type Invoice = {
+type Invoice = BillingInvoice | {
   id: string;
   invoice_number: string;
   billing_period_start: string;
@@ -21,7 +21,7 @@ type Invoice = {
   issued_at: string;
 };
 
-export function SubscriptionInvoiceList({ invoices }: { invoices: Invoice[] }) {
+export function SubscriptionInvoiceList({ invoices }: { invoices: Invoice[] | BillingInvoice[] }) {
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [showDetailDialog, setShowDetailDialog] = useState(false);
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);

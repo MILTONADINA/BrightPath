@@ -45,7 +45,7 @@ export function SharedResourceCard({ resource, onView, onDownload, onShare }: Sh
               {resource.description}
             </CardDescription>
           </div>
-          <Badge variant={getTypeColor(resource.resource_type) as any}>
+          <Badge variant={getTypeColor(resource.resource_type) as "default" | "secondary" | "destructive" | "outline"}>
             {getTypeLabel(resource.resource_type)}
           </Badge>
         </div>

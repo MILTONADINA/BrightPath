@@ -107,7 +107,7 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
       await supabase
         .from('parent_verifications')
         .insert({
-          parent_id: user?.id!,
+          parent_id: user?.id ?? "",
           student_id: studentId,
           verification_method: method,
           verified_at: new Date().toISOString(),

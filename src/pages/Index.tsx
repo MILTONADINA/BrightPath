@@ -44,10 +44,13 @@ const Index = () => {
   const [planTemplates, setPlanTemplates] = useState<Array<{
     id: string;
     name: string;
-    description: string | null;
-    monthly_price: number;
-    annual_price: number;
-    features: string[];
+    version?: string;
+    status?: string;
+    features?: Record<string, unknown>;
+    parameters?: Record<string, unknown>;
+    pricing?: Record<string, unknown>;
+    created_at?: string;
+    updated_at?: string;
   }>>([]);
   const [groupPricing, setGroupPricing] = useState<Record<string, number>>({});
   const [pricingLoading, setPricingLoading] = useState(true);

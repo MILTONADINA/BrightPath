@@ -74,18 +74,17 @@ export default function ComposeMessageDialog() {
       const { data: tenant } = await supabase
         .from("profiles")
         .select("tenant_id")
-        .eq("id", user?.id)
+        .eq("id", user?.id || "")
         .single();
 
       const { error } = await supabase.from("messages").insert({
-        tenant_id: tenant?.tenant_id,
-        sender_id: user?.id,
+        sender_id: user?.id || "",
         recipient_ids: recipientIds,
         subject: values.subject,
         body: values.body,
         priority: values.priority || "normal",
         read: false,
-      });
+      } as any);
       if (error) throw error;
     },
     onSuccess: () => {

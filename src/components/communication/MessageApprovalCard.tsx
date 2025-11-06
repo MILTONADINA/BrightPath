@@ -34,7 +34,7 @@ export function MessageApprovalCard() {
   const [rejectionReason, setRejectionReason] = useState("");
   const [selectedApproval, setSelectedApproval] = useState<MessageApproval | null>(null);
 
-  const pendingApprovals = (approvals?.filter((a: MessageApproval) => a.status === "pending") || []) as MessageApproval[];
+  const pendingApprovals = (approvals?.filter((a: any) => a.status === "pending") || []) as MessageApproval[];
 
   const handleApprove = async (approvalId: string) => {
     await approveMutation.mutateAsync({

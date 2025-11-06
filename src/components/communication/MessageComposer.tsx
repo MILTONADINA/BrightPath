@@ -70,11 +70,9 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
       const promises = recipientIds.map(async (recipientId) => {
         const { error } = await supabase.from("notifications").insert({
           recipient_id: recipientId,
-          subject,
           body,
           channel,
-          tenant_id: (await supabase.auth.getUser()).data.user?.id,
-        });
+        } as any);
         if (error) throw error;
       });
 

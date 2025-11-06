@@ -75,7 +75,7 @@ export function TermsTab() {
       term_number: term.term_number,
       start_date: term.start_date,
       end_date: term.end_date,
-      is_current: term.is_current,
+      is_current: term.is_current ?? false,
     });
     setIsDialogOpen(true);
   };

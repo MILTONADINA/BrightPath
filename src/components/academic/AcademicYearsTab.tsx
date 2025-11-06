@@ -55,7 +55,7 @@ export function AcademicYearsTab() {
       name: year.name,
       start_date: year.start_date,
       end_date: year.end_date,
-      is_current: year.is_current,
+      is_current: year.is_current || false,
     });
     setIsDialogOpen(true);
   };

@@ -35,6 +35,7 @@ import {
 } from "@/hooks/useAcademicData";
 import { usePrograms, useAcademicYears } from "@/hooks/useAcademicData";
 import type { ClassSection, ClassSectionWithProgram } from "@/types/database";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 export function ClassSectionsTab() {
   const { data: classSections, isLoading } = useClassSections();
@@ -46,6 +47,7 @@ export function ClassSectionsTab() {
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingSection, setEditingSection] = useState<ClassSection | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
   const [formData, setFormData] = useState({
     program_id: "",
     name: "",
@@ -102,6 +104,7 @@ export function ClassSectionsTab() {
   const confirmDelete = async () => {
     if (deleteConfirmation.id) {
       await deleteMutation.mutateAsync(deleteConfirmation.id);
+      setDeleteConfirmation({ open: false, id: null });
     }
   };
 

@@ -27,6 +27,7 @@ import { Loader2, Send, Users, Mail, MessageSquare, Search, CheckCircle } from "
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/useStaff";
 import type { Student, Profile } from "@/types/database";
+import { supabase } from "@/integrations/supabase/client.ts";
 
 interface StudentWithProfile extends Student {
   profiles: Profile | null;
@@ -199,34 +200,59 @@ export function CreateCommunicationDialog({
     }));
   };
 
-  const handleSelectByClass = (classId: string) => {
-    const classStudents = students?.filter((s: StudentWithProfile) => {
-      // Filter students by class - would need enrollment data
-      return true; // Placeholder
-    }).map((s: StudentWithProfile) => s.id) || [];
-    
-    setFormData(prev => ({
-      ...prev,
-      recipients: {
-        ...prev.recipients,
-        students: [...new Set([...prev.recipients.students, ...classStudents])]
+  const handleSelectByClass = async (classId: string) => {
+    try {
+      // Fetch students enrolled in this class
+      const { data: enrollments, error } = await supabase
+        .from("enrollments")
+        .select("student_id")
+        .eq("class_section_id", classId)
+        .eq("status", "active");
+
+      if (error) {
+        console.error("Error fetching class enrollments:", error);
+        return;
       }
-    }));
+
+      const classStudentIds = enrollments?.map((e) => e.student_id).filter(Boolean) as string[] || [];
+      
+      setFormData(prev => ({
+        ...prev,
+        recipients: {
+          ...prev.recipients,
+          students: [...new Set([...prev.recipients.students, ...classStudentIds])]
+        }
+      }));
+    } catch (error) {
+      console.error("Error selecting students by class:", error);
+    }
   };
 
-  const handleSelectByDepartment = (deptId: string) => {
-    const deptStaff = staff?.filter((s: StaffWithProfile) => {
-      // Filter staff by department - would need staff_departments data
-      return true; // Placeholder
-    }).map((s: StaffWithProfile) => s.id) || [];
-    
-    setFormData(prev => ({
-      ...prev,
-      recipients: {
-        ...prev.recipients,
-        staff: [...new Set([...prev.recipients.staff, ...deptStaff])]
+  const handleSelectByDepartment = async (deptId: string) => {
+    try {
+      // Fetch staff members in this department
+      const { data: staffDepts, error } = await supabase
+        .from("staff_departments")
+        .select("staff_id")
+        .eq("department_id", deptId);
+
+      if (error) {
+        console.error("Error fetching staff by department:", error);
+        return;
       }
-    }));
+
+      const deptStaffIds = staffDepts?.map((sd) => sd.staff_id).filter(Boolean) as string[] || [];
+      
+      setFormData(prev => ({
+        ...prev,
+        recipients: {
+          ...prev.recipients,
+          staff: [...new Set([...prev.recipients.staff, ...deptStaffIds])]
+        }
+      }));
+    } catch (error) {
+      console.error("Error selecting staff by department:", error);
+    }
   };
 
   const getFilteredStudents = () => {

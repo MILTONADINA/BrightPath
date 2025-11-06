@@ -22,6 +22,7 @@ import {
   useUpdateTimetableSlot,
   DAYS_OF_WEEK,
   STANDARD_PERIODS,
+  type TimetableSlotWithDetails,
 } from "@/hooks/useTimetable";
 import { useClassSections, useCourses } from "@/hooks/useAcademicData";
 import { AlertCircle } from "lucide-react";
@@ -31,7 +32,7 @@ import { prodConsole } from "@/lib/production-logger";
 interface CreateSlotDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  slot?: any;
+  slot?: TimetableSlotWithDetails;
 }
 
 export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogProps) {

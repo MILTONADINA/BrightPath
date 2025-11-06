@@ -15,7 +15,7 @@ interface LogContext {
   tenantId?: string;
   requestId?: string;
   correlationId?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 class Logger {

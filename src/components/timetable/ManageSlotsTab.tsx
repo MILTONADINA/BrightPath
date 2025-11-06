@@ -18,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useTimetableSlots, useDeleteTimetableSlot, DAYS_OF_WEEK } from "@/hooks/useTimetable";
+import { useTimetableSlots, useDeleteTimetableSlot, DAYS_OF_WEEK, type TimetableSlotWithDetails } from "@/hooks/useTimetable";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { CreateSlotDialog } from "./SlotDialog";
 
@@ -26,7 +26,7 @@ export function ManageSlotsTab() {
   const [classFilter, setClassFilter] = useState<string>("");
   const [dayFilter, setDayFilter] = useState<string>("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [editingSlot, setEditingSlot] = useState<any>(null);
+  const [editingSlot, setEditingSlot] = useState<TimetableSlotWithDetails | null>(null);
 
   const { data: slots, isLoading } = useTimetableSlots(classFilter, undefined, dayFilter);
   const { data: classSections } = useClassSections();
@@ -38,7 +38,7 @@ export function ManageSlotsTab() {
     }
   };
 
-  const handleEdit = (slot: unknown) => {
+  const handleEdit = (slot: TimetableSlotWithDetails) => {
     setEditingSlot(slot);
     setIsCreateDialogOpen(true);
   };

@@ -35,7 +35,13 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
           </p>
         )}
         {error && (
-          <p id={`${props.id}-error`} className="text-sm sm:text-xs text-destructive">
+          <p
+            id={`${props.id}-error`}
+            className="text-sm sm:text-xs text-destructive font-medium"
+            role="alert"
+            aria-live="polite"
+            aria-atomic="true"
+          >
             {error}
           </p>
         )}

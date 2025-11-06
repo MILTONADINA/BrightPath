@@ -63,8 +63,11 @@ const SheetContent = React.forwardRef<React.ElementRef<typeof SheetPrimitive.Con
         // ESC closes sheet, Tab cycles within modal, focus returns on close
       >
         {children}
-        <SheetPrimitive.Close className="absolute right-3 top-3 sm:right-4 sm:top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-secondary hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none h-8 w-8 sm:h-6 sm:w-6 flex items-center justify-center touch-manipulation min-h-[44px] min-w-[44px]">
-          <X className="h-5 w-5 sm:h-4 sm:w-4" />
+        <SheetPrimitive.Close
+          className="absolute right-3 top-3 sm:right-4 sm:top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-secondary hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none h-11 w-11 sm:h-8 sm:w-8 md:h-6 md:w-6 flex items-center justify-center touch-manipulation min-h-[44px] min-w-[44px]"
+          aria-label="Close"
+        >
+          <X className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" aria-hidden="true" />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>
       </SheetPrimitive.Content>

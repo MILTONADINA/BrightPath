@@ -33,7 +33,7 @@ export default function PaymentPlans() {
     }
   };
 
-  const calculateProgress = (plan: any) => {
+  const calculateProgress = (plan: unknown) => {
     return (plan.installments_paid / plan.num_installments) * 100;
   };
 

@@ -11,38 +11,38 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator, 
-  DropdownMenuTrigger 
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogDescription, 
-  DialogFooter, 
-  DialogHeader, 
-  DialogTitle 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { 
-  Loader2, 
-  Building2, 
-  Users, 
-  Calendar, 
-  MoreHorizontal, 
-  Edit, 
-  Ban, 
-  CheckCircle, 
-  Trash2, 
-  CreditCard, 
-  Settings, 
-  Eye 
+import {
+  Loader2,
+  Building2,
+  Users,
+  Calendar,
+  MoreHorizontal,
+  Edit,
+  Ban,
+  CheckCircle,
+  Trash2,
+  CreditCard,
+  Settings,
+  Eye
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -53,12 +53,12 @@ import { TenantSubscriptionManager } from "@/components/platform/TenantSubscript
 export default function TenantDirectory() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
+
   const [selectedTenant, setSelectedTenant] = useState<any>(null);
   const [subscriptionDialogOpen, setSubscriptionDialogOpen] = useState(false);
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
   const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
-  
+
   const { data: tenants, isLoading } = useQuery({
     queryKey: ["platform-tenants"],
     queryFn: async () => {
@@ -76,8 +76,8 @@ export default function TenantDirectory() {
   const { data: registry } = useQuery({
     queryKey: ["platform-registry"],
     queryFn: async () => {
-      // @ts-ignore
-      const { data, error } = await (supabase as any)
+      // @ts-expect-error
+      const { data, error } = await (supabase as Record<string, unknown>)
         .from("tenants_registry")
         .select("id, schema_name, isolation_type, created_at");
 
@@ -87,7 +87,7 @@ export default function TenantDirectory() {
   });
 
   const getIsolationType = (tenantId: string) => {
-    const reg = registry?.find((r: any) => r.id === tenantId);
+    const reg = registry?.find((r: unknown) => r.id === tenantId);
     return reg?.isolation_type || "shared";
   };
 
@@ -98,7 +98,7 @@ export default function TenantDirectory() {
         .from("tenants")
         .update({ active: false, suspended_at: new Date().toISOString() })
         .eq("id", tenantId);
-      
+
       if (error) throw error;
     },
     onSuccess: () => {
@@ -126,7 +126,7 @@ export default function TenantDirectory() {
         .from("tenants")
         .update({ active: true, suspended_at: null })
         .eq("id", tenantId);
-      
+
       if (error) throw error;
     },
     onSuccess: () => {
@@ -145,17 +145,17 @@ export default function TenantDirectory() {
     },
   });
 
-  const handleViewDetails = (tenant: any) => {
+  const handleViewDetails = (tenant: unknown) => {
     setSelectedTenant(tenant);
     setDetailsDialogOpen(true);
   };
 
-  const handleManageSubscription = (tenant: any) => {
+  const handleManageSubscription = (tenant: unknown) => {
     setSelectedTenant(tenant);
     setSubscriptionDialogOpen(true);
   };
 
-  const handleSuspend = (tenant: any) => {
+  const handleSuspend = (tenant: unknown) => {
     setSelectedTenant(tenant);
     setSuspendDialogOpen(true);
   };
@@ -244,8 +244,8 @@ export default function TenantDirectory() {
                   <TableCell>{tenant.country_code}</TableCell>
                   <TableCell>{tenant.currency}</TableCell>
                   <TableCell>
-                    <Badge variant={(tenant as any).active === false ? "destructive" : "default"}>
-                      {(tenant as any).active === false ? "Suspended" : "Active"}
+                    <Badge variant={(tenant as unknown).active === false ? "destructive" : "default"}>
+                      {(tenant as unknown).active === false ? "Suspended" : "Active"}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
@@ -270,7 +270,7 @@ export default function TenantDirectory() {
                           Manage Subscription
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        {(tenant as any).active !== false ? (
+                        {(tenant as unknown).active !== false ? (
                           <DropdownMenuItem onClick={() => handleSuspend(tenant)}>
                             <Ban className="mr-2 h-4 w-4" />
                             Suspend Tenant
@@ -326,8 +326,8 @@ export default function TenantDirectory() {
               </div>
               <div>
                 <Label className="text-sm font-medium">Status</Label>
-                <Badge variant={(selectedTenant as any)?.active === false ? "destructive" : "default"}>
-                  {(selectedTenant as any)?.active === false ? "Suspended" : "Active"}
+                <Badge variant={(selectedTenant as unknown)?.active === false ? "destructive" : "default"}>
+                  {(selectedTenant as unknown)?.active === false ? "Suspended" : "Active"}
                 </Badge>
               </div>
             </div>
@@ -345,7 +345,7 @@ export default function TenantDirectory() {
             </DialogDescription>
           </DialogHeader>
           {selectedTenant && (
-            <TenantSubscriptionManager 
+            <TenantSubscriptionManager
               tenantId={selectedTenant.id}
               tenantName={selectedTenant.name}
               onClose={() => setSubscriptionDialogOpen(false)}
@@ -367,8 +367,8 @@ export default function TenantDirectory() {
             <Button variant="outline" onClick={() => setSuspendDialogOpen(false)}>
               Cancel
             </Button>
-            <Button 
-              variant="destructive" 
+            <Button
+              variant="destructive"
               onClick={() => selectedTenant && suspendTenant.mutate(selectedTenant.id)}
               disabled={suspendTenant.isPending}
             >

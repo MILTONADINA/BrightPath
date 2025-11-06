@@ -117,11 +117,12 @@ export async function createInvitation(
       invitation: data.invitation,
       tempPassword // Return to caller for delivery
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Create invitation error:', error);
+    const message = error instanceof Error ? error.message : 'Failed to create invitation';
     return {
       success: false,
-      error: error.message || 'Failed to create invitation'
+      error: message
     };
   }
 }
@@ -131,7 +132,7 @@ export async function createInvitation(
  */
 export async function getInvitationByToken(token: string): Promise<Invitation | null> {
   try {
-    const { data, error } = await (supabase as any)
+    const { data, error } = await (supabase as Record<string, unknown>)
       .from('user_invitations_v2')
       .select('*')
       .eq('invitation_token', token)
@@ -152,7 +153,7 @@ export async function getInvitationByToken(token: string): Promise<Invitation | 
  */
 export async function listInvitations(tenantId?: string, status?: string): Promise<Invitation[]> {
   try {
-    let query = (supabase as any)
+    let query = (supabase as Record<string, unknown>)
       .from('user_invitations_v2')
       .select('*')
       .order('created_at', { ascending: false });
@@ -183,7 +184,7 @@ export async function resendInvitation(invitationId: string): Promise<{ success:
     const newExpiresAt = new Date();
     newExpiresAt.setHours(newExpiresAt.getHours() + 72);
 
-    const { error } = await (supabase as any)
+    const { error } = await (supabase as Record<string, unknown>)
       .from('user_invitations_v2')
       .update({
         expires_at: newExpiresAt.toISOString(),
@@ -200,11 +201,11 @@ export async function resendInvitation(invitationId: string): Promise<{ success:
     // });
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Resend invitation error:', error);
     return {
       success: false,
-      error: error.message || 'Failed to resend invitation'
+      error: (error instanceof Error ? error.message : String(error)) || 'Failed to resend invitation'
     };
   }
 }
@@ -214,7 +215,7 @@ export async function resendInvitation(invitationId: string): Promise<{ success:
  */
 export async function cancelInvitation(invitationId: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as any)
+    const { error } = await (supabase as Record<string, unknown>)
       .from('user_invitations_v2')
       .update({ status: 'cancelled' })
       .eq('id', invitationId)
@@ -222,11 +223,11 @@ export async function cancelInvitation(invitationId: string): Promise<{ success:
 
     if (error) throw error;
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Cancel invitation error:', error);
     return {
       success: false,
-      error: error.message || 'Failed to cancel invitation'
+      error: (error instanceof Error ? error.message : String(error)) || 'Failed to cancel invitation'
     };
   }
 }
@@ -255,11 +256,11 @@ export async function acceptInvitation(
     }
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Accept invitation error:', error);
     return {
       success: false,
-      error: error.message || 'Failed to accept invitation'
+      error: (error instanceof Error ? error.message : String(error)) || 'Failed to accept invitation'
     };
   }
 }

@@ -35,8 +35,8 @@ export default function Profile() {
         full_name: profile.full_name || "",
         email: profile.email || "",
         phone: profile.phone || "",
-        date_of_birth: (profile as any).date_of_birth || "",
-        bio: (profile as any).bio || "",
+        date_of_birth: (profile as unknown).date_of_birth || "",
+        bio: (profile as unknown).bio || "",
       });
     }
     
@@ -72,10 +72,10 @@ export default function Profile() {
         title: "Profile Updated",
         description: "Your profile information has been updated successfully",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to update profile",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to update profile",
         variant: "destructive",
       });
     } finally {
@@ -156,7 +156,7 @@ export default function Profile() {
                 <div className="flex items-center gap-2 mt-1">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">
-                    {(profile as any)?.created_at ? new Date((profile as any).created_at).toLocaleDateString() : "N/A"}
+                    {(profile as unknown)?.created_at ? new Date((profile as unknown).created_at).toLocaleDateString() : "N/A"}
                   </span>
                 </div>
               </div>

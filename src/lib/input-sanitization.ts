@@ -67,7 +67,7 @@ export function validateUrl(url: string): { valid: boolean; sanitized: string | 
 /**
  * Validate and sanitize numeric input
  */
-export function validateNumber(value: any, options?: {
+export function validateNumber(value: unknown, options?: {
   min?: number;
   max?: number;
   integer?: boolean;
@@ -96,7 +96,7 @@ export function validateNumber(value: any, options?: {
 /**
  * Validate and sanitize date
  */
-export function validateDate(date: any): { valid: boolean; sanitized: Date | null; error?: string } {
+export function validateDate(date: unknown): { valid: boolean; sanitized: Date | null; error?: string } {
   const d = new Date(date);
   
   if (isNaN(d.getTime())) {
@@ -148,8 +148,8 @@ export function validateFile(file: File, options?: {
 /**
  * Sanitize object by applying sanitization to all string values
  */
-export function sanitizeObject<T extends Record<string, any>>(obj: T): T {
-  const sanitized: any = {};
+export function sanitizeObject<T extends Record<string, unknown>>(obj: T): T {
+  const sanitized: unknown = {};
   
   for (const [key, value] of Object.entries(obj)) {
     if (typeof value === 'string') {

@@ -21,7 +21,7 @@ const VendorSubscriptionManagement = () => {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [planToDelete, setPlanToDelete] = useState<string | null>(null);
 
-  // @ts-ignore - Types regenerate after migration
+  // @ts-expect-error - Types regenerate after migration
   const { data: plans, isLoading } = useSubscriptionPlans();
   const { data: addons } = useSubscriptionAddons();
   const createPlan = useCreateSubscriptionPlan();
@@ -152,7 +152,7 @@ const VendorSubscriptionManagement = () => {
     });
   };
 
-  const openEditDialog = (plan: any) => {
+  const openEditDialog = (plan: unknown) => {
     setSelectedPlan(plan);
     setFormData({
       name: plan.name,
@@ -204,8 +204,8 @@ const VendorSubscriptionManagement = () => {
                   {isLoading ? (
                     <p>Loading plans...</p>
                   ) : plans && plans.length > 0 ? (
-                    // @ts-ignore - Types regenerate after migration
-                    plans.map((plan: any) => (
+                    // @ts-expect-error - Types regenerate after migration
+                    plans.map((plan: unknown) => (
                       <Card key={plan.id} className="overflow-hidden">
                         <CardHeader className="bg-muted/50">
                           <div className="flex items-start justify-between">
@@ -288,8 +288,8 @@ const VendorSubscriptionManagement = () => {
               <CardContent>
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {addons && addons.length > 0 ? (
-                    // @ts-ignore - Types regenerate after migration
-                    addons.map((addon: any) => (
+                    // @ts-expect-error - Types regenerate after migration
+                    addons.map((addon: unknown) => (
                       <Card key={addon.id}>
                         <CardHeader>
                           <CardTitle className="text-lg">{addon.name}</CardTitle>

@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { read, utils } from "xlsx";
 import { safeLogger } from "@/lib/pii-safe-logger";
+import { FeatureGate } from "@/components/ui/FeatureGate";
 
 type Step = "upload" | "map-preview" | "validate";
 type EntityType = "students" | "staff";
@@ -142,9 +143,9 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       setIsProcessing(false);
 
       safeLogger.logMetrics({ action: "file_parsed", rows: jsonData.length, headers: detectedHeaders.length });
-    } catch (error: any) {
+    } catch (error: unknown) {
       safeLogger.error("File upload error:", error);
-      toast({ title: "Upload failed", description: error.message, variant: "destructive" });
+      toast({ title: "Upload failed", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
       setIsProcessing(false);
     }
   };
@@ -168,7 +169,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
 
       // Map rows to target schema
       const mappedRows = rows.map(row => {
-        const mapped: any = {};
+        const mapped: unknown = {};
         Object.entries(mapping).forEach(([target, source]) => {
           mapped[target] = row[source];
         });
@@ -206,9 +207,9 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
           variant: "destructive"
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       safeLogger.error("Validation error:", error);
-      toast({ title: "Validation failed", description: error.message, variant: "destructive" });
+      toast({ title: "Validation failed", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
     } finally {
       setIsProcessing(false);
     }
@@ -220,7 +221,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
     // Create enhanced error CSV with original row data for easy fixing
     const errorRowNums = new Set(validationResult.errors.map(e => e.row));
     const failedRows = rows.filter((_, idx) => errorRowNums.has(idx + 2)); // +2 for header and 0-index
-    
+
     const errorMap = new Map<number, ValidationError[]>();
     validationResult.errors.forEach(err => {
       if (!errorMap.has(err.row)) errorMap.set(err.row, []);
@@ -231,7 +232,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       const rowNum = Array.from(errorRowNums)[idx];
       const errors = errorMap.get(rowNum) || [];
       const errorDesc = errors.map(e => `${e.field}: ${e.message}`).join('; ');
-      
+
       // Include original data + error column
       return {
         _ERROR: errorDesc,
@@ -240,7 +241,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
     });
 
     const csvHeaders = Object.keys(csvRows[0]).join(',');
-    const csvData = csvRows.map(r => 
+    const csvData = csvRows.map(r =>
       Object.values(r).map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')
     ).join('\n');
     const csv = `${csvHeaders}\n${csvData}`;
@@ -253,9 +254,9 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
     a.click();
     window.URL.revokeObjectURL(url);
 
-    toast({ 
+    toast({
       title: "Errors-only CSV downloaded",
-      description: "Fix the _ERROR column issues and re-upload this file" 
+      description: "Fix the _ERROR column issues and re-upload this file"
     });
   };
 
@@ -277,7 +278,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
         .select('tenant_id')
         .eq('id', user.id)
         .single();
-      
+
       if (!profile?.tenant_id) throw new Error('Tenant ID not found');
 
       // Try to acquire import lock
@@ -294,7 +295,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
 
       // Map rows to target schema
       const mappedRows = rows.map(row => {
-        const mapped: any = {};
+        const mapped: unknown = {};
         Object.entries(mapping).forEach(([target, source]) => {
           mapped[target] = row[source];
         });
@@ -315,8 +316,8 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
 
       setProgress(100);
 
-      const result = data as { success: boolean; created: number; updated: number; failed: number; errors: any[] };
-      
+      const result = data as { success: boolean; created: number; updated: number; failed: number; errors: unknown[] };
+
       safeLogger.logMetrics({
         action: "import_complete",
         created: result.created,
@@ -344,10 +345,10 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
           variant: "destructive"
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       safeLogger.error("Import error:", error);
-      toast({ title: "Import failed", description: error.message, variant: "destructive" });
-      
+      toast({ title: "Import failed", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
+
       // Release lock on error
       try {
         const { data: { user } } = await supabase.auth.getUser();
@@ -357,7 +358,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
             .select('tenant_id')
             .eq('id', user.id)
             .single();
-          
+
           if (profile?.tenant_id) {
             await supabase.rpc('release_import_lock', {
               p_tenant_id: profile.tenant_id,
@@ -375,8 +376,9 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
   const stepProgress = { upload: 25, "map-preview": 50, validate: 75 };
 
   return (
-    <Card className="w-full">
-      <CardHeader>
+    <FeatureGate featureKey="bulk_operations">
+      <Card className="w-full">
+        <CardHeader>
         <CardTitle>Bulk Import</CardTitle>
         <CardDescription>Upload → Map & Preview → Validate & Commit</CardDescription>
         <Progress value={stepProgress[step] + (isProcessing ? 25 : 0)} className="mt-4" />
@@ -533,5 +535,6 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
         )}
       </CardContent>
     </Card>
+    </FeatureGate>
   );
 }

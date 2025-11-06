@@ -78,7 +78,7 @@ export default function AcceptInvite() {
       } else {
         setInvitation(invite);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Load invitation error:", err);
       setError(err.message || "Failed to load invitation");
     } finally {
@@ -112,7 +112,7 @@ export default function AcceptInvite() {
       setTimeout(() => {
         navigate("/auth");
       }, 1500);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Accept invitation error:", err);
       setError(err.message || "Failed to create account");
     } finally {

@@ -22,7 +22,7 @@ interface ErrorContext {
     name?: string;
   };
   tags?: Record<string, string>;
-  extra?: Record<string, any>;
+  extra?: Record<string, unknown>;
 }
 
 class MonitoringService {
@@ -221,7 +221,7 @@ class MonitoringService {
       if (context?.user) {
         Bugsnag.default.setUser(context.user.id, context.user.email, context.user.name);
       }
-      Bugsnag.default.notify(error, (event: any) => {
+      Bugsnag.default.notify(error, (event: unknown) => {
         if (context?.tags) {
           event.addMetadata("tags", context.tags);
         }
@@ -284,7 +284,7 @@ class MonitoringService {
   /**
    * Track custom event
    */
-  trackEvent(name: string, properties?: Record<string, any>) {
+  trackEvent(name: string, properties?: Record<string, unknown>) {
     if (!this.initialized || !this.config || this.config.provider === "none") {
       return;
     }

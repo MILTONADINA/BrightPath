@@ -21,7 +21,7 @@ export function useMFASettings() {
     queryKey: ["mfa-settings"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("mfa_settings" as any)
+        .from("mfa_settings")
         .select("*")
         .single();
 
@@ -39,7 +39,7 @@ export function useMFASettings() {
       if (!user.user) throw new Error("Not authenticated");
 
       const { data, error } = await supabase
-        .from("mfa_settings" as any)
+        .from("mfa_settings")
         .upsert({
           user_id: user.user.id,
           method: params.method,
@@ -71,7 +71,7 @@ export function useMFASettings() {
   const enableMFA = useMutation({
     mutationFn: async (id: string) => {
       const { data, error } = await supabase
-        .from("mfa_settings" as any)
+        .from("mfa_settings")
         .update({ is_enabled: true, verified_at: new Date().toISOString() })
         .eq("id", id)
         .select()
@@ -99,7 +99,7 @@ export function useMFASettings() {
   const disableMFA = useMutation({
     mutationFn: async (id: string) => {
       const { data, error } = await supabase
-        .from("mfa_settings" as any)
+        .from("mfa_settings")
         .update({ is_enabled: false })
         .eq("id", id)
         .select()

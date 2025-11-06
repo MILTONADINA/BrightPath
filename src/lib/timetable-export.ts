@@ -41,7 +41,7 @@ export function exportTimetableToExcel(
   ).sort();
 
   // Create worksheet data
-  const wsData: any[][] = [];
+  const wsData: unknown[][] = [];
   
   // Header row
   wsData.push(['Time', ...DAYS]);

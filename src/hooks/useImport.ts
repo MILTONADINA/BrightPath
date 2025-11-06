@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client.ts";
 export function useImport() {
   const [isImporting, setIsImporting] = useState(false);
 
-  const parseCSV = (text: string): any[] => {
+  const parseCSV = (text: string): unknown[] => {
     const lines = text.split("\n").filter(line => line.trim());
     if (lines.length < 2) return [];
 
@@ -14,7 +14,7 @@ export function useImport() {
 
     for (let i = 1; i < lines.length; i++) {
       const values = lines[i].split(",").map(v => v.trim());
-      const row: any = {};
+      const row: unknown = {};
       headers.forEach((header, index) => {
         row[header] = values[index];
       });
@@ -105,8 +105,8 @@ export function useImport() {
       const failed = results.filter(r => r.status === "rejected").length;
 
       toast.success(`Imported ${successful} students successfully${failed > 0 ? ` (${failed} failed)` : ""}`);
-    } catch (error: any) {
-      toast.error(`Import failed: ${error.message}`);
+    } catch (error: unknown) {
+      toast.error(`Import failed: ${(error instanceof Error ? error.message : String(error))}`);
     } finally {
       setIsImporting(false);
     }
@@ -154,8 +154,8 @@ export function useImport() {
       const failed = results.filter(r => r.status === "rejected").length;
 
       toast.success(`Imported ${successful} grades${failed > 0 ? ` (${failed} failed)` : ""}`);
-    } catch (error: any) {
-      toast.error(`Import failed: ${error.message}`);
+    } catch (error: unknown) {
+      toast.error(`Import failed: ${(error instanceof Error ? error.message : String(error))}`);
     } finally {
       setIsImporting(false);
     }

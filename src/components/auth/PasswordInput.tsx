@@ -76,8 +76,8 @@ export function PasswordInput({
         <div className="flex items-center gap-2 text-sm">
           {passwordsMatch ? (
             <>
-              <Check className="h-4 w-4 text-green-600" />
-              <span className="text-green-600 font-medium">Passwords match</span>
+              <Check className="h-4 w-4 text-success" />
+              <span className="text-success font-medium">Passwords match</span>
             </>
           ) : (
             <>
@@ -93,7 +93,7 @@ export function PasswordInput({
         <div className="space-y-1.5 text-xs">
           <div className={cn(
             "flex items-center gap-2 transition-colors",
-            hasMinLength ? "text-green-600" : "text-muted-foreground"
+            hasMinLength ? "text-success" : "text-muted-foreground"
           )}>
             {hasMinLength ? (
               <Check className="h-3 w-3" />
@@ -105,7 +105,7 @@ export function PasswordInput({
 
           <div className={cn(
             "flex items-center gap-2 transition-colors",
-            hasUpperCase ? "text-green-600" : "text-muted-foreground"
+            hasUpperCase ? "text-success" : "text-muted-foreground"
           )}>
             {hasUpperCase ? (
               <Check className="h-3 w-3" />
@@ -117,7 +117,7 @@ export function PasswordInput({
 
           <div className={cn(
             "flex items-center gap-2 transition-colors",
-            hasLowerCase ? "text-green-600" : "text-muted-foreground"
+            hasLowerCase ? "text-success" : "text-muted-foreground"
           )}>
             {hasLowerCase ? (
               <Check className="h-3 w-3" />
@@ -129,7 +129,7 @@ export function PasswordInput({
 
           <div className={cn(
             "flex items-center gap-2 transition-colors",
-            hasNumber ? "text-green-600" : "text-muted-foreground"
+            hasNumber ? "text-success" : "text-muted-foreground"
           )}>
             {hasNumber ? (
               <Check className="h-3 w-3" />
@@ -141,7 +141,7 @@ export function PasswordInput({
 
           <div className={cn(
             "flex items-center gap-2 transition-colors",
-            hasSpecialChar ? "text-green-600" : "text-muted-foreground"
+            hasSpecialChar ? "text-success" : "text-muted-foreground"
           )}>
             {hasSpecialChar ? (
               <Check className="h-3 w-3" />

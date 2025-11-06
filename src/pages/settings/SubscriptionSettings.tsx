@@ -129,7 +129,7 @@ export default function SubscriptionSettings() {
           <CardContent>
             {entitlements.length > 0 ? (
               <div className="space-y-3">
-                {entitlements.map((entitlement: any) => (
+                {entitlements.map((entitlement: unknown) => (
                   <div key={entitlement.feature_key} className="flex items-center justify-between">
                     <span className="text-sm">{entitlement.feature_key.replace(/_/g, " ")}</span>
                     <div className="flex items-center gap-2">

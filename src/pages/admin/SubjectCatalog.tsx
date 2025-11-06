@@ -20,7 +20,7 @@ export default function SubjectCatalog() {
     queryKey: ["subject-catalog", profile?.tenant_id],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("subject_catalog" as any)
+        .from("subject_catalog")
         .select("*")
         .eq("tenant_id", profile?.tenant_id)
         .order("name", { ascending: true });
@@ -35,7 +35,7 @@ export default function SubjectCatalog() {
     queryKey: ["option-groups", profile?.tenant_id],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("subject_option_groups" as any)
+        .from("subject_option_groups")
         .select("*")
         .eq("tenant_id", profile?.tenant_id);
 
@@ -49,13 +49,13 @@ export default function SubjectCatalog() {
     return <LoadingSpinner size="lg" text="Loading subjects..." />;
   }
 
-  const coreSubjects = subjects?.filter((s: any) => s.is_core) || [];
-  const optionalSubjects = subjects?.filter((s: any) => !s.is_core) || [];
+  const coreSubjects = subjects?.filter((s: unknown) => s.is_core) || [];
+  const optionalSubjects = subjects?.filter((s: unknown) => !s.is_core) || [];
 
   const getOptionGroupName = (groupId: string | null) => {
     if (!groupId) return null;
-    const group = optionGroups?.find((g: any) => g.id === groupId);
-    return (group as any)?.name;
+    const group = optionGroups?.find((g: unknown) => g.id === groupId);
+    return (group as unknown)?.name;
   };
 
   return (
@@ -87,7 +87,7 @@ export default function SubjectCatalog() {
           <Badge variant="secondary">{coreSubjects.length}</Badge>
         </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {coreSubjects.map((subject: any) => (
+          {coreSubjects.map((subject: unknown) => (
             <Card key={subject.id}>
               <CardHeader>
                 <CardTitle className="text-lg flex items-center justify-between">
@@ -125,7 +125,7 @@ export default function SubjectCatalog() {
             <Badge variant="secondary">{optionalSubjects.length}</Badge>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {optionalSubjects.map((subject: any) => {
+            {optionalSubjects.map((subject: unknown) => {
               const groupName = getOptionGroupName(subject.optional_group_id);
               
               return (

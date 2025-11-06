@@ -84,10 +84,10 @@ export function SMSIntegration({
           variant: "destructive",
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       const result: TestResult = {
         success: false,
-        message: error.message || "Test failed",
+        message: (error instanceof Error ? error.message : String(error)) || "Test failed",
         timestamp: new Date().toISOString(),
       };
       setTestResult(result);
@@ -110,10 +110,10 @@ export function SMSIntegration({
       });
 
       onComplete();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to save SMS settings",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to save SMS settings",
         variant: "destructive",
       });
     } finally {

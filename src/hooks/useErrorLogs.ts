@@ -10,7 +10,7 @@ export interface ErrorLog {
   severity: "low" | "medium" | "high" | "critical";
   message: string;
   stack_trace?: string;
-  context: any;
+  context: unknown;
   resolved: boolean;
   resolved_at?: string;
   resolved_by?: string;

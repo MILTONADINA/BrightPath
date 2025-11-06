@@ -153,7 +153,7 @@ export async function incrementUsage(
     // Check for idempotency (avoid double counting)
     if (requestId) {
       const { data: existing, error: checkError } = await supabase
-        .from("usage_events" as any)
+        .from("usage_events")
         .select("id")
         .eq("tenant_id", tenantId)
         .eq("feature_key", featureKey)
@@ -167,8 +167,8 @@ export async function incrementUsage(
     }
 
     // Use RPC function to increment atomically
-    const { data, error: rpcError } = await supabase.rpc(
-      "increment_usage_counter" as any,
+    const { data, error: rpcError } = await (supabase as Record<string, unknown>).rpc(
+      "increment_usage_counter",
       {
         p_tenant_id: tenantId,
         p_counter_key: featureKey,
@@ -188,7 +188,7 @@ export async function incrementUsage(
         feature_key: featureKey,
         request_id: requestId,
         increment,
-      } as any);
+      } as Record<string, unknown>);
     }
 
     return { success: true };
@@ -212,14 +212,14 @@ export async function getUsageSummary(
     .from("usage_counters")
     .select("counter_key, current_value")
     .eq("tenant_id", tenantId)
-    .gte("period_end", new Date().toISOString()) as any;
+    .gte("period_end", new Date().toISOString());
 
   if (error || !counters) {
     console.error("Error fetching usage summary:", error);
     return [];
   }
 
-  return counters.map((counter: any) => {
+  return (counters as Array<{ counter_key: string; current_value: number }>).map((counter) => {
     const limitDef = getPlanLimit(planCode, counter.counter_key);
     const limit = limitDef?.value || null;
     const percentUsed = limit ? Math.round((counter.current_value / limit) * 100) : 0;

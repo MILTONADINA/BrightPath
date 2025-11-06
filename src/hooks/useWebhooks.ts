@@ -21,7 +21,7 @@ export interface WebhookDelivery {
   id: string;
   webhook_endpoint_id: string;
   event_type: string;
-  payload: any;
+  payload: Record<string, unknown>;
   status: "pending" | "success" | "failed" | "retrying";
   response_code?: number;
   response_body?: string;
@@ -38,7 +38,7 @@ export function useWebhooks() {
     queryKey: ["webhooks"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("webhook_endpoints" as any)
+        .from("webhook_endpoints")
         .select("id, tenant_id, name, url, secret, events, is_active, retry_config, created_at, updated_at")
         .order("created_at", { ascending: false });
 
@@ -55,7 +55,7 @@ export function useWebhooks() {
       secret: string;
     }) => {
       const { data, error } = await supabase
-        .from("webhook_endpoints" as any)
+        .from("webhook_endpoints")
         .insert([params])
         .select()
         .single();
@@ -82,7 +82,7 @@ export function useWebhooks() {
   const updateWebhook = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<WebhookEndpoint> & { id: string }) => {
       const { data, error } = await supabase
-        .from("webhook_endpoints" as any)
+        .from("webhook_endpoints")
         .update(updates)
         .eq("id", id)
         .select()
@@ -110,7 +110,7 @@ export function useWebhooks() {
   const deleteWebhook = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from("webhook_endpoints" as any)
+        .from("webhook_endpoints")
         .delete()
         .eq("id", id);
 
@@ -146,7 +146,7 @@ export function useWebhookDeliveries(webhookId: string) {
     queryKey: ["webhook-deliveries", webhookId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("webhook_deliveries" as any)
+        .from("webhook_deliveries")
         .select("id, webhook_endpoint_id, event_type, payload, status, response_code, response_body, attempts, next_retry_at, delivered_at, created_at")
         .eq("webhook_endpoint_id", webhookId)
         .order("created_at", { ascending: false })

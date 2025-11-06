@@ -14,7 +14,7 @@ export interface AuditLog {
   ip_address?: string;
   user_agent?: string;
   session_id?: string;
-  metadata?: any;
+  metadata?: Record<string, unknown>;
   created_at: string;
 }
 
@@ -32,7 +32,7 @@ export function useAuditLogs(filters?: {
     queryKey: ["audit-logs", filters],
     queryFn: async () => {
       let query = supabase
-        .from("audit_logs" as any)
+        .from("audit_logs")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(100);
@@ -63,7 +63,7 @@ export function useAuditLogs(filters?: {
   const logAuditEvent = useMutation({
     mutationFn: async (event: Partial<AuditLog>) => {
       const { data, error } = await supabase
-        .from("audit_logs" as any)
+        .from("audit_logs")
         .insert([event])
         .select()
         .single();

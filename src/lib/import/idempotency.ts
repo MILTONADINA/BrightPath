@@ -10,7 +10,7 @@ export interface ImportResult {
   updated: number;
   duplicates: number;
   failed: number;
-  errors: Array<{ row: number; error: string; data?: any }>;
+  errors: Array<{ row: number; error: string; data?: Record<string, unknown> }>;
 }
 
 /**
@@ -77,8 +77,8 @@ export async function checkStaffExists(
  */
 export function generateErrorsCsv(
   headers: string[],
-  rows: any[],
-  errors: Array<{ row: number; error: string; data?: any }>
+  rows: unknown[],
+  errors: Array<{ row: number; error: string; data?: Record<string, unknown> }>
 ): string {
   const errorRows = errors.map((err) => {
     const row = rows[err.row] || {};
@@ -113,11 +113,11 @@ export function downloadErrorsCsv(csv: string, filename: string = "import-errors
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const link = document.createElement("a");
   const url = URL.createObjectURL(blob);
-  
+
   link.setAttribute("href", url);
   link.setAttribute("download", filename);
   link.style.visibility = "hidden";
-  
+
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

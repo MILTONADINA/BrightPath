@@ -40,7 +40,7 @@ export function useLocale() {
     queryFn: async () => {
       try {
         const { data, error } = await supabase
-          .from("supported_locales" as any)
+          .from("supported_locales")
           .select("*")
           .eq("tenant_id", profile?.tenant_id!)
           .eq("is_active", true)
@@ -63,7 +63,7 @@ export function useLocale() {
     queryFn: async () => {
       try {
         const { data, error } = await supabase
-          .from("user_locale_preferences" as any)
+          .from("user_locale_preferences")
           .select("*")
           .eq("user_id", profile?.id!)
           .single();
@@ -85,7 +85,7 @@ export function useLocale() {
   const updateMutation = useMutation({
     mutationFn: async (preferences: Partial<LocalePreference>) => {
       const { error } = await supabase
-        .from("user_locale_preferences" as any)
+        .from("user_locale_preferences")
         .upsert({
           user_id: profile?.id!,
           tenant_id: profile?.tenant_id!,
@@ -101,10 +101,10 @@ export function useLocale() {
         description: "Your locale preferences have been saved.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to update preferences",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },

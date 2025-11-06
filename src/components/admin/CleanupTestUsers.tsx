@@ -37,11 +37,11 @@ export function CleanupTestUsers() {
       setTimeout(() => {
         window.location.reload();
       }, 2000);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Cleanup error:", error);
       toast({
         title: "Cleanup Failed",
-        description: error.message || "Failed to cleanup test users",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to cleanup test users",
         variant: "destructive",
       });
     } finally {

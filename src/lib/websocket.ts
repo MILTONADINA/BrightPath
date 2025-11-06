@@ -6,7 +6,7 @@ export class WebSocketClient {
   private url: string;
   private reconnectAttempts = 0;
   private maxReconnectAttempts = 5;
-  private listeners: Set<(data: any) => void> = new Set();
+  private listeners: Set<(data: unknown) => void> = new Set();
 
   constructor(url: string) {
     this.url = url;
@@ -74,13 +74,13 @@ export class WebSocketClient {
     this.reconnectAttempts = 0;
   }
 
-  send(data: any) {
+  send(data: unknown) {
     if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(data));
     }
   }
 
-  onMessage(callback: (data: any) => void) {
+  onMessage(callback: (data: unknown) => void) {
     this.listeners.add(callback);
     return () => this.listeners.delete(callback);
   }

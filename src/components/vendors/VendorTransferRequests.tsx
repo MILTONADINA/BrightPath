@@ -49,7 +49,7 @@ export function VendorTransferRequests() {
     setRetirePrevious(false);
   };
 
-  const openDecisionDialog = (request: any, dec: "APPROVED" | "REJECTED") => {
+  const openDecisionDialog = (request: unknown, dec: "APPROVED" | "REJECTED") => {
     setSelectedRequest(request);
     setDecision(dec);
   };
@@ -98,7 +98,7 @@ export function VendorTransferRequests() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {requests.map((request: any) => (
+                  {requests.map((request: unknown) => (
                     <TableRow key={request.id}>
                       <TableCell>
                         <div className="flex items-center gap-2">

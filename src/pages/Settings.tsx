@@ -21,7 +21,7 @@ import { CountrySettingsCard } from "@/components/settings/CountrySettingsCard";
 import { UserGuideSection } from "@/components/settings/UserGuideSection";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Settings, User, Bell, Shield, Building2, CheckCircle, UserCog, Database, FileText, Lock, Package } from "lucide-react";
-import { ProtectedFeature } from "@/lib/rbac";
+import { FeatureGate } from "@/components/ui/FeatureGate";
 import { useAuth } from "@/contexts/AuthContext";
 import { useState } from "react";
 import { useResponsive } from "@/hooks/useResponsive";
@@ -43,7 +43,7 @@ const SettingsPage = () => {
 
         {/* Quick Settings Cards */}
         <div className="grid gap-5 sm:gap-4 grid-cols-2 lg:grid-cols-4">
-          <Card 
+          <Card
             className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary touch-manipulation min-h-[130px] sm:min-h-[100px]"
             onClick={() => setActiveTab("school")}
           >
@@ -57,7 +57,7 @@ const SettingsPage = () => {
               <p className="text-2xl sm:text-xl md:text-2xl font-bold">Settings</p>
             </CardContent>
           </Card>
-          <Card 
+          <Card
             className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary touch-manipulation min-h-[130px] sm:min-h-[100px]"
             onClick={() => setActiveTab("user")}
           >
@@ -71,7 +71,7 @@ const SettingsPage = () => {
               <p className="text-2xl sm:text-xl md:text-2xl font-bold">User</p>
             </CardContent>
           </Card>
-          <Card 
+          <Card
             className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary touch-manipulation min-h-[130px] sm:min-h-[100px]"
             onClick={() => setActiveTab("notifications")}
           >
@@ -85,7 +85,7 @@ const SettingsPage = () => {
               <p className="text-2xl sm:text-xl md:text-2xl font-bold">Alerts</p>
             </CardContent>
           </Card>
-          <Card 
+          <Card
             className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary touch-manipulation min-h-[130px] sm:min-h-[100px]"
             onClick={() => setActiveTab("security")}
           >
@@ -107,7 +107,7 @@ const SettingsPage = () => {
             {/* Fade indicators for scrollability */}
             <div className="absolute left-0 top-0 bottom-0 w-10 sm:w-8 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none rounded-l-lg md:hidden" />
             <div className="absolute right-0 top-0 bottom-0 w-10 sm:w-8 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none rounded-r-lg md:hidden" />
-            
+
             <ScrollArea className="w-full rounded-lg">
               <TabsList className="inline-flex w-max md:w-auto justify-start gap-2 sm:gap-1 p-2 sm:p-1">
               <TabsTrigger value="plan" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">
@@ -152,15 +152,15 @@ const SettingsPage = () => {
                 <span className="hidden sm:inline">Data Privacy</span>
                 <span className="sm:hidden">Privacy</span>
               </TabsTrigger>
-              <ProtectedFeature permission="request_principal_transfer">
+              <FeatureGate permission="request_principal_transfer">
                 <TabsTrigger value="ownership" className="text-sm sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation">Ownership</TabsTrigger>
-              </ProtectedFeature>
-              <ProtectedFeature permission="manage_system_settings">
+              </FeatureGate>
+              <FeatureGate permission="manage_system_settings">
                 <TabsTrigger value="validation" className="text-sm sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation">
                   <span className="hidden sm:inline">Validation Rules</span>
                   <span className="sm:hidden">Validation</span>
                 </TabsTrigger>
-              </ProtectedFeature>
+              </FeatureGate>
             </TabsList>
             <ScrollBar orientation="horizontal" className="h-4 sm:h-2.5 md:h-2" />
           </ScrollArea>
@@ -239,23 +239,23 @@ const SettingsPage = () => {
           <TabsContent value="privacy">
             <div className="space-y-6">
               <DataPrivacy />
-              <ProtectedFeature permission="manage_system_settings">
+              <FeatureGate permission="manage_system_settings">
                 <GDPRTools />
-              </ProtectedFeature>
+              </FeatureGate>
             </div>
           </TabsContent>
 
-          <ProtectedFeature permission="request_principal_transfer">
+          <FeatureGate permission="request_principal_transfer">
             <TabsContent value="ownership">
               <PrincipalTransferSection />
             </TabsContent>
-          </ProtectedFeature>
+          </FeatureGate>
 
-          <ProtectedFeature permission="manage_system_settings">
+          <FeatureGate permission="manage_system_settings">
             <TabsContent value="validation">
               <ValidationSettings />
             </TabsContent>
-          </ProtectedFeature>
+          </FeatureGate>
         </Tabs>
     </div>
   );

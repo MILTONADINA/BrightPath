@@ -20,7 +20,7 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
   const { data: grades, isLoading } = useQuery({
     queryKey: ["grades", searchQuery],
     queryFn: async () => {
-      let query = supabase
+      const query = supabase
         .from("grades")
         .select(`
           *,
@@ -57,8 +57,10 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
   }
 
   return (
-    <Table>
-      <TableHeader>
+    <div className="border rounded-lg overflow-hidden">
+      <div className="overflow-x-auto">
+        <Table role="table" aria-label="Grades list">
+          <TableHeader>
         <TableRow>
           <TableHead>Student</TableHead>
           <TableHead>Admission No.</TableHead>
@@ -109,5 +111,7 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
         )}
       </TableBody>
     </Table>
+      </div>
+    </div>
   );
 }

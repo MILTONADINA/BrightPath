@@ -21,7 +21,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
   const { data: payments, isLoading } = useQuery({
     queryKey: ["payments", searchQuery],
     queryFn: async () => {
-      let query = supabase
+      const query = supabase
         .from("payments")
         .select(`
           *,
@@ -51,8 +51,10 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
   }
 
   return (
-    <Table>
-      <TableHeader>
+    <div className="border rounded-lg overflow-hidden">
+      <div className="overflow-x-auto">
+        <Table role="table" aria-label="Payments list">
+          <TableHeader>
         <TableRow>
           <TableHead>Payment Date</TableHead>
           <TableHead>Student</TableHead>
@@ -107,5 +109,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
         )}
       </TableBody>
     </Table>
+      </div>
+    </div>
   );
 }

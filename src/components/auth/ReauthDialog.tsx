@@ -48,7 +48,7 @@ export function ReauthDialog({
       } else {
         setError(result.error || "Authentication failed");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(err.message || "Authentication failed");
     } finally {
       setIsSubmitting(false);

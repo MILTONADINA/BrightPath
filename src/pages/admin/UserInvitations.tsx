@@ -46,10 +46,10 @@ export default function UserInvitations() {
       } else {
         throw new Error(result.error);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to resend invitation",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to resend invitation",
         variant: "destructive",
       });
     } finally {
@@ -85,10 +85,10 @@ export default function UserInvitations() {
       } else {
         throw new Error(result.error);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to cancel invitation",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to cancel invitation",
         variant: "destructive",
       });
     } finally {
@@ -199,7 +199,7 @@ export default function UserInvitations() {
       </div>
 
       <div className="grid gap-4">
-        {invitations?.map((invitation: any) => (
+        {invitations?.map((invitation: unknown) => (
           <Card key={invitation.id}>
             <CardHeader>
               <div className="flex items-start justify-between">

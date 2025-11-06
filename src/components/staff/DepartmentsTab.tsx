@@ -45,7 +45,7 @@ export function DepartmentsTab() {
     queryFn: async () => {
       if (!departments || departments.length === 0) return {};
 
-      const stats: Record<string, any> = {};
+      const stats: Record<string, unknown> = {};
 
       for (const dept of departments) {
         // Staff count
@@ -164,7 +164,7 @@ export function DepartmentsTab() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {departments.map((dept: any) => {
+            {departments.map((dept: unknown) => {
               const stats = departmentStats?.[dept.id] || { staffCount: 0, coursesCount: 0 };
               
               return (

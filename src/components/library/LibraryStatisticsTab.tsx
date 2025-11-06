@@ -18,8 +18,8 @@ export function LibraryStatisticsTab() {
         .eq("school_id", profile.school_id);
 
       const totalBooks = booksResult.data?.length || 0;
-      const availableBooks = booksResult.data?.filter((b: any) => b.status === 'available').length || 0;
-      const issuedBooks = booksResult.data?.filter((b: any) => b.status === 'issued').length || 0;
+      const availableBooks = booksResult.data?.filter((b: unknown) => b.status === 'available').length || 0;
+      const issuedBooks = booksResult.data?.filter((b: unknown) => b.status === 'issued').length || 0;
 
       // Get transactions stats
       const transactionsResult = await query.from("library_transactions")
@@ -28,18 +28,18 @@ export function LibraryStatisticsTab() {
         .limit(1000);
 
       const totalTransactions = transactionsResult.data?.length || 0;
-      const activeIssues = transactionsResult.data?.filter((t: any) => t.status === 'issued').length || 0;
+      const activeIssues = transactionsResult.data?.filter((t: unknown) => t.status === 'issued').length || 0;
       
       const today = new Date().toISOString();
       const overdueBooks = transactionsResult.data?.filter(
-        (t: any) => t.status === 'issued' && t.due_date < today
+        (t: unknown) => t.status === 'issued' && t.due_date < today
       ).length || 0;
 
       // Get unique borrowers
       const uniqueBorrowers = new Set(
         transactionsResult.data
-          ?.filter((t: any) => t.status === 'issued')
-          .map((t: any) => t.student_id)
+          ?.filter((t: unknown) => t.status === 'issued')
+          .map((t: unknown) => t.student_id)
       ).size;
 
       // Calculate circulation rate (issues per book)

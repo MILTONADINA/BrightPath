@@ -22,10 +22,10 @@ interface ImportWizardProps {
   requiredFields: string[];
   optionalFields?: string[];
   fieldAliases?: Record<string, string[]>;
-  templateData?: Record<string, any>[];
-  onImport: (data: any[]) => Promise<{ success: number; failed: number; errors?: any[] }>;
+  templateData?: Record<string, unknown>[];
+  onImport: (data: unknown[]) => Promise<{ success: number; failed: number; errors?: unknown[] }>;
   onComplete?: () => void;
-  dataCleaners?: Record<string, (value: any) => any>;
+  dataCleaners?: Record<string, (value: unknown) => any>;
 }
 
 export function ImportWizard({
@@ -69,9 +69,9 @@ export function ImportWizard({
     return null;
   };
 
-  const cleanData = (data: any[]): any[] => {
+  const cleanData = (data: unknown[]): unknown[] => {
     return data.map(row => {
-      const cleaned: any = {};
+      const cleaned: unknown = {};
       Object.entries(row).forEach(([key, value]) => {
         let cleanedValue = value;
 
@@ -185,7 +185,7 @@ export function ImportWizard({
     setStep("preview");
   };
 
-  const updateRowValue = (rowIndex: number, field: string, value: any) => {
+  const updateRowValue = (rowIndex: number, field: string, value: unknown) => {
     const updated = [...editedRows];
     const headerName = mapping[field];
     if (headerName) {
@@ -195,7 +195,7 @@ export function ImportWizard({
   };
 
   const handleValidate = () => {
-    const errors: any[] = [];
+    const errors: unknown[] = [];
 
     // Validate each edited row
     editedRows.forEach((row, index) => {
@@ -225,7 +225,7 @@ export function ImportWizard({
     const validRows = editedRows
       .filter((_, idx) => !validationErrors.some((e) => e.row === idx + 2))
       .map((row) => {
-        const mapped: any = {};
+        const mapped: unknown = {};
         Object.entries(mapping).forEach(([field, headerName]) => {
           mapped[field] = row[headerName];
         });

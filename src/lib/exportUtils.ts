@@ -4,7 +4,7 @@ import { format } from "date-fns";
 /**
  * Export data to Excel file
  */
-export function exportToExcel<T extends Record<string, any>>(
+export function exportToExcel<T extends Record<string, unknown>>(
   data: T[],
   fileName: string,
   sheetName: string = "Sheet1"
@@ -38,8 +38,23 @@ export function exportToExcel<T extends Record<string, any>>(
 /**
  * Export invoices to Excel
  */
-export function exportInvoices(invoices: any[]) {
-  const data = invoices.map((invoice) => ({
+export function exportInvoices(invoices: unknown[]) {
+  const data = (invoices as Array<{
+    invoice_number: string;
+    students?: {
+      profiles?: { full_name?: string };
+      admission_number?: string;
+      guardian_name?: string;
+      guardian_phone?: string;
+    };
+    terms?: { name?: string };
+    total_amount: number;
+    paid_amount?: number;
+    status: string;
+    due_date?: string;
+    created_at: string;
+    notes?: string;
+  }>).map((invoice) => ({
     "Invoice Number": invoice.invoice_number,
     "Student Name": invoice.students?.profiles?.full_name || "N/A",
     "Admission Number": invoice.students?.admission_number || "N/A",
@@ -61,8 +76,24 @@ export function exportInvoices(invoices: any[]) {
 /**
  * Export payments to Excel
  */
-export function exportPayments(payments: any[]) {
-  const data = payments.map((payment) => ({
+export function exportPayments(payments: unknown[]) {
+  const data = (payments as Array<{
+    payment_reference: string;
+    invoices?: {
+      invoice_number?: string;
+      students?: {
+        profiles?: { full_name?: string };
+        admission_number?: string;
+      };
+    };
+    amount: number;
+    method: string;
+    status: string;
+    transaction_id?: string;
+    paid_at?: string;
+    created_at: string;
+    notes?: string;
+  }>).map((payment) => ({
     "Payment Reference": payment.payment_reference,
     "Invoice Number": payment.invoices?.invoice_number || "N/A",
     "Student Name": payment.invoices?.students?.profiles?.full_name || "N/A",
@@ -83,8 +114,16 @@ export function exportPayments(payments: any[]) {
 /**
  * Export fee profiles to Excel
  */
-export function exportFeeProfiles(profiles: any[]) {
-  const data = profiles.map((profile) => ({
+export function exportFeeProfiles(profiles: unknown[]) {
+  const data = (profiles as Array<{
+    name: string;
+    description?: string;
+    amount: number;
+    is_mandatory: boolean;
+    class_sections?: { name?: string };
+    terms?: { name?: string };
+    created_at: string;
+  }>).map((profile) => ({
     "Profile Name": profile.name,
     "Description": profile.description || "",
     "Amount": profile.amount,
@@ -100,8 +139,24 @@ export function exportFeeProfiles(profiles: any[]) {
 /**
  * Export grades to Excel
  */
-export function exportGrades(grades: any[], assessmentName?: string) {
-  const data = grades.map((grade, index) => ({
+export function exportGrades(grades: unknown[], assessmentName?: string) {
+  const data = (grades as Array<{
+    students?: {
+      admission_number?: string;
+      profiles?: { full_name?: string };
+    };
+    assessments?: {
+      courses?: { name?: string; code?: string };
+      name?: string;
+      assessment_type?: string;
+      total_marks?: number;
+      terms?: { name?: string };
+    };
+    score: number;
+    grade?: string;
+    remarks?: string;
+    submitted_at?: string;
+  }>).map((grade, index) => ({
     "No.": index + 1,
     "Admission Number": grade.students?.admission_number || "N/A",
     "Student Name": grade.students?.profiles?.full_name || "N/A",
@@ -130,8 +185,16 @@ export function exportGrades(grades: any[], assessmentName?: string) {
  * Export assessment grades with statistics
  */
 export function exportAssessmentGrades(
-  grades: any[],
-  assessment: any,
+  grades: unknown[],
+  assessment: {
+    name: string;
+    courses?: { name?: string };
+    class_sections?: { name?: string };
+    terms?: { name?: string };
+    assessment_type: string;
+    total_marks: number;
+    date?: string;
+  },
   stats?: {
     average: number;
     highest: number;
@@ -140,7 +203,15 @@ export function exportAssessmentGrades(
     failed: number;
   }
 ) {
-  const gradesData = grades.map((grade, index) => ({
+  const gradesData = (grades as Array<{
+    students?: {
+      admission_number?: string;
+      profiles?: { full_name?: string };
+    };
+    score: number;
+    grade?: string;
+    remarks?: string;
+  }>).map((grade, index) => ({
     "No.": index + 1,
     "Admission Number": grade.students?.admission_number || "N/A",
     "Student Name": grade.students?.profiles?.full_name || "N/A",
@@ -191,10 +262,22 @@ export function exportAssessmentGrades(
  */
 export function exportStudentReport(
   studentName: string,
-  grades: any[],
-  stats?: any
+  grades: unknown[],
+  stats?: Record<string, unknown>
 ) {
-  const data = grades.map((grade) => ({
+  const data = (grades as Array<{
+    assessments?: {
+      courses?: { name?: string; code?: string };
+      name?: string;
+      assessment_type?: string;
+      total_marks?: number;
+      terms?: { name?: string };
+      date?: string;
+    };
+    score: number;
+    grade?: string;
+    remarks?: string;
+  }>).map((grade) => ({
     "Course": grade.assessments?.courses?.name || "N/A",
     "Course Code": grade.assessments?.courses?.code || "N/A",
     "Assessment": grade.assessments?.name || "N/A",

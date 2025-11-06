@@ -113,7 +113,7 @@ export const COPY = {
 // Helper function to get nested copy value
 export function getCopy(path: string): string {
   const keys = path.split(".");
-  let value: any = COPY;
+  let value: unknown = COPY;
   for (const key of keys) {
     value = value?.[key];
     if (value === undefined) {

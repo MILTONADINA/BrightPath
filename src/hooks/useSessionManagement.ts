@@ -35,8 +35,8 @@ export function useSessionManagement() {
       }
 
       try {
-        const { data, error } = await supabase
-          .from("user_sessions" as any)
+        const { data, error } = await (supabase as Record<string, unknown>)
+          .from("user_sessions")
           .select(`
             id,
             user_id,
@@ -61,7 +61,16 @@ export function useSessionManagement() {
           return [];
         }
 
-        return (data || []).map((s: any) => ({
+        return ((data || []) as Array<{
+          id: string;
+          user_id: string;
+          device_info?: { type?: string; name?: string; location?: { country?: string; city?: string } };
+          ip_address?: string;
+          user_agent?: string;
+          last_activity: string;
+          created_at: string;
+          revoked_at: string | null;
+        }>).map((s) => ({
           id: s.id,
           user_id: s.user_id,
           device_type: s.device_info?.type || 'Unknown',
@@ -90,7 +99,7 @@ export function useSessionManagement() {
   const revokeSession = useMutation({
     mutationFn: async (sessionId: string) => {
       try {
-        const { data, error } = await supabase.rpc('revoke_user_session' as any, {
+        const { data, error } = await (supabase as Record<string, unknown>).rpc('revoke_user_session', {
           p_session_id: sessionId,
           p_reason: 'User requested'
         });
@@ -123,7 +132,7 @@ export function useSessionManagement() {
   const revokeAllOtherSessions = useMutation({
     mutationFn: async (currentSessionToken: string) => {
       try {
-        const { data, error } = await supabase.rpc('revoke_all_other_sessions' as any, {
+        const { data, error } = await (supabase as Record<string, unknown>).rpc('revoke_all_other_sessions', {
           p_current_session_token: currentSessionToken
         });
 

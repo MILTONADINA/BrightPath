@@ -14,7 +14,7 @@ interface AuditLog {
   entity_id: string | null;
   user_id: string | null;
   tenant_id: string | null;
-  metadata: any;
+  metadata?: Record<string, unknown>;
   created_at: string;
 }
 

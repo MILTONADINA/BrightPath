@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { FeatureGate } from "@/components/ui/FeatureGate";
 import { Smartphone, MessageSquare, Mail, Key, DollarSign, CheckCircle, XCircle } from "lucide-react";
 
 export default function Integrations() {
@@ -152,17 +153,18 @@ export default function Integrations() {
       </Card>
 
       {/* API Keys */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Key className="h-5 w-5" />
-            API Keys
-          </CardTitle>
-          <CardDescription>
-            Manage API keys for external integrations
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <FeatureGate featureKey="api_access">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Key className="h-5 w-5" />
+              API Keys
+            </CardTitle>
+            <CardDescription>
+              Manage API keys for external integrations
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
           <div className="space-y-4">
             <div className="flex items-center justify-between p-4 border rounded-lg">
               <div>
@@ -181,6 +183,7 @@ export default function Integrations() {
           </div>
         </CardContent>
       </Card>
+      </FeatureGate>
     </div>
   );
 }

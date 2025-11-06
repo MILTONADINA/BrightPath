@@ -117,8 +117,26 @@ const FormMessage = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<
       return null;
     }
 
+    // Add accessibility attributes for error messages
+    const isError = !!error;
+    const accessibilityProps = isError ? {
+      role: "alert" as const,
+      "aria-live": "polite" as const,
+      "aria-atomic": true,
+    } : {};
+
     return (
-      <p ref={ref} id={formMessageId} className={cn("text-sm font-medium text-destructive", className)} {...props}>
+      <p
+        ref={ref}
+        id={formMessageId}
+        className={cn(
+          "text-sm font-medium",
+          isError ? "text-destructive" : "text-muted-foreground",
+          className
+        )}
+        {...accessibilityProps}
+        {...props}
+      >
         {body}
       </p>
     );

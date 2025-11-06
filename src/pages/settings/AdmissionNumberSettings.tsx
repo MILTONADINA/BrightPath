@@ -38,7 +38,7 @@ export default function AdmissionNumberSettings() {
     const level = "P";
     const counter = "0001";
 
-    let result = pattern
+    const result = pattern
       .replace("{YEAR}", year.toString())
       .replace("{LEVEL}", level)
       .replace(/\{COUNTER:(\d+)\}/, (_, digits) => counter.padStart(parseInt(digits), "0"));

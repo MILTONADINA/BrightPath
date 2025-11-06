@@ -8,7 +8,7 @@ export interface UserSession {
   tenant_id?: string;
   ip_address?: string;
   user_agent?: string;
-  device_info?: any;
+  device_info?: Record<string, unknown>;
   last_activity: string;
   expires_at: string;
   revoked_at: string | null;
@@ -23,7 +23,7 @@ export function useUserSessions() {
     queryKey: ["user-sessions"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("user_sessions" as any)
+        .from("user_sessions")
         .select("id, user_id, tenant_id, device_info, ip_address, user_agent, last_activity, created_at, revoked_at, expires_at")
         .is("revoked_at", null)
         .order("last_activity", { ascending: false });
@@ -36,7 +36,7 @@ export function useUserSessions() {
   const revokeSession = useMutation({
     mutationFn: async (sessionId: string) => {
       const { data, error } = await supabase
-        .from("user_sessions" as any)
+        .from("user_sessions")
         .update({ revoked_at: new Date().toISOString() })
         .eq("id", sessionId)
         .select()
@@ -67,7 +67,7 @@ export function useUserSessions() {
       if (!user.user) throw new Error("Not authenticated");
 
       const { data, error } = await supabase
-        .from("user_sessions" as any)
+        .from("user_sessions")
         .update({ revoked_at: new Date().toISOString() })
         .eq("user_id", user.user.id)
         .is("revoked_at", null);

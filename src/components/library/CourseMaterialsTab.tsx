@@ -32,7 +32,7 @@ export function CourseMaterialsTab() {
   const canManage = hasRole('teacher') || hasRole('admin') || hasRole('principal') || hasRole('hod');
   const isStudent = hasRole('student');
 
-  const filteredMaterials = materials?.filter((material: any) => {
+  const filteredMaterials = materials?.filter((material: unknown) => {
     const matchesSearch = 
       material.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       material.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -69,7 +69,7 @@ export function CourseMaterialsTab() {
     return <Badge variant={badge.variant}>{badge.label}</Badge>;
   };
 
-  const handleDownload = (material: any) => {
+  const handleDownload = (material: unknown) => {
     downloadMutation.mutate({
       id: material.id,
       filePath: material.file_path,
@@ -77,7 +77,7 @@ export function CourseMaterialsTab() {
     });
   };
 
-  const handleTogglePublish = (material: any) => {
+  const handleTogglePublish = (material: unknown) => {
     publishMutation.mutate({
       id: material.id,
       isPublished: !material.is_published,
@@ -159,7 +159,7 @@ export function CourseMaterialsTab() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredMaterials.map((material: any) => (
+                  {filteredMaterials.map((material: unknown) => (
                     <TableRow key={material.id}>
                       <TableCell>
                         <div className="flex items-center gap-2">

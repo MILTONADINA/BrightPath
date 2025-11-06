@@ -10,12 +10,12 @@ export const log = isProd
       log: () => {},
       debug: () => {},
       info: () => {},
-      warn: (message?: any, ...optionalParams: any[]) => {
+      warn: (message?: any, ...optionalParams: unknown[]) => {
         if (typeof message === 'string') {
           console.warn(message, ...optionalParams);
         }
       },
-      error: (message?: any, ...optionalParams: any[]) => {
+      error: (message?: any, ...optionalParams: unknown[]) => {
         if (typeof message === 'string') {
           console.error(message, ...optionalParams);
         }

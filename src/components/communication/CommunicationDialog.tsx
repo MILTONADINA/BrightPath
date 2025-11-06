@@ -265,17 +265,17 @@ export function CreateCommunicationDialog({
     const studentDetails = formData.recipients.students
       .map(id => students?.find((s: StudentWithProfile) => s.id === id))
       .filter(Boolean)
-      .map((s: any) => ({ name: s.profiles?.full_name, type: "Student" }));
+      .map((s: unknown) => ({ name: s.profiles?.full_name, type: "Student" }));
     
     const parentDetails = formData.recipients.parents
       .map(email => parents?.find((p: ParentProfile) => p.guardian_email === email))
       .filter(Boolean)
-      .map((p: any) => ({ name: p.guardian_name, type: "Parent" }));
+      .map((p: unknown) => ({ name: p.guardian_name, type: "Parent" }));
     
     const staffDetails = formData.recipients.staff
       .map(id => staff?.find((s: StaffWithProfile) => s.id === id))
       .filter(Boolean)
-      .map((s: any) => ({ name: s.profiles?.full_name, type: "Staff" }));
+      .map((s: unknown) => ({ name: s.profiles?.full_name, type: "Staff" }));
     
     return [...studentDetails, ...parentDetails, ...staffDetails];
   };
@@ -455,7 +455,7 @@ export function CreateCommunicationDialog({
                                 <SelectValue placeholder="Select a class" />
                               </SelectTrigger>
                               <SelectContent className="bg-popover z-50">
-                                {classes?.map((cls: any) => (
+                                {classes?.map((cls: unknown) => (
                                   <SelectItem key={cls.id} value={cls.id}>
                                     {cls.name}
                                   </SelectItem>
@@ -484,7 +484,7 @@ export function CreateCommunicationDialog({
                                 <SelectValue placeholder="Select a department" />
                               </SelectTrigger>
                               <SelectContent className="bg-popover z-50">
-                                {departments?.map((dept: any) => (
+                                {departments?.map((dept: unknown) => (
                                   <SelectItem key={dept.id} value={dept.id}>
                                     {dept.name}
                                   </SelectItem>

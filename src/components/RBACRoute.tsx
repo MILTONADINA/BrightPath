@@ -29,11 +29,11 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
     // Only check once per path after loading complete
     if (!isLoading && user && hasCheckedPath.current !== path) {
       hasCheckedPath.current = path;
-      
+
       if (!canAccessRoute(path)) {
         const now = Date.now();
         const homeRoute = getHomeRoute();
-        
+
         // Only show toast if cooldown period has passed
         if (now - lastToastTime > TOAST_COOLDOWN) {
           lastToastTime = now;
@@ -41,11 +41,11 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
             description: "Redirecting to your dashboard",
           });
         }
-        
+
         navigate(homeRoute, { replace: true });
       }
     }
-  }, [isLoading, user, path]);
+  }, [isLoading, user, path, canAccessRoute, getHomeRoute, navigate]);
 
   if (isLoading) {
     return <LoadingSpinner size="lg" text="Checking permissions..." className="min-h-screen" />;

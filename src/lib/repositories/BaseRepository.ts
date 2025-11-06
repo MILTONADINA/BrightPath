@@ -7,10 +7,10 @@
  */
 
 export abstract class BaseRepository<T = any> {
-  protected client: any;
+  protected client: unknown;
   protected tableName: string;
 
-  constructor(client: any, tableName: string) {
+  constructor(client: unknown, tableName: string) {
     this.client = client;
     this.tableName = tableName;
   }
@@ -18,7 +18,7 @@ export abstract class BaseRepository<T = any> {
   /**
    * Get table reference
    */
-  protected table(): any {
+  protected table(): unknown{
     return this.client.from(this.tableName);
   }
 

@@ -87,10 +87,10 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
           variant: "destructive",
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Failed to send OTP",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to send OTP",
         variant: "destructive",
       });
     } finally {
@@ -134,10 +134,10 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
       });
 
       onNext();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message || "Verification failed. Please try again.",
+        description: (error instanceof Error ? error.message : String(error)) || "Verification failed. Please try again.",
         variant: "destructive",
       });
     } finally {

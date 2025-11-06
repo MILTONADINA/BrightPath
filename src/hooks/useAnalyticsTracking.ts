@@ -11,9 +11,9 @@ export function useAnalyticsTracking() {
   }, [location]);
 
   return {
-    trackAction: (action: string, properties?: Record<string, any>) =>
+    trackAction: (action: string, properties?: Record<string, unknown>) =>
       Analytics.trackEvent(`action.${action}`, properties),
-    trackError: (error: string, properties?: Record<string, any>) =>
+    trackError: (error: string, properties?: Record<string, unknown>) =>
       Analytics.trackEvent("error.occurred", { error, ...properties }),
     trackPerformance: (metric: string, value: number) =>
       Analytics.trackEvent("performance.metric", { metric, value }),

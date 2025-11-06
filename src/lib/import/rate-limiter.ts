@@ -98,9 +98,9 @@ export async function getTenantRateLimits(tenantId: string): Promise<RateLimitCo
 
   if (!entitlements) return DEFAULT_CONFIG;
 
-  const invitesPerHour = entitlements.find((e: any) => e.feature_key === 'invites_per_hour')?.limit_value || DEFAULT_CONFIG.maxInvitesPerHour;
-  const invitesPerDay = entitlements.find((e: any) => e.feature_key === 'invites_per_day')?.limit_value || DEFAULT_CONFIG.maxInvitesPerDay;
-  const bulkSize = entitlements.find((e: any) => e.feature_key === 'bulk_import_size')?.limit_value || DEFAULT_CONFIG.maxBulkInviteSize;
+  const invitesPerHour = entitlements.find((e: unknown) => e.feature_key === 'invites_per_hour')?.limit_value || DEFAULT_CONFIG.maxInvitesPerHour;
+  const invitesPerDay = entitlements.find((e: unknown) => e.feature_key === 'invites_per_day')?.limit_value || DEFAULT_CONFIG.maxInvitesPerDay;
+  const bulkSize = entitlements.find((e: unknown) => e.feature_key === 'bulk_import_size')?.limit_value || DEFAULT_CONFIG.maxBulkInviteSize;
 
   return {
     maxInvitesPerHour: invitesPerHour,
@@ -120,6 +120,6 @@ export async function recordInviteAttempt(
   // This function is a placeholder for future enhancements
   // Log rate limit usage (dev only - production uses structured logging via prodConsole)
   if (import.meta.env.DEV) {
-    console.log(`Recorded ${count} invite attempts for tenant ${tenantId}`);
+    console.warn(`Recorded ${count} invite attempts for tenant ${tenantId}`);
   }
 }

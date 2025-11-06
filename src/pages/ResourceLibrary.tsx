@@ -20,7 +20,7 @@ export default function ResourceLibrary() {
     selectedType === "all" ? undefined : selectedType
   );
 
-  const handleDownload = (resource: any) => {
+  const handleDownload = (resource: unknown) => {
     logUsage({
       resourceId: resource.id,
       action: 'download',
@@ -29,7 +29,7 @@ export default function ResourceLibrary() {
     // Download logic - currently logs usage; full file download implementation pending
   };
 
-  const handleView = (resource: any) => {
+  const handleView = (resource: unknown) => {
     logUsage({
       resourceId: resource.id,
       action: 'view',

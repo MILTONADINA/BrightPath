@@ -70,7 +70,7 @@ export default function DepartmentStaff() {
       />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {staff?.map((member: any) => (
+        {staff?.map((member: unknown) => (
           <Card key={member.staff.id}>
             <CardHeader className="pb-3">
               <div className="flex items-center gap-3">

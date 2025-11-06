@@ -56,8 +56,9 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
   }
 
   return (
-    <div className="rounded-md border">
-      <Table>
+    <div className="rounded-md border overflow-hidden">
+      <div className="overflow-x-auto">
+        <Table role="table" aria-label="Courses list">
         <TableHeader>
           <TableRow>
             <TableHead>Course Code</TableHead>
@@ -82,14 +83,14 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
               <TableCell>{course.credits || "-"}</TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-2">
-                  <Button variant="ghost" size="sm">
-                    <Eye className="h-4 w-4" />
+                  <Button variant="ghost" size="sm" aria-label={`View ${course.name}`}>
+                    <Eye className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                  <Button variant="ghost" size="sm">
-                    <Edit className="h-4 w-4" />
+                  <Button variant="ghost" size="sm" aria-label={`Edit ${course.name}`}>
+                    <Edit className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                  <Button variant="ghost" size="sm">
-                    <Trash2 className="h-4 w-4" />
+                  <Button variant="ghost" size="sm" aria-label={`Delete ${course.name}`}>
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
               </TableCell>
@@ -97,6 +98,7 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
           ))}
         </TableBody>
       </Table>
+      </div>
     </div>
   );
 }

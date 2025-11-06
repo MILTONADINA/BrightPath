@@ -133,12 +133,12 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         p_full_name: data.full_name,
         p_email: (data.email && data.email.trim()) || `${username}-${Date.now()}@temp.local`,
         p_phone: data.phone || '',
-        p_role: data.role as any,
+        p_role: data.role as unknown,
         p_department_id: data.department_id || null,
         p_hire_date: data.hire_date
       });
 
-      const result = dbResult as any;
+      const result = dbResult as unknown;
 
       if (dbError || !result?.success) {
         const errorMsg = result?.error || dbError?.message || 'Failed to create staff member';
@@ -212,7 +212,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
             description: `${data.full_name} added to directory, but invitation failed: ${inviteResult.error}`,
           });
         }
-      } catch (inviteError: any) {
+      } catch (inviteError: unknown) {
         // Staff was created, just invitation failed
         prodConsole.warn('Invitation error:', inviteError);
         toast({
@@ -223,11 +223,11 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
       form.reset();
       onOpenChange(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
       prodConsole.error('Staff creation error:', error);
       toast({
         title: "Error",
-        description: error.message || "Failed to create staff member",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to create staff member",
         variant: "destructive",
       });
     }

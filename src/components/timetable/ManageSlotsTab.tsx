@@ -38,7 +38,7 @@ export function ManageSlotsTab() {
     }
   };
 
-  const handleEdit = (slot: any) => {
+  const handleEdit = (slot: unknown) => {
     setEditingSlot(slot);
     setIsCreateDialogOpen(true);
   };
@@ -83,7 +83,7 @@ export function ManageSlotsTab() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Classes</SelectItem>
-                {classSections?.map((section: any) => (
+                {classSections?.map((section: unknown) => (
                   <SelectItem key={section.id} value={section.id}>
                     {section.name}
                   </SelectItem>

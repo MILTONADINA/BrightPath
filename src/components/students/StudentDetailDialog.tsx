@@ -14,7 +14,7 @@ import { User, Mail, Phone, MapPin, Calendar, Users } from "lucide-react";
 interface StudentDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  student: any;
+  student: unknown;
 }
 
 export function StudentDetailDialog({

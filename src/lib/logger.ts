@@ -71,13 +71,13 @@ class Logger {
 
   debug(message: string, context?: LogContext): void {
     if (this.shouldLog('debug') && this.isDevelopment) {
-      console.debug(this.formatMessage('debug', message, context));
+      console.warn(this.formatMessage('debug', message, context));
     }
   }
 
   info(message: string, context?: LogContext): void {
     if (this.shouldLog('info')) {
-      console.info(this.formatMessage('info', message, context));
+      console.warn(this.formatMessage('info', message, context));
     }
   }
 
@@ -108,8 +108,8 @@ class Logger {
       this.logToDatabase(message, error, errorContext);
 
       // Send to Sentry if available with correlation ID
-      if (typeof window !== 'undefined' && (window as any).Sentry) {
-        (window as any).Sentry.captureException(error, {
+      if (typeof window !== 'undefined' && (window as unknown).Sentry) {
+        (window as unknown).Sentry.captureException(error, {
           tags: { correlationId },
           extra: this.sanitizeContext(context),
         });

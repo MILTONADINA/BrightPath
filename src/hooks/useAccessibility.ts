@@ -33,7 +33,7 @@ export function useAccessibility() {
     queryFn: async () => {
       try {
         const { data, error } = await supabase
-          .from("accessibility_preferences" as any)
+          .from("accessibility_preferences")
           .select("id, user_id, high_contrast, large_text, reduced_motion, screen_reader_mode, keyboard_navigation, focus_indicators, dark_mode_style, created_at, updated_at")
           .eq("user_id", profile?.id!)
           .maybeSingle();
@@ -58,7 +58,7 @@ export function useAccessibility() {
   const updateMutation = useMutation({
     mutationFn: async (updates: Partial<AccessibilityPreferences>) => {
       const { error } = await supabase
-        .from("accessibility_preferences" as any)
+        .from("accessibility_preferences")
         .upsert({
           user_id: profile?.id!,
           ...updates,
@@ -73,10 +73,10 @@ export function useAccessibility() {
         description: "Your preferences have been saved.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Failed to update settings",
-        description: error.message,
+        description: (error instanceof Error ? error.message : String(error)),
         variant: "destructive",
       });
     },

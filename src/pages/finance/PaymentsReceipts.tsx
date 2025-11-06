@@ -18,13 +18,15 @@ const PaymentsReceipts = () => {
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Receipt className="h-5 w-5" />
-              Manual Payment
-            </CardTitle>
+      <section aria-labelledby="payment-options-heading">
+        <h2 id="payment-options-heading" className="sr-only">Payment Options</h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Receipt className="h-5 w-5" />
+                Manual Payment
+              </CardTitle>
             <CardDescription>Record cash or bank payment</CardDescription>
           </CardHeader>
           <CardContent>
@@ -43,8 +45,9 @@ const PaymentsReceipts = () => {
           <CardContent>
             <Button variant="outline" className="w-full">Reconcile M-Pesa</Button>
           </CardContent>
-        </Card>
-      </div>
+          </Card>
+        </div>
+      </section>
     </div>
   );
 };

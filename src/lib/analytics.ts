@@ -17,7 +17,7 @@ interface TrackEventOptions {
 
 class AnalyticsService {
   private sessionId: string;
-  private static events: any[] = []; // Keep for backwards compat
+  private static events: unknown[] = []; // Keep for backwards compat
 
   constructor() {
     this.sessionId = this.getOrCreateSessionId();
@@ -59,7 +59,7 @@ class AnalyticsService {
 
       // Also log to console in development
       if (import.meta.env.DEV) {
-        console.log(`[Analytics] ${eventName}`, properties);
+        console.warn(`[Analytics] ${eventName}`, properties);
       }
     } catch (error) {
       console.error("Failed to track analytics event:", error);
@@ -219,7 +219,7 @@ class AnalyticsService {
     instance.trackEvent("page.viewed", { pathname });
   }
 
-  static trackAction(action: string, target: string, properties?: Record<string, any>) {
+  static trackAction(action: string, target: string, properties?: Record<string, unknown>) {
     const instance = new AnalyticsService();
     instance.trackEvent(`action.${action}`, { target, ...properties });
   }
@@ -237,25 +237,25 @@ class AnalyticsService {
     const instance = new AnalyticsService();
     instance.trackEvent("performance.metric", { metric, value, unit }).catch(console.error);
   }
-  
+
   // Instance version for backwards compatibility
   trackPageView(pathname: string) {
     return this.trackEvent("page.viewed", { pathname });
   }
-  
+
   trackAction(action: string, properties?: AnalyticsEventProperties) {
     return this.trackEvent(`action.${action}`, properties);
   }
-  
+
   trackError(error: string, properties?: AnalyticsEventProperties) {
     return this.trackEvent("error.occurred", { error, ...properties });
   }
-  
+
   trackPerformance(metric: string, value: number) {
     return this.trackEvent("performance.metric", { metric, value });
   }
 
-  static track(name: string, category: string, properties?: Record<string, any>) {
+  static track(name: string, category: string, properties?: Record<string, unknown>) {
     const instance = new AnalyticsService();
     instance.trackEvent(name, { category, ...properties });
   }
@@ -269,7 +269,7 @@ class AnalyticsService {
   }
 
   static getEventsByCategory(category: string) {
-    return AnalyticsService.events.filter((e: any) => e.category === category);
+    return AnalyticsService.events.filter((e: unknown) => e.category === category);
   }
 }
 

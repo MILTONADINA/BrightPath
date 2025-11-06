@@ -108,7 +108,7 @@ export function AddDelegationDialog({
         throw new Error("Please select staff and permission");
       }
 
-      const insertData: any = {
+      const insertData: unknown = {
         department_id: departmentId,
         delegator_id: user?.id,
         delegate_id: selectedStaff,
@@ -173,7 +173,7 @@ export function AddDelegationDialog({
                 <SelectValue placeholder="Select staff member" />
               </SelectTrigger>
               <SelectContent>
-                {departmentStaff?.map((staff: any) => (
+                {departmentStaff?.map((staff: unknown) => (
                   <SelectItem key={staff.user_id} value={staff.user_id}>
                     {staff.profiles.full_name} ({staff.profiles.email})
                   </SelectItem>

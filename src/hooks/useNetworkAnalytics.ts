@@ -34,7 +34,7 @@ export function useNetworkAnalytics(
         throw new Error("Organization ID is required");
       }
 
-      const { data, error } = await supabase.rpc("get_network_analytics" as any, {
+      const { data, error } = await supabase.rpc("get_network_analytics", {
         p_organization_id: organizationId,
         p_start_date: startDate?.toISOString().split("T")[0] || undefined,
         p_end_date: endDate?.toISOString().split("T")[0] || undefined,

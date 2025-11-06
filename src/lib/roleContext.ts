@@ -38,7 +38,7 @@ export async function getEffectiveRoles(
   userId: string,
   atTime?: string
 ): Promise<RoleContext[]> {
-  const { data, error } = await (supabase as any).rpc('get_effective_roles', {
+  const { data, error } = await (supabase as Record<string, unknown>).rpc('get_effective_roles', {
     p_user_id: userId,
     p_at_time: atTime || new Date().toISOString()
   });
@@ -51,7 +51,7 @@ export async function getEffectiveRoles(
  * Get all role contexts for a user
  */
 export async function getUserRoleContexts(userId: string): Promise<RoleContext[]> {
-  const { data, error } = await (supabase as any)
+  const { data, error } = await (supabase as Record<string, unknown>)
     .from('role_context')
     .select('*')
     .eq('user_id', userId)
@@ -74,7 +74,7 @@ export async function createRoleContext(
     }
 
     // Get current user's tenant
-    const { data: profile } = await (supabase as any)
+    const { data: profile } = await (supabase as Record<string, unknown>)
       .from('profiles')
       .select('tenant_id')
       .eq('id', user.id)
@@ -84,7 +84,7 @@ export async function createRoleContext(
       return { success: false, error: 'User profile not found' };
     }
 
-    const { data, error } = await (supabase as any)
+    const { data, error } = await (supabase as Record<string, unknown>)
       .from('role_context')
       .insert({
         ...roleData,
@@ -96,9 +96,9 @@ export async function createRoleContext(
     if (error) throw error;
 
     return { success: true, roleContext: data };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Create role context error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -110,7 +110,7 @@ export async function updateRoleContext(
   updates: Partial<CreateRoleContextData>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as any)
+    const { error } = await (supabase as Record<string, unknown>)
       .from('role_context')
       .update(updates)
       .eq('id', roleContextId);
@@ -118,9 +118,9 @@ export async function updateRoleContext(
     if (error) throw error;
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Update role context error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -143,7 +143,7 @@ export async function deleteRoleContext(
   roleContextId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as any)
+    const { error } = await (supabase as Record<string, unknown>)
       .from('role_context')
       .delete()
       .eq('id', roleContextId);
@@ -151,9 +151,9 @@ export async function deleteRoleContext(
     if (error) throw error;
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Delete role context error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
 
@@ -161,7 +161,7 @@ export async function deleteRoleContext(
  * List role contexts for tenant
  */
 export async function listTenantRoleContexts(): Promise<RoleContext[]> {
-  const { data, error } = await (supabase as any)
+  const { data, error } = await (supabase as Record<string, unknown>)
     .from('role_context')
     .select('*')
     .order('created_at', { ascending: false });

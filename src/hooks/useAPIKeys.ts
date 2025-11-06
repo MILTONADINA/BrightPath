@@ -23,7 +23,7 @@ export function useAPIKeys() {
     queryKey: ["api-keys"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("api_keys" as any)
+        .from("api_keys")
         .select("id, tenant_id, name, key_prefix, permissions, rate_limit, expires_at, last_used_at, is_active, created_at")
         .order("created_at", { ascending: false });
 
@@ -40,7 +40,7 @@ export function useAPIKeys() {
       expires_at?: string;
     }) => {
       const { data, error } = await supabase
-        .from("api_keys" as any)
+        .from("api_keys")
         .insert([params])
         .select()
         .single();
@@ -67,7 +67,7 @@ export function useAPIKeys() {
   const revokeAPIKey = useMutation({
     mutationFn: async (id: string) => {
       const { data, error } = await supabase
-        .from("api_keys" as any)
+        .from("api_keys")
         .update({ is_active: false })
         .eq("id", id)
         .select()

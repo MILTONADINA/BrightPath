@@ -100,7 +100,7 @@ export default function HODAuditTool() {
       const results = [];
       
       for (const { hodId, departmentId } of hodAssignments) {
-        const { data, error } = await (supabase as any).rpc("assign_hod", {
+        const { data, error } = await (supabase as Record<string, unknown>).rpc("assign_hod", {
           p_department_id: departmentId,
           p_new_hod_id: hodId,
           p_reason: "HOD Audit & Migration Tool"
@@ -208,7 +208,7 @@ export default function HODAuditTool() {
                         <SelectValue placeholder="Select department" />
                       </SelectTrigger>
                       <SelectContent>
-                        {departments?.map((dept: any) => (
+                        {departments?.map((dept: unknown) => (
                           <SelectItem key={dept.id} value={dept.id}>
                             {dept.name} ({dept.code}) - {dept.type || 'Academic'}
                           </SelectItem>

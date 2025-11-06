@@ -84,15 +84,15 @@ export function ManualPaymentDialog({
       const { data: payment, error: paymentError } = await supabase
         .from("payments")
         .insert({
-          invoice_id: invoiceId as any,
+          invoice_id: invoiceId as unknown,
           amount: data.amount,
-          method: data.receipt_type as any,
+          method: data.receipt_type as unknown,
           provider: data.bank_name || 'manual',
           phone_number: data.payer_phone,
           status: 'completed',
           payment_reference: `MANUAL-${data.receipt_number}`,
           paid_at: data.transaction_date,
-        } as any)
+        } as Record<string, unknown>)
         .select()
         .single();
 
@@ -106,7 +106,7 @@ export function ManualPaymentDialog({
           payment_id: payment.id,
           issued_by: profile?.id,
           issued_at: new Date().toISOString(),
-        } as any);
+        } as Record<string, unknown>);
 
       if (receiptError) throw receiptError;
 
@@ -120,7 +120,7 @@ export function ManualPaymentDialog({
       if (invoice) {
         const newPaidAmount = (invoice.paid_amount || 0) + data.amount;
         let newStatus: 'paid' | 'partial' | 'pending' = 'pending';
-        
+
         if (newPaidAmount >= invoice.total_amount) {
           newStatus = 'paid';
         } else if (newPaidAmount > 0) {
@@ -132,7 +132,7 @@ export function ManualPaymentDialog({
           .update({
             paid_amount: newPaidAmount,
             status: newStatus,
-          } as any)
+          } as Record<string, unknown>)
           .eq("id", invoiceId);
       }
 
@@ -175,12 +175,12 @@ export function ManualPaymentDialog({
         </Alert>
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="receipt_type">Payment Method *</Label>
               <Select
                 value={form.watch("receipt_type")}
-                onValueChange={(value) => form.setValue("receipt_type", value as any)}
+                onValueChange={(value) => form.setValue("receipt_type", value as unknown)}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -239,7 +239,7 @@ export function ManualPaymentDialog({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="payer_name">Payer Name *</Label>
               <Input id="payer_name" {...form.register("payer_name")} />
@@ -259,7 +259,7 @@ export function ManualPaymentDialog({
           </div>
 
           {form.watch("receipt_type") === "bank_transfer" && (
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="bank_name">Bank Name</Label>
                 <Input id="bank_name" {...form.register("bank_name")} />
@@ -272,8 +272,8 @@ export function ManualPaymentDialog({
             </div>
           )}
 
-          {(form.watch("receipt_type") === "mpesa" || 
-            form.watch("receipt_type") === "mtn_momo" || 
+          {(form.watch("receipt_type") === "mpesa" ||
+            form.watch("receipt_type") === "mtn_momo" ||
             form.watch("receipt_type") === "airtel_money") && (
             <div className="space-y-2">
               <Label htmlFor="payer_phone">Mobile Number</Label>

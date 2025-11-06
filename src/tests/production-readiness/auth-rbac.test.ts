@@ -7,8 +7,8 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { supabase } from '@/integrations/supabase/client.ts';
 
 describe('Stage 2-3: Authentication & RBAC', () => {
-  let testAccounts: any[] = [];
-  let tenantIds: string[] = [];
+  const testAccounts: any[] = [];
+  const tenantIds: string[] = [];
 
   beforeAll(async () => {
     // Fetch test accounts created by seed

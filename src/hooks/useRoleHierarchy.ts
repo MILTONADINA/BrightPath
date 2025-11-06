@@ -21,8 +21,8 @@ export function useRoleHierarchy() {
   const { data: roleHierarchy } = useQuery({
     queryKey: ["role-hierarchy"],
     queryFn: async () => {
-      // @ts-ignore - New table not in types yet
-      const { data, error } = await (supabase as any)
+      // @ts-expect-error - New table not in types yet
+      const { data, error } = await (supabase as Record<string, unknown>)
         .from("role_hierarchy")
         .select("*")
         .order("role_level", { ascending: false });
@@ -39,7 +39,7 @@ export function useRoleHierarchy() {
     queryFn: async () => {
       if (!user?.id || !profile?.school_id) return 0;
 
-      // @ts-ignore - New function not in types yet
+      // @ts-expect-error - New function not in types yet
       const { data, error } = await supabase.rpc("get_user_role_level", {
         _user_id: user.id,
         _school_id: profile.school_id,
@@ -58,7 +58,7 @@ export function useRoleHierarchy() {
     queryFn: async () => {
       if (!user?.id) return [];
 
-      // @ts-ignore - New columns not in types yet
+      // @ts-expect-error - New columns not in types yet
       const { data, error } = await supabase
         .from("user_roles")
         .select(`
@@ -88,14 +88,14 @@ export function useRoleHierarchy() {
    * Check if user has specific role
    */
   const hasRole = (role: string): boolean => {
-    return userRoles?.some((r: any) => r.role === role) || false;
+    return userRoles?.some((r: { role: string }) => r.role === role) || false;
   };
 
   /**
    * Check if user is HOD of any department
    */
   const isHOD = (): boolean => {
-    return userRoles?.some((r: any) => r.is_hod) || false;
+    return userRoles?.some((r: { is_hod?: boolean }) => r.is_hod) || false;
   };
 
   /**
@@ -104,7 +104,7 @@ export function useRoleHierarchy() {
   const isHODOfDepartment = (departmentId: string): boolean => {
     return (
       userRoles?.some(
-        (r: any) => r.is_hod && r.department_id === departmentId
+        (r: { is_hod?: boolean; department_id?: string }) => r.is_hod && r.department_id === departmentId
       ) || false
     );
   };

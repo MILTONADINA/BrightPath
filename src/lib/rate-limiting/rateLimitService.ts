@@ -55,7 +55,7 @@ export async function checkRateLimit(
     }
 
     // Type guard for the response
-    const quotaData = data as any;
+    const quotaData = data as unknown;
 
     return {
       allowed: quotaData.allowed === true,
@@ -166,7 +166,7 @@ export async function getUsageStats(
     }
 
     // Type guard for the response
-    const quotaData = data as any;
+    const quotaData = data as unknown;
 
     return {
       current: quotaData.current || 0,

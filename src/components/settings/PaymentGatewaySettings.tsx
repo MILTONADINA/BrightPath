@@ -66,36 +66,36 @@ export function PaymentGatewaySettings() {
     try {
       // Load M-Pesa settings
       const { data: mpesa } = await supabase
-        .from("mpesa_settings" as any)
+        .from("mpesa_settings")
         .select("id, tenant_id, callback_url, consumer_key, consumer_secret, created_at, is_enabled, is_sandbox, passkey, provider, shortcode, updated_at")
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       if (mpesa && !Array.isArray(mpesa)) {
         setMpesaSettings({
-          shortcode: (mpesa as any)?.shortcode || "",
-          consumer_key: (mpesa as any)?.consumer_key || "",
-          consumer_secret: (mpesa as any)?.consumer_secret || "",
-          passkey: (mpesa as any)?.passkey || "",
-          is_sandbox: (mpesa as any)?.is_sandbox ?? true,
-          is_enabled: (mpesa as any)?.is_enabled ?? false
+          shortcode: (mpesa as unknown)?.shortcode || "",
+          consumer_key: (mpesa as unknown)?.consumer_key || "",
+          consumer_secret: (mpesa as unknown)?.consumer_secret || "",
+          passkey: (mpesa as unknown)?.passkey || "",
+          is_sandbox: (mpesa as unknown)?.is_sandbox ?? true,
+          is_enabled: (mpesa as unknown)?.is_enabled ?? false
         });
       }
 
       // Load Stripe settings
       const { data: stripe } = await supabase
-        .from("stripe_settings" as any)
+        .from("stripe_settings")
         .select("id, tenant_id, created_at, is_enabled, is_test_mode, publishable_key, secret_key, updated_at, webhook_secret")
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       if (stripe && !Array.isArray(stripe)) {
         setStripeSettings({
-          secret_key: (stripe as any)?.secret_key || "",
-          publishable_key: (stripe as any)?.publishable_key || "",
-          webhook_secret: (stripe as any)?.webhook_secret || "",
-          is_test_mode: (stripe as any)?.is_test_mode ?? true,
-          is_enabled: (stripe as any)?.is_enabled ?? false
+          secret_key: (stripe as unknown)?.secret_key || "",
+          publishable_key: (stripe as unknown)?.publishable_key || "",
+          webhook_secret: (stripe as unknown)?.webhook_secret || "",
+          is_test_mode: (stripe as unknown)?.is_test_mode ?? true,
+          is_enabled: (stripe as unknown)?.is_enabled ?? false
         });
       }
     } catch (error) {
@@ -112,7 +112,7 @@ export function PaymentGatewaySettings() {
     setIsSaving(true);
     try {
       const { error } = await supabase
-        .from("mpesa_settings" as any)
+        .from("mpesa_settings")
         .upsert({
           tenant_id: profile.tenant_id,
           ...mpesaSettings
@@ -120,8 +120,8 @@ export function PaymentGatewaySettings() {
 
       if (error) throw error;
       toast.success("M-Pesa settings saved successfully");
-    } catch (error: any) {
-      toast.error(`Failed to save M-Pesa settings: ${error.message}`);
+    } catch (error: unknown) {
+      toast.error(`Failed to save M-Pesa settings: ${(error instanceof Error ? error.message : String(error))}`);
     } finally {
       setIsSaving(false);
     }
@@ -133,7 +133,7 @@ export function PaymentGatewaySettings() {
     setIsSaving(true);
     try {
       const { error } = await supabase
-        .from("stripe_settings" as any)
+        .from("stripe_settings")
         .upsert({
           tenant_id: profile.tenant_id,
           ...stripeSettings
@@ -141,8 +141,8 @@ export function PaymentGatewaySettings() {
 
       if (error) throw error;
       toast.success("Stripe settings saved successfully");
-    } catch (error: any) {
-      toast.error(`Failed to save Stripe settings: ${error.message}`);
+    } catch (error: unknown) {
+      toast.error(`Failed to save Stripe settings: ${(error instanceof Error ? error.message : String(error))}`);
     } finally {
       setIsSaving(false);
     }
@@ -161,8 +161,8 @@ export function PaymentGatewaySettings() {
       } else {
         toast.error("M-Pesa connection failed: " + data.error);
       }
-    } catch (error: any) {
-      toast.error(`Test failed: ${error.message}`);
+    } catch (error: unknown) {
+      toast.error(`Test failed: ${(error instanceof Error ? error.message : String(error))}`);
     } finally {
       setIsTesting(null);
     }
@@ -181,8 +181,8 @@ export function PaymentGatewaySettings() {
       } else {
         toast.error("Stripe connection failed: " + data.error);
       }
-    } catch (error: any) {
-      toast.error(`Test failed: ${error.message}`);
+    } catch (error: unknown) {
+      toast.error(`Test failed: ${(error instanceof Error ? error.message : String(error))}`);
     } finally {
       setIsTesting(null);
     }

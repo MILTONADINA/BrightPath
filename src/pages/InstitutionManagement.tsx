@@ -23,8 +23,8 @@ const InstitutionManagement = () => {
   const [notes, setNotes] = useState("");
 
   // Get organization from profile
-  // @ts-ignore - organization_id will be added to profile type
-  const organizationId = (profile as any)?.organization_id;
+  // @ts-expect-error - organization_id will be added to profile type
+  const organizationId = (profile as unknown)?.organization_id;
 
   const { data: institutions, isLoading } = useOrganizationInstitutions(organizationId);
   const { data: availableTenants } = useAvailableTenants(organizationId);
@@ -107,7 +107,7 @@ const InstitutionManagement = () => {
               <p>Loading institutions...</p>
             ) : institutions && institutions.length > 0 ? (
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {institutions.map((institution: any) => (
+                {institutions.map((institution: unknown) => (
                   <Card key={institution.id}>
                     <CardHeader>
                       <div className="flex items-start justify-between">
@@ -210,7 +210,7 @@ const InstitutionManagement = () => {
                 </SelectTrigger>
                 <SelectContent>
                   {availableTenants && availableTenants.length > 0 ? (
-                    availableTenants.map((tenant: any) => (
+                    availableTenants.map((tenant: unknown) => (
                       <SelectItem key={tenant.id} value={tenant.id}>
                         <div className="flex items-center gap-2">
                           <Building2 className="h-4 w-4" />

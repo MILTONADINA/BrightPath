@@ -79,7 +79,7 @@ function SchoolAdminSignup() {
       });
 
       if (error) throw error;
-    } catch (error: any) {
+    } catch (error: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error(`${provider} signup error:`, error);
       toast({
@@ -181,7 +181,7 @@ function SchoolAdminSignup() {
       // Redirect to onboarding
       navigate("/onboarding/school-admin");
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Signup error:", error);
 

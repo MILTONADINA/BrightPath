@@ -18,7 +18,7 @@ interface Notification {
   channel: string;
   status: string;
   created_at: string;
-  metadata: any;
+  metadata: Record<string, unknown>;
 }
 
 export function NotificationsPanel() {
@@ -99,8 +99,8 @@ export function NotificationsPanel() {
           </p>
         </div>
         <Separator />
-        <Button 
-          variant="outline" 
+        <Button
+          variant="outline"
           className="w-full text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:min-h-[44px] touch-manipulation"
           onClick={handleViewAll}
         >
@@ -118,8 +118,8 @@ export function NotificationsPanel() {
           <div className="flex items-center gap-6 sm:gap-5 md:gap-4 lg:gap-3">
             <Badge variant="secondary" className="text-xl sm:text-lg md:text-base lg:text-sm px-5 sm:px-4 md:px-3 lg:px-2.5 py-2.5 sm:py-2 md:py-1.5 lg:py-1">{notifications.length} notifications</Badge>
           </div>
-          <Button 
-            variant="ghost" 
+          <Button
+            variant="ghost"
             size="sm"
             className="text-2xl sm:text-xl md:text-lg lg:text-base min-h-[60px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] touch-manipulation"
             onClick={handleViewAll}
@@ -150,8 +150,8 @@ export function NotificationsPanel() {
                             {notification.channel.toUpperCase()}
                           </Badge>
                           <span className="text-xl sm:text-lg md:text-base lg:text-sm text-muted-foreground">
-                            {formatDistanceToNow(new Date(notification.created_at), { 
-                              addSuffix: true 
+                            {formatDistanceToNow(new Date(notification.created_at), {
+                              addSuffix: true
                             })}
                           </span>
                           {notification.status === "sent" && (
@@ -185,8 +185,8 @@ export function NotificationsPanel() {
         <Separator />
 
         <div className="flex gap-6 sm:gap-5 md:gap-4 lg:gap-3">
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             className="flex-1 text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:min-h-[44px] touch-manipulation"
             onClick={handleViewAll}
           >
@@ -194,7 +194,7 @@ export function NotificationsPanel() {
             <span className="hidden md:inline">View All Messages</span>
             <span className="md:hidden">All</span>
           </Button>
-          <Button 
+          <Button
             className="flex-1 text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:min-h-[44px] touch-manipulation"
             onClick={() => setShowReplyDialog(true)}
           >

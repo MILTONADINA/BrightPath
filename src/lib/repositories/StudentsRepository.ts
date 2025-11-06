@@ -9,7 +9,7 @@ import { BaseRepository } from "./BaseRepository";
 type Student = any; // Will be properly typed after migration
 
 export class StudentsRepository extends BaseRepository<Student> {
-  constructor(client: any) {
+  constructor(client: unknown) {
     super(client, "students");
   }
 

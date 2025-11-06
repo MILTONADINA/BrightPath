@@ -153,7 +153,7 @@ const MarkAttendance = () => {
     const records = Object.entries(attendance).map(([studentId, data]) => ({
       session_id: currentSessionId!,
       student_id: studentId,
-      status: data.status as any,
+      status: data.status as unknown,
       remarks: data.remarks || null,
     }));
 

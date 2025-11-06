@@ -115,8 +115,8 @@ export function AttendanceSessionsTab() {
                       </TableCell>
                       <TableCell>{session.class_sections?.name}</TableCell>
                       <TableCell>
-                        <Badge variant={getTypeColor(session.session_type)}>
-                          {session.session_type}
+                        <Badge variant={getTypeColor(session.session_type || "daily")}>
+                          {session.session_type || "daily"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-success">
@@ -134,11 +134,13 @@ export function AttendanceSessionsTab() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() =>
-                              navigate(
-                                `/attendance/mark/${session.class_section_id}?date=${session.date}&type=${session.session_type}`
-                              )
-                            }
+                            onClick={() => {
+                              if (session.class_section_id) {
+                                navigate(
+                                  `/attendance/mark/${session.class_section_id}?date=${session.date}&type=${session.session_type}`
+                                );
+                              }
+                            }}
                             className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                             aria-label="View attendance session"
                           >

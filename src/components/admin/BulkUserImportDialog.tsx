@@ -616,7 +616,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
                   <ul className="text-sm space-y-1">
                     {validationErrors.map((err, idx) => (
                       <li key={idx}>
-                        Row {err.row}: {(err as any).errors || err.error || 'Validation error'}
+                        Row {err.row}: {String(err.message || 'Validation error')}
                       </li>
                     ))}
                   </ul>

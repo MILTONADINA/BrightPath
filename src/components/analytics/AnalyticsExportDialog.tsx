@@ -94,7 +94,7 @@ export function AnalyticsExportDialog({
           exportToCSV(firstSection, filename);
         }
       } else if (format === "json") {
-        exportToJSON(dataToExport as unknown, filename);
+        exportToJSON(dataToExport as any, filename);
       } else if (format === "pdf") {
         // Trigger print dialog for PDF
         window.print();
@@ -125,7 +125,7 @@ export function AnalyticsExportDialog({
         <div className="space-y-6 py-4">
           <div className="space-y-2">
             <Label>Export Format</Label>
-            <Select value={format} onValueChange={(value: unknown) => setFormat(value)}>
+            <Select value={format} onValueChange={(value) => setFormat(value as "csv" | "excel" | "json" | "pdf")}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>

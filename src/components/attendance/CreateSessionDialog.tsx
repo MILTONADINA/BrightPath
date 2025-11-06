@@ -156,9 +156,9 @@ export function CreateSessionDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {classes?.map((cls: unknown) => (
-                        <SelectItem key={cls.id} value={cls.id}>
-                          {cls.name}
+                      {classes?.map((cls: any) => (
+                        <SelectItem key={cls.id} value={String(cls.id)}>
+                          {String(cls.name)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -182,9 +182,9 @@ export function CreateSessionDialog({
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="">General</SelectItem>
-                      {courses?.map((course: unknown) => (
-                        <SelectItem key={course.id} value={course.id}>
-                          {course.name}
+                      {courses?.map((course: any) => (
+                        <SelectItem key={course.id} value={String(course.id)}>
+                          {String(course.name)}
                         </SelectItem>
                       ))}
                     </SelectContent>

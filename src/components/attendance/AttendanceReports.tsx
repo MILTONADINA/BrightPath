@@ -74,7 +74,7 @@ export function AttendanceReports() {
 
       // Group by student for summary
       const studentStats = new Map();
-      data?.forEach((record: unknown) => {
+      data?.forEach((record: any) => {
         const studentId = record.student_id;
         if (!studentStats.has(studentId)) {
           studentStats.set(studentId, {
@@ -94,7 +94,7 @@ export function AttendanceReports() {
         if (record.status === "late") stats.late++;
       });
 
-      return Array.from(studentStats.values()).map((stats: unknown) => ({
+      return Array.from(studentStats.values()).map((stats: any) => ({
         ...stats,
         attendanceRate: Math.round((stats.present / stats.total) * 100),
       }));
@@ -121,9 +121,9 @@ export function AttendanceReports() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Classes</SelectItem>
-              {classes?.map((cls: unknown) => (
-                <SelectItem key={cls.id} value={cls.id}>
-                  {cls.name}
+              {classes?.map((cls: any) => (
+                <SelectItem key={cls.id} value={String(cls.id)}>
+                  {String(cls.name)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -164,18 +164,18 @@ export function AttendanceReports() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {reportData.map((student: unknown) => (
+                {reportData.map((student: any) => (
                   <TableRow key={student.student_id}>
                     <TableCell className="font-medium">
-                      {student.admission_number}
+                      {String(student.admission_number)}
                     </TableCell>
-                    <TableCell>{student.name}</TableCell>
-                    <TableCell>{student.present}</TableCell>
-                    <TableCell>{student.absent}</TableCell>
-                    <TableCell>{student.late}</TableCell>
-                    <TableCell>{student.total}</TableCell>
+                    <TableCell>{String(student.name)}</TableCell>
+                    <TableCell>{Number(student.present)}</TableCell>
+                    <TableCell>{Number(student.absent)}</TableCell>
+                    <TableCell>{Number(student.late)}</TableCell>
+                    <TableCell>{Number(student.total)}</TableCell>
                     <TableCell className="text-right font-medium">
-                      {student.attendanceRate}%
+                      {Number(student.attendanceRate)}%
                     </TableCell>
                   </TableRow>
                 ))}

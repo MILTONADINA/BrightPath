@@ -3,7 +3,7 @@
  * Provides quick access to students, invoices, classes, actions
  */
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CommandDialog,
@@ -25,9 +25,9 @@ import {
   MessageSquare,
 } from "lucide-react";
 
-interface CommandItem {
+interface MenuCommand {
   label: string;
-  icon: unknown;
+  icon: React.ComponentType<{ className?: string }>;
   action: () => void;
   keywords?: string[];
 }
@@ -48,7 +48,7 @@ export function CommandMenu() {
     return () => document.removeEventListener("keydown", down);
   }, []);
 
-  const commands: CommandItem[] = [
+  const commands: MenuCommand[] = [
     {
       label: "Students",
       icon: Users,
@@ -99,7 +99,7 @@ export function CommandMenu() {
     },
   ];
 
-  const handleSelect = (item: CommandItem) => {
+  const handleSelect = (item: MenuCommand) => {
     setOpen(false);
     item.action();
   };
@@ -110,16 +110,23 @@ export function CommandMenu() {
       <CommandList>
         <CommandEmpty>No results found.</CommandEmpty>
         <CommandGroup heading="Navigation">
-          {commands.map((item) => (
-            <CommandItem
-              key={item.label}
-              onSelect={() => handleSelect(item)}
-              keywords={item.keywords}
-            >
-              <item.icon className="mr-2 h-4 w-4" />
-              <span>{item.label}</span>
-            </CommandItem>
-          ))}
+          {commands.map((item) => {
+            // Use React.createElement to ensure proper element creation
+            // This prevents React from treating the component function as a child
+            const IconComponent = item.icon;
+            const iconElement = React.createElement(IconComponent, {
+              className: "mr-2 h-4 w-4"
+            });
+            return (
+              <CommandItem
+                key={item.label}
+                onSelect={() => handleSelect(item)}
+              >
+                {iconElement}
+                <span>{item.label}</span>
+              </CommandItem>
+            );
+          })}
         </CommandGroup>
       </CommandList>
     </CommandDialog>

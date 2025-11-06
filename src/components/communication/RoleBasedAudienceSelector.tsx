@@ -82,7 +82,7 @@ export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienc
         estimatedCount,
       });
     }
-  }, [selectedRecipientRole, scopeType, scopeId]);
+  }, [selectedRecipientRole, scopeType, scopeId, onAudienceChange]);
 
   return (
     <div className="space-y-4">
@@ -115,7 +115,7 @@ export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienc
       {selectedPermission?.scope_restriction && (
         <div className="space-y-2">
           <Label>{scopeLabels[selectedPermission.scope_restriction]}</Label>
-          
+
           {selectedPermission.scope_restriction === "department" && (
             <Select value={scopeId} onValueChange={setScopeId}>
               <SelectTrigger className="bg-background">

@@ -17,13 +17,24 @@ import { CheckCircle, XCircle, Clock, User } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useState } from "react";
 
+interface MessageApproval {
+  id: string;
+  status: string;
+  created_at: string;
+  recipient_count: number;
+  message_preview: string;
+  requested_by_profile?: {
+    full_name: string;
+  };
+}
+
 export function MessageApprovalCard() {
   const { data: approvals, isLoading } = useMessageApprovals();
   const approveMutation = useApproveMessage();
   const [rejectionReason, setRejectionReason] = useState("");
-  const [selectedApproval, setSelectedApproval] = useState<any>(null);
+  const [selectedApproval, setSelectedApproval] = useState<MessageApproval | null>(null);
 
-  const pendingApprovals = approvals?.filter((a: unknown) => a.status === "pending") || [];
+  const pendingApprovals = (approvals?.filter((a: MessageApproval) => a.status === "pending") || []) as MessageApproval[];
 
   const handleApprove = async (approvalId: string) => {
     await approveMutation.mutateAsync({
@@ -74,7 +85,7 @@ export function MessageApprovalCard() {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {pendingApprovals.map((approval: unknown) => (
+        {pendingApprovals.map((approval: MessageApproval) => (
           <div key={approval.id} className="border rounded-lg p-4 space-y-3">
             <div className="flex items-start justify-between">
               <div className="space-y-1">

@@ -11,7 +11,7 @@ const ONBOARDING_ROUTES = ["/onboarding/school-admin", "/onboarding/user"];
 const PUBLIC_ROUTES = [
   "/", "/auth", "/about", "/privacy", "/terms", "/security-info",
   "/accept-invitation", "/school-admin/signup", "/reset-password",
-  "/onboarding/welcome", "/onboarding/standalone/school", 
+  "/onboarding/welcome", "/onboarding/standalone/school",
   "/onboarding/group/organization", "/onboarding/group/schools"
 ];
 
@@ -37,7 +37,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     if (!isLoading && shouldRedirect && redirectPath) {
       navigate(redirectPath, { replace: true });
     }
-  }, [isLoading, shouldRedirect, redirectPath, location.pathname]);
+  }, [isLoading, shouldRedirect, redirectPath, location.pathname, navigate]);
 
   // Show loading while checking status (but not on routes that skip checks)
   if (isLoading && !SKIP_ONBOARDING_CHECK.some(route => location.pathname.startsWith(route))) {
@@ -45,7 +45,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     const timeoutId = setTimeout(() => {
       console.warn("OnboardingGuard: Loading timeout - rendering children anyway");
     }, 5000);
-    
+
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />

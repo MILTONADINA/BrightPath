@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
 
   useEffect(() => {
     loadCountries();
-  }, []);
+  }, [loadCountries]);
 
   useEffect(() => {
     if (searchTerm) {
@@ -36,7 +36,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
     }
   }, [searchTerm, countries]);
 
-  const loadCountries = async () => {
+  const loadCountries = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('country_presets')
@@ -55,7 +55,23 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [toast]);
+
+  useEffect(() => {
+    loadCountries();
+  }, [loadCountries]);
+
+  useEffect(() => {
+    if (searchTerm) {
+      const filtered = countries.filter(country =>
+        country.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        country.currency.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      setFilteredCountries(filtered);
+    } else {
+      setFilteredCountries(countries);
+    }
+  }, [searchTerm, countries]);
 
   const handleSelectCountry = (countryId: string) => {
     setSelectedCountry(countryId);

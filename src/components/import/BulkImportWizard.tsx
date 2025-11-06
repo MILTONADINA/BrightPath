@@ -31,7 +31,7 @@ interface ValidationError {
   row: number;
   field: string;
   message: string;
-  value?: any;
+  value?: unknown;
 }
 
 interface ValidationResult {
@@ -54,7 +54,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
   const [file, setFile] = useState<File | null>(null);
   const [fileHash, setFileHash] = useState<string>("");
   const [headers, setHeaders] = useState<string[]>([]);
-  const [rows, setRows] = useState<any[]>([]);
+  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [mapping, setMapping] = useState<FieldMapping>({});
   const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -367,7 +367,9 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
             });
           }
         }
-      } catch {}
+        } catch (error) {
+          console.error("Error releasing import lock:", error);
+        }
     } finally {
       setIsProcessing(false);
     }

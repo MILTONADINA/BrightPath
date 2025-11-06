@@ -27,6 +27,5 @@ export const publicRoutes = (
     <Route path="/school-admin/signup" element={<SchoolAdminSignup />} />
     <Route path="/resume-signup" element={<ResumeSignup />} />
     <Route path="/reset-password" element={<ResetPassword />} />
-    <Route path="*" element={<NotFound />} />
   </>
 );

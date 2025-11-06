@@ -18,14 +18,29 @@ import { supabase } from "@/integrations/supabase/client.ts";
 import { Loader2 } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
-// Placeholder components for steps not yet implemented
+/**
+ * Placeholder Step - Fallback for unmapped onboarding steps
+ * 
+ * This component is only used as a safety fallback if a step ID doesn't match
+ * any of the configured steps. All steps in OWNER_ONBOARDING_STEPS should be
+ * mapped to actual components. If this is ever displayed, it indicates a
+ * configuration error that should be investigated.
+ */
 function PlaceholderStep({ onNext, onSkip }: OnboardingStepProps) {
+  // Log warning if this is ever used (indicates configuration issue)
+  if (typeof window !== "undefined") {
+    console.warn(
+      "PlaceholderStep rendered - this indicates an onboarding step was not properly mapped. " +
+      "Please check OwnerOnboarding.tsx step configuration."
+    );
+  }
+
   return (
     <Card className="max-w-4xl sm:max-w-2xl mx-auto">
       <CardHeader>
-        <CardTitle className="text-4xl sm:text-2xl">Coming Soon</CardTitle>
+        <CardTitle className="text-4xl sm:text-2xl">Step Not Configured</CardTitle>
         <CardDescription className="text-lg sm:text-base">
-          This step is under construction. Skip for now to continue.
+          This step has not been properly configured. Please contact support if you see this message.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6 sm:space-y-4">
@@ -33,7 +48,7 @@ function PlaceholderStep({ onNext, onSkip }: OnboardingStepProps) {
           {onSkip && (
             <Button
               variant="outline"
-              onClick={() => onSkip("Feature under development")}
+              onClick={() => onSkip("Step not configured")}
               className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto"
             >
               Skip for Now

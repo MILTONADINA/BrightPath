@@ -296,7 +296,7 @@ export function useClassComparison() {
           const presentCount = attendance?.filter(a => a.status === "present").length || 0;
           const lateCount = attendance?.filter(a => a.status === "late").length || 0;
           const totalAttendance = attendance?.length || 0;
-          
+
           const attendanceRate = totalAttendance > 0
             ? (presentCount / totalAttendance) * 100
             : 0;

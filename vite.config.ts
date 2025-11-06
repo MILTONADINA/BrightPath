@@ -194,15 +194,29 @@ export default defineConfig(({ mode }) => ({
         // Ensure React is in the main entry chunk or loads first
         entryFileNames: 'assets/index-[hash].js',
         manualChunks(id, { getModuleInfo }) {
-          // CRITICAL: DO NOT split React from the main entry chunk
-          // React MUST be in the same chunk as main.tsx to ensure it loads synchronously
-          // This prevents "Cannot read properties of undefined (reading 'forwardRef')" errors
-          // Check if this is the main entry point
+          // CRITICAL: Keep React in entry chunk - NEVER split it
+          // This ensures React loads synchronously before any route or vendor chunks
           if (id.includes('main.tsx') || id.includes('App.tsx')) {
-            // Don't split React from main entry - return null to keep it in entry chunk
-            return null;
+            return null; // Keep in entry chunk
           }
-
+          
+          // CRITICAL: Do NOT split React/ReactDOM - keep in entry chunk
+          if (id.includes('node_modules')) {
+            if (id.includes('/react/') || id.includes('/react-dom/') || 
+                id.includes('\\react\\') || id.includes('\\react-dom\\')) {
+              // Check if imported by main.tsx - if so, keep in entry
+              const moduleInfo = getModuleInfo(id);
+              if (moduleInfo) {
+                const importedByMain = moduleInfo.importers.some(imp => 
+                  imp.includes('main.tsx') || imp.includes('App.tsx')
+                );
+                if (importedByMain) {
+                  return null; // Keep React with entry chunk
+                }
+              }
+            }
+          }
+          
           // Route-based code splitting for better performance
           if (id.includes('/routes/') || id.includes('/pages/')) {
             const routeMatch = id.match(/\/(routes|pages)\/([^/]+)/);

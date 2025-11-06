@@ -9,12 +9,22 @@ import { CreateCommunicationDialog } from "@/components/communication/Communicat
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
+interface AttendanceAlert {
+  id: number;
+  student: string;
+  studentId: string;
+  class: string;
+  issue: string;
+  severity: "high" | "medium" | "low";
+  date: string;
+}
+
 export function AttendanceAlertsCard() {
   const { hasRole } = useAuth();
-  const [selectedAlert, setSelectedAlert] = useState<any>(null);
+  const [selectedAlert, setSelectedAlert] = useState<AttendanceAlert | null>(null);
   const [showCommunicationDialog, setShowCommunicationDialog] = useState(false);
 
-  const alerts = [
+  const alerts: AttendanceAlert[] = [
     {
       id: 1,
       student: "John Kamau",
@@ -44,7 +54,7 @@ export function AttendanceAlertsCard() {
     },
   ];
 
-  const getNotificationRoute = (alert: unknown) => {
+  const getNotificationRoute = (alert: AttendanceAlert) => {
     if (hasRole('teacher')) {
       return {
         route: 'Class Teacher',
@@ -71,10 +81,10 @@ export function AttendanceAlertsCard() {
     };
   };
 
-  const handleNotify = (alert: unknown) => {
+  const handleNotify = (alert: AttendanceAlert) => {
     setSelectedAlert(alert);
     setShowCommunicationDialog(true);
-    
+
     // Show a toast indicating the communication route
     const route = getNotificationRoute(alert);
     toast.info(`Opening communication to ${route.route}`, {
@@ -127,8 +137,8 @@ export function AttendanceAlertsCard() {
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button 
-                          size="sm" 
+                        <Button
+                          size="sm"
                           variant="outline"
                           onClick={() => handleNotify(alert)}
                           className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] touch-manipulation text-base sm:text-sm"
@@ -168,7 +178,7 @@ export function AttendanceAlertsCard() {
 interface AttendanceNotificationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  alert: unknown;
+  alert: AttendanceAlert | null;
 }
 
 function AttendanceNotificationDialog({ open, onOpenChange, alert }: AttendanceNotificationDialogProps) {
@@ -180,7 +190,7 @@ function AttendanceNotificationDialog({ open, onOpenChange, alert }: AttendanceN
 
     const severityEmoji = alert.severity === "high" ? "🚨" : alert.severity === "medium" ? "⚠️" : "ℹ️";
     const subject = `${severityEmoji} Attendance Alert: ${alert.student}`;
-    
+
     let body = `Dear Recipient,\n\n`;
     body += `This is to notify you about an attendance concern for ${alert.student} from ${alert.class}.\n\n`;
     body += `Issue: ${alert.issue}\n`;

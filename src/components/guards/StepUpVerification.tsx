@@ -3,7 +3,7 @@
  * Requires phone verification for sensitive actions
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { otpService } from "@/lib/auth/otpService";
 import { Button } from "@/components/ui/button";
@@ -32,19 +32,13 @@ export function StepUpVerification({
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
-  useEffect(() => {
-    if (open && user) {
-      checkVerificationStatus();
-    }
-  }, [open, user]);
-
-  const checkVerificationStatus = async () => {
+  const checkVerificationStatus = useCallback(async () => {
     if (!user) return;
 
     setIsLoading(true);
     try {
       const isVerified = await otpService.isPhoneVerified(user.id);
-      
+
       if (isVerified) {
         // Already verified, proceed immediately
         onVerified();
@@ -58,7 +52,13 @@ export function StepUpVerification({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user, onVerified]);
+
+  useEffect(() => {
+    if (open && user) {
+      checkVerificationStatus();
+    }
+  }, [open, user, checkVerificationStatus]);
 
   const handleSendOTP = async () => {
     if (!profile?.phone) {
@@ -73,7 +73,7 @@ export function StepUpVerification({
     setIsLoading(true);
     try {
       const result = await otpService.sendOTP(profile.phone);
-      
+
       if (result.success && result.verificationId) {
         setVerificationId(result.verificationId);
         setStep("verify");
@@ -102,13 +102,13 @@ export function StepUpVerification({
     setIsLoading(true);
     try {
       const result = await otpService.verifyOTP(verificationId, otpCode);
-      
+
       if (result.success) {
         // Mark phone as verified
         if (profile?.phone) {
           await otpService.markPhoneVerified(user.id, profile.phone);
         }
-        
+
         toast({
           title: "Verified",
           description: "Phone number verified successfully",

@@ -51,8 +51,8 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
     },
   });
 
-  const selectedRole = watch("role");
-  const selectedChannel = watch("channel");
+  const selectedRole = watch("role") as string | undefined;
+  const selectedChannel = watch("channel") as string | undefined;
 
   // Type-safe handlers for Select components
   const handleRoleChange = (value: string): void => {

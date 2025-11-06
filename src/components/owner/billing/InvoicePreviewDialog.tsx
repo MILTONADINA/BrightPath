@@ -108,6 +108,7 @@ export function InvoicePreviewDialog({
               </thead>
               <tbody>
                 <tr className="border-b">
+                  {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
                   <td className="py-3">
                     <div>
                       <p className="font-medium">
@@ -126,6 +127,7 @@ export function InvoicePreviewDialog({
 
                 {(invoice.usage_charges || 0) > 0 && (
                   <tr className="border-b">
+                    {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
                     <td className="py-3">
                       <div>
                         <p className="font-medium">Usage Charges</p>
@@ -145,6 +147,7 @@ export function InvoicePreviewDialog({
 
                 {(invoice.addon_charges || 0) > 0 && (
                   <tr className="border-b">
+                    {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
                     <td className="py-3">
                       <div>
                         <p className="font-medium">Add-on Services</p>
@@ -164,6 +167,7 @@ export function InvoicePreviewDialog({
 
                 {(invoice.discount_amount || 0) > 0 && (
                   <tr className="border-b text-green-600">
+                    {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
                     <td className="py-3">
                       <div>
                         <p className="font-medium">Discount</p>

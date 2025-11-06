@@ -1,7 +1,13 @@
+// CRITICAL: React must be imported first and synchronously
 import React from "react";
 import { createRoot } from "react-dom/client";
 
 import "./index.css";
+
+// Ensure React is available globally for any code that might access it
+if (typeof window !== 'undefined' && !window.React) {
+  (window as any).React = React;
+}
 // Initialize Sentry in production
 if (import.meta.env.PROD) {
   import("./lib/monitoring/sentry").then(({ initSentry }) => initSentry());

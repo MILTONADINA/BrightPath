@@ -134,7 +134,6 @@ export function CourseMaterialsTable({ searchQuery }: CourseMaterialsTableProps)
           ))}
         </TableBody>
       </Table>
-      </div>
     </div>
   );
 }

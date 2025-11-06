@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Search, FolderOpen, Plus } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client.ts";
+import { toast } from "sonner";
 
 export default function ResourceLibrary() {
   const [selectedType, setSelectedType] = useState<string>("all");
@@ -20,21 +22,74 @@ export default function ResourceLibrary() {
     selectedType === "all" ? undefined : selectedType
   );
 
-  const handleDownload = (resource: unknown) => {
-    logUsage({
-      resourceId: resource.id,
-      action: 'download',
-      metadata: { source: 'resource_library' },
-    });
-    // Download logic - currently logs usage; full file download implementation pending
+  const handleDownload = async (resource: { id: string; file_paths?: string[]; title?: string }) => {
+    if (!resource.file_paths || resource.file_paths.length === 0) {
+      toast.error("File path not available for this resource");
+      return;
+    }
+
+    try {
+      logUsage({
+        resourceId: resource.id,
+        action: 'download',
+        metadata: { source: 'resource_library' },
+      });
+
+      // Download the first file (or all files if multiple)
+      for (const filePath of resource.file_paths) {
+        // Get signed URL for download
+        const { data, error } = await supabase.storage
+          .from("shared-resources")
+          .createSignedUrl(filePath, 60); // 60 seconds expiry
+
+        if (error) throw error;
+
+        // Trigger download
+        const link = document.createElement("a");
+        link.href = data.signedUrl;
+        link.download = filePath.split('/').pop() || resource.title || "resource";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+
+      toast.success("Download started");
+    } catch (error) {
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error downloading resource:", error);
+      toast.error("Failed to download resource");
+    }
   };
 
-  const handleView = (resource: unknown) => {
-    logUsage({
-      resourceId: resource.id,
-      action: 'view',
-    });
-    // View logic would go here
+  const handleView = async (resource: { id: string; file_paths?: string[] }) => {
+    if (!resource.file_paths || resource.file_paths.length === 0) {
+      toast.error("File path not available for this resource");
+      return;
+    }
+
+    try {
+      logUsage({
+        resourceId: resource.id,
+        action: 'view',
+      });
+
+      // View the first file
+      const filePath = resource.file_paths[0];
+
+      // Get signed URL for viewing
+      const { data, error } = await supabase.storage
+        .from("shared-resources")
+        .createSignedUrl(filePath, 300); // 5 minutes expiry for viewing
+
+      if (error) throw error;
+
+      // Open in new tab for viewing
+      window.open(data.signedUrl, "_blank");
+    } catch (error) {
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error viewing resource:", error);
+      toast.error("Failed to open resource");
+    }
   };
 
   const filteredResources = resources.filter(resource =>

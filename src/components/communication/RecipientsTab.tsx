@@ -101,7 +101,7 @@ export function RecipientsTab() {
 
         // Get user roles separately for staff members
         const staffIds = staff?.map(s => s.id).filter(Boolean) as string[];
-        let staffRoles: Record<string, string> = {};
+        const staffRoles: Record<string, string> = {};
 
         if (staffIds.length > 0 && staff) {
           const { data: roles } = await supabase

@@ -546,12 +546,81 @@ export function useAdvancedAnalytics() {
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
 
+      // Get real analytics data from database
+      const [studentsData, attendanceData, gradesData, paymentsData] = await Promise.all([
+        // Total students count
+        supabase
+          .from("students")
+          .select("id", { count: "exact", head: true })
+          .eq("tenant_id", profile.tenant_id)
+          .eq("status", "active"),
+
+        // Attendance rate
+        supabase
+          .from("attendance")
+          .select("status, student_id")
+          .eq("tenant_id", profile.tenant_id)
+          .gte("date", new Date(new Date().getFullYear(), 0, 1).toISOString()),
+
+        // Average GPA (from grades)
+        supabase
+          .from("grades")
+          .select(`
+            score,
+            assessments!inner(
+              total_marks
+            )
+          `)
+          .eq("tenant_id", profile.tenant_id),
+
+        // Collection rate (from payments and invoices)
+        supabase
+          .from("invoices")
+          .select("id, amount, status")
+          .eq("tenant_id", profile.tenant_id)
+          .in("status", ["paid", "pending", "overdue"]),
+      ]);
+
+      const totalStudents = studentsData.count || 0;
+
+      // Calculate attendance rate
+      const attendanceRecords = attendanceData.data || [];
+      const presentCount = attendanceRecords.filter((a) => a.status === "present").length;
+      const attendanceRate = attendanceRecords.length > 0
+        ? (presentCount / attendanceRecords.length) * 100
+        : 0;
+
+      // Calculate average GPA (convert scores to 4.0 scale)
+      const grades = gradesData.data || [];
+      let totalScore = 0;
+      let validGrades = 0;
+      grades.forEach((g) => {
+        const score = Number(g.score || 0);
+        const totalMarks = Number(g.assessments?.total_marks || 100);
+        if (score >= 0 && totalMarks > 0) {
+          const percentage = (score / totalMarks) * 100;
+          // Convert to 4.0 scale (simplified: 90-100 = 4.0, 80-89 = 3.0, etc.)
+          const gpa = Math.min(4.0, Math.max(0, (percentage / 100) * 4));
+          totalScore += gpa;
+          validGrades++;
+        }
+      });
+      const averageGPA = validGrades > 0 ? totalScore / validGrades : 0;
+
+      // Calculate collection rate
+      const invoices = paymentsData.data || [];
+      const totalAmount = invoices.reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
+      const paidAmount = invoices
+        .filter((inv) => inv.status === "paid")
+        .reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
+      const collectionRate = totalAmount > 0 ? (paidAmount / totalAmount) * 100 : 0;
+
       return {
         overview: {
-          totalStudents: 850,
-          attendanceRate: 92.3,
-          averageGPA: 3.45,
-          collectionRate: 87.3,
+          totalStudents,
+          attendanceRate: Math.round(attendanceRate * 10) / 10,
+          averageGPA: Math.round(averageGPA * 100) / 100,
+          collectionRate: Math.round(collectionRate * 10) / 10,
         },
       };
     },

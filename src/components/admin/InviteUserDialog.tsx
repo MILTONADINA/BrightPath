@@ -90,7 +90,8 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
         const validation = await validateUsername(usernameValue);
         setUsernameAvailable(validation.valid);
       } catch (error) {
-        console.error('Username check error:', error);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error('Username check error:', error);
         setUsernameAvailable(null);
       } finally {
         setCheckingUsername(false);
@@ -135,7 +136,8 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
         description: "Share the link and temporary password with the user",
       });
     } catch (error: unknown) {
-      console.error("Create invitation error:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Create invitation error:", error);
       toast({
         title: "Error",
         description: (error instanceof Error ? error.message : String(error)) || "Failed to create invitation",

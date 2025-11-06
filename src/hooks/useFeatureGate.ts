@@ -117,7 +117,8 @@ export function useFeatureGate(
           loading: false,
         });
       } catch (error) {
-        console.error("Error checking feature access:", error);
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Error checking feature access:", error);
         setResult({
           allowed: false,
           loading: false,

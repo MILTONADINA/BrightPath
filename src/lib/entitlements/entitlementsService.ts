@@ -33,7 +33,8 @@ export async function getTenantEntitlements(tenantId: string): Promise<Entitleme
   });
 
   if (error) {
-    console.error('Error fetching entitlements:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Error fetching entitlements:', error);
     throw error;
   }
 
@@ -87,7 +88,8 @@ export async function logEntitlementDenial(
     });
 
   if (error) {
-    console.error('Error logging entitlement denial:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Error logging entitlement denial:', error);
   }
 }
 

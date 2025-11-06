@@ -45,7 +45,7 @@ function getPeriodBoundaries(periodType: LimitPeriod): { start: Date; end: Date 
       end.setMonth(end.getMonth() + 1, 0);
       end.setHours(23, 59, 59, 999);
       break;
-    case "term":
+    case "term": {
       // Approximate: 4 months per term
       const currentMonth = now.getMonth();
       const termStart = Math.floor(currentMonth / 4) * 4;
@@ -54,11 +54,15 @@ function getPeriodBoundaries(periodType: LimitPeriod): { start: Date; end: Date 
       end.setMonth(termStart + 4, 0);
       end.setHours(23, 59, 59, 999);
       break;
-    case "year":
+    }
+    case "year": {
       start.setMonth(0, 1);
       start.setHours(0, 0, 0, 0);
       end.setMonth(11, 31);
       end.setHours(23, 59, 59, 999);
+      break;
+    }
+    default:
       break;
   }
 
@@ -97,7 +101,8 @@ export async function checkQuota(
     .maybeSingle();
 
   if (error) {
-    console.error("Error checking quota:", error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error("Error checking quota:", error);
     return {
       allowed: false,
       unlimited: false,
@@ -177,7 +182,8 @@ export async function incrementUsage(
     );
 
     if (rpcError || !data?.success) {
-      console.error("Error incrementing usage:", rpcError || data?.error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error incrementing usage:", rpcError || data?.error);
       return { success: false, error: rpcError?.message || data?.error || "Unknown error" };
     }
 
@@ -193,7 +199,8 @@ export async function incrementUsage(
 
     return { success: true };
   } catch (error) {
-    console.error("Error in incrementUsage:", error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error("Error in incrementUsage:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -215,7 +222,8 @@ export async function getUsageSummary(
     .gte("period_end", new Date().toISOString());
 
   if (error || !counters) {
-    console.error("Error fetching usage summary:", error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error("Error fetching usage summary:", error);
     return [];
   }
 

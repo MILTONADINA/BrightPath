@@ -103,7 +103,8 @@ export function AnalyticsExportDialog({
 
       onOpenChange(false);
     } catch (error) {
-      console.error("Export error:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Export error:", error);
       toast.error("Failed to export report");
     } finally {
       setIsExporting(false);

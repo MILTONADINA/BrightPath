@@ -171,7 +171,7 @@ export function CourseUnitsImport({
       await Analytics.trackImportValidationStarted("course_units", correlationId);
 
       let parsed: ParsedCourseUnit[];
-      
+
       if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
         parsed = await parseExcel(file);
       } else if (file.name.endsWith('.csv')) {
@@ -373,6 +373,7 @@ export function CourseUnitsImport({
             accept=".csv,.xlsx,.xls"
             className="hidden"
             onChange={handleFileUpload}
+            aria-label="Upload course units file"
           />
         </div>
 

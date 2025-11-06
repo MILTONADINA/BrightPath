@@ -70,7 +70,8 @@ export function ManualPaymentDialog({
     });
 
     if (error) {
-      console.error("Receipt verification error:", error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Receipt verification error:", error);
       setVerificationStatus(null);
       return;
     }

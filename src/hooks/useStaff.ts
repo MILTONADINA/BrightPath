@@ -194,7 +194,10 @@ export function useCreateStaff() {
       // Increment usage counter after successful creation
       if (profile?.tenant_id) {
         import("@/lib/entitlements/quotaService").then(({ incrementUsage }) => {
-          incrementUsage(profile.tenant_id!, "max_staff", 1).catch(console.error);
+          incrementUsage(profile.tenant_id!, "max_staff", 1).catch(async (error) => {
+            const { prodConsole } = await import("@/lib/production-logger");
+            prodConsole.error("Failed to increment staff usage:", error);
+          });
         });
       }
       queryClient.invalidateQueries({ queryKey: ["staff"] });

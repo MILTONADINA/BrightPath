@@ -48,7 +48,8 @@ export async function getCurrentClass(studentId: string): Promise<string | null>
   });
 
   if (error) {
-    console.error('Get current class error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Get current class error:', error);
     return null;
   }
 
@@ -127,7 +128,8 @@ export async function createEnrollment(
 
     return { success: true, enrollment: data };
   } catch (error: unknown) {
-    console.error('Create enrollment error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Create enrollment error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
@@ -185,7 +187,8 @@ export async function transferStudent(
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Transfer student error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Transfer student error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
@@ -244,7 +247,8 @@ export async function markStudentRepeating(
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Mark student repeating error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Mark student repeating error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
@@ -273,7 +277,8 @@ export async function exitStudent(
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Exit student error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Exit student error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }

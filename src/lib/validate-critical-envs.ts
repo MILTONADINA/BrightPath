@@ -35,6 +35,7 @@ export function validateCriticalEnvs(failFast = true): ValidationResult {
     const match = supabaseUrl.match(/https?:\/\/([a-z0-9]+)\.supabase\.co/);
     if (match && match[1]) {
       projectId = match[1];
+      // eslint-disable-next-line no-console
       console.log(`[Env] Extracted VITE_SUPABASE_PROJECT_ID from URL: ${projectId}`);
     }
   }

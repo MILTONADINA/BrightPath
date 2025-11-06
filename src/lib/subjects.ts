@@ -132,7 +132,8 @@ export async function createSubject(
 
     return { success: true, subject: data };
   } catch (error: unknown) {
-    console.error('Create subject error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Create subject error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
@@ -154,7 +155,8 @@ export async function updateSubject(
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Update subject error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Update subject error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
@@ -175,7 +177,8 @@ export async function deleteSubject(
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Delete subject error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Delete subject error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
@@ -228,7 +231,8 @@ export async function createOptionGroup(
 
     return { success: true, group: data };
   } catch (error: unknown) {
-    console.error('Create option group error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Create option group error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
@@ -289,7 +293,8 @@ export async function enrollStudentInSubject(
 
     return { success: true, enrollment: data };
   } catch (error: unknown) {
-    console.error('Enroll student error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Enroll student error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
@@ -320,7 +325,8 @@ export async function withdrawStudentFromSubject(
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Withdraw student error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Withdraw student error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
@@ -358,7 +364,8 @@ export async function autoEnrollCoreSubjects(
 
     return { success: true };
   } catch (error: unknown) {
-    console.error('Auto-enroll core subjects error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Auto-enroll core subjects error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }

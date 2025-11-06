@@ -117,7 +117,11 @@ export function getCopy(path: string): string {
   for (const key of keys) {
     value = value?.[key];
     if (value === undefined) {
-      console.warn(`[COPY] Missing key: ${path}`);
+      // Only warn in development - missing copy keys shouldn't break production
+      if (import.meta.env.DEV) {
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.warn(`[COPY] Missing key: ${path}`);
+      }
       return path;
     }
   }

@@ -45,7 +45,8 @@ export async function checkRateLimit(
     });
 
     if (error) {
-      console.error('Rate limit check error:', error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error('Rate limit check error:', error);
       // Fail open: allow operation if quota check fails
       return { allowed: true };
     }
@@ -64,7 +65,8 @@ export async function checkRateLimit(
       message: quotaData.reason || undefined
     };
   } catch (error) {
-    console.error('Rate limit check error:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Rate limit check error:', error);
     // Fail open: allow operation if check fails
     return { allowed: true };
   }
@@ -106,8 +108,8 @@ export async function recordUsage(
       // Update existing counter
       await supabase
         .from('usage_counters')
-        .update({ 
-          current_value: (counter.current_value || 0) + count 
+        .update({
+          current_value: (counter.current_value || 0) + count
         })
         .eq('id', counter.id);
     } else {
@@ -123,7 +125,8 @@ export async function recordUsage(
         });
     }
   } catch (error) {
-    console.error('Failed to record usage:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Failed to record usage:', error);
     // Non-critical: don't block operation
   }
 }
@@ -175,7 +178,8 @@ export async function getUsageStats(
       unlimited: quotaData.unlimited || false
     };
   } catch (error) {
-    console.error('Failed to get usage stats:', error);
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Failed to get usage stats:', error);
     return { current: 0, limit: null, percentUsed: 0, unlimited: false };
   }
 }

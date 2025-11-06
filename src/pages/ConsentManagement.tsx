@@ -48,7 +48,7 @@ export default function ConsentManagement() {
     queryKey: ["consents", user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-      
+
       const channels: MessageChannel[] = ["in_app", "email", "sms", "whatsapp"];
       const results = await Promise.all(
         channels.map(async (channel) => ({
@@ -56,7 +56,7 @@ export default function ConsentManagement() {
           consented: await consentService.hasConsent(user.id, channel),
         }))
       );
-      
+
       return results;
     },
     enabled: !!user?.id,
@@ -90,8 +90,9 @@ export default function ConsentManagement() {
         description: "Your communication preferences have been saved",
       });
     },
-    onError: (error) => {
-      console.error("Error updating consent:", error);
+    onError: async (error) => {
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error updating consent:", error);
       toast({
         title: "Error",
         description: "Failed to update preferences. Please try again.",

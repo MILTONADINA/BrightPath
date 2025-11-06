@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus, Trash2, Send, CheckCircle2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { BulkUserImportDialog } from "@/components/admin/BulkUserImportDialog";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 const inviteSchema = z.object({
@@ -135,11 +136,10 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
     }
   };
 
+  const [bulkImportOpen, setBulkImportOpen] = useState(false);
+
   const bulkImport = () => {
-    toast({
-      title: "Coming Soon",
-      description: "Bulk invite import will be available soon",
-    });
+    setBulkImportOpen(true);
   };
 
   return (
@@ -300,6 +300,8 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
           </div>
         </CardContent>
       </Card>
+
+      <BulkUserImportDialog open={bulkImportOpen} onOpenChange={setBulkImportOpen} />
     </div>
   );
 }

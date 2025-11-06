@@ -238,7 +238,8 @@ export async function generateTestInvoices(studentIds: string[], termId: string,
 
       results.success++;
     } catch (error) {
-      console.error('Failed to create invoice:', error);
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error('Failed to create invoice:', error);
       results.failed++;
     }
   }

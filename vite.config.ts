@@ -111,13 +111,24 @@ export default defineConfig(({ mode }) => ({
     chunkSizeWarningLimit: 2500,
     // Source maps for production debugging
     sourcemap: false,
-    // Use Terser in production to avoid TDZ/ordering issues in complex vendor chunks
-    minify: 'terser',
-    terserOptions: {
-      compress: { passes: 1, defaults: true },
-      mangle: { safari10: true },
-      keep_fnames: true,
-    },
+    // Use esbuild minify instead of Terser to avoid TDZ/ordering issues
+    // esbuild handles variable hoisting and circular dependencies better
+    minify: 'esbuild',
+    // Alternative: Use terser with safer options if esbuild doesn't work
+    // minify: 'terser',
+    // terserOptions: {
+    //   compress: { 
+    //     passes: 1, 
+    //     defaults: true,
+    //     hoist_funs: false,  // Disable function hoisting to avoid TDZ issues
+    //     hoist_vars: false,  // Disable variable hoisting to avoid TDZ issues
+    //   },
+    //   mangle: { 
+    //     safari10: true,
+    //     reserved: ['React', 'ReactDOM'],  // Preserve React names
+    //   },
+    //   keep_fnames: true,
+    // },
   },
   test: {
     globals: true,

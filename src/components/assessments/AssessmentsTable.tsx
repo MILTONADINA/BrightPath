@@ -136,7 +136,5 @@ export default function AssessmentsTable({ searchQuery }: AssessmentsTableProps)
         )}
       </TableBody>
     </Table>
-      </div>
-    </div>
   );
 }

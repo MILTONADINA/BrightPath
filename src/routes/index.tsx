@@ -39,7 +39,7 @@ export function AppRoutes() {
   return (
     <Suspense fallback={<LoadingSpinner size="lg" text="Loading..." className="min-h-screen" />}>
       <Routes>
-        {/* Public Routes */}
+        {/* Public Routes - must come first */}
         <Route path="/" element={<Index />} />
         <Route path="/auth" element={<Auth />} />
         {publicRoutes}

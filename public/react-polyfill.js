@@ -4,7 +4,7 @@
 
 (function() {
   'use strict';
-  
+
   // Wait for React to be available (from vendor-react chunk or main entry)
   // Poll for React to be available, then expose it globally
   var checkReact = setInterval(function() {
@@ -23,7 +23,7 @@
       }
     }
   }, 10);
-  
+
   // Stop checking after 5 seconds (React should be loaded by then)
   setTimeout(function() {
     clearInterval(checkReact);

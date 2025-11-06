@@ -78,8 +78,8 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
         .from("profiles")
         .update({
           full_name: profileData.full_name,
-          email: profileData.email || null,
-          phone: profileData.phone || null,
+          email: profileData.email || undefined,
+          phone: profileData.phone || undefined,
         })
         .eq("id", user.id)
         .eq("tenant_id", profile.tenant_id);
@@ -108,7 +108,7 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
               user_id: user.id,
               tenant_id: profile.tenant_id,
               school_id: profile.school_id,
-              role: role as unknown,
+              role: role as "admin" | "exam_officer" | "finance" | "hod" | "owner" | "parent" | "platform_admin" | "principal" | "school_admin" | "student" | "teacher" | "vendor",
             }))
           );
 
@@ -124,7 +124,7 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
       onOpenChange(false);
     },
     onError: async (error: unknown) => {
-      const errorMessage = error.message || "Failed to update user";
+      const errorMessage = (error as Error).message || "Failed to update user";
       toast.error(errorMessage);
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Update user error:", error);

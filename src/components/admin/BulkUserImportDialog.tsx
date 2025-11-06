@@ -2,7 +2,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Upload, Download, CheckCircle, AlertCircle, Loader2, FileText } from "lucide-react";
+import { Upload, Download, CheckCircle, AlertCircle, FileText } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client.ts";
@@ -322,10 +322,11 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
           if (functionError) {
             // If entire batch fails, add errors for all users
             batchData.forEach(({ globalIndex, email }) => {
+              const userData = batch.find((u) => u.email === email);
               errors.push({
                 row: globalIndex + 2,
                 error: functionError.message || "Failed to create invitations",
-                data: batch.find((u) => u.email === email),
+                data: userData || { full_name: '', email, role: 'teacher' as const },
               });
             });
           } else if (data?.results) {
@@ -338,10 +339,11 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
                 successCount++;
                 credentials.push(result.credentials);
               } else {
+                const userData = batch.find((u) => u.email === result.email);
                 errors.push({
                   row: globalIndex + 2,
                   error: result.error || "Failed to create invitation",
-                  data: batch.find((u) => u.email === result.email),
+                  data: userData || { full_name: '', email: result.email || '', role: 'teacher' as const },
                 });
               }
             });
@@ -475,7 +477,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
     if (!previewData) return;
 
     // Filter out users with errors (keep warnings)
-    const usersToImport = previewData.validUsers.filter((user, index) => {
+    const usersToImport = previewData.validUsers.filter((_user, index) => {
       const rowNum = index + 2;
       const hasError = previewData.validationIssues.some(
         issue => issue.row === rowNum && issue.severity === 'error'
@@ -614,7 +616,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
                   <ul className="text-sm space-y-1">
                     {validationErrors.map((err, idx) => (
                       <li key={idx}>
-                        Row {err.row}: {err.errors}
+                        Row {err.row}: {(err as any).errors || err.error || 'Validation error'}
                       </li>
                     ))}
                   </ul>

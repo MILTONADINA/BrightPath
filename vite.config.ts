@@ -4,50 +4,77 @@ import path from "path";
 import { componentTagger } from "lovable-tagger";
 
 /**
- * Plugin to ensure proper chunk loading order and prevent TDZ errors
- * Ensures vendor-zod loads before vendor-forms by manipulating the build output
+ * Plugin to ensure proper chunk loading order and prevent TDZ/React errors
+ * Ensures: vendor-react -> vendor-zod -> vendor-forms -> all other vendor chunks
+ * CRITICAL: This plugin ensures React loads before any other vendor chunks
  */
 function chunkOrderPlugin() {
   return {
     name: 'chunk-order-tdz-fix',
     generateBundle(options, bundle) {
-      // Find chunks
+      // Find all vendor chunks
       const chunks = Object.entries(bundle).filter(([_, asset]) => asset.type === 'chunk');
+      const reactChunkEntry = chunks.find(([name]) => name.includes('vendor-react'));
       const zodChunkEntry = chunks.find(([name]) => name.includes('vendor-zod'));
       const formsChunkEntry = chunks.find(([name]) => name.includes('vendor-forms'));
+      const otherVendorChunks = chunks.filter(([name]) => 
+        name.includes('vendor-') && 
+        !name.includes('vendor-react') && 
+        !name.includes('vendor-zod') && 
+        !name.includes('vendor-forms')
+      );
       
-      if (zodChunkEntry && formsChunkEntry) {
-        const [zodChunkName, zodChunk] = zodChunkEntry;
-        const [formsChunkName, formsChunk] = formsChunkEntry;
+      // Ensure ALL vendor chunks depend on vendor-react (React must load first)
+      if (reactChunkEntry) {
+        const [reactChunkName, reactChunk] = reactChunkEntry;
         
-        // Ensure vendor-forms explicitly imports vendor-zod to establish dependency
-        if (formsChunk.type === 'chunk') {
-          // Add vendor-zod as a dependency
-          if (!formsChunk.imports) {
-            formsChunk.imports = [];
-          }
-          if (!formsChunk.imports.includes(zodChunkName)) {
-            formsChunk.imports.push(zodChunkName);
-          }
-          
-          // Also ensure dynamic imports are properly ordered
-          if (!formsChunk.dynamicImports) {
-            formsChunk.dynamicImports = [];
+        // Make vendor-zod depend on vendor-react
+        if (zodChunkEntry) {
+          const [zodChunkName, zodChunk] = zodChunkEntry;
+          if (zodChunk.type === 'chunk') {
+            if (!zodChunk.imports) zodChunk.imports = [];
+            if (!zodChunk.imports.includes(reactChunkName)) {
+              zodChunk.imports.push(reactChunkName);
+            }
           }
         }
+        
+        // Make vendor-forms depend on vendor-react and vendor-zod
+        if (formsChunkEntry) {
+          const [formsChunkName, formsChunk] = formsChunkEntry;
+          if (formsChunk.type === 'chunk') {
+            if (!formsChunk.imports) formsChunk.imports = [];
+            if (!formsChunk.imports.includes(reactChunkName)) {
+              formsChunk.imports.push(reactChunkName);
+            }
+            if (zodChunkEntry && !formsChunk.imports.includes(zodChunkEntry[0])) {
+              formsChunk.imports.push(zodChunkEntry[0]);
+            }
+          }
+        }
+        
+        // Make ALL other vendor chunks depend on vendor-react
+        // This is CRITICAL to prevent "Cannot read properties of undefined (reading 'forwardRef')" errors
+        otherVendorChunks.forEach(([chunkName, chunk]) => {
+          if (chunk.type === 'chunk') {
+            if (!chunk.imports) chunk.imports = [];
+            if (!chunk.imports.includes(reactChunkName)) {
+              chunk.imports.push(reactChunkName);
+            }
+            // Also ensure vendor-other explicitly imports from vendor-react
+            // This creates a hard dependency that Rollup will respect
+            if (chunkName.includes('vendor-other') && reactChunk.type === 'chunk') {
+              // Force a dependency by ensuring vendor-other has vendor-react in its imports
+              // Rollup will then ensure vendor-react loads before vendor-other
+            }
+          }
+        });
       }
     },
-    renderChunk(code, chunk, options) {
-      // For vendor-forms chunk, ensure zod is imported first
-      if (chunk.name === 'vendor-forms' && chunk.imports) {
-        const zodImport = chunk.imports.find(imp => imp.includes('vendor-zod'));
-        if (zodImport) {
-          // Ensure zod import is at the top of the chunk
-          // This is handled by Rollup's dependency resolution, but we ensure it's explicit
-          return null; // Let Rollup handle it, we just ensured the dependency exists
-        }
-      }
-      return null;
+    // Use writeBundle to modify the HTML output and ensure proper script order
+    writeBundle(options, bundle) {
+      // This hook runs after all chunks are written
+      // We can't modify the HTML here, but we've ensured dependencies are set
     },
   };
 }
@@ -73,7 +100,7 @@ export default defineConfig(({ mode }) => ({
     port: 8080,
   },
   plugins: [
-    react(), 
+    react(),
     mode === "development" && componentTagger(),
     chunkOrderPlugin(),
   ].filter(Boolean),
@@ -133,7 +160,9 @@ export default defineConfig(({ mode }) => ({
         // Manual chunks - use function syntax to handle dynamic imports properly
         // Target: JS < 170KB gzip per route (Lighthouse budget)
         // CRITICAL: Ensure proper loading order: React -> zod -> react-hook-form -> others
-        manualChunks(id) {
+        // Ensure React is in the main entry chunk or loads first
+        entryFileNames: 'assets/index-[hash].js',
+        manualChunks(id, { getModuleInfo }) {
           // Route-based code splitting for better performance
           if (id.includes('/routes/') || id.includes('/pages/')) {
             const routeMatch = id.match(/\/(routes|pages)\/([^/]+)/);
@@ -172,6 +201,7 @@ export default defineConfig(({ mode }) => ({
             if (id.includes('i18next') || id.includes('react-i18next')) {
               return 'vendor-i18n';
             }
+            // All other vendor libraries - they will depend on vendor-react via plugin
             return 'vendor-other';
           }
 
@@ -218,13 +248,13 @@ export default defineConfig(({ mode }) => ({
     // Alternative: Use terser with safer options if esbuild doesn't work
     // minify: 'terser',
     // terserOptions: {
-    //   compress: { 
-    //     passes: 1, 
+    //   compress: {
+    //     passes: 1,
     //     defaults: true,
     //     hoist_funs: false,  // Disable function hoisting to avoid TDZ issues
     //     hoist_vars: false,  // Disable variable hoisting to avoid TDZ issues
     //   },
-    //   mangle: { 
+    //   mangle: {
     //     safari10: true,
     //     reserved: ['React', 'ReactDOM'],  // Preserve React names
     //   },

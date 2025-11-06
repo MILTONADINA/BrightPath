@@ -15,7 +15,7 @@ import { MessageSquare, Mail, Phone, MessageCircle } from "lucide-react";
 
 const channelConfig: Record<
   MessageChannel,
-  { label: string; description: string; icon: any }
+  { label: string; description: string; icon: React.ComponentType<{ className?: string }> }
 > = {
   in_app: {
     label: "In-App Notifications",

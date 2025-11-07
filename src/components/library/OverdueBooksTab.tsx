@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Mail } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { query } from "@/lib/supabase-query";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { format, differenceInDays } from "date-fns";
 import { toast } from "sonner";
@@ -19,7 +19,8 @@ export function OverdueBooksTab() {
 
       const today = new Date().toISOString();
 
-      const result = await query.from("library_transactions")
+      const { data: transactions, error } = await supabase
+        .from("library_transactions")
         .select(`
           id,
           due_date,
@@ -29,19 +30,20 @@ export function OverdueBooksTab() {
         `)
         .eq("status", "issued")
         .lt("due_date", today)
-        .order("due_date", { ascending: true }) as any;
+        .order("due_date", { ascending: true });
 
-      if ((result as any).error) throw (result as any).error;
+      if (error) throw error;
 
       // Get student profiles
-      const studentIds = (result as any).data?.map((t: any) => t.students?.profile_id).filter(Boolean) || [];
-      const profilesResult = await query.from("profiles")
+      const studentIds = transactions?.map((t: any) => t.students?.profile_id).filter(Boolean) || [];
+      const { data: profiles } = await supabase
+        .from("profiles")
         .select("id, full_name, email, phone")
-        .in("id", studentIds) as any;
+        .in("id", studentIds);
 
-      const profileMap = new Map((profilesResult as any).data?.map((p: any) => [p.id, p]) || []);
+      const profileMap = new Map(profiles?.map((p: any) => [p.id, p]) || []);
 
-      return (result as any).data?.map((t: any) => {
+      return transactions?.map((t: any) => {
         const studentProfile: any = profileMap.get(t.students?.profile_id) || {};
         const daysOverdue = differenceInDays(new Date(), new Date(t.due_date));
         

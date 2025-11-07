@@ -29,35 +29,35 @@ export function OverdueBooksTab() {
         `)
         .eq("status", "issued")
         .lt("due_date", today)
-        .order("due_date", { ascending: true });
+        .order("due_date", { ascending: true }) as any;
 
-      if (result.error) throw result.error;
+      if ((result as any).error) throw (result as any).error;
 
       // Get student profiles
-      const studentIds = result.data?.map((t: unknown) => t.students?.profile_id).filter(Boolean) || [];
+      const studentIds = (result as any).data?.map((t: any) => t.students?.profile_id).filter(Boolean) || [];
       const profilesResult = await query.from("profiles")
         .select("id, full_name, email, phone")
-        .in("id", studentIds);
+        .in("id", studentIds) as any;
 
-      const profileMap = new Map(profilesResult.data?.map((p: unknown) => [p.id, p]) || []);
+      const profileMap = new Map((profilesResult as any).data?.map((p: any) => [p.id, p]) || []);
 
-      return result.data?.map((t: unknown) => {
-        const studentProfile: unknown = profileMap.get(t.students?.profile_id);
+      return (result as any).data?.map((t: any) => {
+        const studentProfile: any = profileMap.get(t.students?.profile_id) || {};
         const daysOverdue = differenceInDays(new Date(), new Date(t.due_date));
         
         return {
           ...t,
-          student_name: studentProfile?.full_name || 'N/A',
-          student_email: studentProfile?.email,
-          student_phone: studentProfile?.phone,
+          student_name: studentProfile.full_name || 'N/A',
+          student_email: studentProfile.email,
+          student_phone: studentProfile.phone,
           days_overdue: daysOverdue
-        };
+        } as any;
       }) || [];
     },
     enabled: !!profile?.school_id
   });
 
-  const handleSendReminder = (transaction: unknown) => {
+  const handleSendReminder = (transaction: any) => {
     toast.success(`Reminder sent to ${transaction.student_name}`);
     // In production, this would trigger an actual email/SMS
   };
@@ -109,7 +109,7 @@ export function OverdueBooksTab() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {overdueBooks.map((transaction: unknown) => (
+                  {overdueBooks.map((transaction: any) => (
                     <TableRow key={transaction.id}>
                       <TableCell className="font-medium">
                         {transaction.library_books?.title || 'N/A'}
@@ -169,13 +169,13 @@ export function OverdueBooksTab() {
               </div>
               <div>
                 <div className="text-2xl font-bold text-destructive">
-                  {overdueBooks.filter((b: unknown) => b.days_overdue > 14).length}
+                  {overdueBooks.filter((b: any) => b.days_overdue > 14).length}
                 </div>
                 <p className="text-xs text-muted-foreground">Critical (14+ days)</p>
               </div>
               <div>
                 <div className="text-2xl font-bold text-warning">
-                  {overdueBooks.filter((b: unknown) => b.days_overdue > 7 && b.days_overdue <= 14).length}
+                  {overdueBooks.filter((b: any) => b.days_overdue > 7 && b.days_overdue <= 14).length}
                 </div>
                 <p className="text-xs text-muted-foreground">Urgent (7-14 days)</p>
               </div>

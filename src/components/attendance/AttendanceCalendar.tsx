@@ -40,25 +40,6 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
     enabled: !!studentId,
   });
 
-  const getDayClassName = (day: Date) => {
-    const dateStr = format(day, "yyyy-MM-dd");
-    const status = attendanceData?.[dateStr];
-
-    if (!status) return "";
-    
-    switch (status) {
-      case "present":
-        return "bg-success/20 hover:bg-success/30";
-      case "absent":
-        return "bg-destructive/20 hover:bg-destructive/30";
-      case "late":
-        return "bg-warning/20 hover:bg-warning/30";
-      case "excused":
-        return "bg-blue-500/20 hover:bg-blue-500/30";
-      default:
-        return "";
-    }
-  };
 
   return (
     <Card>

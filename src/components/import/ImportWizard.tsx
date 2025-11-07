@@ -69,10 +69,10 @@ export function ImportWizard({
     return null;
   };
 
-  const cleanData = (data: unknown[]): unknown[] => {
+  const cleanData = (data: unknown[]): Record<string, any>[] => {
     return data.map(row => {
-      const cleaned: unknown = {};
-      Object.entries(row).forEach(([key, value]) => {
+      const cleaned: Record<string, any> = {};
+      Object.entries(row as Record<string, any>).forEach(([key, value]) => {
         let cleanedValue = value;
 
         // Trim strings
@@ -144,7 +144,7 @@ export function ImportWizard({
       // Clean data
       const cleanedData = cleanData(jsonData);
 
-      const detectedHeaders = Object.keys(cleanedData[0]);
+      const detectedHeaders = Object.keys(cleanedData[0] || {});
       const autoMapping: Record<string, string> = {};
 
       // Auto-detect mapping
@@ -225,9 +225,9 @@ export function ImportWizard({
     const validRows = editedRows
       .filter((_, idx) => !validationErrors.some((e) => e.row === idx + 2))
       .map((row) => {
-        const mapped: unknown = {};
+        const mapped: Record<string, any> = {};
         Object.entries(mapping).forEach(([field, headerName]) => {
-          mapped[field] = row[headerName];
+          mapped[field] = (row as any)[headerName];
         });
         return mapped;
       });
@@ -447,7 +447,7 @@ export function ImportWizard({
                         return (
                           <TableCell key={field}>
                             <Input
-                              value={row[headerName] || ""}
+                              value={String((row as any)[headerName] ?? "")}
                               onChange={(e) => updateRowValue(idx, field, e.target.value)}
                               className="h-8"
                             />

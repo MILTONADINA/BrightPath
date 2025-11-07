@@ -29,7 +29,7 @@ export function PlatformActivityFeed() {
         .limit(20);
 
       if (error) throw error;
-      return (data || []) as AuditLog[];
+      return ((data || []) as unknown) as AuditLog[];
     },
   });
 

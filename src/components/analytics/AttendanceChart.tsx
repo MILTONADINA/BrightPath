@@ -46,7 +46,7 @@ export default function AttendanceChart() {
           fill="#8884d8"
           dataKey="value"
         >
-          {attendanceData.map((entry, index) => (
+          {attendanceData.map((_entry, index) => (
             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
           ))}
         </Pie>

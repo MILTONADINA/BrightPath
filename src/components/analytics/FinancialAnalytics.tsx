@@ -9,7 +9,7 @@ import { DollarSign, TrendingUp, AlertCircle, CheckCircle } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
 export function FinancialAnalytics() {
-  const { data: analytics, isLoading, error } = useAdvancedAnalytics();
+  const { isLoading, error } = useAdvancedAnalytics();
 
   if (isLoading) return <LoadingSpinner />;
   if (error) {

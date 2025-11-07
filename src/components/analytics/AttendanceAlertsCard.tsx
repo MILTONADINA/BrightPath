@@ -54,7 +54,7 @@ export function AttendanceAlertsCard() {
     },
   ];
 
-  const getNotificationRoute = (alert: AttendanceAlert) => {
+  const getNotificationRoute = (_alert: AttendanceAlert) => {
     if (hasRole('teacher')) {
       return {
         route: 'Class Teacher',

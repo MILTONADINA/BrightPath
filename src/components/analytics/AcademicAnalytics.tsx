@@ -9,7 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BookOpen, TrendingUp, Users, Award } from "lucide-react";
 
 export function AcademicAnalytics() {
-  const { data: analytics, isLoading, error } = useAdvancedAnalytics();
+  const { isLoading, error } = useAdvancedAnalytics();
 
   if (isLoading) return <LoadingSpinner />;
   if (error) {

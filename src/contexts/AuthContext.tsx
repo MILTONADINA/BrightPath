@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client.ts";
-import { useNavigate } from "react-router-dom";
 import { RateLimiter } from "@/lib/rate-limiter";
 import { prodConsole } from "@/lib/production-logger";
 
@@ -49,7 +48,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [roles, setRoles] = useState<UserRole[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const navigate = useNavigate();
 
   // Rate limiter for login attempts: 5 attempts per 15 minutes
   const loginRateLimiter = new RateLimiter('login', 5, 15 * 60 * 1000);
@@ -288,7 +286,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setProfile(null);
     setRoles([]);
-    navigate("/");
+    // Redirect to home page after sign out
+    window.location.href = "/";
   };
 
   const hasRole = (role: string) => {

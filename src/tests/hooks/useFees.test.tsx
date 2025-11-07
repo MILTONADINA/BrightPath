@@ -34,6 +34,7 @@ describe('useFees Hooks', () => {
     });
   });
 
+  // eslint-disable-next-line
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
@@ -102,7 +103,8 @@ describe('useFees Hooks', () => {
 
   describe('useRecordPayment', () => {
     it('should record payment successfully', async () => {
-      const mockSupabase = {
+      // Mock payment insert chain
+      const mockPaymentInsert = {
         insert: vi.fn().mockReturnThis(),
         select: vi.fn().mockResolvedValue({
           data: [{ id: 'payment1' }],
@@ -110,7 +112,38 @@ describe('useFees Hooks', () => {
         }),
       };
 
-      vi.mocked(supabase.from).mockReturnValue(mockSupabase as any);
+      // Mock invoice select chain
+      const mockInvoiceSelect = {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn().mockResolvedValue({
+          data: { paid_amount: 0, total_amount: 1000 },
+          error: null
+        }),
+      };
+
+      // Mock invoice update chain
+      const mockInvoiceUpdate = {
+        update: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockResolvedValue({ error: null }),
+      };
+
+      // Mock receipt insert chain
+      const mockReceiptInsert = {
+        insert: vi.fn().mockResolvedValue({ error: null }),
+      };
+
+      // Mock supabase.from to return different mocks based on table name
+      vi.mocked(supabase.from).mockImplementation((table: string) => {
+        if (table === 'payments') return mockPaymentInsert as any;
+        if (table === 'invoices') {
+          // Alternate between select and update mock
+          const callCount = vi.mocked(supabase.from).mock.calls.filter(([t]) => t === 'invoices').length;
+          return callCount === 1 ? mockInvoiceSelect as any : mockInvoiceUpdate as any;
+        }
+        if (table === 'receipts') return mockReceiptInsert as any;
+        return {} as any;
+      });
 
       const { result } = renderHook(() => useRecordPayment(), { wrapper });
 
@@ -123,7 +156,8 @@ describe('useFees Hooks', () => {
         paid_at: new Date().toISOString(),
       });
 
-      expect(mockSupabase.insert).toHaveBeenCalled();
+      expect(mockPaymentInsert.insert).toHaveBeenCalled();
+      expect(mockInvoiceSelect.select).toHaveBeenCalled();
     });
 
     it('should calculate invoice balance correctly', () => {

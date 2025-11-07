@@ -24,12 +24,7 @@ jobs:
         run: npm ci
 
       - name: Run ESLint
-        run: |
-          npm run lint || {
-            echo "⚠️ ESLint found errors. Review the output above."
-            exit 0  # Don't fail the job, but show warnings
-          }
-        continue-on-error: true
+        run: npm run lint -- --max-warnings 100
 
       - name: Check for console.log in production paths
         run: |

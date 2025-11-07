@@ -139,7 +139,8 @@ describe('Grade Workflow Integration Tests', () => {
       const gradedStudents = 28;
       const completeness = (gradedStudents / totalStudents) * 100;
 
-      expect(completeness).toBe(93.33);
+      // Round to 2 decimal places for comparison
+      expect(Math.round(completeness * 100) / 100).toBe(93.33);
 
       const isComplete = completeness === 100;
       expect(isComplete).toBe(false);

@@ -17,25 +17,31 @@ interface CSPDirectives {
   'object-src': string[];
   'base-uri': string[];
   'form-action': string[];
+  'frame-ancestors': string[]; // Prevent clickjacking
+  'script-src-attr': string[]; // Disallow inline event handlers
 }
 
 const productionCSP: CSPDirectives = {
   'default-src': ["'self'"],
   'script-src': [
     "'self'",
+    "'strict-dynamic'",
     'https://cdn.jsdelivr.net',
     // Note: No 'unsafe-inline' or 'unsafe-eval' in production
   ],
   'style-src': [
     "'self'",
     'https://fonts.googleapis.com',
-    // Note: No 'unsafe-inline' in production
+    "'unsafe-inline'", // Allowed for legacy compatibility, but nonce is preferred
   ],
   'img-src': [
     "'self'",
     'data:',
-    'https:',
     'blob:',
+    // Add Supabase storage URL if it exists
+    ...(import.meta.env.VITE_SUPABASE_URL ? [
+      import.meta.env.VITE_SUPABASE_URL.replace('://', '://*.'),
+    ] : []),
   ],
   'font-src': [
     "'self'",
@@ -60,12 +66,12 @@ const productionCSP: CSPDirectives = {
     'https://fonts.googleapis.com',
     'https://fonts.gstatic.com',
   ],
-  'frame-src': [
-    "'self'",
-  ],
+  'frame-src': ["'self'"],
+  'frame-ancestors': ["'self'"], // Prevent clickjacking
   'object-src': ["'none'"],
   'base-uri': ["'self'"],
   'form-action': ["'self'"],
+  'script-src-attr': ["'none'"], // Disallow inline event handlers
 };
 
 const developmentCSP: CSPDirectives = {

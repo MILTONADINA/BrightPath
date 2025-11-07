@@ -2,6 +2,17 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 
+// Polyfill for crypto.randomUUID in insecure contexts
+if (typeof crypto.randomUUID === 'undefined') {
+  crypto.randomUUID = function() {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+      const r = Math.random() * 16 | 0;
+      const v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  };
+}
+
 import "./index.css";
 
 // CRITICAL: React must be available globally BEFORE any chunks load
@@ -26,7 +37,7 @@ if (typeof window !== 'undefined') {
     // Sync all properties from proxy storage
     if (previousReact._storage) {
       for (const key in previousReact._storage) {
-        if (previousReact._storage.hasOwnProperty(key) && key !== '__isProxy' && key !== '_storage') {
+        if (Object.prototype.hasOwnProperty.call(previousReact._storage, key) && key !== '__isProxy' && key !== '_storage') {
           try {
             (React as any)[key] = previousReact._storage[key];
           } catch(e) {

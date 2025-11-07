@@ -181,7 +181,7 @@ export function ManualPaymentDialog({
               <Label htmlFor="receipt_type">Payment Method *</Label>
               <Select
                 value={form.watch("receipt_type")}
-                onValueChange={(value) => form.setValue("receipt_type", value as unknown)}
+                onValueChange={(value) => form.setValue("receipt_type", value as any)}
               >
                 <SelectTrigger>
                   <SelectValue />

@@ -158,7 +158,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
 
       // Group by feature_key and level
       const levelsMap: FeatureLevelsMap = {};
-      (data || []).forEach((item: FeatureLevel) => {
+      (data || []).forEach((item) => {
         if (!item.feature_key || !item.level) return;
         if (!levelsMap[item.feature_key]) {
           levelsMap[item.feature_key] = {};
@@ -316,7 +316,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
             </CardHeader>
             <CardContent className="flex-1 flex flex-col pt-0 min-h-0">
               <div className={`${expandedPlan === plan.id ? 'flex-1 overflow-y-auto custom-scrollbar' : 'flex-1'} space-y-2 pr-2`}>
-                {Object.entries(plan.features).slice(0, 4).map(([key, value]) => {
+                {Object.entries(plan.features).slice(0, 4).map(([key, value]: [string, string | number | boolean]) => {
                   const display = getFeatureDisplay(key, value);
                   return (
                     <div key={key} className="flex items-start gap-2">
@@ -331,7 +331,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                     onOpenChange={(open) => setExpandedPlan(open ? plan.id : null)}
                   >
                     <CollapsibleContent className="space-y-2 mt-2">
-                      {Object.entries(plan.features).slice(4).map(([key, value]) => {
+                      {Object.entries(plan.features).slice(4).map(([key, value]: [string, string | number | boolean]) => {
                         const display = getFeatureDisplay(key, value);
                         return (
                           <div key={key} className="flex items-start gap-2">

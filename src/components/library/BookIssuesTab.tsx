@@ -1,8 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { BookOpen, ArrowDownToLine } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { query } from "@/lib/supabase-query";
 import { useAuth } from "@/contexts/AuthContext";
@@ -30,17 +29,17 @@ export function BookIssuesTab() {
         .order("issue_date", { ascending: false })
         .limit(100);
 
-      if (result.error) throw result.error;
+      if ((result as any).error) throw (result as any).error;
 
       // Get student profiles
-      const studentIds = result.data?.map((t: unknown) => t.students?.profile_id).filter(Boolean) || [];
+      const studentIds = (result as any).data?.map((t: any) => t.students?.profile_id).filter(Boolean) || [];
       const profilesResult = await query.from("profiles")
         .select("id, full_name")
-        .in("id", studentIds);
+        .in("id", studentIds) as any;
 
-      const profileMap = new Map(profilesResult.data?.map((p: unknown) => [p.id, p.full_name]) || []);
+      const profileMap = new Map(profilesResult.data?.map((p: any) => [p.id, p.full_name]) || []);
 
-      return result.data?.map((t: unknown) => ({
+      return (result as any).data?.map((t: any) => ({
         ...t,
         student_name: profileMap.get(t.students?.profile_id) || 'N/A'
       })) || [];
@@ -97,7 +96,7 @@ export function BookIssuesTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {transactions.map((transaction: unknown) => (
+                {transactions.map((transaction: any) => (
                   <TableRow key={transaction.id}>
                     <TableCell className="font-medium">
                       {transaction.library_books?.title || 'N/A'}

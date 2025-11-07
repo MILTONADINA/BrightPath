@@ -14,6 +14,7 @@ export function DepartmentAnalytics() {
   const { data: department } = useQuery({
     queryKey: ["hod-department", profile?.id],
     queryFn: async () => {
+      if (!profile?.id) return null;
       const { data, error } = await supabase
         .from("departments")
         .select(`
@@ -26,7 +27,7 @@ export function DepartmentAnalytics() {
           created_at,
           updated_at
         `)
-        .eq("hod_id", profile?.id)
+        .eq("hod_id", profile.id)
         .maybeSingle();
       if (error) throw error;
       if (!data) {
@@ -46,11 +47,12 @@ export function DepartmentAnalytics() {
   const { data: meanScores } = useQuery({
     queryKey: ["department-mean-scores", department?.id],
     queryFn: async () => {
+      if (!department?.id) return [];
       const { data, error } = await supabase
         .from("mean_score_cache")
         .select("*, terms!inner(name)")
         .eq("scope", "department")
-        .eq("scope_id", department?.id)
+        .eq("scope_id", department.id)
         .order("computed_at", { ascending: false })
         .limit(100);
       if (error) throw error;
@@ -70,11 +72,12 @@ export function DepartmentAnalytics() {
   const { data: coverage } = useQuery({
     queryKey: ["assessment-coverage", department?.id],
     queryFn: async () => {
+      if (!department?.id) return [];
       const config = getConfig();
       const { data, error } = await supabase
         .from("assessment_coverage")
         .select("*, terms!inner(name)")
-        .eq("department_id", department?.id)
+        .eq("department_id", department.id)
         .order("updated_at", { ascending: false })
         .range(0, config.database.queryLimit - 1);
       if (error) throw error;
@@ -93,6 +96,7 @@ export function DepartmentAnalytics() {
   const { data: courses } = useQuery({
     queryKey: ["department-courses", department?.id],
     queryFn: async () => {
+      if (!department?.id) return [];
       const config = getConfig();
       const { data, error } = await supabase
         .from("courses")
@@ -105,7 +109,7 @@ export function DepartmentAnalytics() {
           credits,
           created_at
         `)
-        .eq("department_id", department?.id)
+        .eq("department_id", department.id)
         .range(0, config.database.queryLimit - 1);
       if (error) throw error;
       return data as Course[];

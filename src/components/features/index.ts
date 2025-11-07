@@ -6,5 +6,4 @@
  * Deprecated components have been removed.
  */
 
-export { FeatureGateExample, GatedRouteExample } from "./FeatureGateExample";
 export { RiskyFeatureGuard } from "./RiskyFeatureGuard";

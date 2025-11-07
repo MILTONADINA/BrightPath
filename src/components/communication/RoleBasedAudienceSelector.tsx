@@ -37,13 +37,13 @@ export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienc
 
   // Get unique recipient roles user can send to
   const availableRecipientRoles = Array.from(
-    new Set(allowedRecipients?.map((p: unknown) => p.recipient_role) || [])
+    new Set(allowedRecipients?.map((p: { recipient_role: string }) => p.recipient_role) || [])
   );
 
   // Get permission for selected recipient role
   const selectedPermission = allowedRecipients?.find(
-    (p: unknown) => p.recipient_role === selectedRecipientRole
-  ) as unknown;
+    (p: { recipient_role: string }) => p.recipient_role === selectedRecipientRole
+  ) as { scope_restriction?: string; can_send_bulk?: boolean; requires_approval?: boolean } | undefined;
 
   const roleLabels: Record<string, string> = {
     admin: "Administrators",
@@ -122,7 +122,7 @@ export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienc
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent className="bg-popover z-50">
-                {departments?.map((dept: unknown) => (
+                {departments?.map((dept: { id: string; name: string }) => (
                   <SelectItem key={dept.id} value={dept.id}>
                     {dept.name}
                   </SelectItem>
@@ -137,7 +137,7 @@ export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienc
                 <SelectValue placeholder="Select class" />
               </SelectTrigger>
               <SelectContent className="bg-popover z-50">
-                {classes?.map((cls: unknown) => (
+                {classes?.map((cls: { id: string; name: string }) => (
                   <SelectItem key={cls.id} value={cls.id}>
                     {cls.name}
                   </SelectItem>

@@ -23,7 +23,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
   interface FeatureLevel {
     feature_key: string;
     level: string;
-    description?: string;
+    description?: string | null;
     [key: string]: unknown;
   }
 
@@ -152,7 +152,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     try {
       const { data, error } = await supabase
         .from('feature_levels')
-        .select('feature_key, level, description, created_at, updated_at');
+        .select('feature_key, level, description, created_at');
 
       if (error) throw error;
 
@@ -316,8 +316,9 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
             </CardHeader>
             <CardContent className="flex-1 flex flex-col pt-0 min-h-0">
               <div className={`${expandedPlan === plan.id ? 'flex-1 overflow-y-auto custom-scrollbar' : 'flex-1'} space-y-2 pr-2`}>
-                {Object.entries(plan.features).slice(0, 4).map(([key, value]: [string, string | number | boolean]) => {
-                  const display = getFeatureDisplay(key, value);
+                {Object.entries(plan.features).slice(0, 4).map(([key, value]) => {
+                  const typedValue = value as string | number | boolean;
+                  const display = getFeatureDisplay(key, typedValue);
                   return (
                     <div key={key} className="flex items-start gap-2">
                       <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
@@ -331,8 +332,9 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                     onOpenChange={(open) => setExpandedPlan(open ? plan.id : null)}
                   >
                     <CollapsibleContent className="space-y-2 mt-2">
-                      {Object.entries(plan.features).slice(4).map(([key, value]: [string, string | number | boolean]) => {
-                        const display = getFeatureDisplay(key, value);
+                      {Object.entries(plan.features).slice(4).map(([key, value]) => {
+                        const typedValue = value as string | number | boolean;
+                        const display = getFeatureDisplay(key, typedValue);
                         return (
                           <div key={key} className="flex items-start gap-2">
                             <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />

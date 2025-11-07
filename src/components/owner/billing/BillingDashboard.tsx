@@ -21,7 +21,7 @@ export function BillingDashboard() {
         style: "currency",
         currency: "KES",
         maximumFractionDigits: 0,
-      }).format(stats?.totalRevenue || 0),
+      }).format(Number(stats?.totalRevenue || 0)),
       icon: DollarSign,
       color: "text-green-600",
       bgColor: "bg-green-100",
@@ -32,7 +32,7 @@ export function BillingDashboard() {
         style: "currency",
         currency: "KES",
         maximumFractionDigits: 0,
-      }).format(stats?.thisMonthRevenue || 0),
+      }).format(Number(stats?.thisMonthRevenue || 0)),
       icon: TrendingUp,
       color: "text-blue-600",
       bgColor: "bg-blue-100",
@@ -43,7 +43,7 @@ export function BillingDashboard() {
         style: "currency",
         currency: "KES",
         maximumFractionDigits: 0,
-      }).format(stats?.pendingAmount || 0),
+      }).format(Number(stats?.pendingAmount || 0)),
       icon: FileText,
       color: "text-orange-600",
       bgColor: "bg-orange-100",
@@ -85,7 +85,10 @@ export function BillingDashboard() {
 
       {/* Main Dashboard Content */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-4">
-        <InvoiceStatusTracker invoices={invoices || []} />
+        <InvoiceStatusTracker invoices={(invoices || []).map(inv => ({
+          ...inv,
+          paid_amount: inv.paid_amount ?? 0
+        }))} />
         <QuickActionsCard />
       </div>
 

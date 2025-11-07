@@ -42,11 +42,11 @@ export function SubscriptionBillingTab() {
   const [bulkGenerateDialogOpen, setBulkGenerateDialogOpen] = useState(false);
   const [selectedTab, setSelectedTab] = useState("overview");
 
-  const { invoices, payments, billingHistory, isLoading } = useSubscriptionBilling();
+  const { invoices, payments, billingHistory } = useSubscriptionBilling();
   const { exportInvoices, exportPayments, exportBillingHistory } = useBillingExport();
 
   // Fetch plan instances for churn analytics
-  const { data: planInstances } = useQuery({
+  const { data: _planInstances } = useQuery({
     queryKey: ["plan-instances"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -76,9 +76,17 @@ export function SubscriptionBillingTab() {
 
   const handleExport = () => {
     if (selectedTab === "invoices" && invoices) {
-      exportInvoices.mutate(invoices);
+      exportInvoices.mutate(invoices.map(inv => ({
+        ...inv,
+        due_date: inv.due_date ?? undefined,
+        paid_amount: inv.paid_amount ?? 0
+      })));
     } else if (selectedTab === "payments" && payments) {
-      exportPayments.mutate(payments);
+      exportPayments.mutate(payments.map(p => ({
+        ...p,
+        invoice_id: p.subscription_invoice_id ?? '',
+        method: p.payment_method as 'cash' | 'mpesa' | 'bank_transfer' | 'card' | 'airtel_money' | 'mtn_momo'
+      })));
     } else if (selectedTab === "activity" && billingHistory) {
       exportBillingHistory.mutate(billingHistory);
     }
@@ -123,21 +131,37 @@ export function SubscriptionBillingTab() {
         </TabsContent>
 
         <TabsContent value="invoices" className="space-y-4">
-          <InvoiceListCard invoices={invoices || []} />
+          <InvoiceListCard invoices={(invoices || []).map(inv => ({
+            ...inv,
+            paid_amount: inv.paid_amount ?? 0
+          }))} />
         </TabsContent>
 
         <TabsContent value="payments" className="space-y-4">
-          <PaymentHistoryCard payments={payments as unknown as Payment[] || []} />
+          <PaymentHistoryCard payments={(payments || []).map(p => ({
+            ...p,
+            invoice_id: p.subscription_invoice_id ?? '',
+            method: p.payment_method as 'cash' | 'mpesa' | 'bank_transfer' | 'card' | 'airtel_money' | 'mtn_momo'
+          })) as unknown as Payment[]} />
         </TabsContent>
 
         <TabsContent value="dunning" className="space-y-4">
           <DunningManagementCard />
-          <CollectionReportCard invoices={invoices || []} />
+          <CollectionReportCard invoices={(invoices || []).map(inv => ({
+            ...inv,
+            paid_amount: inv.paid_amount ?? 0
+          }))} />
         </TabsContent>
 
         <TabsContent value="reports" className="space-y-4">
-          <BillingAnalyticsCard invoices={invoices || []} />
-          <RevenueReportCard invoices={invoices || []} />
+          <BillingAnalyticsCard invoices={(invoices || []).map(inv => ({
+            ...inv,
+            paid_amount: inv.paid_amount ?? 0
+          }))} />
+          <RevenueReportCard invoices={(invoices || []).map(inv => ({
+            ...inv,
+            paid_amount: inv.paid_amount ?? 0
+          }))} />
         </TabsContent>
 
         <TabsContent value="activity" className="space-y-4">

@@ -17,7 +17,7 @@ import {
 interface RequestData {
   id: string;
   status: string;
-  reason?: string;
+  reason: string | null;
   created_at: string;
   tenant?: { name: string };
   requested_template?: { name: string };

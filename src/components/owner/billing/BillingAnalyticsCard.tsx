@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
 import { TrendingUp, TrendingDown, DollarSign, FileText, AlertTriangle } from "lucide-react";
 import { getChartColor } from "@/lib/chart-colors";
-import { countWhere, countByPredicates } from "@/lib/array-utils";
+import { countByPredicates } from "@/lib/array-utils";
 import { BillingInvoice } from "@/types/common";
 
 export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] }) {

@@ -52,7 +52,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
         description: feeProfile.description || "",
         class_section_id: feeProfile.class_section_id || "",
         term_id: feeProfile.term_id || "",
-        is_mandatory: feeProfile.is_mandatory,
+        is_mandatory: feeProfile.is_mandatory ?? true,
       });
     } else {
       setFormData({

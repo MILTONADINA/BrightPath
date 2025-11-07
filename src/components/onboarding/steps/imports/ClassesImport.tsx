@@ -99,13 +99,13 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
 
     return lines.slice(1).map((line, index) => {
       const values = line.split(delimiter);
-      const row: unknown = { row: index + 2 };
+      const row: Record<string, string | number> = { row: index + 2 };
 
       headers.forEach((header, i) => {
         row[header] = values[i]?.trim() || "";
       });
 
-      return row as ParsedClass;
+      return row as unknown as ParsedClass;
     });
   };
 
@@ -127,11 +127,11 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
 
           const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
           const parsed = jsonData.slice(1).map((values: unknown[], index: number) => {
-            const row: unknown = { row: index + 2 };
+            const row: Record<string, string | number> = { row: index + 2 };
             headers.forEach((header: string, i: number) => {
               row[header] = values[i] ? String(values[i]).trim() : "";
             });
-            return row as ParsedClass;
+            return row as unknown as ParsedClass;
           });
 
           resolve(parsed);
@@ -244,12 +244,11 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
 
         try {
           // Get program ID
-          // @ts-expect-error - Supabase type inference issue
           const programQuery = await supabase
             .from("programs")
             .select("id")
             .eq("name", classData.program)
-            .eq("school_id", profile.school_id)
+            .eq("school_id", profile.school_id as string)
             .maybeSingle();
 
           if (!programQuery.data) {
@@ -266,7 +265,6 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
           const programId = programQuery.data.id;
 
           // Check for duplicate class name
-          // @ts-expect-error - Supabase type inference issue
           const existingQuery = await supabase
             .from("class_sections")
             .select("id")
@@ -288,7 +286,6 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
           // Get academic year ID if provided
           let academicYearId: string | null = null;
           if (classData.academic_year) {
-            // @ts-expect-error - Supabase type inference issue
             const yearQuery = await supabase
               .from("academic_years")
               .select("id")

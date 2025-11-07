@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useMessaging } from "@/hooks/useMessaging";
-import { MessageSquare, Mail, Smartphone, MessageCircle, Bell } from "lucide-react";
+import { MessageSquare, Smartphone, MessageCircle, Bell } from "lucide-react";
 
 export function MessageOptInSettings() {
   const { optIns, updateOptIn, isUpdating } = useMessaging();

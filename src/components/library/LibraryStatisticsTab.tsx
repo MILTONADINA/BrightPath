@@ -1,5 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { BookOpen, Users, TrendingUp, AlertCircle } from "lucide-react";
+import { BookOpen, Users, AlertCircle } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { query } from "@/lib/supabase-query";
 import { useAuth } from "@/contexts/AuthContext";
@@ -17,29 +17,29 @@ export function LibraryStatisticsTab() {
         .select("id, status")
         .eq("school_id", profile.school_id);
 
-      const totalBooks = booksResult.data?.length || 0;
-      const availableBooks = booksResult.data?.filter((b: unknown) => b.status === 'available').length || 0;
-      const issuedBooks = booksResult.data?.filter((b: unknown) => b.status === 'issued').length || 0;
+      const totalBooks = (booksResult as any).data?.length || 0;
+      const availableBooks = (booksResult as any).data?.filter((b: any) => b.status === 'available').length || 0;
+      const issuedBooks = (booksResult as any).data?.filter((b: any) => b.status === 'issued').length || 0;
 
       // Get transactions stats
       const transactionsResult = await query.from("library_transactions")
-        .select("id, status, due_date")
+        .select("id, status, due_date, student_id")
         .order("issue_date", { ascending: false })
-        .limit(1000);
+        .limit(1000) as any;
 
       const totalTransactions = transactionsResult.data?.length || 0;
-      const activeIssues = transactionsResult.data?.filter((t: unknown) => t.status === 'issued').length || 0;
+      const activeIssues = transactionsResult.data?.filter((t: any) => t.status === 'issued').length || 0;
       
       const today = new Date().toISOString();
       const overdueBooks = transactionsResult.data?.filter(
-        (t: unknown) => t.status === 'issued' && t.due_date < today
+        (t: any) => t.status === 'issued' && t.due_date < today
       ).length || 0;
 
       // Get unique borrowers
       const uniqueBorrowers = new Set(
         transactionsResult.data
-          ?.filter((t: unknown) => t.status === 'issued')
-          .map((t: unknown) => t.student_id)
+          ?.filter((t: any) => t.status === 'issued')
+          .map((t: any) => t.student_id)
       ).size;
 
       // Calculate circulation rate (issues per book)

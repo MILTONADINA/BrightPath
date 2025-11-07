@@ -80,7 +80,7 @@ export function GradeImportDialog({
     const warnings: ImportError[] = [];
     const validData: unknown[] = [];
 
-    data.forEach((row, index) => {
+    data.forEach((row: any, index) => {
       const rowNumber = index + 2; // +2 because Excel rows start at 1 and we have header
 
       // Clean and validate admission number
@@ -404,7 +404,7 @@ export function GradeImportDialog({
                             <p className="font-medium">Row {error.row}: {error.message}</p>
                             <p className="text-xs opacity-90">
                               <span className="font-medium">Field:</span> {error.field} |
-                              <span className="font-medium"> Value:</span> {error.value}
+                              <span className="font-medium"> Value:</span> {String(error.value || '')}
                             </p>
                             <p className="text-xs bg-destructive/10 p-2 rounded">
                               💡 {error.suggestion}

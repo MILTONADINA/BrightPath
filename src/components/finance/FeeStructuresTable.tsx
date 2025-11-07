@@ -78,7 +78,7 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {structures.map((structure: unknown) => (
+          {structures.map((structure: any) => (
             <TableRow key={structure.id}>
               <TableCell className="font-medium">{structure.name}</TableCell>
               <TableCell>${Number(structure.amount).toLocaleString()}</TableCell>

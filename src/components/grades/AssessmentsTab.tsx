@@ -286,7 +286,7 @@ export function AssessmentsTab() {
           setIsCreateDialogOpen(open);
           if (!open) setEditingAssessment(null);
         }}
-        assessment={editingAssessment}
+        assessment={editingAssessment || undefined}
       />
 
       <AlertDialog open={rejectDialog.open} onOpenChange={(open) => setRejectDialog({ open, assessmentId: null })}>

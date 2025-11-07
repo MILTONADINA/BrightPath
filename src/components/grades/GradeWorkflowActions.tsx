@@ -110,7 +110,7 @@ export function GradeWorkflowActions({
       newStatus: GradeStatus;
       comments: string;
     }) => {
-      const updateData: unknown = { grade_status: newStatus };
+      const updateData: Record<string, any> = { grade_status: newStatus };
 
       // Set appropriate timestamp and comment fields
       if (newStatus === "submitted") {

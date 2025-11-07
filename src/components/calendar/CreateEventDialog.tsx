@@ -32,6 +32,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Plus } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTenant } from "@/contexts/TenantContext";
 
 const eventSchema = z.object({
   title: z.string().min(1, "Title is required").max(200),
@@ -48,6 +49,7 @@ export default function CreateEventDialog() {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
+  const { currentTenant } = useTenant();
   const queryClient = useQueryClient();
 
   const form = useForm<EventFormData>({
@@ -64,15 +66,16 @@ export default function CreateEventDialog() {
 
   const createMutation = useMutation({
     mutationFn: async (values: EventFormData) => {
-      const { error } = await supabase.from("calendar_events").insert({
+      const { error } = await supabase.from("calendar_events").insert([{
         title: values.title,
         event_type: values.event_type,
         start_date: values.start_date,
         end_date: values.end_date,
-        description: values.description,
-        color: values.color,
+        description: values.description || null,
+        color: values.color || null,
         created_by: user?.id || "",
-      });
+        tenant_id: currentTenant?.id || "",
+      }]);
       if (error) throw error;
     },
     onSuccess: () => {

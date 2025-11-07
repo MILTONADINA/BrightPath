@@ -276,7 +276,7 @@ export function CustomPlanBuilder() {
                     className="text-sm font-medium cursor-pointer"
                   >
                     {feature.name}
-                    {feature.base_price > 0 && (
+                    {feature.base_price !== null && feature.base_price !== undefined && feature.base_price > 0 && (
                       <Badge variant="outline" className="ml-2">
                         +KES {Number(feature.base_price).toLocaleString()}
                       </Badge>

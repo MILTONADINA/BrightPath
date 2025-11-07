@@ -13,7 +13,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { UpgradeRequest } from "@/types/common";
+
+interface RequestData {
+  id: string;
+  status: string;
+  reason?: string;
+  created_at: string;
+  tenant?: { name: string };
+  requested_template?: { name: string };
+}
 
 export function RequestsTab() {
   const queryClient = useQueryClient();
@@ -97,7 +105,7 @@ export function RequestsTab() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {requests.map((request: unknown) => (
+              {requests.map((request: RequestData) => (
                 <TableRow key={request.id}>
                   <TableCell className="font-medium">
                     {request.tenant?.name || "Unknown"}

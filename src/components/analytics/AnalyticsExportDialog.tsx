@@ -6,7 +6,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, FileSpreadsheet, FileText, File } from "lucide-react";
 import { useExport } from "@/hooks/useExport";
-import { exportToExcel } from "@/lib/exportUtils";
 import { toast } from "sonner";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 

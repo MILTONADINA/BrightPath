@@ -156,8 +156,8 @@ export function ImportWizard({
       });
 
       setFile(file);
-      setRows(cleanedData);
-      setEditedRows(cleanedData);
+      setRows(cleanedData as Record<string, unknown>[]);
+      setEditedRows(cleanedData as Record<string, unknown>[]);
       setHeaders(detectedHeaders);
       setMapping(autoMapping);
       setStep("map");
@@ -217,7 +217,7 @@ export function ImportWizard({
       }
     });
 
-    setValidationErrors(errors);
+    setValidationErrors(errors as any);
     setStep("validate");
   };
 

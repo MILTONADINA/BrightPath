@@ -3,7 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { BookOpen } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { query } from "@/lib/supabase-query";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 
@@ -15,7 +15,8 @@ export function BookIssuesTab() {
     queryFn: async () => {
       if (!profile?.school_id) return [];
 
-      const result = await query.from("library_transactions")
+      const { data: transactions, error } = await supabase
+        .from("library_transactions")
         .select(`
           id,
           transaction_type,
@@ -29,17 +30,18 @@ export function BookIssuesTab() {
         .order("issue_date", { ascending: false })
         .limit(100);
 
-      if ((result as any).error) throw (result as any).error;
+      if (error) throw error;
 
       // Get student profiles
-      const studentIds = (result as any).data?.map((t: any) => t.students?.profile_id).filter(Boolean) || [];
-      const profilesResult = await query.from("profiles")
+      const studentIds = transactions?.map((t: any) => t.students?.profile_id).filter(Boolean) || [];
+      const { data: profiles } = await supabase
+        .from("profiles")
         .select("id, full_name")
-        .in("id", studentIds) as any;
+        .in("id", studentIds);
 
-      const profileMap = new Map(profilesResult.data?.map((p: any) => [p.id, p.full_name]) || []);
+      const profileMap = new Map(profiles?.map((p: any) => [p.id, p.full_name]) || []);
 
-      return (result as any).data?.map((t: any) => ({
+      return transactions?.map((t: any) => ({
         ...t,
         student_name: profileMap.get(t.students?.profile_id) || 'N/A'
       })) || [];

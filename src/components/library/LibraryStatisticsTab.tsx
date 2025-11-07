@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BookOpen, Users, AlertCircle } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { query } from "@/lib/supabase-query";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function LibraryStatisticsTab() {
@@ -13,31 +13,33 @@ export function LibraryStatisticsTab() {
       if (!profile?.school_id) return null;
 
       // Get total books
-      const booksResult = await query.from("library_books")
+      const { data: books } = await supabase
+        .from("library_books")
         .select("id, status")
         .eq("school_id", profile.school_id);
 
-      const totalBooks = (booksResult as any).data?.length || 0;
-      const availableBooks = (booksResult as any).data?.filter((b: any) => b.status === 'available').length || 0;
-      const issuedBooks = (booksResult as any).data?.filter((b: any) => b.status === 'issued').length || 0;
+      const totalBooks = books?.length || 0;
+      const availableBooks = books?.filter((b: any) => b.status === 'available').length || 0;
+      const issuedBooks = books?.filter((b: any) => b.status === 'issued').length || 0;
 
       // Get transactions stats
-      const transactionsResult = await query.from("library_transactions")
+      const { data: transactions } = await supabase
+        .from("library_transactions")
         .select("id, status, due_date, student_id")
         .order("issue_date", { ascending: false })
-        .limit(1000) as any;
+        .limit(1000);
 
-      const totalTransactions = transactionsResult.data?.length || 0;
-      const activeIssues = transactionsResult.data?.filter((t: any) => t.status === 'issued').length || 0;
+      const totalTransactions = transactions?.length || 0;
+      const activeIssues = transactions?.filter((t: any) => t.status === 'issued').length || 0;
       
       const today = new Date().toISOString();
-      const overdueBooks = transactionsResult.data?.filter(
+      const overdueBooks = transactions?.filter(
         (t: any) => t.status === 'issued' && t.due_date < today
       ).length || 0;
 
       // Get unique borrowers
       const uniqueBorrowers = new Set(
-        transactionsResult.data
+        transactions
           ?.filter((t: any) => t.status === 'issued')
           .map((t: any) => t.student_id)
       ).size;

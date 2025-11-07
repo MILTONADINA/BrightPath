@@ -34,25 +34,25 @@ export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardP
   const [isConfiguring, setIsConfiguring] = useState(false);
 
   // Fetch existing settings
-  const { data: settings, isLoading } = useQuery({
+  const { data: settings } = useQuery({
     queryKey: ["payment-gateway", profile?.tenant_id, gateway.key],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("payment_gateway_settings")
+        .from("payment_gateway_settings" as any)
         .select("id, tenant_id, provider, config, is_active, is_test_mode, created_at, updated_at")
-        .eq("tenant_id", profile?.tenant_id)
+        .eq("tenant_id", profile?.tenant_id as string)
         .eq("provider", gateway.key)
         .maybeSingle();
 
       if (error && error.code !== "PGRST116") throw error;
-      return data as unknown;
+      return data as any;
     },
     enabled: !!profile?.tenant_id,
   });
 
   useEffect(() => {
     if (settings?.config) {
-      setFormData(settings.config as unknown);
+      setFormData(settings.config as Record<string, unknown>);
     }
   }, [settings]);
 
@@ -70,14 +70,14 @@ export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardP
 
       if (settings?.id) {
         const { error } = await supabase
-          .from("payment_gateway_settings")
-          .update(payload as unknown)
+          .from("payment_gateway_settings" as any)
+          .update(payload as any)
           .eq("id", settings.id);
         if (error) throw error;
       } else {
         const { error } = await supabase
-          .from("payment_gateway_settings")
-          .insert(payload as unknown);
+          .from("payment_gateway_settings" as any)
+          .insert([payload as any]);
         if (error) throw error;
       }
     },
@@ -143,7 +143,7 @@ export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardP
           <Label>API Key</Label>
           <Input
             type="password"
-            value={formData.api_key || ""}
+            value={(formData.api_key as string) || ""}
             onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
             placeholder="Enter API key"
           />
@@ -153,7 +153,7 @@ export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardP
           <Label>API Secret</Label>
           <Input
             type="password"
-            value={formData.api_secret || ""}
+            value={(formData.api_secret as string) || ""}
             onChange={(e) => setFormData({ ...formData, api_secret: e.target.value })}
             placeholder="Enter API secret"
           />
@@ -161,7 +161,7 @@ export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardP
 
         <div className="flex items-center space-x-2">
           <Switch
-            checked={formData.is_sandbox ?? true}
+            checked={(formData.is_sandbox as boolean) ?? true}
             onCheckedChange={(checked) => setFormData({ ...formData, is_sandbox: checked })}
           />
           <Label>Use Sandbox (Test Mode)</Label>
@@ -201,7 +201,7 @@ export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardP
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {isLoading ? (
+        {settings === undefined ? (
           <div className="text-center py-8">
             <RefreshCw className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
           </div>

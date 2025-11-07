@@ -6,7 +6,7 @@ import { Download, Mail, CreditCard } from "lucide-react";
 import { format } from "date-fns";
 import { usePDFInvoiceGeneration } from "@/hooks/usePDFInvoiceGeneration";
 import { toast } from "sonner";
-import { BillingInvoice, Organization } from "@/types/common";
+import { BillingInvoice } from "@/types/common";
 
 interface InvoiceDetailDialogProps {
   invoice: BillingInvoice;
@@ -70,7 +70,7 @@ export function InvoiceDetailDialog({
             <div>
               <p className="text-sm text-muted-foreground">Due Date</p>
               <p className="font-medium">
-                {format(new Date(invoice.due_date), "MMM d, yyyy")}
+                {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "N/A"}
               </p>
             </div>
             <div>
@@ -110,7 +110,7 @@ export function InvoiceDetailDialog({
                     {new Intl.NumberFormat("en-KE", {
                       style: "currency",
                       currency: "KES",
-                    }).format(invoice.usage_charges)}
+                    }).format(invoice.usage_charges || 0)}
                   </p>
                 </div>
               )}
@@ -125,7 +125,7 @@ export function InvoiceDetailDialog({
                     {new Intl.NumberFormat("en-KE", {
                       style: "currency",
                       currency: "KES",
-                    }).format(invoice.addon_charges)}
+                    }).format(invoice.addon_charges || 0)}
                   </p>
                 </div>
               )}
@@ -140,7 +140,7 @@ export function InvoiceDetailDialog({
                     -{new Intl.NumberFormat("en-KE", {
                       style: "currency",
                       currency: "KES",
-                    }).format(invoice.discount_amount)}
+                    }).format(invoice.discount_amount || 0)}
                   </p>
                 </div>
               )}
@@ -154,7 +154,7 @@ export function InvoiceDetailDialog({
                     {new Intl.NumberFormat("en-KE", {
                       style: "currency",
                       currency: "KES",
-                    }).format(invoice.tax_amount)}
+                    }).format(invoice.tax_amount || 0)}
                   </p>
                 </div>
               )}

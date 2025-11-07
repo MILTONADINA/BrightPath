@@ -1,7 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Smartphone, Building2, CreditCard, Wallet } from "lucide-react";
-import { useState } from "react";
 
 interface PaymentMethodSelectorProps {
   onSelect: (method: string) => void;

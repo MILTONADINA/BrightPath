@@ -126,14 +126,13 @@ export function EmailTemplateManager() {
       // Use notification creation which will trigger email sending
       const { error } = await supabase
         .from("notifications")
-        .insert({
-          tenant_id: profile?.tenant_id,
-          recipient_id: profile?.id || "", // Use current user as recipient for test
+        .insert([{
+          recipient_id: profile?.id || "",
           channel: "email",
           subject: `Test: ${templateName}`,
           body: testContent,
           status: "pending",
-        });
+        }]);
 
       if (error) throw error;
       

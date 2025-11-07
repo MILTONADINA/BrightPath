@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Bell, Send, Pause, Play } from "lucide-react";
+import { Calendar, Bell, Send } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 

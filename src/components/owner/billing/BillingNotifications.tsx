@@ -9,7 +9,7 @@ interface BillingNotificationsProps {
   notifications?: BillingNotification[];
 }
 
-export function BillingNotifications({ notifications = [] }: BillingNotificationsProps) {
+export function BillingNotifications({ notifications: _notifications = [] }: BillingNotificationsProps) {
   const mockNotifications = [
     {
       id: "1",

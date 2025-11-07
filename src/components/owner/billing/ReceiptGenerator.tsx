@@ -7,19 +7,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Payment, BillingInvoice, PaymentWithInvoice } from "@/types/common";
 
-type Receipt = {
-  id: string;
-  receipt_number: string;
-  payment_id: string;
-  invoice_id: string;
-  amount: number;
-  payment_method: string;
-  transaction_ref: string;
-  issued_at: string;
-  organization_name: string;
-  currency: string;
-};
-
 export function ReceiptGenerator({ payment, invoice }: { payment: Payment; invoice: BillingInvoice }) {
   const [generating, setGenerating] = useState(false);
   const [sending, setSending] = useState(false);

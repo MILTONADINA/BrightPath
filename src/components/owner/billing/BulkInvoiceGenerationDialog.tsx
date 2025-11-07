@@ -18,7 +18,7 @@ export function BulkInvoiceGenerationDialog({
 }) {
   const queryClient = useQueryClient();
   const [selectedInstances, setSelectedInstances] = useState<string[]>([]);
-  const [billingPeriod, setBillingPeriod] = useState({
+  const [_billingPeriod, _setBillingPeriod] = useState({
     start: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0],
     end: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toISOString().split('T')[0],
   });
@@ -59,8 +59,8 @@ export function BulkInvoiceGenerationDialog({
           const { data, error } = await supabase.functions.invoke("generate-subscription-invoice", {
             body: {
               planInstanceId: instanceId,
-              billingPeriodStart: billingPeriod.start,
-              billingPeriodEnd: billingPeriod.end,
+              billingPeriodStart: _billingPeriod.start,
+              billingPeriodEnd: _billingPeriod.end,
             },
           });
 
@@ -127,7 +127,7 @@ export function BulkInvoiceGenerationDialog({
             <div className="text-sm">
               <div className="font-medium">Billing Period</div>
               <div className="text-muted-foreground">
-                {new Date(billingPeriod.start).toLocaleDateString()} - {new Date(billingPeriod.end).toLocaleDateString()}
+                {new Date(_billingPeriod.start).toLocaleDateString()} - {new Date(_billingPeriod.end).toLocaleDateString()}
               </div>
             </div>
             <div className="text-sm text-muted-foreground">

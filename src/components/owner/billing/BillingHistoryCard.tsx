@@ -72,7 +72,7 @@ export function BillingHistoryCard({ history }: { history: BillingHistoryItem[] 
                     </div>
                     {item.metadata && (
                       <div className="text-xs text-muted-foreground font-mono bg-muted p-2 rounded mt-2">
-                        {JSON.stringify(item.metadata, null, 2)}
+                        {String(JSON.stringify(item.metadata as Record<string, unknown>, null, 2))}
                       </div>
                     )}
                   </div>

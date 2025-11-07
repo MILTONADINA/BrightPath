@@ -12,7 +12,6 @@ export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }
     // Historical data (last 6 months)
     for (let i = 5; i >= 0; i--) {
       const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
       
       const monthInvoices = invoices.filter((inv: BillingInvoice) => {
         const invDate = new Date(inv.created_at);
@@ -33,7 +32,6 @@ export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }
 
     // Calculate average growth rate
     const recentMonths = months.slice(-3).map(m => m.actual);
-    const avgRevenue = recentMonths.reduce((a, b) => a + b, 0) / recentMonths.length;
     const growthRate = recentMonths.length > 1 
       ? (recentMonths[recentMonths.length - 1] - recentMonths[0]) / recentMonths[0] 
       : 0.05; // Default 5% growth

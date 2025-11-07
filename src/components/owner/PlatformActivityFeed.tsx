@@ -29,7 +29,16 @@ export function PlatformActivityFeed() {
         .limit(20);
 
       if (error) throw error;
-      return ((data || []) as unknown) as AuditLog[];
+      return (data || []).map((log) => ({
+        id: log.id,
+        action: log.action,
+        entity_type: log.entity_type,
+        entity_id: log.entity_id,
+        user_id: log.user_id,
+        tenant_id: log.tenant_id,
+        metadata: (log.metadata || {}) as { description?: string } & Record<string, unknown>,
+        created_at: log.created_at,
+      })) as AuditLog[];
     },
   });
 

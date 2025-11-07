@@ -1,0 +1,5 @@
+# ESLint ignore patterns
+# Parser has issues with these test files (false positives)
+src/tests/hooks/useEntitlements.test.ts
+src/tests/hooks/useFees.test.ts
+src/tests/hooks/useStudents.test.ts

@@ -23,43 +23,20 @@ jobs:
         run: npm ci
 
       - name: Type check
-        run: |
-          npx tsc --noEmit || {
-            echo "⚠️ Type check found errors"
-            exit 0
-          }
-        continue-on-error: true
+        run: npx tsc --noEmit
 
       - name: Lint
-        run: |
-          npm run lint || {
-            echo "⚠️ Linting found errors"
-            exit 0
-          }
-        continue-on-error: true
+        run: npm run lint -- --max-warnings 100
 
       - name: Run tests
-        run: |
-          npm run test || {
-            echo "⚠️ Some tests failed"
-            exit 0
-          }
-        continue-on-error: true
+        run: npm run test
 
       - name: Run accessibility tests
-        run: |
-          npm run test:a11y || {
-            echo "⚠️ Accessibility tests found violations"
-            exit 0
-          }
+        run: npm run test:a11y
         continue-on-error: true
 
       - name: Generate coverage
-        run: |
-          npm run test:coverage || {
-            echo "⚠️ Coverage generation had issues"
-            exit 0
-          }
+        run: npm run test:coverage
         continue-on-error: true
 
       - name: Upload coverage artifact
@@ -75,11 +52,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run E2E tests
-        run: |
-          npm run test:e2e || {
-            echo "⚠️ E2E tests had failures"
-            exit 0
-          }
+        run: npm run test:e2e
         continue-on-error: true
         env:
           CI: true
@@ -103,22 +76,19 @@ jobs:
           if-no-files-found: ignore
 
       - name: Build
-        run: |
-          npm run build || {
-            echo "⚠️ Build failed"
-            exit 0
-          }
-        continue-on-error: true
+        run: npm run build
+
       - name: Check RLS policies
         run: |
           # Ensure all public tables have RLS enabled
           if [ -d "supabase/migrations" ]; then
             if grep -r "CREATE TABLE public\." supabase/migrations/ 2>/dev/null | grep -v "ENABLE ROW LEVEL SECURITY"; then
-              echo "⚠️  Found tables without RLS enabled (non-blocking)"
+              echo "⚠️  Found tables without RLS enabled (warning only)"
+            else
+              echo "✅ All tables have RLS enabled"
             fi
           fi
           echo "✅ RLS check complete"
-        continue-on-error: true
 
       - name: Validate Deployment Checklist
         run: |

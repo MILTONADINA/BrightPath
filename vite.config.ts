@@ -292,7 +292,7 @@ export default defineConfig(({ mode }) => ({
     // Target: JS < 170KB gzip per route (Lighthouse budget)
     chunkSizeWarningLimit: 2500,
     // Source maps for production debugging (enable for Sentry)
-    sourcemap: import.meta.env.PROD ? 'hidden' : true,
+    sourcemap: mode === 'production' ? 'hidden' : true,
     // Use esbuild minify instead of Terser to avoid TDZ/ordering issues
     // esbuild handles variable hoisting and circular dependencies better
     minify: 'esbuild',

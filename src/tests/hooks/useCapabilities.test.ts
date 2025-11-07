@@ -5,7 +5,13 @@ import * as AuthContext from '@/contexts/AuthContext';
 
 // Mock dependencies
 vi.mock('@/contexts/AuthContext');
-vi.mock('@/hooks/useEntitlements');
+vi.mock('@/hooks/useEntitlements', () => ({
+  useEntitlements: () => ({
+    hasFeature: vi.fn(() => true),
+    isLoading: false,
+    entitlements: [],
+  }),
+}));
 
 describe('useCapabilities Hook', () => {
   beforeEach(() => {
@@ -78,8 +84,9 @@ describe('useCapabilities Hook', () => {
       const { result } = renderHook(() => useCapabilities());
 
       expect(result.current.canAccessRoute('/dashboard')).toBe(true);
-      expect(result.current.canAccessRoute('/attendance')).toBe(true);
-      expect(result.current.canAccessRoute('/grades/entry')).toBe(true);
+      expect(result.current.canAccessRoute('/teacher/home')).toBe(true);
+      expect(result.current.canAccessRoute('/teacher/attendance')).toBe(true);
+      expect(result.current.canAccessRoute('/teacher/grade-entry')).toBe(true);
     });
 
     it('should block teacher from admin routes', () => {
@@ -122,12 +129,13 @@ describe('useCapabilities Hook', () => {
 
       const { result } = renderHook(() => useCapabilities());
 
-      expect(result.current.canAccessRoute('/parent-dashboard')).toBe(true);
-      expect(result.current.canAccessRoute('/child/grades')).toBe(true);
-      expect(result.current.canAccessRoute('/child/attendance')).toBe(true);
+      expect(result.current.canAccessRoute('/dashboard')).toBe(true);
+      expect(result.current.canAccessRoute('/parent/home')).toBe(true);
+      expect(result.current.canAccessRoute('/parent/child-grades')).toBe(true);
+      expect(result.current.canAccessRoute('/parent/child-attendance')).toBe(true);
 
       // Should not access teaching or admin routes
-      expect(result.current.canAccessRoute('/attendance/mark')).toBe(false);
+      expect(result.current.canAccessRoute('/teacher/attendance')).toBe(false);
       expect(result.current.canAccessRoute('/students')).toBe(false);
     });
   });
@@ -151,7 +159,7 @@ describe('useCapabilities Hook', () => {
 
       const { result } = renderHook(() => useCapabilities());
 
-      expect(result.current.getHomeRoute()).toBe('/platform-admin/dashboard');
+      expect(result.current.getHomeRoute()).toBe('/platform-admin');
     });
 
     it('should return owner dashboard for owner role', () => {
@@ -193,7 +201,7 @@ describe('useCapabilities Hook', () => {
 
       const { result } = renderHook(() => useCapabilities());
 
-      expect(result.current.getHomeRoute()).toBe('/dashboard');
+      expect(result.current.getHomeRoute()).toBe('/teacher/home');
     });
   });
 
@@ -262,7 +270,7 @@ describe('useCapabilities Hook', () => {
       const { result } = renderHook(() => useCapabilities());
 
       // Should have teacher capabilities
-      expect(result.current.canAccessRoute('/attendance')).toBe(true);
+      expect(result.current.canAccessRoute('/teacher/attendance')).toBe(true);
 
       // Should also have HOD capabilities
       expect(result.current.canAccessRoute('/hod/department-grades')).toBe(true);
@@ -316,7 +324,7 @@ describe('useCapabilities Hook', () => {
       const { result } = renderHook(() => useCapabilities());
 
       expect(result.current.canAccessRoute('/dashboard')).toBe(false);
-      expect(result.current.getHomeRoute()).toBe('/');
+      expect(result.current.getHomeRoute()).toBe('/dashboard');
     });
 
     it('should handle null/undefined user', () => {

@@ -10,9 +10,12 @@ declare module '*.tsx' {
 // Allow implicit any for chart/analytics data
 declare global {
   interface Window {
-    // Add any window extensions here
+    // Global window extensions
+    __REACT_LOADED__?: boolean;
+    React?: typeof import('react');
+    ReactDOM?: { createRoot: typeof import('react-dom/client').createRoot };
   }
-  
+
   // Allow any for unknown record types in legacy analytics/reports
   type LegacyChartData = any;
   type LegacyAnalyticsData = any;

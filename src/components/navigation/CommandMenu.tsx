@@ -110,18 +110,13 @@ export function CommandMenu() {
         <CommandEmpty>No results found.</CommandEmpty>
         <CommandGroup heading="Navigation">
           {commands.map((item) => {
-            // Use React.createElement to ensure proper element creation
-            // This prevents React from treating the component function as a child
-            const IconComponent = item.icon;
-            const iconElement = React.createElement(IconComponent, {
-              className: "mr-2 h-4 w-4"
-            });
+            const Icon = item.icon;
             return (
               <CommandItem
                 key={item.label}
                 onSelect={() => handleSelect(item)}
               >
-                {iconElement}
+                <Icon className="mr-2 h-4 w-4" />
                 <span>{item.label}</span>
               </CommandItem>
             );

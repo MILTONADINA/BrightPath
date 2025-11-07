@@ -119,7 +119,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       const hashArray = Array.from(new Uint8Array(hashBuffer));
       const hash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 
-      const detectedHeaders = Object.keys(jsonData[0]);
+      const detectedHeaders = Object.keys(jsonData[0] as Record<string, unknown>);
       const autoMapping: FieldMapping = {};
 
       // Auto-detect mapping
@@ -137,7 +137,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       setFile(uploadedFile);
       setFileHash(hash);
       setHeaders(detectedHeaders);
-      setRows(jsonData);
+      setRows(jsonData as Record<string, unknown>[]);
       setMapping(autoMapping);
       setStep("map-preview");
       setIsProcessing(false);
@@ -169,9 +169,9 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
 
       // Map rows to target schema
       const mappedRows = rows.map(row => {
-        const mapped: unknown = {};
+        const mapped: Record<string, unknown> = {};
         Object.entries(mapping).forEach(([target, source]) => {
-          mapped[target] = row[source];
+          (mapped as any)[target] = row[source];
         });
         return mapped;
       });

@@ -17,6 +17,7 @@ import {
 import { TrendingUp, TrendingDown, Minus, Award, Search, Filter, X } from "lucide-react";
 import { useClassComparison } from "@/hooks/useAdvancedAnalytics";
 import { useClassSections } from "@/hooks/useAcademicData";
+import { useDepartments } from "@/hooks/useDepartments";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -29,7 +30,7 @@ export function ClassComparisonCard() {
   const { data: classComparison, isLoading } = useClassComparison();
   const { data: sections } = useClassSections();
   const { data: departments } = useDepartments();
-  const { roles, hasRole } = useAuth();
+  const { hasRole } = useAuth();
 
   const [comparisonType, setComparisonType] = useState<"class" | "department" | "course">("class");
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
@@ -84,7 +85,7 @@ export function ClassComparisonCard() {
   };
 
   const items = getComparisonItems();
-  const filteredItems = items.filter((item) =>
+  const filteredItems = items.filter((item: any) =>
     item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.code?.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -101,7 +102,7 @@ export function ClassComparisonCard() {
     if (selectedItems.length === filteredItems.length) {
       setSelectedItems([]);
     } else {
-      setSelectedItems(filteredItems.map(item => item.id));
+      setSelectedItems(filteredItems.map((item: any) => item.id));
     }
   };
 
@@ -241,8 +242,8 @@ export function ClassComparisonCard() {
                         <p className="text-sm text-muted-foreground text-center py-4">
                           No items found
                         </p>
-                      ) : (
-                        filteredItems.map((item) => (
+                       ) : (
+                        filteredItems.map((item: any) => (
                           <div
                             key={item.id}
                             className="flex items-center space-x-2 p-2 hover:bg-muted/50 rounded"

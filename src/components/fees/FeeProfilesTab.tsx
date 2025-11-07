@@ -155,7 +155,7 @@ export function FeeProfilesTab() {
           setIsDialogOpen(open);
           if (!open) setEditingProfile(null);
         }}
-        feeProfile={editingProfile}
+        feeProfile={editingProfile || undefined}
       />
 
       <ConfirmationDialog

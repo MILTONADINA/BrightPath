@@ -84,16 +84,16 @@ export function ManualPaymentDialog({
       // Create payment record
       const { data: payment, error: paymentError } = await supabase
         .from("payments")
-        .insert({
-          invoice_id: invoiceId as unknown,
+        .insert([{
+          invoice_id: invoiceId,
           amount: data.amount,
-          method: data.receipt_type as unknown,
+          method: data.receipt_type as any,
           provider: data.bank_name || 'manual',
-          phone_number: data.payer_phone,
-          status: 'completed',
+          phone_number: data.payer_phone || null,
+          status: 'completed' as any,
           payment_reference: `MANUAL-${data.receipt_number}`,
           paid_at: data.transaction_date,
-        } as Record<string, unknown>)
+        }] as any)
         .select()
         .single();
 
@@ -102,12 +102,12 @@ export function ManualPaymentDialog({
       // Create receipt record
       const { error: receiptError } = await supabase
         .from("receipts")
-        .insert({
+        .insert([{
           receipt_number: data.receipt_number,
           payment_id: payment.id,
           issued_by: profile?.id,
           issued_at: new Date().toISOString(),
-        } as Record<string, unknown>);
+        }] as any);
 
       if (receiptError) throw receiptError;
 

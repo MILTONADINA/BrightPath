@@ -15,7 +15,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 
 export function MFASetup() {
   const { methods, setupMFA, verifyMFA, removeMFA, isSettingUp, isVerifying } = useMFA();
-  const [selectedMethod, setSelectedMethod] = useState<'totp' | 'sms' | 'email' | null>(null);
   const [verificationCode, setVerificationCode] = useState("");
   const [pendingMethodId, setPendingMethodId] = useState<string | null>(null);
 
@@ -38,9 +37,8 @@ export function MFASetup() {
   };
 
   const handleSetup = (method: 'totp' | 'sms' | 'email') => {
-    setSelectedMethod(method);
     setupMFA({ method }, {
-      onSuccess: (data: unknown) => {
+      onSuccess: (data: any) => {
         setPendingMethodId(data.id);
       },
     });
@@ -50,7 +48,6 @@ export function MFASetup() {
     if (pendingMethodId && verificationCode) {
       verifyMFA({ id: pendingMethodId, code: verificationCode }, {
         onSuccess: () => {
-          setSelectedMethod(null);
           setVerificationCode("");
           setPendingMethodId(null);
         },

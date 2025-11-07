@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { useUploadCourseMaterial } from "@/hooks/useCourseMaterials";
 import { useClassSections, useCourses, useTerms } from "@/hooks/useAcademicData";
-import { Loader2, Upload, FileText } from "lucide-react";
+import { Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 interface UploadMaterialDialogProps {
@@ -174,7 +174,7 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
               <Label>Category *</Label>
               <Select
                 value={formData.category}
-                onValueChange={(value: unknown) => setFormData(prev => ({ ...prev, category: value }))}
+                onValueChange={(value: "notes" | "assignment" | "past_paper" | "reference" | "other") => setFormData(prev => ({ ...prev, category: value }))}
               >
                 <SelectTrigger>
                   <SelectValue />

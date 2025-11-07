@@ -48,7 +48,7 @@ export function PaymentMethodsCard() {
     cash: true,
   });
 
-  const [configured, setConfigured] = useState<Record<string, boolean>>({
+  const [configured, _setConfigured] = useState<Record<string, boolean>>({
     mpesa: false,
     card: false,
   });
@@ -71,7 +71,7 @@ export function PaymentMethodsCard() {
     );
   };
 
-  const handleConfigure = (methodId: string) => {
+  const handleConfigure = (_methodId: string) => {
     // In production, open configuration dialog
     toast.success("Configuration dialog would open here");
   };

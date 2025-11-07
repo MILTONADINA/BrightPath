@@ -42,25 +42,11 @@ export function RevenueReportCard({ invoices }: { invoices: BillingInvoice[] }) 
   const avgCollectionTime =
     paidInvoices.length > 0
       ? paidInvoices.reduce((sum, inv) => {
-          const issued = new Date(inv.issued_at);
-          const paid = new Date(inv.paid_at);
+          const issued = new Date(inv.issued_at || inv.created_at);
+          const paid = new Date(inv.paid_at || inv.created_at);
           return sum + Math.floor((paid.getTime() - issued.getTime()) / (1000 * 60 * 60 * 24));
         }, 0) / paidInvoices.length
       : 0;
-
-  // Revenue by cadence
-  const revenueByPlan = invoices
-    .filter((inv) => inv.status === "paid")
-    .reduce((acc, inv) => {
-      const planName = "Subscription"; // Could enhance to show actual plan names
-      const existing = acc.find((item) => item.name === planName);
-      if (existing) {
-        existing.value += inv.paid_amount || 0;
-      } else {
-        acc.push({ name: planName, value: inv.paid_amount || 0 });
-      }
-      return acc;
-    }, [] as { name: string; value: number }[]);
 
   return (
     <Card>

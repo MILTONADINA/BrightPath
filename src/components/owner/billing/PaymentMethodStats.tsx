@@ -1,5 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { Smartphone, Building2, CreditCard, Wallet } from "lucide-react";
 import { CHART_COLORS } from "@/lib/chart-colors";
 import { Payment } from "@/types/common";
@@ -88,9 +88,9 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
                     key={method}
                     className="flex items-center justify-between p-3 border rounded-lg"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-full bg-muted">
-                        <Icon className="h-4 w-4" style={{ color }} />
+                  <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-full bg-muted" style={{ color }}>
+                        <Icon className="h-4 w-4" />
                       </div>
                       <span className="font-medium capitalize">
                         {method.replace(/_/g, " ")}

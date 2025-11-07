@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
-import { Building2, Mail, Phone, Globe } from "lucide-react";
+import { Building2, Mail, Phone } from "lucide-react";
 import { BillingInvoice, Organization } from "@/types/common";
 
 interface InvoicePreviewDialogProps {
@@ -137,11 +137,11 @@ export function InvoicePreviewDialog({
                       </div>
                     </th>
                     <td className="text-right py-3" headers="amount-header">
-                      {new Intl.NumberFormat("en-KE", {
-                        style: "currency",
-                        currency: "KES",
-                      }).format(invoice.usage_charges)}
-                    </td>
+                    {new Intl.NumberFormat("en-KE", {
+                      style: "currency",
+                      currency: "KES",
+                    }).format(invoice.usage_charges || 0)}
+                  </td>
                   </tr>
                 )}
 
@@ -156,11 +156,11 @@ export function InvoicePreviewDialog({
                       </div>
                     </th>
                     <td className="text-right py-3" headers="amount-header">
-                      {new Intl.NumberFormat("en-KE", {
-                        style: "currency",
-                        currency: "KES",
-                      }).format(invoice.addon_charges)}
-                    </td>
+                    {new Intl.NumberFormat("en-KE", {
+                      style: "currency",
+                      currency: "KES",
+                    }).format(invoice.addon_charges || 0)}
+                  </td>
                   </tr>
                 )}
 
@@ -177,7 +177,7 @@ export function InvoicePreviewDialog({
                       {new Intl.NumberFormat("en-KE", {
                         style: "currency",
                         currency: "KES",
-                      }).format(invoice.discount_amount)}
+                      }).format(invoice.discount_amount || 0)}
                     </td>
                   </tr>
                 )}
@@ -191,7 +191,7 @@ export function InvoicePreviewDialog({
                       {new Intl.NumberFormat("en-KE", {
                         style: "currency",
                         currency: "KES",
-                      }).format(invoice.tax_amount)}
+                      }).format(invoice.tax_amount || 0)}
                     </td>
                   </tr>
                 )}

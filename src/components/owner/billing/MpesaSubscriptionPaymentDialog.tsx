@@ -87,7 +87,7 @@ export function MpesaSubscriptionPaymentDialog({
           <div className="space-y-2">
             <Label>Invoice</Label>
             <p className="text-sm text-muted-foreground">
-              {invoice.invoice_number} - Due {format(new Date(invoice.due_date), "MMM d, yyyy")}
+              {invoice.invoice_number} - Due {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "N/A"}
             </p>
           </div>
 

@@ -90,7 +90,7 @@ export function PaymentHistoryTimeline({
           <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-muted" />
 
           {payments && payments.length > 0 ? (
-            payments.map((payment, index) => (
+            payments.map((payment) => (
             <div key={payment.id} className="relative pl-10">
               {/* Timeline dot */}
               <div className="absolute left-2.5 top-1 h-3 w-3 rounded-full bg-primary border-2 border-background" />

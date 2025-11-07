@@ -29,8 +29,6 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
   const { data: feeProfiles } = useFeeProfiles();
   const bulkInvoiceMutation = useBulkGenerateInvoices();
 
-  const currentTerm = terms?.find((t) => t.is_current);
-
   const handleToggleStudent = (studentId: string) => {
     setSelectedStudentIds((prev) =>
       prev.includes(studentId) ? prev.filter((id) => id !== studentId) : [...prev, studentId]

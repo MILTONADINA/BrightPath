@@ -71,7 +71,6 @@ export function CreateCommunicationDialog({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClass, setSelectedClass] = useState<string>("");
   const [selectedDepartment, setSelectedDepartment] = useState<string>("");
-  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
   useEffect(() => {
     if (communication) {

@@ -21,7 +21,7 @@ export function StudentFeesView() {
       const { data, error } = await supabase
         .from("students")
         .select("id")
-        .eq("profile_id", profile?.id)
+        .eq("profile_id", profile?.id as string)
         .maybeSingle();
       
       if (error) throw error;
@@ -43,7 +43,7 @@ export function StudentFeesView() {
           terms (name),
           invoice_items (*)
         `)
-        .eq("student_id", studentData?.id)
+        .eq("student_id", studentData?.id as string)
         .order("created_at", { ascending: false });
       
       if (error) throw error;
@@ -178,7 +178,7 @@ export function StudentFeesView() {
                         </Badge>
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        {invoice.terms?.name} • Due: {new Date(invoice.due_date).toLocaleDateString()}
+                        {invoice.terms?.name} • Due: {invoice.due_date ? new Date(invoice.due_date).toLocaleDateString() : 'No due date'}
                       </p>
                       <div className="text-sm mt-1">
                         Items: {invoice.invoice_items?.length || 0}
@@ -201,7 +201,7 @@ export function StudentFeesView() {
                           </div>
                           <Button 
                             size="sm" 
-                            onClick={() => setSelectedInvoice(invoice)}
+                            onClick={() => setSelectedInvoice(invoice as any)}
                           >
                             Make Payment
                           </Button>
@@ -233,7 +233,7 @@ export function StudentFeesView() {
                   <div>
                     <p className="font-medium">{payment.payment_reference}</p>
                     <p className="text-sm text-muted-foreground">
-                      {payment.method} • {new Date(payment.paid_at).toLocaleDateString()}
+                      {payment.method} • {payment.paid_at ? new Date(payment.paid_at).toLocaleDateString() : 'No date'}
                     </p>
                   </div>
                   <div className="text-right">

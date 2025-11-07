@@ -122,7 +122,7 @@ export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienc
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent className="bg-popover z-50">
-                {departments?.map((dept: { id: string; name: string }) => (
+                {departments?.map((dept: any) => (
                   <SelectItem key={dept.id} value={dept.id}>
                     {dept.name}
                   </SelectItem>

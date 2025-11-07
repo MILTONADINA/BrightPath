@@ -12,7 +12,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Download, Eye, Trash2, FileText, File } from "lucide-react";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { format } from "date-fns";
 
 interface CourseMaterialsTableProps {
   searchQuery: string;

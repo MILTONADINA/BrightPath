@@ -226,13 +226,13 @@ export function GradeWorkflowActions({
 
   const availableActions = getAvailableActions();
   const config = STATUS_CONFIG[currentStatus];
-  const Icon = config.icon;
+  const IconComponent = config.icon as any;
 
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <Badge className={`${config.color} text-primary-foreground`}>
-          <Icon className="h-3 w-3 mr-1" />
+          <IconComponent className="h-3 w-3 mr-1" />
           {config.label}
         </Badge>
         <span className="text-sm text-muted-foreground">
@@ -243,16 +243,16 @@ export function GradeWorkflowActions({
       {availableActions.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {availableActions.map((action) => {
-            const ActionIcon = action.icon;
+            const ActionIconComponent = action.icon as any;
             return (
               <Button
                 key={action.status}
                 onClick={() => openDialog(action.status, action.label)}
                 disabled={!action.canPerform || statusMutation.isPending}
-                variant={action.variant}
+                variant={action.variant as any}
                 size="sm"
               >
-                <ActionIcon className="h-4 w-4 mr-2" />
+                <ActionIconComponent className="h-4 w-4 mr-2" />
                 {action.label}
               </Button>
             );

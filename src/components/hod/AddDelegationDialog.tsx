@@ -108,7 +108,7 @@ export function AddDelegationDialog({
         throw new Error("Please select staff and permission");
       }
 
-      const insertData: unknown = {
+      const insertData: Record<string, any> = {
         department_id: departmentId,
         delegator_id: user?.id,
         delegate_id: selectedStaff,
@@ -126,7 +126,7 @@ export function AddDelegationDialog({
 
       const { error } = await supabase
         .from("department_delegations")
-        .insert(insertData);
+        .insert(insertData as any);
 
       if (error) throw error;
     },
@@ -173,7 +173,7 @@ export function AddDelegationDialog({
                 <SelectValue placeholder="Select staff member" />
               </SelectTrigger>
               <SelectContent>
-                {departmentStaff?.map((staff: unknown) => (
+                {departmentStaff?.map((staff: any) => (
                   <SelectItem key={staff.user_id} value={staff.user_id}>
                     {staff.profiles.full_name} ({staff.profiles.email})
                   </SelectItem>

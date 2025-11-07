@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Trophy, TrendingUp, BookOpen, Download } from "lucide-react";
+import { AlertCircle, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentStatsCard } from "./StudentStatsCard";
@@ -21,7 +21,7 @@ export function StudentGradesView() {
       const { data, error } = await supabase
         .from("students")
         .select("id")
-        .eq("profile_id", profile?.id)
+        .eq("profile_id", profile?.id as string)
         .maybeSingle();
 
       if (error) throw error;
@@ -60,7 +60,7 @@ export function StudentGradesView() {
             )
           )
         `)
-        .eq("student_id", studentData?.id)
+        .eq("student_id", studentData?.id as string)
         .order("submitted_at", { ascending: false });
 
       if (error) throw error;
@@ -83,12 +83,6 @@ export function StudentGradesView() {
   }
 
   const releasedGrades = grades?.filter(g => g?.assessments?.status === "released") || [];
-  const averageScore = releasedGrades.length > 0
-    ? (releasedGrades.reduce((sum, g) => {
-        const score = Number(g?.score || 0);
-        return sum + (isNaN(score) ? 0 : score);
-      }, 0) / releasedGrades.length).toFixed(1)
-    : "N/A";
 
   // Group grades by term
   const gradesByTerm = releasedGrades.reduce((acc, grade) => {

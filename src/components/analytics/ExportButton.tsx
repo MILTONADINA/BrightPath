@@ -17,8 +17,8 @@ interface ExportButtonProps {
 }
 
 export function ExportButton({
-  data,
-  filename = "export",
+  data: _data,
+  filename: _filename = "export",
   onExport,
 }: ExportButtonProps) {
   const { toast } = useToast();

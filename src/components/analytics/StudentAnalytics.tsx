@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Users, UserPlus, UserMinus, GraduationCap } from "lucide-react";
 
 export function StudentAnalytics() {
-  const { data: analytics, isLoading, error } = useAdvancedAnalytics();
+  const { isLoading, error } = useAdvancedAnalytics();
 
   if (isLoading) return <LoadingSpinner />;
   if (error) {

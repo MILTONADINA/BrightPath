@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
-import { Clock, Calendar as CalendarIcon, Send } from "lucide-react";
+import { Clock, Send } from "lucide-react";
 import { format } from "date-fns";
 
 type MessageChannel = "email" | "sms" | "whatsapp";

@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client.ts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from "recharts";
-import { TrendingUp, TrendingDown, Users, BookOpen, Target } from "lucide-react";
+import { TrendingUp, TrendingDown, BookOpen, Target } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { getConfig } from "@/lib/config";
 

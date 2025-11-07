@@ -7,7 +7,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { useActivities, getActivityIcon, getActivityColor, formatActivityDescription } from "@/hooks/useActivityFeed";
 import { formatDistanceToNow } from "date-fns";
-import { RefreshCw, Activity, Filter } from "lucide-react";
+import { RefreshCw, Activity } from "lucide-react";
 import {
   Select,
   SelectContent,

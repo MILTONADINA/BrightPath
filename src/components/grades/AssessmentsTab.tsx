@@ -53,7 +53,6 @@ export function AssessmentsTab() {
   const navigate = useNavigate();
 
   const canManageAssessments = usePermission("manage_assessments");
-  const canCreateAssessments = usePermission("create_assessments");
   const canVerifyGrades = useAnyPermission(["verify_grades_hod", "verify_grades_exam", "release_grades"]);
   const canVerifyAsHOD = usePermission("verify_grades_hod");
   const canVerifyAsExam = usePermission("verify_grades_exam");

@@ -53,7 +53,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
         <Home className="h-5 w-5 sm:h-4 sm:w-4" />
       </Link>
 
-      {breadcrumbs.slice(1).map((item, index) => (
+      {breadcrumbs.slice(1).map((item) => (
         <Fragment key={item.label}>
           <ChevronRight className="h-5 w-5 sm:h-4 sm:w-4" />
           {item.href ? (

@@ -1,7 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { AlertCircle, ChevronRight, Bell } from "lucide-react";
 import { useRecentAlerts } from "@/hooks/useDashboardData";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,7 +20,7 @@ export function AlertsWidget() {
     return "max-h-[320px] sm:max-h-[400px] lg:max-h-[450px]"; // Full height for 5+ alerts
   };
 
-  const handleAlertClick = (alertId: string) => {
+  const handleAlertClick = () => {
     // Navigate to relevant page based on alert type
     // This can be expanded based on alert.type
     navigate("/analytics");
@@ -82,7 +81,7 @@ export function AlertsWidget() {
                 {alerts?.map((alert) => (
                   <div
                     key={alert.id}
-                    onClick={() => handleAlertClick(alert.id)}
+                    onClick={() => handleAlertClick()}
                     className="group flex items-start gap-6 sm:gap-5 md:gap-3 p-6 sm:p-5 md:p-4 border rounded-lg hover:bg-muted/50 hover:border-primary/50 hover:shadow-md transition-all duration-300 cursor-pointer hover:-translate-y-0.5 min-h-[96px] sm:min-h-[88px] md:min-h-[auto] touch-manipulation"
                   >
                     <AlertCircle

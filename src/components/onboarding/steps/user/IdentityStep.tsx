@@ -30,7 +30,7 @@ const passwordSchema = z.object({
 
 type PasswordForm = z.infer<typeof passwordSchema>;
 
-export function IdentityStep({ onNext, correlationId }: OnboardingStepProps) {
+export function IdentityStep({ onNext }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [authMethod, setAuthMethod] = useState<"password" | "passkey">("password");
@@ -107,7 +107,7 @@ export function IdentityStep({ onNext, correlationId }: OnboardingStepProps) {
     }
   };
 
-  const onSubmit = async (data: PasswordForm) => {
+  const onSubmit = async (_data: PasswordForm) => {
     setIsSaving(true);
     try {
       await new Promise<void>((resolve) => setTimeout(resolve, 1500));
@@ -138,7 +138,7 @@ export function IdentityStep({ onNext, correlationId }: OnboardingStepProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Tabs value={authMethod} onValueChange={(v: unknown) => setAuthMethod(v)}>
+        <Tabs value={authMethod} onValueChange={(v) => setAuthMethod(v as "password" | "passkey")}>
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="password">Password</TabsTrigger>
             <TabsTrigger value="passkey">Passkey</TabsTrigger>

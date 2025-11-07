@@ -81,7 +81,7 @@ export function MessageComposer({
     }
   };
 
-  const onSubmit = async (data: MessageFormData) => {
+  const onSubmit = async (_data: MessageFormData) => {
     if (!consentStatus?.canSend) {
       toast({
         title: "Cannot send",

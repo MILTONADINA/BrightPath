@@ -34,7 +34,6 @@ interface FeeWaiverDialogProps {
 export function FeeWaiverDialog({
   open,
   onOpenChange,
-  invoiceId,
   studentName,
   totalAmount = 0,
 }: FeeWaiverDialogProps) {

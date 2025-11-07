@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -209,7 +209,7 @@ export function TestAccountsTab() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => copyCredentials(account.email, account.password)}
+                          onClick={() => copyCredentials(account.email, account.password || '')}
                         >
                           <Copy className="h-4 w-4" />
                         </Button>

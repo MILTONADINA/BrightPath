@@ -11,9 +11,17 @@ interface DiffItem {
   changeType: "added" | "removed" | "changed";
 }
 
+interface VersionData {
+  name?: string;
+  version?: number;
+  features?: Record<string, unknown>;
+  parameters?: Record<string, unknown>;
+  pricing?: unknown;
+}
+
 interface PlanTemplateDiffViewerProps {
-  oldVersion: unknown;
-  newVersion: unknown;
+  oldVersion: VersionData;
+  newVersion: VersionData;
 }
 
 export function PlanTemplateDiffViewer({ oldVersion, newVersion }: PlanTemplateDiffViewerProps) {
@@ -85,7 +93,7 @@ export function PlanTemplateDiffViewer({ oldVersion, newVersion }: PlanTemplateD
   };
 
   const getChangeBadge = (changeType: string) => {
-    const variants: Record<string, unknown> = {
+    const variants: Record<string, "default" | "destructive" | "secondary" | "outline"> = {
       added: "default",
       removed: "destructive",
       changed: "secondary",

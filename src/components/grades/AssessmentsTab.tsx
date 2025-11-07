@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Pencil, Trash2, FileText, CheckCircle2, Eye, XCircle } from "lucide-react";
 import { FeatureGate } from "@/components/ui/FeatureGate";
-import { usePermission, useAnyPermission } from "@/lib/rbac";
+import { usePermission } from "@/lib/rbac";
 import {
   Table,
   TableBody,

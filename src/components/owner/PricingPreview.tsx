@@ -144,7 +144,7 @@ export function PricingPreview({
         {/* Effective Date Selector */}
         <div className="space-y-3">
           <Label>Effective Date</Label>
-          <RadioGroup value={effectiveTiming} onValueChange={(v) => setEffectiveTiming(v as unknown)}>
+          <RadioGroup value={effectiveTiming} onValueChange={(v) => setEffectiveTiming(v as "immediate" | "scheduled")}>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="immediate" id="immediate" />
               <Label htmlFor="immediate" className="font-normal">

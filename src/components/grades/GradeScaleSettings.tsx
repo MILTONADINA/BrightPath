@@ -67,7 +67,7 @@ export function GradeScaleSettings() {
         .from('grade_scale_settings')
         .insert(
           gradeScale.map(item => ({
-            school_id: profile.school_id,
+            school_id: profile.school_id as string,
             tenant_id: profile.tenant_id,
             grade: item.grade,
             min_score: item.minScore,

@@ -125,13 +125,13 @@ export function StudentImport({
 
     return lines.slice(1).map((line, index) => {
       const values = line.split(",");
-      const row: unknown = { row: index + 2 }; // +2 because row 1 is headers and we're 0-indexed
+      const row: Record<string, string> = { row: String(index + 2) }; // +2 because row 1 is headers and we're 0-indexed
 
       headers.forEach((header, i) => {
         row[header] = values[i]?.trim() || "";
       });
 
-      return row as ParsedStudent;
+      return row as unknown as ParsedStudent;
     });
   };
 
@@ -153,11 +153,11 @@ export function StudentImport({
 
           const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
           const parsed = jsonData.slice(1).map((values: unknown[], index: number) => {
-            const row: unknown = { row: index + 2 };
+            const row: Record<string, string> = { row: String(index + 2) };
             headers.forEach((header: string, i: number) => {
               row[header] = values[i] ? String(values[i]).trim() : "";
             });
-            return row as ParsedStudent;
+            return row as unknown as ParsedStudent;
           });
 
           resolve(parsed);
@@ -266,9 +266,6 @@ export function StudentImport({
         errors: [],
       };
 
-      // Import with idempotency key
-      const idempotencyKey = `student_import_${correlationId}_${Date.now()}`;
-
       for (let i = 0; i < parsedData.length; i++) {
         const student = parsedData[i];
         setProgress(((i + 1) / parsedData.length) * 100);
@@ -293,26 +290,27 @@ export function StudentImport({
           }
 
           // Create profile and student
-          const profileId = crypto.randomUUID();
-          const { error: profileError } = await supabase
+          const profileInsert: Record<string, unknown> = {
+            full_name: student.full_name,
+          };
+          if (student.email) profileInsert.email = student.email;
+          if (student.phone) profileInsert.phone = student.phone;
+          if (student.date_of_birth) profileInsert.date_of_birth = student.date_of_birth;
+          if (student.gender) profileInsert.gender = student.gender;
+
+          const { error: profileError, data: profileData } = await supabase
             .from("profiles")
-            .insert({
-              id: profileId,
-              tenant_id: profile.tenant_id,
-              school_id: profile.school_id,
-              full_name: student.full_name,
-              email: student.email || null,
-              phone: student.phone || null,
-              date_of_birth: student.date_of_birth || null,
-              gender: student.gender || null,
-            });
+            .insert([profileInsert as any])
+            .select()
+            .single();
 
           if (profileError) throw profileError;
+          if (!profileData) throw new Error("Failed to create profile");
 
           const { error: studentError } = await supabase
             .from("students")
             .insert({
-              profile_id: profileId,
+              profile_id: profileData.id,
               admission_number: student.admission_number,
               admission_date: student.admission_date || null,
               status: "active",

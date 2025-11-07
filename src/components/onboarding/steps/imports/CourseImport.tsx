@@ -104,7 +104,7 @@ export function CourseImport({
 
     return lines.slice(1).map((line, index) => {
       const values = line.split(",");
-      const row: unknown = { row: index + 2 };
+      const row: Record<string, string | number> = { row: index + 2 };
 
       headers.forEach((header, i) => {
         const value = values[i]?.trim() || "";
@@ -115,7 +115,7 @@ export function CourseImport({
         }
       });
 
-      return row as ParsedCourse;
+      return row as unknown as ParsedCourse;
     });
   };
 
@@ -137,7 +137,7 @@ export function CourseImport({
 
           const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
           const parsed = jsonData.slice(1).map((values: unknown[], index: number) => {
-            const row: unknown = { row: index + 2 };
+            const row: Record<string, string | number> = { row: index + 2 };
             headers.forEach((header: string, i: number) => {
               const value = values[i] ? String(values[i]).trim() : "";
               if (header === 'credits' && value) {
@@ -146,7 +146,7 @@ export function CourseImport({
                 row[header] = value;
               }
             });
-            return row as ParsedCourse;
+            return row as unknown as ParsedCourse;
           });
 
           resolve(parsed);
@@ -277,7 +277,6 @@ export function CourseImport({
           }
 
           // Get program ID by name
-          // @ts-expect-error - Supabase type inference issue
           const programQuery = await supabase
             .from("programs")
             .select("id")
@@ -299,7 +298,6 @@ export function CourseImport({
           // Get department ID by name if provided
           let departmentId: string | null = null;
           if (course.department) {
-            // @ts-expect-error - Supabase type inference issue
             const deptQuery = await supabase
               .from("departments")
               .select("id")

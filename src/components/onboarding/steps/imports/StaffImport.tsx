@@ -121,13 +121,13 @@ export function StaffImport({
 
     return lines.slice(1).map((line, index) => {
       const values = line.split(",");
-      const row: unknown = { row: index + 2 };
+      const row: Record<string, string> = { row: String(index + 2) };
 
       headers.forEach((header, i) => {
         row[header] = values[i]?.trim() || "";
       });
 
-      return row as ParsedStaff;
+      return row as unknown as ParsedStaff;
     });
   };
 
@@ -149,11 +149,11 @@ export function StaffImport({
 
           const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
           const parsed = jsonData.slice(1).map((values: unknown[], index: number) => {
-            const row: unknown = { row: index + 2 };
+            const row: Record<string, string> = { row: String(index + 2) };
             headers.forEach((header: string, i: number) => {
               row[header] = values[i] ? String(values[i]).trim() : "";
             });
-            return row as ParsedStaff;
+            return row as unknown as ParsedStaff;
           });
 
           resolve(parsed);
@@ -303,27 +303,28 @@ export function StaffImport({
           }
 
           // Create profile
-          const profileId = crypto.randomUUID();
-          const { error: profileError } = await supabase
+          const profileInsert: Record<string, unknown> = {
+            full_name: staff.full_name,
+          };
+          if (staff.email) profileInsert.email = staff.email;
+          if (staff.phone) profileInsert.phone = staff.phone;
+          if (staff.date_of_birth) profileInsert.date_of_birth = staff.date_of_birth;
+          if (staff.gender) profileInsert.gender = staff.gender;
+
+          const { error: profileError, data: profileData } = await supabase
             .from("profiles")
-            .insert({
-              id: profileId,
-              tenant_id: profile.tenant_id,
-              school_id: profile.school_id,
-              full_name: staff.full_name,
-              email: staff.email || null,
-              phone: staff.phone || null,
-              date_of_birth: staff.date_of_birth || null,
-              gender: staff.gender || null,
-            });
+            .insert([profileInsert as any])
+            .select()
+            .single();
 
           if (profileError) throw profileError;
+          if (!profileData) throw new Error("Failed to create profile");
 
           // Create staff record
           const { error: staffError } = await supabase
             .from("staff")
             .insert({
-              profile_id: profileId,
+              profile_id: profileData.id,
               employee_number: staff.employee_number,
               department: staff.department || null,
               specialization: staff.specialization || null,

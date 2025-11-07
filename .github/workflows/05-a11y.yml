@@ -24,24 +24,11 @@ jobs:
         run: npm ci
 
       - name: Build application
-        run: |
-          npm run build || {
-            echo "⚠️ Build failed. Review the output above."
-            exit 0  # Don't fail the job, but show warnings
-          }
-        continue-on-error: true
+        run: npm run build
+
       - name: Install Playwright
-        run: |
-          npx playwright install --with-deps chromium || {
-            echo "⚠️ Playwright installation failed. Review the output above."
-            exit 0  # Don't fail the job, but show warnings
-          }
-        continue-on-error: true
+        run: npx playwright install --with-deps chromium
 
       - name: Run a11y tests
-        run: |
-          npm run test:a11y || {
-            echo "⚠️ A11y test suite failed or pending implementation. Review the output above."
-            exit 0  # Don't fail the job, but show warnings
-          }
+        run: npm run test:a11y
         continue-on-error: true

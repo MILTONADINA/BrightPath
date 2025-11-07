@@ -363,51 +363,56 @@ export function useRecordPayment() {
 
   return useMutation({
     mutationFn: async (data: PaymentInsert) => {
-      // Create payment
-      const { data: payment, error: paymentError } = await supabase
-        .from("payments")
-        .insert(data)
-        .select()
-        .maybeSingle();
+      try {
+        // 1. Insert payment record
+        const { data: paymentDataArray, error: paymentError } = await supabase
+          .from("payments")
+          .insert(data)
+          .select();
 
-      if (paymentError) throw paymentError;
-      if (!payment) throw new Error("Failed to create payment");
+        if (paymentError) throw paymentError;
+        const paymentData = paymentDataArray?.[0];
+        if (!paymentData) throw new Error("Failed to create payment record.");
 
-      // Update invoice paid amount
-      const { data: invoice, error: invoiceError } = await supabase
-        .from("invoices")
-        .select("paid_amount, total_amount")
-        .eq("id", data.invoice_id)
-        .maybeSingle();
+        // 2. Update invoice balances
+        const { data: invoice, error: invoiceError } = await supabase
+          .from("invoices")
+          .select("paid_amount, total_amount")
+          .eq("id", data.invoice_id)
+          .single();
 
-      if (invoiceError) throw invoiceError;
-      if (!invoice) throw new Error("Invoice not found");
+        if (invoiceError) throw invoiceError;
+        if (!invoice) throw new Error("Invoice not found");
 
-      const newPaidAmount = (invoice.paid_amount || 0) + data.amount;
-      const newStatus =
-        newPaidAmount >= invoice.total_amount ? "paid" : "pending";
+        const newPaidAmount = (invoice.paid_amount || 0) + data.amount;
+        const newStatus =
+          newPaidAmount >= invoice.total_amount ? "paid" : "pending";
 
-      const { error: updateError } = await supabase
-        .from("invoices")
-        .update({
-          paid_amount: newPaidAmount,
-          status: newStatus,
-        })
-        .eq("id", data.invoice_id);
+        const { error: updateError } = await supabase
+          .from("invoices")
+          .update({
+            paid_amount: newPaidAmount,
+            status: newStatus,
+          })
+          .eq("id", data.invoice_id);
 
-      if (updateError) throw updateError;
+        if (updateError) throw updateError;
 
-      // Create receipt if payment is completed
-      if (data.status === "completed") {
-        const receiptNumber = `REC-${new Date().getFullYear()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
-        
-        await supabase.from("receipts").insert({
-          receipt_number: receiptNumber,
-          payment_id: payment.id,
-        });
+        // Create receipt if payment is completed
+        if (data.status === "completed") {
+          const receiptNumber = `REC-${new Date().getFullYear()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+
+          await supabase.from("receipts").insert({
+            receipt_number: receiptNumber,
+            payment_id: paymentData.id,
+          });
+        }
+
+        return paymentData;
+      } catch (error: any) {
+        toast.error(`Failed to record payment: ${error.message}`);
+        throw error;
       }
-
-      return payment;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["payments"] });

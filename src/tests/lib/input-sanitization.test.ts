@@ -24,8 +24,12 @@ describe('Input Sanitization', () => {
       const input = '<img src=x onerror="alert(1)">';
       const sanitized = sanitizeHTML(input);
 
-      expect(sanitized).not.toContain('onerror=');
+      // HTML tags and quotes should be escaped
+      expect(sanitized).not.toContain('<img');
+      expect(sanitized).toContain('&lt;img');
       expect(sanitized).toContain('&quot;');
+      // The escaped output is safe even if attribute name remains
+      expect(sanitized).toBe('&lt;img src=x onerror=&quot;alert(1)&quot;&gt;');
     });
 
     it('should handle already-safe input', () => {

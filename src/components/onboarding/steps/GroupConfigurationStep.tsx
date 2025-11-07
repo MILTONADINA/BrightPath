@@ -119,7 +119,7 @@ export function GroupConfigurationStep({ onNext, onSkip }: OnboardingStepProps) 
       }
     };
     loadUserCurrency();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
     // setValue is stable from react-hook-form and doesn't need to be in deps
   }, []);
 

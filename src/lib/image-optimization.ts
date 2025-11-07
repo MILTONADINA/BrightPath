@@ -31,7 +31,7 @@ export function getOptimizedImageProps({
     width,
     height,
     loading: priority ? 'eager' : 'lazy' as 'eager' | 'lazy',
-    decoding: 'async' as 'async',
+    decoding: 'async' as const,
     sizes,
     style: {
       maxWidth: '100%',

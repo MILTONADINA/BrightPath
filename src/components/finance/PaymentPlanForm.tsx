@@ -109,7 +109,7 @@ export function PaymentPlanForm({ studentId, invoiceId, totalAmount, onSuccess }
           <div className="space-y-2">
             <Label htmlFor="frequency">Payment Frequency</Label>
             <Select
-              onValueChange={(value) => setValue('frequency', value as unknown)}
+              onValueChange={(value) => setValue('frequency', value as any)}
               defaultValue="monthly"
             >
               <SelectTrigger>

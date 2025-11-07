@@ -109,7 +109,7 @@ export function CourseUnitsImport({
 
     return lines.slice(1).map((line, index) => {
       const values = line.split(',').map(v => v.trim());
-      const row: unknown = { row: index + 2 };
+      const row: Record<string, string | number | undefined> = { row: index + 2 };
 
       headers.forEach((header, i) => {
         const value = values[i];
@@ -120,7 +120,7 @@ export function CourseUnitsImport({
         }
       });
 
-      return row as ParsedCourseUnit;
+      return row as unknown as ParsedCourseUnit;
     });
   };
 
@@ -136,7 +136,7 @@ export function CourseUnitsImport({
 
           const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
           const parsed = jsonData.slice(1).map((row, index) => {
-            const rowData: unknown = { row: index + 2 };
+            const rowData: Record<string, string | number | undefined> = { row: index + 2 };
             headers.forEach((header, i) => {
               const value = row[i];
               if (header === 'credits' || header === 'order_number') {
@@ -145,7 +145,7 @@ export function CourseUnitsImport({
                 rowData[header] = value ? String(value).trim() : '';
               }
             });
-            return rowData as ParsedCourseUnit;
+            return rowData as unknown as ParsedCourseUnit;
           });
 
           resolve(parsed);

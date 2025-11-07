@@ -26,23 +26,7 @@ import { useCreateCommunication, useStudentsForCommunication, useParentsForCommu
 import { Loader2, Send, Users, Mail, MessageSquare, Search, CheckCircle } from "lucide-react";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/useStaff";
-import type { Student, Profile } from "@/types/database";
 import { supabase } from "@/integrations/supabase/client.ts";
-
-interface StudentWithProfile extends Student {
-  profiles: Profile | null;
-}
-
-interface ParentProfile {
-  guardian_name: string;
-  guardian_phone: string;
-  guardian_email: string;
-}
-
-interface StaffWithProfile {
-  id: string;
-  profiles: Profile | null;
-}
 
 interface CreateCommunicationDialogProps {
   open: boolean;

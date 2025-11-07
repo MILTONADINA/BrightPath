@@ -19,8 +19,8 @@ interface RequestData {
   status: string;
   reason: string | null;
   created_at: string;
-  tenant?: { name: string };
-  requested_template?: { name: string };
+  tenant?: { name: string } | null;
+  requested_template?: { name: string } | null;
 }
 
 export function RequestsTab() {

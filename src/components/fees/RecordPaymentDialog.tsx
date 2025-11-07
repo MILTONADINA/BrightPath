@@ -10,15 +10,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useRecordPayment } from "@/hooks/useFees";
 import { Invoice } from "@/types/common";
+import { PaymentMethodSelector, PaymentMethod } from "./PaymentMethodSelector";
 
 interface RecordPaymentDialogProps {
   open: boolean;
@@ -37,7 +31,7 @@ export function RecordPaymentDialog({
 
   const [formData, setFormData] = useState<{
     amount: number;
-    method: "airtel_money" | "bank_transfer" | "card" | "cash" | "mpesa" | "mtn_momo";
+    method: PaymentMethod;
     payment_reference: string;
   }>({
     amount: balance,
@@ -97,27 +91,11 @@ export function RecordPaymentDialog({
               </p>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="method">Payment Method *</Label>
-              <Select
-                value={formData.method}
-                onValueChange={(value: "airtel_money" | "bank_transfer" | "card" | "cash" | "mpesa" | "mtn_momo") =>
-                  setFormData({ ...formData, method: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="cash">Cash</SelectItem>
-                  <SelectItem value="card">Card</SelectItem>
-                  <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                  <SelectItem value="mpesa">M-Pesa (Manual)</SelectItem>
-                  <SelectItem value="mtn_momo">MTN MoMo</SelectItem>
-                  <SelectItem value="airtel_money">Airtel Money</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            <PaymentMethodSelector
+              value={formData.method}
+              onValueChange={(value) => setFormData({ ...formData, method: value })}
+              includeManualMethods={true}
+            />
 
             <div className="space-y-2">
               <Label htmlFor="payment_reference">Payment Reference</Label>

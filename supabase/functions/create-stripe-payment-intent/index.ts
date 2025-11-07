@@ -42,17 +42,19 @@ serve(withCors(async (req) => {
     }
 
     // Create payment intent
-    const paymentIntentData = new URLSearchParams({
-      amount: amount.toString(),
-      currency: currency || 'usd',
-      'metadata[invoice_id]': invoice_id || '',
-      'metadata[user_id]': user.id,
-      'metadata[tenant_id]': profile.tenant_id,
-      ...Object.entries(metadata || {}).reduce((acc, [key, value]) => {
-        acc[`metadata[${key}]`] = String(value);
-        return acc;
-      }, {} as Record<string, string>)
-    });
+    const paymentIntentData = new URLSearchParams();
+    paymentIntentData.append('amount', amount.toString());
+    paymentIntentData.append('currency', currency || 'usd');
+    paymentIntentData.append('metadata[invoice_id]', invoice_id || '');
+    paymentIntentData.append('metadata[user_id]', user.id);
+    paymentIntentData.append('metadata[tenant_id]', profile.tenant_id);
+
+    // Add additional metadata if provided
+    if (metadata && typeof metadata === 'object') {
+      Object.entries(metadata).forEach(([key, value]) => {
+        paymentIntentData.append(`metadata[${key}]`, String(value));
+      });
+    }
 
     const stripeResponse = await fetch('https://api.stripe.com/v1/payment_intents', {
       method: 'POST',

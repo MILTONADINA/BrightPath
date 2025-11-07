@@ -1,65 +1,108 @@
-import { LayoutDashboard, Settings } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Home, Users, FileText, Settings, BarChart } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import { cn } from "@/lib/utils";
-import { useRoleNavigation } from "@/hooks/useRoleNavigation";
+
+interface NavItem {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  path: string;
+  roles?: string[];
+}
 
 export function BottomNav() {
-  const navigate = useNavigate();
   const location = useLocation();
-  const { navigationItems, homeRoute } = useRoleNavigation();
+  const navigate = useNavigate();
+  const { hasAnyRole } = useAuth();
+  const { canAccessRoute } = useCapabilities();
 
-  // Get top 5 navigation items (prioritize dashboard/home, then others)
-  const topNavItems = navigationItems
-    .slice(0, 4)
-    .map(item => ({
-      icon: item.icon,
-      label: item.label,
-      path: item.href,
-    }));
+  const navItems: NavItem[] = [
+    {
+      icon: Home,
+      label: "Home",
+      path: "/dashboard",
+    },
+    {
+      icon: Users,
+      label: "Students",
+      path: "/students",
+      roles: ['admin', 'teacher', 'principal'],
+    },
+    {
+      icon: FileText,
+      label: "Grades",
+      path: "/grades",
+      roles: ['teacher', 'student', 'parent'],
+    },
+    {
+      icon: BarChart,
+      label: "Reports",
+      path: "/analytics",
+      roles: ['admin', 'principal', 'finance'],
+    },
+    {
+      icon: Settings,
+      label: "Settings",
+      path: "/settings",
+    },
+  ];
 
-  // Always include Settings and Home if available
-  const allItems = [
-    ...(homeRoute ? [{ icon: LayoutDashboard, label: "Home", path: homeRoute }] : []),
-    ...topNavItems.filter(item => item.path !== homeRoute),
-    { icon: Settings, label: "Settings", path: "/settings" },
-  ].slice(0, 5); // Max 5 items for mobile
+  // Filter nav items based on user capabilities
+  const visibleItems = navItems.filter(item => {
+    // Check role if specified
+    if (item.roles && !hasAnyRole(item.roles)) {
+      return false;
+    }
 
-  const isActive = (path: string) =>
-    location.pathname === path || location.pathname.startsWith(path + '/');
+    // Check route access
+    return canAccessRoute(item.path);
+  });
+
+  const isActive = (path: string) => {
+    return location.pathname === path || location.pathname.startsWith(path + '/');
+  };
+
+  // Only show on mobile
+  if (typeof window !== 'undefined' && window.innerWidth >= 768) {
+    return null;
+  }
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t z-50 safe-area-pb">
-      <div className="flex justify-around items-center h-20 sm:h-16 px-3 sm:px-2">
-        {allItems.length === 0 ? (
-          <div className="text-xs text-muted-foreground text-center py-2">
-            No navigation available
-          </div>
-        ) : (
-          allItems.map(({ icon: Icon, label, path }) => (
-            <Button
-              key={path}
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                navigate(path);
-                // Haptic feedback on supported devices
-                if ('vibrate' in navigator) {
-                  navigator.vibrate(10);
-                }
-              }}
+    <nav
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t safe-area-bottom"
+      role="navigation"
+      aria-label="Mobile bottom navigation"
+    >
+      <div className="flex items-center justify-around h-16">
+        {visibleItems.map((item) => {
+          const Icon = item.icon;
+          const active = isActive(item.path);
+
+          return (
+            <button
+              key={item.path}
+              onClick={() => navigate(item.path)}
               className={cn(
-                "flex flex-col items-center gap-2 sm:gap-1 h-auto py-3 sm:py-2 px-4 sm:px-3 min-h-[64px] sm:min-h-[44px] min-w-[64px] sm:min-w-[44px] touch-manipulation",
-                isActive(path) && "text-primary bg-primary/10"
+                "flex flex-col items-center justify-center gap-1 flex-1 h-full transition-colors touch-manipulation",
+                active
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground"
               )}
-              aria-label={label}
+              aria-label={item.label}
+              aria-current={active ? "page" : undefined}
             >
-              <Icon className={cn("h-7 w-7 sm:h-5 sm:w-5", isActive(path) && "text-primary")} />
-              <span className="text-xs sm:text-[10px] font-medium">{label}</span>
-            </Button>
-          ))
-        )}
+              <Icon className={cn("h-5 w-5", active && "scale-110")} aria-hidden="true" />
+              <span className="text-xs font-medium">{item.label}</span>
+            </button>
+          );
+        })}
       </div>
-    </div>
+    </nav>
   );
+}
+
+// Add padding to main content to account for bottom nav
+export function MobileNavSpacer() {
+  return <div className="md:hidden h-20" aria-hidden="true" />;
 }

@@ -135,7 +135,7 @@ export function GroupConfigurationStep({ onNext, onSkip }: OnboardingStepProps) 
     }
 
     // Initialize school entries
-    const newSchools = Array.from({ length: count }, (_, i) => ({
+    const newSchools = Array.from({ length: count }, () => ({
       name: "",
       level: "secondary",
       country: COUNTRIES[0].code,

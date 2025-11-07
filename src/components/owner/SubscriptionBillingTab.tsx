@@ -18,12 +18,9 @@ import { BillingDashboard } from "./billing/BillingDashboard";
 import { InvoiceListCard } from "./billing/InvoiceListCard";
 import { GenerateInvoiceDialog } from "./billing/GenerateInvoiceDialog";
 import { BulkInvoiceGenerationDialog } from "./billing/BulkInvoiceGenerationDialog";
-import { InvoiceDetailDialog } from "./billing/InvoiceDetailDialog";
 
 // Payment Management
 import { PaymentHistoryCard } from "./billing/PaymentHistoryCard";
-import { RecordPaymentDialog } from "./billing/RecordPaymentDialog";
-import { MpesaSubscriptionPaymentDialog } from "./billing/MpesaSubscriptionPaymentDialog";
 
 // Dunning & Collections
 import { DunningManagementCard } from "./billing/DunningManagementCard";
@@ -31,7 +28,6 @@ import { CollectionReportCard } from "./billing/CollectionReportCard";
 
 // Activity & Audit
 import { BillingHistoryCard } from "./billing/BillingHistoryCard";
-import { AuditLogCard } from "./billing/AuditLogCard";
 
 // Settings
 import { TaxConfigurationCard } from "./billing/TaxConfigurationCard";

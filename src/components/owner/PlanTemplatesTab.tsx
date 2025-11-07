@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client.ts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, FileText, Edit, Archive, Copy, Sparkles } from "lucide-react";
+import { FileText, Edit, Archive, Copy, Sparkles } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -21,7 +21,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CustomPlanBuilder } from "./CustomPlanBuilder";
-import { PlanTemplate } from "@/types/common";
 
 export function PlanTemplatesTab() {
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
@@ -115,13 +114,13 @@ export function PlanTemplatesTab() {
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1">
-                    <Button variant="ghost" size="sm" aria-label={`Edit plan ${plan.name}`}>
+                    <Button variant="ghost" size="sm" aria-label={`Edit plan ${template.name}`}>
                       <Edit className="h-4 w-4" aria-hidden="true" />
                     </Button>
-                    <Button variant="ghost" size="sm" aria-label={`Duplicate plan ${plan.name}`}>
+                    <Button variant="ghost" size="sm" aria-label={`Duplicate plan ${template.name}`}>
                       <Copy className="h-4 w-4" aria-hidden="true" />
                     </Button>
-                    <Button variant="ghost" size="sm" aria-label={`Archive plan ${plan.name}`}>
+                    <Button variant="ghost" size="sm" aria-label={`Archive plan ${template.name}`}>
                       <Archive className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>

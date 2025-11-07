@@ -122,7 +122,7 @@ export function BillingTab() {
           <InvoiceListCard 
             invoices={(invoices || []).map(inv => ({
               ...inv,
-              due_date: inv.due_date ?? undefined,
+              due_date: inv.due_date ?? null,
               paid_amount: inv.paid_amount ?? 0
             }))} 
           />
@@ -141,14 +141,14 @@ export function BillingTab() {
           <RevenueReportCard 
             invoices={(invoices || []).map(inv => ({
               ...inv,
-              due_date: inv.due_date ?? undefined,
+              due_date: inv.due_date ?? null,
               paid_amount: inv.paid_amount ?? 0
             }))} 
           />
           <RevenueForecastCard 
             invoices={(invoices || []).map(inv => ({
               ...inv,
-              due_date: inv.due_date ?? undefined,
+              due_date: inv.due_date ?? null,
               paid_amount: inv.paid_amount ?? 0
             }))} 
           />

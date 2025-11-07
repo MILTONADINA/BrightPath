@@ -111,7 +111,7 @@ export function BillingTab() {
           <BillingAnalyticsCard 
             invoices={(invoices || []).map(inv => ({
               ...inv,
-              due_date: inv.due_date ?? undefined,
+              due_date: inv.due_date ?? null,
               paid_amount: inv.paid_amount ?? 0
             }))} 
           />

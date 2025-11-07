@@ -51,8 +51,8 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
           student_name: enrollment.students?.profiles?.full_name || "Unknown",
           admission_number: enrollment.students?.admission_number || "N/A",
           score: existingGrade?.score ? Number(existingGrade.score) : null,
-          grade: existingGrade?.grade,
-          remarks: existingGrade?.remarks,
+          grade: existingGrade?.grade || undefined,
+          remarks: existingGrade?.remarks || undefined,
           changed: false,
         };
       });
@@ -68,7 +68,7 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
           ? {
               ...entry,
               score: numValue,
-              grade: numValue !== null ? calculateGrade(numValue, assessment.total_marks) : undefined,
+              grade: numValue !== null && assessment.total_marks ? calculateGrade(numValue, assessment.total_marks) : undefined,
               changed: true,
             }
           : entry
@@ -191,7 +191,7 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
                     <Input
                       type="number"
                       min="0"
-                      max={assessment.total_marks}
+                      max={assessment.total_marks || undefined}
                       step="0.5"
                       value={entry.score ?? ""}
                       onChange={(e) => handleScoreChange(entry.student_id, e.target.value)}

@@ -32,7 +32,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Plus } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
-import { useTenant } from "@/contexts/TenantContext";
 
 const eventSchema = z.object({
   title: z.string().min(1, "Title is required").max(200),
@@ -48,8 +47,7 @@ type EventFormData = z.infer<typeof eventSchema>;
 export default function CreateEventDialog() {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
-  const { user } = useAuth();
-  const { currentTenant } = useTenant();
+  const { user, profile } = useAuth();
   const queryClient = useQueryClient();
 
   const form = useForm<EventFormData>({
@@ -74,7 +72,7 @@ export default function CreateEventDialog() {
         description: values.description || null,
         color: values.color || null,
         created_by: user?.id || "",
-        tenant_id: currentTenant?.id || "",
+        tenant_id: profile?.tenant_id || "",
       }]);
       if (error) throw error;
     },

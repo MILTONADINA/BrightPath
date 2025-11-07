@@ -50,7 +50,7 @@ const groupConfigSchema = z.object({
 
 type GroupConfigForm = z.infer<typeof groupConfigSchema>;
 
-export function GroupConfigurationStep({ onNext, onSkip, correlationId }: OnboardingStepProps) {
+export function GroupConfigurationStep({ onNext, onSkip }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [step, setStep] = useState<'count' | 'details'>('count');
   const [defaultCurrency, setDefaultCurrency] = useState<string>('KES');
@@ -72,7 +72,7 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
     },
   });
 
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, replace } = useFieldArray({
     control,
     name: "schools",
   });

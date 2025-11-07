@@ -26,7 +26,7 @@ interface CountryPreset {
   name: string;
 }
 
-export function OrgBasicsStep({ onNext, correlationId }: OnboardingStepProps) {
+export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
   const [countryPresets, setCountryPresets] = useState<CountryPreset[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);

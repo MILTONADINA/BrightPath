@@ -56,7 +56,7 @@ export function MPesaIntegration({
 
   const isSandbox = watch("isSandbox");
 
-  const onTest = async (data: MPesaForm) => {
+  const onTest = async (_data: MPesaForm) => {
     setIsTesting(true);
     setTestResult(null);
 
@@ -99,11 +99,12 @@ export function MPesaIntegration({
       };
       setTestResult(result);
 
-      await Analytics.trackIntegrationTestFailed("mpesa", "TEST_ERROR", error.message, correlationId);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      await Analytics.trackIntegrationTestFailed("mpesa", "TEST_ERROR", errorMessage, correlationId);
 
       toast({
         title: "Test Error",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

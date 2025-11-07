@@ -18,12 +18,10 @@ import { PaymentMethodsCard } from "./billing/PaymentMethodsCard";
 import { TaxConfigurationCard } from "./billing/TaxConfigurationCard";
 import { DiscountManagementCard } from "./billing/DiscountManagementCard";
 import { NotificationPreferencesCard } from "./billing/NotificationPreferencesCard";
-import { AuditLogCard } from "./billing/AuditLogCard";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { BulkInvoiceGenerationDialog } from "./billing/BulkInvoiceGenerationDialog";
 import { useBillingExport } from "@/hooks/useBillingExport";
-import { useToast } from "@/hooks/use-toast";
 import { BillingHistoryItem, Payment, PlanInstance } from "@/types/common";
 
 export function BillingTab() {
@@ -31,7 +29,7 @@ export function BillingTab() {
   const [showGenerateDialog, setShowGenerateDialog] = useState(false);
   const [showBulkDialog, setShowBulkDialog] = useState(false);
   const [selectedTab, setSelectedTab] = useState("overview");
-  const { exportInvoices, exportPayments, exportBillingHistory } = useBillingExport();
+  const { exportInvoices } = useBillingExport();
 
   // Fetch plan instances for churn analytics
   const { data: planInstances } = useQuery({
@@ -60,8 +58,6 @@ export function BillingTab() {
     },
   });
 
-  const overdueInvoices = invoices?.filter((inv) => inv.status === "overdue") || [];
-
   if (isLoading) {
     return <div className="p-8 text-center">Loading billing data...</div>;
   }
@@ -84,7 +80,16 @@ export function BillingTab() {
             <FileStack className="mr-2 h-4 w-4" />
             Bulk Generate
           </Button>
-          <Button variant="outline" onClick={() => exportInvoices.mutate(invoices || [])}>
+          <Button 
+            variant="outline" 
+            onClick={() => exportInvoices.mutate(
+              (invoices || []).map(inv => ({
+                ...inv,
+                due_date: inv.due_date ?? undefined,
+                paid_amount: inv.paid_amount ?? 0
+              }))
+            )}
+          >
             <Download className="mr-2 h-4 w-4" />
             Export
           </Button>
@@ -103,12 +108,24 @@ export function BillingTab() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
-          <BillingAnalyticsCard invoices={invoices || []} />
+          <BillingAnalyticsCard 
+            invoices={(invoices || []).map(inv => ({
+              ...inv,
+              due_date: inv.due_date ?? undefined,
+              paid_amount: inv.paid_amount ?? 0
+            }))} 
+          />
           <ChurnAnalyticsCard planInstances={planInstances || []} />
         </TabsContent>
 
         <TabsContent value="invoices">
-          <InvoiceListCard invoices={invoices || []} />
+          <InvoiceListCard 
+            invoices={(invoices || []).map(inv => ({
+              ...inv,
+              due_date: inv.due_date ?? undefined,
+              paid_amount: inv.paid_amount ?? 0
+            }))} 
+          />
         </TabsContent>
 
         <TabsContent value="payments">
@@ -121,8 +138,20 @@ export function BillingTab() {
         </TabsContent>
 
         <TabsContent value="reports" className="space-y-6">
-          <RevenueReportCard invoices={invoices || []} />
-          <RevenueForecastCard invoices={invoices || []} />
+          <RevenueReportCard 
+            invoices={(invoices || []).map(inv => ({
+              ...inv,
+              due_date: inv.due_date ?? undefined,
+              paid_amount: inv.paid_amount ?? 0
+            }))} 
+          />
+          <RevenueForecastCard 
+            invoices={(invoices || []).map(inv => ({
+              ...inv,
+              due_date: inv.due_date ?? undefined,
+              paid_amount: inv.paid_amount ?? 0
+            }))} 
+          />
           <ChurnAnalyticsCard planInstances={planInstances || []} />
         </TabsContent>
 

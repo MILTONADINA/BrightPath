@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, ArrowRight, Play, SkipForward } from "lucide-react";
+import { CheckCircle2, ArrowRight, SkipForward } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 const TOUR_STEPS = [
@@ -33,7 +33,7 @@ const TOUR_STEPS = [
   },
 ];
 
-export function TourStep({ onSkip, correlationId }: OnboardingStepProps) {
+export function TourStep({ onSkip }: OnboardingStepProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [completed, setCompleted] = useState(false);
   const navigate = useNavigate();

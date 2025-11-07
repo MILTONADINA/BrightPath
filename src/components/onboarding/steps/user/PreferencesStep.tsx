@@ -25,7 +25,7 @@ const preferencesSchema = z.object({
 
 type PreferencesForm = z.infer<typeof preferencesSchema>;
 
-export function PreferencesStep({ onNext, onSkip, correlationId }: OnboardingStepProps) {
+export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
 

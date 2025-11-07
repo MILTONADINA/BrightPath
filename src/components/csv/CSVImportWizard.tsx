@@ -120,7 +120,7 @@ export function CSVImportWizard() {
         success: importResult.success,
         failed: importResult.failed,
         errors: formattedErrors,
-        credentials: (importResult as unknown).credentials,
+        credentials: (importResult as { credentials?: Array<{ email: string; name: string; temporaryPassword: string }> }).credentials,
       });
 
       if (importResult.success > 0) {

@@ -64,14 +64,7 @@ export default function CreateEventDialog() {
 
   const createMutation = useMutation({
     mutationFn: async (values: EventFormData) => {
-      const { data: tenant } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user?.id || "")
-        .single();
-
       const { error } = await supabase.from("calendar_events").insert({
-        tenant_id: tenant?.tenant_id,
         title: values.title,
         event_type: values.event_type,
         start_date: values.start_date,

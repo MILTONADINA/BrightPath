@@ -40,8 +40,6 @@ export function PasswordInput({
   // Check if passwords match
   const passwordsMatch = matchValue ? value === matchValue && value.length > 0 : null;
 
-  const allRequirementsMet = hasMinLength && hasUpperCase && hasLowerCase && hasNumber && hasSpecialChar;
-
   return (
     <div className="space-y-2">
       {label && <Label htmlFor={id}>{label}</Label>}

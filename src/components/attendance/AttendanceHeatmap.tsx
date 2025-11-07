@@ -7,7 +7,7 @@ interface AttendanceHeatmapProps {
   classId?: string;
 }
 
-export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps) {
+export function AttendanceHeatmap(_props: AttendanceHeatmapProps) {
   // Mock data - in real app, fetch attendance records
   // Generate last 12 weeks of data
   const weeks = 12;

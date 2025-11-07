@@ -33,7 +33,7 @@ export function CommunicationSettingsDialog({
   open,
   onOpenChange,
 }: CommunicationSettingsDialogProps) {
-  const { data: settings, isLoading } = useCommunicationSettings();
+  const { data: settings } = useCommunicationSettings();
   const { data: permissions } = useCommunicationPermissions();
   const updateSettings = useUpdateCommunicationSettings();
   const updatePermission = useUpdateCommunicationPermission();

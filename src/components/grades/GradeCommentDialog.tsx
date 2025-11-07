@@ -31,7 +31,7 @@ interface GradeCommentDialogProps {
 export function GradeCommentDialog({
   open,
   onOpenChange,
-  gradeId,
+  gradeId: _gradeId,
   studentName,
   courseName,
 }: GradeCommentDialogProps) {

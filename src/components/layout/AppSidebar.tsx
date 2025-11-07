@@ -19,7 +19,7 @@ export function AppSidebar() {
   const location = useLocation();
   const { navigationItems, primaryRole } = useRoleNavigation();
   const [open, setOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  
   const isMobile = useIsMobile();
 
   // Debug logging for empty navigation

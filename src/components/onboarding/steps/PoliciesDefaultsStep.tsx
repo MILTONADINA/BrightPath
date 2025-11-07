@@ -27,7 +27,7 @@ const policiesSchema = z.object({
 
 type PoliciesForm = z.infer<typeof policiesSchema>;
 
-export function PoliciesDefaultsStep({ onNext, onSkip, correlationId }: OnboardingStepProps) {
+export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
 

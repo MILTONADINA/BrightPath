@@ -132,7 +132,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
 
         {recipients.length > 0 && (
           <div className="flex flex-wrap gap-2">
-            {recipients.map((recipientId, index) => (
+            {recipients.map((_, index) => (
               <Badge key={index} variant="secondary">
                 Recipient {index + 1}
                 <button

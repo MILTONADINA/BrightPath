@@ -21,7 +21,7 @@ const brandingSchema = z.object({
 
 type BrandingForm = z.infer<typeof brandingSchema>;
 
-export function BrandingStep({ onNext, onSkip, correlationId }: OnboardingStepProps) {
+export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [activeFilled, setActiveFilled] = useState<'primary' | 'secondary'>('primary');
   const { toast } = useToast();

@@ -17,7 +17,6 @@ import {
 import { TrendingUp, TrendingDown, Minus, Award, Search, Filter, X } from "lucide-react";
 import { useClassComparison } from "@/hooks/useAdvancedAnalytics";
 import { useClassSections } from "@/hooks/useAcademicData";
-import { useDepartments } from "@/hooks/useStaff";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import {

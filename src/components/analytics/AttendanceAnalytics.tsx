@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { UserCheck, UserX, Clock, AlertTriangle } from "lucide-react";
 
 export function AttendanceAnalytics() {
-  const { data: analytics, isLoading, error } = useAdvancedAnalytics();
+  const { isLoading, error } = useAdvancedAnalytics();
 
   if (isLoading) return <LoadingSpinner />;
   if (error) {

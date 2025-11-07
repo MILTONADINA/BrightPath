@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+
 import { Loader2, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
@@ -20,21 +20,6 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
 
-  useEffect(() => {
-    loadCountries();
-  }, [loadCountries]);
-
-  useEffect(() => {
-    if (searchTerm) {
-      const filtered = countries.filter(country =>
-        country.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        country.id.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-      setFilteredCountries(filtered);
-    } else {
-      setFilteredCountries(countries);
-    }
-  }, [searchTerm, countries]);
 
   const loadCountries = useCallback(async () => {
     try {
@@ -65,7 +50,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
     if (searchTerm) {
       const filtered = countries.filter(country =>
         country.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        country.currency.toLowerCase().includes(searchTerm.toLowerCase())
+        country.currency.code.toLowerCase().includes(searchTerm.toLowerCase())
       );
       setFilteredCountries(filtered);
     } else {

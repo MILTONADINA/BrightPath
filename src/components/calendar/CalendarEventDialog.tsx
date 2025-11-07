@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
-import { Checkbox } from "@/components/ui/checkbox";
+
 import { useCreateCalendarEvent, useUpdateCalendarEvent, useAddEventAttendees, CalendarEvent } from "@/hooks/useCalendarEvents";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/useDepartments";

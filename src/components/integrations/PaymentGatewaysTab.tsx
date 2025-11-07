@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { CreditCard, Settings } from "lucide-react";
+import { Settings } from "lucide-react";
 import { usePaymentGateways } from "@/hooks/usePaymentGateways";
 
 const gatewayInfo = {

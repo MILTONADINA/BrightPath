@@ -18,7 +18,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
   const [plans, setPlans] = useState<PlanTemplate[]>([]);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitting] = useState(false);
   const [expandedPlan, setExpandedPlan] = useState<string | null>(null);
   interface FeatureLevel {
     feature_key: string;
@@ -152,7 +152,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     try {
       const { data, error } = await supabase
         .from('feature_levels')
-        .select('feature_key, level, description, metadata, created_at, updated_at');
+        .select('feature_key, level, description, created_at, updated_at');
 
       if (error) throw error;
 
@@ -233,7 +233,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         {groupConfig && (
           <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-full">
             <Badge variant="secondary">
-              {groupConfig.totals.schools} schools · {groupConfig.totals.students.toLocaleString()} students · {groupConfig.totals.staff.toLocaleString()} staff
+              {(groupConfig?.totals?.schools ?? 0)} schools · {(groupConfig?.totals?.students ?? 0).toLocaleString()} students · {(groupConfig?.totals?.staff ?? 0).toLocaleString()} staff
             </Badge>
             <span className="text-sm text-muted-foreground">
               Volume pricing applied

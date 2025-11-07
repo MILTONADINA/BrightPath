@@ -53,9 +53,9 @@ All colors MUST be HSL.
     --destructive-foreground: 0 0% 100%;
     --destructive-subtle: 0 78% 55% / 0.16;
 
-    /* Muted states */
+    /* Muted states - improved contrast for WCAG AA */
     --muted: 220 14% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted-foreground: 215 16% 45%;
 
     /* Borders and inputs */
     --border: 220 13% 91%;
@@ -125,7 +125,7 @@ All colors MUST be HSL.
     --destructive-subtle: 0 78% 60% / 0.18;
 
     --muted: 0 0% 18%;
-    --muted-foreground: 0 0% 70%;
+    --muted-foreground: 0 0% 72%; /* Improved contrast for dark mode */
 
     --border: 0 0% 20%;
     --input: 0 0% 20%;

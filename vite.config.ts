@@ -33,10 +33,10 @@ function chunkOrderPlugin() {
       // If React is in entry chunk, make all vendor chunks AND route chunks depend on entry chunk
       if (entryChunks.length > 0) {
         const [entryChunkName, entryChunk] = entryChunks[0];
-        
+
         // Find all route chunks (they might try to access React before it loads)
         const routeChunks = chunks.filter(([name]) => name.includes('route-'));
-        
+
         // Make ALL vendor chunks depend on entry chunk (which contains React)
         const allVendorChunks = [
           ...(reactChunkEntry ? [reactChunkEntry] : []),
@@ -44,7 +44,7 @@ function chunkOrderPlugin() {
           ...(formsChunkEntry ? [formsChunkEntry] : []),
           ...otherVendorChunks
         ];
-        
+
         allVendorChunks.forEach(([chunkName, chunk]) => {
           if (chunk.type === 'chunk' && chunkName !== entryChunkName) {
             if (!chunk.imports) chunk.imports = [];
@@ -53,7 +53,7 @@ function chunkOrderPlugin() {
             }
           }
         });
-        
+
         // CRITICAL: Make ALL route chunks depend on entry chunk
         // This prevents "Cannot set properties of undefined (setting 'Children')" errors
         routeChunks.forEach(([chunkName, chunk]) => {
@@ -199,15 +199,15 @@ export default defineConfig(({ mode }) => ({
           if (id.includes('main.tsx') || id.includes('App.tsx')) {
             return null; // Keep in entry chunk
           }
-          
+
           // CRITICAL: Do NOT split React/ReactDOM - keep in entry chunk
           if (id.includes('node_modules')) {
-            if (id.includes('/react/') || id.includes('/react-dom/') || 
+            if (id.includes('/react/') || id.includes('/react-dom/') ||
                 id.includes('\\react\\') || id.includes('\\react-dom\\')) {
               // Check if imported by main.tsx - if so, keep in entry
               const moduleInfo = getModuleInfo(id);
               if (moduleInfo) {
-                const importedByMain = moduleInfo.importers.some(imp => 
+                const importedByMain = moduleInfo.importers.some(imp =>
                   imp.includes('main.tsx') || imp.includes('App.tsx')
                 );
                 if (importedByMain) {
@@ -216,7 +216,7 @@ export default defineConfig(({ mode }) => ({
               }
             }
           }
-          
+
           // Route-based code splitting for better performance
           if (id.includes('/routes/') || id.includes('/pages/')) {
             const routeMatch = id.match(/\/(routes|pages)\/([^/]+)/);
@@ -291,8 +291,8 @@ export default defineConfig(({ mode }) => ({
     // Reduced from 3000 to 2500 for better performance
     // Target: JS < 170KB gzip per route (Lighthouse budget)
     chunkSizeWarningLimit: 2500,
-    // Source maps for production debugging
-    sourcemap: false,
+    // Source maps for production debugging (enable for Sentry)
+    sourcemap: import.meta.env.PROD ? 'hidden' : true,
     // Use esbuild minify instead of Terser to avoid TDZ/ordering issues
     // esbuild handles variable hoisting and circular dependencies better
     minify: 'esbuild',

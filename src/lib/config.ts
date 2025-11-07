@@ -97,6 +97,22 @@ const configSchema = z.object({
       callbackTimeout: z.number().positive().default(60000), // 1 minute
       pollInterval: z.number().positive().default(3000), // 3 seconds
     }).default({}),
+    stripe: z.object({
+      enabled: z.boolean().default(false),
+      sandboxMode: z.boolean().default(true),
+    }).default({}),
+    card: z.object({
+      enabled: z.boolean().default(false),
+      comingSoon: z.boolean().default(true),
+    }).default({}),
+    airtelMoney: z.object({
+      enabled: z.boolean().default(false),
+      comingSoon: z.boolean().default(true),
+    }).default({}),
+    bankTransfer: z.object({
+      enabled: z.boolean().default(true),
+      manualVerification: z.boolean().default(true),
+    }).default({}),
   }).default({}),
 
   // Timetable Configuration
@@ -119,7 +135,7 @@ const configSchema = z.object({
     passwordRequireNumbers: z.boolean().default(true),
     passwordRequireSpecialChars: z.boolean().default(true),
   }).default({}),
-  
+
   // Locale & Phone Configuration
   locale: z.object({
     defaultCountryCode: z.string().default('+254'),
@@ -205,6 +221,10 @@ export async function initializeConfig(customConfig?: Partial<AppConfig>): Promi
       payment: {
         ...defaultConfig.payment,
         ...customConfig?.payment,
+        stripe: { ...defaultConfig.payment.stripe, ...customConfig?.payment?.stripe },
+        card: { ...defaultConfig.payment.card, ...customConfig?.payment?.card },
+        airtelMoney: { ...defaultConfig.payment.airtelMoney, ...customConfig?.payment?.airtelMoney },
+        bankTransfer: { ...defaultConfig.payment.bankTransfer, ...customConfig?.payment?.bankTransfer },
         mpesa: { ...defaultConfig.payment.mpesa, ...customConfig?.payment?.mpesa },
       },
       security: { ...defaultConfig.security, ...customConfig?.security },

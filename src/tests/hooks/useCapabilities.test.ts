@@ -1,0 +1,344 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { useCapabilities } from '@/hooks/useCapabilities';
+import * as AuthContext from '@/contexts/AuthContext';
+
+// Mock dependencies
+vi.mock('@/contexts/AuthContext');
+vi.mock('@/hooks/useEntitlements');
+
+describe('useCapabilities Hook', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe('canAccessRoute', () => {
+    it('should allow platform_admin to access platform routes', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' } as any,
+        profile: { tenant_id: 'tenant1' } as any,
+        roles: [{ role: 'platform_admin' }],
+        isLoading: false,
+        hasRole: vi.fn((role) => role === 'platform_admin'),
+        hasAnyRole: vi.fn(),
+        hasPermission: vi.fn(),
+        getRoleHierarchy: vi.fn(() => 11),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      });
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.canAccessRoute('/platform-admin')).toBe(true);
+      expect(result.current.canAccessRoute('/platform-admin/dashboard')).toBe(true);
+      expect(result.current.canAccessRoute('/platform-admin/tenants')).toBe(true);
+    });
+
+    it('should block platform_admin from school routes', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' } as any,
+        profile: { tenant_id: 'tenant1' } as any,
+        roles: [{ role: 'platform_admin' }],
+        isLoading: false,
+        hasRole: vi.fn((role) => role === 'platform_admin'),
+        hasAnyRole: vi.fn(),
+        hasPermission: vi.fn(),
+        getRoleHierarchy: vi.fn(() => 11),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      });
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.canAccessRoute('/students')).toBe(false);
+      expect(result.current.canAccessRoute('/staff')).toBe(false);
+      expect(result.current.canAccessRoute('/grades')).toBe(false);
+    });
+
+    it('should allow teacher to access teaching routes', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' } as any,
+        profile: { tenant_id: 'tenant1' } as any,
+        roles: [{ role: 'teacher' }],
+        isLoading: false,
+        hasRole: vi.fn((role) => role === 'teacher'),
+        hasAnyRole: vi.fn(),
+        hasPermission: vi.fn(),
+        getRoleHierarchy: vi.fn(() => 5),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      });
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.canAccessRoute('/dashboard')).toBe(true);
+      expect(result.current.canAccessRoute('/attendance')).toBe(true);
+      expect(result.current.canAccessRoute('/grades/entry')).toBe(true);
+    });
+
+    it('should block teacher from admin routes', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' } as any,
+        profile: { tenant_id: 'tenant1' } as any,
+        roles: [{ role: 'teacher' }],
+        isLoading: false,
+        hasRole: vi.fn((role) => role === 'teacher'),
+        hasAnyRole: vi.fn(),
+        hasPermission: vi.fn(),
+        getRoleHierarchy: vi.fn(() => 5),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      });
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.canAccessRoute('/admin/users-roles')).toBe(false);
+      expect(result.current.canAccessRoute('/settings/school')).toBe(false);
+    });
+
+    it('should allow parent to access parent routes only', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' } as any,
+        profile: { tenant_id: 'tenant1' } as any,
+        roles: [{ role: 'parent' }],
+        isLoading: false,
+        hasRole: vi.fn((role) => role === 'parent'),
+        hasAnyRole: vi.fn(),
+        hasPermission: vi.fn(),
+        getRoleHierarchy: vi.fn(() => 3),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      });
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.canAccessRoute('/parent-dashboard')).toBe(true);
+      expect(result.current.canAccessRoute('/child/grades')).toBe(true);
+      expect(result.current.canAccessRoute('/child/attendance')).toBe(true);
+
+      // Should not access teaching or admin routes
+      expect(result.current.canAccessRoute('/attendance/mark')).toBe(false);
+      expect(result.current.canAccessRoute('/students')).toBe(false);
+    });
+  });
+
+  describe('getHomeRoute', () => {
+    it('should return platform-admin dashboard for platform_admin', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' } as any,
+        profile: { tenant_id: 'tenant1' } as any,
+        roles: [{ role: 'platform_admin' }],
+        isLoading: false,
+        hasRole: vi.fn((role) => role === 'platform_admin'),
+        hasAnyRole: vi.fn(),
+        hasPermission: vi.fn(),
+        getRoleHierarchy: vi.fn(() => 11),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      });
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.getHomeRoute()).toBe('/platform-admin/dashboard');
+    });
+
+    it('should return owner dashboard for owner role', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' } as any,
+        profile: { tenant_id: 'tenant1' } as any,
+        roles: [{ role: 'owner' }],
+        isLoading: false,
+        hasRole: vi.fn((role) => role === 'owner'),
+        hasAnyRole: vi.fn(),
+        hasPermission: vi.fn(),
+        getRoleHierarchy: vi.fn(() => 10),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      });
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.getHomeRoute()).toBe('/owner/dashboard');
+    });
+
+    it('should return standard dashboard for teacher', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' } as any,
+        profile: { tenant_id: 'tenant1' } as any,
+        roles: [{ role: 'teacher' }],
+        isLoading: false,
+        hasRole: vi.fn((role) => role === 'teacher'),
+        hasAnyRole: vi.fn(),
+        hasPermission: vi.fn(),
+        getRoleHierarchy: vi.fn(() => 5),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      });
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.getHomeRoute()).toBe('/dashboard');
+    });
+  });
+
+  describe('canPerformAction', () => {
+    it('should allow admin to create students', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' } as any,
+        profile: { tenant_id: 'tenant1' } as any,
+        roles: [{ role: 'admin' }],
+        isLoading: false,
+        hasRole: vi.fn((role) => role === 'admin'),
+        hasAnyRole: vi.fn(),
+        hasPermission: vi.fn(),
+        getRoleHierarchy: vi.fn(() => 9),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      });
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.canPerformAction('create_student')).toBe(true);
+    });
+
+    it('should block teacher from managing staff', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' } as any,
+        profile: { tenant_id: 'tenant1' } as any,
+        roles: [{ role: 'teacher' }],
+        isLoading: false,
+        hasRole: vi.fn((role) => role === 'teacher'),
+        hasAnyRole: vi.fn(),
+        hasPermission: vi.fn(),
+        getRoleHierarchy: vi.fn(() => 5),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      });
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.canPerformAction('create_staff')).toBe(false);
+      expect(result.current.canPerformAction('invite_users')).toBe(false);
+    });
+  });
+
+  describe('Multi-role scenarios', () => {
+    it('should grant highest permissions when user has multiple roles', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' } as any,
+        profile: { tenant_id: 'tenant1' } as any,
+        roles: [{ role: 'teacher' }, { role: 'hod' }],
+        isLoading: false,
+        hasRole: vi.fn((role) => role === 'teacher' || role === 'hod'),
+        hasAnyRole: vi.fn(),
+        hasPermission: vi.fn(),
+        getRoleHierarchy: vi.fn(() => 7),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      });
+
+      const { result } = renderHook(() => useCapabilities());
+
+      // Should have teacher capabilities
+      expect(result.current.canAccessRoute('/attendance')).toBe(true);
+
+      // Should also have HOD capabilities
+      expect(result.current.canAccessRoute('/hod/department-grades')).toBe(true);
+    });
+
+    it('should allow standalone principal (admin + principal roles) full access', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' } as any,
+        profile: { tenant_id: 'tenant1' } as any,
+        roles: [{ role: 'admin' }, { role: 'principal' }],
+        isLoading: false,
+        hasRole: vi.fn((role) => role === 'admin' || role === 'principal'),
+        hasAnyRole: vi.fn(),
+        hasPermission: vi.fn(),
+        getRoleHierarchy: vi.fn(() => 9),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      });
+
+      const { result } = renderHook(() => useCapabilities());
+
+      // Admin capabilities
+      expect(result.current.canAccessRoute('/admin/users-roles')).toBe(true);
+      expect(result.current.canAccessRoute('/students')).toBe(true);
+
+      // Principal capabilities
+      expect(result.current.canAccessRoute('/principal/approvals')).toBe(true);
+      expect(result.current.canAccessRoute('/principal/grade-release')).toBe(true);
+    });
+  });
+
+  describe('Edge cases', () => {
+    it('should handle user with no roles', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' } as any,
+        profile: { tenant_id: 'tenant1' } as any,
+        roles: [],
+        isLoading: false,
+        hasRole: vi.fn(() => false),
+        hasAnyRole: vi.fn(() => false),
+        hasPermission: vi.fn(() => false),
+        getRoleHierarchy: vi.fn(() => 0),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      });
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.canAccessRoute('/dashboard')).toBe(false);
+      expect(result.current.getHomeRoute()).toBe('/');
+    });
+
+    it('should handle null/undefined user', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: null,
+        profile: null,
+        roles: [],
+        isLoading: false,
+        hasRole: vi.fn(() => false),
+        hasAnyRole: vi.fn(() => false),
+        hasPermission: vi.fn(() => false),
+        getRoleHierarchy: vi.fn(() => 0),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      });
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.canAccessRoute('/dashboard')).toBe(false);
+    });
+  });
+});
+

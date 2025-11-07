@@ -9,18 +9,18 @@ import "./index.css";
 if (typeof window !== 'undefined') {
   // Get the proxy if it exists
   const previousReact = (window as any).React;
-  
+
   // CRITICAL: Replace proxy with real React object
   // This ensures all chunks that loaded before this point now get the real React
   (window as any).React = React;
   (window as any).ReactDOM = { createRoot };
-  
+
   // Ensure React.Children exists and is properly set
   // Some libraries try to set React.Children, so we ensure it's always available
   if (!React.Children) {
     (React as any).Children = {};
   }
-  
+
   // If there was a proxy, sync any properties that were set on it
   if (previousReact && previousReact.__isProxy && typeof previousReact === 'object') {
     // Sync all properties from proxy storage
@@ -40,7 +40,7 @@ if (typeof window !== 'undefined') {
       (React as any).Children = previousReact.Children;
     }
   }
-  
+
   // Mark React as loaded AFTER everything is set up
   (window as any).__REACT_LOADED__ = true;
 }
@@ -121,6 +121,12 @@ if ("serviceWorker" in navigator) {
 
 const mountApp = async () => {
   try {
+    // Apply Content Security Policy
+    if (import.meta.env.PROD) {
+      const { applyCSP } = await import('./lib/csp');
+      applyCSP();
+    }
+
     // Startup logging removed per ESLint no-console rule
 
     // Validate critical environment variables (fails fast in production)

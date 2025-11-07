@@ -69,7 +69,7 @@ export function PaymentPlanForm({ studentId, invoiceId, totalAmount, onSuccess }
     createPlan({
       ...data,
       installment_amount: calculatedInstallment,
-    } as Record<string, unknown>, {
+    } as any, {
       onSuccess: () => {
         onSuccess?.();
       },

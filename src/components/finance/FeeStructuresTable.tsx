@@ -21,7 +21,7 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
   const { data: structures, isLoading } = useQuery({
     queryKey: ["fee-structures", searchQuery],
     queryFn: async () => {
-      let query = (supabase as Record<string, unknown>)
+      let query = (supabase as any)
         .from("fee_structures")
         .select(`
           id,

@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
+
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAllowedRecipients } from "@/hooks/useCommunicationPermissions";
@@ -32,7 +32,7 @@ export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienc
   const { data: departments } = useDepartments();
 
   const [selectedRecipientRole, setSelectedRecipientRole] = useState<string>("");
-  const [scopeType, setScopeType] = useState<string>("");
+  const [scopeType] = useState<string>("");
   const [scopeId, setScopeId] = useState<string>("");
 
   // Get unique recipient roles user can send to

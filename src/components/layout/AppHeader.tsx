@@ -3,7 +3,7 @@
  * Global header with notifications, language switcher, accessibility, and profile menu
  */
 
-import { Link } from "react-router-dom";
+
 import { Bell, User, LogOut, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {

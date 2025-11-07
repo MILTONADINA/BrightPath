@@ -4,14 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Upload, Download, FileText, CheckCircle, XCircle, AlertCircle } from "lucide-react";
+import { Upload, Download, CheckCircle, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { parseCSV, bulkImportStudents, bulkImportStaff, bulkImportCourses, bulkImportFeeStructures } from "@/lib/csvParser";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client.ts";
+
 import { safeLogger } from "@/lib/pii-safe-logger";
 
 type EntityType = "students" | "staff" | "courses" | "fees";
@@ -84,21 +84,21 @@ export function CSVImportWizard() {
 
       safeLogger.log('Executing bulk import for:', entityType);
       if (entityType === "students") {
-        importResult = await bulkImportStudents(data, (prog, current, total) => {
+        importResult = await bulkImportStudents(data, (prog) => {
           setProgress(prog);
         });
       } else if (entityType === "staff") {
-        importResult = await bulkImportStaff(data, (prog, current, total) => {
-          setProgress(prog);
-        });
+      importResult = await bulkImportStaff(data, (prog) => {
+        setProgress(prog);
+      });
       } else if (entityType === "courses") {
-        importResult = await bulkImportCourses(data, (prog, current, total) => {
-          setProgress(prog);
-        });
+      importResult = await bulkImportCourses(data, (prog) => {
+        setProgress(prog);
+      });
       } else if (entityType === "fees") {
-        importResult = await bulkImportFeeStructures(data, (prog, current, total) => {
-          setProgress(prog);
-        });
+      importResult = await bulkImportFeeStructures(data, (prog) => {
+        setProgress(prog);
+      });
       } else {
         // This should never be reached due to TypeScript type checking, but serves as a safety check
         // Supported entity types: students, staff, courses, fees

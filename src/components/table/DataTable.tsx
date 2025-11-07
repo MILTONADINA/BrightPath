@@ -115,12 +115,14 @@ export function DataTable<TData, TValue>({
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 min-w-0">
           {searchable && (
             <div className="relative w-full sm:max-w-sm sm:flex-1">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
               <Input
                 placeholder={searchPlaceholder}
                 value={globalFilter}
                 onChange={(e) => setGlobalFilter(e.target.value)}
                 className="pl-8 w-full"
+                aria-label="Search table"
+                role="searchbox"
               />
             </div>
           )}
@@ -138,8 +140,8 @@ export function DataTable<TData, TValue>({
           {/* Density toggle */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="flex-1 sm:flex-none">
-                <SlidersHorizontal className="h-4 w-4 sm:mr-2" />
+              <Button variant="outline" size="sm" className="flex-1 sm:flex-none" aria-label="Change table density">
+                <SlidersHorizontal className="h-4 w-4 sm:mr-2" aria-hidden="true" />
                 <span className="hidden sm:inline">Density</span>
               </Button>
             </DropdownMenuTrigger>
@@ -194,8 +196,8 @@ export function DataTable<TData, TValue>({
 
       {/* Table */}
       <div className="rounded-lg border overflow-hidden">
-        <div className="overflow-x-auto">
-          <Table role="table" aria-label={caption || "Data table"}>
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-thin scrollbar-thumb-primary scrollbar-track-muted">
+          <Table role="table" aria-label={caption || "Data table"} className="min-w-full">
             {caption && (
               <caption className="sr-only">{caption}</caption>
             )}
@@ -307,18 +309,19 @@ export function DataTable<TData, TValue>({
           {table.getFilteredSelectedRowModel().rows.length} of{" "}
           {table.getFilteredRowModel().rows.length} row(s) selected
         </div>
-        <div className="flex items-center gap-2 order-1 sm:order-2">
+        <div className="flex items-center gap-2 order-1 sm:order-2" role="navigation" aria-label="Table pagination">
           <Button
             variant="outline"
             size="sm"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
             className="touch-manipulation"
+            aria-label="Go to previous page"
           >
             <span className="hidden sm:inline">Previous</span>
             <span className="sm:hidden">Prev</span>
           </Button>
-          <div className="text-xs sm:text-sm whitespace-nowrap">
+          <div className="text-xs sm:text-sm whitespace-nowrap" aria-live="polite" aria-atomic="true">
             Page {table.getState().pagination.pageIndex + 1} of{" "}
             {table.getPageCount()}
           </div>
@@ -328,6 +331,7 @@ export function DataTable<TData, TValue>({
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
             className="touch-manipulation"
+            aria-label="Go to next page"
           >
             Next
           </Button>

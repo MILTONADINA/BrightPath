@@ -341,12 +341,15 @@ export class CardProvider implements PaymentProvider {
   name = "card";
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
+    prodConsole.warn("Card payment provider not implemented - this is a stub");
     prodConsole.log("Card payment initiate (stub):", request);
-    // TODO: Implement actual card payment gateway integration (Stripe/Flutterwave/etc.)
+
+    // STUB: This provider is not implemented. Use Stripe provider instead.
+    // To enable card payments, configure Stripe in tenant settings or
+    // implement a card payment gateway integration here.
     return {
-      success: true,
-      transactionId: `CARD_${Date.now()}`,
-      checkoutUrl: "/checkout/card",
+      success: false,
+      error: "Card payment gateway not configured. Please use another payment method or contact support.",
       provider: this.name,
     };
   }

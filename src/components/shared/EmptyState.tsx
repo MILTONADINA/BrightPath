@@ -1,61 +1,118 @@
-/**
- * EmptyState Component
- * Consistent empty states with actions across the application
- */
-
-import { ReactNode } from "react";
+import { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { COPY } from "@/lib/constants/copy";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface EmptyStateProps {
-  icon?: ReactNode;
+  icon?: LucideIcon;
   title: string;
   description?: string;
-  action?: {
-    label: string;
-    onClick: () => void;
-    variant?: "default" | "outline" | "ghost";
-  };
+  actionLabel?: string;
+  onAction?: () => void;
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
   className?: string;
 }
 
 export function EmptyState({
-  icon,
+  icon: Icon,
   title,
   description,
-  action,
-  className,
+  actionLabel,
+  onAction,
+  secondaryActionLabel,
+  onSecondaryAction,
+  className = "",
 }: EmptyStateProps) {
   return (
-    <div
-      className={cn(
-        "flex flex-col items-center justify-center py-12 sm:py-16 text-center",
-        className
-      )}
-    >
-      {icon && (
-        <div className="mb-4 text-muted-foreground [&>svg]:h-12 [&>svg]:w-12 sm:[&>svg]:h-16 sm:[&>svg]:w-16">
-          {icon}
-        </div>
-      )}
-      <h3 className="text-xl sm:text-2xl font-semibold mb-2 sm:mb-3">
-        {title}
-      </h3>
-      {description && (
-        <p className="text-base sm:text-lg text-muted-foreground mb-6 sm:mb-8 max-w-md">
-          {description}
-        </p>
-      )}
-      {action && (
-        <Button
-          onClick={action.onClick}
-          variant={action.variant || "default"}
-          className="min-h-[44px] touch-manipulation"
-        >
-          {action.label}
-        </Button>
-      )}
-    </div>
+    <Card className={`border-dashed ${className}`}>
+      <CardContent className="flex flex-col items-center justify-center py-12 px-6 text-center">
+        {Icon && (
+          <div className="mb-4 rounded-full bg-muted p-3">
+            <Icon className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+          </div>
+        )}
+
+        <h3 className="text-lg font-semibold mb-2">{title}</h3>
+
+        {description && (
+          <p className="text-sm text-muted-foreground mb-6 max-w-md">
+            {description}
+          </p>
+        )}
+
+        {(actionLabel || secondaryActionLabel) && (
+          <div className="flex flex-col sm:flex-row gap-3">
+            {actionLabel && onAction && (
+              <Button onClick={onAction} size="sm">
+                {actionLabel}
+              </Button>
+            )}
+            {secondaryActionLabel && onSecondaryAction && (
+              <Button onClick={onSecondaryAction} variant="outline" size="sm">
+                {secondaryActionLabel}
+              </Button>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// Preset empty states for common scenarios
+export function NoDataEmptyState({
+  resourceName,
+  onAction,
+  actionLabel,
+}: {
+  resourceName: string;
+  onAction?: () => void;
+  actionLabel?: string;
+}) {
+  return (
+    <EmptyState
+      title={`No ${resourceName} found`}
+      description={`Get started by adding your first ${resourceName.toLowerCase()}.`}
+      actionLabel={actionLabel || `Add ${resourceName}`}
+      onAction={onAction}
+    />
+  );
+}
+
+export function SearchEmptyState({
+  searchQuery,
+  onClear,
+}: {
+  searchQuery: string;
+  onClear?: () => void;
+}) {
+  return (
+    <EmptyState
+      title="No results found"
+      description={`No results match "${searchQuery}". Try adjusting your search.`}
+      actionLabel="Clear search"
+      onAction={onClear}
+    />
+  );
+}
+
+export function PermissionEmptyState({
+  requiredRole,
+  onUpgrade,
+}: {
+  requiredRole?: string;
+  onUpgrade?: () => void;
+}) {
+  return (
+    <EmptyState
+      title="Access Restricted"
+      description={
+        requiredRole
+          ? `This feature requires ${requiredRole} role.`
+          : "You don't have permission to view this content."
+      }
+      actionLabel={onUpgrade ? "Upgrade Plan" : undefined}
+      onAction={onUpgrade}
+    />
   );
 }

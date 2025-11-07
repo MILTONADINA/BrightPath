@@ -66,7 +66,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
       const { container } = renderWithProviders(<Students />);
 
       const results = await axe(container, {
-        rules: { 'color-contrast': { enabled: false } },
+        rules: { 'color-contrast': { enabled: true } },
         tags: ['wcag2a', 'wcag2aa'],
       });
 
@@ -84,7 +84,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
       const results = await axe(container, {
         rules: {
           'label': { enabled: true },
-          'color-contrast': { enabled: false },
+          'color-contrast': { enabled: true },
         },
       });
 
@@ -102,7 +102,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
       const results = await axe(container, {
         rules: {
           'button-name': { enabled: true },
-          'color-contrast': { enabled: false },
+          'color-contrast': { enabled: true },
         },
       });
 
@@ -120,7 +120,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
       const { container } = renderWithProviders(<Staff />);
 
       const results = await axe(container, {
-        rules: { 'color-contrast': { enabled: false } },
+        rules: { 'color-contrast': { enabled: true } },
         tags: ['wcag2a', 'wcag2aa'],
       });
 

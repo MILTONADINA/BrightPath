@@ -58,7 +58,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
   const [mapping, setMapping] = useState<FieldMapping>({});
   const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [_progress, setProgress] = useState(0);
   const { toast } = useToast();
 
   const requiredFields: Record<EntityType, string[]> = {

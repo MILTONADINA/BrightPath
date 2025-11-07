@@ -1,4 +1,4 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSystemHealth } from "@/hooks/useSystemHealth";
 import { Activity, Cpu, Database, Gauge } from "lucide-react";
 import { useMemo } from "react";

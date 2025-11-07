@@ -201,7 +201,7 @@ export function GroupConfigurationStep({ onNext, onSkip, correlationId }: Onboar
       prodConsole.error("Failed to save group configuration:", error);
       toast({
         title: "Error",
-        description: error.message || "Failed to save configuration",
+        description: error instanceof Error ? error.message : "Failed to save configuration",
         variant: "destructive",
       });
     } finally {

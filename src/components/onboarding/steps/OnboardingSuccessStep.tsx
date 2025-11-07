@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2, Sparkles, ArrowRight } from "lucide-react";
-import type { OnboardingStepProps } from "@/types/onboarding";
 import { prodConsole } from "@/lib/production-logger";
 
 export function OnboardingSuccessStep(): JSX.Element {

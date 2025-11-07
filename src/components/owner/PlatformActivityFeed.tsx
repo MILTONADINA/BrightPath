@@ -14,7 +14,7 @@ interface AuditLog {
   entity_id: string | null;
   user_id: string | null;
   tenant_id: string | null;
-  metadata?: Record<string, unknown>;
+  metadata?: { description?: string } & Record<string, unknown>;
   created_at: string;
 }
 
@@ -113,7 +113,7 @@ export function PlatformActivityFeed() {
                           {formatDistanceToNow(new Date(activity.created_at), { addSuffix: true })}
                         </span>
                       </div>
-                      {activity.metadata?.description && (
+                      {activity.metadata?.description && typeof activity.metadata.description === 'string' && (
                         <p className="text-sm text-muted-foreground">
                           {activity.metadata.description}
                         </p>

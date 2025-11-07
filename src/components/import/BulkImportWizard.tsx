@@ -169,9 +169,9 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
 
       // Map rows to target schema
       const mappedRows = rows.map(row => {
-        const mapped: Record<string, unknown> = {};
+        const mapped: Record<string, any> = {};
         Object.entries(mapping).forEach(([target, source]) => {
-          (mapped as any)[target] = row[source];
+          mapped[target] = (row as any)[source];
         });
         return mapped;
       });
@@ -295,9 +295,9 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
 
       // Map rows to target schema
       const mappedRows = rows.map(row => {
-        const mapped: unknown = {};
+        const mapped: Record<string, any> = {};
         Object.entries(mapping).forEach(([target, source]) => {
-          mapped[target] = row[source];
+          mapped[target] = (row as any)[source];
         });
         return mapped;
       });
@@ -460,7 +460,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
                     {rows.slice(0, 5).map((row, idx) => (
                       <TableRow key={idx}>
                         {requiredFields[entityType].map(f => (
-                          <TableCell key={f}>{mapping[f] ? row[mapping[f]] : "-"}</TableCell>
+                          <TableCell key={f}>{mapping[f] ? String((row as any)[mapping[f]] ?? '-') : "-"}</TableCell>
                         ))}
                       </TableRow>
                     ))}

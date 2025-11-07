@@ -45,7 +45,7 @@ export function WhatsAppIntegrationCard() {
           created_at,
           updated_at
         `)
-        .eq("tenant_id", profile?.tenant_id)
+        .eq("tenant_id", profile?.tenant_id as string)
         .maybeSingle();
       
       if (error && error.code !== "PGRST116") throw error;
@@ -84,7 +84,7 @@ export function WhatsAppIntegrationCard() {
       } else {
         const { error } = await supabase
           .from("whatsapp_settings")
-          .insert(payload);
+          .insert([payload as any]);
         if (error) throw error;
       }
     },

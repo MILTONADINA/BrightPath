@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Mail, MessageSquare, Phone, CheckCircle2 } from "lucide-react";
+import { Loader2, Mail, Phone, CheckCircle2 } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 const activationSchema = z.object({
@@ -25,7 +25,6 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
   const [isSendingOTP, setIsSendingOTP] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
-  const [verificationMethod, setVerificationMethod] = useState<"email" | "sms" | "whatsapp">("email");
   const [verificationId, setVerificationId] = useState<string | null>(null);
   const { toast } = useToast();
 

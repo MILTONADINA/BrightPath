@@ -8,7 +8,7 @@ import { CheckCircle2, Sparkles, ArrowRight } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { prodConsole } from "@/lib/production-logger";
 
-export function OnboardingSuccessStep({ correlationId }: OnboardingStepProps) {
+export function OnboardingSuccessStep(): JSX.Element {
   const [enableDemoData, setEnableDemoData] = useState(false);
   const navigate = useNavigate();
 

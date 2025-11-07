@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Calculator, Package, DollarSign, Save } from "lucide-react";
+import { Calculator, Package, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 type PlanConfig = {
@@ -119,7 +119,7 @@ export function CustomPlanBuilder() {
     Object.entries(config.features).forEach(([key, enabled]) => {
       if (enabled) {
         const feature = features?.find((f) => f.key === key);
-        if (feature?.base_price) {
+        if (feature?.base_price !== null && feature?.base_price !== undefined) {
           basePrice += Number(feature.base_price);
         }
       }

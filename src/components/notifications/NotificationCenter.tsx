@@ -7,7 +7,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { useNotifications, useMarkNotificationAsRead, useMarkAllNotificationsAsRead, useDeleteNotification } from "@/hooks/useNotifications";
 import { formatDistanceToNow } from "date-fns";
-import { Bell, Check, Trash2, Filter, RefreshCw } from "lucide-react";
+import { Bell, Check, Trash2, RefreshCw } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -30,15 +30,6 @@ export function NotificationCenter() {
   }) || [];
 
   const unreadCount = notifications?.filter(n => n.status === "pending").length || 0;
-
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
 
   const notificationTypes = [
     { value: "all", label: "All Notifications" },

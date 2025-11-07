@@ -86,7 +86,6 @@ const STATUS_CONFIG: Record<
 export function GradeWorkflowActions({
   assessmentId,
   currentStatus,
-  courseId,
   departmentId,
   onStatusChange,
 }: GradeWorkflowActionsProps) {

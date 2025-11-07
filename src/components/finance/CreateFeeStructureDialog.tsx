@@ -59,7 +59,7 @@ export function CreateFeeStructureDialog({
     },
   });
 
-  const onSubmit = async (data: FeeStructureFormData) => {
+  const onSubmit = async (_data: FeeStructureFormData) => {
     setIsLoading(true);
     try {
       toast.success("Fee structure created successfully");

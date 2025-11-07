@@ -71,7 +71,7 @@ export default function ComposeMessageDialog() {
         recipientIds = data?.map(p => p.id) || [];
       }
 
-      const { data: tenant } = await supabase
+      const { data: _tenant } = await supabase
         .from("profiles")
         .select("tenant_id")
         .eq("id", user?.id || "")

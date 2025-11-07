@@ -50,7 +50,7 @@ export function GradeImportDialog({
   onOpenChange,
   assessmentId,
   totalMarks,
-  passingMarks,
+  passingMarks: _passingMarks,
   students,
   onImportSuccess,
 }: GradeImportDialogProps) {

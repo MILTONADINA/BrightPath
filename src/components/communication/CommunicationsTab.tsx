@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useCommunications, useSendCommunication, getCommunicationIcon, getCommunicationColor, getStatusColor, CommunicationWithDetails } from "@/hooks/useCommunication";
+import { useCommunications, useSendCommunication, getCommunicationIcon, getCommunicationColor, CommunicationWithDetails } from "@/hooks/useCommunication";
 import { CreateCommunicationDialog } from "./CommunicationDialog";
 import { formatDistanceToNow } from "date-fns";
 import { supabase } from "@/integrations/supabase/client.ts";

@@ -11,7 +11,7 @@ interface GradeAnalyticsProps {
   termId?: string;
 }
 
-export function GradeAnalytics({ courseId, classId, termId }: GradeAnalyticsProps) {
+export function GradeAnalytics({ courseId: _courseId, classId: _classId, termId: _termId }: GradeAnalyticsProps) {
   // Mock data - in real app, fetch from API
   const analytics = {
     classAverage: 78.5,

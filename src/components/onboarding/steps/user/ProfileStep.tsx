@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -21,7 +21,7 @@ const profileSchema = z.object({
 
 type ProfileForm = z.infer<typeof profileSchema>;
 
-export function ProfileStep({ onNext, correlationId }: OnboardingStepProps) {
+export function ProfileStep({ onNext }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
 

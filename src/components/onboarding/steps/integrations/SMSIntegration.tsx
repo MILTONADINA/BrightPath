@@ -92,13 +92,14 @@ export function SMSIntegration({
       };
       setTestResult(result);
 
-      await Analytics.trackIntegrationTestFailed("sms", "TEST_ERROR", error.message, correlationId);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      await Analytics.trackIntegrationTestFailed("sms", "TEST_ERROR", errorMessage, correlationId);
     } finally {
       setIsTesting(false);
     }
   };
 
-  const onSubmit = async (data: SMSForm) => {
+  const onSubmit = async (_data: SMSForm) => {
     setIsSaving(true);
     try {
       // In production, save to a sms_settings table

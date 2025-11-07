@@ -93,13 +93,14 @@ export function WhatsAppIntegration({
       };
       setTestResult(result);
 
-      await Analytics.trackIntegrationTestFailed("whatsapp", "TEST_ERROR", error.message, correlationId);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      await Analytics.trackIntegrationTestFailed("whatsapp", "TEST_ERROR", errorMessage, correlationId);
     } finally {
       setIsTesting(false);
     }
   };
 
-  const onSubmit = async (data: WhatsAppForm) => {
+  const onSubmit = async (_data: WhatsAppForm) => {
     setIsSaving(true);
     try {
       await new Promise<void>((resolve) => setTimeout(resolve, 1000));

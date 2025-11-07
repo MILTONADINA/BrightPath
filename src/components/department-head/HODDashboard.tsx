@@ -10,7 +10,7 @@ interface HODDashboardProps {
 }
 
 export function HODDashboard({ departmentId, termId }: HODDashboardProps) {
-  const { data: meanScores, isLoading } = useMeanScores(departmentId, termId);
+  const { isLoading } = useMeanScores(departmentId, termId);
 
   // Mock data for demonstration
   const departmentStats = {

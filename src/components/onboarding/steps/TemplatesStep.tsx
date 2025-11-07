@@ -58,7 +58,7 @@ Best regards,
   },
 };
 
-export function TemplatesStep({ onNext, onSkip, correlationId }: OnboardingStepProps) {
+export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [testingSms, setTestingSms] = useState(false);
   const [testingEmail, setTestingEmail] = useState(false);
@@ -66,7 +66,7 @@ export function TemplatesStep({ onNext, onSkip, correlationId }: OnboardingStepP
 
   const [templates, setTemplates] = useState(DEFAULT_TEMPLATES);
 
-  const testSms = async (template: string) => {
+  const testSms = async (_template: string) => {
     setTestingSms(true);
     try {
       await new Promise<void>((resolve) => setTimeout(resolve, 1500));
@@ -79,7 +79,7 @@ export function TemplatesStep({ onNext, onSkip, correlationId }: OnboardingStepP
     }
   };
 
-  const testEmail = async (template: { subject: string; body: string }) => {
+  const testEmail = async (_template: { subject: string; body: string }) => {
     setTestingEmail(true);
     try {
       await new Promise<void>((resolve) => setTimeout(resolve, 1500));

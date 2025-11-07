@@ -106,13 +106,14 @@ export function EmailIntegration({
       };
       setTestResult(result);
 
-      await Analytics.trackIntegrationTestFailed("email", "TEST_ERROR", error.message, correlationId);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      await Analytics.trackIntegrationTestFailed("email", "TEST_ERROR", errorMessage, correlationId);
     } finally {
       setIsTesting(false);
     }
   };
 
-  const onSubmit = async (data: EmailForm) => {
+  const onSubmit = async (_data: EmailForm) => {
     setIsSaving(true);
     try {
       await new Promise<void>((resolve) => setTimeout(resolve, 1000));

@@ -239,7 +239,7 @@ export function AuditLogViewer() {
                         View metadata
                       </summary>
                       <pre className="mt-2 p-2 bg-muted rounded text-xs overflow-x-auto">
-                        {JSON.stringify(log.metadata, null, 2)}
+                        {JSON.stringify(log.metadata, null, 2) as any}
                       </pre>
                     </details>
                   )}

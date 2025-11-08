@@ -159,7 +159,7 @@ export function PlanSettings() {
                 <span>Student Seats</span>
               </div>
                <span className={getUsageColor(getUsagePercentage(Number(usage?.seats_used) || 0, Number(parameters.max_seats) || 0))}>
-                {String(Number(usage?.seats_used) || 0)} / {String(Number(parameters.max_seats) || 0)}
+                {String(Number(usage?.seats_used) || 0) as any} / {String(Number(parameters.max_seats) || 0) as any}
               </span>
             </div>
             <Progress value={getUsagePercentage(Number(usage?.seats_used) || 0, Number(parameters.max_seats) || 0)} />
@@ -174,7 +174,7 @@ export function PlanSettings() {
                   <span>SMS Messages</span>
                 </div>
                 <span className={getUsageColor(getUsagePercentage(Number(usage?.sms_sent) || 0, Number(parameters.sms_quota)))}>
-                  {String(Number(usage?.sms_sent) || 0)} / {String(Number(parameters.sms_quota))}
+                  {String(Number(usage?.sms_sent) || 0) as any} / {String(Number(parameters.sms_quota)) as any}
                 </span>
               </div>
               <Progress value={getUsagePercentage(Number(usage?.sms_sent) || 0, Number(parameters.sms_quota))} />

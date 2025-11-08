@@ -25,7 +25,6 @@ interface EntityDialogProps<TFormValues extends FieldValues> {
   cancelLabel?: string;
   isSubmitting?: boolean;
   size?: "sm" | "md" | "lg" | "xl";
-  showClose?: boolean;
 }
 
 export function EntityDialog<TFormValues extends FieldValues = FieldValues>({
@@ -40,7 +39,6 @@ export function EntityDialog<TFormValues extends FieldValues = FieldValues>({
   cancelLabel = "Cancel",
   isSubmitting,
   size = "md",
-  showClose = true,
 }: EntityDialogProps<TFormValues>) {
   const sizeClasses = {
     sm: "max-w-md",

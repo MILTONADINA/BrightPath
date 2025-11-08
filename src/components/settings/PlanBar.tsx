@@ -2,7 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Package, Calendar, Users, MessageSquare, Database, TrendingUp } from "lucide-react";
+import { Package, Calendar, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { UpgradeRequestDialog } from "./UpgradeRequestDialog";
 
@@ -27,12 +27,6 @@ export function PlanBar({ planName, renewalDate, metrics }: PlanBarProps) {
     if (percentage >= 90) return "text-destructive";
     if (percentage >= 75) return "text-warning";
     return "text-success";
-  };
-
-  const getProgressColor = (percentage: number): string => {
-    if (percentage >= 90) return "bg-destructive";
-    if (percentage >= 75) return "bg-warning";
-    return "bg-success";
   };
 
   return (

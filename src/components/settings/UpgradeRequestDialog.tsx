@@ -24,18 +24,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 import type { PlanInstance } from "@/types/common";
 
-interface PlanTemplate {
-  id: string;
-  name: string;
-  status: string;
-  pricing: {
-    base_monthly?: number;
-    [key: string]: unknown;
-  };
-  features: unknown;
-  parameters: unknown;
-}
-
 type UpgradeRequestDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -54,7 +42,7 @@ export function UpgradeRequestDialog({
   const [reason, setReason] = useState("");
 
   // Fetch available plan templates
-  const { data: templates, isLoading } = useQuery({
+  const { data: templates } = useQuery({
     queryKey: ["available-templates"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -86,7 +74,7 @@ export function UpgradeRequestDialog({
         requested_template_id: selectedTemplate || null,
         reason: reason,
         status: "pending",
-      });
+      } as any);
 
       if (error) throw error;
     },
@@ -123,7 +111,9 @@ export function UpgradeRequestDialog({
           <div className="space-y-2">
             <Label>Current Plan</Label>
             <div className="flex items-center gap-2">
-              <Badge variant="outline">{currentPlan?.template?.name || "Free"}</Badge>
+              <Badge variant="outline">
+                {(currentPlan as any)?.template?.name || (currentPlan as any)?.template_snapshot?.name || "Free"}
+              </Badge>
             </div>
           </div>
 

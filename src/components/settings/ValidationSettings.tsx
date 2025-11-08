@@ -23,7 +23,8 @@ export function ValidationSettings() {
       await queryClient.invalidateQueries({ queryKey: ["validation-rules"] });
       toast.success("Validation settings updated successfully");
     } catch (error) {
-      toast.error(error.message || "Failed to update validation settings");
+      const errorMessage = error instanceof Error ? error.message : "Failed to update validation settings";
+      toast.error(errorMessage);
     } finally {
       setIsSaving(false);
     }
@@ -54,8 +55,11 @@ export function ValidationSettings() {
                 setFormData({
                   ...formData,
                   password_rules: {
-                    ...formData.password_rules,
                     min_length: parseInt(e.target.value),
+                    require_uppercase: formData.password_rules?.require_uppercase ?? true,
+                    require_number: formData.password_rules?.require_number ?? true,
+                    require_symbol: formData.password_rules?.require_symbol ?? true,
+                    label: formData.password_rules?.label || 'Password',
                   },
                 })
               }

@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { LoadingSpinner } from "./shared/LoadingSpinner";
 import { toast } from "sonner";
+import { logUnauthorizedAccess } from "@/lib/auth/securityAuditLogger";
 
 interface RBACRouteProps {
   children: ReactNode;
@@ -34,6 +35,11 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
       if (!canAccessRoute(path)) {
         const now = Date.now();
         const homeRoute = getHomeRoute();
+
+        // Log unauthorized access attempt
+        if (user.id) {
+          logUnauthorizedAccess(user.id, path, "access");
+        }
 
         // First redirect in session is silent, subsequent ones show toast
         if (hasShownToastThisSession && (now - lastToastTime > TOAST_COOLDOWN)) {

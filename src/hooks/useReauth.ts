@@ -3,7 +3,7 @@
  * Phase 1: Hook for managing re-auth requirements
  */
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { checkReauthRequired, performReauth, logSensitiveAction } from '@/lib/auth/reauth';
 
@@ -19,16 +19,7 @@ export function useReauth(options: UseReauthOptions) {
   const [isChecking, setIsChecking] = useState(true);
   const [isReauthing, setIsReauthing] = useState(false);
 
-  useEffect(() => {
-    if (!user) {
-      setIsChecking(false);
-      return;
-    }
-
-    checkReauth();
-  }, [user, options.entityType]);
-
-  const checkReauth = async () => {
+  const checkReauth = React.useCallback(async () => {
     if (!user) return;
 
     setIsChecking(true);
@@ -46,7 +37,16 @@ export function useReauth(options: UseReauthOptions) {
     } finally {
       setIsChecking(false);
     }
-  };
+  }, [user, options.actionType, options.entityType]);
+
+  useEffect(() => {
+    if (!user) {
+      setIsChecking(false);
+      return;
+    }
+
+    checkReauth();
+  }, [user, options.entityType, checkReauth]);
 
   const reauth = async (password: string): Promise<{ success: boolean; error?: string }> => {
     if (!user) {

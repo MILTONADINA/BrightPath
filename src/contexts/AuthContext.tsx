@@ -3,6 +3,13 @@ import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { RateLimiter } from "@/lib/rate-limiter";
 import { prodConsole } from "@/lib/production-logger";
+import { ROLE_HIERARCHY, PERMISSIONS } from "@/lib/rbac-constants";
+import {
+  logLoginSuccess,
+  logLoginFailure,
+  logLogout,
+  logSessionExpired,
+} from "@/lib/auth/securityAuditLogger";
 
 interface Profile {
   id: string;
@@ -34,6 +41,7 @@ interface AuthContextType {
   signUp: (email: string, password: string, fullName: string, tenantData: TenantSetupData) => Promise<{ error: unknown }>;
   signIn: (email: string, password: string) => Promise<{ error: unknown }>;
   signOut: () => Promise<void>;
+  refreshToken: () => Promise<void>;
   hasRole: (role: string) => boolean;
   hasAnyRole: (roles: string[]) => boolean;
   hasPermission: (permission: string) => boolean;
@@ -261,6 +269,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .from('user_identity')
             .update({ last_reauth_at: new Date().toISOString() })
             .eq('user_id', user.id);
+
+          // Log successful login
+          await logLoginSuccess(user.id);
         }
       } catch (err) {
         // user_identity table doesn't exist, skip
@@ -270,24 +281,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Reset rate limit on successful login
       await loginRateLimiter.reset(identifierKey);
       // Don't navigate here - let Auth page handle routing after state updates
+    } else {
+      // Log failed login attempt
+      await logLoginFailure(identifier, error.message);
     }
 
     return { error: error || null };
   };
 
   const signOut = async () => {
+    // Log logout before signing out
+    if (user?.id) {
+      await logLogout(user.id, "User initiated logout");
+    }
+
     // Clear CSRF token
     const { clearCSRFToken } = await import('@/lib/csrf');
     await clearCSRFToken();
 
     // Sign out from Supabase
-    await supabase.auth.signOut();
-    setUser(null);
-    setSession(null);
-    setProfile(null);
-    setRoles([]);
-    // Redirect to home page after sign out
-    window.location.href = "/";
+    try {
+      await supabase.auth.signOut();
+    } catch (error) {
+      prodConsole.error("Error signing out:", error);
+    } finally {
+      setUser(null);
+      setSession(null);
+      setProfile(null);
+      setRoles([]);
+      // Redirect to home page after sign out
+      window.location.href = "/";
+    }
+  };
+
+  const refreshToken = async () => {
+    try {
+      await supabase.auth.refreshSession();
+    } catch (error) {
+      prodConsole.error("Error refreshing token:", error);
+      await signOut();
+    }
   };
 
   const hasRole = (role: string) => {
@@ -305,15 +338,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     // Role-based permission mapping
-    const rolePermissions: Record<string, string[]> = {
-      principal: ["view_schools", "manage_academic_years", "manage_programs", "view_students", "release_grades", "view_analytics", "send_communications"],
-      exam_officer: ["manage_assessments", "verify_grades_exam", "view_grades", "view_students", "view_academic_setup", "view_analytics"],
-      hod: ["verify_grades_hod", "manage_department_data", "view_staff", "view_grades", "view_academic_setup", "department_communications"],
-      finance: ["manage_fee_profiles", "create_invoices", "record_payments", "view_financial_data", "view_students"],
-      teacher: ["mark_attendance", "enter_grades", "create_assessments", "manage_courses", "view_students", "view_timetable", "send_communications", "view_limited_analytics"],
-      parent: ["view_own_student_data", "view_own_grades", "view_own_attendance", "view_own_fees", "view_communications", "limited_communication"],
-      student: ["view_own_student_data", "view_own_grades", "view_own_attendance", "view_own_fees", "view_timetable", "view_communications"],
-    };
+    const rolePermissions = PERMISSIONS;
 
     return roles.some((r) => {
       const perms = rolePermissions[r.role] || [];
@@ -322,18 +347,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const getRoleHierarchy = () => {
-    const hierarchyLevels: Record<string, number> = {
-      platform_admin: 11,
-      owner: 10,
-      admin: 9,
-      principal: 8,
-      exam_officer: 7,
-      hod: 7,
-      finance: 6,
-      teacher: 5,
-      parent: 3,
-      student: 2,
-    };
+    const hierarchyLevels = ROLE_HIERARCHY;
 
     return Math.max(...roles.map((r) => hierarchyLevels[r.role] || 0));
   };
@@ -347,6 +361,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signUp,
     signIn,
     signOut,
+    refreshToken,
     hasRole,
     hasAnyRole,
     hasPermission,

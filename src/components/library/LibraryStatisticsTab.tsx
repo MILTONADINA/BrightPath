@@ -22,16 +22,17 @@ export function LibraryStatisticsTab() {
       const availableBooks = books?.filter((b: any) => b.status === 'available').length || 0;
       const issuedBooks = books?.filter((b: any) => b.status === 'issued').length || 0;
 
-      // Get transactions stats
+      // Get transactions stats - MUST filter by school_id for security
       const { data: transactions } = await supabase
         .from("library_transactions")
         .select("id, status, due_date, student_id")
+        .eq("school_id", profile.school_id)
         .order("issue_date", { ascending: false })
         .limit(1000);
 
       const totalTransactions = transactions?.length || 0;
       const activeIssues = transactions?.filter((t: any) => t.status === 'issued').length || 0;
-      
+
       const today = new Date().toISOString();
       const overdueBooks = transactions?.filter(
         (t: any) => t.status === 'issued' && t.due_date < today

@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from 'react';
 import { isOffline, enableOfflineMode, disableOfflineMode } from '@/lib/offlineMode';
-import { Wifi, WifiOff } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 
 export function OfflineIndicator() {
   const [offline, setOffline] = useState(isOffline());

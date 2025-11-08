@@ -47,7 +47,7 @@ export function RecordPaymentDialog({
     await recordPaymentMutation.mutateAsync({
       invoice_id: invoice.id,
       amount: formData.amount,
-      method: formData.method,
+      method: formData.method as any, // PaymentMethod includes stripe which DB doesn't
       payment_reference: paymentRef,
       status: "completed",
       paid_at: new Date().toISOString(),

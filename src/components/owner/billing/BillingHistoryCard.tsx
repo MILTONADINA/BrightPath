@@ -71,8 +71,8 @@ export function BillingHistoryCard({ history }: { history: BillingHistoryItem[] 
                       {format(new Date(item.created_at), "MMM dd, yyyy 'at' h:mm a")}
                     </div>
                     {item.metadata && (
-                      <div className="text-xs text-muted-foreground font-mono bg-muted p-2 rounded mt-2">
-                        {String(JSON.stringify(item.metadata as Record<string, unknown>, null, 2))}
+                      <div className="text-xs text-muted-foreground font-mono bg-muted p-2 rounded mt-2 overflow-x-auto whitespace-pre-wrap">
+                        {JSON.stringify(item.metadata, null, 2)}
                       </div>
                     )}
                   </div>

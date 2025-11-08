@@ -25,8 +25,6 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
   const { data: academicYears } = useAcademicYears();
   const bulkEnrollMutation = useBulkEnrollStudents();
 
-  const currentYear = academicYears?.find((y) => y.is_current);
-
   const handleToggleStudent = (studentId: string) => {
     setSelectedStudentIds((prev) =>
       prev.includes(studentId)
@@ -39,7 +37,7 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
     if (selectedStudentIds.length === students.length) {
       setSelectedStudentIds([]);
     } else {
-      setSelectedStudentIds(students.map((s) => s.id));
+      setSelectedStudentIds(students.map((s: any) => s.id));
     }
   };
 
@@ -112,7 +110,7 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
             </div>
             <ScrollArea className="h-[300px] border rounded-md p-4">
               <div className="space-y-2">
-                {students.map((student) => (
+                {students.map((student: any) => (
                   <div
                     key={student.id}
                     className="flex items-center justify-between p-2 hover:bg-muted rounded-md"

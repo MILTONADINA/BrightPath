@@ -4,6 +4,19 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
+// Type definitions for library data
+interface LibraryBook {
+  id: string;
+  status: 'available' | 'issued' | 'maintenance' | 'lost';
+}
+
+interface LibraryTransaction {
+  id: string;
+  status: 'issued' | 'returned' | 'overdue';
+  due_date: string;
+  student_id: string;
+}
+
 export function LibraryStatisticsTab() {
   const { profile } = useAuth();
 
@@ -18,9 +31,10 @@ export function LibraryStatisticsTab() {
         .select("id, status")
         .eq("school_id", profile.school_id);
 
-      const totalBooks = books?.length || 0;
-      const availableBooks = books?.filter((b: any) => b.status === 'available').length || 0;
-      const issuedBooks = books?.filter((b: any) => b.status === 'issued').length || 0;
+      const typedBooks = (books || []) as LibraryBook[];
+      const totalBooks = typedBooks.length;
+      const availableBooks = typedBooks.filter((b) => b.status === 'available').length;
+      const issuedBooks = typedBooks.filter((b) => b.status === 'issued').length;
 
       // Get transactions stats - MUST filter by school_id for security
       const { data: transactions } = await supabase
@@ -30,19 +44,20 @@ export function LibraryStatisticsTab() {
         .order("issue_date", { ascending: false })
         .limit(1000);
 
-      const totalTransactions = transactions?.length || 0;
-      const activeIssues = transactions?.filter((t: any) => t.status === 'issued').length || 0;
+      const typedTransactions = (transactions || []) as LibraryTransaction[];
+      const totalTransactions = typedTransactions.length;
+      const activeIssues = typedTransactions.filter((t) => t.status === 'issued').length;
 
       const today = new Date().toISOString();
-      const overdueBooks = transactions?.filter(
-        (t: any) => t.status === 'issued' && t.due_date < today
-      ).length || 0;
+      const overdueBooks = typedTransactions.filter(
+        (t) => t.status === 'issued' && t.due_date < today
+      ).length;
 
       // Get unique borrowers
       const uniqueBorrowers = new Set(
-        transactions
-          ?.filter((t: any) => t.status === 'issued')
-          .map((t: any) => t.student_id)
+        typedTransactions
+          .filter((t) => t.status === 'issued')
+          .map((t) => t.student_id)
       ).size;
 
       // Calculate circulation rate (issues per book)

@@ -12,17 +12,27 @@ const frameAncestors = (isDev || isSandbox)
 
 export const securityHeaders = {
   // Content Security Policy
+  // PRODUCTION: Strict CSP without unsafe-inline or unsafe-eval
+  // DEV: Relaxed for HMR (Hot Module Replacement)
   'Content-Security-Policy': [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net",
-    "style-src 'self' 'unsafe-inline'",
+    `script-src 'self' ${isDev ? "'unsafe-inline' 'unsafe-eval'" : ""} https://cdn.jsdelivr.net`,
+    `style-src 'self' ${isDev ? "'unsafe-inline'" : ""} https://fonts.googleapis.com`,
     "img-src 'self' data: https: blob:",
-    "font-src 'self' data:",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://sentry.io",
     frameAncestors,
     "base-uri 'self'",
     "form-action 'self'",
+    "script-src-attr 'none'",
   ].join('; '),
+
+  // Strict Transport Security (HSTS)
+  // Force HTTPS for 1 year, include subdomains, allow preload list submission
+  // Only applied in production to avoid issues with local development
+  ...(isDev || isSandbox ? {} : {
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload'
+  }),
 
   // Prevent MIME type sniffing
   'X-Content-Type-Options': 'nosniff',

@@ -1,57 +1,181 @@
-// Only run Vitest setup if we're in a Vitest environment
-// Skip this file entirely if not in Vitest (e.g., when Playwright runs)
-// Check for Playwright first - if we're in Playwright, don't run any Vitest setup
-const isPlaywright = typeof (globalThis as any).playwright !== 'undefined' ||
-                     process.env.PLAYWRIGHT === 'true' ||
-                     typeof (globalThis as any).__playwright_worker__ !== 'undefined' ||
-                     typeof (globalThis as any).__PW_INSTALLED__ !== 'undefined';
+// Standard ESM imports for test setup
+import { cleanup } from '@testing-library/react';
+import * as matchers from '@testing-library/jest-dom/matchers';
+import { expect, afterEach, vi, beforeAll } from 'vitest';
 
-const isVitest = typeof (globalThis as any).vi !== 'undefined' ||
-                 process.env.VITEST !== undefined ||
-                 typeof (globalThis as any).__vitest__ !== 'undefined';
+// Extend expect with jest-dom matchers (always run in Vitest)
+expect.extend(matchers);
 
-// If we're in Playwright or not in Vitest, don't execute any setup code
-if (!isPlaywright && isVitest) {
-  // Only execute in Vitest environment
-  // With globals: true, expect, afterEach, vi, beforeAll are available globally
-  // Access them from globalThis (they're injected by Vitest)
-  const expect = (globalThis as any).expect;
-  const afterEach = (globalThis as any).afterEach;
-  const vi = (globalThis as any).vi;
-  const beforeAll = (globalThis as any).beforeAll;
+// Mock IndexedDB for offline storage tests (jsdom doesn't provide it)
+if (typeof (globalThis as any).indexedDB === 'undefined') {
+    const stores: Record<string, Record<string, any>> = {};
 
-  // Import testing library modules (ESM)
-  const [{ cleanup }] = await Promise.all([
-    import('@testing-library/react'),
-    import('@testing-library/jest-dom/matchers').then((matchers) => {
-      // Extend Vitest's expect with jest-dom matchers
-      if (expect && expect.extend) {
-        expect.extend(matchers);
-      }
-    })
-  ]);
+    (globalThis as any).indexedDB = {
+      open: (name: string, version: number) => {
+        const request = {
+          onsuccess: null as ((event: any) => void) | null,
+          onerror: null as ((event: any) => void) | null,
+          onupgradeneeded: null as ((event: any) => void) | null,
+          result: null as any,
+          error: null as any,
+        };
 
-  // Export the functions so they can be used
-  (globalThis as any).__vitest_setup__ = { expect, afterEach, vi, beforeAll, cleanup };
-} else {
-  // Create no-op exports to prevent errors if someone tries to import
-  const noop = () => {};
-  (globalThis as any).__vitest_setup__ = {
-    expect: { extend: noop },
-    afterEach: noop,
-    vi: { stubEnv: noop, fn: () => noop, mock: noop },
-    beforeAll: noop,
-    cleanup: noop
-  };
-}
+        // Simulate async open
+        setTimeout(() => {
+          const db = {
+            name,
+            version,
+            objectStoreNames: {
+              contains: (storeName: string) => storeName in stores,
+              length: Object.keys(stores).length,
+            },
+            createObjectStore: (storeName: string, options?: any) => {
+              if (!stores[storeName]) stores[storeName] = {};
+              return {
+                name: storeName,
+                createIndex: vi.fn(),
+                keyPath: options?.keyPath,
+              };
+            },
+            transaction: (storeNames: string | string[], mode = 'readonly') => {
+              const storeList = Array.isArray(storeNames) ? storeNames : [storeNames];
+              return {
+                objectStore: (storeName: string) => {
+                  if (!stores[storeName]) stores[storeName] = {};
 
-// Get the setup functions (either real or no-op)
-const setup = (globalThis as any).__vitest_setup__ || {};
-const expect = setup.expect || { extend: () => {} };
-const afterEach = setup.afterEach || (() => {});
-const vi = setup.vi || { stubEnv: () => {}, fn: () => (() => {}), mock: () => {} };
-const beforeAll = setup.beforeAll || (() => {});
-const cleanup = setup.cleanup || (() => {});
+                  return {
+                    add: (value: any, key?: any) => {
+                      const req = { onsuccess: null as any, onerror: null as any, result: null as any };
+                      setTimeout(() => {
+                        const finalKey = key || value.id || crypto.randomUUID();
+                        stores[storeName][finalKey] = value;
+                        req.result = finalKey;
+                        req.onsuccess?.({ target: req });
+                      }, 0);
+                      return req;
+                    },
+                    put: (value: any, key?: any) => {
+                      const req = { onsuccess: null as any, onerror: null as any, result: null as any };
+                      setTimeout(() => {
+                        const finalKey = key || value.id;
+                        stores[storeName][finalKey] = value;
+                        req.result = finalKey;
+                        req.onsuccess?.({ target: req });
+                      }, 0);
+                      return req;
+                    },
+                    getAll: (query?: any) => {
+                      const req = { onsuccess: null as any, onerror: null as any, result: null as any };
+                      setTimeout(() => {
+                        req.result = Object.values(stores[storeName]);
+                        req.onsuccess?.({ target: req });
+                      }, 0);
+                      return req;
+                    },
+                    index: (indexName: string) => {
+                      return {
+                        getAll: (value?: any) => {
+                          const req = { onsuccess: null as any, onerror: null as any, result: null as any };
+                          setTimeout(() => {
+                            const results = Object.values(stores[storeName]).filter((item: any) => {
+                              if (indexName === "tenant_id" && value !== undefined) {
+                                return item.tenant_id === value;
+                              }
+                              if (indexName === "synced" && value !== undefined) {
+                                return item.synced === value;
+                              }
+                              return true;
+                            });
+                            req.result = results;
+                            req.onsuccess?.({ target: req });
+                          }, 0);
+                          return req;
+                        },
+                      };
+                    },
+                    get: (key: any) => {
+                      const req = { onsuccess: null as any, onerror: null as any, result: null as any };
+                      setTimeout(() => {
+                        req.result = stores[storeName][key] || undefined;
+                        req.onsuccess?.({ target: req });
+                      }, 0);
+                      return req;
+                    },
+                    delete: (key: any) => {
+                      const req = { onsuccess: null as any, onerror: null as any };
+                      setTimeout(() => {
+                        delete stores[storeName][key];
+                        req.onsuccess?.({ target: req });
+                      }, 0);
+                      return req;
+                    },
+                    clear: () => {
+                      const req = { onsuccess: null as any, onerror: null as any };
+                      setTimeout(() => {
+                        stores[storeName] = {};
+                        req.onsuccess?.({ target: req });
+                      }, 0);
+                      return req;
+                    },
+                    openCursor: () => {
+                      const req = { onsuccess: null as any, onerror: null as any, result: null as any };
+                      setTimeout(() => {
+                        const keys = Object.keys(stores[storeName]);
+                        let index = 0;
+
+                        const cursor = keys.length > 0 ? {
+                          key: keys[index],
+                          value: stores[storeName][keys[index]],
+                          continue: () => {
+                            index++;
+                            if (index < keys.length) {
+                              req.result = {
+                                key: keys[index],
+                                value: stores[storeName][keys[index]],
+                                continue: cursor.continue,
+                              };
+                              req.onsuccess?.({ target: req });
+                            } else {
+                              req.result = null;
+                              req.onsuccess?.({ target: req });
+                            }
+                          },
+                        } : null;
+
+                        req.result = cursor;
+                        req.onsuccess?.({ target: req });
+                      }, 0);
+                      return req;
+                    },
+                  };
+                },
+              };
+            },
+            close: vi.fn(),
+          };
+
+          // Trigger upgrade if needed
+          if (request.onupgradeneeded) {
+            request.onupgradeneeded({ target: { result: db } });
+          }
+
+          request.result = db;
+          request.onsuccess?.({ target: request });
+        }, 0);
+
+        return request;
+      },
+      deleteDatabase: (name: string) => {
+        const request = { onsuccess: null as any, onerror: null as any };
+        setTimeout(() => {
+          // Clear all stores for this database
+          Object.keys(stores).forEach(key => delete stores[key]);
+          request.onsuccess?.({ target: request });
+        }, 0);
+        return request;
+      },
+    };
+  }
 
 // Cleanup after each test
 afterEach(() => {

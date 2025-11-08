@@ -29,7 +29,7 @@ export function ClassReportCard() {
       return result.data || [];
     },
     enabled: !!profile?.school_id
-  });
+  }) as { data: any[] };
   const classes = classesQuery.data || [];
 
   // Fetch academic years
@@ -46,7 +46,7 @@ export function ClassReportCard() {
       return result.data || [];
     },
     enabled: !!profile?.school_id
-  });
+  }) as { data: any[] };
   const terms = termsQuery.data || [];
 
   // Fetch class performance data
@@ -64,7 +64,7 @@ export function ClassReportCard() {
       const enrollResult = await query.from("enrollments")
         .select("student_id, students(id, profile_id)")
         .eq("class_section_id", selectedClass)
-        .eq("academic_year_id", selectedTerm);
+        .eq("academic_year_id", selectedTerm) as any;
 
       if (enrollResult.error) throw enrollResult.error;
 
@@ -74,14 +74,14 @@ export function ClassReportCard() {
       // Get student profiles separately
       const profileResult = await query.from("profiles")
         .select("id, full_name")
-        .in("id", enrollments.map(e => e.students?.profile_id).filter(Boolean) as string[]);
+        .in("id", enrollments.map(e => e.students?.profile_id).filter(Boolean) as string[]) as any;
 
       const profiles = (profileResult.data || []) as ProfileRow[];
       const profileMap = new Map(profiles.map(p => [p.id, p.full_name]));
       
       const gradesResult = await query.from("grades")
         .select("score, student_id, assessment_id")
-        .in("student_id", studentIds);
+        .in("student_id", studentIds) as any;
 
       if (gradesResult.error) throw gradesResult.error;
 
@@ -92,7 +92,7 @@ export function ClassReportCard() {
       const assessResult = await query.from("assessments")
         .select("id, title, term_id")
         .in("id", assessmentIds)
-        .eq("term_id", selectedTerm);
+        .eq("term_id", selectedTerm) as any;
 
       const assessments = (assessResult.data || []) as AssessmentRow[];
       const assessmentMap = new Map(assessments.map(a => [a.id, a]));
@@ -179,7 +179,7 @@ export function ClassReportCard() {
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {classes?.map((cls) => (
+                  {classes?.map((cls: any) => (
                     <SelectItem key={cls.id} value={cls.id}>
                       {cls.name}
                     </SelectItem>
@@ -195,7 +195,7 @@ export function ClassReportCard() {
                   <SelectValue placeholder="Select term" />
                 </SelectTrigger>
                 <SelectContent>
-                  {terms?.map((term) => (
+                  {terms?.map((term: any) => (
                     <SelectItem key={term.id} value={term.id}>
                       {term.name}
                     </SelectItem>

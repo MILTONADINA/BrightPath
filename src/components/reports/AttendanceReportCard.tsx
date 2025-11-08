@@ -31,7 +31,7 @@ export function AttendanceReportCard() {
       return result.data || [];
     },
     enabled: !!profile?.school_id
-  });
+  }) as { data: any[] };
   const classes = classesQuery.data || [];
 
   // Fetch attendance data
@@ -43,7 +43,7 @@ export function AttendanceReportCard() {
       // Get students in the class
       const enrollResult = await query.from("enrollments")
         .select("student_id, students(id, profile_id)")
-        .eq("class_section_id", selectedClass);
+        .eq("class_section_id", selectedClass) as any;
 
       if (enrollResult.error) throw enrollResult.error;
       
@@ -55,7 +55,7 @@ export function AttendanceReportCard() {
       // Get student profiles separately
       const profileResult = await query.from("profiles")
         .select("id, full_name")
-        .in("id", enrollments.map(e => e.students?.profile_id).filter(Boolean) as string[]);
+        .in("id", enrollments.map(e => e.students?.profile_id).filter(Boolean) as string[]) as any;
 
       type ProfileRow = { id: string; full_name: string };
       const profiles = (profileResult.data || []) as ProfileRow[];
@@ -66,7 +66,7 @@ export function AttendanceReportCard() {
         .select("student_id, status, created_at")
         .in("student_id", studentIds)
         .gte("created_at", startDate)
-        .lte("created_at", endDate);
+        .lte("created_at", endDate) as any;
 
       if (attendanceResult.error) throw attendanceResult.error;
       
@@ -171,7 +171,7 @@ export function AttendanceReportCard() {
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {classes?.map((cls) => (
+                  {classes?.map((cls: any) => (
                     <SelectItem key={cls.id} value={cls.id}>
                       {cls.name}
                     </SelectItem>

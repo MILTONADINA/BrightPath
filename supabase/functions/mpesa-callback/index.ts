@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { withHmacAuth } from "../_shared/hmac-auth.ts";
 import { withRateLimit, getClientIP } from "../_shared/rate-limiter-edge.ts";
+import { withRetry } from "../_shared/webhook-retry.ts";
 
 // Strict CORS configuration - no wildcards
 function getCorsHeaders(origin: string | null): Record<string, string> {
@@ -100,27 +101,31 @@ serve(withRateLimit(
       );
     }
 
-    // Update payment status with processing timestamp
+    // Update payment status with processing timestamp and retry logic
     const signature = req.headers.get("x-webhook-signature");
-    const { error: updateError } = await supabase
-      .from("payments")
-      .update({
-        status: isSuccess ? "completed" : "failed",
-        transaction_ref: mpesaReceiptNumber,
-        paid_at: isSuccess ? new Date().toISOString() : null,
-        processed_at: new Date().toISOString(),
-        webhook_signature: signature || null,
-        metadata: {
-          ...payment.metadata,
-          ResultDesc: stkCallback.ResultDesc,
-          TransactionDate: transactionDate,
-        },
-      })
-      .eq("id", payment.id);
+    const paymentUpdateResult = await withRetry(async () => {
+      const { error } = await supabase
+        .from("payments")
+        .update({
+          status: isSuccess ? "completed" : "failed",
+          transaction_ref: mpesaReceiptNumber,
+          paid_at: isSuccess ? new Date().toISOString() : null,
+          processed_at: new Date().toISOString(),
+          webhook_signature: signature || null,
+          metadata: {
+            ...payment.metadata,
+            ResultDesc: stkCallback.ResultDesc,
+            TransactionDate: transactionDate,
+          },
+        })
+        .eq("id", payment.id);
 
-    if (updateError) {
-      console.error("Error updating payment:", updateError);
-      throw updateError;
+      if (error) throw error;
+    }, { maxRetries: 3 });
+
+    if (!paymentUpdateResult.success) {
+      console.error("Error updating payment after retries:", paymentUpdateResult.error);
+      throw paymentUpdateResult.error;
     }
 
     // Update invoice if payment successful
@@ -132,22 +137,84 @@ serve(withRateLimit(
         .single();
 
       if (invoice) {
+        const outstandingBalance = invoice.total_amount - (invoice.paid_amount || 0);
+
+        // SECURITY: Validate payment amount
+        // Allow small tolerance for rounding errors (1 KES, NGN, etc.)
+        const TOLERANCE = 1;
+        if (amount > outstandingBalance + TOLERANCE) {
+          console.error('M-Pesa payment amount validation failed:', {
+            invoice_id: invoice.id,
+            payment_id: payment.id,
+            payment_amount: amount,
+            outstanding_balance: outstandingBalance,
+            overpayment: amount - outstandingBalance,
+            mpesa_receipt: mpesaReceiptNumber,
+          });
+
+          // Log suspicious transaction to security audit
+          await supabase.from('security_audit_log').insert({
+            event_type: 'payment_amount_mismatch',
+            tenant_id: invoice.tenant_id,
+            metadata: {
+              invoice_id: invoice.id,
+              payment_id: payment.id,
+              payment_amount: amount,
+              outstanding_balance: outstandingBalance,
+              overpayment: amount - outstandingBalance,
+              mpesa_receipt: mpesaReceiptNumber,
+              checkout_request_id: stkCallback.CheckoutRequestID,
+            },
+            severity: 'high',
+            description: 'M-Pesa payment amount exceeds outstanding invoice balance',
+          });
+
+          return new Response(
+            JSON.stringify({
+              error: 'Payment amount exceeds invoice balance',
+              success: false,
+              requires_review: true,
+            }),
+            {
+              status: 400,
+              headers: { ...corsHeaders, "Content-Type": "application/json" }
+            }
+          );
+        }
+
         const newPaidAmount = (invoice.paid_amount || 0) + amount;
-        const newStatus = newPaidAmount >= invoice.total_amount ? "paid" : "pending";
+        const newBalance = invoice.total_amount - newPaidAmount;
+        const newStatus = newBalance <= 0 ? "paid" : newPaidAmount > 0 ? "partial" : "pending";
 
-        await supabase
-          .from("invoices")
-          .update({
-            paid_amount: newPaidAmount,
-            status: newStatus,
-          })
-          .eq("id", invoice.id);
+        // Update invoice with retry logic
+        const invoiceUpdateResult = await withRetry(async () => {
+          const { error } = await supabase
+            .from("invoices")
+            .update({
+              paid_amount: newPaidAmount,
+              balance: newBalance,
+              status: newStatus,
+            })
+            .eq("id", invoice.id);
 
-        // Generate receipt
-        await supabase.from("receipts").insert({
-          receipt_number: `RCP-${crypto.randomUUID()}`,
-          payment_id: payment.id,
-        });
+          if (error) throw error;
+        }, { maxRetries: 3 });
+
+        if (!invoiceUpdateResult.success) {
+          console.error("Failed to update invoice after retries:", invoiceUpdateResult.error);
+          throw invoiceUpdateResult.error; // This is critical, so fail the webhook
+        }
+
+        // Generate receipt with retry
+        await withRetry(async () => {
+          const { error } = await supabase.from("receipts").insert({
+            receipt_number: `RCP-${crypto.randomUUID()}`,
+            payment_id: payment.id,
+            tenant_id: invoice.tenant_id,
+          });
+
+          if (error) throw error;
+        }, { maxRetries: 3 });
       }
     }
 

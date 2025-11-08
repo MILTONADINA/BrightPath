@@ -32,7 +32,10 @@ const productionCSP: CSPDirectives = {
   'style-src': [
     "'self'",
     'https://fonts.googleapis.com',
-    "'unsafe-inline'", // Allowed for legacy compatibility, but nonce is preferred
+    // REMOVED: 'unsafe-inline' for better XSS protection
+    // Tailwind CSS compiles to external stylesheets
+    // Dynamic styles use CSS custom properties (--animation-delay, etc.)
+    // Error fallback inline styles are acceptable (catastrophic failure only)
   ],
   'img-src': [
     "'self'",

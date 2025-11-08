@@ -74,7 +74,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
         (v) => v.impact === 'critical' || v.impact === 'serious'
       );
       expect(criticalViolations.length).toBe(0);
-    }, 20000);
+    }, 30000); // Increased timeout for axe-core analysis
 
     it('should have accessible form controls', async () => {
       const StudentsModule = await import('@/pages/Students');

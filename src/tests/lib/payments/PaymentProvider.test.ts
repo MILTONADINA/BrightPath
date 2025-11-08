@@ -6,36 +6,77 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   MPesaProvider,
   MTNMoMoProvider,
-  AirtelMoneyProvider,
   CardProvider,
   BankProvider,
   PaymentManager,
 } from "@/lib/payments/PaymentProvider";
 
+// Create shared mock functions outside the factory
+let mockInvokeFn = vi.fn();
+let mockSelectFn = vi.fn();
+let mockOrFn = vi.fn();
+let mockMaybeSingleFn = vi.fn();
+let mockInsertFn = vi.fn();
+let mockSingleFn = vi.fn();
+
 // Mock Supabase client
-const mockSupabaseFunctions = {
-  invoke: vi.fn(),
-};
-
-const mockSupabaseFrom = vi.fn().mockReturnValue({
-  select: vi.fn().mockReturnThis(),
-  eq: vi.fn().mockReturnThis(),
-  or: vi.fn().mockReturnThis(),
-  maybeSingle: vi.fn(),
-  insert: vi.fn().mockReturnThis(),
-  single: vi.fn(),
+vi.mock("@/integrations/supabase/client.ts", () => {
+  return {
+    supabase: {
+      functions: {
+        invoke: (...args: any[]) => mockInvokeFn(...args),
+      },
+      from: () => ({
+        select: (...args: any[]) => {
+          mockSelectFn(...args);
+          return {
+            or: (...args2: any[]) => {
+              mockOrFn(...args2);
+              return {
+                maybeSingle: mockMaybeSingleFn,
+                single: mockSingleFn,
+              };
+            },
+            eq: (...args2: any[]) => {
+              mockOrFn(...args2);
+              return {
+                maybeSingle: mockMaybeSingleFn,
+                single: mockSingleFn,
+              };
+            },
+            maybeSingle: mockMaybeSingleFn,
+            single: mockSingleFn,
+          };
+        },
+        insert: (...args: any[]) => {
+          mockInsertFn(...args);
+          return {
+            select: (...args2: any[]) => {
+              mockSelectFn(...args2);
+              return {
+                maybeSingle: mockMaybeSingleFn,
+                single: mockSingleFn,
+              };
+            },
+            maybeSingle: mockMaybeSingleFn,
+            single: mockSingleFn,
+          };
+        },
+        eq: mockOrFn,
+        maybeSingle: mockMaybeSingleFn,
+      }),
+    },
+  };
 });
-
-vi.mock("@/integrations/supabase/client.ts", () => ({
-  supabase: {
-    functions: mockSupabaseFunctions,
-    from: mockSupabaseFrom,
-  },
-}));
 
 describe("Payment Providers", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+
+    // Reset mocks to default behaviors
+    mockInvokeFn.mockResolvedValue({ data: {}, error: null });
+    mockMaybeSingleFn.mockResolvedValue({ data: null, error: null });
+    mockSingleFn.mockResolvedValue({ data: null, error: null });
   });
 
   afterEach(() => {
@@ -52,7 +93,7 @@ describe("Payment Providers", () => {
     });
 
     it("should initiate M-Pesa payment successfully", async () => {
-      mockSupabaseFunctions.invoke.mockResolvedValue({
+      mockInvokeFn.mockResolvedValue({
         data: {
           CheckoutRequestID: "test-checkout-id",
           success: true,
@@ -71,7 +112,7 @@ describe("Payment Providers", () => {
       expect(result.success).toBe(true);
       expect(result.transactionId).toBe("test-checkout-id");
       expect(result.provider).toBe("mpesa");
-      expect(mockSupabaseFunctions.invoke).toHaveBeenCalledWith(
+      expect(mockInvokeFn).toHaveBeenCalledWith(
         "initiate-mpesa-payment",
         expect.objectContaining({
           body: expect.objectContaining({
@@ -83,7 +124,7 @@ describe("Payment Providers", () => {
     });
 
     it("should handle M-Pesa initiation error", async () => {
-      mockSupabaseFunctions.invoke.mockResolvedValue({
+      mockInvokeFn.mockResolvedValue({
         data: null,
         error: { message: "Invalid phone number" },
       });
@@ -100,7 +141,7 @@ describe("Payment Providers", () => {
     });
 
     it("should get payment status from database", async () => {
-      mockSupabaseFrom().maybeSingle.mockResolvedValue({
+      mockMaybeSingleFn.mockResolvedValue({
         data: {
           status: "completed",
           amount: 1000,
@@ -124,7 +165,7 @@ describe("Payment Providers", () => {
     });
 
     it("should initiate MTN MoMo payment successfully", async () => {
-      mockSupabaseFunctions.invoke.mockResolvedValue({
+      mockInvokeFn.mockResolvedValue({
         data: {
           referenceId: "test-ref-id",
           success: true,
@@ -160,7 +201,7 @@ describe("Payment Providers", () => {
     const provider = new CardProvider();
 
     it("should initiate card payment successfully", async () => {
-      mockSupabaseFunctions.invoke.mockResolvedValue({
+      mockInvokeFn.mockResolvedValue({
         data: {
           paymentIntentId: "pi_test123",
           clientSecret: "pi_test123_secret",
@@ -209,10 +250,11 @@ describe("Payment Providers", () => {
     const provider = new BankProvider();
 
     it("should create pending bank transfer record", async () => {
-      mockSupabaseFrom().select.mockReturnThis();
-      mockSupabaseFrom().maybeSingle.mockResolvedValue({
+      // BankProvider uses insert().select().maybeSingle() chain
+      mockMaybeSingleFn.mockResolvedValue({
         data: {
           id: "bank-123",
+          payment_reference: "test-transaction-id",
           status: "pending",
         },
         error: null,
@@ -242,7 +284,7 @@ describe("Payment Providers", () => {
 
       manager.registerProvider(mockProvider);
 
-      mockSupabaseFunctions.invoke.mockResolvedValue({
+      mockInvokeFn.mockResolvedValue({
         data: { CheckoutRequestID: "test-id" },
         error: null,
       });

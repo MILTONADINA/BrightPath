@@ -40,7 +40,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         .single();
 
       if (result.error && result.error.code !== 'PGRST116') throw result.error;
-      return result.data;
+      return result.data as any;
     },
   }) as { data: any; isLoading: boolean };
 
@@ -53,7 +53,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         .order("monthly_price", { ascending: true });
 
       if (result.error) throw result.error;
-      return (result.data || []);
+      return (result.data || []) as any[];
     },
   }) as { data: any[] };
 
@@ -67,7 +67,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         .eq("is_active", true);
 
       if (result.error) throw result.error;
-      return (result.data || []);
+      return (result.data || []) as any[];
     },
   }) as { data: any[] };
 
@@ -83,7 +83,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
             billing_cycle: "monthly" as any,
             current_period_start: new Date().toISOString(),
             current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-          }]);
+          }] as any);
         if (error) throw error;
       } else {
         const { error } = await query
@@ -91,7 +91,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
           .update({
             plan_id: planId,
             status: "active" as any,
-          })
+          } as any)
           .eq("tenant_id", tenantId);
         if (error) throw error;
       }

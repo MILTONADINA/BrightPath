@@ -95,7 +95,7 @@ export function EntityForm<TFormValues extends FieldValues = FieldValues>({
 }
 
 // Specialized form variants
-interface InlineFormProps<TFormValues> extends Omit<EntityFormProps<TFormValues>, 'title' | 'description'> {
+interface InlineFormProps<TFormValues extends FieldValues> extends Omit<EntityFormProps<TFormValues>, 'title' | 'description'> {
   title?: string;
   description?: string;
 }

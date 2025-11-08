@@ -79,8 +79,8 @@ export function DepartmentsTab() {
 
       // Count courses per department
       if (coursesResults.data) {
-        coursesResults.data.forEach(item => {
-          if (stats[item.department_id]) {
+        (coursesResults.data as any)?.forEach((item: any) => {
+          if (item.department_id && stats[item.department_id]) {
             stats[item.department_id].coursesCount++;
           }
         });
@@ -185,7 +185,7 @@ export function DepartmentsTab() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {departments.map((dept: unknown) => {
+            {departments.map((dept: any) => {
               const stats = departmentStats?.[dept.id] || { staffCount: 0, coursesCount: 0 };
 
               return (
@@ -242,7 +242,7 @@ export function DepartmentsTab() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setAssigningHOD(dept)}
+                        onClick={() => setAssigningHOD(dept as any)}
                         aria-label="Assign or change Head of Department"
                         title="Assign/Change HOD"
                       >
@@ -252,7 +252,7 @@ export function DepartmentsTab() {
                         variant="ghost"
                         size="sm"
                         onClick={() => {
-                          setEditingDepartment(dept);
+                          setEditingDepartment(dept as any);
                           setShowCreateDialog(true);
                         }}
                         aria-label={`Edit ${dept.name} department`}
@@ -263,7 +263,7 @@ export function DepartmentsTab() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setDeletingDepartment(dept)}
+                        onClick={() => setDeletingDepartment(dept as any)}
                         aria-label={`Delete ${dept.name} department`}
                         title="Delete department"
                       >
@@ -289,13 +289,13 @@ export function DepartmentsTab() {
           setShowCreateDialog(open);
           if (!open) setEditingDepartment(null);
         }}
-        department={editingDepartment}
+        department={editingDepartment || undefined}
       />
 
       <AssignHODDialog
         open={!!assigningHOD}
         onOpenChange={(open) => !open && setAssigningHOD(null)}
-        department={assigningHOD}
+        department={assigningHOD || undefined}
       />
 
       <AlertDialog

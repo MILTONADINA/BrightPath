@@ -22,7 +22,7 @@ export function DeploymentReadinessPanel() {
       const testResults = await validator.runAllChecks();
       setResults(testResults);
       setScore(validator.getScore());
-      
+
       const failed = testResults.filter(r => r.status === 'fail').length;
       if (failed === 0) {
         toast.success("All deployment readiness checks passed!");
@@ -66,7 +66,7 @@ export function DeploymentReadinessPanel() {
       warning: "secondary",
       fail: "destructive"
     };
-    
+
     return (
       <Badge variant={variants[status] || "outline"}>
         {status.toUpperCase()}
@@ -89,8 +89,8 @@ export function DeploymentReadinessPanel() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
-            <Button 
-              onClick={runTests} 
+            <Button
+              onClick={runTests}
               disabled={isRunning}
               className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px] text-base sm:text-sm touch-manipulation"
             >
@@ -108,8 +108,8 @@ export function DeploymentReadinessPanel() {
             </Button>
 
             {results.length > 0 && (
-              <Button 
-                onClick={downloadReport} 
+              <Button
+                onClick={downloadReport}
                 variant="outline"
                 className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px] text-base sm:text-sm touch-manipulation"
               >
@@ -126,7 +126,7 @@ export function DeploymentReadinessPanel() {
                 <span className="text-2xl sm:text-xl md:text-2xl font-bold">{score}%</span>
               </div>
               <Progress value={score} className="h-3 sm:h-2" />
-              
+
               <div className="grid grid-cols-3 gap-4 sm:gap-3 pt-3 sm:pt-2">
                 <div className="text-center">
                   <div className="text-2xl sm:text-xl md:text-2xl font-bold text-green-600">{passedCount}</div>
@@ -148,8 +148,8 @@ export function DeploymentReadinessPanel() {
             <Alert>
               <CheckCircle className="h-4 w-4" />
               <AlertDescription>
-                {warningCount === 0 
-                  ? "✅ Your application is ready for production deployment!" 
+                {warningCount === 0
+                  ? "✅ Your application is ready for production deployment!"
                   : "⚠️ Your application is ready with some warnings. Review them before deploying."}
               </AlertDescription>
             </Alert>
@@ -169,7 +169,7 @@ export function DeploymentReadinessPanel() {
       {results.length > 0 && (
         <div className="space-y-4">
           <h3 className="text-lg font-semibold">Test Results</h3>
-          
+
           {results.map((result, index) => (
             <Card key={index}>
               <CardHeader className="pb-3">
@@ -183,8 +183,8 @@ export function DeploymentReadinessPanel() {
               </CardHeader>
               <CardContent className="space-y-2">
                 <p className="text-sm text-muted-foreground">{result.message}</p>
-                
-                {(result.details as any) && (
+
+                {result.details && (
                   <details className="text-xs">
                     <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
                       View details
@@ -234,7 +234,7 @@ export function DeploymentReadinessPanel() {
 
             <Alert>
               <AlertDescription className="text-xs">
-                <strong>Note:</strong> This app uses Lovable Cloud (Supabase) for backend services. 
+                <strong>Note:</strong> This app uses Lovable Cloud (Supabase) for backend services.
                 To deploy elsewhere, you'll need to either:
                 <br />• Keep using the same Supabase project (recommended)
                 <br />• Migrate to your own Supabase instance

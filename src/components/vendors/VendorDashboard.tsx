@@ -14,11 +14,30 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
 
+interface TenantRow {
+  id: string;
+  name: string;
+  country_code: string | null;
+  tier: string;
+  active: boolean;
+  created_at: string;
+  schools: { count: number }[] | null;
+}
+
+interface TransferRequestRow {
+  id: string;
+  new_email: string;
+  reason: string | null;
+  created_at: string;
+  tenant: { name: string } | null;
+  requester: { full_name: string } | null;
+}
+
 export function VendorDashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: tenants, isLoading: tenantsLoading } = useQuery({
+  const { data: tenants, isLoading: tenantsLoading } = useQuery<TenantRow[]>({
     queryKey: ['vendor-tenants'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -30,11 +49,11 @@ export function VendorDashboard() {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      return data;
+      return data as TenantRow[];
     },
   });
 
-  const { data: transferRequests, isLoading: requestsLoading } = useQuery({
+  const { data: transferRequests, isLoading: requestsLoading } = useQuery<TransferRequestRow[]>({
     queryKey: ['transfer-requests'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -48,7 +67,7 @@ export function VendorDashboard() {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      return data;
+      return data as TransferRequestRow[];
     },
   });
 
@@ -156,7 +175,7 @@ export function VendorDashboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {transferRequests.map((request: unknown) => (
+                {transferRequests.map((request) => (
                   <TableRow key={request.id}>
                     <TableCell className="font-medium">{request.tenant?.name}</TableCell>
                     <TableCell>{request.requester?.full_name}</TableCell>
@@ -210,7 +229,7 @@ export function VendorDashboard() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {tenants?.map((tenant: unknown) => (
+              {tenants?.map((tenant) => (
                 <TableRow key={tenant.id}>
                   <TableCell className="font-medium">{tenant.name}</TableCell>
                   <TableCell>{tenant.country_code}</TableCell>

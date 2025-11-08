@@ -31,7 +31,7 @@ export function PendingInvitationsTab() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("user_invitations_v2")
-        .select("id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, created_at, expires_at, accepted_at, tenant_note")
+        .select("id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, created_at, expires_at, accepted_at, tenant_note, temp_password")
         .eq("status", "pending")
         .order("created_at", { ascending: false });
 
@@ -157,14 +157,14 @@ export function PendingInvitationsTab() {
                         {user?.id === invite.invited_by ? (
                           <div className="flex items-center gap-2">
                             <code className="text-xs bg-muted px-2 py-1 rounded font-mono">
-                              {(invite as any).temp_password || 'N/A'}
+                              {invite.temp_password || 'N/A'}
                             </code>
-                            {(invite as any).temp_password && (
+                            {invite.temp_password && (
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 className="h-6 w-6 p-0"
-                                onClick={() => copyToClipboard((invite as any).temp_password, invite.id)}
+                                onClick={() => copyToClipboard(invite.temp_password!, invite.id)}
                                 aria-label="Copy temporary password"
                               >
                                 {copiedId === invite.id ? (

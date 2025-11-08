@@ -300,7 +300,7 @@ export function StudentImport({
 
           const { error: profileError, data: profileData } = await supabase
             .from("profiles")
-            .insert([profileInsert as any])
+            .insert(profileInsert)
             .select()
             .single();
 

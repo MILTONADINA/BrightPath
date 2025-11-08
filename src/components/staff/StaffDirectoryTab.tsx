@@ -88,7 +88,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
     }
   };
 
-  
+
 
   const getInitials = (name: string) => {
     return name
@@ -251,7 +251,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleEdit(member as any)}
+                          onClick={() => handleEdit(member)}
                           aria-label="Edit staff member"
                         >
                           <Edit className="h-4 w-4" aria-hidden="true" />
@@ -280,7 +280,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
           setIsCreateDialogOpen(open);
           if (!open) setEditingStaff(null);
         }}
-        staff={editingStaff as any}
+        staff={editingStaff || undefined}
       />
 
       <ConfirmationDialog

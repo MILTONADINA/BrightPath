@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Label } from "@/components/ui/label";
+import type { AppRole } from "@/types/supabase-helpers";
 
 interface ManageRolesDialogProps {
   open: boolean;
@@ -73,8 +74,8 @@ export function ManageRolesDialog({
           user_id: staffId,
           tenant_id: profile.tenant_id,
           school_id: profile.school_id,
-          role: role as any,
-        })) as any
+          role: role as AppRole,
+        }))
       );
 
       if (error) throw error;

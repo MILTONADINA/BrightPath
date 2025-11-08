@@ -49,7 +49,7 @@ export function MpesaIntegrationCard() {
         `)
         .eq("tenant_id", profile?.tenant_id as string)
         .maybeSingle();
-      
+
       if (error && error.code !== "PGRST116") throw error;
       return data;
     },
@@ -87,7 +87,7 @@ export function MpesaIntegrationCard() {
       } else {
         const { error } = await supabase
           .from("mpesa_settings")
-          .insert([payload as any]);
+          .insert(payload);
         if (error) throw error;
       }
     },
@@ -146,8 +146,8 @@ export function MpesaIntegrationCard() {
                 Not Configured
               </Badge>
             )}
-            <Switch 
-              checked={settings?.is_enabled ?? false} 
+            <Switch
+              checked={settings?.is_enabled ?? false}
               onCheckedChange={handleToggle}
               disabled={!isConfigured || saveMutation.isPending}
             />
@@ -165,9 +165,9 @@ export function MpesaIntegrationCard() {
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
                 Configure your Safaricom M-Pesa Daraja API credentials. Get them from the{" "}
-                <a 
-                  href={getExternalLink('safaricom', 'developer')} 
-                  target="_blank" 
+                <a
+                  href={getExternalLink('safaricom', 'developer')}
+                  target="_blank"
                   rel="noopener noreferrer"
                   className="underline"
                 >
@@ -211,9 +211,9 @@ export function MpesaIntegrationCard() {
 
               <div className="space-y-2">
                 <Label htmlFor="passkey">Passkey *</Label>
-                <Input 
-                  id="passkey" 
-                  type="password" 
+                <Input
+                  id="passkey"
+                  type="password"
                   placeholder="Enter passkey"
                   value={formData.passkey}
                   onChange={(e) => setFormData({ ...formData, passkey: e.target.value })}
@@ -230,8 +230,8 @@ export function MpesaIntegrationCard() {
               </div>
             </div>
 
-            <Button 
-              className="w-full" 
+            <Button
+              className="w-full"
               onClick={handleSave}
               disabled={saveMutation.isPending || !isConfigured}
             >

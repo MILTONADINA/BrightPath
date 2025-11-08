@@ -5,6 +5,15 @@
 
 import { useEffect } from "react";
 
+declare global {
+  interface Window {
+    grecaptcha?: {
+      ready: (callback: () => void) => void;
+      execute: (siteKey: string, options: { action: string }) => Promise<string>;
+    };
+  }
+}
+
 const SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
 
 export function useRecaptcha() {
@@ -33,7 +42,7 @@ export function useRecaptcha() {
     }
 
     return new Promise((resolve) => {
-      if (typeof (window as any).grecaptcha === "undefined") {
+      if (typeof window.grecaptcha === "undefined") {
         // Only warn in development
         if (import.meta.env.DEV) {
           import("@/lib/production-logger").then(({ prodConsole }) => {
@@ -44,8 +53,8 @@ export function useRecaptcha() {
         return;
       }
 
-      (window as any).grecaptcha.ready(() => {
-        (window as any).grecaptcha
+      window.grecaptcha.ready(() => {
+        window.grecaptcha!
           .execute(SITE_KEY, { action })
           .then((token: string) => resolve(token))
           .catch(() => resolve(null));

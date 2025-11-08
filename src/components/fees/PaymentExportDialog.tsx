@@ -20,6 +20,7 @@ import { exportPayments } from "@/lib/exportUtils";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Checkbox } from "@/components/ui/checkbox";
+import type { PaymentMethod, PaymentStatus } from "@/types/supabase-helpers";
 
 const exportSchema = z.object({
   startDate: z.date().optional(),
@@ -103,10 +104,10 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
         query = query.lte("created_at", endOfDay.toISOString());
       }
       if (validated.status) {
-        query = query.eq("status", validated.status as any);
+        query = query.eq("status", validated.status as PaymentStatus);
       }
       if (validated.method) {
-        query = query.eq("method", validated.method as any);
+        query = query.eq("method", validated.method as PaymentMethod);
       }
 
       query = query.order("created_at", { ascending: false });
@@ -128,14 +129,14 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
           .from("enrollments")
           .select("student_id")
           .eq("class_section_id", validated.classId);
-        
+
         const studentIds = new Set((enrollments || []).map(e => e.student_id));
-        
+
         const { data: relatedInvoices } = await supabase
           .from("invoices")
           .select("id")
           .in("student_id", Array.from(studentIds));
-        
+
         const invoiceIds = new Set((relatedInvoices || []).map(inv => inv.id));
         filteredPayments = payments.filter(p => p.invoice_id && invoiceIds.has(p.invoice_id));
       }
@@ -160,7 +161,7 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
       exportPayments(exportData);
       toast.success(`Exported ${filteredPayments.length} payment(s)`);
       onOpenChange(false);
-      
+
       // Reset filters
       setStartDate(undefined);
       setEndDate(undefined);

@@ -25,20 +25,12 @@ import { prodConsole } from "@/lib/production-logger";
 import { Search, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import type { StaffMember } from "@/types/common";
 
 interface CreateStaffDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  staff?: Partial<{
-    id: string;
-    user_id: string;
-    full_name: string;
-    email: string;
-    phone: string;
-    role: string;
-    department_id: string;
-    hire_date: string;
-  }>;
+  staff?: StaffMember | null;
 }
 
 export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDialogProps) {
@@ -56,7 +48,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
     hire_date: "",
     salary: "",
     qualifications: "",
-    
+
     // Profile data
     full_name: "",
     email: "",
@@ -74,21 +66,20 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
 
   useEffect(() => {
     if (staff) {
-      const staffData = staff as any;
       setFormData({
-        employee_id: staffData.employee_id || "",
-        role: staffData.role || "teacher",
-        department_id: staffData.department_id || "",
-        hire_date: staffData.hire_date || "",
-        salary: staffData.salary?.toString() || "",
-        qualifications: staffData.qualifications || "",
-        full_name: staffData.profiles?.full_name || "",
-        email: staffData.profiles?.email || "",
-        phone: staffData.profiles?.phone || "",
-        date_of_birth: staffData.profiles?.date_of_birth || "",
-        address: staffData.profiles?.address || "",
-        emergency_contact_name: staffData.profiles?.emergency_contact_name || "",
-        emergency_contact_phone: staffData.profiles?.emergency_contact_phone || "",
+        employee_id: staff.employee_number || "",
+        role: "teacher",
+        department_id: staff.department_id || "",
+        hire_date: staff.hire_date || "",
+        salary: "",
+        qualifications: staff.qualification || "",
+        full_name: staff.profiles?.full_name || "",
+        email: staff.profiles?.email || "",
+        phone: staff.profiles?.phone || "",
+        date_of_birth: "",
+        address: "",
+        emergency_contact_name: "",
+        emergency_contact_phone: "",
       });
     } else {
       setFormData({
@@ -132,9 +123,9 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
     try {
       if (staff) {
         await updateMutation.mutateAsync({
-          id: (staff as any).id,
-          staff: staffData as any,
-          profile: profileData as any,
+          id: staff.id,
+          staff: staffData,
+          profile: profileData,
         });
       } else {
         await createMutation.mutateAsync({
@@ -277,7 +268,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground">
-                    {departments?.length === 0 
+                    {departments?.length === 0
                       ? "Create departments from the Staff page to organize staff members"
                       : "Assign staff to a department for better organization"}
                   </p>
@@ -346,7 +337,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                 <p className="text-sm text-muted-foreground">
                   Assign subjects and classes to this teacher. You can also do this later via the Timetable.
                 </p>
-                
+
                 {/* Courses */}
                 <div className="space-y-2">
                   <Label>Subjects/Courses</Label>
@@ -359,7 +350,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                       className="pl-10"
                     />
                   </div>
-                  
+
                   {/* Selected Courses */}
                   {selectedCourses.length > 0 && (
                     <div className="flex flex-wrap gap-2 p-2 border rounded-md">
@@ -377,7 +368,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                       })}
                     </div>
                   )}
-                  
+
                   {/* Course List */}
                   {courseSearch && (
                     <ScrollArea className="h-48 border rounded-md">
@@ -423,7 +414,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                       className="pl-10"
                     />
                   </div>
-                  
+
                   {/* Selected Classes */}
                   {selectedClasses.length > 0 && (
                     <div className="flex flex-wrap gap-2 p-2 border rounded-md">
@@ -441,7 +432,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                       })}
                     </div>
                   )}
-                  
+
                   {/* Class List */}
                   {classSearch && (
                     <ScrollArea className="h-48 border rounded-md">

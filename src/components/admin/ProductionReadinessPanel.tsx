@@ -45,13 +45,13 @@ function QuickValidationPanel() {
     try {
       const validationResults = await validator.runAllChecks();
       setResults(validationResults);
-      
+
       const failed = validationResults.filter(r => r.status === 'fail').length;
-      
+
       toast({
         title: failed === 0 ? "Validation Complete" : "Issues Found",
-        description: failed === 0 
-          ? "System is ready for production" 
+        description: failed === 0
+          ? "System is ready for production"
           : `${failed} critical issues need attention`,
         variant: failed === 0 ? "default" : "destructive"
       });
@@ -97,7 +97,7 @@ function QuickValidationPanel() {
       warning: "secondary",
       fail: "destructive"
     };
-    
+
     return (
       <Badge variant={variants[status]} className="ml-2">
         {status.toUpperCase()}
@@ -136,7 +136,7 @@ function QuickValidationPanel() {
               </>
             )}
           </Button>
-          
+
           {results.length > 0 && (
             <Button
               onClick={downloadReport}
@@ -181,7 +181,7 @@ function QuickValidationPanel() {
                     <p className="text-sm text-muted-foreground mb-2">
                       {result.message}
                     </p>
-                    {(result.details as any) && (
+                    {result.details && (
                       <details className="text-xs">
                         <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
                           View details

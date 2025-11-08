@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useRecordPayment } from "@/hooks/useFees";
 import { Invoice } from "@/types/common";
 import { PaymentMethodSelector, PaymentMethod } from "./PaymentMethodSelector";
+import type { PaymentMethod as DbPaymentMethod } from "@/types/supabase-helpers";
 
 interface RecordPaymentDialogProps {
   open: boolean;
@@ -47,7 +48,7 @@ export function RecordPaymentDialog({
     await recordPaymentMutation.mutateAsync({
       invoice_id: invoice.id,
       amount: formData.amount,
-      method: formData.method as any, // PaymentMethod includes stripe which DB doesn't
+      method: formData.method as DbPaymentMethod,
       payment_reference: paymentRef,
       status: "completed",
       paid_at: new Date().toISOString(),

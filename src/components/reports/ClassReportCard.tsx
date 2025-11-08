@@ -179,7 +179,7 @@ export function ClassReportCard() {
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {classes?.map((cls: any) => (
+                  {classes?.map((cls) => (
                     <SelectItem key={cls.id} value={cls.id}>
                       {cls.name}
                     </SelectItem>
@@ -195,7 +195,7 @@ export function ClassReportCard() {
                   <SelectValue placeholder="Select term" />
                 </SelectTrigger>
                 <SelectContent>
-                  {terms?.map((term: any) => (
+                  {terms?.map((term) => (
                     <SelectItem key={term.id} value={term.id}>
                       {term.name}
                     </SelectItem>

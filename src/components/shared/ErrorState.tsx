@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -10,6 +11,7 @@ interface ErrorStateProps {
   retryLabel?: string;
   showDetails?: boolean;
   className?: string;
+  children?: ReactNode;
 }
 
 export function ErrorState({
@@ -20,6 +22,7 @@ export function ErrorState({
   retryLabel = "Try again",
   showDetails = false,
   className = "",
+  children,
 }: ErrorStateProps) {
   const errorMessage = error instanceof Error ? error.message : message || "An unexpected error occurred";
 
@@ -48,6 +51,8 @@ export function ErrorState({
               </Button>
             </div>
           )}
+          
+          {children}
         </AlertDescription>
       </Alert>
     </div>

@@ -1,11 +1,11 @@
 import { ReactNode } from "react";
-import { UseFormReturn } from "react-hook-form";
+import { UseFormReturn, FieldValues } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 
-interface EntityFormProps<TFormValues> {
+interface EntityFormProps<TFormValues extends FieldValues> {
   form: UseFormReturn<TFormValues>;
   onSubmit: (values: TFormValues) => void | Promise<void>;
   title: string;
@@ -20,7 +20,7 @@ interface EntityFormProps<TFormValues> {
   footerActions?: ReactNode;
 }
 
-export function EntityForm<TFormValues extends Record<string, unknown>>({
+export function EntityForm<TFormValues extends FieldValues = FieldValues>({
   form,
   onSubmit,
   title,
@@ -100,7 +100,7 @@ interface InlineFormProps<TFormValues> extends Omit<EntityFormProps<TFormValues>
   description?: string;
 }
 
-export function InlineEntityForm<TFormValues extends Record<string, unknown>>({
+export function InlineEntityForm<TFormValues extends FieldValues = FieldValues>({
   form,
   onSubmit,
   children,
@@ -137,7 +137,7 @@ export function InlineEntityForm<TFormValues extends Record<string, unknown>>({
 }
 
 // Multi-step form wrapper
-interface MultiStepFormProps<TFormValues> {
+interface MultiStepFormProps<TFormValues extends FieldValues> {
   form: UseFormReturn<TFormValues>;
   currentStep: number;
   totalSteps: number;
@@ -151,7 +151,7 @@ interface MultiStepFormProps<TFormValues> {
   className?: string;
 }
 
-export function MultiStepEntityForm<TFormValues extends Record<string, unknown>>({
+export function MultiStepEntityForm<TFormValues extends FieldValues = FieldValues>({
   form,
   currentStep,
   totalSteps,

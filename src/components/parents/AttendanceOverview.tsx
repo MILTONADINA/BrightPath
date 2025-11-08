@@ -6,7 +6,7 @@ interface AttendanceOverviewProps {
   studentId: string;
 }
 
-export function AttendanceOverview({ studentId }: AttendanceOverviewProps) {
+export function AttendanceOverview({ studentId: _studentId }: AttendanceOverviewProps) {
   // Mock data - in real app, fetch from API
   const attendanceData = {
     present: 45,

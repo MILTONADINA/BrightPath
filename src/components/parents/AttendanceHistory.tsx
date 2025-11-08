@@ -17,12 +17,6 @@ interface AttendanceHistoryProps {
 
 export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
 
-  // Mock data for demonstration
-  const mockStudents = [
-    { id: "1", name: "John Kamau", class: "Form 1 East", admissionNumber: "2024/001" },
-    { id: "2", name: "Sarah Wanjiku", class: "Form 2 West", admissionNumber: "2024/002" },
-  ];
-
   const mockAttendance = [
     {
       date: "2024-01-15",

@@ -11,7 +11,7 @@ interface FeePaymentCardProps {
   studentId: string;
 }
 
-export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
+export function FeePaymentCard({ studentId: _studentId }: FeePaymentCardProps) {
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
 
   // Mock data - in real app, fetch from API

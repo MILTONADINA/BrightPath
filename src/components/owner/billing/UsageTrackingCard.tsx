@@ -8,7 +8,7 @@ interface UsageTrackingCardProps {
   planInstance?: PlanInstance;
 }
 
-export function UsageTrackingCard({ planInstance }: UsageTrackingCardProps) {
+export function UsageTrackingCard({ planInstance: _planInstance }: UsageTrackingCardProps) {
   // Mock usage data - would come from actual usage tracking
   const usageMetrics = [
     {

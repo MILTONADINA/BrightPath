@@ -68,7 +68,6 @@ export function PrincipalTransferRequests() {
   const { data: requests, isLoading } = useQuery({
     queryKey: ["principal-transfer-requests"],
     queryFn: async () => {
-      // @ts-expect-error - New table not in types yet
       const { data, error } = await supabase
         .from("principal_transfer_requests")
         .select(

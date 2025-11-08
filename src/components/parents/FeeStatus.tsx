@@ -16,7 +16,7 @@ interface FeeStatusProps {
   studentId: string;
 }
 
-export function FeeStatus({ studentId }: FeeStatusProps) {
+export function FeeStatus({ studentId: _studentId }: FeeStatusProps) {
   // Mock data for demonstration
   const feeSummary = {
     totalFees: 150000,

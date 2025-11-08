@@ -32,7 +32,10 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
     queryKey: ["staff", searchQuery, roleFilter],
     queryFn: async () => {
       // Build existing staff list based on roles table
-      let staffList: unknown[] = [];
+      type RoleRow = { user_id: string; role: string; school_id: string };
+      type ProfileRow = { id: string; full_name: string; email: string; phone: string };
+
+      let staffList: any[] = [];
       if (profile?.school_id) {
         const { data: rolesData, error: rolesError } = await supabase
           .from('user_roles')
@@ -40,7 +43,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
           .eq('school_id', profile.school_id);
         if (!rolesError && rolesData && rolesData.length > 0) {
           const byUser: Record<string, string[]> = {};
-          rolesData.forEach((r: unknown) => {
+          (rolesData as RoleRow[]).forEach((r) => {
             byUser[r.user_id] = byUser[r.user_id] || [];
             if (!byUser[r.user_id].includes(r.role)) byUser[r.user_id].push(r.role);
           });
@@ -49,9 +52,9 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
             const { data: profs, error: profErr } = await supabase
               .from('profiles')
               .select('id, full_name, email, phone')
-              .in('id', userIds as unknown);
+              .in('id', userIds as string[]);
             if (!profErr && profs) {
-              staffList = profs.map((p: unknown) => ({
+              staffList = (profs as ProfileRow[]).map((p) => ({
                 id: p.id,
                 full_name: p.full_name,
                 email: p.email,
@@ -65,17 +68,16 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
 
       // Apply client-side filters to existing staff
       if (roleFilter !== 'all') {
-        staffList = staffList.filter((s: unknown) => s.roles.includes(roleFilter));
+        staffList = staffList.filter((s) => (s.roles as string[]).includes(roleFilter));
       }
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
         staffList = staffList.filter(
-          (s: unknown) =>
+          (s) =>
             (s.full_name || '').toLowerCase().includes(q) ||
             (s.email || '').toLowerCase().includes(q)
         );
       }
-
 
       // Pending invitations for staff roles (using correct role IDs)
       const staffRoles = ['admin','principal','teacher','finance','exam_officer','hod'];
@@ -83,13 +85,24 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
         .from('user_invitations_v2')
         .select('id, username, display_name, email, phone, role, status, temp_password, created_at')
         .eq('status','pending')
-        .in('role', staffRoles as unknown);
+        .in('role', staffRoles as string[]);
       if (invitesError) {
         // If RLS blocks invites, just return staff
         return staffList;
       }
 
-      let invites = (invitesData || []).map((inv: unknown) => ({
+      type InviteRow = {
+        id: string;
+        username: string | null;
+        display_name: string;
+        email: string | null;
+        phone: string | null;
+        role: string;
+        temp_password?: string | null;
+        created_at: string;
+      };
+
+      let invites = ((invitesData || []) as InviteRow[]).map((inv) => ({
         id: `invite-${inv.id}`,
         full_name: inv.display_name,
         username: inv.username,
@@ -103,11 +116,11 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
 
       // Apply client-side filters to invites
       if (roleFilter !== 'all') {
-        invites = invites.filter((i: unknown) => i.roles.includes(roleFilter));
+        invites = invites.filter((i) => (i.roles as string[]).includes(roleFilter));
       }
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
-        invites = invites.filter((i: unknown) =>
+        invites = invites.filter((i) =>
           (i.full_name || '').toLowerCase().includes(q) ||
           (i.email || '').toLowerCase().includes(q)
         );
@@ -157,7 +170,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-              {staff.map((member: unknown) => (
+              {staff.map((member: any) => (
                 <TableRow key={member.id}>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">
@@ -176,7 +189,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                   <TableCell>{member.phone || "—"}</TableCell>
                   <TableCell>
                     <div className="flex gap-1 flex-wrap">
-                      {member.roles.map((role: string) => (
+                      {(member.roles as string[]).map((role: string) => (
                         <Badge key={role} variant="secondary">
                           {role.replace("_", " ")}
                         </Badge>
@@ -194,7 +207,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                           variant="ghost"
                           className="h-6 w-6 p-0"
                           onClick={() => {
-                            navigator.clipboard.writeText(member.temp_password);
+                            navigator.clipboard.writeText(member.temp_password as string);
                           }}
                         >
                           <span className="sr-only">Copy password</span>

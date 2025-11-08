@@ -23,8 +23,8 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
 
   const { data: subscription, isLoading: isLoadingSub } = useQuery({
     queryKey: ["tenant-subscription", tenantId],
-    queryFn: async (): Promise<any> => {
-      const result = await query
+    queryFn: async () => {
+      const result: any = await query
         .from("tenant_subscription")
         .select(`
           *,
@@ -46,8 +46,8 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
 
   const { data: plans } = useQuery({
     queryKey: ["subscription-plans"],
-    queryFn: async (): Promise<any[]> => {
-      const result = await query
+    queryFn: async () => {
+      const result: any = await query
         .from("subscription_plans")
         .select("id, tier_name, display_name, description, monthly_price, annual_price, trial_days, is_active, sort_order, metadata, created_at, updated_at")
         .order("monthly_price", { ascending: true });
@@ -59,8 +59,8 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
 
   const { data: addons } = useQuery({
     queryKey: ["tenant-addons", tenantId],
-    queryFn: async (): Promise<any[]> => {
-      const result = await query
+    queryFn: async () => {
+      const result: any = await query
         .from("tenant_addons")
         .select("id, tenant_id, addon_key, is_active, limit_value, price, starts_at, ends_at, metadata, created_at, updated_at")
         .eq("tenant_id", tenantId)
@@ -74,7 +74,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
   const updateSubscription = useMutation({
     mutationFn: async (planId: string) => {
       if (!subscription) {
-        const { error } = await query
+        const result: any = await query
           .from("tenant_subscription")
           .insert([{
             tenant_id: tenantId,
@@ -84,16 +84,16 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
             current_period_start: new Date().toISOString(),
             current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
           }] as any);
-        if (error) throw error;
+        if (result.error) throw result.error;
       } else {
-        const { error } = await query
+        const result: any = await query
           .from("tenant_subscription")
           .update({
             plan_id: planId,
             status: "active" as any,
           } as any)
           .eq("tenant_id", tenantId);
-        if (error) throw error;
+        if (result.error) throw result.error;
       }
     },
     onSuccess: () => {

@@ -19,10 +19,11 @@ export function FinancialReportCard() {
   const { data: terms } = useQuery({
     queryKey: ["academic-years", profile?.school_id],
     queryFn: async () => {
+      if (!profile?.school_id) return [];
       const { data, error } = await supabase
         .from("academic_years")
         .select("id, name")
-        .eq("school_id", profile?.school_id)
+        .eq("school_id", profile.school_id)
         .order("name", { ascending: false });
       
       if (error) throw error;
@@ -35,7 +36,7 @@ export function FinancialReportCard() {
   const { data: financialData, isLoading } = useQuery({
     queryKey: ["financial-report", selectedTerm, profile?.school_id],
     queryFn: async () => {
-      if (!selectedTerm) return null;
+      if (!selectedTerm || !profile?.school_id) return null;
 
       const { data: invoices, error } = await supabase
         .from("invoices")
@@ -53,7 +54,7 @@ export function FinancialReportCard() {
           )
         `)
         .eq("term_id", selectedTerm)
-        .eq("students.profiles.school_id", profile?.school_id);
+        .eq("students.profiles.school_id", profile.school_id);
 
       if (error) throw error;
 
@@ -66,7 +67,7 @@ export function FinancialReportCard() {
       const paidCount = invoices?.filter(inv => inv.status === 'paid').length || 0;
       const pendingCount = invoices?.filter(inv => inv.status === 'pending').length || 0;
       const overdueCount = invoices?.filter(inv => 
-        inv.status === 'pending' && new Date(inv.due_date) < new Date()
+        inv.status === 'pending' && inv.due_date && new Date(inv.due_date) < new Date()
       ).length || 0;
 
       return {
@@ -89,7 +90,7 @@ export function FinancialReportCard() {
       return;
     }
 
-    const exportData = financialData.invoices.map((inv: unknown) => ({
+    const exportData = financialData.invoices.map((inv: any) => ({
       Student: inv.students?.profiles?.full_name || 'N/A',
       'Total Amount': inv.total_amount,
       'Paid Amount': inv.paid_amount,

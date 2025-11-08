@@ -24,7 +24,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
   const { data: subscription, isLoading: isLoadingSub } = useQuery({
     queryKey: ["tenant-subscription", tenantId],
     queryFn: async () => {
-      const result: any = await query
+      const result: any = await (query as any)
         .from("tenant_subscription")
         .select(`
           *,
@@ -47,7 +47,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
   const { data: plans } = useQuery({
     queryKey: ["subscription-plans"],
     queryFn: async () => {
-      const result: any = await query
+      const result: any = await (query as any)
         .from("subscription_plans")
         .select("id, tier_name, display_name, description, monthly_price, annual_price, trial_days, is_active, sort_order, metadata, created_at, updated_at")
         .order("monthly_price", { ascending: true });
@@ -60,7 +60,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
   const { data: addons } = useQuery({
     queryKey: ["tenant-addons", tenantId],
     queryFn: async () => {
-      const result: any = await query
+      const result: any = await (query as any)
         .from("tenant_addons")
         .select("id, tenant_id, addon_key, is_active, limit_value, price, starts_at, ends_at, metadata, created_at, updated_at")
         .eq("tenant_id", tenantId)
@@ -86,13 +86,13 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
           }] as any);
         if (result.error) throw result.error;
       } else {
-        const result: any = await query
-          .from("tenant_subscription")
-          .update({
-            plan_id: planId,
-            status: "active" as any,
-          } as any)
-          .eq("tenant_id", tenantId);
+      const result: any = await (query as any)
+        .from("tenant_subscription")
+        .update({
+          plan_id: planId,
+          status: "active" as any,
+        } as any)
+        .eq("tenant_id", tenantId);
         if (result.error) throw result.error;
       }
     },

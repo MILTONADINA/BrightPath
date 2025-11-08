@@ -22,13 +22,13 @@ export function AttendanceReportCard() {
     queryKey: ["class-sections", profile?.school_id],
     queryFn: async (): Promise<any[]> => {
       if (!profile?.school_id) return [];
-      const result = await query.from("class_sections")
+      const result: any = await (query as any).from("class_sections")
         .select("id, name")
         .eq("school_id", profile.school_id)
         .order("name");
       
       if (result.error) throw result.error;
-      return result.data || [];
+      return (result.data || []) as any[];
     },
     enabled: !!profile?.school_id
   });
@@ -41,7 +41,7 @@ export function AttendanceReportCard() {
       if (!selectedClass || !startDate || !endDate) return null;
 
       // Get students in the class
-      const enrollResult: any = await query.from("enrollments")
+      const enrollResult: any = await (query as any).from("enrollments")
         .select("student_id, students(id, profile_id)")
         .eq("class_section_id", selectedClass);
 
@@ -53,7 +53,7 @@ export function AttendanceReportCard() {
       const studentIds = enrollments.map(e => e.student_id);
       
       // Get student profiles separately
-      const profileResult: any = await query.from("profiles")
+      const profileResult: any = await (query as any).from("profiles")
         .select("id, full_name")
         .in("id", enrollments.map(e => e.students?.profile_id).filter(Boolean) as string[]);
 
@@ -62,7 +62,7 @@ export function AttendanceReportCard() {
       const profileMap = new Map(profiles.map(p => [p.id, p.full_name]));
 
       // Get attendance records
-      const attendanceResult: any = await query.from("attendance_records")
+      const attendanceResult: any = await (query as any).from("attendance_records")
         .select("student_id, status, created_at")
         .in("student_id", studentIds)
         .gte("created_at", startDate)

@@ -220,9 +220,12 @@ function AttendanceNotificationDialog({ open, onOpenChange, alert }: AttendanceN
     <CreateCommunicationDialog
       open={open}
       onOpenChange={onOpenChange}
-      initialSubject={prefilled.subject}
-      initialBody={prefilled.body}
-      initialRecipientType={prefilled.recipientType}
+      initialMessage={{
+        parentId: "",
+        subject: prefilled.subject,
+        body: prefilled.body,
+        recipientType: prefilled.recipientType,
+      }}
     />
   );
 }

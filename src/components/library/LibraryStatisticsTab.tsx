@@ -31,7 +31,7 @@ export function LibraryStatisticsTab() {
         .select("id, status")
         .eq("school_id", profile.school_id);
 
-      const typedBooks = (books || []) as LibraryBook[];
+      const typedBooks = (books || []) as unknown as LibraryBook[];
       const totalBooks = typedBooks.length;
       const availableBooks = typedBooks.filter((b) => b.status === 'available').length;
       const issuedBooks = typedBooks.filter((b) => b.status === 'issued').length;

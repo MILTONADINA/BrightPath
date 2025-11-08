@@ -22,14 +22,14 @@ export function PlatformActivityFeed() {
   const { data: activities, isLoading } = useQuery({
     queryKey: ["platform-audit-logs"],
     queryFn: async () => {
-      const { data, error } = await query
-        .from("audit_logs")
+      const { data, error } = await (query
+        .from("audit_logs") as any)
         .select("id, tenant_id, user_id, action, entity_type, entity_id, old_values, new_values, metadata, ip_address, user_agent, created_at")
         .order("created_at", { ascending: false })
         .limit(20);
 
       if (error) throw error;
-      return (data || []).map((log) => ({
+      return (data || []).map((log: any) => ({
         id: log.id,
         action: log.action,
         entity_type: log.entity_type,

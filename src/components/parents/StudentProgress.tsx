@@ -12,17 +12,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useStudentGrades } from "@/hooks/useGrades";
+import { useStudentStats } from "@/hooks/useStudentStats";
 import { BookOpen, TrendingUp, Award, Download } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useStudentStats } from "@/hooks/useStudentStats";
 
 interface StudentProgressProps {
   studentId: string;
 }
 
 export function StudentProgress({ studentId }: StudentProgressProps) {
-  const { data: grades } = useStudentGrades(studentId);
   const { data: studentStats, isLoading: statsLoading } = useStudentStats(studentId);
 
   // Calculate term-based performance by subject

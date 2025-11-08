@@ -3,7 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, TrendingUp, Zap } from "lucide-react";
 
-export function UsageAlertsCard({ organizationId }: { organizationId: string }) {
+export function UsageAlertsCard({ organizationId: _organizationId }: { organizationId: string }) {
   // Mock alerts - would come from actual monitoring
   const alerts = [
     {

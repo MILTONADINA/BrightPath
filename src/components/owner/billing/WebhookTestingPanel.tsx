@@ -59,7 +59,8 @@ export function WebhookTestingPanel() {
     setLastResult(null);
 
     try {
-      const parsedPayload = JSON.parse(payload);
+      // Parse for validation
+      JSON.parse(payload);
 
       // Simulate webhook processing
       await new Promise((resolve) => setTimeout(resolve, 1500));

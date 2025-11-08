@@ -1,22 +1,16 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
-import { FileText, Download, DollarSign, Clock, CheckCircle } from "lucide-react";
-import { format } from "date-fns";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { MpesaSubscriptionPaymentDialog } from "../owner/billing/MpesaSubscriptionPaymentDialog";
 import { SubscriptionInvoiceList } from "./SubscriptionInvoiceList";
 import { SubscriptionPlanCard } from "./SubscriptionPlanCard";
 import { PaymentMethodManager } from "./PaymentMethodManager";
-import { BillingInvoice, Invoice } from "@/types/common";
+import { BillingInvoice } from "@/types/common";
 
 export function SubscriptionBillingView() {
   const { profile } = useAuth();
-  const [selectedInvoice, setSelectedInvoice] = useState<BillingInvoice | null>(null);
   const [invoices, setInvoices] = useState<BillingInvoice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -82,7 +76,7 @@ export function SubscriptionBillingView() {
         ...inv,
         billing_period_start: inv.created_at,
         billing_period_end: inv.due_date
-      })) as unknown);
+      })) as BillingInvoice[]);
       setIsLoading(false);
     };
     
@@ -112,6 +106,7 @@ export function SubscriptionBillingView() {
           <SubscriptionPlanCard 
             plan={{
               ...planInstance,
+              annual_price: planInstance.annual_price ?? 0,
               template_snapshot: typeof planInstance.template_snapshot === 'string'
                 ? JSON.parse(planInstance.template_snapshot)
                 : planInstance.template_snapshot

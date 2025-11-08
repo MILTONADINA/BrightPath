@@ -62,7 +62,7 @@ export default function ComposeMessageDialog() {
     mutationFn: async (values: MessageFormData) => {
       // Fetch recipient IDs based on type
       let recipientIds: string[] = [];
-      
+
       if (values.recipient_type === "all_staff") {
         const { data } = await supabase
           .from("profiles")
@@ -84,7 +84,7 @@ export default function ComposeMessageDialog() {
         body: values.body,
         priority: values.priority || "normal",
         read: false,
-      } as any);
+      });
       if (error) throw error;
     },
     onSuccess: () => {

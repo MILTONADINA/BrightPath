@@ -430,23 +430,30 @@ export interface SearchFilters {
   customFilters?: Record<string, string>;
 }
 
+export interface StaffDepartment {
+  department_id: string;
+  department_name: string;
+  department_code: string;
+  is_primary: boolean;
+}
+
 export interface StaffMember {
   id: string;
   profile_id: string;
   employee_number: string;
   department_id: string | null;
-  position: string | null;
   hire_date: string | null;
-  status: string;
+  qualification: string | null;
+  specialization: string | null;
   created_at: string;
-  updated_at: string;
   profiles?: {
     full_name: string;
     email: string;
     phone: string | null;
-  };
-  departments?: {
-    name: string;
+  } | null;
+  departments?: StaffDepartment[];
+  _count?: {
+    timetable_slots: number;
   };
 }
 

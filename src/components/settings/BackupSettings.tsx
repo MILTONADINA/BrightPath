@@ -12,6 +12,7 @@ import {
 import { Download, Upload, Database, Clock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client.ts";
+import { toJson } from "@/types/supabase-helpers";
 
 export function BackupSettings() {
   const [isExporting, setIsExporting] = useState(false);
@@ -89,14 +90,14 @@ export function BackupSettings() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
-      
+
       const { error } = await supabase
         .from("system_settings")
         .upsert({
           setting_key: "backup_frequency",
-          setting_value: { frequency: backupFrequency } as any,
+          setting_value: toJson({ frequency: backupFrequency }),
           tenant_id: user.id,
-        } as any);
+        });
 
       if (error) throw error;
       toast.success("Backup settings saved");

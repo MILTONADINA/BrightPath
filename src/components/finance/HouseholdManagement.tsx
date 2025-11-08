@@ -30,7 +30,7 @@ export function HouseholdManagement() {
         ...formData,
         school_id: "", // Will be filled from profile context
         primary_guardian_id: null,
-      } as any,
+      },
       {
         onSuccess: () => {
           setIsDialogOpen(false);

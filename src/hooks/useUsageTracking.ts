@@ -2,6 +2,16 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
 
+export interface UsageData {
+  seats_used?: number;
+  staff_count?: number;
+  sms_sent?: number;
+  whatsapp_sent?: number;
+  storage_used_mb?: number;
+  storage_gb?: number;
+  api_calls?: number;
+}
+
 export function useUsageTracking() {
   const { profile } = useAuth();
 

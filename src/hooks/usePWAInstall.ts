@@ -75,7 +75,7 @@ export function usePWAInstall() {
   useEffect(() => {
     // Check if already installed
     const mediaQuery = window.matchMedia('(display-mode: standalone)');
-    const isRunningStandalone = mediaQuery.matches || (window.navigator as any).standalone === true;
+    const isRunningStandalone = mediaQuery.matches || (window.navigator as { standalone?: boolean }).standalone === true;
 
     if (isRunningStandalone && !isInstalled) {
       setIsInstalled(true);

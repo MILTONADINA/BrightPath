@@ -47,7 +47,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
     try {
       // Get recipients based on type
       let recipientIds: string[] = [];
-      
+
       if (recipientType === "all") {
         const { data: profiles } = await supabase
           .from("profiles")
@@ -72,7 +72,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
           recipient_id: recipientId,
           body,
           channel,
-        } as any);
+        });
         if (error) throw error;
       });
 

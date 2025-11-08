@@ -23,7 +23,7 @@ export function StudentFeesView() {
         .select("id")
         .eq("profile_id", profile?.id as string)
         .maybeSingle();
-      
+
       if (error) throw error;
       if (!data) {
         throw new Error('Student record not found. This account may not be linked to a student profile.');
@@ -45,7 +45,7 @@ export function StudentFeesView() {
         `)
         .eq("student_id", studentData?.id as string)
         .order("created_at", { ascending: false });
-      
+
       if (error) throw error;
       return data;
     },
@@ -56,9 +56,9 @@ export function StudentFeesView() {
     queryKey: ["student-payments", studentData?.id],
     queryFn: async () => {
       if (!invoices) return [];
-      
+
       const invoiceIds = invoices.map(inv => inv.id);
-      
+
       const { data, error } = await supabase
         .from("payments")
         .select(`
@@ -78,7 +78,7 @@ export function StudentFeesView() {
         .eq("status", "completed")
         .order("paid_at", { ascending: false })
         .limit(200);
-      
+
       if (error) throw error;
       return data;
     },
@@ -98,11 +98,11 @@ export function StudentFeesView() {
     );
   }
 
-  const totalDue = invoices?.reduce((sum, inv) => 
+  const totalDue = invoices?.reduce((sum, inv) =>
     sum + (inv.total_amount - (inv.paid_amount || 0)), 0
   ) || 0;
 
-  const totalPaid = invoices?.reduce((sum, inv) => 
+  const totalPaid = invoices?.reduce((sum, inv) =>
     sum + (inv.paid_amount || 0), 0
   ) || 0;
 
@@ -162,7 +162,7 @@ export function StudentFeesView() {
             <div className="space-y-5 sm:space-y-4">
               {invoices.map((invoice) => {
                 const balance = invoice.total_amount - (invoice.paid_amount || 0);
-                
+
                 return (
                   <div
                     key={invoice.id}
@@ -199,9 +199,9 @@ export function StudentFeesView() {
                               KES {balance.toLocaleString()}
                             </div>
                           </div>
-                          <Button 
-                            size="sm" 
-                            onClick={() => setSelectedInvoice(invoice as any)}
+                          <Button
+                            size="sm"
+                            onClick={() => setSelectedInvoice(invoice)}
                           >
                             Make Payment
                           </Button>

@@ -47,7 +47,7 @@ export function WhatsAppIntegrationCard() {
         `)
         .eq("tenant_id", profile?.tenant_id as string)
         .maybeSingle();
-      
+
       if (error && error.code !== "PGRST116") throw error;
       return data;
     },
@@ -84,7 +84,7 @@ export function WhatsAppIntegrationCard() {
       } else {
         const { error } = await supabase
           .from("whatsapp_settings")
-          .insert([payload as any]);
+          .insert(payload);
         if (error) throw error;
       }
     },
@@ -143,8 +143,8 @@ export function WhatsAppIntegrationCard() {
                 Not Configured
               </Badge>
             )}
-            <Switch 
-              checked={settings?.is_enabled ?? false} 
+            <Switch
+              checked={settings?.is_enabled ?? false}
               onCheckedChange={handleToggle}
               disabled={!isConfigured || saveMutation.isPending}
             />
@@ -162,9 +162,9 @@ export function WhatsAppIntegrationCard() {
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
                 Configure your WhatsApp Business API credentials. Get them from{" "}
-                <a 
-                  href={getExternalLink('whatsapp', 'business')} 
-                  target="_blank" 
+                <a
+                  href={getExternalLink('whatsapp', 'business')}
+                  target="_blank"
                   rel="noopener noreferrer"
                   className="underline"
                 >
@@ -207,8 +207,8 @@ export function WhatsAppIntegrationCard() {
 
               <div className="space-y-2">
                 <Label htmlFor="webhookToken">Webhook Verify Token</Label>
-                <Input 
-                  id="webhookToken" 
+                <Input
+                  id="webhookToken"
                   type="password"
                   placeholder="Enter webhook verify token (optional)"
                   value={formData.webhook_verify_token}
@@ -226,8 +226,8 @@ export function WhatsAppIntegrationCard() {
               </div>
             </div>
 
-            <Button 
-              className="w-full" 
+            <Button
+              className="w-full"
               onClick={handleSave}
               disabled={saveMutation.isPending || !isConfigured}
             >

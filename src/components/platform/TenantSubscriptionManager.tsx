@@ -9,6 +9,15 @@ import { Separator } from "@/components/ui/separator";
 import { Loader2, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
+import type { Database } from "@/integrations/supabase/types";
+
+type SubscriptionPlan = Database["public"]["Tables"]["subscription_plans"]["Row"];
+type TenantAddon = Database["public"]["Tables"]["tenant_addons"]["Row"];
+type TenantSubscription = Database["public"]["Tables"]["tenant_subscription"]["Row"];
+
+interface TenantSubscriptionWithPlan extends TenantSubscription {
+  subscription_plans: SubscriptionPlan;
+}
 
 interface TenantSubscriptionManagerProps {
   tenantId: string;
@@ -21,10 +30,10 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
   const queryClient = useQueryClient();
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
 
-  const { data: subscription, isLoading: isLoadingSub } = useQuery({
+  const { data: subscription, isLoading: isLoadingSub } = useQuery<TenantSubscriptionWithPlan | null>({
     queryKey: ["tenant-subscription", tenantId],
     queryFn: async () => {
-      const result: any = await (query as any)
+      const result = await query
         .from("tenant_subscription")
         .select(`
           *,
@@ -40,59 +49,58 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         .single();
 
       if (result.error && result.error.code !== 'PGRST116') throw result.error;
-      return result.data as any;
+      return result.data as TenantSubscriptionWithPlan | null;
     },
   });
 
-  const { data: plans } = useQuery({
+  const { data: plans } = useQuery<SubscriptionPlan[]>({
     queryKey: ["subscription-plans"],
     queryFn: async () => {
-      const result: any = await (query as any)
+      const result = await query
         .from("subscription_plans")
-        .select("id, tier_name, display_name, description, monthly_price, annual_price, trial_days, is_active, sort_order, metadata, created_at, updated_at")
+        .select("*")
         .order("monthly_price", { ascending: true });
 
       if (result.error) throw result.error;
-      return (result.data || []) as any[];
+      return (result.data || []) as SubscriptionPlan[];
     },
   });
 
-  const { data: addons } = useQuery({
+  const { data: addons } = useQuery<TenantAddon[]>({
     queryKey: ["tenant-addons", tenantId],
     queryFn: async () => {
-      const result: any = await (query as any)
+      const result = await query
         .from("tenant_addons")
-        .select("id, tenant_id, addon_key, is_active, limit_value, price, starts_at, ends_at, metadata, created_at, updated_at")
+        .select("*")
         .eq("tenant_id", tenantId)
         .eq("is_active", true);
 
       if (result.error) throw result.error;
-      return (result.data || []) as any[];
+      return (result.data || []) as TenantAddon[];
     },
   });
 
   const updateSubscription = useMutation({
     mutationFn: async (planId: string) => {
       if (!subscription) {
-        const result: any = await query
+        const result = await query
           .from("tenant_subscription")
-          .insert([{
+          .insert({
             tenant_id: tenantId,
             plan_id: planId,
-            status: "active" as any,
-            billing_cycle: "monthly" as any,
+            status: "active",
             current_period_start: new Date().toISOString(),
             current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-          }] as any);
+          });
         if (result.error) throw result.error;
       } else {
-      const result: any = await (query as any)
-        .from("tenant_subscription")
-        .update({
-          plan_id: planId,
-          status: "active" as any,
-        } as any)
-        .eq("tenant_id", tenantId);
+        const result = await query
+          .from("tenant_subscription")
+          .update({
+            plan_id: planId,
+            status: "active",
+          })
+          .eq("tenant_id", tenantId);
         if (result.error) throw result.error;
       }
     },
@@ -122,7 +130,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
     );
   }
 
-  const currentPlan = subscription?.subscription_plans as any;
+  const currentPlan = subscription?.subscription_plans;
 
   return (
     <div className="space-y-6">
@@ -174,7 +182,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         <div className="space-y-2">
           <Label className="text-base font-semibold">Active Add-ons</Label>
           <div className="space-y-2">
-            {addons.map((addon: any) => (
+            {addons.map((addon) => (
               <div key={addon.id} className="p-3 border rounded-lg flex items-center justify-between">
                 <div>
                   <p className="font-medium">{addon.addon_key}</p>
@@ -199,7 +207,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
               <SelectValue placeholder="Select a plan" />
             </SelectTrigger>
             <SelectContent>
-              {plans?.map((plan: any) => (
+              {plans?.map((plan) => (
                 <SelectItem key={plan.id} value={plan.id}>
                   {plan.name} - ${plan.monthly_price}/mo ({plan.tier})
                 </SelectItem>
@@ -221,7 +229,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
       <div className="space-y-2">
         <Label className="text-base font-semibold">Available Plans</Label>
         <div className="grid gap-2">
-          {plans?.map((plan: any) => (
+          {plans?.map((plan) => (
             <div
               key={plan.id}
               className={`p-3 border rounded-lg ${

@@ -67,7 +67,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
   const { data: departments = [], isLoading: isDepartmentsLoading } = useDepartments();
-  
+
   const form = useForm<StaffFormData>({
     resolver: zodResolver(staffSchema),
     defaultValues: {
@@ -132,17 +132,17 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         p_full_name: data.full_name,
         p_email: (data.email && data.email.trim()) || `${username}-${Date.now()}@temp.local`,
         p_phone: data.phone || '',
-        p_role: data.role as any,
-        p_department_id: (data.department_id || null) as any,
+        p_role: data.role,
+        p_department_id: data.department_id || null,
         p_hire_date: data.hire_date
       });
 
-      const result = dbResult as any;
+      const result = dbResult as { success?: boolean; error?: string; staff_id?: string; profile_id?: string };
 
       if (dbError || !result?.success) {
-        const errorMsg = (result?.error || dbError?.message || 'Failed to create staff member') as any;
+        const errorMsg = result?.error || dbError?.message || 'Failed to create staff member';
         prodConsole.error('DB Error details:', { dbError, result, data });
-        
+
         // Provide user-friendly error messages
         if (errorMsg.includes('foreign key') && errorMsg.includes('department')) {
           toast({
@@ -322,10 +322,10 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                       <FormControl>
                         <SelectTrigger className="h-8 text-sm" disabled={isDepartmentsLoading}>
                           <SelectValue placeholder={
-                            isDepartmentsLoading 
-                              ? "Loading departments..." 
-                              : departments.length === 0 
-                                ? "No departments found" 
+                            isDepartmentsLoading
+                              ? "Loading departments..."
+                              : departments.length === 0
+                                ? "No departments found"
                                 : "Select department"
                           } />
                         </SelectTrigger>
@@ -336,7 +336,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                             No departments available
                           </SelectItem>
                         ) : (
-                          (departments as any)?.map((dept: any) => (
+                          departments?.map((dept) => (
                             <SelectItem key={dept.id} value={dept.id} className="text-sm">
                               {dept.name} ({dept.code})
                             </SelectItem>

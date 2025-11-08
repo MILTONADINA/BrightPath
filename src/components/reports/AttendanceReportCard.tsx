@@ -20,7 +20,7 @@ export function AttendanceReportCard() {
   // Fetch class sections
   const classesQuery = useQuery({
     queryKey: ["class-sections", profile?.school_id],
-    queryFn: async () => {
+    queryFn: async (): Promise<any[]> => {
       if (!profile?.school_id) return [];
       const result = await query.from("class_sections")
         .select("id, name")
@@ -31,7 +31,7 @@ export function AttendanceReportCard() {
       return result.data || [];
     },
     enabled: !!profile?.school_id
-  }) as { data: any[] };
+  });
   const classes = classesQuery.data || [];
 
   // Fetch attendance data
@@ -41,9 +41,9 @@ export function AttendanceReportCard() {
       if (!selectedClass || !startDate || !endDate) return null;
 
       // Get students in the class
-      const enrollResult = await query.from("enrollments")
+      const enrollResult: any = await query.from("enrollments")
         .select("student_id, students(id, profile_id)")
-        .eq("class_section_id", selectedClass) as any;
+        .eq("class_section_id", selectedClass);
 
       if (enrollResult.error) throw enrollResult.error;
       
@@ -53,20 +53,20 @@ export function AttendanceReportCard() {
       const studentIds = enrollments.map(e => e.student_id);
       
       // Get student profiles separately
-      const profileResult = await query.from("profiles")
+      const profileResult: any = await query.from("profiles")
         .select("id, full_name")
-        .in("id", enrollments.map(e => e.students?.profile_id).filter(Boolean) as string[]) as any;
+        .in("id", enrollments.map(e => e.students?.profile_id).filter(Boolean) as string[]);
 
       type ProfileRow = { id: string; full_name: string };
       const profiles = (profileResult.data || []) as ProfileRow[];
       const profileMap = new Map(profiles.map(p => [p.id, p.full_name]));
 
       // Get attendance records
-      const attendanceResult = await query.from("attendance_records")
+      const attendanceResult: any = await query.from("attendance_records")
         .select("student_id, status, created_at")
         .in("student_id", studentIds)
         .gte("created_at", startDate)
-        .lte("created_at", endDate) as any;
+        .lte("created_at", endDate);
 
       if (attendanceResult.error) throw attendanceResult.error;
       

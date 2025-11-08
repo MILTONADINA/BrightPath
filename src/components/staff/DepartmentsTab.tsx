@@ -295,7 +295,7 @@ export function DepartmentsTab() {
       <AssignHODDialog
         open={!!assigningHOD}
         onOpenChange={(open) => !open && setAssigningHOD(null)}
-        department={assigningHOD || undefined}
+        department={assigningHOD as any}
       />
 
       <AlertDialog

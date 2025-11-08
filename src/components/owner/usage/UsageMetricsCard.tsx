@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Users, FileText, Database, Activity } from "lucide-react";
+import { Users, Database, Activity } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getUsageSummary } from "@/lib/features/usageTracking";
 import { getPlanLimit, type PlanCode } from "@/lib/features/planMatrix";

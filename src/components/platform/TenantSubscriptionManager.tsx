@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Loader2, CheckCircle, XCircle } from "lucide-react";
+import { Loader2, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 
@@ -16,7 +16,7 @@ interface TenantSubscriptionManagerProps {
   onClose?: () => void;
 }
 
-export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: TenantSubscriptionManagerProps) {
+export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManagerProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
@@ -41,7 +41,7 @@ export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: Ten
         .single();
 
       if (error && error.code !== 'PGRST116') throw error;
-      return data;
+      return data as any;
     },
   });
 
@@ -55,7 +55,7 @@ export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: Ten
         .order("monthly_price", { ascending: true });
 
       if (error) throw error;
-      return data;
+      return data as any[];
     },
   });
 
@@ -70,7 +70,7 @@ export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: Ten
         .eq("is_active", true);
 
       if (error) throw error;
-      return data;
+      return data as any[];
     },
   });
 
@@ -182,7 +182,7 @@ export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: Ten
         <div className="space-y-2">
           <Label className="text-base font-semibold">Active Add-ons</Label>
           <div className="space-y-2">
-            {addons.map((addon: unknown) => (
+            {addons.map((addon: any) => (
               <div key={addon.id} className="p-3 border rounded-lg flex items-center justify-between">
                 <div>
                   <p className="font-medium">{addon.addon_key}</p>
@@ -208,7 +208,7 @@ export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: Ten
               <SelectValue placeholder="Select a plan" />
             </SelectTrigger>
             <SelectContent>
-              {plans?.map((plan: unknown) => (
+              {plans?.map((plan: any) => (
                 <SelectItem key={plan.id} value={plan.id}>
                   {plan.name} - ${plan.monthly_price}/mo ({plan.tier})
                 </SelectItem>
@@ -231,7 +231,7 @@ export function TenantSubscriptionManager({ tenantId, tenantName, onClose }: Ten
       <div className="space-y-2">
         <Label className="text-base font-semibold">Available Plans</Label>
         <div className="grid gap-2">
-          {plans?.map((plan: unknown) => (
+          {plans?.map((plan: any) => (
             <div
               key={plan.id}
               className={`p-3 border rounded-lg ${

@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { getChartColor } from "@/lib/chart-colors";
 
-export function UsageHistoryChart({ organizationId }: { organizationId: string }) {
+export function UsageHistoryChart({ organizationId: _organizationId }: { organizationId: string }) {
   // Mock data - would come from actual usage snapshots
   const data = [
     { month: "Jan", students: 380, staff: 28, storage: 1.8 },

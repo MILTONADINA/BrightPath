@@ -8,7 +8,7 @@ interface StudentGradesCardProps {
   studentId: string;
 }
 
-export function StudentGradesCard({ studentId }: StudentGradesCardProps) {
+export function StudentGradesCard({ studentId: _studentId }: StudentGradesCardProps) {
   // Mock data - in real app, fetch from API
   const subjects = [
     { name: "Mathematics", score: 85, grade: "A", trend: "up", total: 100 },

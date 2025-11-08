@@ -38,7 +38,7 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
 
       const { error } = await supabase
         .from('otp_codes')
-        .insert([{
+        .insert({
           code: Math.random().toString().slice(2, 8),
           verification_method: method,
           expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),

@@ -40,9 +40,9 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         .single();
 
       if (result.error && result.error.code !== 'PGRST116') throw result.error;
-      return result.data as any;
+      return result.data;
     },
-  });
+  }) as { data: any; isLoading: boolean };
 
   const { data: plans } = useQuery({
     queryKey: ["subscription-plans"],
@@ -53,9 +53,9 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         .order("monthly_price", { ascending: true });
 
       if (result.error) throw result.error;
-      return (result.data || []) as any[];
+      return (result.data || []);
     },
-  });
+  }) as { data: any[] };
 
   const { data: addons } = useQuery({
     queryKey: ["tenant-addons", tenantId],
@@ -67,9 +67,9 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         .eq("is_active", true);
 
       if (result.error) throw result.error;
-      return (result.data || []) as any[];
+      return (result.data || []);
     },
-  });
+  }) as { data: any[] };
 
   const updateSubscription = useMutation({
     mutationFn: async (planId: string) => {
@@ -79,8 +79,8 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
           .insert([{
             tenant_id: tenantId,
             plan_id: planId,
-            status: "active",
-            billing_cycle: "monthly",
+            status: "active" as any,
+            billing_cycle: "monthly" as any,
             current_period_start: new Date().toISOString(),
             current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
           }]);
@@ -90,7 +90,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
           .from("tenant_subscription")
           .update({
             plan_id: planId,
-            status: "active",
+            status: "active" as any,
           })
           .eq("tenant_id", tenantId);
         if (error) throw error;

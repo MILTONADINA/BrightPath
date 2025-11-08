@@ -28,7 +28,7 @@ export function DepartmentPresetsWizard({
   onOpenChange,
 }: DepartmentPresetsWizardProps) {
   const { profile } = useAuth();
-  const { data: presets = [], isLoading } = useDepartmentPresets();
+  const { data: presets = [] } = useDepartmentPresets();
   const queryClient = useQueryClient();
 
   const academicPresets = presets.filter((p) => p.type === "academic");
@@ -52,15 +52,11 @@ export function DepartmentPresetsWizard({
 
       const { error } = await supabase.from("departments").insert(
         selectedPresets.map((preset) => ({
-          school_id: profile.school_id,
+          school_id: profile.school_id!,
           name: preset.name,
           code: preset.code,
-          type: preset.type,
-          tags: preset.tags,
-          level: preset.institution_level,
-          is_active: true,
           description: preset.description,
-        }))
+        })) as any
       );
 
       if (error) throw error;

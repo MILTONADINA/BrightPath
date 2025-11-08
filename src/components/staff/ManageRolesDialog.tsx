@@ -45,7 +45,7 @@ export function ManageRolesDialog({
         .eq("user_id", staffId);
 
       if (error) throw error;
-      return data.map((r: unknown) => r.role);
+      return data.map((r: any) => r.role as string);
     },
     enabled: open && !!staffId,
   });
@@ -73,8 +73,8 @@ export function ManageRolesDialog({
           user_id: staffId,
           tenant_id: profile.tenant_id,
           school_id: profile.school_id,
-          role: role as unknown,
-        }))
+          role: role as any,
+        })) as any
       );
 
       if (error) throw error;

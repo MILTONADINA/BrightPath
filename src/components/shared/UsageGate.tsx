@@ -1,6 +1,5 @@
 import { ReactNode } from "react";
 import { usePlanFeatures } from "@/hooks/usePlanFeatures";
-import { useUsageTracking } from "@/hooks/useUsageTracking";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, TrendingUp } from "lucide-react";
@@ -10,14 +9,12 @@ type UsageGateProps = {
   parameterKey: string;
   currentUsage: number;
   children: ReactNode;
-  actionLabel?: string;
 };
 
 export function UsageGate({
   parameterKey,
   currentUsage,
   children,
-  actionLabel = "this action",
 }: UsageGateProps) {
   const { canPerformAction, isLoading, getParameter } = usePlanFeatures();
   const navigate = useNavigate();

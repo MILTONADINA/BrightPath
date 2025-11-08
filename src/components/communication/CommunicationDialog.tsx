@@ -39,7 +39,7 @@ interface StudentRecipient {
 
 interface ParentRecipient {
   guardian_name: string | null;
-  guardian_email: string;
+  guardian_email: string | null;
   guardian_phone: string | null;
 }
 
@@ -166,7 +166,6 @@ export function CreateCommunicationDialog({
         type: formData.type,
         subject: formData.subject,
         body: formData.body,
-        parent_id: formData.parent_id,
       });
 
       // Add recipients
@@ -208,7 +207,7 @@ export function CreateCommunicationDialog({
     if (type === "students") {
       ids = students?.map((s: StudentRecipient) => s.id) || [];
     } else if (type === "parents") {
-      ids = parents?.map((p: ParentRecipient) => p.guardian_email) || [];
+      ids = parents?.map((p: ParentRecipient) => p.guardian_email).filter(Boolean) as string[] || [];
     } else if (type === "staff") {
       ids = staff?.map((s: StaffRecipient) => s.id) || [];
     }
@@ -292,7 +291,7 @@ export function CreateCommunicationDialog({
 
   const getFilteredParents = () => {
     if (!parents) return [];
-    return parents.filter((p: ParentRecipient) =>
+    return (parents as ParentRecipient[]).filter((p) =>
       p.guardian_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.guardian_phone?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.guardian_email?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -317,17 +316,17 @@ export function CreateCommunicationDialog({
     const studentDetails = formData.recipients.students
       .map(id => students?.find((s: StudentRecipient) => s.id === id))
       .filter(Boolean)
-      .map((s: StudentRecipient) => ({ name: s.profiles?.full_name, type: "Student" }));
+      .map((s) => ({ name: s?.profiles?.full_name, type: "Student" }));
 
     const parentDetails = formData.recipients.parents
-      .map(email => parents?.find((p: ParentRecipient) => p.guardian_email === email))
+      .map(email => (parents as ParentRecipient[] | undefined)?.find((p) => p.guardian_email === email))
       .filter(Boolean)
-      .map((p: ParentRecipient) => ({ name: p.guardian_name, type: "Parent" }));
+      .map((p) => ({ name: p?.guardian_name, type: "Parent" }));
 
     const staffDetails = formData.recipients.staff
       .map(id => staff?.find((s: StaffRecipient) => s.id === id))
       .filter(Boolean)
-      .map((s: StaffRecipient) => ({ name: s.profiles?.full_name, type: "Staff" }));
+      .map((s) => ({ name: s?.profiles?.full_name, type: "Staff" }));
 
     return [...studentDetails, ...parentDetails, ...staffDetails];
   };
@@ -536,7 +535,7 @@ export function CreateCommunicationDialog({
                                 <SelectValue placeholder="Select a department" />
                               </SelectTrigger>
                               <SelectContent className="bg-popover z-50">
-                                {departments?.map((dept: Department) => (
+                                {(departments as Department[] | undefined)?.map((dept) => (
                                   <SelectItem key={dept.id} value={dept.id}>
                                     {dept.name}
                                   </SelectItem>
@@ -613,9 +612,9 @@ export function CreateCommunicationDialog({
                               <div key={`parent-${index}`} className="flex items-center space-x-2 py-2 hover:bg-muted/50 px-2 rounded">
                                 <Checkbox
                                   id={`parent-${index}`}
-                                  checked={formData.recipients.parents.includes(parent.guardian_email)}
-                                  onCheckedChange={(checked) =>
-                                    handleRecipientChange("parents", parent.guardian_email, checked as boolean)
+                                checked={formData.recipients.parents.includes(parent.guardian_email || "")}
+                                onCheckedChange={(checked) =>
+                                  handleRecipientChange("parents", parent.guardian_email || "", checked as boolean)
                                   }
                                 />
                                 <Label htmlFor={`parent-${index}`} className="text-sm flex-1 cursor-pointer">

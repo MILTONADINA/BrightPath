@@ -20,7 +20,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { generateTimetable, saveTimetableToDatabase, GenerationConfig } from "@/lib/timetable-generator";
+import type { GenerationConfig, GenerationResult } from "@/types/timetable";
 import { Loader2, AlertCircle, CheckCircle, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
@@ -43,11 +43,7 @@ export function TimetableGeneratorDialog({
   const { data: terms } = useTerms();
 
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generationResult, setGenerationResult] = useState<{
-    success: boolean;
-    message: string;
-    conflicts?: Array<{ day: string; time: string; course: string }>;
-  } | null>(null);
+  const [generationResult, setGenerationResult] = useState<GenerationResult | null>(null);
 
   const [config, setConfig] = useState({
     termId: "",
@@ -174,7 +170,7 @@ export function TimetableGeneratorDialog({
                       <SelectValue placeholder="Select term" />
                     </SelectTrigger>
                     <SelectContent className="bg-popover z-50">
-                      {terms?.map((term: unknown) => (
+                      {terms?.map((term) => (
                         <SelectItem key={term.id} value={term.id}>
                           {term.name}
                         </SelectItem>
@@ -320,11 +316,11 @@ export function TimetableGeneratorDialog({
                   </Alert>
                 )}
 
-                {generationResult.conflicts.length > 0 && (
+                {generationResult.conflicts && generationResult.conflicts.length > 0 && (
                   <div className="space-y-2">
                     <Label className="text-destructive">Conflicts:</Label>
                     <ScrollArea className="h-32 border rounded-md p-3">
-                      {generationResult.conflicts.map((conflict: string, index: number) => (
+                      {generationResult.conflicts.map((conflict, index) => (
                         <div key={index} className="text-sm text-destructive mb-2 flex items-start gap-2">
                           <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
                           {conflict}
@@ -334,7 +330,7 @@ export function TimetableGeneratorDialog({
                   </div>
                 )}
 
-                {generationResult.warnings.length > 0 && (
+                {generationResult.warnings && generationResult.warnings.length > 0 && (
                   <div className="space-y-2">
                     <Label className="text-warning">Warnings:</Label>
                     <ScrollArea className="h-32 border rounded-md p-3">

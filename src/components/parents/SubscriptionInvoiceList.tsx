@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Download, Eye, CreditCard } from "lucide-react";
+import { Eye, CreditCard } from "lucide-react";
 import { format } from "date-fns";
 import { useState } from "react";
 import { InvoiceDetailDialog } from "../owner/billing/InvoiceDetailDialog";

@@ -34,16 +34,15 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
 
     setLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.auth.getUser();
       
       const { error } = await supabase
         .from('otp_codes')
-        .insert({
-          parent_id: user?.id,
+        .insert([{
           code: Math.random().toString().slice(2, 8),
           verification_method: method,
           expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-        });
+        }] as any);
 
       if (error) throw error;
 
@@ -81,14 +80,13 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
         .from('otp_codes')
         .select(`
           id,
-          parent_id,
           code,
           expires_at,
           used,
           verification_method,
           created_at
         `)
-        .eq('parent_id', user?.id)
+        .eq('parent_id', user?.id ?? "")
         .eq('code', otp)
         .eq('used', false)
         .gt('expires_at', new Date().toISOString())

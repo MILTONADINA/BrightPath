@@ -113,11 +113,6 @@ export function UsageOverageManager() {
     },
   });
 
-  const calculateOverage = (current: number, limit: number, unitPrice: number) => {
-    if (current <= limit) return 0;
-    const overage = current - limit;
-    return overage * unitPrice;
-  };
 
   const studentLimit = planInstance?.template_snapshot?.parameters?.student_limit || 100;
   const currentStudents = usageSnapshot?.student_count || 0;

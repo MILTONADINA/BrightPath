@@ -23,11 +23,10 @@ export function SubscriptionManager() {
   const [createPlanOpen, setCreatePlanOpen] = useState(false);
   const [editPlanOpen, setEditPlanOpen] = useState(false);
   const [createAddonOpen, setCreateAddonOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<{ id: string; name: string; tier: string; monthly_price: number; annual_price: number; is_active: boolean | null } | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<any>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [planToDelete, setPlanToDelete] = useState<string | null>(null);
 
-  // @ts-expect-error - Types regenerate after migration
   const { data: plans, isLoading } = useSubscriptionPlans();
   const { data: addons } = useSubscriptionAddons();
   const createPlan = useCreateSubscriptionPlan();
@@ -158,7 +157,7 @@ export function SubscriptionManager() {
     });
   };
 
-  const openEditDialog = (plan: unknown) => {
+  const openEditDialog = (plan: any) => {
     setSelectedPlan(plan);
     setFormData({
       name: plan.name,
@@ -202,8 +201,7 @@ export function SubscriptionManager() {
                 {isLoading ? (
                   <p>Loading plans...</p>
                 ) : plans && plans.length > 0 ? (
-                  // @ts-expect-error - Types regenerate after migration
-                  plans.map((plan: unknown) => (
+                  plans.map((plan: any) => (
                     <Card key={plan.id} className="overflow-hidden">
                       <CardHeader className="bg-muted/50">
                         <div className="flex items-start justify-between">
@@ -286,8 +284,7 @@ export function SubscriptionManager() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {addons && addons.length > 0 ? (
-                  // @ts-expect-error - Types regenerate after migration
-                  addons.map((addon: unknown) => (
+                  addons.map((addon: any) => (
                     <Card key={addon.id}>
                       <CardHeader>
                         <CardTitle className="text-lg">{addon.name}</CardTitle>

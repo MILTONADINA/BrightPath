@@ -47,14 +47,14 @@ export function AttendanceReportCard() {
 
       if (enrollResult.error) throw enrollResult.error;
 
-      const studentIds = enrollResult.data?.map((e: unknown) => e.student_id) || [];
+      const studentIds = enrollResult.data?.map((e: any) => e.student_id) || [];
       
       // Get student profiles separately
       const profileResult = await query.from("profiles")
         .select("id, full_name")
-        .in("id", enrollResult.data?.map((e: unknown) => e.students?.profile_id).filter(Boolean) || []);
+        .in("id", enrollResult.data?.map((e: any) => e.students?.profile_id).filter(Boolean) || []);
 
-      const profileMap = new Map(profileResult.data?.map((p: unknown) => [p.id, p.full_name]) || []);
+      const profileMap = new Map(profileResult.data?.map((p: any) => [p.id, p.full_name]) || []);
 
       // Get attendance records
       const attendanceResult = await query.from("attendance_records")
@@ -68,15 +68,15 @@ export function AttendanceReportCard() {
       // Calculate statistics
       const totalStudents = enrollResult.data?.length || 0;
       const totalRecords = attendanceResult.data?.length || 0;
-      const presentCount = attendanceResult.data?.filter((a: unknown) => a.status === 'present').length || 0;
-      const absentCount = attendanceResult.data?.filter((a: unknown) => a.status === 'absent').length || 0;
-      const lateCount = attendanceResult.data?.filter((a: unknown) => a.status === 'late').length || 0;
+      const presentCount = attendanceResult.data?.filter((a: any) => a.status === 'present').length || 0;
+      const absentCount = attendanceResult.data?.filter((a: any) => a.status === 'absent').length || 0;
+      const lateCount = attendanceResult.data?.filter((a: any) => a.status === 'late').length || 0;
       const attendanceRate = totalRecords > 0 ? (presentCount / totalRecords) * 100 : 0;
 
       // Calculate per-student statistics
       const studentStats = studentIds.map((id: string) => {
-        const studentRecords = attendanceResult.data?.filter((a: unknown) => a.student_id === id) || [];
-        const enrollment = enrollResult.data?.find((e: unknown) => e.student_id === id);
+        const studentRecords = attendanceResult.data?.filter((a: any) => a.student_id === id) || [];
+        const enrollment = enrollResult.data?.find((e: any) => e.student_id === id);
         const profileId = enrollment?.students?.profile_id;
         const studentName = profileMap.get(profileId) || 'N/A';
         
@@ -84,11 +84,11 @@ export function AttendanceReportCard() {
           studentId: id,
           studentName: studentName,
           totalDays: studentRecords.length,
-          present: studentRecords.filter((r: unknown) => r.status === 'present').length,
-          absent: studentRecords.filter((r: unknown) => r.status === 'absent').length,
-          late: studentRecords.filter((r: unknown) => r.status === 'late').length,
+          present: studentRecords.filter((r: any) => r.status === 'present').length,
+          absent: studentRecords.filter((r: any) => r.status === 'absent').length,
+          late: studentRecords.filter((r: any) => r.status === 'late').length,
           rate: studentRecords.length > 0 
-            ? ((studentRecords.filter((r: unknown) => r.status === 'present').length / studentRecords.length) * 100).toFixed(1)
+            ? ((studentRecords.filter((r: any) => r.status === 'present').length / studentRecords.length) * 100).toFixed(1)
             : '0.0'
         };
       });
@@ -115,7 +115,7 @@ export function AttendanceReportCard() {
       return;
     }
 
-    const exportData = attendanceData.studentStats.map((stat: unknown) => ({
+    const exportData = attendanceData.studentStats.map((stat: any) => ({
       Student: stat.studentName,
       'Total Days': stat.totalDays,
       Present: stat.present,
@@ -153,7 +153,7 @@ export function AttendanceReportCard() {
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {classes?.map((cls: unknown) => (
+                  {classes?.map((cls: any) => (
                     <SelectItem key={cls.id} value={cls.id}>
                       {cls.name}
                     </SelectItem>

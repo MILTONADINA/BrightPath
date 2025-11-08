@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Download, Printer } from "lucide-react";
 import { useStudentReport } from "@/hooks/useStudentReport";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TermReport, SubjectPerformance } from "@/types/common";
+import { SubjectPerformance } from "@/types/common";
 
 interface TermReportCardProps {
   studentId: string;

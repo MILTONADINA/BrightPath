@@ -132,7 +132,7 @@ export function ReAuthDialog({ open, onOpenChange, onSuccess, actionDescription 
               value={totpCode}
               onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               maxLength={6}
-              disabled={isVerifying || isCooldown}
+              disabled={isVerifying || !!isCooldown}
               autoFocus
             />
             <p className="text-xs text-muted-foreground">
@@ -143,7 +143,7 @@ export function ReAuthDialog({ open, onOpenChange, onSuccess, actionDescription 
           <div className="flex gap-2">
             <Button
               onClick={handleVerify}
-              disabled={totpCode.length !== 6 || isVerifying || isCooldown}
+              disabled={totpCode.length !== 6 || isVerifying || !!isCooldown}
               className="flex-1"
             >
               {isVerifying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { renderHook, act, waitFor } from "@testing-library/react";
+import { renderHook, act } from "@testing-library/react";
 import { useIdleTimeout } from "@/hooks/useIdleTimeout";
 
 // Mock dependencies
@@ -54,14 +54,14 @@ describe("useIdleTimeout", () => {
       })
     );
 
-    // Fast-forward to warning time
+    // Fast-forward to warning time and run all pending timers
     act(() => {
       vi.advanceTimersByTime(timeout - warningTime);
+      vi.runOnlyPendingTimers();
     });
 
-    await waitFor(() => {
-      expect(onWarning).toHaveBeenCalled();
-    });
+    // With fake timers, callbacks execute synchronously
+    expect(onWarning).toHaveBeenCalled();
   });
 
   it("should trigger logout after timeout", async () => {
@@ -75,15 +75,15 @@ describe("useIdleTimeout", () => {
       })
     );
 
-    // Fast-forward past timeout
+    // Fast-forward past timeout and run all pending timers
     act(() => {
       vi.advanceTimersByTime(timeout + 1000);
+      vi.runOnlyPendingTimers();
     });
 
-    await waitFor(() => {
-      expect(onIdle).toHaveBeenCalled();
-      expect(mockSignOut).toHaveBeenCalled();
-    });
+    // With fake timers, callbacks execute synchronously
+    expect(onIdle).toHaveBeenCalled();
+    expect(mockSignOut).toHaveBeenCalled();
   });
 
   it("should reset timer on user activity", async () => {
@@ -142,19 +142,18 @@ describe("useIdleTimeout", () => {
   it("should handle visibility change", async () => {
     const timeout = 60000;
 
-    const { result } = renderHook(() =>
+    renderHook(() =>
       useIdleTimeout({
         timeout,
       })
     );
-
-    const initialTime = result.current.lastActivityTime;
 
     // Simulate tab becoming hidden for longer than timeout
     act(() => {
       Object.defineProperty(document, "visibilityState", {
         value: "hidden",
         writable: true,
+        configurable: true,
       });
       vi.advanceTimersByTime(timeout + 1000);
     });
@@ -164,14 +163,13 @@ describe("useIdleTimeout", () => {
       Object.defineProperty(document, "visibilityState", {
         value: "visible",
         writable: true,
+        configurable: true,
       });
       document.dispatchEvent(new Event("visibilitychange"));
     });
 
-    await waitFor(() => {
-      // Should have signed out due to expired session
-      expect(mockSignOut).toHaveBeenCalled();
-    });
+    // With fake timers, callbacks execute synchronously
+    expect(mockSignOut).toHaveBeenCalled();
   });
 
   it("should throttle activity tracking", async () => {

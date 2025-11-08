@@ -233,13 +233,13 @@ export function AuditLogViewer() {
                     User: {log.user_id || "System"} •{" "}
                     {format(new Date(log.created_at), "PPpp")}
                   </p>
-                   {log.metadata && (
+                   {log.metadata !== undefined && log.metadata !== null && (
                      <details className="text-xs text-muted-foreground">
                        <summary className="cursor-pointer hover:text-foreground">
                          View metadata
                        </summary>
                        <pre className="mt-2 p-2 bg-muted rounded text-xs overflow-x-auto">
-                         {String(JSON.stringify(log.metadata, null, 2))}
+                         {String(JSON.stringify(log.metadata as any, null, 2))}
                        </pre>
                      </details>
                   )}

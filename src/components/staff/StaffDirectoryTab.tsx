@@ -22,7 +22,7 @@ import {
 import { useStaff, useDeleteStaff } from "@/hooks/useStaff";
 import { useDepartments } from "@/hooks/useStaff";
 import { CreateStaffDialog } from "./StaffDialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import type { StaffMember } from "@/types/common";
 
@@ -73,7 +73,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
     return matchesSearch && matchesRole && matchesDepartment;
   });
 
-  const handleEdit = (staff: unknown) => {
+  const handleEdit = (staff: StaffMember) => {
     setEditingStaff(staff);
     setIsCreateDialogOpen(true);
   };
@@ -88,20 +88,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
     }
   };
 
-  const getRoleColor = (role: string) => {
-    switch (role) {
-      case "teacher":
-        return "default";
-      case "admin":
-        return "destructive";
-      case "principal":
-        return "secondary";
-      case "support":
-        return "outline";
-      default:
-        return "secondary";
-    }
-  };
+  
 
   const getInitials = (name: string) => {
     return name
@@ -159,7 +146,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Departments</SelectItem>
-                {departments?.map((dept: unknown) => (
+                {departments?.map((dept: any) => (
                   <SelectItem key={dept.id} value={dept.id}>
                     {dept.name}
                   </SelectItem>
@@ -293,7 +280,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
           setIsCreateDialogOpen(open);
           if (!open) setEditingStaff(null);
         }}
-        staff={editingStaff}
+        staff={editingStaff as any}
       />
 
       <ConfirmationDialog

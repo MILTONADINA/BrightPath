@@ -38,8 +38,8 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
         name: dept.name || "",
         code: dept.code || "",
         description: dept.description || "",
-        type: dept.type || "academic",
-        tags: dept.tags || [],
+        type: (dept.type as any) || "academic",
+        tags: (dept.tags as any) || [],
       });
     } else {
       setFormData({

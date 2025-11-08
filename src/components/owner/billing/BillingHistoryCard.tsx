@@ -9,15 +9,15 @@ export function BillingHistoryCard({ history }: { history: BillingHistoryItem[] 
   const getEventIcon = (eventType: string) => {
     switch (eventType) {
       case "invoice_generated":
-        return <FileText className="h-4 w-4 text-blue-600" />;
+        return <FileText className="h-4 w-4 text-muted-foreground" />;
       case "payment_received":
-        return <DollarSign className="h-4 w-4 text-green-600" />;
+        return <DollarSign className="h-4 w-4 text-muted-foreground" />;
       case "reminder_sent":
-        return <AlertCircle className="h-4 w-4 text-orange-600" />;
+        return <AlertCircle className="h-4 w-4 text-muted-foreground" />;
       case "invoice_paid":
-        return <CheckCircle className="h-4 w-4 text-green-600" />;
+        return <CheckCircle className="h-4 w-4 text-muted-foreground" />;
       case "invoice_overdue":
-        return <AlertCircle className="h-4 w-4 text-red-600" />;
+        return <AlertCircle className="h-4 w-4 text-muted-foreground" />;
       default:
         return <Clock className="h-4 w-4 text-muted-foreground" />;
     }
@@ -70,11 +70,11 @@ export function BillingHistoryCard({ history }: { history: BillingHistoryItem[] 
                     <div className="text-sm text-muted-foreground">
                       {format(new Date(item.created_at), "MMM dd, yyyy 'at' h:mm a")}
                     </div>
-                    {item.metadata && typeof item.metadata === 'object' && (
+                    {item.metadata !== undefined && item.metadata !== null && typeof item.metadata === 'object' ? (
                       <div className="text-xs text-muted-foreground font-mono bg-muted p-2 rounded mt-2 overflow-x-auto">
-                        <pre className="whitespace-pre-wrap">{JSON.stringify(item.metadata, null, 2)}</pre>
+                        <pre className="whitespace-pre-wrap">{String(JSON.stringify(item.metadata as any, null, 2))}</pre>
                       </div>
-                    )}
+                    ) : null}
                   </div>
                 </div>
               ))

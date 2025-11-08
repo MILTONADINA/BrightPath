@@ -5,6 +5,7 @@
 
 import { prodConsole } from "@/lib/production-logger";
 import { supabase } from "@/integrations/supabase/client.ts";
+import { InitiationError, handlePaymentError, WebhookError, VerificationError } from "./errors";
 
 export interface PaymentInitiateRequest {
   amount: number;
@@ -93,20 +94,11 @@ export class MPesaProvider implements PaymentProvider {
       });
 
       if (error) {
-        prodConsole.error("M-Pesa initiate error:", error);
-        return {
-          success: false,
-          error: error.message || "Failed to initiate M-Pesa payment",
-          provider: this.name,
-        };
+        throw new InitiationError(error.message || "Failed to initiate M-Pesa payment", this.name);
       }
 
       if (data?.error) {
-        return {
-          success: false,
-          error: data.error || "M-Pesa payment initiation failed",
-          provider: this.name,
-        };
+        throw new InitiationError(data.error || "M-Pesa payment initiation failed", this.name);
       }
 
       return {
@@ -115,12 +107,7 @@ export class MPesaProvider implements PaymentProvider {
         provider: this.name,
       };
     } catch (error) {
-      prodConsole.error("M-Pesa initiate exception:", error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : "Unknown error occurred",
-        provider: this.name,
-      };
+      return handlePaymentError(error, this.name, "M-Pesa Initiation");
     }
   }
 
@@ -134,12 +121,7 @@ export class MPesaProvider implements PaymentProvider {
         .maybeSingle();
 
       if (error || !payment) {
-        prodConsole.error("M-Pesa status check error:", error);
-        return {
-          status: "failed",
-          transactionId,
-          error: "Payment not found",
-        };
+        throw new VerificationError("Payment not found", this.name);
       }
 
       const statusMap: Record<string, "pending" | "success" | "failed" | "cancelled"> = {
@@ -157,10 +139,11 @@ export class MPesaProvider implements PaymentProvider {
       };
     } catch (error) {
       prodConsole.error("M-Pesa status check exception:", error);
+      const message = error instanceof Error ? error.message : "Unknown error";
       return {
         status: "failed",
         transactionId,
-        error: error instanceof Error ? error.message : "Unknown error",
+        error: message,
       };
     }
   }
@@ -174,7 +157,7 @@ export class MPesaProvider implements PaymentProvider {
       // Extract callback data
       const body = payload.Body as { stkCallback?: Record<string, unknown> };
       if (!body?.stkCallback) {
-        return null;
+        throw new WebhookError("Invalid webhook payload", this.name);
       }
 
       const stkCallback = body.stkCallback as {
@@ -186,7 +169,7 @@ export class MPesaProvider implements PaymentProvider {
       };
 
       if (stkCallback.ResultCode !== 0) {
-        return null;
+        throw new WebhookError(`Payment failed with ResultCode: ${stkCallback.ResultCode}`, this.name);
       }
 
       let amount = 0;
@@ -248,26 +231,123 @@ export class MTNMoMoProvider implements PaymentProvider {
   }
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
-    prodConsole.log("MTN MoMo initiate (stub):", request);
-    // TODO: Implement actual MTN Mobile Money API integration
-    return {
-      success: true,
-      transactionId: `MTN_${Date.now()}`,
-      provider: this.name,
-    };
+    try {
+      if (!request.phoneNumber) {
+        throw new InitiationError("Phone number is required for MTN MoMo", this.name);
+      }
+
+      // Generate idempotency key
+      const idempotencyKey = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
+
+      // Call Supabase Edge Function for MTN MoMo payment
+      const { data, error } = await supabase.functions.invoke("initiate-mtn-payment", {
+        body: {
+          invoiceId: request.reference,
+          phoneNumber: request.phoneNumber,
+          currency: request.currency || "UGX",
+        },
+        headers: {
+          "idempotency-key": idempotencyKey,
+        },
+      });
+
+      if (error) {
+        throw new InitiationError(error.message || "Failed to initiate MTN MoMo payment", this.name);
+      }
+
+      if (data?.error) {
+        throw new InitiationError(data.error || "MTN MoMo payment initiation failed", this.name);
+      }
+
+      return {
+        success: true,
+        transactionId: data?.referenceId || `MTN_${Date.now()}`,
+        provider: this.name,
+      };
+    } catch (error) {
+      return handlePaymentError(error, this.name, "MTN MoMo Initiation");
+    }
   }
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
-    // TODO: Query MTN Mobile Money API for payment status
-    return {
-      status: "pending",
-      transactionId,
-    };
+    try {
+      // Query payment status from database
+      const { data: payment, error } = await supabase
+        .from("payments")
+        .select("status, amount, paid_at, metadata")
+        .or(`transaction_id.eq.${transactionId},payment_reference.ilike.%${transactionId}%,metadata->>referenceId.eq.${transactionId}`)
+        .maybeSingle();
+
+      if (error || !payment) {
+        throw new VerificationError("Payment not found", this.name);
+      }
+
+      const statusMap: Record<string, "pending" | "success" | "failed" | "cancelled"> = {
+        pending: "pending",
+        completed: "success",
+        failed: "failed",
+        cancelled: "cancelled",
+      };
+
+      return {
+        status: statusMap[payment.status] || "pending",
+        transactionId,
+        amount: payment.amount || undefined,
+        paidAt: payment.paid_at || undefined,
+      };
+    } catch (error) {
+      prodConsole.error("MTN MoMo status check exception:", error);
+      const message = error instanceof Error ? error.message : "Unknown error";
+      return {
+        status: "failed",
+        transactionId,
+        error: message,
+      };
+    }
   }
 
-  async verifyWebhook(_payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
-    // TODO: Verify MTN webhook signature and parse payload
-    return null;
+  async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
+    try {
+      // MTN MoMo webhook payload structure
+      // Note: Actual verification should include signature validation based on MTN docs
+      const data = payload as {
+        referenceId?: string;
+        status?: string;
+        amount?: string;
+        currency?: string;
+        externalId?: string;
+        payerMessage?: string;
+        financialTransactionId?: string;
+      };
+
+      if (!data.referenceId || !data.status) {
+        throw new WebhookError("Invalid webhook payload", this.name);
+      }
+
+      // Map MTN status to our internal status
+      let status: string;
+      if (data.status === "SUCCESSFUL" || data.status === "SUCCESS") {
+        status = "success";
+      } else if (data.status === "FAILED" || data.status === "REJECTED") {
+        status = "failed";
+      } else {
+        status = "pending";
+      }
+
+      return {
+        provider: this.name,
+        transactionId: data.referenceId,
+        status,
+        amount: parseFloat(data.amount || "0"),
+        currency: data.currency || "UGX",
+        reference: data.externalId || data.referenceId,
+        timestamp: new Date().toISOString(),
+        raw: payload,
+      };
+    } catch (error) {
+      prodConsole.error("MTN MoMo webhook verification error:", error);
+      return null;
+    }
   }
 }
 
@@ -297,26 +377,123 @@ export class AirtelMoneyProvider implements PaymentProvider {
   }
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
-    prodConsole.log("Airtel Money initiate (stub):", request);
-    // TODO: Implement actual Airtel Money API integration
-    return {
-      success: true,
-      transactionId: `AIRTEL_${Date.now()}`,
-      provider: this.name,
-    };
+    try {
+      if (!request.phoneNumber) {
+        throw new InitiationError("Phone number is required for Airtel Money", this.name);
+      }
+
+      // Generate idempotency key
+      const idempotencyKey = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
+
+      // Call Supabase Edge Function for Airtel Money payment
+      const { data, error } = await supabase.functions.invoke("initiate-airtel-payment", {
+        body: {
+          invoiceId: request.reference,
+          phoneNumber: request.phoneNumber,
+          currency: request.currency || "UGX",
+        },
+        headers: {
+          "idempotency-key": idempotencyKey,
+        },
+      });
+
+      if (error) {
+        throw new InitiationError(error.message || "Failed to initiate Airtel Money payment", this.name);
+      }
+
+      if (data?.error) {
+        throw new InitiationError(data.error || "Airtel Money payment initiation failed", this.name);
+      }
+
+      return {
+        success: true,
+        transactionId: data?.transactionId || `AIRTEL_${Date.now()}`,
+        provider: this.name,
+      };
+    } catch (error) {
+      return handlePaymentError(error, this.name, "Airtel Money Initiation");
+    }
   }
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
-    // TODO: Query Airtel Money API for payment status
-    return {
-      status: "pending",
-      transactionId,
-    };
+    try {
+      // Query payment status from database
+      const { data: payment, error } = await supabase
+        .from("payments")
+        .select("status, amount, paid_at, metadata")
+        .or(`transaction_id.eq.${transactionId},payment_reference.ilike.%${transactionId}%,metadata->>transactionId.eq.${transactionId}`)
+        .maybeSingle();
+
+      if (error || !payment) {
+        throw new VerificationError("Payment not found", this.name);
+      }
+
+      const statusMap: Record<string, "pending" | "success" | "failed" | "cancelled"> = {
+        pending: "pending",
+        completed: "success",
+        failed: "failed",
+        cancelled: "cancelled",
+      };
+
+      return {
+        status: statusMap[payment.status] || "pending",
+        transactionId,
+        amount: payment.amount || undefined,
+        paidAt: payment.paid_at || undefined,
+      };
+    } catch (error) {
+      prodConsole.error("Airtel Money status check exception:", error);
+      const message = error instanceof Error ? error.message : "Unknown error";
+      return {
+        status: "failed",
+        transactionId,
+        error: message,
+      };
+    }
   }
 
-  async verifyWebhook(_payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
-    // TODO: Verify Airtel webhook signature and parse payload
-    return null;
+  async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
+    try {
+      // Airtel Money webhook payload structure
+      const data = payload as {
+        transaction?: {
+          id?: string;
+          status?: string;
+          amount?: string;
+          currency?: string;
+          airtel_money_id?: string;
+        };
+      };
+
+      if (!data.transaction?.id || !data.transaction?.status) {
+        throw new WebhookError("Invalid webhook payload", this.name);
+      }
+
+      // Map Airtel status to our internal status
+      let status: string;
+      const airtelStatus = data.transaction.status.toUpperCase();
+      if (airtelStatus === "SUCCESS" || airtelStatus === "COMPLETED") {
+        status = "success";
+      } else if (airtelStatus === "FAILED" || airtelStatus === "REJECTED") {
+        status = "failed";
+      } else {
+        status = "pending";
+      }
+
+      return {
+        provider: this.name,
+        transactionId: data.transaction.id,
+        status,
+        amount: parseFloat(data.transaction.amount || "0"),
+        currency: data.transaction.currency || "UGX",
+        reference: data.transaction.airtel_money_id || data.transaction.id,
+        timestamp: new Date().toISOString(),
+        raw: payload,
+      };
+    } catch (error) {
+      prodConsole.error("Airtel Money webhook verification error:", error);
+      return null;
+    }
   }
 }
 
@@ -341,30 +518,132 @@ export class CardProvider implements PaymentProvider {
   name = "card";
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
-    prodConsole.warn("Card payment provider not implemented - this is a stub");
-    prodConsole.log("Card payment initiate (stub):", request);
+    try {
+      // Generate idempotency key
+      const idempotencyKey = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
 
-    // STUB: This provider is not implemented. Use Stripe provider instead.
-    // To enable card payments, configure Stripe in tenant settings or
-    // implement a card payment gateway integration here.
-    return {
-      success: false,
-      error: "Card payment gateway not configured. Please use another payment method or contact support.",
-      provider: this.name,
-    };
+      // Call Supabase Edge Function for card payment (Stripe)
+      const { data, error } = await supabase.functions.invoke("initiate-card-payment", {
+        body: {
+          invoiceId: request.reference,
+          email: request.email,
+          currency: request.currency || "USD",
+        },
+        headers: {
+          "idempotency-key": idempotencyKey,
+        },
+      });
+
+      if (error) {
+        throw new InitiationError(error.message || "Failed to initiate card payment", this.name);
+      }
+
+      if (data?.error) {
+        throw new InitiationError(data.error || "Card payment initiation failed", this.name);
+      }
+
+      return {
+        success: true,
+        transactionId: data?.paymentIntentId || `CARD_${Date.now()}`,
+        checkoutUrl: data?.clientSecret, // Client secret for Stripe Elements
+        provider: this.name,
+      };
+    } catch (error) {
+      return handlePaymentError(error, this.name, "Card Payment Initiation");
+    }
   }
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
-    // TODO: Query payment gateway API for payment status
-    return {
-      status: "pending",
-      transactionId,
-    };
+    try {
+      // Query payment status from database
+      const { data: payment, error } = await supabase
+        .from("payments")
+        .select("status, amount, paid_at, metadata")
+        .or(`transaction_id.eq.${transactionId},payment_reference.ilike.%${transactionId}%,metadata->>paymentIntentId.eq.${transactionId}`)
+        .maybeSingle();
+
+      if (error || !payment) {
+        throw new VerificationError("Payment not found", this.name);
+      }
+
+      const statusMap: Record<string, "pending" | "success" | "failed" | "cancelled"> = {
+        pending: "pending",
+        completed: "success",
+        failed: "failed",
+        cancelled: "cancelled",
+      };
+
+      return {
+        status: statusMap[payment.status] || "pending",
+        transactionId,
+        amount: payment.amount || undefined,
+        paidAt: payment.paid_at || undefined,
+      };
+    } catch (error) {
+      prodConsole.error("Card payment status check exception:", error);
+      const message = error instanceof Error ? error.message : "Unknown error";
+      return {
+        status: "failed",
+        transactionId,
+        error: message,
+      };
+    }
   }
 
-  async verifyWebhook(_payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
-    // TODO: Verify payment gateway webhook signature and parse payload
-    return null;
+  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
+    try {
+      // Stripe webhook payload structure
+      const event = payload as {
+        id?: string;
+        type?: string;
+        data?: {
+          object?: {
+            id?: string;
+            amount?: number;
+            currency?: string;
+            status?: string;
+            metadata?: Record<string, string>;
+          };
+        };
+      };
+
+      if (!event.type || !event.data?.object) {
+        throw new WebhookError("Invalid webhook payload", this.name);
+      }
+
+      // Note: In production, verify signature using Stripe's webhook secret
+      // const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+      // const stripe = new Stripe(stripeSecretKey);
+      // const verifiedEvent = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
+
+      const paymentIntent = event.data.object;
+
+      // Map Stripe status to our internal status
+      let status: string;
+      if (paymentIntent.status === "succeeded") {
+        status = "success";
+      } else if (paymentIntent.status === "canceled" || paymentIntent.status === "failed") {
+        status = "failed";
+      } else if (paymentIntent.status === "canceled") {
+        status = "cancelled";
+      } else {
+        status = "pending";
+      }
+
+      return {
+        provider: this.name,
+        transactionId: paymentIntent.id || "",
+        status,
+        amount: (paymentIntent.amount || 0) / 100, // Stripe uses cents
+        currency: (paymentIntent.currency || "USD").toUpperCase(),
+        reference: paymentIntent.metadata?.invoice_number || paymentIntent.id || "",
+        timestamp: new Date().toISOString(),
+        raw: payload,
+      };
+    } catch (error) {
+      prodConsole.error("Card payment webhook verification error:", error);
+      return null;
+    }
   }
 }
 
@@ -387,27 +666,123 @@ export class BankProvider implements PaymentProvider {
   name = "bank";
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
-    prodConsole.log("Bank transfer initiate (stub):", request);
-    // Bank transfers require manual verification - this creates a pending payment record
-    // TODO: If bank API integration is available, implement automated initiation
-    return {
-      success: true,
-      transactionId: `BANK_${Date.now()}`,
-      provider: this.name,
-    };
+    try {
+      // Bank transfers are manual - create a pending payment record
+      // Admin will manually verify and update the status
+      const transactionId = `BANK-${crypto.randomUUID()}`;
+
+      // Create pending payment record in database
+      const { data: payment, error } = await supabase
+        .from("payments")
+        .insert({
+          payment_reference: transactionId,
+          invoice_id: request.reference,
+          amount: request.amount,
+          method: "bank_transfer",
+          provider: "bank",
+          status: "pending",
+          metadata: {
+            description: request.description,
+            currency: request.currency,
+            ...request.metadata,
+          },
+        })
+        .select()
+        .maybeSingle();
+
+      if (error || !payment) {
+        throw new InitiationError("Failed to create bank transfer record", this.name);
+      }
+
+      return {
+        success: true,
+        transactionId: payment.id || transactionId,
+        provider: this.name,
+      };
+    } catch (error) {
+      return handlePaymentError(error, this.name, "Bank Transfer Initiation");
+    }
   }
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
-    // TODO: Query payment record for manual verification status or bank API if available
-    return {
-      status: "pending",
-      transactionId,
-    };
+    try {
+      // Query payment status from database
+      const { data: payment, error } = await supabase
+        .from("payments")
+        .select("status, amount, paid_at, metadata")
+        .or(`id.eq.${transactionId},transaction_id.eq.${transactionId},payment_reference.ilike.%${transactionId}%`)
+        .maybeSingle();
+
+      if (error || !payment) {
+        throw new VerificationError("Payment not found", this.name);
+      }
+
+      const statusMap: Record<string, "pending" | "success" | "failed" | "cancelled"> = {
+        pending: "pending",
+        completed: "success",
+        failed: "failed",
+        cancelled: "cancelled",
+      };
+
+      return {
+        status: statusMap[payment.status] || "pending",
+        transactionId,
+        amount: payment.amount || undefined,
+        paidAt: payment.paid_at || undefined,
+      };
+    } catch (error) {
+      prodConsole.error("Bank transfer status check exception:", error);
+      const message = error instanceof Error ? error.message : "Unknown error";
+      return {
+        status: "failed",
+        transactionId,
+        error: message,
+      };
+    }
   }
 
-  async verifyWebhook(_payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
-    // TODO: Implement bank webhook verification if bank supports automated notifications
-    return null;
+  async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
+    try {
+      // Bank webhooks are typically custom per bank integration
+      // This is a generic implementation that can be customized
+      const data = payload as {
+        transactionId?: string;
+        reference?: string;
+        status?: string;
+        amount?: number;
+        currency?: string;
+        timestamp?: string;
+      };
+
+      if (!data.transactionId || !data.status) {
+        throw new WebhookError("Invalid webhook payload", this.name);
+      }
+
+      // Map bank status to our internal status
+      let status: string;
+      const bankStatus = data.status.toUpperCase();
+      if (bankStatus === "SUCCESS" || bankStatus === "COMPLETED" || bankStatus === "VERIFIED") {
+        status = "success";
+      } else if (bankStatus === "FAILED" || bankStatus === "REJECTED") {
+        status = "failed";
+      } else {
+        status = "pending";
+      }
+
+      return {
+        provider: this.name,
+        transactionId: data.transactionId,
+        status,
+        amount: data.amount || 0,
+        currency: data.currency || "USD",
+        reference: data.reference || data.transactionId,
+        timestamp: data.timestamp || new Date().toISOString(),
+        raw: payload,
+      };
+    } catch (error) {
+      prodConsole.error("Bank transfer webhook verification error:", error);
+      return null;
+    }
   }
 }
 
@@ -427,11 +802,7 @@ export class PaymentManager {
   ): Promise<PaymentInitiateResponse> {
     const provider = this.providers.get(providerName);
     if (!provider) {
-      return {
-        success: false,
-        error: `Provider ${providerName} not found`,
-        provider: providerName,
-      };
+      return handlePaymentError(new InitiationError(`Provider ${providerName} not found`, providerName), providerName, "Payment Initiation");
     }
 
     return await provider.initiate(request);

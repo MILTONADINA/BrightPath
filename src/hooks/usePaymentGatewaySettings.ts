@@ -3,7 +3,7 @@
  * Centralizes loading, saving, and testing of payment gateway configurations
  */
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -48,11 +48,7 @@ export function usePaymentGatewaySettings() {
     is_enabled: false
   });
 
-  useEffect(() => {
-    loadSettings();
-  }, [profile?.tenant_id]);
-
-  const loadSettings = async () => {
+  const loadSettings = React.useCallback(async () => {
     if (!profile?.tenant_id) return;
 
     try {
@@ -98,7 +94,11 @@ export function usePaymentGatewaySettings() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [profile?.tenant_id]);
+
+  useEffect(() => {
+    loadSettings();
+  }, [profile?.tenant_id, loadSettings]);
 
   const saveMpesaSettings = async (settings: MPesaSettings) => {
     if (!profile?.tenant_id) {

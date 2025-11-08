@@ -7,6 +7,8 @@ import { toast } from "sonner";
 
 let isOfflineMode = false;
 let offlineModeNotified = false;
+let connectionCheckInterval: NodeJS.Timeout | null = null;
+let successfulPings = 0;
 
 /**
  * Check if the app is in offline mode
@@ -32,11 +34,54 @@ export const enableOfflineMode = () => {
 };
 
 /**
+ * Start a periodic check for connection restoration
+ */
+const startConnectionCheck = () => {
+  if (connectionCheckInterval) return;
+
+  connectionCheckInterval = setInterval(async () => {
+    try {
+      // Use a lightweight endpoint for health check, e.g., Supabase REST endpoint
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/`, {
+        method: 'HEAD',
+        headers: {
+          'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
+        },
+      });
+
+      if (response.ok) {
+        successfulPings++;
+        if (successfulPings >= 3) {
+          disableOfflineMode();
+        }
+      } else {
+        successfulPings = 0;
+      }
+    } catch (error) {
+      successfulPings = 0;
+    }
+  }, 15 * 1000); // Check every 15 seconds
+};
+
+/**
+ * Stop the connection check
+ */
+const stopConnectionCheck = () => {
+  if (connectionCheckInterval) {
+    clearInterval(connectionCheckInterval);
+    connectionCheckInterval = null;
+    successfulPings = 0;
+  }
+};
+
+
+/**
  * Disable offline mode
  */
 export const disableOfflineMode = () => {
   if (isOfflineMode) {
     isOfflineMode = false;
+    stopConnectionCheck();
     import("@/lib/production-logger").then(({ prodConsole }) => {
       prodConsole.log('[Offline Mode] Back online');
     });
@@ -65,6 +110,7 @@ export const handleSupabaseError = (error: unknown): boolean => {
 
   if (isNetworkError) {
     enableOfflineMode();
+    startConnectionCheck();
     return true;
   }
 
@@ -80,7 +126,8 @@ export const withOfflineHandling = async <T>(
 ): Promise<T | null> => {
   try {
     const result = await fn();
-    disableOfflineMode();
+    // Only disable offline mode after successful connection check
+    // disableOfflineMode();
     return result;
   } catch (error) {
     const isOfflineError = handleSupabaseError(error);
@@ -94,11 +141,12 @@ export const withOfflineHandling = async <T>(
 // Listen to online/offline events
 if (typeof window !== 'undefined') {
   window.addEventListener('online', () => {
-    disableOfflineMode();
+    startConnectionCheck();
   });
 
   window.addEventListener('offline', () => {
     enableOfflineMode();
+    stopConnectionCheck();
   });
 
   // Check initial state

@@ -58,6 +58,7 @@ const Index = () => {
   const [scrolled, setScrolled] = useState(false);
   const featuresRef = useRef<HTMLDivElement>(null);
   const [featuresVisible, setFeaturesVisible] = useState(false);
+  const [openAccordionValue, setOpenAccordionValue] = useState<string | undefined>("");
 
   // Smooth scroll behavior
   useEffect(() => {
@@ -355,7 +356,13 @@ const Index = () => {
                 <Loader2 className="h-8 w-8 animate-spin" />
               </div>
             ) : (
-              <Accordion type="single" collapsible className="w-full space-y-4">
+              <Accordion
+                type="single"
+                collapsible
+                className="w-full space-y-4"
+                value={openAccordionValue}
+                onValueChange={setOpenAccordionValue}
+              >
                 {/* Standalone Plans */}
                 <AccordionItem value="standalone" className="border rounded-lg bg-card">
                   <AccordionTrigger className="px-6 hover:no-underline">

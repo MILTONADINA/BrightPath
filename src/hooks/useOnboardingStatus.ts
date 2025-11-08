@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client.ts";
 import type { OnboardingPersona } from "@/types/onboarding";
@@ -21,22 +21,7 @@ export function useOnboardingStatus() {
     redirectPath: null,
   });
 
-  useEffect(() => {
-    if (!user) {
-      setStatus({
-        isLoading: false,
-        isComplete: false,
-        persona: null,
-        shouldRedirect: false,
-        redirectPath: null,
-      });
-      return;
-    }
-
-    checkOnboardingStatus();
-  }, [user]);
-
-  const checkOnboardingStatus = async () => {
+  const checkOnboardingStatus = React.useCallback(async () => {
     try {
       // Check if user has a profile and their roles
       const { data: profile, error: profileError } = await supabase
@@ -126,7 +111,22 @@ export function useOnboardingStatus() {
         redirectPath: null,
       });
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) {
+      setStatus({
+        isLoading: false,
+        isComplete: false,
+        persona: null,
+        shouldRedirect: false,
+        redirectPath: null,
+      });
+      return;
+    }
+
+    checkOnboardingStatus();
+  }, [user, checkOnboardingStatus]);
 
   return status;
 }

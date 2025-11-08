@@ -10,11 +10,8 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Download, Upload, FileCheck, Database, RefreshCw } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client.ts";
-import { useAuth } from "@/contexts/AuthContext";
+import { useImportHistory, useDataHealthChecks, useStaffImport, useStudentsImport } from "@/hooks/useDataTools";
 import { toast } from "sonner";
-import { runHealthChecks, type HealthCheck } from "@/lib/data-health";
 import {
   downloadStudentsTemplate,
   downloadStaffTemplate,
@@ -27,11 +24,14 @@ import { bulkImportStaff, bulkImportStudents } from "@/lib/csvParser";
 import { prodConsole } from "@/lib/production-logger";
 
 export default function DataTools() {
-  const { profile } = useAuth();
-  const queryClient = useQueryClient();
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importType, setImportType] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const { data: recentImports, isLoading: importsLoading } = useImportHistory();
+  const { data: healthChecks, isLoading: healthLoading, refetch: refetchHealth } = useDataHealthChecks();
+  const staffImportMutation = useStaffImport();
+  const studentsImportMutation = useStudentsImport();
 
   const templates = [
     {
@@ -60,45 +60,6 @@ export default function DataTools() {
     },
   ];
 
-  // Fetch recent imports from database
-  const { data: recentImports, isLoading: importsLoading } = useQuery({
-    queryKey: ["import-history", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("import_history")
-        .select(`
-          id,
-          import_type,
-          file_name,
-          records_total,
-          records_success,
-          records_failed,
-          status,
-          started_at,
-          completed_at
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .order("started_at", { ascending: false })
-        .limit(10);
-
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
-  // Fetch data health checks
-  const { data: healthChecks, isLoading: healthLoading, refetch: refetchHealth } = useQuery({
-    queryKey: ["data-health", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      return await runHealthChecks(profile.tenant_id);
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
   const handleTemplateDownload = (template: typeof templates[0]) => {
     try {
       template.download();
@@ -115,55 +76,11 @@ export default function DataTools() {
   };
 
   const handleStaffImport = async (data: unknown[]) => {
-    const result = await bulkImportStaff(data);
-
-    // Record in import history
-    if (profile?.tenant_id && profile?.school_id) {
-      await supabase.from("import_history").insert({
-        tenant_id: profile.tenant_id,
-        school_id: profile.school_id,
-        user_id: profile.id,
-        import_type: "staff",
-        file_name: "Manual Import",
-        records_total: data.length,
-        records_success: result.success,
-        records_failed: result.failed,
-        records_duplicates: 0,
-        status: result.failed === 0 ? "completed" : "partial",
-        completed_at: new Date().toISOString(),
-      });
-    }
-
-    queryClient.invalidateQueries({ queryKey: ["import-history"] });
-    queryClient.invalidateQueries({ queryKey: ["staff"] });
-
-    return result;
+    return await staffImportMutation.mutateAsync(data);
   };
 
   const handleStudentsImport = async (data: unknown[]) => {
-    const result = await bulkImportStudents(data);
-
-    // Record in import history
-    if (profile?.tenant_id && profile?.school_id) {
-      await supabase.from("import_history").insert({
-        tenant_id: profile.tenant_id,
-        school_id: profile.school_id,
-        user_id: profile.id,
-        import_type: "students",
-        file_name: "Manual Import",
-        records_total: data.length,
-        records_success: result.success,
-        records_failed: result.failed,
-        records_duplicates: 0,
-        status: result.failed === 0 ? "completed" : "partial",
-        completed_at: new Date().toISOString(),
-      });
-    }
-
-    queryClient.invalidateQueries({ queryKey: ["import-history"] });
-    queryClient.invalidateQueries({ queryKey: ["students"] });
-
-    return result;
+    return await studentsImportMutation.mutateAsync(data);
   };
 
   const getStatusVariant = (status: string): "default" | "destructive" | "secondary" => {

@@ -3,10 +3,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Calendar, Clock, User } from "lucide-react";
+import type { TimetableConflict } from "@/types/timetable";
 
 export function ConflictDetector() {
   // Mock conflict data
-  const conflicts = [
+  const conflicts: TimetableConflict[] = [
     {
       type: "teacher_overlap",
       severity: "high",
@@ -127,7 +128,7 @@ export function ConflictDetector() {
                               {slot.day} {slot.time}
                             </p>
                             <p className="text-muted-foreground">
-                              {slot.class} - {slot.subject}
+                              {'class' in slot && slot.class} - {slot.subject}
                             </p>
                           </div>
                         ))}
@@ -147,7 +148,7 @@ export function ConflictDetector() {
                               {slot.day} {slot.time}
                             </p>
                             <p className="text-muted-foreground">
-                              {slot.class} - {slot.subject}
+                              {'class' in slot && slot.class} - {slot.subject}
                             </p>
                           </div>
                         ))}

@@ -20,10 +20,9 @@ import {
 import {
   useCreateTimetableSlot,
   useUpdateTimetableSlot,
-  DAYS_OF_WEEK,
-  STANDARD_PERIODS,
   type TimetableSlotWithDetails,
 } from "@/hooks/useTimetable";
+import { DAYS_OF_WEEK, STANDARD_PERIODS } from "@/types/timetable";
 import { useClassSections, useCourses } from "@/hooks/useAcademicData";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -32,7 +31,7 @@ import { prodConsole } from "@/lib/production-logger";
 interface CreateSlotDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  slot?: TimetableSlotWithDetails;
+  slot?: TimetableSlotWithDetails | undefined;
 }
 
 export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogProps) {
@@ -45,7 +44,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
     class_section_id: "",
     course_id: "",
     teacher_id: "",
-    day_of_week: "monday",
+    day_of_week: "1",
     start_time: "",
     end_time: "",
     room: "",
@@ -58,7 +57,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
         class_section_id: slot.class_section_id,
         course_id: slot.course_id || "",
         teacher_id: slot.teacher_id || "",
-        day_of_week: slot.day_of_week,
+        day_of_week: String(slot.day_of_week),
         start_time: slot.start_time,
         end_time: slot.end_time,
         room: slot.room || "",
@@ -69,7 +68,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
         class_section_id: "",
         course_id: "",
         teacher_id: "",
-        day_of_week: "monday",
+        day_of_week: "1",
         start_time: "",
         end_time: "",
         room: "",
@@ -93,11 +92,14 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
     e.preventDefault();
 
     const submitData = {
-      ...formData,
-      day_of_week: parseInt(formData.day_of_week),
-      course_id: formData.course_id || null,
+      class_section_id: formData.class_section_id,
+      course_id: formData.course_id,
       teacher_id: formData.teacher_id || null,
       room: formData.room || null,
+      day_of_week: parseInt(formData.day_of_week),
+      start_time: formData.start_time,
+      end_time: formData.end_time,
+      term_id: formData.term_id,
     };
 
     try {
@@ -107,7 +109,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
           data: submitData,
         });
       } else {
-        await createMutation.mutateAsync(submitData);
+        await createMutation.mutateAsync(submitData as any);
       }
       onOpenChange(false);
     } catch (error: unknown) {
@@ -150,7 +152,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                     <SelectValue placeholder="Select class" />
                   </SelectTrigger>
                   <SelectContent>
-                    {classSections?.map((section: unknown) => (
+                    {classSections?.map((section) => (
                       <SelectItem key={section.id} value={section.id}>
                         {section.name}
                       </SelectItem>
@@ -172,7 +174,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                     <SelectValue placeholder="Select course" />
                   </SelectTrigger>
                   <SelectContent>
-                    {courses?.map((course: unknown) => (
+                    {courses?.map((course) => (
                       <SelectItem key={course.id} value={course.id}>
                         {course.code} - {course.name}
                       </SelectItem>

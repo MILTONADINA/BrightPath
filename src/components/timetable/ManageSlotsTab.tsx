@@ -93,7 +93,7 @@ export function ManageSlotsTab() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Classes</SelectItem>
-                {classSections?.map((section: unknown) => (
+                {classSections?.map((section) => (
                   <SelectItem key={section.id} value={section.id}>
                     {section.name}
                   </SelectItem>
@@ -194,7 +194,7 @@ export function ManageSlotsTab() {
           setIsCreateDialogOpen(open);
           if (!open) setEditingSlot(null);
         }}
-        slot={editingSlot}
+        slot={editingSlot || undefined}
       />
 
       <ConfirmationDialog

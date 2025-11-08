@@ -234,14 +234,14 @@ export function AuditLogViewer() {
                     {format(new Date(log.created_at), "PPpp")}
                   </p>
                    {log.metadata && (
-                    <details className="text-xs text-muted-foreground">
-                      <summary className="cursor-pointer hover:text-foreground">
-                        View metadata
-                      </summary>
-                      <pre className="mt-2 p-2 bg-muted rounded text-xs overflow-x-auto">
-                        {JSON.stringify(log.metadata, null, 2) as any}
-                      </pre>
-                    </details>
+                     <details className="text-xs text-muted-foreground">
+                       <summary className="cursor-pointer hover:text-foreground">
+                         View metadata
+                       </summary>
+                       <pre className="mt-2 p-2 bg-muted rounded text-xs overflow-x-auto">
+                         {String(JSON.stringify(log.metadata, null, 2))}
+                       </pre>
+                     </details>
                   )}
                 </div>
               </div>

@@ -157,14 +157,14 @@ export function PendingInvitationsTab() {
                         {user?.id === invite.invited_by ? (
                           <div className="flex items-center gap-2">
                             <code className="text-xs bg-muted px-2 py-1 rounded font-mono">
-                              {invite.temp_password || 'N/A'}
+                              {(invite as any).temp_password || 'N/A'}
                             </code>
-                            {invite.temp_password && (
+                            {(invite as any).temp_password && (
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 className="h-6 w-6 p-0"
-                                onClick={() => copyToClipboard(invite.temp_password, invite.id)}
+                                onClick={() => copyToClipboard((invite as any).temp_password, invite.id)}
                                 aria-label="Copy temporary password"
                               >
                                 {copiedId === invite.id ? (

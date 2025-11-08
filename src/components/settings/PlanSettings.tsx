@@ -159,7 +159,7 @@ export function PlanSettings() {
                 <span>Student Seats</span>
               </div>
                <span className={getUsageColor(getUsagePercentage(Number(usage?.seats_used) || 0, Number(parameters.max_seats) || 0))}>
-                {String(Number(usage?.seats_used) || 0) as any} / {String(Number(parameters.max_seats) || 0) as any}
+                {(Number(usage?.seats_used) || 0).toString()} / {(Number(parameters.max_seats) || 0).toString()}
               </span>
             </div>
             <Progress value={getUsagePercentage(Number(usage?.seats_used) || 0, Number(parameters.max_seats) || 0)} />
@@ -174,7 +174,7 @@ export function PlanSettings() {
                   <span>SMS Messages</span>
                 </div>
                 <span className={getUsageColor(getUsagePercentage(Number(usage?.sms_sent) || 0, Number(parameters.sms_quota)))}>
-                  {String(Number(usage?.sms_sent) || 0) as any} / {String(Number(parameters.sms_quota)) as any}
+                  {(Number(usage?.sms_sent) || 0).toString()} / {Number(parameters.sms_quota).toString()}
                 </span>
               </div>
               <Progress value={getUsagePercentage(Number(usage?.sms_sent) || 0, Number(parameters.sms_quota))} />
@@ -190,7 +190,7 @@ export function PlanSettings() {
                   <span>WhatsApp Messages</span>
                 </div>
                 <span className={getUsageColor(getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(parameters.whatsapp_quota)))}>
-                  {String(Number(usage?.whatsapp_sent) || 0)} / {String(Number(parameters.whatsapp_quota))}
+                  {(Number(usage?.whatsapp_sent) || 0).toString()} / {Number(parameters.whatsapp_quota).toString()}
                 </span>
               </div>
               <Progress value={getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(parameters.whatsapp_quota))} />

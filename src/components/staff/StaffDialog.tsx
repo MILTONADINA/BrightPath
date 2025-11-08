@@ -74,20 +74,21 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
 
   useEffect(() => {
     if (staff) {
+      const staffData = staff as any;
       setFormData({
-        employee_id: staff.employee_id || "",
-        role: staff.role || "teacher",
-        department_id: staff.department_id || "",
-        hire_date: staff.hire_date || "",
-        salary: staff.salary?.toString() || "",
-        qualifications: staff.qualifications || "",
-        full_name: staff.profiles?.full_name || "",
-        email: staff.profiles?.email || "",
-        phone: staff.profiles?.phone || "",
-        date_of_birth: staff.profiles?.date_of_birth || "",
-        address: staff.profiles?.address || "",
-        emergency_contact_name: staff.profiles?.emergency_contact_name || "",
-        emergency_contact_phone: staff.profiles?.emergency_contact_phone || "",
+        employee_id: staffData.employee_id || "",
+        role: staffData.role || "teacher",
+        department_id: staffData.department_id || "",
+        hire_date: staffData.hire_date || "",
+        salary: staffData.salary?.toString() || "",
+        qualifications: staffData.qualifications || "",
+        full_name: staffData.profiles?.full_name || "",
+        email: staffData.profiles?.email || "",
+        phone: staffData.profiles?.phone || "",
+        date_of_birth: staffData.profiles?.date_of_birth || "",
+        address: staffData.profiles?.address || "",
+        emergency_contact_name: staffData.profiles?.emergency_contact_name || "",
+        emergency_contact_phone: staffData.profiles?.emergency_contact_phone || "",
       });
     } else {
       setFormData({

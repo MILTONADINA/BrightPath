@@ -46,15 +46,20 @@ export function AttendanceReportCard() {
         .eq("class_section_id", selectedClass);
 
       if (enrollResult.error) throw enrollResult.error;
+      
+      type EnrollmentRow = { student_id: string; students: { id: string; profile_id: string } | null };
 
-      const studentIds = enrollResult.data?.map((e: any) => e.student_id) || [];
+      const enrollments = (enrollResult.data || []) as EnrollmentRow[];
+      const studentIds = enrollments.map(e => e.student_id);
       
       // Get student profiles separately
       const profileResult = await query.from("profiles")
         .select("id, full_name")
-        .in("id", enrollResult.data?.map((e: any) => e.students?.profile_id).filter(Boolean) || []);
+        .in("id", enrollments.map(e => e.students?.profile_id).filter(Boolean) as string[]);
 
-      const profileMap = new Map(profileResult.data?.map((p: any) => [p.id, p.full_name]) || []);
+      type ProfileRow = { id: string; full_name: string };
+      const profiles = (profileResult.data || []) as ProfileRow[];
+      const profileMap = new Map(profiles.map(p => [p.id, p.full_name]));
 
       // Get attendance records
       const attendanceResult = await query.from("attendance_records")
@@ -64,31 +69,34 @@ export function AttendanceReportCard() {
         .lte("created_at", endDate);
 
       if (attendanceResult.error) throw attendanceResult.error;
+      
+      type AttendanceRow = { student_id: string; status: string; created_at: string };
+      const attendanceRecords = (attendanceResult.data || []) as AttendanceRow[];
 
       // Calculate statistics
-      const totalStudents = enrollResult.data?.length || 0;
-      const totalRecords = attendanceResult.data?.length || 0;
-      const presentCount = attendanceResult.data?.filter((a: any) => a.status === 'present').length || 0;
-      const absentCount = attendanceResult.data?.filter((a: any) => a.status === 'absent').length || 0;
-      const lateCount = attendanceResult.data?.filter((a: any) => a.status === 'late').length || 0;
+      const totalStudents = enrollments.length;
+      const totalRecords = attendanceRecords.length;
+      const presentCount = attendanceRecords.filter(a => a.status === 'present').length;
+      const absentCount = attendanceRecords.filter(a => a.status === 'absent').length;
+      const lateCount = attendanceRecords.filter(a => a.status === 'late').length;
       const attendanceRate = totalRecords > 0 ? (presentCount / totalRecords) * 100 : 0;
 
       // Calculate per-student statistics
       const studentStats = studentIds.map((id: string) => {
-        const studentRecords = attendanceResult.data?.filter((a: any) => a.student_id === id) || [];
-        const enrollment = enrollResult.data?.find((e: any) => e.student_id === id);
+        const studentRecords = attendanceRecords.filter(a => a.student_id === id);
+        const enrollment = enrollments.find(e => e.student_id === id);
         const profileId = enrollment?.students?.profile_id;
-        const studentName = profileMap.get(profileId) || 'N/A';
+        const studentName = profileMap.get(profileId || '') || 'N/A';
         
         return {
           studentId: id,
           studentName: studentName,
           totalDays: studentRecords.length,
-          present: studentRecords.filter((r: any) => r.status === 'present').length,
-          absent: studentRecords.filter((r: any) => r.status === 'absent').length,
-          late: studentRecords.filter((r: any) => r.status === 'late').length,
+          present: studentRecords.filter(r => r.status === 'present').length,
+          absent: studentRecords.filter(r => r.status === 'absent').length,
+          late: studentRecords.filter(r => r.status === 'late').length,
           rate: studentRecords.length > 0 
-            ? ((studentRecords.filter((r: any) => r.status === 'present').length / studentRecords.length) * 100).toFixed(1)
+            ? ((studentRecords.filter(r => r.status === 'present').length / studentRecords.length) * 100).toFixed(1)
             : '0.0'
         };
       });
@@ -115,7 +123,17 @@ export function AttendanceReportCard() {
       return;
     }
 
-    const exportData = attendanceData.studentStats.map((stat: any) => ({
+    type StudentStat = {
+      studentId: string;
+      studentName: string;
+      totalDays: number;
+      present: number;
+      absent: number;
+      late: number;
+      rate: string;
+    };
+    
+    const exportData = (attendanceData.studentStats as StudentStat[]).map(stat => ({
       Student: stat.studentName,
       'Total Days': stat.totalDays,
       Present: stat.present,

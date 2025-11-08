@@ -35,8 +35,8 @@ export function UsageOverageManager() {
       const { data, error } = await supabase
         .from("plan_instances")
         .select("*, plan_templates!template_id(*)")
-        .eq("tenant_id", profile?.tenant_id)
-        .maybeSingle();
+      .eq("tenant_id", profile?.tenant_id || "")
+      .maybeSingle();
 
       if (error) throw error;
       if (!data) {

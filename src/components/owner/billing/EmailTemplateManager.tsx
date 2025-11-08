@@ -128,6 +128,7 @@ export function EmailTemplateManager() {
         .from("notifications")
         .insert([{
           recipient_id: profile?.id || "",
+          tenant_id: profile?.tenant_id || "",
           channel: "email",
           subject: `Test: ${templateName}`,
           body: testContent,

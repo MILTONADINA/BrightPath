@@ -18,7 +18,7 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
   // Load or create onboarding state
   useEffect(() => {
     loadOnboardingState();
-  }, [persona]);
+  }, [persona, totalSteps]);
 
   const loadOnboardingState = async () => {
     try {

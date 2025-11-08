@@ -1,5 +1,14 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
+import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
+
+const logger = (context: string) => ({
+  log: (message: string, data?: unknown) => {
+    console.log(`[${context}] ${message}`, data || "");
+  },
+  error: (message: string, error: unknown) => {
+    console.error(`[${context}] ${message}`, error);
+  },
+});
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -8,9 +17,41 @@ const corsHeaders = {
 
 interface ExecuteRequest {
   entityType: 'students' | 'staff';
-  rows: any[];
+  rows: (StudentRow | StaffRow)[];
   idempotencyKey: string;
   mapping?: Record<string, string>;
+}
+
+interface StudentRow {
+  admission_number: string;
+  full_name: string;
+  email?: string;
+  phone?: string;
+  date_of_birth?: string;
+  gender?: string;
+  external_system_id?: string;
+  external_source?: string;
+  admission_date?: string;
+  guardian_name?: string;
+  guardian_phone?: string;
+  guardian_email?: string;
+  guardian_relationship?: string;
+  medical_info?: string;
+}
+
+interface StaffRow {
+  full_name: string;
+  email: string;
+  phone?: string;
+  external_system_id?: string;
+  external_source?: string;
+  hire_date?: string;
+  role?: string;
+}
+
+interface Profile {
+  tenant_id: string;
+  school_id: string;
 }
 
 interface ExecuteResult {
@@ -72,7 +113,7 @@ serve(async (req) => {
     });
 
     if (quotaCheck && !quotaCheck.allowed) {
-      return new Response(JSON.stringify({ 
+      return new Response(JSON.stringify({
         error: 'Import quota exceeded',
         details: quotaCheck
       }), {
@@ -90,7 +131,7 @@ serve(async (req) => {
       .maybeSingle();
 
     if (existing) {
-      console.log('Returning cached result for idempotency key:', idempotencyKey);
+      logger("serve").log('Returning cached result for idempotency key:', idempotencyKey);
       return new Response(JSON.stringify(existing.result), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -126,16 +167,16 @@ serve(async (req) => {
     const CHUNK_SIZE = 500;
     for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
       const chunk = rows.slice(i, Math.min(i + CHUNK_SIZE, rows.length));
-      
+
       for (let j = 0; j < chunk.length; j++) {
         const row = chunk[j];
         const rowNum = i + j + 2; // +2 for header and 0-index
 
         try {
           if (entityType === 'students') {
-            await processStudentRow(supabase, row, profile, result);
+            await processStudentRow(supabase, row as StudentRow, profile, result);
           } else if (entityType === 'staff') {
-            await processStaffRow(supabase, row, profile, result);
+            await processStaffRow(supabase, row as StaffRow, profile, result);
           }
         } catch (error: any) {
           result.failed++;
@@ -143,7 +184,7 @@ serve(async (req) => {
             row: rowNum,
             message: error.message || 'Unknown error'
           });
-          console.error(`Row ${rowNum} failed:`, error.message);
+          logger("serve").error(`Row ${rowNum} failed:`, error.message);
         }
       }
     }
@@ -172,13 +213,13 @@ serve(async (req) => {
 
     result.success = result.failed < result.totalRows;
 
-    console.log(`Import complete: ${result.created} created, ${result.updated} updated, ${result.failed} failed`);
+    logger("serve").log(`Import complete: ${result.created} created, ${result.updated} updated, ${result.failed} failed`);
 
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error: any) {
-    console.error('Import execution error:', error);
+    logger("serve").error('Import execution error:', error);
     return new Response(JSON.stringify({ error: error?.message || 'Import failed' }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -186,7 +227,7 @@ serve(async (req) => {
   }
 });
 
-async function processStudentRow(supabase: any, row: any, profile: any, result: ExecuteResult) {
+async function processStudentRow(supabase: SupabaseClient, row: StudentRow, profile: Profile, result: ExecuteResult) {
   // Check for existing student by admission_number or external_system_id
   const { data: existing } = await supabase
     .from('students')
@@ -270,7 +311,7 @@ async function processStudentRow(supabase: any, row: any, profile: any, result: 
   }
 }
 
-async function processStaffRow(supabase: any, row: any, profile: any, result: ExecuteResult) {
+async function processStaffRow(supabase: SupabaseClient, row: StaffRow, profile: Profile, result: ExecuteResult) {
   // Check for existing staff by email or external_system_id
   const { data: existingProfile } = await supabase
     .from('profiles')
@@ -356,7 +397,14 @@ async function processStaffRow(supabase: any, row: any, profile: any, result: Ex
   }
 }
 
-async function linkGuardian(supabase: any, studentProfileId: string, guardianData: any) {
+async function linkGuardian(supabase: SupabaseClient, studentProfileId: string, guardianData: {
+  full_name?: string;
+  email?: string;
+  phone?: string;
+  relationship?: string;
+  tenant_id: string;
+  school_id: string;
+}) {
   // Find or create guardian by email/phone
   let guardianId: string;
 

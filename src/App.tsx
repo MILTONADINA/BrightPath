@@ -7,6 +7,7 @@ import { AppRoutes } from "@/routes";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SkipToContent } from "@/components/accessibility/SkipToContent";
 import "@/i18n/config";
+import { OfflineIndicator } from "@/components/offline/OfflineIndicator";
 
 const App = () => {
   const [queryClient, setQueryClient] = React.useState<QueryClient | null>(null);
@@ -69,6 +70,7 @@ const App = () => {
       import("@/components/pwa/UpdateNotification"),
       import("@/components/navigation/CommandMenu"),
       import("@/components/auth/OnboardingGuard"),
+      import("@/components/offline/OfflineIndicator"),
     ]).then(() => {
       setComponentsLoaded(true);
     }).catch((error) => {
@@ -191,6 +193,7 @@ const DynamicAppContent = React.lazy(async () => {
               <AppRoutes />
               <PWAInstallPrompt />
               <UpdateNotification />
+              <OfflineIndicator />
             </AuthProvider>
           </BrowserRouter>
         </TooltipProvider>

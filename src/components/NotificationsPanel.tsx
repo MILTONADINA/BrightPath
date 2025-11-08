@@ -25,6 +25,7 @@ export function NotificationsPanel() {
   const { profile } = useAuth();
   const navigate = useNavigate();
   const [showReplyDialog, setShowReplyDialog] = useState(false);
+  const [replyTo, setReplyTo] = useState<Notification | null>(null);
 
   const { data: notifications, isLoading } = useQuery({
     queryKey: ["notifications", profile?.id],
@@ -70,8 +71,8 @@ export function NotificationsPanel() {
     }
   };
 
-  const handleReply = (_notification: Notification) => {
-    // TODO: Implement reply functionality
+  const handleReply = (notification: Notification) => {
+    setReplyTo(notification);
     setShowReplyDialog(true);
   };
 
@@ -207,6 +208,7 @@ export function NotificationsPanel() {
       <CreateCommunicationDialog
         open={showReplyDialog}
         onOpenChange={setShowReplyDialog}
+        initialMessage={replyTo ? { parentId: replyTo.id, subject: `Re: ${replyTo.subject}` } : undefined}
       />
     </>
   );

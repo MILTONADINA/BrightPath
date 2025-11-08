@@ -2,5 +2,758 @@
 > vite_react_shadcn_ts@0.0.0 lint
 > eslint .
 
-Terminate batch job (Y/N)? Terminate batch job (Y/N)? 
-^C
+
+C:\Users\milto\Desktop\BrightPath\src\components\admin\DeploymentReadinessPanel.tsx
+  187:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\admin\ProductionReadinessPanel.tsx
+  184:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\analytics\AnalyticsExportDialog.tsx
+  96:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\analytics\ClassComparisonCard.tsx
+   65:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   72:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   79:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   88:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  105:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  120:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  246:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\attendance\AttendanceReports.tsx
+   77:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   97:60  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  124:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  167:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\attendance\AttendanceSessionsList.tsx
+  87:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  89:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\attendance\AttendanceSummaryCards.tsx
+  32:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  33:54  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\attendance\CreateSessionDialog.tsx
+  158:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  184:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\calendar\CalendarEventDialog.tsx
+  155:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  373:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\common\ReCaptcha.tsx
+  36:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  47:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  48:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\communication\CommunicationDialog.tsx
+  170:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  172:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  174:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  247:32  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  256:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  265:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  279:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  281:16  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  284:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  286:16  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  289:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  291:16  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  471:53  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  500:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  544:66  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  573:64  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  602:67  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\communication\CommunicationSettingsDialog.tsx
+  133:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  419:55  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\communication\ComposeMessageDialog.tsx
+  87:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\communication\MessageApprovalCard.tsx
+  37:51  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\communication\MessageComposer.tsx
+  75:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\communication\RoleBasedAudienceSelector.tsx
+  125:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\fees\InvoiceExportDialog.tsx
+  120:56  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  158:25  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\fees\ManualPaymentDialog.tsx
+   90:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   93:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   96:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  110:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  184:82  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\fees\PaymentExportDialog.tsx
+  106:56  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  109:56  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\fees\PaymentHistoryTimeline.tsx
+  53:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\fees\ReceiptVerificationDialog.tsx
+  52:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  58:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\fees\StudentFeesView.tsx
+  204:74  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\finance\FeeStructuresTable.tsx
+  24:32  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  81:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\finance\HouseholdManagement.tsx
+  33:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\finance\PaymentPlanForm.tsx
+   72:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  112:72  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\gdpr\CookieConsent.tsx
+   81:20  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  265:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  284:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\components\grades\GradeImportDialog.tsx
+  83:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\grades\GradeWorkflowActions.tsx
+  112:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  228:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  245:56  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  251:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\hod\AddDelegationDialog.tsx
+  111:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  129:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  176:47  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\import\BulkImportWizard.tsx
+  172:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  174:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  298:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  300:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  463:75  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\import\ImportWizard.tsx
+   72:55  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   74:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   75:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  220:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  228:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  230:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  450:53  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\integrations\MpesaIntegrationCard.tsx
+  90:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\integrations\PaymentGatewayCard.tsx
+  41:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  48:22  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  73:47  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  74:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  79:47  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  80:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\integrations\SMSIntegrationCard.tsx
+  88:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\integrations\WhatsAppIntegrationCard.tsx
+  87:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\library\BookIssuesTab.tsx
+   36:48  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   42:52  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   44:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  101:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\library\CourseMaterialsTab.tsx
+   35:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   72:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   80:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  162:53  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\library\LibraryStatisticsTab.tsx
+  22:48  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  23:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  34:53  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  38:13  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  44:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  45:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\library\OverdueBooksTab.tsx
+   38:48  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   44:52  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   46:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   47:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   56:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   62:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  114:51  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  174:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  180:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\mfa\MFASetup.tsx
+  41:25  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\onboarding\FeatureTour.tsx
+  170:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  216:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  261:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\components\onboarding\OnboardingFlow.tsx
+  35:6  warning  React Hook useEffect has missing dependencies: 'state' and 'steps'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  41:6  warning  React Hook useEffect has a missing dependency: 'state'. Either include it or remove the dependency array                react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\components\onboarding\PlanSelectionStep.tsx
+  64:6  warning  React Hook useEffect has missing dependencies: 'loadFeatureLevels', 'loadGroupConfiguration', and 'loadPlans'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\components\onboarding\steps\GroupConfigurationStep.tsx
+  124:6  warning  React Hook useEffect has a missing dependency: 'setValue'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\components\onboarding\steps\imports\StaffImport.tsx
+  316:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\onboarding\steps\imports\StudentImport.tsx
+  303:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\owner\OrganizationsTab.tsx
+  176:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\components\theme-provider.tsx
+  81:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\components\ui\badge.tsx
+  29:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\components\ui\button.tsx
+  77:18  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\components\ui\currency-input.tsx
+  66:8  warning  React Hook useEffect has a missing dependency: 'formatValue'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\components\ui\form.tsx
+  153:10  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\components\ui\navigation-menu.tsx
+  111:3  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\components\ui\sidebar.tsx
+  638:3  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\components\ui\sonner.tsx
+  30:19  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\components\ui\toggle.tsx
+  37:18  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\contexts\AuthContext.tsx
+  359:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\hooks\useFees.ts
+  412:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\hooks\useNavigation.ts
+  46:6  warning  React Hook useMemo has an unnecessary dependency: 'userRoles'. Either exclude it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\hooks\useOfflineSync.ts
+  56:6  warning  React Hook useEffect has missing dependencies: 'syncQueue' and 'toast'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\hooks\useOnboardingState.ts
+  21:6  warning  React Hook useEffect has a missing dependency: 'loadOnboardingState'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\hooks\useOnboardingStatus.ts
+  37:6  warning  React Hook useEffect has a missing dependency: 'checkOnboardingStatus'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\hooks\usePWAInstall.ts
+  47:6  warning  React Hook useEffect has a missing dependency: 'logInstallation'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\hooks\usePaymentGatewaySettings.ts
+  53:6  warning  React Hook useEffect has a missing dependency: 'loadSettings'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\hooks\useReauth.ts
+  29:6  warning  React Hook useEffect has a missing dependency: 'checkReauth'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\hooks\useRoleNavigation.ts
+  208:6  warning  React Hook useMemo has missing dependencies: 'profile?.email' and 'profile?.id'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\hooks\useUsernameAuth.ts
+  28:6  warning  React Hook useEffect has a missing dependency: 'loadIdentity'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\hooks\useValidatedForm.tsx
+   11:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  123:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\lib\axe-init.ts
+  14:7  error  Unexpected console statement. Only these console methods are allowed: warn, error  no-console
+
+C:\Users\milto\Desktop\BrightPath\src\lib\rbac.tsx
+    5:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   19:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   96:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  103:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  112:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\lib\tenancy\TenantContext.tsx
+  42:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\main.tsx
+  22:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  26:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  27:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  32:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  42:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  51:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  56:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\pages\AcceptInvitation.tsx
+  60:6  warning  React Hook useEffect has a missing dependency: 'loadInvitation'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\pages\AcceptInvite.tsx
+  67:6  warning  React Hook useEffect has a missing dependency: 'loadInvitation'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\pages\Auth.tsx
+  63:6  warning  React Hook useEffect has missing dependencies: 'location.state' and 'navigate'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\milto\Desktop\BrightPath\src\tests\a11y\accessibility.test.tsx
+  53:10  warning  Unused eslint-disable directive (no problems were reported from 'jsx-a11y/control-has-associated-label')
+
+C:\Users\milto\Desktop\BrightPath\src\tests\a11y\route-accessibility.test.tsx
+  335:9  warning  Unused eslint-disable directive (no problems were reported from 'jsx-a11y/control-has-associated-label')
+
+C:\Users\milto\Desktop\BrightPath\src\tests\e2e\critical-flows.test.ts
+  39:56  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\e2e\pwa-install.spec.ts
+  43:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  46:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\hooks\useAuth.test.ts
+  34:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  39:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  56:63  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  57:52  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  69:54  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\hooks\useCapabilities.test.ts
+   24:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   25:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   47:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   48:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   70:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   71:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   94:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   95:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  116:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  117:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  146:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  147:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  167:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  168:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  188:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  189:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  211:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  212:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  232:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  233:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  256:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  257:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  281:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  282:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  310:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  311:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\hooks\useEntitlements.test.tsx
+   27:3   warning  Unused eslint-disable directive (no problems were reported)
+   35:34  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+   36:68  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+   56:12  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+   76:34  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  101:34  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  102:68  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  126:34  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  127:68  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  152:34  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  153:68  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  176:34  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  177:68  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  202:34  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  203:68  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  224:12  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  235:34  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  236:68  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  256:12  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\hooks\useErrorHandler.test.ts
+  25:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  38:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  51:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\hooks\useFees.test.tsx
+   37:3   warning  Unused eslint-disable directive (no problems were reported)
+   71:64  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+   92:64  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  138:63  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  142:57  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  142:84  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  144:63  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  145:22  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  206:64  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\hooks\useStudents.test.tsx
+  33:3   warning  Unused eslint-disable directive (no problems were reported)
+  52:64  warning  Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\import\bulk-import.test.ts
+   85:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  193:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  202:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  203:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  231:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  232:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\integration\authentication.test.ts
+  24:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  39:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  54:62  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  72:62  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  87:52  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  98:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\integration\database-operations.test.ts
+  20:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  33:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  46:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  49:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  58:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  61:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  71:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  74:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  85:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\lib\array-utils.test.ts
+  89:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\lib\rbac.test.tsx
+   60:73  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   89:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  103:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  117:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  133:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  147:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  163:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  177:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  193:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  207:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  221:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  237:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  251:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  265:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\production-readiness\01-auth-rbac.test.ts
+  45:26  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\production-readiness\auth-rbac.test.ts
+   10:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  226:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  255:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\production-readiness\payments-integration.test.ts
+  255:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\production-readiness\performance-security.test.ts
+  110:26  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\rate-limiting\rate-limit-service.test.ts
+   27:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   36:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   46:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   61:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   70:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   81:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   95:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  101:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  115:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  131:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  159:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  160:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  161:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  177:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  204:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  205:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  206:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  231:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  240:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  250:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  266:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  275:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  280:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\security\auth.test.ts
+  114:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\setup\setup-tests.ts
+    4:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    6:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    7:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    9:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   11:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   18:33  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   19:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   20:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   21:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   35:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   39:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   49:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   71:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   72:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  115:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  116:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  124:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  129:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  134:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  151:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  153:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  231:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  233:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  244:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  278:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  280:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  301:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  302:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  307:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  307:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  312:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  338:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  338:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  347:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  347:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  352:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  352:62  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  356:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  356:63  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  359:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  359:62  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  362:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  362:63  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  365:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  365:62  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  368:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  368:63  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  371:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  374:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  377:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  377:62  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  380:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  383:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  383:68  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  386:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  389:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  389:68  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  392:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  395:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  401:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  471:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  471:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  547:78  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  548:75  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  566:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  586:55  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  588:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  682:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  765:54  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  792:48  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  793:32  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  965:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  966:7   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\src\tests\utils\test-utils.tsx
+  23:10  warning  Fast refresh only works when a file only exports components. Move your component(s) to a separate file  react-refresh/only-export-components
+  40:1   warning  This rule can't verify that `export *` only exports components                                          react-refresh/only-export-components
+
+C:\Users\milto\Desktop\BrightPath\src\types\global.d.ts
+   6:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  20:26  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  21:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\_shared\idempotency.ts
+  30:3   warning  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  47:26  warning  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+  66:3   warning  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  69:5   warning  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  92:3   warning  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\_shared\mock-auth.ts
+  23:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\_shared\webhook-validator.ts
+  70:48  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\accept-invitation\index.ts
+  274:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\bulk-import-execute\index.ts
+   11:9   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  140:25  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  180:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  189:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  189:54  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  189:68  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  273:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  273:52  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  273:66  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  359:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  359:84  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\bulk-import-validate\index.ts
+   13:11  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  197:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\cleanup-expired-invitations\index.ts
+  61:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\compute-usage-snapshot\index.ts
+  97:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\create-bulk-invitations\index.ts
+  128:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  167:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  192:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\create-stripe-payment-intent\index.ts
+  34:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\gdpr-delete-data\index.ts
+  15:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  15:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\gdpr-export-data\index.ts
+  14:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  14:58  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\generate-pdf-report\index.ts
+  160:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\generate-report-card\index.ts
+   10:39   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   61:28   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   73:75   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   73:137  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   74:72   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  172:31   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\generate-student-report\index.ts
+  75:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  75:61  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  90:92  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  97:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\generate-subscription-invoice-pdf\index.ts
+   82:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   82:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   82:62  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   84:57  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  141:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\onboarding-confirm\index.ts
+  202:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\onboarding-group\index.ts
+  253:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\onboarding-signup\index.ts
+  175:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\onboarding-standalone\index.ts
+  190:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\process-dunning\index.ts
+  66:61  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\process-payment-webhook\index.ts
+   19:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  156:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\process-subscription-dunning\index.ts
+  82:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\resend-invitation\index.ts
+  77:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\scheduled-grade-release\index.ts
+  64:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\seed-demo-data\index.ts
+   37:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  928:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\seed-phase1-data\index.ts
+   28:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   29:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   29:49  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   30:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   31:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  234:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\seed-production-test-data\index.ts
+   33:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  738:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\send-bulk-sms\index.ts
+  75:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\send-invitation-email\index.ts
+  218:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\send-resume-email\index.ts
+  186:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\send-welcome-email\index.ts
+  106:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\send-whatsapp\index.ts
+  78:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\stripe-webhook\index.ts
+  54:16  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\subscription-payment-webhook\index.ts
+  101:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  120:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  137:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  177:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\sync-attendance-alerts\index.ts
+   41:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   83:26  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  120:26  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  155:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\supabase\functions\validate-message-scope\index.ts
+  188:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  264:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\tests\payments\mpesa-payment.test.ts
+  168:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  180:66  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  239:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  356:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\tests\payments\stripe-webhook.test.ts
+  216:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\milto\Desktop\BrightPath\tests\payments\subscription-payment-webhook.test.ts
+  393:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 473 problems (1 error, 472 warnings)
+  0 errors and 5 warnings potentially fixable with the `--fix` option.
+

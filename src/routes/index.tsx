@@ -39,7 +39,7 @@ function PageLayout({ children }: { children: React.ReactNode }) {
       <CommandMenu />
       <OnboardingGuard>
         <main id="main-content" tabIndex={-1}>
-          {children}
+          <ErrorBoundary>{children}</ErrorBoundary>
         </main>
       </OnboardingGuard>
     </>
@@ -63,5 +63,5 @@ export function AppRoutes() {
     { path: "*", element: <PageLayout><NotFound /></PageLayout> },
   ];
 
-  return useRoutes(routesConfig);
+  return <ErrorBoundary>{useRoutes(routesConfig)}</ErrorBoundary>;
 }

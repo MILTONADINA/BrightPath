@@ -1,10 +1,19 @@
+import { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
+
+const logger = (context: string) => ({
+  error: (message: string, error: unknown) => {
+    console.error(`[${context}] ${message}`, error);
+  },
+});
+
 /**
  * Idempotency Key Management
  * Prevents duplicate payment processing within TTL window
  */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SupabaseClientType = any;
+type IdempotencyDB = {
+  idempotency_keys: IdempotencyRecord;
+};
 
 const IDEMPOTENCY_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -21,13 +30,12 @@ interface IdempotencyRecord {
  * Returns cached response if found, null if new request
  */
 export async function checkIdempotencyKey(
-  supabaseClient: SupabaseClientType,
+  supabaseClient: SupabaseClient<IdempotencyDB>,
   key: string
 ): Promise<{ exists: boolean; response?: unknown }> {
   const now = new Date().toISOString();
 
   // Check for existing key that hasn't expired
-  // @ts-ignore - idempotency_keys table exists but types not yet regenerated
   const { data, error } = await supabaseClient
     .from('idempotency_keys')
     .select('key, response_data, status, expires_at')
@@ -36,7 +44,7 @@ export async function checkIdempotencyKey(
     .maybeSingle();
 
   if (error) {
-    console.error('Error checking idempotency key:', error);
+    logger("checkIdempotencyKey").error('Error checking idempotency key:', error);
     // Fail open: allow request to proceed if we can't check
     return { exists: false };
   }
@@ -55,7 +63,7 @@ export async function checkIdempotencyKey(
  * Store idempotency key with response data
  */
 export async function storeIdempotencyKey(
-  supabaseClient: SupabaseClientType,
+  supabaseClient: SupabaseClient<IdempotencyDB>,
   key: string,
   responseData: unknown,
   status: 'processing' | 'completed' = 'completed'
@@ -63,10 +71,8 @@ export async function storeIdempotencyKey(
   const now = new Date();
   const expiresAt = new Date(now.getTime() + IDEMPOTENCY_TTL_MS);
 
-  // @ts-ignore - idempotency_keys table exists but types not yet regenerated
   const { error } = await supabaseClient
     .from('idempotency_keys')
-    // @ts-ignore - type inference pending
     .upsert({
       key,
       response_data: responseData,
@@ -76,7 +82,7 @@ export async function storeIdempotencyKey(
     });
 
   if (error) {
-    console.error('Error storing idempotency key:', error);
+    logger("storeIdempotencyKey").error('Error storing idempotency key:', error);
     // Don't throw - this is non-critical
   }
 }
@@ -85,18 +91,17 @@ export async function storeIdempotencyKey(
  * Cleanup expired idempotency keys (call periodically)
  */
 export async function cleanupExpiredKeys(
-  supabaseClient: SupabaseClientType
+  supabaseClient: SupabaseClient<IdempotencyDB>
 ): Promise<number> {
   const now = new Date().toISOString();
 
-  // @ts-ignore - idempotency_keys table exists but types not yet regenerated
   const { count, error } = await supabaseClient
     .from('idempotency_keys')
     .delete()
     .lt('expires_at', now);
 
   if (error) {
-    console.error('Error cleaning up idempotency keys:', error);
+    logger("cleanupExpiredKeys").error('Error cleaning up idempotency keys:', error);
     return 0;
   }
 

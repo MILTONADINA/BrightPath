@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
+import type { OutputOptions, OutputBundle, OutputChunk, OutputAsset } from 'rollup';
 
 /**
  * Plugin to ensure proper chunk loading order and prevent TDZ/React errors
@@ -11,15 +12,18 @@ import { componentTagger } from "lovable-tagger";
 function chunkOrderPlugin() {
   return {
     name: 'chunk-order-tdz-fix',
-    generateBundle(options, bundle) {
+    generateBundle(options: OutputOptions, bundle: OutputBundle) {
       // Find entry chunk (should contain React)
-      const entryChunks = Object.entries(bundle).filter(([name, asset]) =>
-        asset.type === 'chunk' &&
-        (name.includes('index-') || name.includes('main') || asset.isEntry)
-      );
+      const entryChunks = Object.entries(bundle).filter(([name, asset]) => {
+        const chunk = asset as OutputChunk;
+        return chunk.type === 'chunk' &&
+          (name.includes('index-') || name.includes('main') || chunk.isEntry);
+      }) as Array<[string, OutputChunk]>;
 
       // Find all vendor chunks
-      const chunks = Object.entries(bundle).filter(([_, asset]) => asset.type === 'chunk');
+      const chunks = Object.entries(bundle).filter(([_, asset]) => 
+        asset.type === 'chunk'
+      ) as Array<[string, OutputChunk]>;
       const reactChunkEntry = chunks.find(([name]) => name.includes('vendor-react'));
       const zodChunkEntry = chunks.find(([name]) => name.includes('vendor-zod'));
       const formsChunkEntry = chunks.find(([name]) => name.includes('vendor-forms'));
@@ -46,10 +50,11 @@ function chunkOrderPlugin() {
         ];
 
         allVendorChunks.forEach(([chunkName, chunk]) => {
-          if (chunk.type === 'chunk' && chunkName !== entryChunkName) {
-            if (!chunk.imports) chunk.imports = [];
-            if (!chunk.imports.includes(entryChunkName)) {
-              chunk.imports.push(entryChunkName);
+          const outputChunk = chunk as OutputChunk;
+          if (outputChunk.type === 'chunk' && chunkName !== entryChunkName) {
+            if (!outputChunk.imports) outputChunk.imports = [];
+            if (!outputChunk.imports.includes(entryChunkName)) {
+              outputChunk.imports.push(entryChunkName);
             }
           }
         });
@@ -57,10 +62,11 @@ function chunkOrderPlugin() {
         // CRITICAL: Make ALL route chunks depend on entry chunk
         // This prevents "Cannot set properties of undefined (setting 'Children')" errors
         routeChunks.forEach(([chunkName, chunk]) => {
-          if (chunk.type === 'chunk' && chunkName !== entryChunkName) {
-            if (!chunk.imports) chunk.imports = [];
-            if (!chunk.imports.includes(entryChunkName)) {
-              chunk.imports.push(entryChunkName);
+          const outputChunk = chunk as OutputChunk;
+          if (outputChunk.type === 'chunk' && chunkName !== entryChunkName) {
+            if (!outputChunk.imports) outputChunk.imports = [];
+            if (!outputChunk.imports.includes(entryChunkName)) {
+              outputChunk.imports.push(entryChunkName);
             }
           }
         });
@@ -73,10 +79,11 @@ function chunkOrderPlugin() {
         // Make vendor-zod depend on vendor-react
         if (zodChunkEntry) {
           const [zodChunkName, zodChunk] = zodChunkEntry;
-          if (zodChunk.type === 'chunk') {
-            if (!zodChunk.imports) zodChunk.imports = [];
-            if (!zodChunk.imports.includes(reactChunkName)) {
-              zodChunk.imports.push(reactChunkName);
+          const outputZodChunk = zodChunk as OutputChunk;
+          if (outputZodChunk.type === 'chunk') {
+            if (!outputZodChunk.imports) outputZodChunk.imports = [];
+            if (!outputZodChunk.imports.includes(reactChunkName)) {
+              outputZodChunk.imports.push(reactChunkName);
             }
           }
         }
@@ -84,13 +91,14 @@ function chunkOrderPlugin() {
         // Make vendor-forms depend on vendor-react and vendor-zod
         if (formsChunkEntry) {
           const [formsChunkName, formsChunk] = formsChunkEntry;
-          if (formsChunk.type === 'chunk') {
-            if (!formsChunk.imports) formsChunk.imports = [];
-            if (!formsChunk.imports.includes(reactChunkName)) {
-              formsChunk.imports.push(reactChunkName);
+          const outputFormsChunk = formsChunk as OutputChunk;
+          if (outputFormsChunk.type === 'chunk') {
+            if (!outputFormsChunk.imports) outputFormsChunk.imports = [];
+            if (!outputFormsChunk.imports.includes(reactChunkName)) {
+              outputFormsChunk.imports.push(reactChunkName);
             }
-            if (zodChunkEntry && !formsChunk.imports.includes(zodChunkEntry[0])) {
-              formsChunk.imports.push(zodChunkEntry[0]);
+            if (zodChunkEntry && !outputFormsChunk.imports.includes(zodChunkEntry[0])) {
+              outputFormsChunk.imports.push(zodChunkEntry[0]);
             }
           }
         }
@@ -98,10 +106,11 @@ function chunkOrderPlugin() {
         // Make ALL other vendor chunks depend on vendor-react
         // This is CRITICAL to prevent "Cannot read properties of undefined (reading 'forwardRef')" errors
         otherVendorChunks.forEach(([chunkName, chunk]) => {
-          if (chunk.type === 'chunk') {
-            if (!chunk.imports) chunk.imports = [];
-            if (!chunk.imports.includes(reactChunkName)) {
-              chunk.imports.push(reactChunkName);
+          const outputChunk = chunk as OutputChunk;
+          if (outputChunk.type === 'chunk') {
+            if (!outputChunk.imports) outputChunk.imports = [];
+            if (!outputChunk.imports.includes(reactChunkName)) {
+              outputChunk.imports.push(reactChunkName);
             }
           }
         });

@@ -239,7 +239,7 @@ export function ClassTimetableTab() {
                                       {slot.courses?.name || "N/A"}
                                     </div>
                                     <div className="text-xs text-muted-foreground">
-                                      Teacher: {slot.teacher_id ? "Assigned" : "No teacher"}
+                                      Teacher: {slot.teacher_id != null ? "Assigned" : "No teacher"}
                                     </div>
                                     {slot.room && (
                                       <div className="text-xs text-muted-foreground">

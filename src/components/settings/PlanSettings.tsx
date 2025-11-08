@@ -74,9 +74,9 @@ export function PlanSettings() {
   };
 
   const getUsageColor = (percentage: number) => {
-    if (percentage >= 90) return "text-red-600";
-    if (percentage >= 75) return "text-amber-600";
-    return "text-green-600";
+    if (percentage >= 90) return "text-destructive";
+    if (percentage >= 75) return "text-warning";
+    return "text-success";
   };
 
   return (

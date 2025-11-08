@@ -20,13 +20,13 @@ export function ClassReportCard() {
     queryKey: ["class-sections", profile?.school_id],
     queryFn: async (): Promise<any[]> => {
       if (!profile?.school_id) return [];
-      const result = await query.from("class_sections")
+      const result: any = await (query as any).from("class_sections")
         .select("id, name")
         .eq("school_id", profile.school_id)
         .order("name");
       
       if (result.error) throw result.error;
-      return result.data || [];
+      return (result.data || []) as any[];
     },
     enabled: !!profile?.school_id
   });
@@ -37,13 +37,13 @@ export function ClassReportCard() {
     queryKey: ["academic-years", profile?.school_id],
     queryFn: async (): Promise<any[]> => {
       if (!profile?.school_id) return [];
-      const result = await query.from("academic_years")
+      const result: any = await (query as any).from("academic_years")
         .select("id, name")
         .eq("school_id", profile.school_id)
         .order("name", { ascending: false });
       
       if (result.error) throw result.error;
-      return result.data || [];
+      return (result.data || []) as any[];
     },
     enabled: !!profile?.school_id
   });
@@ -61,7 +61,7 @@ export function ClassReportCard() {
       type AssessmentRow = { id: string; title: string; term_id: string };
 
       // Get students enrolled in this class
-      const enrollResult: any = await query.from("enrollments")
+      const enrollResult: any = await (query as any).from("enrollments")
         .select("student_id, students(id, profile_id)")
         .eq("class_section_id", selectedClass)
         .eq("academic_year_id", selectedTerm);
@@ -72,14 +72,14 @@ export function ClassReportCard() {
       const studentIds = enrollments.map(e => e.student_id);
       
       // Get student profiles separately
-      const profileResult: any = await query.from("profiles")
+      const profileResult: any = await (query as any).from("profiles")
         .select("id, full_name")
         .in("id", enrollments.map(e => e.students?.profile_id).filter(Boolean) as string[]);
 
       const profiles = (profileResult.data || []) as ProfileRow[];
       const profileMap = new Map(profiles.map(p => [p.id, p.full_name]));
       
-      const gradesResult: any = await query.from("grades")
+      const gradesResult: any = await (query as any).from("grades")
         .select("score, student_id, assessment_id")
         .in("student_id", studentIds);
 
@@ -89,7 +89,7 @@ export function ClassReportCard() {
 
       // Get assessment details separately
       const assessmentIds = [...new Set(grades.map(g => g.assessment_id).filter(Boolean))];
-      const assessResult: any = await query.from("assessments")
+      const assessResult: any = await (query as any).from("assessments")
         .select("id, title, term_id")
         .in("id", assessmentIds)
         .eq("term_id", selectedTerm);

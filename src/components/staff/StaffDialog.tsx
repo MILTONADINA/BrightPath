@@ -131,9 +131,9 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
     try {
       if (staff) {
         await updateMutation.mutateAsync({
-          id: staff.id,
-          staff: staffData,
-          profile: profileData,
+          id: (staff as any).id,
+          staff: staffData as any,
+          profile: profileData as any,
         });
       } else {
         await createMutation.mutateAsync({
@@ -264,7 +264,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                           No departments found. You can create departments from the Staff page.
                         </div>
                       ) : (
-                        departments?.map((dept: unknown) => (
+                        departments?.map((dept: any) => (
                           <SelectItem key={dept.id} value={dept.id}>
                             <div className="flex flex-col">
                               <span className="font-medium">{dept.name}</span>
@@ -363,7 +363,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                   {selectedCourses.length > 0 && (
                     <div className="flex flex-wrap gap-2 p-2 border rounded-md">
                       {selectedCourses.map((courseId) => {
-                        const course = availableCourses?.find((c: unknown) => c.id === courseId);
+                        const course = availableCourses?.find((c: any) => c.id === courseId);
                         return (
                           <Badge key={courseId} variant="secondary" className="gap-1">
                             {course?.name} ({course?.code})
@@ -382,11 +382,11 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                     <ScrollArea className="h-48 border rounded-md">
                       <div className="p-2 space-y-1">
                         {availableCourses
-                          ?.filter((course: unknown) =>
+                          ?.filter((course: any) =>
                             course.name.toLowerCase().includes(courseSearch.toLowerCase()) ||
                             course.code.toLowerCase().includes(courseSearch.toLowerCase())
                           )
-                          .map((course: unknown) => (
+                          .map((course: any) => (
                             <div
                               key={course.id}
                               className="p-2 hover:bg-accent rounded cursor-pointer flex items-center justify-between"
@@ -427,7 +427,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                   {selectedClasses.length > 0 && (
                     <div className="flex flex-wrap gap-2 p-2 border rounded-md">
                       {selectedClasses.map((classId) => {
-                        const classItem = availableClasses?.find((c: unknown) => c.id === classId);
+                        const classItem = availableClasses?.find((c: any) => c.id === classId);
                         return (
                           <Badge key={classId} variant="secondary" className="gap-1">
                             {classItem?.name}
@@ -446,10 +446,10 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                     <ScrollArea className="h-48 border rounded-md">
                       <div className="p-2 space-y-1">
                         {availableClasses
-                          ?.filter((cls: unknown) =>
+                          ?.filter((cls: any) =>
                             cls.name.toLowerCase().includes(classSearch.toLowerCase())
                           )
-                          .map((cls: unknown) => (
+                          .map((cls: any) => (
                             <div
                               key={cls.id}
                               className="p-2 hover:bg-accent rounded cursor-pointer flex items-center justify-between"

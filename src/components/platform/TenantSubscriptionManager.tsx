@@ -23,7 +23,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
 
   const { data: subscription, isLoading: isLoadingSub } = useQuery({
     queryKey: ["tenant-subscription", tenantId],
-    queryFn: async () => {
+    queryFn: async (): Promise<any> => {
       const result = await query
         .from("tenant_subscription")
         .select(`
@@ -42,11 +42,11 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
       if (result.error && result.error.code !== 'PGRST116') throw result.error;
       return result.data as any;
     },
-  }) as { data: any; isLoading: boolean };
+  });
 
   const { data: plans } = useQuery({
     queryKey: ["subscription-plans"],
-    queryFn: async () => {
+    queryFn: async (): Promise<any[]> => {
       const result = await query
         .from("subscription_plans")
         .select("id, tier_name, display_name, description, monthly_price, annual_price, trial_days, is_active, sort_order, metadata, created_at, updated_at")
@@ -55,11 +55,11 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
       if (result.error) throw result.error;
       return (result.data || []) as any[];
     },
-  }) as { data: any[] };
+  });
 
   const { data: addons } = useQuery({
     queryKey: ["tenant-addons", tenantId],
-    queryFn: async () => {
+    queryFn: async (): Promise<any[]> => {
       const result = await query
         .from("tenant_addons")
         .select("id, tenant_id, addon_key, is_active, limit_value, price, starts_at, ends_at, metadata, created_at, updated_at")
@@ -69,7 +69,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
       if (result.error) throw result.error;
       return (result.data || []) as any[];
     },
-  }) as { data: any[] };
+  });
 
   const updateSubscription = useMutation({
     mutationFn: async (planId: string) => {

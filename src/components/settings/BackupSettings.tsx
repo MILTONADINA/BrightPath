@@ -87,13 +87,16 @@ export function BackupSettings() {
 
   const handleSaveBackupSettings = async () => {
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      
       const { error } = await supabase
         .from("system_settings")
         .upsert({
           setting_key: "backup_frequency",
-          setting_value: { frequency: backupFrequency },
-          tenant_id: (await supabase.auth.getUser()).data.user?.id,
-        });
+          setting_value: { frequency: backupFrequency } as any,
+          tenant_id: user.id,
+        } as any);
 
       if (error) throw error;
       toast.success("Backup settings saved");

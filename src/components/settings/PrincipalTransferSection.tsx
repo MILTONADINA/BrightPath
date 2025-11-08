@@ -16,7 +16,7 @@ import { format } from "date-fns";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 export function PrincipalTransferSection() {
-  const { profile } = useAuth();
+  const { profile: _profile } = useAuth();
   const { data: currentRequest, isLoading } = useCurrentTransferRequest();
   const createMutation = useCreateTransferRequest();
   const cancelMutation = useCancelTransferRequest();

@@ -14,9 +14,14 @@ export function CountrySettingsCard({ tenantId }: CountrySettingsCardProps) {
     return null;
   }
 
-  const currency = preset.currency;
-  const formats = preset.formats;
-  const education = preset.education;
+  const currency = preset.currency as { code: string; symbol: string; [key: string]: unknown };
+  const formats = preset.formats as { phone?: { mask?: string }; date?: string; time?: string; [key: string]: unknown };
+  const education = preset.education as { 
+    levels?: Array<{ name: string; [key: string]: unknown }>; 
+    examBoards?: string[];
+    gradeScales?: Array<{ grade: string; min: number; max: number; [key: string]: unknown }>;
+    [key: string]: unknown;
+  };
 
   return (
     <Card>
@@ -72,7 +77,7 @@ export function CountrySettingsCard({ tenantId }: CountrySettingsCardProps) {
         <div className="pt-4 border-t">
           <h4 className="text-sm font-medium mb-2">Education System</h4>
           <div className="flex flex-wrap gap-2">
-            {education.levels?.slice(0, 3).map((level: unknown, index: number) => (
+            {education.levels?.slice(0, 3).map((level, index) => (
               <Badge key={index} variant="outline">
                 {level.name}
               </Badge>
@@ -88,7 +93,7 @@ export function CountrySettingsCard({ tenantId }: CountrySettingsCardProps) {
         <div className="pt-4 border-t">
           <h4 className="text-sm font-medium mb-2">Grading Scale</h4>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-            {education.gradeScales?.slice(0, 6).map((scale: unknown, index: number) => (
+            {education.gradeScales?.slice(0, 6).map((scale, index) => (
               <div key={index} className="text-center p-2 border rounded-md">
                 <div className="font-bold">{scale.grade}</div>
                 <div className="text-xs text-muted-foreground">

@@ -9,7 +9,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useClassSections } from "@/hooks/useAcademicData";
-import { useClassTimetable, DAYS_OF_WEEK } from "@/hooks/useTimetable";
+import { useClassTimetable } from "@/hooks/useTimetable";
+import { DAYS_OF_WEEK, type ClassSectionBasic } from "@/types/timetable";
 import { Calendar, Clock, FileSpreadsheet, Wand2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -51,7 +52,7 @@ export function ClassTimetableTab() {
       return;
     }
 
-    const className = classSections?.find((c: unknown) => c.id === selectedClass)?.name || "Class";
+    const className = classSections?.find((c) => c.id === selectedClass)?.name || "Class";
     
     try {
       printTimetable(timetable, className, profile?.school_id ? "School Timetable" : undefined);
@@ -78,7 +79,7 @@ export function ClassTimetableTab() {
       return;
     }
 
-    const className = classSections?.find((c: unknown) => c.id === selectedClass)?.name || "Class";
+    const className = classSections?.find((c) => c.id === selectedClass)?.name || "Class";
     
     try {
       exportTimetableToExcel(timetable, className);
@@ -105,7 +106,7 @@ export function ClassTimetableTab() {
       return;
     }
 
-    const className = classSections?.find((c: unknown) => c.id === selectedClass)?.name || "Class";
+    const className = classSections?.find((c) => c.id === selectedClass)?.name || "Class";
     
     try {
       exportTimetableToCSV(timetable, className);
@@ -138,7 +139,7 @@ export function ClassTimetableTab() {
                   <SelectValue placeholder="Choose a class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {classSections?.map((section: unknown) => (
+                  {classSections?.map((section) => (
                     <SelectItem key={section.id} value={section.id}>
                       {section.name} {section.programs?.name && `(${section.programs.name})`}
                     </SelectItem>
@@ -189,7 +190,7 @@ export function ClassTimetableTab() {
         <Card>
           <CardHeader>
             <CardTitle>
-              Weekly Schedule - {classSections?.find((c: unknown) => c.id === selectedClass)?.name}
+              Weekly Schedule - {classSections?.find((c) => c.id === selectedClass)?.name}
             </CardTitle>
           </CardHeader>
           <CardContent>

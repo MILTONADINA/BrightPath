@@ -19,7 +19,6 @@ interface WizardStep {
 interface WizardProps {
   steps: WizardStep[];
   currentStep: number;
-  onStepChange?: (step: number) => void;
   onNext?: () => void;
   onBack?: () => void;
   onSkip?: () => void;
@@ -33,7 +32,6 @@ interface WizardProps {
 export function Wizard({
   steps,
   currentStep,
-  onStepChange,
   onNext,
   onBack,
   onSkip,

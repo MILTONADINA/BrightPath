@@ -69,8 +69,8 @@ export function SecureForm({
 
     // Add CSRF token if enabled
     if (csrfProtection) {
-      const headers = addCSRFHeader();
-      sanitizedData._csrfToken = headers['X-CSRF-Token'];
+      const headers = await addCSRFHeader();
+      sanitizedData._csrfToken = (headers as any)['X-CSRF-Token'];
     }
 
     // Call onSubmit

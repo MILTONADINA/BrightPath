@@ -153,7 +153,7 @@ export function PlanSettings() {
                 <span>Student Seats</span>
               </div>
                <span className={getUsageColor(getUsagePercentage(Number(usage?.seats_used) || 0, Number(parameters.max_seats) || 0))}>
-                {Number(usage?.seats_used) || 0} / {Number(parameters.max_seats) || 0}
+                {Number(typedUsage?.seats_used) || 0} / {String(parameters.max_seats || 0)}
               </span>
             </div>
             <Progress value={getUsagePercentage(Number(usage?.seats_used) || 0, Number(parameters.max_seats) || 0)} />
@@ -168,7 +168,7 @@ export function PlanSettings() {
                   <span>SMS Messages</span>
                 </div>
                 <span className={getUsageColor(getUsagePercentage(Number(usage?.sms_sent) || 0, Number(parameters.sms_quota)))}>
-                  {Number(usage?.sms_sent) || 0} / {Number(parameters.sms_quota)}
+                  {Number(typedUsage?.sms_sent) || 0} / {String(parameters.sms_quota || 0)}
                 </span>
               </div>
               <Progress value={getUsagePercentage(Number(usage?.sms_sent) || 0, Number(parameters.sms_quota))} />
@@ -184,7 +184,7 @@ export function PlanSettings() {
                   <span>WhatsApp Messages</span>
                 </div>
                 <span className={getUsageColor(getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(parameters.whatsapp_quota)))}>
-                  {Number(usage?.whatsapp_sent) || 0} / {Number(parameters.whatsapp_quota)}
+                  {Number(typedUsage?.whatsapp_sent) || 0} / {String(parameters.whatsapp_quota || 0)}
                 </span>
               </div>
               <Progress value={getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(parameters.whatsapp_quota))} />
@@ -216,7 +216,7 @@ export function PlanSettings() {
                   <span>API Calls</span>
                 </div>
                 <span className={getUsageColor(getUsagePercentage(Number(usage?.api_calls) || 0, Number(parameters.api_calls)))}>
-                  {Number(usage?.api_calls) || 0} / {Number(parameters.api_calls)?.toLocaleString()}
+                  {Number(typedUsage?.api_calls) || 0} / {(Number(parameters.api_calls) || 0).toLocaleString()}
                 </span>
               </div>
               <Progress value={getUsagePercentage(Number(usage?.api_calls) || 0, Number(parameters.api_calls))} />

@@ -251,7 +251,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleEdit(member)}
+                          onClick={() => handleEdit(member as any)}
                           aria-label="Edit staff member"
                         >
                           <Edit className="h-4 w-4" aria-hidden="true" />

@@ -14,7 +14,7 @@ interface StaffPerformanceCardProps {
 }
 
 export function StaffPerformanceCard({ 
-  staffId, 
+  staffId: _staffId,
   metrics = {
     classesAssigned: 0,
     attendanceRate: 0,

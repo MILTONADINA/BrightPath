@@ -12,10 +12,10 @@ import {
 import { Download, Award, TrendingUp } from "lucide-react";
 
 interface StudentTranscriptProps {
-  studentId: string;
+  _studentId: string;
 }
 
-export function StudentTranscript({ studentId }: StudentTranscriptProps) {
+export function StudentTranscript({ _studentId }: StudentTranscriptProps) {
   // Mock data
   const studentInfo = {
     name: "John Kamau",

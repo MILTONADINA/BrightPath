@@ -85,7 +85,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
         .from('user_invitations_v2')
         .select('id, username, display_name, email, phone, role, status, temp_password, created_at')
         .eq('status','pending')
-        .in('role', staffRoles as string[]);
+        .in('role', staffRoles as any);
       if (invitesError) {
         // If RLS blocks invites, just return staff
         return staffList;

@@ -21,7 +21,6 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
   const queryClient = useQueryClient();
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
 
-  // Fetch current subscription
   const { data: subscription, isLoading: isLoadingSub } = useQuery({
     queryKey: ["tenant-subscription", tenantId],
     queryFn: async () => {
@@ -41,11 +40,10 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         .single();
 
       if (result.error && result.error.code !== 'PGRST116') throw result.error;
-      return result.data;
+      return result.data as any;
     },
   });
 
-  // Fetch all available plans
   const { data: plans } = useQuery({
     queryKey: ["subscription-plans"],
     queryFn: async () => {
@@ -55,11 +53,10 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         .order("monthly_price", { ascending: true });
 
       if (result.error) throw result.error;
-      return result.data || [];
+      return (result.data || []) as any[];
     },
   });
 
-  // Fetch active addons
   const { data: addons } = useQuery({
     queryKey: ["tenant-addons", tenantId],
     queryFn: async () => {
@@ -70,15 +67,13 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         .eq("is_active", true);
 
       if (result.error) throw result.error;
-      return result.data || [];
+      return (result.data || []) as any[];
     },
   });
 
-  // Update subscription mutation
   const updateSubscription = useMutation({
     mutationFn: async (planId: string) => {
       if (!subscription) {
-        // Create new subscription
         const { error } = await query
           .from("tenant_subscription")
           .insert([{
@@ -91,7 +86,6 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
           }]);
         if (error) throw error;
       } else {
-        // Update existing subscription
         const { error } = await query
           .from("tenant_subscription")
           .update({
@@ -128,11 +122,10 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
     );
   }
 
-  const currentPlan = subscription?.subscription_plans;
+  const currentPlan = subscription?.subscription_plans as any;
 
   return (
     <div className="space-y-6">
-      {/* Current Subscription */}
       <div className="space-y-2">
         <Label className="text-base font-semibold">Current Subscription</Label>
         {subscription && currentPlan ? (
@@ -177,7 +170,6 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         )}
       </div>
 
-      {/* Active Add-ons */}
       {addons && addons.length > 0 && (
         <div className="space-y-2">
           <Label className="text-base font-semibold">Active Add-ons</Label>
@@ -199,7 +191,6 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
 
       <Separator />
 
-      {/* Change Plan */}
       <div className="space-y-3">
         <Label className="text-base font-semibold">Change Subscription Plan</Label>
         <div className="space-y-3">
@@ -227,7 +218,6 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         </div>
       </div>
 
-      {/* Available Plans Preview */}
       <div className="space-y-2">
         <Label className="text-base font-semibold">Available Plans</Label>
         <div className="grid gap-2">

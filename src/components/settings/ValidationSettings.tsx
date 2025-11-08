@@ -74,7 +74,13 @@ export function ValidationSettings() {
               onCheckedChange={(checked) =>
                 setFormData({
                   ...formData,
-                  password_rules: { ...formData.password_rules, require_uppercase: checked },
+                  password_rules: { 
+                    min_length: formData.password_rules?.min_length || 8,
+                    require_uppercase: checked,
+                    require_number: formData.password_rules?.require_number ?? true,
+                    require_symbol: formData.password_rules?.require_symbol ?? true,
+                    label: formData.password_rules?.label || 'Password',
+                  },
                 })
               }
             />
@@ -86,7 +92,13 @@ export function ValidationSettings() {
               onCheckedChange={(checked) =>
                 setFormData({
                   ...formData,
-                  password_rules: { ...formData.password_rules, require_number: checked },
+                  password_rules: { 
+                    min_length: formData.password_rules?.min_length || 8,
+                    require_uppercase: formData.password_rules?.require_uppercase ?? true,
+                    require_number: checked,
+                    require_symbol: formData.password_rules?.require_symbol ?? true,
+                    label: formData.password_rules?.label || 'Password',
+                  },
                 })
               }
             />
@@ -98,7 +110,13 @@ export function ValidationSettings() {
               onCheckedChange={(checked) =>
                 setFormData({
                   ...formData,
-                  password_rules: { ...formData.password_rules, require_symbol: checked },
+                  password_rules: { 
+                    min_length: formData.password_rules?.min_length || 8,
+                    require_uppercase: formData.password_rules?.require_uppercase ?? true,
+                    require_number: formData.password_rules?.require_number ?? true,
+                    require_symbol: checked,
+                    label: formData.password_rules?.label || 'Password',
+                  },
                 })
               }
             />
@@ -121,8 +139,9 @@ export function ValidationSettings() {
                 setFormData({
                   ...formData,
                   student_id_format: {
-                    ...formData.student_id_format,
+                    type: formData.student_id_format?.type || 'numeric',
                     length: parseInt(e.target.value),
+                    label: formData.student_id_format?.label || 'Student ID',
                   },
                 })
               }
@@ -140,8 +159,10 @@ export function ValidationSettings() {
                   setFormData({
                     ...formData,
                     employee_number_format: {
-                      ...formData.employee_number_format,
+                      type: formData.employee_number_format?.type || 'numeric',
                       min_length: parseInt(e.target.value),
+                      max_length: formData.employee_number_format?.max_length || 10,
+                      label: formData.employee_number_format?.label || 'Employee Number',
                     },
                   })
                 }
@@ -158,8 +179,10 @@ export function ValidationSettings() {
                   setFormData({
                     ...formData,
                     employee_number_format: {
-                      ...formData.employee_number_format,
+                      type: formData.employee_number_format?.type || 'numeric',
+                      min_length: formData.employee_number_format?.min_length || 4,
                       max_length: parseInt(e.target.value),
+                      label: formData.employee_number_format?.label || 'Employee Number',
                     },
                   })
                 }
@@ -185,8 +208,9 @@ export function ValidationSettings() {
                 setFormData({
                   ...formData,
                   email_domain_validation: {
-                    ...formData.email_domain_validation,
                     enabled: checked,
+                    domains: formData.email_domain_validation?.domains || [],
+                    label: formData.email_domain_validation?.label || 'Email Domain',
                   },
                 })
               }
@@ -201,8 +225,9 @@ export function ValidationSettings() {
                   setFormData({
                     ...formData,
                     email_domain_validation: {
-                      ...formData.email_domain_validation,
+                      enabled: formData.email_domain_validation?.enabled ?? false,
                       domains: e.target.value.split(",").map((d) => d.trim()),
+                      label: formData.email_domain_validation?.label || 'Email Domain',
                     },
                   })
                 }

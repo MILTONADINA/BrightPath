@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Building2, MapPin, Phone, Mail, Globe, Save } from "lucide-react";
+import { Building2, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";

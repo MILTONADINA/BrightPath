@@ -12,7 +12,7 @@ import { Download, Trash2, AlertCircle, Shield } from "lucide-react";
 import { toast } from "sonner";
 
 export function GDPRTools() {
-  const { profile } = useAuth();
+  const { profile: _profile } = useAuth();
   const [confirmText, setConfirmText] = useState("");
 
   const exportTenantData = useMutation({

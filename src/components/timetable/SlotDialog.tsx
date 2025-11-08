@@ -109,7 +109,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
           data: submitData,
         });
       } else {
-        await createMutation.mutateAsync(submitData as any);
+        await createMutation.mutateAsync(submitData);
       }
       onOpenChange(false);
     } catch (error: unknown) {

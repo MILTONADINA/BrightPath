@@ -15,6 +15,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
 import { AlertCircle, Upload, CheckCircle, XCircle } from "lucide-react";
+import type { PaymentMethod, PaymentStatus, PaymentInsert, ReceiptInsert } from "@/types/supabase-helpers";
 
 const manualPaymentSchema = z.object({
   receipt_number: z.string().min(3, "Receipt number must be at least 3 characters"),
@@ -82,32 +83,38 @@ export function ManualPaymentDialog({
   const createPaymentMutation = useMutation({
     mutationFn: async (data: ManualPaymentForm) => {
       // Create payment record
+      const paymentPayload: PaymentInsert = {
+        invoice_id: invoiceId,
+        amount: data.amount,
+        method: data.receipt_type as PaymentMethod,
+        provider: data.bank_name || 'manual',
+        phone_number: data.payer_phone || null,
+        status: 'completed' as PaymentStatus,
+        payment_reference: `MANUAL-${data.receipt_number}`,
+        paid_at: data.transaction_date,
+      };
+
       const { data: payment, error: paymentError } = await supabase
         .from("payments")
-        .insert([{
-          invoice_id: invoiceId,
-          amount: data.amount,
-          method: data.receipt_type as any,
-          provider: data.bank_name || 'manual',
-          phone_number: data.payer_phone || null,
-          status: 'completed' as any,
-          payment_reference: `MANUAL-${data.receipt_number}`,
-          paid_at: data.transaction_date,
-        }] as any)
+        .insert(paymentPayload)
         .select()
         .single();
 
       if (paymentError) throw paymentError;
 
       // Create receipt record
+      const receiptPayload: ReceiptInsert = {
+        receipt_number: data.receipt_number,
+        payment_id: payment.id,
+        amount: data.amount,
+        issued_to: data.payer_name,
+        issued_by: profile?.id || null,
+        issued_at: new Date().toISOString(),
+      };
+
       const { error: receiptError } = await supabase
         .from("receipts")
-        .insert([{
-          receipt_number: data.receipt_number,
-          payment_id: payment.id,
-          issued_by: profile?.id,
-          issued_at: new Date().toISOString(),
-        }] as any);
+        .insert(receiptPayload);
 
       if (receiptError) throw receiptError;
 
@@ -181,7 +188,7 @@ export function ManualPaymentDialog({
               <Label htmlFor="receipt_type">Payment Method *</Label>
               <Select
                 value={form.watch("receipt_type")}
-                onValueChange={(value) => form.setValue("receipt_type", value as any)}
+                onValueChange={(value) => form.setValue("receipt_type", value as ManualPaymentForm["receipt_type"])}
               >
                 <SelectTrigger>
                   <SelectValue />

@@ -117,7 +117,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
         query = query.lte("created_at", endOfDay.toISOString());
       }
       if (validated.status) {
-        query = query.eq("status", validated.status as any);
+        query = query.eq("status", validated.status);
       }
       if (validated.termId) {
         query = query.eq("term_id", validated.termId);
@@ -142,7 +142,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
           .from("enrollments")
           .select("student_id")
           .eq("class_section_id", validated.classId);
-        
+
         const studentIds = new Set((enrollments || []).map(e => e.student_id));
         filteredInvoices = invoices.filter(inv => inv.student_id && studentIds.has(inv.student_id));
       }
@@ -156,7 +156,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
       // Format data based on options
       const exportData = filteredInvoices.map(inv => {
         const baseData: any = { ...inv };
-        
+
         if (!includeGuardianDetails && baseData.students) {
           baseData.students = {
             ...baseData.students,
@@ -164,18 +164,18 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
             guardian_phone: null,
           };
         }
-        
+
         if (!includeItems) {
           baseData.invoice_items = [];
         }
-        
+
         return baseData;
       });
 
       exportInvoices(exportData);
       toast.success(`Exported ${filteredInvoices.length} invoice(s)`);
       onOpenChange(false);
-      
+
       // Reset filters
       setStartDate(undefined);
       setEndDate(undefined);

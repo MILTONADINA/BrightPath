@@ -46,14 +46,14 @@ export function OverdueBooksTab() {
       return transactions?.map((t: any) => {
         const studentProfile: any = profileMap.get(t.students?.profile_id) || {};
         const daysOverdue = differenceInDays(new Date(), new Date(t.due_date));
-        
+
         return {
           ...t,
           student_name: studentProfile.full_name || 'N/A',
           student_email: studentProfile.email,
           student_phone: studentProfile.phone,
           days_overdue: daysOverdue
-        } as any;
+        };
       }) || [];
     },
     enabled: !!profile?.school_id

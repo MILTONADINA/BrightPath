@@ -49,13 +49,13 @@ export function ReceiptVerificationDialog({
       if (!receipt) return;
 
       const { error } = await supabase
-        .from("payment_receipts" as any)
+        .from("receipts")
         .update({
           verification_status: status,
           verification_notes: notes,
-          verified_by: profile?.id,
+          verified_by: profile?.id || null,
           verified_at: new Date().toISOString(),
-        } as any)
+        })
         .eq("id", receipt.id);
 
       if (error) throw error;

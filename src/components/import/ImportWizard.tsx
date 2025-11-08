@@ -217,7 +217,7 @@ export function ImportWizard({
       }
     });
 
-    setValidationErrors(errors as any);
+    setValidationErrors(errors);
     setStep("validate");
   };
 
@@ -225,9 +225,9 @@ export function ImportWizard({
     const validRows = editedRows
       .filter((_, idx) => !validationErrors.some((e) => e.row === idx + 2))
       .map((row) => {
-        const mapped: Record<string, any> = {};
+        const mapped: Record<string, unknown> = {};
         Object.entries(mapping).forEach(([field, headerName]) => {
-          mapped[field] = (row as any)[headerName];
+          mapped[field] = row[headerName];
         });
         return mapped;
       });
@@ -447,7 +447,7 @@ export function ImportWizard({
                         return (
                           <TableCell key={field}>
                             <Input
-                              value={String((row as any)[headerName] ?? "")}
+                              value={String(row[headerName] ?? "")}
                               onChange={(e) => updateRowValue(idx, field, e.target.value)}
                               className="h-8"
                             />

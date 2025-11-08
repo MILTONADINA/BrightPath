@@ -10,40 +10,76 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 
+interface ClassSection {
+  id: string;
+  name: string;
+}
+
+interface AcademicYear {
+  id: string;
+  name: string;
+}
+
+interface EnrollmentRow {
+  student_id: string;
+  students: { id: string; profile_id: string } | null;
+}
+
+interface ProfileRow {
+  id: string;
+  full_name: string;
+}
+
+interface GradeRow {
+  score: number;
+  student_id: string;
+  assessment_id: string;
+}
+
+interface AssessmentRow {
+  id: string;
+  title: string;
+  term_id: string;
+}
+
+interface EnrichedGrade extends GradeRow {
+  assessments?: { title: string };
+}
+
 export function ClassReportCard() {
   const { profile } = useAuth();
   const [selectedClass, setSelectedClass] = useState("");
   const [selectedTerm, setSelectedTerm] = useState("");
 
   // Fetch class sections
-  const classesQuery = useQuery({
+  const classesQuery = useQuery<ClassSection[]>({
     queryKey: ["class-sections", profile?.school_id],
-    queryFn: async (): Promise<any[]> => {
+    queryFn: async () => {
       if (!profile?.school_id) return [];
-      const result: any = await (query as any).from("class_sections")
+      const result = await query.from("class_sections")
         .select("id, name")
         .eq("school_id", profile.school_id)
         .order("name");
-      
+
       if (result.error) throw result.error;
-      return (result.data || []) as any[];
+      return (result.data || []) as ClassSection[];
     },
     enabled: !!profile?.school_id
   });
   const classes = classesQuery.data || [];
 
   // Fetch academic years
-  const termsQuery = useQuery({
+  const termsQuery = useQuery<AcademicYear[]>({
     queryKey: ["academic-years", profile?.school_id],
-    queryFn: async (): Promise<any[]> => {
+    queryFn: async () => {
       if (!profile?.school_id) return [];
-      const result: any = await (query as any).from("academic_years")
+      const result = await query.from("academic_years")
         .select("id, name")
         .eq("school_id", profile.school_id)
         .order("name", { ascending: false });
-      
+
       if (result.error) throw result.error;
-      return (result.data || []) as any[];
+      return (result.data || []) as AcademicYear[];
     },
     enabled: !!profile?.school_id
   });
@@ -55,13 +91,8 @@ export function ClassReportCard() {
     queryFn: async () => {
       if (!selectedClass || !selectedTerm) return null;
 
-      type EnrollmentRow = { student_id: string; students: { id: string; profile_id: string } | null };
-      type ProfileRow = { id: string; full_name: string };
-      type GradeRow = { score: number; student_id: string; assessment_id: string };
-      type AssessmentRow = { id: string; title: string; term_id: string };
-
       // Get students enrolled in this class
-      const enrollResult: any = await (query as any).from("enrollments")
+      const enrollResult = await query.from("enrollments")
         .select("student_id, students(id, profile_id)")
         .eq("class_section_id", selectedClass)
         .eq("academic_year_id", selectedTerm);
@@ -70,16 +101,16 @@ export function ClassReportCard() {
 
       const enrollments = (enrollResult.data || []) as EnrollmentRow[];
       const studentIds = enrollments.map(e => e.student_id);
-      
+
       // Get student profiles separately
-      const profileResult: any = await (query as any).from("profiles")
+      const profileResult = await query.from("profiles")
         .select("id, full_name")
         .in("id", enrollments.map(e => e.students?.profile_id).filter(Boolean) as string[]);
 
       const profiles = (profileResult.data || []) as ProfileRow[];
       const profileMap = new Map(profiles.map(p => [p.id, p.full_name]));
-      
-      const gradesResult: any = await (query as any).from("grades")
+
+      const gradesResult = await query.from("grades")
         .select("score, student_id, assessment_id")
         .in("student_id", studentIds);
 
@@ -89,7 +120,7 @@ export function ClassReportCard() {
 
       // Get assessment details separately
       const assessmentIds = [...new Set(grades.map(g => g.assessment_id).filter(Boolean))];
-      const assessResult: any = await (query as any).from("assessments")
+      const assessResult = await query.from("assessments")
         .select("id, title, term_id")
         .in("id", assessmentIds)
         .eq("term_id", selectedTerm);
@@ -106,8 +137,8 @@ export function ClassReportCard() {
       // Calculate statistics
       const totalStudents = enrollments.length;
       const scores = enrichedGrades.map(g => g.score).filter(s => s != null);
-      const avgScore = scores.length > 0 
-        ? scores.reduce((sum: number, score: number) => sum + score, 0) / scores.length 
+      const avgScore = scores.length > 0
+        ? scores.reduce((sum: number, score: number) => sum + score, 0) / scores.length
         : 0;
       const passRate = scores.length > 0
         ? (scores.filter((s: number) => s >= 50).length / scores.length) * 100
@@ -137,12 +168,12 @@ export function ClassReportCard() {
 
     type EnrichedGrade = { score: number; student_id: string; assessment_id: string; assessments?: { title: string } };
     type EnrollmentRow = { student_id: string; students: { profile_id: string } | null };
-    
+
     const exportData = (performanceData.grades as EnrichedGrade[]).map(grade => {
       const enrollment = (performanceData.students as EnrollmentRow[]).find(s => s.student_id === grade.student_id);
       const profileId = enrollment?.students?.profile_id;
       const studentName = (performanceData.profileMap as Map<string, string>)?.get(profileId || '') || 'N/A';
-      
+
       return {
         Student: studentName,
         Assessment: grade.assessments?.title || 'N/A',
@@ -179,7 +210,7 @@ export function ClassReportCard() {
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {classes?.map((cls: any) => (
+                  {classes?.map((cls) => (
                     <SelectItem key={cls.id} value={cls.id}>
                       {cls.name}
                     </SelectItem>
@@ -195,7 +226,7 @@ export function ClassReportCard() {
                   <SelectValue placeholder="Select term" />
                 </SelectTrigger>
                 <SelectContent>
-                  {terms?.map((term: any) => (
+                  {terms?.map((term) => (
                     <SelectItem key={term.id} value={term.id}>
                       {term.name}
                     </SelectItem>

@@ -1,18 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
-import { useUsageTracking } from "@/hooks/useUsageTracking";
+import { useUsageTracking, type UsageData } from "@/hooks/useUsageTracking";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-import { 
-  Package, 
-  Calendar, 
-  Users, 
-  MessageSquare, 
-  HardDrive, 
+import {
+  Package,
+  Calendar,
+  Users,
+  MessageSquare,
+  HardDrive,
   Zap,
   TrendingUp,
   Check,
@@ -24,13 +24,7 @@ import { UpgradeRequestDialog } from "./UpgradeRequestDialog";
 export function PlanSettings() {
   const { profile } = useAuth();
   const [isUpgradeDialogOpen, setIsUpgradeDialogOpen] = useState(false);
-  
-  interface UsageData {
-    storage_used_mb?: number;
-    api_calls?: number;
-    [key: string]: unknown;
-  }
-  
+
   const { currentUsage: usage } = useUsageTracking();
   const typedUsage = usage as UsageData | null | undefined;
 
@@ -118,7 +112,7 @@ export function PlanSettings() {
               <div className="text-sm text-muted-foreground">Renewal Date</div>
               <div className="font-medium flex items-center gap-1">
                 <Calendar className="h-4 w-4" />
-                {planInstance?.end_date 
+                {planInstance?.end_date
                   ? new Date(planInstance.end_date).toLocaleDateString()
                   : "No end date"}
               </div>
@@ -257,10 +251,10 @@ export function PlanSettings() {
       </Card>
 
       {/* Upgrade Request Dialog */}
-      <UpgradeRequestDialog 
-        open={isUpgradeDialogOpen} 
+      <UpgradeRequestDialog
+        open={isUpgradeDialogOpen}
         onOpenChange={setIsUpgradeDialogOpen}
-        currentPlan={planInstance as any || null}
+        currentPlan={planInstance || null}
       />
     </div>
   );

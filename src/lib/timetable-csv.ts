@@ -6,7 +6,8 @@ export interface TimetableSlot {
   day_of_week: number;
   start_time: string;
   end_time: string;
-  courses?: { name: string; code: string } | null;
+  courses?: { name: string; code?: string } | null;
+  teacher_id?: string | null;
   profiles?: { full_name: string } | null;
   room?: string | null;
 }

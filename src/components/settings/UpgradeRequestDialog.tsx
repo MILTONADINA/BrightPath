@@ -74,7 +74,7 @@ export function UpgradeRequestDialog({
         requested_template_id: selectedTemplate || null,
         reason: reason,
         status: "pending",
-      } as any);
+      });
 
       if (error) throw error;
     },
@@ -112,7 +112,7 @@ export function UpgradeRequestDialog({
             <Label>Current Plan</Label>
             <div className="flex items-center gap-2">
               <Badge variant="outline">
-                {(currentPlan as any)?.template?.name || (currentPlan as any)?.template_snapshot?.name || "Free"}
+                {currentPlan?.template?.name || currentPlan?.template_snapshot?.name || "Free"}
               </Badge>
             </div>
           </div>

@@ -4,8 +4,8 @@
  */
 
 import * as React from "react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableProps } from "./table";
 import { useRef, useEffect } from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter, TableCaption, type TableProps } from "./table";
 import { makeTableNavigable } from "@/lib/accessibility/keyboard-navigation";
 
 interface AccessibleTableProps extends TableProps {

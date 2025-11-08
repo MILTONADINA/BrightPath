@@ -4,28 +4,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Database } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
+import type { StaffMember, StaffDepartment } from "@/types/common";
 
 type Staff = Database["public"]["Tables"]["staff"]["Row"];
 type StaffInsert = Database["public"]["Tables"]["staff"]["Insert"];
-
-export interface StaffDepartment {
-  department_id: string;
-  department_name: string;
-  department_code: string;
-  is_primary: boolean;
-}
-
-export interface StaffWithDetails extends Staff {
-  profiles: {
-    full_name: string;
-    email: string;
-    phone: string | null;
-  } | null;
-  departments?: StaffDepartment[];
-  _count?: {
-    timetable_slots: number;
-  };
-}
 
 export function useStaff() {
   const { profile } = useAuth();
@@ -90,7 +72,7 @@ export function useStaff() {
         })
       );
 
-      return staffWithDetails as unknown as StaffWithDetails[];
+      return staffWithDetails as unknown as StaffMember[];
     },
     enabled: !!profile?.school_id,
   });

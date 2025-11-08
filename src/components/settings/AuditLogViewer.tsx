@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { CalendarIcon, Download, Filter, Search } from "lucide-react";
+import { CalendarIcon, Download, Search } from "lucide-react";
 import { DateRange } from "react-day-picker";
 import { getConfig } from "@/lib/config";
 
@@ -239,7 +239,7 @@ export function AuditLogViewer() {
                         View metadata
                       </summary>
                       <pre className="mt-2 p-2 bg-muted rounded text-xs overflow-x-auto">
-                        {String(JSON.stringify(log.metadata, null, 2))}
+                        {JSON.stringify(log.metadata, null, 2) as any}
                       </pre>
                     </details>
                   )}

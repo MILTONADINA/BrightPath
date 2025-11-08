@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { UseFormReturn } from "react-hook-form";
+import { UseFormReturn, FieldValues } from "react-hook-form";
 import {
   Dialog,
   DialogContent,
@@ -13,7 +13,7 @@ import { Form } from "@/components/ui/form";
 import { Loader2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-interface EntityDialogProps<TFormValues> {
+interface EntityDialogProps<TFormValues extends FieldValues> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   form: UseFormReturn<TFormValues>;
@@ -28,7 +28,7 @@ interface EntityDialogProps<TFormValues> {
   showClose?: boolean;
 }
 
-export function EntityDialog<TFormValues extends Record<string, unknown>>({
+export function EntityDialog<TFormValues extends FieldValues = FieldValues>({
   open,
   onOpenChange,
   form,

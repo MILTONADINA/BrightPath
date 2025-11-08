@@ -28,14 +28,50 @@ import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/useStaff";
 import { supabase } from "@/integrations/supabase/client.ts";
 
+interface StudentRecipient {
+  id: string;
+  profiles: {
+    full_name: string | null;
+    email: string | null;
+  } | null;
+  admission_number?: string | null;
+}
+
+interface ParentRecipient {
+  guardian_name: string | null;
+  guardian_email: string;
+  guardian_phone: string | null;
+}
+
+interface StaffRecipient {
+  id: string;
+  profiles: {
+    full_name: string | null;
+    email: string | null;
+  } | null;
+}
+
+interface ClassSection {
+  id: string;
+  name: string;
+}
+
+interface Department {
+  id: string;
+  name: string;
+}
+
 interface CreateCommunicationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   communication?: CommunicationWithDetails;
   isViewOnly?: boolean;
-  initialSubject?: string;
-  initialBody?: string;
-  initialRecipientType?: "students" | "parents" | "staff";
+  initialMessage?: {
+    parentId: string;
+    subject?: string;
+    body?: string;
+    recipientType?: "students" | "parents" | "staff";
+  };
 }
 
 export function CreateCommunicationDialog({
@@ -43,9 +79,7 @@ export function CreateCommunicationDialog({
   onOpenChange,
   communication,
   isViewOnly = false,
-  initialSubject,
-  initialBody,
-  initialRecipientType
+  initialMessage,
 }: CreateCommunicationDialogProps) {
   const createMutation = useCreateCommunication();
   const addRecipientsMutation = useAddCommunicationRecipients();
@@ -64,6 +98,7 @@ export function CreateCommunicationDialog({
       parents: [] as string[],
       staff: [] as string[],
     },
+    parent_id: null as string | null,
   });
 
   const [step, setStep] = useState(1);
@@ -83,6 +118,7 @@ export function CreateCommunicationDialog({
           parents: [],
           staff: [],
         },
+        parent_id: null,
       });
     } else if (!open) {
       setFormData({
@@ -94,26 +130,28 @@ export function CreateCommunicationDialog({
           parents: [],
           staff: [],
         },
+        parent_id: null,
       });
       setStep(1);
-    } else if (open && (initialSubject || initialBody)) {
+    } else if (open && initialMessage) {
       // Pre-fill with initial values when opening
       setFormData({
         type: "sms",
-        subject: initialSubject || "",
-        body: initialBody || "",
+        subject: initialMessage.subject || "",
+        body: initialMessage.body || "",
         recipients: {
           students: [],
           parents: [],
           staff: [],
         },
+        parent_id: initialMessage.parentId,
       });
       // Set the appropriate recipient tab if specified
-      if (initialRecipientType) {
+      if (initialMessage.recipientType) {
         setRecipientTab("individual");
       }
     }
-  }, [communication, open, initialSubject, initialBody, initialRecipientType]);
+  }, [communication, open, initialMessage]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,6 +166,7 @@ export function CreateCommunicationDialog({
         type: formData.type,
         subject: formData.subject,
         body: formData.body,
+        parent_id: formData.parent_id,
       });
 
       // Add recipients
@@ -167,11 +206,11 @@ export function CreateCommunicationDialog({
   const handleSelectAll = (type: "students" | "parents" | "staff") => {
     let ids: string[] = [];
     if (type === "students") {
-      ids = students?.map((s: any) => s.id) || [];
+      ids = students?.map((s: StudentRecipient) => s.id) || [];
     } else if (type === "parents") {
-      ids = parents?.map((p: any) => p.guardian_email) || [];
+      ids = parents?.map((p: ParentRecipient) => p.guardian_email) || [];
     } else if (type === "staff") {
-      ids = staff?.map((s: any) => s.id) || [];
+      ids = staff?.map((s: StaffRecipient) => s.id) || [];
     }
 
     setFormData(prev => ({
@@ -244,7 +283,7 @@ export function CreateCommunicationDialog({
 
   const getFilteredStudents = () => {
     if (!students) return [];
-    return students.filter((s: any) =>
+    return students.filter((s: StudentRecipient) =>
       s.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.profiles?.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.admission_number?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -253,7 +292,7 @@ export function CreateCommunicationDialog({
 
   const getFilteredParents = () => {
     if (!parents) return [];
-    return parents.filter((p: any) =>
+    return parents.filter((p: ParentRecipient) =>
       p.guardian_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.guardian_phone?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.guardian_email?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -262,7 +301,7 @@ export function CreateCommunicationDialog({
 
   const getFilteredStaff = () => {
     if (!staff) return [];
-    return staff.filter((s: any) =>
+    return staff.filter((s: StaffRecipient) =>
       s.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.profiles?.email?.toLowerCase().includes(searchQuery.toLowerCase())
     );
@@ -276,19 +315,19 @@ export function CreateCommunicationDialog({
 
   const getRecipientDetails = () => {
     const studentDetails = formData.recipients.students
-      .map(id => students?.find((s: any) => s.id === id))
+      .map(id => students?.find((s: StudentRecipient) => s.id === id))
       .filter(Boolean)
-      .map((s: any) => ({ name: s.profiles?.full_name, type: "Student" }));
+      .map((s: StudentRecipient) => ({ name: s.profiles?.full_name, type: "Student" }));
 
     const parentDetails = formData.recipients.parents
-      .map(email => parents?.find((p: any) => p.guardian_email === email))
+      .map(email => parents?.find((p: ParentRecipient) => p.guardian_email === email))
       .filter(Boolean)
-      .map((p: any) => ({ name: p.guardian_name, type: "Parent" }));
+      .map((p: ParentRecipient) => ({ name: p.guardian_name, type: "Parent" }));
 
     const staffDetails = formData.recipients.staff
-      .map(id => staff?.find((s: any) => s.id === id))
+      .map(id => staff?.find((s: StaffRecipient) => s.id === id))
       .filter(Boolean)
-      .map((s: any) => ({ name: s.profiles?.full_name, type: "Staff" }));
+      .map((s: StaffRecipient) => ({ name: s.profiles?.full_name, type: "Staff" }));
 
     return [...studentDetails, ...parentDetails, ...staffDetails];
   };
@@ -468,7 +507,7 @@ export function CreateCommunicationDialog({
                                 <SelectValue placeholder="Select a class" />
                               </SelectTrigger>
                               <SelectContent className="bg-popover z-50">
-                                {classes?.map((cls: any) => (
+                                {classes?.map((cls: ClassSection) => (
                                   <SelectItem key={cls.id} value={cls.id}>
                                     {cls.name}
                                   </SelectItem>
@@ -497,7 +536,7 @@ export function CreateCommunicationDialog({
                                 <SelectValue placeholder="Select a department" />
                               </SelectTrigger>
                               <SelectContent className="bg-popover z-50">
-                                {departments?.map((dept: any) => (
+                                {departments?.map((dept: Department) => (
                                   <SelectItem key={dept.id} value={dept.id}>
                                     {dept.name}
                                   </SelectItem>
@@ -541,7 +580,7 @@ export function CreateCommunicationDialog({
                             </Label>
                           </div>
                           <ScrollArea className="h-40 border rounded-lg p-2">
-                            {getFilteredStudents().map((student: any) => (
+                            {getFilteredStudents().map((student: StudentRecipient) => (
                               <div key={student.id} className="flex items-center space-x-2 py-2 hover:bg-muted/50 px-2 rounded">
                                 <Checkbox
                                   id={`student-${student.id}`}
@@ -570,7 +609,7 @@ export function CreateCommunicationDialog({
                             </Label>
                           </div>
                           <ScrollArea className="h-40 border rounded-lg p-2">
-                            {getFilteredParents().map((parent: any, index: number) => (
+                            {getFilteredParents().map((parent: ParentRecipient, index: number) => (
                               <div key={`parent-${index}`} className="flex items-center space-x-2 py-2 hover:bg-muted/50 px-2 rounded">
                                 <Checkbox
                                   id={`parent-${index}`}
@@ -599,7 +638,7 @@ export function CreateCommunicationDialog({
                             </Label>
                           </div>
                           <ScrollArea className="h-40 border rounded-lg p-2">
-                            {getFilteredStaff().map((staffMember: any) => (
+                            {getFilteredStaff().map((staffMember: StaffRecipient) => (
                               <div key={staffMember.id} className="flex items-center space-x-2 py-2 hover:bg-muted/50 px-2 rounded">
                                 <Checkbox
                                   id={`staff-${staffMember.id}`}

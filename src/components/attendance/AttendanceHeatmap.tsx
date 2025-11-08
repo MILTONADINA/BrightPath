@@ -19,7 +19,7 @@ export function AttendanceHeatmap(_props: AttendanceHeatmapProps) {
       for (let day = 0; day < daysPerWeek; day++) {
         const random = Math.random();
         let status: "present" | "absent" | "late" | "none" = "present";
-        
+
         if (random > 0.95) status = "absent";
         else if (random > 0.90) status = "late";
         else if (random > 0.85) status = "none";
@@ -40,15 +40,15 @@ export function AttendanceHeatmap(_props: AttendanceHeatmapProps) {
   const getColorClass = (status: string) => {
     switch (status) {
       case "present":
-        return "bg-green-500 hover:bg-green-600";
+        return "bg-success hover:bg-success/80";
       case "absent":
-        return "bg-red-500 hover:bg-red-600";
+        return "bg-destructive hover:bg-destructive/80";
       case "late":
-        return "bg-yellow-500 hover:bg-yellow-600";
+        return "bg-warning hover:bg-warning/80";
       case "none":
-        return "bg-gray-200 hover:bg-gray-300 dark:bg-gray-700";
+        return "bg-muted hover:bg-muted/80";
       default:
-        return "bg-gray-100 hover:bg-gray-200";
+        return "bg-secondary hover:bg-secondary/80";
     }
   };
 

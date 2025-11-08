@@ -2,9 +2,10 @@
  * Admin and management routes
  */
 
-import { Route } from "react-router-dom";
-import { lazy } from "react";
+import { RouteObject } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import { RBACRoute } from "@/components/RBACRoute";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
 // New Admin pages
 const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
@@ -29,35 +30,37 @@ const IntegrationsManagement = lazy(() => import("@/pages/IntegrationsManagement
 const LegacyIntegrations = lazy(() => import("@/pages/Integrations"));
 const GoogleSSOSetup = lazy(() => import("@/pages/integrations/GoogleSSOSetup"));
 
-export const adminRoutes = (
-  <>
-    {/* New Admin Routes */}
-    <Route path="/admin/dashboard" element={<RBACRoute path="/admin/dashboard"><AdminDashboard /></RBACRoute>} />
-    <Route path="/admin/users-roles" element={<RBACRoute path="/admin/users-roles"><UsersRoles /></RBACRoute>} />
-    <Route path="/admin/school-settings" element={<RBACRoute path="/admin/school-settings"><SchoolSettings /></RBACRoute>} />
-    <Route path="/admin/academic-structure" element={<RBACRoute path="/admin/academic-structure"><AcademicStructure /></RBACRoute>} />
-    <Route path="/admin/enrollment" element={<RBACRoute path="/admin/enrollment"><Enrollment /></RBACRoute>} />
-    <Route path="/admin/integrations" element={<RBACRoute path="/admin/integrations"><AdminIntegrations /></RBACRoute>} />
-    <Route path="/admin/communications-policies" element={<RBACRoute path="/admin/communications-policies"><CommunicationsPolicies /></RBACRoute>} />
-    <Route path="/admin/data-tools" element={<RBACRoute path="/admin/data-tools"><DataTools /></RBACRoute>} />
-    
-    {/* Legacy shortcuts */}
-    <Route path="/users" element={<UsersRoles />} />
-    <Route path="/settings" element={<SchoolSettings />} />
-    <Route path="/data-tools" element={<DataTools />} />
-    <Route path="/integrations" element={<AdminIntegrations />} />
-    
-    {/* Legacy routes */}
-    <Route path="/tenant-management" element={<RBACRoute path="/tenant-management"><TenantManagement /></RBACRoute>} />
-    <Route path="/school-admin" element={<RBACRoute path="/school-admin"><SchoolAdminConsole /></RBACRoute>} />
-    <Route path="/institutions" element={<RBACRoute path="/institutions"><InstitutionManagement /></RBACRoute>} />
-    <Route path="/email-whitelist" element={<RBACRoute path="/email-whitelist"><EmailWhitelistManagement /></RBACRoute>} />
-    <Route path="/admin/invitations" element={<RBACRoute path="/admin/invitations"><UserInvitations /></RBACRoute>} />
-    <Route path="/admin/subjects" element={<RBACRoute path="/admin/subjects"><SubjectCatalog /></RBACRoute>} />
-    <Route path="/batch-operations" element={<RBACRoute path="/batch-operations"><BatchOperations /></RBACRoute>} />
-    <Route path="/monitoring" element={<RBACRoute path="/monitoring"><MonitoringDashboard /></RBACRoute>} />
-    <Route path="/integrations-management" element={<RBACRoute path="/integrations-management"><IntegrationsManagement /></RBACRoute>} />
-    <Route path="/legacy-integrations" element={<LegacyIntegrations />} />
-    <Route path="/integrations/google-sso" element={<GoogleSSOSetup />} />
-  </>
+const AdminLayout = ({ children, path }: { children: React.ReactNode, path: string }) => (
+  <Suspense fallback={<LoadingSpinner />}>
+    <RBACRoute path={path}>{children}</RBACRoute>
+  </Suspense>
 );
+
+export const adminRoutes: RouteObject[] = [
+  // Admin Routes
+  { path: "/admin/dashboard", element: <AdminLayout path="/admin/dashboard"><AdminDashboard /></AdminLayout> },
+  { path: "/admin/users-roles", element: <AdminLayout path="/admin/users-roles"><UsersRoles /></AdminLayout> },
+  { path: "/admin/school-settings", element: <AdminLayout path="/admin/school-settings"><SchoolSettings /></AdminLayout> },
+  { path: "/admin/academic-structure", element: <AdminLayout path="/admin/academic-structure"><AcademicStructure /></AdminLayout> },
+  { path: "/admin/enrollment", element: <AdminLayout path="/admin/enrollment"><Enrollment /></AdminLayout> },
+  { path: "/admin/integrations", element: <AdminLayout path="/admin/integrations"><AdminIntegrations /></AdminLayout> },
+  { path: "/admin/communications-policies", element: <AdminLayout path="/admin/communications-policies"><CommunicationsPolicies /></AdminLayout> },
+  { path: "/admin/data-tools", element: <AdminLayout path="/admin/data-tools"><DataTools /></AdminLayout> },
+
+  // Legacy routes - now protected
+  { path: "/users", element: <AdminLayout path="/users"><UsersRoles /></AdminLayout> },
+  { path: "/settings", element: <AdminLayout path="/settings"><SchoolSettings /></AdminLayout> },
+  { path: "/data-tools", element: <AdminLayout path="/data-tools"><DataTools /></AdminLayout> },
+  { path: "/integrations", element: <AdminLayout path="/integrations"><AdminIntegrations /></AdminLayout> },
+  { path: "/tenant-management", element: <AdminLayout path="/tenant-management"><TenantManagement /></AdminLayout> },
+  { path: "/school-admin", element: <AdminLayout path="/school-admin"><SchoolAdminConsole /></AdminLayout> },
+  { path: "/institutions", element: <AdminLayout path="/institutions"><InstitutionManagement /></AdminLayout> },
+  { path: "/email-whitelist", element: <AdminLayout path="/email-whitelist"><EmailWhitelistManagement /></AdminLayout> },
+  { path: "/admin/invitations", element: <AdminLayout path="/admin/invitations"><UserInvitations /></AdminLayout> },
+  { path: "/admin/subjects", element: <AdminLayout path="/admin/subjects"><SubjectCatalog /></AdminLayout> },
+  { path: "/batch-operations", element: <AdminLayout path="/batch-operations"><BatchOperations /></AdminLayout> },
+  { path: "/monitoring", element: <AdminLayout path="/monitoring"><MonitoringDashboard /></AdminLayout> },
+  { path: "/integrations-management", element: <AdminLayout path="/integrations-management"><IntegrationsManagement /></AdminLayout> },
+  { path: "/legacy-integrations", element: <AdminLayout path="/legacy-integrations"><LegacyIntegrations /></AdminLayout> },
+  { path: "/integrations/google-sso", element: <AdminLayout path="/integrations/google-sso"><GoogleSSOSetup /></AdminLayout> },
+];

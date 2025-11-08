@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { secureStorage } from "@/lib/secure-storage";
 import { supabase } from "@/integrations/supabase/client.ts";
@@ -19,42 +19,6 @@ export function useOfflineSync() {
   const { toast } = useToast();
   const { profile } = useAuth();
 
-  useEffect(() => {
-    // Load queued operations from secure storage
-    secureStorage.getItem<QueuedOperation[]>("offline_queue").then(stored => {
-      if (stored) {
-        setQueuedOperations(stored);
-      }
-    });
-
-    // Listen for online/offline events
-    const handleOnline = () => {
-      setIsOnline(true);
-      toast({
-        title: "Back online",
-        description: "Syncing pending changes...",
-      });
-      syncQueue();
-    };
-
-    const handleOffline = () => {
-      setIsOnline(false);
-      toast({
-        title: "You're offline",
-        description: "Changes will be saved locally and synced when back online",
-        variant: "destructive",
-      });
-    };
-
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-
-    return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-    };
-  }, []);
-
   const queueOperation = (operation: Omit<QueuedOperation, "id" | "timestamp">) => {
     const newOp: QueuedOperation = {
       ...operation,
@@ -72,7 +36,7 @@ export function useOfflineSync() {
     });
   };
 
-  const syncQueue = async () => {
+  const syncQueue = React.useCallback(async () => {
     if (queuedOperations.length === 0 || isSyncing) return;
     if (!profile?.tenant_id) {
       toast({
@@ -177,7 +141,43 @@ export function useOfflineSync() {
     } finally {
       setIsSyncing(false);
     }
-  };
+  }, [queuedOperations, profile?.tenant_id, toast]);
+
+  useEffect(() => {
+    // Load queued operations from secure storage
+    secureStorage.getItem<QueuedOperation[]>("offline_queue").then(stored => {
+      if (stored) {
+        setQueuedOperations(stored);
+      }
+    });
+
+    // Listen for online/offline events
+    const handleOnline = () => {
+      setIsOnline(true);
+      toast({
+        title: "Back online",
+        description: "Syncing pending changes...",
+      });
+      syncQueue();
+    };
+
+    const handleOffline = () => {
+      setIsOnline(false);
+      toast({
+        title: "You're offline",
+        description: "Changes will be saved locally and synced when back online",
+        variant: "destructive",
+      });
+    };
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, [syncQueue, toast]);
 
   return {
     isOnline,

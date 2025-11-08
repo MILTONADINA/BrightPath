@@ -61,7 +61,7 @@ export function AuditLogViewer() {
 
       const { data, error } = await query;
       if (error) throw error;
-      
+
       interface Activity {
         id: string;
         action: string;
@@ -71,7 +71,7 @@ export function AuditLogViewer() {
         user_id: string;
         metadata: unknown;
       }
-      
+
       return (data || []) as Activity[];
     },
     enabled: !!profile?.tenant_id,
@@ -239,7 +239,7 @@ export function AuditLogViewer() {
                          View metadata
                        </summary>
                        <pre className="mt-2 p-2 bg-muted rounded text-xs overflow-x-auto">
-                         {String(JSON.stringify(log.metadata as any, null, 2))}
+                         {String(JSON.stringify(log.metadata, null, 2))}
                        </pre>
                      </details>
                   )}

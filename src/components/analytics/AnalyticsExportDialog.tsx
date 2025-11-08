@@ -93,7 +93,7 @@ export function AnalyticsExportDialog({
           exportToCSV(firstSection, filename);
         }
       } else if (format === "json") {
-        exportToJSON(dataToExport as any, filename);
+        exportToJSON(dataToExport, filename);
       } else if (format === "pdf") {
         // Trigger print dialog for PDF
         window.print();

@@ -56,7 +56,7 @@ export function DepartmentPresetsWizard({
           name: preset.name,
           code: preset.code,
           description: preset.description,
-        })) as any
+        }))
       );
 
       if (error) throw error;

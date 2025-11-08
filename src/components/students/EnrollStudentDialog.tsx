@@ -27,11 +27,11 @@ interface EnrollStudentDialogProps {
   studentName: string;
 }
 
-export function EnrollStudentDialog({ 
-  open, 
-  onOpenChange, 
-  studentId, 
-  studentName 
+export function EnrollStudentDialog({
+  open,
+  onOpenChange,
+  studentId,
+  studentName
 }: EnrollStudentDialogProps) {
   const createEnrollment = useCreateEnrollment();
   const { data: academicYears } = useAcademicYears();
@@ -56,7 +56,7 @@ export function EnrollStudentDialog({
       academic_year_id: formData.academic_year_id || currentYear?.id || "",
       enrollment_date: formData.enrollment_date,
       status: "active",
-    } as any);
+    });
 
     // Reset and close
     setFormData({

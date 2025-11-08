@@ -1,11 +1,9 @@
 import { supabase } from "@/integrations/supabase/client.ts";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /**
  * Wrapper to prevent TypeScript deep type inference errors with Supabase
  */
-export const query = {
-  from: (table: string): any => {
-    return (supabase as any).from(table) as any;
-  }
-};
+export const query = supabase as SupabaseClient<Database>;
 

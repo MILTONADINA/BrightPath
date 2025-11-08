@@ -409,8 +409,9 @@ export function useRecordPayment() {
         }
 
         return paymentData;
-      } catch (error: any) {
-        toast.error(`Failed to record payment: ${error.message}`);
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+        toast.error(`Failed to record payment: ${errorMessage}`);
         throw error;
       }
     },

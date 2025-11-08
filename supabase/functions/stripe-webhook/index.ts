@@ -4,6 +4,7 @@ import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno';
 import { isMockPaymentsEnabled, mockStripeVerifySignature } from "../_shared/mock-auth.ts";
 import { checkMockIdempotencyKey, storeMockIdempotencyKey } from "../_shared/mock-idempotency.ts";
 import { withRateLimit } from "../_shared/rate-limiter-edge.ts";
+import { withRetry } from "../_shared/webhook-retry.ts";
 
 // Strict CORS configuration - no wildcards
 function getCorsHeaders(origin: string | null): Record<string, string> {
@@ -167,18 +168,23 @@ serve(withRateLimit(async (req) => {
         });
       }
 
-      // Update payment record
-      const { error: paymentError } = await supabase
-        .from('payments')
-        .update({
-          status: 'completed',
-          payment_data: paymentIntent,
-        })
-        .eq('reference_number', paymentIntent.id)
-        .eq('tenant_id', tenantId);
+      // Update payment record with retry logic
+      const paymentUpdateResult = await withRetry(async () => {
+        const { error } = await supabase
+          .from('payments')
+          .update({
+            status: 'completed',
+            payment_data: paymentIntent,
+          })
+          .eq('reference_number', paymentIntent.id)
+          .eq('tenant_id', tenantId);
 
-      if (paymentError) {
-        console.error('Error updating payment:', paymentError);
+        if (error) throw error;
+      }, { maxRetries: 3 });
+
+      if (!paymentUpdateResult.success) {
+        console.error('Error updating payment after retries:', paymentUpdateResult.error);
+        // Continue processing - we'll log the error but not fail the webhook
       }
 
       // Get invoice details
@@ -190,39 +196,99 @@ serve(withRateLimit(async (req) => {
 
       if (invoice) {
         const amount = paymentIntent.amount / 100; // Convert from cents
+        const outstandingBalance = invoice.total_amount - (invoice.paid_amount || 0);
+
+        // SECURITY: Validate payment amount
+        // Allow small tolerance (1 cent) for rounding errors
+        const TOLERANCE = 0.01;
+        if (amount > outstandingBalance + TOLERANCE) {
+          console.error('Payment amount validation failed:', {
+            invoice_id: invoiceId,
+            payment_amount: amount,
+            outstanding_balance: outstandingBalance,
+            overpayment: amount - outstandingBalance,
+          });
+
+          // Log suspicious transaction to security audit
+          await supabase.from('security_audit_log').insert({
+            event_type: 'payment_amount_mismatch',
+            metadata: {
+              invoice_id: invoiceId,
+              tenant_id: tenantId,
+              payment_intent_id: paymentIntent.id,
+              payment_amount: amount,
+              outstanding_balance: outstandingBalance,
+              overpayment: amount - outstandingBalance,
+            },
+            severity: 'high',
+            description: 'Payment amount exceeds outstanding invoice balance',
+          });
+
+          return new Response(
+            JSON.stringify({
+              error: 'Payment amount exceeds invoice balance',
+              received: true,
+              requires_review: true,
+            }),
+            {
+              status: 400,
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            }
+          );
+        }
+
         const newPaidAmount = (invoice.paid_amount || 0) + amount;
         const newBalance = invoice.total_amount - newPaidAmount;
         const newStatus = newBalance <= 0 ? 'paid' : newPaidAmount > 0 ? 'partial' : 'pending';
 
-        // Update invoice
-        await supabase
-          .from('invoices')
-          .update({
-            paid_amount: newPaidAmount,
-            balance: newBalance,
-            status: newStatus,
-          })
-          .eq('id', invoiceId);
+        // Update invoice with retry logic
+        const invoiceUpdateResult = await withRetry(async () => {
+          const { error } = await supabase
+            .from('invoices')
+            .update({
+              paid_amount: newPaidAmount,
+              balance: newBalance,
+              status: newStatus,
+            })
+            .eq('id', invoiceId);
 
-        // Generate receipt
+          if (error) throw error;
+        }, { maxRetries: 3 });
+
+        if (!invoiceUpdateResult.success) {
+          console.error('Failed to update invoice after retries:', invoiceUpdateResult.error);
+          throw invoiceUpdateResult.error; // This is critical, so fail the webhook
+        }
+
+        // Generate receipt with retry
         const receiptNumber = `RCP-${new Date().getFullYear()}${(new Date().getMonth() + 1).toString().padStart(2, '0')}${Date.now()}`;
 
-        await supabase.from('receipts').insert({
-          tenant_id: tenantId,
-          invoice_id: invoiceId,
-          receipt_number: receiptNumber,
-          amount_paid: amount,
-          payment_method: 'card',
-          reference_number: paymentIntent.id,
-        });
+        await withRetry(async () => {
+          const { error } = await supabase.from('receipts').insert({
+            tenant_id: tenantId,
+            invoice_id: invoiceId,
+            receipt_number: receiptNumber,
+            amount_paid: amount,
+            payment_method: 'card',
+            reference_number: paymentIntent.id,
+          });
 
-        // Create notification
-        await supabase.from('notifications').insert({
-          tenant_id: tenantId,
-          user_id: invoice.students.profile_id,
-          type: 'payment_success',
-          title: 'Payment Received',
-          message: `Your payment of ${amount} has been received. Receipt: ${receiptNumber}`,
+          if (error) throw error;
+        }, { maxRetries: 3 });
+
+        // Create notification (best effort, don't fail webhook if it fails)
+        await withRetry(async () => {
+          const { error } = await supabase.from('notifications').insert({
+            tenant_id: tenantId,
+            user_id: invoice.students.profile_id,
+            type: 'payment_success',
+            title: 'Payment Received',
+            message: `Your payment of ${amount} has been received. Receipt: ${receiptNumber}`,
+          });
+
+          if (error) throw error;
+        }, { maxRetries: 2 }).catch(err => {
+          console.warn('Failed to create notification (non-critical):', err);
         });
       }
     }

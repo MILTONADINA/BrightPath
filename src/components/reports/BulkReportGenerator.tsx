@@ -13,8 +13,7 @@ import { useClassSections, useTerms } from "@/hooks/useAcademicData";
 import { usePDFGeneration } from "@/hooks/usePDFGeneration";
 import { FileText, Download, Loader2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ClassSection, AcademicYear } from "@/types/common";
-import { FeatureGate } from "@/components/feature-gates/FeatureGate";
+import { FeatureGate } from "@/components/ui/FeatureGate";
 
 export function BulkReportGenerator() {
   const [selectedClass, setSelectedClass] = useState<string>("");

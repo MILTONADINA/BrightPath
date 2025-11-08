@@ -33,12 +33,13 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
 
   useEffect(() => {
     if (department) {
+      const dept = department as any;
       setFormData({
-        name: department.name || "",
-        code: department.code || "",
-        description: department.description || "",
-        type: department.type || "academic",
-        tags: (department as { tags?: string[] }).tags || [],
+        name: dept.name || "",
+        code: dept.code || "",
+        description: dept.description || "",
+        type: dept.type || "academic",
+        tags: dept.tags || [],
       });
     } else {
       setFormData({

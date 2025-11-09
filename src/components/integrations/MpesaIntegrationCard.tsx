@@ -86,8 +86,8 @@ export function MpesaIntegrationCard() {
         if (error) throw error;
       } else {
         const { error } = await supabase
-          .from("mpesa_settings")
-          .insert(payload);
+          .from("mpesa_settings" as any)
+          .insert([payload as any]);
         if (error) throw error;
       }
     },

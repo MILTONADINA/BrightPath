@@ -201,7 +201,7 @@ export function StudentFeesView() {
                           </div>
                           <Button
                             size="sm"
-                            onClick={() => setSelectedInvoice(invoice)}
+                            onClick={() => setSelectedInvoice(invoice as unknown as Invoice)}
                           >
                             Make Payment
                           </Button>

@@ -153,7 +153,7 @@ export function PlanSettings() {
                 <span>Student Seats</span>
               </div>
                <span className={getUsageColor(getUsagePercentage(Number(usage?.seats_used) || 0, Number(parameters.max_seats) || 0))}>
-                {Number(typedUsage?.seats_used) || 0} / {String(parameters.max_seats || 0)}
+                <span>{String(Number(typedUsage?.seats_used) || 0)} / {String(Number(parameters.max_seats) || 0)}</span>
               </span>
             </div>
             <Progress value={getUsagePercentage(Number(usage?.seats_used) || 0, Number(parameters.max_seats) || 0)} />
@@ -168,7 +168,7 @@ export function PlanSettings() {
                   <span>SMS Messages</span>
                 </div>
                 <span className={getUsageColor(getUsagePercentage(Number(usage?.sms_sent) || 0, Number(parameters.sms_quota)))}>
-                  {Number(typedUsage?.sms_sent) || 0} / {String(parameters.sms_quota || 0)}
+                  <span>{String(Number(typedUsage?.sms_sent) || 0)} / {String(Number(parameters.sms_quota) || 0)}</span>
                 </span>
               </div>
               <Progress value={getUsagePercentage(Number(usage?.sms_sent) || 0, Number(parameters.sms_quota))} />
@@ -184,7 +184,7 @@ export function PlanSettings() {
                   <span>WhatsApp Messages</span>
                 </div>
                 <span className={getUsageColor(getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(parameters.whatsapp_quota)))}>
-                  {Number(typedUsage?.whatsapp_sent) || 0} / {String(parameters.whatsapp_quota || 0)}
+                  <span>{String(Number(typedUsage?.whatsapp_sent) || 0)} / {String(Number(parameters.whatsapp_quota) || 0)}</span>
                 </span>
               </div>
               <Progress value={getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(parameters.whatsapp_quota))} />
@@ -254,7 +254,10 @@ export function PlanSettings() {
       <UpgradeRequestDialog
         open={isUpgradeDialogOpen}
         onOpenChange={setIsUpgradeDialogOpen}
-        currentPlan={planInstance || null}
+        currentPlan={planInstance ? {
+          ...planInstance,
+          tenant_id: planInstance.tenant_id || profile?.tenant_id || ''
+        } as any : null}
       />
     </div>
   );

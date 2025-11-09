@@ -106,8 +106,6 @@ export function ManualPaymentDialog({
       const receiptPayload: ReceiptInsert = {
         receipt_number: data.receipt_number,
         payment_id: payment.id,
-        amount: data.amount,
-        issued_to: data.payer_name,
         issued_by: profile?.id || null,
         issued_at: new Date().toISOString(),
       };

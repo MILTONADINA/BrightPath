@@ -132,8 +132,8 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         p_full_name: data.full_name,
         p_email: (data.email && data.email.trim()) || `${username}-${Date.now()}@temp.local`,
         p_phone: data.phone || '',
-        p_role: data.role,
-        p_department_id: data.department_id || null,
+        p_role: data.role as any,
+        p_department_id: data.department_id || '',
         p_hire_date: data.hire_date
       });
 
@@ -336,9 +336,9 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                             No departments available
                           </SelectItem>
                         ) : (
-                          departments?.map((dept) => (
-                            <SelectItem key={dept.id} value={dept.id} className="text-sm">
-                              {dept.name} ({dept.code})
+                          departments?.map((dept: any) => (
+                            <SelectItem key={dept.id || ''} value={dept.id || ''} className="text-sm">
+                              {dept.name || 'Unknown'} ({dept.code || ''})
                             </SelectItem>
                           ))
                         )}

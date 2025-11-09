@@ -9,7 +9,6 @@ import {
   ClipboardCheck,
   Clock,
   TrendingUp,
-  AlertCircle,
 } from "lucide-react";
 
 export function TeacherDashboardView() {

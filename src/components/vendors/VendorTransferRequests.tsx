@@ -31,13 +31,16 @@ export function VendorTransferRequests() {
   const { data: requests, isLoading } = usePendingTransferRequests();
   const decideMutation = useDecideTransferRequest();
 
-  const [selectedRequest, setSelectedRequest] = useState<{
+  type RequestRow = {
     id: string;
-    from_principal_email: string;
-    to_principal_email: string;
-    status: string;
+    new_email: string;
+    reason: string | null;
     created_at: string;
-  } | null>(null);
+    tenant?: { name: string } | null;
+    requester?: { full_name?: string | null; email?: string | null } | null;
+  };
+
+  const [selectedRequest, setSelectedRequest] = useState<RequestRow | null>(null);
   const [decision, setDecision] = useState<"APPROVED" | "REJECTED" | null>(null);
   const [retirePrevious, setRetirePrevious] = useState(false);
 
@@ -55,7 +58,7 @@ export function VendorTransferRequests() {
     setRetirePrevious(false);
   };
 
-  const openDecisionDialog = (request: unknown, dec: "APPROVED" | "REJECTED") => {
+  const openDecisionDialog = (request: RequestRow, dec: "APPROVED" | "REJECTED") => {
     setSelectedRequest(request);
     setDecision(dec);
   };
@@ -104,7 +107,7 @@ export function VendorTransferRequests() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {requests.map((request: unknown) => (
+                  {requests.map((request: RequestRow) => (
                     <TableRow key={request.id}>
                       <TableCell>
                         <div className="flex items-center gap-2">

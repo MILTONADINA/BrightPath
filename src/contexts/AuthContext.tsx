@@ -8,7 +8,6 @@ import {
   logLoginSuccess,
   logLoginFailure,
   logLogout,
-  logSessionExpired,
 } from "@/lib/auth/securityAuditLogger";
 
 interface Profile {
@@ -63,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
+      (_event, session) => {
         // Only synchronous state updates here to prevent deadlock
         setSession(session);
         setUser(session?.user ?? null);
@@ -136,11 +135,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         // Normalize roles preserving 'owner' and adding backward-compatible aliases
         const normalized: UserRole[] = [];
-        (rolesData || []).forEach((r: unknown) => {
-          const raw = String(r.role);
+        (rolesData || []).forEach((r: { role?: string } ) => {
+          const raw = String(r.role || "");
           if (raw === 'vendor') {
             normalized.push({ role: 'platform_admin' });
-          } else {
+          } else if (raw) {
             normalized.push({ role: raw as unknown as UserRole['role'] });
           }
         });
@@ -238,11 +237,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .eq('canonical_username', identifier.toLowerCase())
           .maybeSingle();
 
-        if (identity) {
+        if (identity && typeof identity === 'object' && 'user_id' in identity) {
+          const userId = (identity as { user_id: string }).user_id;
           const { data: profile } = await supabase
             .from('profiles')
             .select('email')
-            .eq('id', identity.user_id)
+            .eq('id', userId)
             .single();
 
           if (profile?.email) {

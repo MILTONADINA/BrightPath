@@ -63,9 +63,10 @@ export function FeatureGate({
   loading = <Loader2 className="h-4 w-4 animate-spin" />,
 }: FeatureGateProps) {
   const { canUseFeature, canPerformAction } = useCapabilities();
-  // Always call hooks unconditionally - check permission value separately
-  const permissionResult = usePermission(permission || "");
-  const hasPermission = permission ? permissionResult : false;
+  // Always call hooks unconditionally - use a valid default key
+  const permissionKey = (permission ?? "enter_grades") as keyof typeof FEATURE_PERMISSIONS;
+  const permissionResult = usePermission(permissionKey);
+  const hasPermission = !!permission && permissionResult;
   const [isAllowed, setIsAllowed] = useState(false);
   const [checking, setChecking] = useState(true);
 

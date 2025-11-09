@@ -38,12 +38,8 @@ interface GradeRow {
 
 interface AssessmentRow {
   id: string;
-  title: string;
+  name: string;
   term_id: string;
-}
-
-interface EnrichedGrade extends GradeRow {
-  assessments?: { title: string };
 }
 
 export function ClassReportCard() {
@@ -121,11 +117,11 @@ export function ClassReportCard() {
       // Get assessment details separately
       const assessmentIds = [...new Set(grades.map(g => g.assessment_id).filter(Boolean))];
       const assessResult = await query.from("assessments")
-        .select("id, title, term_id")
+        .select("id, name, term_id")
         .in("id", assessmentIds)
         .eq("term_id", selectedTerm);
 
-      const assessments = (assessResult.data || []) as AssessmentRow[];
+      const assessments = (assessResult.data || []) as unknown as AssessmentRow[];
       const assessmentMap = new Map(assessments.map(a => [a.id, a]));
 
       // Enrich grades with assessment data
@@ -176,7 +172,7 @@ export function ClassReportCard() {
 
       return {
         Student: studentName,
-        Assessment: grade.assessments?.title || 'N/A',
+        Assessment: (grade.assessments as { name?: string } | undefined)?.name || 'N/A',
         Score: grade.score
       };
     });

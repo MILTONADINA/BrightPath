@@ -103,10 +103,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
         p_gender: values.gender,
         p_admission_number: values.admission_number,
         p_admission_date: values.admission_date,
-        p_guardian_name: values.guardian_name || null,
-        p_guardian_phone: values.guardian_phone || null,
-        p_guardian_email: values.guardian_email || null,
-        p_guardian_relationship: values.guardian_relationship || null,
+        p_guardian_name: (values.guardian_name && values.guardian_name.trim()) || '',
+        p_guardian_phone: (values.guardian_phone && values.guardian_phone.trim()) || '',
+        p_guardian_email: (values.guardian_email && values.guardian_email.trim()) || '',
+        p_guardian_relationship: values.guardian_relationship || '',
         p_medical_info: values.medical_info || null,
       });
 

@@ -195,8 +195,8 @@ export function DepartmentsTab() {
                     <Badge variant="outline">{dept.code}</Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={(dept.type || 'academic') === 'academic' ? 'default' : 'secondary'}>
-                      {dept.type || 'academic'}
+                    <Badge variant="secondary">
+                      Academic
                     </Badge>
                   </TableCell>
                   <TableCell>
@@ -225,17 +225,7 @@ export function DepartmentsTab() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    {dept.tags && dept.tags.length > 0 ? (
-                      <div className="flex gap-1 flex-wrap">
-                        {dept.tags.map((tag: string) => (
-                          <Badge key={tag} variant="outline" className="text-xs">
-                            {tag}
-                          </Badge>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-sm text-muted-foreground">-</span>
-                    )}
+                    <span className="text-sm text-muted-foreground">-</span>
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
@@ -295,7 +285,7 @@ export function DepartmentsTab() {
       <AssignHODDialog
         open={!!assigningHOD}
         onOpenChange={(open) => !open && setAssigningHOD(null)}
-        department={assigningHOD || undefined}
+        department={assigningHOD ? { id: assigningHOD.id, name: assigningHOD.name, hod_id: assigningHOD.hod_id } : null}
       />
 
       <AlertDialog

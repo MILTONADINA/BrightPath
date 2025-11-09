@@ -68,13 +68,13 @@ export function UpgradeRequestDialog({
   const submitRequest = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("upgrade_requests").insert({
-        tenant_id: profile?.tenant_id,
-        requested_by: profile?.id,
-        current_plan_id: currentPlan?.id,
+        organization_id: profile?.tenant_id || '',
+        requested_by: profile?.id || '',
+        current_plan_id: currentPlan?.id || null,
         requested_template_id: selectedTemplate || null,
         reason: reason,
         status: "pending",
-      });
+      } as any);
 
       if (error) throw error;
     },
@@ -112,7 +112,7 @@ export function UpgradeRequestDialog({
             <Label>Current Plan</Label>
             <div className="flex items-center gap-2">
               <Badge variant="outline">
-                {currentPlan?.template?.name || currentPlan?.template_snapshot?.name || "Free"}
+                {(currentPlan?.template_snapshot as { name?: string } | undefined)?.name || "Free"}
               </Badge>
             </div>
           </div>

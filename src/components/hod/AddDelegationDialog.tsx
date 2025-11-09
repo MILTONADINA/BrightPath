@@ -126,7 +126,7 @@ export function AddDelegationDialog({
 
       const { error } = await supabase
         .from("department_delegations")
-        .insert(insertData);
+        .insert([insertData as any]);
 
       if (error) throw error;
     },

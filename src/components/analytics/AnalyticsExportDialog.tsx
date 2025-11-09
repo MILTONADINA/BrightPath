@@ -92,9 +92,11 @@ export function AnalyticsExportDialog({
         if (firstSection) {
           exportToCSV(firstSection, filename);
         }
-      } else if (format === "json") {
-        exportToJSON(dataToExport, filename);
-      } else if (format === "pdf") {
+        // Export combined selected sections as JSON
+        const combinedData = Object.entries(dataToExport).flatMap(([section, rows]) =>
+          rows.map((r) => ({ section, ...r }))
+        );
+        exportToJSON(combinedData, filename);
         // Trigger print dialog for PDF
         window.print();
         toast.success("Opening print dialog...");

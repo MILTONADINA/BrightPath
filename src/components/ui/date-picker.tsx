@@ -1,4 +1,4 @@
-import * as React from "react";
+import { format } from "date-fns";
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { DateRange } from "react-day-picker";
 
 interface DatePickerProps {
   date?: Date;
@@ -64,8 +65,8 @@ export function DatePicker({
 }
 
 interface DateRangePickerProps {
-  dateRange?: { from: Date | undefined; to: Date | undefined };
-  onDateRangeChange?: (range: { from: Date | undefined; to: Date | undefined }) => void;
+  dateRange?: DateRange;
+  onDateRangeChange?: (range: DateRange | undefined) => void;
   placeholder?: string;
   disabled?: boolean;
   className?: string;

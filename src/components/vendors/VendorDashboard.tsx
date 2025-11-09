@@ -1,6 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -9,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Check, X, Clock, Building2, Users, CreditCard } from "lucide-react";
+import { Check, X, Clock, Building2, CreditCard } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
@@ -37,7 +36,7 @@ export function VendorDashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: tenants, isLoading: tenantsLoading } = useQuery<TenantRow[]>({
+  const { data: tenants } = useQuery<TenantRow[]>({
     queryKey: ['vendor-tenants'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -53,7 +52,7 @@ export function VendorDashboard() {
     },
   });
 
-  const { data: transferRequests, isLoading: requestsLoading } = useQuery<TransferRequestRow[]>({
+  const { data: transferRequests } = useQuery<TransferRequestRow[]>({
     queryKey: ['transfer-requests'],
     queryFn: async () => {
       const { data, error } = await supabase

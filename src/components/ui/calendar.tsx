@@ -42,8 +42,8 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
         ...classNames,
       }}
       components={{
-        IconLeft: ({ ..._props }) => <ChevronLeft className="h-5 w-5 sm:h-4 sm:w-4" />,
-        IconRight: ({ ..._props }) => <ChevronRight className="h-5 w-5 sm:h-4 sm:w-4" />,
+        IconLeft: () => <ChevronLeft className="h-5 w-5 sm:h-4 sm:w-4" />,
+        IconRight: () => <ChevronRight className="h-5 w-5 sm:h-4 sm:w-4" />,
       }}
       {...props}
     />

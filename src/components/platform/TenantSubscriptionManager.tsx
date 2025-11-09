@@ -150,15 +150,9 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
             <Separator />
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <p className="text-muted-foreground">Billing Cycle</p>
-                <p className="font-medium capitalize">{subscription.billing_cycle}</p>
-              </div>
-              <div>
                 <p className="text-muted-foreground">Price</p>
                 <p className="font-medium">
-                  ${subscription.billing_cycle === "monthly"
-                    ? currentPlan.monthly_price
-                    : currentPlan.annual_price}/{subscription.billing_cycle === "monthly" ? "mo" : "yr"}
+                  ${currentPlan.monthly_price}/mo
                 </p>
               </div>
               {subscription.current_period_end && (

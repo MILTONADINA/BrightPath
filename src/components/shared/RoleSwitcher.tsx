@@ -6,7 +6,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 
 /**
@@ -15,7 +14,9 @@ import { useState } from "react";
  */
 export function RoleSwitcher() {
   const { userRoles, roleHierarchy } = useRoleHierarchy();
-  const [activeRole, setActiveRole] = useState<string>(userRoles?.[0]?.role || "");
+  const [activeRole, setActiveRole] = useState<string>(
+    (userRoles as unknown as Array<{ role: string }> | undefined)?.[0]?.role || ""
+  );
 
   // Only show if user has multiple roles
   if (!userRoles || userRoles.length <= 1) {
@@ -41,7 +42,7 @@ export function RoleSwitcher() {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {userRoles?.map((roleAssignment) => {
+          {(userRoles as unknown as Array<{ role: string; school_id?: string | null }> | undefined)?.map((roleAssignment) => {
             const level = getRoleLevel(roleAssignment.role);
             return (
               <SelectItem
@@ -50,11 +51,6 @@ export function RoleSwitcher() {
               >
                 <div className="flex items-center gap-2">
                   <span>{getRoleDisplay(roleAssignment.role)}</span>
-                  {roleAssignment.is_hod && (
-                    <Badge variant="secondary" className="text-xs">
-                      HOD
-                    </Badge>
-                  )}
                   <span className="text-xs text-muted-foreground">
                     Lv.{level}
                   </span>

@@ -59,9 +59,27 @@ export function PlanSettings() {
   };
 
   const templateSnapshot = planInstance?.template_snapshot as TemplateSnapshot | null;
-  const features = templateSnapshot?.features || {};
-  const parameters = templateSnapshot?.parameters || {};
+  const features = (templateSnapshot?.features || {}) as Record<string, unknown>;
+  const parameters = (templateSnapshot?.parameters || {}) as Record<string, unknown>;
 
+  type TemplateParams = {
+    max_seats?: number | string;
+    sms_quota?: number | string;
+    whatsapp_quota?: number | string;
+    storage_gb?: number | string;
+    api_calls?: number | string;
+  };
+
+  const p = parameters as TemplateParams;
+  const paramNumber = (key: keyof TemplateParams) => {
+    const v = p[key];
+    if (typeof v === "number") return v;
+    if (typeof v === "string") {
+      const n = parseFloat(v);
+      return isNaN(n) ? 0 : n;
+    }
+    return 0;
+  };
   const getUsagePercentage = (used: number, limit: number) => {
     if (!limit || limit === 0) return 0;
     return Math.min((used / limit) * 100, 100);
@@ -152,74 +170,74 @@ export function PlanSettings() {
                 <Users className="h-4 w-4 text-muted-foreground" />
                 <span>Student Seats</span>
               </div>
-               <span className={getUsageColor(getUsagePercentage(Number(usage?.seats_used) || 0, Number(parameters.max_seats) || 0))}>
-                <span>{String(Number(typedUsage?.seats_used) || 0)} / {String(Number(parameters.max_seats) || 0)}</span>
+               <span className={getUsageColor(getUsagePercentage(Number(usage?.seats_used) || 0, Number(p.max_seats || 0)))}>
+                <span>{String(Number(typedUsage?.seats_used) || 0)} / {String(Number(p.max_seats || 0))}</span>
               </span>
             </div>
-            <Progress value={getUsagePercentage(Number(usage?.seats_used) || 0, Number(parameters.max_seats) || 0)} />
+            <Progress value={getUsagePercentage(Number(usage?.seats_used) || 0, Number(p.max_seats || 0))} />
           </div>
 
           {/* SMS */}
-          {parameters.sms_quota && (
+          {paramNumber('sms_quota') > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <MessageSquare className="h-4 w-4 text-muted-foreground" />
                   <span>SMS Messages</span>
                 </div>
-                <span className={getUsageColor(getUsagePercentage(Number(usage?.sms_sent) || 0, Number(parameters.sms_quota)))}>
-                  <span>{String(Number(typedUsage?.sms_sent) || 0)} / {String(Number(parameters.sms_quota) || 0)}</span>
+                <span className={getUsageColor(getUsagePercentage(Number(usage?.sms_sent) || 0, Number(p.sms_quota || 0)))}>
+                  <span>{String(Number(typedUsage?.sms_sent) || 0)} / {String(Number(p.sms_quota || 0))}</span>
                 </span>
               </div>
-              <Progress value={getUsagePercentage(Number(usage?.sms_sent) || 0, Number(parameters.sms_quota))} />
+              <Progress value={getUsagePercentage(Number(usage?.sms_sent) || 0, Number(p.sms_quota || 0))} />
             </div>
           )}
 
           {/* WhatsApp */}
-          {parameters.whatsapp_quota && (
+          {paramNumber('whatsapp_quota') > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <MessageSquare className="h-4 w-4 text-muted-foreground" />
                   <span>WhatsApp Messages</span>
                 </div>
-                <span className={getUsageColor(getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(parameters.whatsapp_quota)))}>
-                  <span>{String(Number(typedUsage?.whatsapp_sent) || 0)} / {String(Number(parameters.whatsapp_quota) || 0)}</span>
+                <span className={getUsageColor(getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(p.whatsapp_quota || 0)))}>
+                  <span>{String(Number(typedUsage?.whatsapp_sent) || 0)} / {String(Number(p.whatsapp_quota || 0))}</span>
                 </span>
               </div>
-              <Progress value={getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(parameters.whatsapp_quota))} />
+              <Progress value={getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(p.whatsapp_quota || 0))} />
             </div>
           )}
 
           {/* Storage */}
-          {parameters.storage_gb && (
+          {paramNumber('storage_gb') > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <HardDrive className="h-4 w-4 text-muted-foreground" />
                   <span>Storage</span>
                 </div>
-                <span className={getUsageColor(getUsagePercentage((Number(typedUsage?.storage_used_mb) || 0) / 1024, Number(parameters.storage_gb)))}>
-                  {((Number(typedUsage?.storage_used_mb) || 0) / 1024).toFixed(2)} GB / {Number(parameters.storage_gb)} GB
+                <span className={getUsageColor(getUsagePercentage((Number(typedUsage?.storage_used_mb) || 0) / 1024, Number(p.storage_gb || 0)))}>
+                  {((Number(typedUsage?.storage_used_mb) || 0) / 1024).toFixed(2)} GB / {Number(p.storage_gb || 0)} GB
                 </span>
               </div>
-              <Progress value={getUsagePercentage((Number(typedUsage?.storage_used_mb) || 0) / 1024, Number(parameters.storage_gb))} />
+              <Progress value={getUsagePercentage((Number(typedUsage?.storage_used_mb) || 0) / 1024, Number(p.storage_gb || 0))} />
             </div>
           )}
 
           {/* API Calls */}
-          {parameters.api_calls && (
+          {paramNumber('api_calls') > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <Zap className="h-4 w-4 text-muted-foreground" />
                   <span>API Calls</span>
                 </div>
-                <span className={getUsageColor(getUsagePercentage(Number(usage?.api_calls) || 0, Number(parameters.api_calls)))}>
-                  {Number(typedUsage?.api_calls) || 0} / {(Number(parameters.api_calls) || 0).toLocaleString()}
+                <span className={getUsageColor(getUsagePercentage(Number(usage?.api_calls) || 0, Number(p.api_calls || 0)))}>
+                  {Number(typedUsage?.api_calls) || 0} / {(Number(p.api_calls || 0) || 0).toLocaleString()}
                 </span>
               </div>
-              <Progress value={getUsagePercentage(Number(usage?.api_calls) || 0, Number(parameters.api_calls))} />
+              <Progress value={getUsagePercentage(Number(usage?.api_calls) || 0, Number(p.api_calls || 0))} />
             </div>
           )}
         </CardContent>
@@ -234,18 +252,21 @@ export function PlanSettings() {
 
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2">
-            {Object.entries(features).map(([key, enabled]) => (
-              <div key={key} className="flex items-center gap-2">
-                {enabled ? (
-                  <Check className="h-4 w-4 text-green-600" />
-                ) : (
-                  <X className="h-4 w-4 text-muted-foreground" />
-                )}
-                <span className={enabled ? "text-foreground" : "text-muted-foreground"}>
-                  {key.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}
-                </span>
-              </div>
-            ))}
+            {Object.entries(features).map(([key, enabled]) => {
+              const enabledBool = Boolean(enabled as unknown as boolean);
+              return (
+                <div key={key} className="flex items-center gap-2">
+                  {enabledBool ? (
+                    <Check className="h-4 w-4 text-green-600" />
+                  ) : (
+                    <X className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  <span className={enabledBool ? "text-foreground" : "text-muted-foreground"}>
+                    {key.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </CardContent>
       </Card>

@@ -5,7 +5,7 @@
 
 import * as React from "react";
 import { useRef, useEffect } from "react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter, TableCaption, type TableProps } from "./table";
+import { Table, type TableProps } from "./table";
 import { makeTableNavigable } from "@/lib/accessibility/keyboard-navigation";
 
 interface AccessibleTableProps extends TableProps {
@@ -24,9 +24,8 @@ export const AccessibleTable = React.forwardRef<HTMLTableElement, AccessibleTabl
       tableRef.current = node;
       if (typeof ref === 'function') {
         ref(node);
-      } else if (ref) {
-        (ref as React.MutableRefObject<HTMLTableElement | null>).current = node;
       }
+      // Object refs are readonly in type definitions; prefer function refs for external access
     };
 
     useEffect(() => {

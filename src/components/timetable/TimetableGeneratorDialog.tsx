@@ -26,7 +26,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTerms } from "@/hooks/useAcademicData";
 import { Badge } from "@/components/ui/badge";
-import { generateTimetable, saveTimetableToDatabase } from "@/lib/timetable-generator";
+import { generateTimetable, saveTimetableToDatabase, type GenerationConfig, type GenerationResult } from "@/lib/timetable-generator";
 
 interface TimetableGeneratorDialogProps {
   open: boolean;

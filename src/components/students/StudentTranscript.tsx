@@ -16,6 +16,7 @@ interface StudentTranscriptProps {
 }
 
 export function StudentTranscript({ _studentId }: StudentTranscriptProps) {
+  void _studentId;
   // Mock data
   const studentInfo = {
     name: "John Kamau",

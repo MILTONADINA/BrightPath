@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/select";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useClassTimetable } from "@/hooks/useTimetable";
-import { DAYS_OF_WEEK, type ClassSectionBasic } from "@/types/timetable";
 import { Calendar, Clock, FileSpreadsheet, Wand2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";

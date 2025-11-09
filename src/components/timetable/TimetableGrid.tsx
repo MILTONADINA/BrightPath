@@ -22,7 +22,7 @@ const timeSlots = [
   "13:00", "14:00", "15:00", "16:00"
 ];
 
-export function TimetableGrid({ slots, viewMode }: TimetableGridProps) {
+export function TimetableGrid({ slots, viewMode: _viewMode }: TimetableGridProps) {
   const getSlotForTime = (day: number, time: string) => {
     return slots.find(
       (slot) => 

@@ -83,8 +83,8 @@ export function WhatsAppIntegrationCard() {
         if (error) throw error;
       } else {
         const { error } = await supabase
-          .from("whatsapp_settings")
-          .insert(payload);
+          .from("whatsapp_settings" as any)
+          .insert([payload as any]);
         if (error) throw error;
       }
     },

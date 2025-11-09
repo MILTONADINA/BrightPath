@@ -68,8 +68,9 @@ export function PaymentPlanForm({ studentId, invoiceId, totalAmount, onSuccess }
   const onSubmit = (data: PaymentPlanFormData) => {
     createPlan({
       ...data,
+      invoice_id: data.invoice_id ?? null,
       installment_amount: calculatedInstallment,
-    }, {
+    } as any, {
       onSuccess: () => {
         onSuccess?.();
       },
@@ -109,7 +110,7 @@ export function PaymentPlanForm({ studentId, invoiceId, totalAmount, onSuccess }
           <div className="space-y-2">
             <Label htmlFor="frequency">Payment Frequency</Label>
             <Select
-              onValueChange={(value) => setValue('frequency', value)}
+              onValueChange={(value) => setValue('frequency', value as any)}
               defaultValue="monthly"
             >
               <SelectTrigger>

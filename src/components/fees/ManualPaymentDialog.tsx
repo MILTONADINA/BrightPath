@@ -114,7 +114,7 @@ export function ManualPaymentDialog({
 
       const { error: receiptError } = await supabase
         .from("receipts")
-        .insert(receiptPayload);
+        .insert([receiptPayload as any]);
 
       if (receiptError) throw receiptError;
 

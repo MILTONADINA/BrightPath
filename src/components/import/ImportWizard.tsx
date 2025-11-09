@@ -195,7 +195,7 @@ export function ImportWizard({
   };
 
   const handleValidate = () => {
-    const errors: unknown[] = [];
+    const errors: Array<{ row: number; errors: string[]; data: Record<string, unknown> }> = [];
 
     // Validate each edited row
     editedRows.forEach((row, index) => {

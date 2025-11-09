@@ -32,7 +32,7 @@ interface PaymentGatewayCardProps {
   countryCode: string;
 }
 
-export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardProps) {
+export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: PaymentGatewayCardProps) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState<Record<string, unknown>>({});
@@ -109,7 +109,7 @@ export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardP
   };
 
   const handleSave = () => {
-    saveMutation.mutate({ config: formData, is_enabled: settings?.is_enabled ?? false });
+    saveMutation.mutate({ config: formData, is_enabled: settings?.is_active ?? false });
   };
 
   const isConfigured = gateway.key === 'bank_transfer' || Object.keys(formData).length > 0;
@@ -205,7 +205,7 @@ export function PaymentGatewayCard({ gateway, countryCode }: PaymentGatewayCardP
             )}
             {gateway.key !== 'bank_transfer' && (
               <Switch
-                checked={settings?.is_enabled ?? false}
+                checked={settings?.is_active ?? false}
                 onCheckedChange={handleToggle}
                 disabled={!isConfigured || saveMutation.isPending}
               />

@@ -184,7 +184,7 @@ export function DeploymentReadinessPanel() {
               <CardContent className="space-y-2">
                 <p className="text-sm text-muted-foreground">{result.message}</p>
 
-                {result.details && (
+                {!!result.details && (
                   <details className="text-xs">
                     <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
                       View details

@@ -73,16 +73,6 @@ export const NOTIFICATION_CHANNELS = [
 // Time slots for timetable - moved to config.ts
 // Use getConfig().timetable.defaultSlots instead
 
-export const DAYS_OF_WEEK = [
-  { value: 1, label: "Monday" },
-  { value: 2, label: "Tuesday" },
-  { value: 3, label: "Wednesday" },
-  { value: 4, label: "Thursday" },
-  { value: 5, label: "Friday" },
-  { value: 6, label: "Saturday" },
-  { value: 7, label: "Sunday" },
-];
-
 // Validation rules
 export const VALIDATION_RULES = {
   MIN_PASSWORD_LENGTH: 8,

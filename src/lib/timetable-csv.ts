@@ -2,6 +2,8 @@
  * Export timetable to CSV format
  */
 
+import { DAYS_OF_WEEK } from "@/types/timetable";
+
 export interface TimetableSlot {
   day_of_week: number;
   start_time: string;
@@ -11,14 +13,6 @@ export interface TimetableSlot {
   profiles?: { full_name: string } | null;
   room?: string | null;
 }
-
-export const DAYS_OF_WEEK = [
-  { value: "1", label: "Monday" },
-  { value: "2", label: "Tuesday" },
-  { value: "3", label: "Wednesday" },
-  { value: "4", label: "Thursday" },
-  { value: "5", label: "Friday" },
-];
 
 /**
  * Export timetable to CSV format

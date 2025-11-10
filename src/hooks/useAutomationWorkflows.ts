@@ -45,7 +45,7 @@ export function useAutomationWorkflows() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return (data || []) as unknown as AutomationWorkflow[];
+      return data || [];
     },
   });
 
@@ -202,7 +202,7 @@ export function useWorkflowExecutions(workflowId: string) {
         .limit(50);
 
       if (error) throw error;
-      return (data || []) as unknown as WorkflowExecution[];
+      return data || [];
     },
   });
 

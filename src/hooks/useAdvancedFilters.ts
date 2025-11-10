@@ -42,11 +42,11 @@ export function useAdvancedFilters<T>(
       result = result.filter(item => {
         const fieldValue = item[dateField];
         if (!fieldValue) return false;
-        
+
         const itemDate = new Date(String(fieldValue));
         const start = filters.dateRange?.start;
         const end = filters.dateRange?.end;
-        
+
         if (start && itemDate < start) return false;
         if (end && itemDate > end) return false;
         return true;
@@ -70,9 +70,9 @@ export function useAdvancedFilters<T>(
       result.sort((a, b) => {
         const aVal = a[filters.sortBy as keyof T];
         const bVal = b[filters.sortBy as keyof T];
-        
+
         if (aVal === bVal) return 0;
-        
+
         const comparison = aVal > bVal ? 1 : -1;
         return filters.sortOrder === "asc" ? comparison : -comparison;
       });
@@ -81,8 +81,11 @@ export function useAdvancedFilters<T>(
     return result;
   }, [data, filters, searchFields, dateField]);
 
-  const updateFilter = (key: keyof FilterConfig, value: unknown) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
+  const updateFilter = (key: keyof FilterConfig, value: string | number | boolean | Date | null | string[]) => {
+    setFilters((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
   };
 
   const resetFilters = () => {

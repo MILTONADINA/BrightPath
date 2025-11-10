@@ -130,6 +130,7 @@ export function useSharedResources(resourceType?: string) {
         .from("resource_permissions")
         .insert({
           ...permissionData,
+          tenant_id: permissionData.tenant_id || profile?.tenant_id || null,
           granted_by: profile?.id ?? "",
         });
 

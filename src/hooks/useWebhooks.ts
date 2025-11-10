@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 export interface WebhookEndpoint {
   id: string;
@@ -33,6 +34,7 @@ export interface WebhookDelivery {
 export function useWebhooks() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const { data: webhooks, isLoading } = useQuery({
     queryKey: ["webhooks"],
@@ -56,7 +58,7 @@ export function useWebhooks() {
     }) => {
       const { data, error } = await supabase
         .from("webhook_endpoints")
-        .insert([params])
+        .insert([{ ...params, tenant_id: profile?.tenant_id || "" }])
         .select()
         .single();
 

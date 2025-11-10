@@ -17,7 +17,7 @@ import { printTimetable, exportTimetableToExcel } from "@/lib/timetable-export";
 import { exportTimetableToCSV } from "@/lib/timetable-csv";
 import { useAuth } from "@/contexts/AuthContext";
 import { TimetableGeneratorDialog } from "./TimetableGeneratorDialog";
-import { DAYS_OF_WEEK } from "@/lib/constants";
+import { DAYS_OF_WEEK } from "@/types/timetable";
 
 export function ClassTimetableTab() {
   const [selectedClass, setSelectedClass] = useState<string>("");
@@ -227,7 +227,7 @@ export function ClassTimetableTab() {
                             {start} - {end}
                           </td>
                           {DAYS_OF_WEEK.map((day) => {
-                            const slot = slotsByDay?.[day.value]?.find(
+                            const slot = slotsByDay?.[Number(day.value)]?.find(
                               (s) => s.start_time === start && s.end_time === end
                             );
 

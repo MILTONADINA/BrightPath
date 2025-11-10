@@ -10,8 +10,9 @@ export async function initializeAxe() {
   // Automatic checks cause false positives during page initialization
   // To re-enable: set VITE_ENABLE_AXE_AUTO=true in .env
   if (import.meta.env.VITE_ENABLE_AXE_AUTO !== 'true') {
+    // Axe is dev-only, console.warn is acceptable here
     if (import.meta.env.DEV) {
-      console.info('[A11Y] Automatic axe checks disabled. Run accessibility tests with: npm run test:a11y');
+      console.warn('[A11Y] Automatic axe checks disabled. Run accessibility tests with: npm run test:a11y');
     }
     return;
   }

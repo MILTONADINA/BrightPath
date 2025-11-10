@@ -16,8 +16,8 @@ import {
 } from "@/lib/auth/securityAuditLogger";
 
 // Mock functions that will be used across tests
-let mockInsertFn = vi.fn();
-let mockGetUserFn = vi.fn();
+const mockInsertFn = vi.fn();
+const mockGetUserFn = vi.fn();
 
 // Mock Supabase client - use function wrappers to avoid TDZ
 vi.mock("@/integrations/supabase/client.ts", () => {

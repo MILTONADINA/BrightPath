@@ -47,7 +47,7 @@ export function useSharedResources(resourceType?: string) {
   const { data: resources, isLoading } = useQuery({
     queryKey: ["shared-resources", resourceType, profile?.tenant_id],
     queryFn: async () => {
-      let query = (supabase as Record<string, unknown>)
+      let query = supabase
         .from("shared_resources")
         .select("id, tenant_id, school_id, resource_type, title, description, file_url, file_size, mime_type, is_published, published_at, download_count, created_at, updated_at")
         .eq("is_published", true)
@@ -59,18 +59,21 @@ export function useSharedResources(resourceType?: string) {
 
       const { data, error } = await query;
       if (error) throw error;
-      return data as unknown as SharedResource[];
+      return data || [];
     },
     enabled: !!profile?.tenant_id,
   });
 
   const createMutation = useMutation({
-    mutationFn: async (resourceData: Omit<SharedResource, 'id' | 'created_at' | 'updated_at' | 'download_count' | 'rating_avg' | 'version' | 'published_at'>) => {
-      const { data, error } = await (supabase as Record<string, unknown>)
+    mutationFn: async (resourceData: Omit<SharedResource, 'id' | 'created_at' | 'updated_at' | 'download_count' | 'rating_avg' | 'version' | 'published_at' | 'owner_tenant_id' | 'created_by'>) => {
+      if (!profile?.tenant_id) throw new Error("User must belong to a tenant to create a resource.");
+
+      const { data, error } = await supabase
         .from("shared_resources")
         .insert({
           ...resourceData,
-          created_by: profile?.id ?? "",
+          owner_tenant_id: profile.tenant_id,
+          created_by: profile?.id ?? null,
         })
         .select()
         .single();
@@ -97,7 +100,7 @@ export function useSharedResources(resourceType?: string) {
 
   const publishMutation = useMutation({
     mutationFn: async (resourceId: string) => {
-      const { error } = await (supabase as Record<string, unknown>)
+      const { error } = await supabase
         .from("shared_resources")
         .update({
           is_published: true,
@@ -126,12 +129,13 @@ export function useSharedResources(resourceType?: string) {
 
   const grantPermissionMutation = useMutation({
     mutationFn: async (permissionData: Omit<ResourcePermission, 'id' | 'granted_at' | 'granted_by'>) => {
-      const { error } = await (supabase as Record<string, unknown>)
+      if (!profile?.id) throw new Error("User must be authenticated to grant permissions.");
+
+      const { error } = await supabase
         .from("resource_permissions")
         .insert({
           ...permissionData,
-          tenant_id: permissionData.tenant_id || profile?.tenant_id || null,
-          granted_by: profile?.id ?? "",
+          granted_by: profile.id,
         });
 
       if (error) throw error;
@@ -155,12 +159,14 @@ export function useSharedResources(resourceType?: string) {
 
   const logUsageMutation = useMutation({
     mutationFn: async ({ resourceId, action, metadata }: { resourceId: string; action: string; metadata?: Record<string, unknown> }) => {
-      const { error } = await (supabase as Record<string, unknown>)
+      if (!profile?.tenant_id || !profile?.id) throw new Error("User and tenant context is required to log usage.");
+
+      const { error } = await supabase
         .from("resource_usage_log")
         .insert({
           resource_id: resourceId,
-          tenant_id: profile?.tenant_id ?? "",
-          user_id: profile?.id ?? "",
+          tenant_id: profile.tenant_id,
+          user_id: profile.id,
           action,
           metadata: metadata || {},
         });
@@ -169,7 +175,7 @@ export function useSharedResources(resourceType?: string) {
 
       // Increment download count if action is download
       if (action === 'download') {
-        await (supabase as Record<string, unknown>).rpc('increment_resource_downloads', { resource_id: resourceId });
+        await supabase.rpc('increment_resource_downloads', { resource_id: resourceId });
       }
     },
   });

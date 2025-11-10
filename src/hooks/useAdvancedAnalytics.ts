@@ -113,6 +113,7 @@ export function usePerformanceTrends(studentId?: string, termId?: string) {
           assessment:assessments!inner(
             name,
             date,
+            term_id,
             course:courses!inner(
               id,
               name,
@@ -127,7 +128,7 @@ export function usePerformanceTrends(studentId?: string, termId?: string) {
       }
 
       if (termId) {
-        query = query.eq("assessment.term_id", termId);
+        query = query.eq("assessments.term_id", termId);
       }
 
       const { data: grades, error } = await query;

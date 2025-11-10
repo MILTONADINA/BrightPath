@@ -667,6 +667,10 @@ export class BankProvider implements PaymentProvider {
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
     try {
+      if (!request.metadata?.tenant_id) {
+        throw new InitiationError("Tenant ID is required in metadata for bank transfers.", this.name);
+      }
+
       // Bank transfers are manual - create a pending payment record
       // Admin will manually verify and update the status
       const transactionId = `BANK-${crypto.randomUUID()}`;
@@ -681,6 +685,7 @@ export class BankProvider implements PaymentProvider {
           method: "bank_transfer",
           provider: "bank",
           status: "pending",
+          tenant_id: request.metadata.tenant_id as string,
           metadata: {
             description: request.description,
             currency: request.currency,

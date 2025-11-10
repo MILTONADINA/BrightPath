@@ -32,8 +32,8 @@ export function useStudentAnalytics() {
         .eq("status", "active");
 
       const classDistribution: Record<string, number> = {};
-      enrollments?.forEach((e: unknown) => {
-        const className = e.class_sections.name;
+      enrollments?.forEach((e) => {
+        const className = (e as { class_sections: { name: string } }).class_sections.name;
         classDistribution[className] = (classDistribution[className] || 0) + 1;
       });
 
@@ -80,11 +80,12 @@ export function useAcademicAnalytics() {
 
       const subjectPerformance: Record<string, { total: number; count: number; name: string }> = {};
 
-      grades?.forEach((g: unknown) => {
+      grades?.forEach((g) => {
         // Safely access nested properties with null checks
-        const courseCode = g?.assessment?.course?.code || "Unknown";
-        const courseName = g?.assessment?.course?.name || "Unknown";
-        const score = Number(g?.score || 0);
+        const grade = g as { score: number | string; assessment: { course: { code: string; name: string } } };
+        const courseCode = grade?.assessment?.course?.code || "Unknown";
+        const courseName = grade?.assessment?.course?.name || "Unknown";
+        const score = Number(grade?.score || 0);
 
         if (isNaN(score) || score < 0 || score > 100) {
           // Skip invalid scores
@@ -109,8 +110,8 @@ export function useAcademicAnalytics() {
         A: 0, B: 0, C: 0, D: 0, E: 0, F: 0
       };
 
-      grades?.forEach((g: unknown) => {
-        const score = Number(g?.score || 0);
+      grades?.forEach((g) => {
+        const score = Number((g as { score: number | string })?.score || 0);
         // Only process valid scores
         if (isNaN(score) || score < 0 || score > 100) {
           return;

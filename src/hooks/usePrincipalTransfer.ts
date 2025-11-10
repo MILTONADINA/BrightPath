@@ -53,31 +53,37 @@ export function usePendingTransferRequests() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("principal_transfer_requests")
-        .select(`
-          *,
-          tenant:tenants(name, id)
-        `)
+        .select(`*`)
         .eq("status", "PENDING")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
 
-      // Fetch requester profiles separately since requested_by references auth.users, not profiles directly
-      // But profiles.id should match auth.users.id, so we can join manually
       if (data && data.length > 0) {
-        const requesterIds = data.map(r => r.requested_by);
-        const { data: requesters } = await supabase
-          .from("profiles")
-          .select("id, full_name, email")
-          .in("id", requesterIds);
+        const requesterIds = [...new Set(data.map(r => r.requested_by))];
+        const tenantIds = [...new Set(data.map(r => r.tenant_id))];
 
-        // Merge requester data into results
-        const dataWithRequesters = data.map(request => ({
+        const [
+          { data: requesters },
+          { data: tenants }
+        ] = await Promise.all([
+          supabase
+            .from("profiles")
+            .select("id, full_name, email")
+            .in("id", requesterIds),
+          supabase
+            .from("tenants")
+            .select("id, name")
+            .in("id", tenantIds)
+        ]);
+
+        const dataWithDetails = data.map(request => ({
           ...request,
           requester: requesters?.find(p => p.id === request.requested_by) || null,
+          tenant: tenants?.find(t => t.id === request.tenant_id) || null,
         }));
 
-        return dataWithRequesters;
+        return dataWithDetails;
       }
 
       return data;

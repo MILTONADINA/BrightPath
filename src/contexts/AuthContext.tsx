@@ -158,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = async (email: string, password: string, fullName: string, tenantData: TenantSetupData) => {
     try {
       // Sign up user
-      const { data: authData, error: authError } = await supabase.auth.signUp({
+      const { data: _authData, error: authError } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -231,7 +231,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // If username, look up email
     if (!isEmail) {
       try {
-        const { data: identity } = await (supabase as Record<string, unknown>)
+        const { data: identity } = await (supabase as any)
           .from('user_identity')
           .select('user_id')
           .eq('canonical_username', identifier.toLowerCase())
@@ -265,7 +265,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          await (supabase as Record<string, unknown>)
+          await (supabase as any)
             .from('user_identity')
             .update({ last_reauth_at: new Date().toISOString() })
             .eq('user_id', user.id);

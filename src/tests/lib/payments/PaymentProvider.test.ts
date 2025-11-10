@@ -12,12 +12,12 @@ import {
 } from "@/lib/payments/PaymentProvider";
 
 // Create shared mock functions outside the factory
-let mockInvokeFn = vi.fn();
-let mockSelectFn = vi.fn();
-let mockOrFn = vi.fn();
-let mockMaybeSingleFn = vi.fn();
-let mockInsertFn = vi.fn();
-let mockSingleFn = vi.fn();
+const mockInvokeFn = vi.fn();
+const mockSelectFn = vi.fn();
+const mockOrFn = vi.fn();
+const mockMaybeSingleFn = vi.fn();
+const mockInsertFn = vi.fn();
+const mockSingleFn = vi.fn();
 
 // Mock Supabase client
 vi.mock("@/integrations/supabase/client.ts", () => {

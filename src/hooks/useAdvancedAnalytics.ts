@@ -51,7 +51,17 @@ export function useAttendancePatterns(classSectionId?: string, startDate?: strin
         consecutiveAbsences: number;
       }>();
 
-      data?.forEach((record: any) => {
+      interface AttendanceRecord {
+        student_id: string;
+        status: string;
+        students?: {
+          profiles?: {
+            full_name: string;
+          } | null;
+        } | null;
+      }
+
+      data?.forEach((record: AttendanceRecord) => {
         const studentId = record.student_id;
         if (!studentStats.has(studentId)) {
           studentStats.set(studentId, {
@@ -132,7 +142,18 @@ export function usePerformanceTrends(studentId?: string, termId?: string) {
         monthlyScores: Record<string, number[]>;
       }> = {};
 
-      grades.forEach((g: any) => {
+      interface GradeRecord {
+        score: string | number;
+        created_at: string;
+        assessment?: {
+          course?: {
+            id: string;
+            name: string;
+          } | null;
+        } | null;
+      }
+
+      grades.forEach((g: GradeRecord) => {
         const courseId = g.assessment?.course?.id;
         const courseName = g.assessment?.course?.name || "Unknown";
         const month = new Date(g.created_at).toISOString().slice(0, 7);
@@ -261,9 +282,17 @@ export function useClassComparison() {
 
       if (!classes) return [];
 
+      interface ClassSection {
+        id: string;
+        name: string;
+        enrollments?: Array<{
+          student_id: string;
+        }> | null;
+      }
+
       const classStats = await Promise.all(
-        classes.map(async (cls: any) => {
-          const studentIds = cls.enrollments?.map((e: any) => e.student_id) || [];
+        classes.map(async (cls: ClassSection) => {
+          const studentIds = cls.enrollments?.map((e) => e.student_id) || [];
 
           if (studentIds.length === 0) {
             return {
@@ -557,10 +586,16 @@ export function useAdvancedAnalytics() {
 
         // Attendance rate
         supabase
-          .from("attendance")
-          .select("status, student_id")
+          .from("attendance_records")
+          .select(`
+            status,
+            student_id,
+            attendance_sessions!inner(
+              date
+            )
+          `)
           .eq("tenant_id", profile.tenant_id)
-          .gte("date", new Date(new Date().getFullYear(), 0, 1).toISOString()),
+          .gte("attendance_sessions.date", new Date(new Date().getFullYear(), 0, 1).toISOString().split('T')[0]),
 
         // Average GPA (from grades)
         supabase
@@ -574,18 +609,39 @@ export function useAdvancedAnalytics() {
           .eq("tenant_id", profile.tenant_id),
 
         // Collection rate (from payments and invoices)
-        supabase
-          .from("invoices")
-          .select("id, amount, status")
-          .eq("tenant_id", profile.tenant_id)
-          .in("status", ["paid", "pending", "overdue"]),
+        // Filter invoices through students -> profiles -> tenant_id relationship
+        (async () => {
+          // First get student IDs for this tenant
+          const { data: tenantStudents } = await supabase
+            .from("students")
+            .select(`
+              id,
+              profiles!inner(
+                tenant_id
+              )
+            `)
+            .eq("profiles.tenant_id", profile.tenant_id)
+            .eq("status", "active");
+
+          if (!tenantStudents || tenantStudents.length === 0) {
+            return { data: [], error: null };
+          }
+
+          const studentIds = tenantStudents.map(s => s.id);
+
+          return await supabase
+            .from("invoices")
+            .select("id, total_amount, status")
+            .in("student_id", studentIds)
+            .in("status", ["paid", "pending", "overdue"]);
+        })(),
       ]);
 
       const totalStudents = studentsData.count || 0;
 
       // Calculate attendance rate
       const attendanceRecords = attendanceData.data || [];
-      const presentCount = attendanceRecords.filter((a) => a.status === "present").length;
+      const presentCount = attendanceRecords.filter((a: { status: string }) => a.status === "present").length;
       const attendanceRate = attendanceRecords.length > 0
         ? (presentCount / attendanceRecords.length) * 100
         : 0;
@@ -609,10 +665,10 @@ export function useAdvancedAnalytics() {
 
       // Calculate collection rate
       const invoices = paymentsData.data || [];
-      const totalAmount = invoices.reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
+      const totalAmount = invoices.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0);
       const paidAmount = invoices
         .filter((inv) => inv.status === "paid")
-        .reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
+        .reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0);
       const collectionRate = totalAmount > 0 ? (paidAmount / totalAmount) * 100 : 0;
 
       return {
@@ -663,7 +719,7 @@ export function useClassPerformanceComparison(academicYearId: string) {
             classId: classSection.id,
             className: classSection.name,
             averagePerformance: averagePercentage,
-            studentCount: new Set(grades?.map((g: unknown) => g.student_id)).size,
+            studentCount: new Set(grades?.map((g: { student_id: string }) => g.student_id)).size,
             assessmentCount: grades?.length || 0,
           };
         })

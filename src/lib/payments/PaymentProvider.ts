@@ -622,10 +622,10 @@ export class CardProvider implements PaymentProvider {
       let status: string;
       if (paymentIntent.status === "succeeded") {
         status = "success";
-      } else if (paymentIntent.status === "canceled" || paymentIntent.status === "failed") {
-        status = "failed";
       } else if (paymentIntent.status === "canceled") {
         status = "cancelled";
+      } else if (paymentIntent.status === "failed") {
+        status = "failed";
       } else {
         status = "pending";
       }

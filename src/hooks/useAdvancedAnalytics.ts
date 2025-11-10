@@ -51,11 +51,11 @@ export function useAttendancePatterns(classSectionId?: string, startDate?: strin
         consecutiveAbsences: number;
       }>();
 
-      data?.forEach((record: unknown) => {
+      data?.forEach((record: any) => {
         const studentId = record.student_id;
         if (!studentStats.has(studentId)) {
           studentStats.set(studentId, {
-            name: record.students.profiles.full_name,
+            name: record.students?.profiles?.full_name || "Unknown",
             total: 0,
             present: 0,
             absent: 0,
@@ -132,7 +132,7 @@ export function usePerformanceTrends(studentId?: string, termId?: string) {
         monthlyScores: Record<string, number[]>;
       }> = {};
 
-      grades.forEach((g: unknown) => {
+      grades.forEach((g: any) => {
         const courseId = g.assessment?.course?.id;
         const courseName = g.assessment?.course?.name || "Unknown";
         const month = new Date(g.created_at).toISOString().slice(0, 7);
@@ -262,8 +262,8 @@ export function useClassComparison() {
       if (!classes) return [];
 
       const classStats = await Promise.all(
-        classes.map(async (cls: unknown) => {
-          const studentIds = cls.enrollments?.map((e: unknown) => e.student_id) || [];
+        classes.map(async (cls: any) => {
+          const studentIds = cls.enrollments?.map((e: any) => e.student_id) || [];
 
           if (studentIds.length === 0) {
             return {

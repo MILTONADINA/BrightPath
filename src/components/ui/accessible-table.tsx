@@ -21,11 +21,12 @@ export const AccessibleTable = React.forwardRef<HTMLTableElement, AccessibleTabl
   ({ keyboardNavigable = true, caption, description, className, children, ...props }, ref) => {
     const tableRef = useRef<HTMLTableElement>(null);
     const combinedRef = (node: HTMLTableElement | null) => {
-      tableRef.current = node;
+      if (tableRef.current !== node) {
+        (tableRef as React.MutableRefObject<HTMLTableElement | null>).current = node;
+      }
       if (typeof ref === 'function') {
         ref(node);
       }
-      // Object refs are readonly in type definitions; prefer function refs for external access
     };
 
     useEffect(() => {

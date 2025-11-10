@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Check, X, Clock, Building2, CreditCard } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
@@ -66,7 +67,7 @@ export function VendorDashboard() {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      return data as TransferRequestRow[];
+      return (data || []) as unknown as TransferRequestRow[];
     },
   });
 

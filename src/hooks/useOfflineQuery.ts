@@ -18,9 +18,9 @@ const DB_VERSION = 1;
 const MUTATIONS_STORE = "mutations";
 
 // In-memory queue for quick access
-let offlineQueue: Array<{
+const offlineQueue: Array<{
   id: string;
-  fn: Function;
+  fn: (variables: unknown) => Promise<unknown>;
   variables: unknown;
   timestamp: number;
   retries: number;

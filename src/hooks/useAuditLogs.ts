@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 export interface AuditLog {
   id: string;
@@ -25,6 +26,7 @@ export function useAuditLogs(filters?: {
   dateFrom?: string;
   dateTo?: string;
 }) {
+  const { profile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -68,6 +70,7 @@ export function useAuditLogs(filters?: {
 
       const eventWithCorrelation = {
         ...event,
+        tenant_id: event.tenant_id || profile?.tenant_id || "",
         metadata: {
           ...event.metadata,
           correlationId,

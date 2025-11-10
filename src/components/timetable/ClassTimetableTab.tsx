@@ -17,6 +17,7 @@ import { printTimetable, exportTimetableToExcel } from "@/lib/timetable-export";
 import { exportTimetableToCSV } from "@/lib/timetable-csv";
 import { useAuth } from "@/contexts/AuthContext";
 import { TimetableGeneratorDialog } from "./TimetableGeneratorDialog";
+import { DAYS_OF_WEEK } from "@/lib/constants";
 
 export function ClassTimetableTab() {
   const [selectedClass, setSelectedClass] = useState<string>("");
@@ -52,7 +53,7 @@ export function ClassTimetableTab() {
     }
 
     const className = classSections?.find((c) => c.id === selectedClass)?.name || "Class";
-    
+
     try {
       printTimetable(timetable, className, profile?.school_id ? "School Timetable" : undefined);
       toast({
@@ -79,7 +80,7 @@ export function ClassTimetableTab() {
     }
 
     const className = classSections?.find((c) => c.id === selectedClass)?.name || "Class";
-    
+
     try {
       exportTimetableToExcel(timetable, className);
       toast({
@@ -106,7 +107,7 @@ export function ClassTimetableTab() {
     }
 
     const className = classSections?.find((c) => c.id === selectedClass)?.name || "Class";
-    
+
     try {
       exportTimetableToCSV(timetable, className);
       toast({
@@ -148,31 +149,31 @@ export function ClassTimetableTab() {
             </div>
 
             <div className="flex gap-2 flex-wrap">
-              <Button 
+              <Button
                 variant="default"
                 onClick={() => setGeneratorOpen(true)}
               >
                 <Wand2 className="mr-2 h-4 w-4" />
                 Auto-Generate Timetable
               </Button>
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={handlePrint}
                 disabled={!selectedClass || !timetable || timetable.length === 0}
               >
                 <Clock className="mr-2 h-4 w-4" />
                 Print Timetable
               </Button>
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={handleExportExcel}
                 disabled={!selectedClass || !timetable || timetable.length === 0}
               >
                 <FileSpreadsheet className="mr-2 h-4 w-4" />
                 Export Excel
               </Button>
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={handleExportCSV}
                 disabled={!selectedClass || !timetable || timetable.length === 0}
               >

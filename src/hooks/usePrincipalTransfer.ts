@@ -56,7 +56,7 @@ export function usePendingTransferRequests() {
         .select(`
           *,
           tenant:tenants(name, id),
-          requester:profiles!principal_transfer_requests_requested_by_fkey(full_name, email)
+          requester:profiles!requested_by(full_name, email)
         `)
         .eq("status", "PENDING")
         .order("created_at", { ascending: false });
@@ -110,7 +110,7 @@ export function useCreateTransferRequest() {
       const message = (error instanceof Error ? error.message : String(error)).includes("uniq_pending_principal_request")
         ? "You already have a pending principal transfer request"
         : (error instanceof Error ? error.message : String(error));
-      
+
       toast({
         title: "Error",
         description: message,

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 export interface BatchOperation {
   id: string;
@@ -20,6 +21,7 @@ export interface BatchOperation {
 }
 
 export function useBatchOperations() {
+  const { profile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -46,7 +48,7 @@ export function useBatchOperations() {
     }) => {
       const { data, error } = await supabase
         .from("batch_operations")
-        .insert([{ ...params, status: "pending" }])
+        .insert([{ ...params, tenant_id: profile?.tenant_id || "", status: "pending" }])
         .select()
         .single();
 

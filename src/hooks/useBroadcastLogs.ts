@@ -71,19 +71,20 @@ export function useBroadcastLogs() {
       channels: string[];
       recipientCount: number;
     }) => {
+      if (!profile?.tenant_id || !profile?.id) throw new Error("User and tenant must be defined to create a broadcast");
       try {
         const { data, error } = await supabase
           .from("broadcast_logs")
           .insert({
-            tenant_id: profile?.tenant_id || "",
-            organization_id: null,
+            tenant_id: profile.tenant_id,
+            organization_id: null, // This should be set based on context if available
             broadcast_type: broadcastData.broadcastType,
             template_id: broadcastData.templateId,
             subject: broadcastData.subject,
             content: broadcastData.content,
             channels: broadcastData.channels,
             recipient_count: broadcastData.recipientCount,
-            initiated_by: profile?.id || "",
+            initiated_by: profile.id,
           })
           .select()
           .single();
@@ -94,7 +95,7 @@ export function useBroadcastLogs() {
             // Table doesn't exist, return a mock response
             return {
               id: `mock-${Date.now()}`,
-              tenant_id: profile?.tenant_id || "",
+              tenant_id: profile.tenant_id,
               organization_id: null,
               broadcast_type: broadcastData.broadcastType as "single_tenant" | "multi_tenant" | "organization_wide",
               template_id: broadcastData.templateId || null,
@@ -105,7 +106,7 @@ export function useBroadcastLogs() {
               sent_count: 0,
               delivered_count: 0,
               failed_count: 0,
-              initiated_by: profile?.id || "",
+              initiated_by: profile.id,
               approved_by: null,
               sent_at: null,
               created_at: new Date().toISOString(),
@@ -120,7 +121,7 @@ export function useBroadcastLogs() {
         prodConsole.warn("Broadcast logs table not available, using fallback:", error);
         return {
           id: `mock-${Date.now()}`,
-          tenant_id: profile?.tenant_id || "",
+          tenant_id: profile.tenant_id,
           organization_id: null,
           broadcast_type: broadcastData.broadcastType as "single_tenant" | "multi_tenant" | "organization_wide",
           template_id: broadcastData.templateId || null,
@@ -131,7 +132,7 @@ export function useBroadcastLogs() {
           sent_count: 0,
           delivered_count: 0,
           failed_count: 0,
-          initiated_by: profile?.id || "",
+          initiated_by: profile.id,
           approved_by: null,
           sent_at: null,
           created_at: new Date().toISOString(),

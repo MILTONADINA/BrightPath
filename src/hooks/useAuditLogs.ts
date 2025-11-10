@@ -64,13 +64,19 @@ export function useAuditLogs(filters?: {
 
   const logAuditEvent = useMutation({
     mutationFn: async (event: Partial<AuditLog>) => {
+      if (!profile?.tenant_id) {
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.warn("Attempted to log audit event without tenant context", { event });
+        return; // Do not log if tenant is missing
+      }
+
       // Ensure correlation ID is included
       const { getCorrelationId } = await import("@/lib/utils/correlationId");
       const correlationId = event.metadata?.correlationId || getCorrelationId();
 
       const eventWithCorrelation = {
         ...event,
-        tenant_id: event.tenant_id || profile?.tenant_id || "",
+        tenant_id: profile.tenant_id,
         metadata: {
           ...event.metadata,
           correlationId,

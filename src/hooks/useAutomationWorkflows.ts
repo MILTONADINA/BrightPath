@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import type { Json } from "@/integrations/supabase/types";
 
 export interface AutomationWorkflow {
   id: string;
@@ -32,6 +34,7 @@ export interface WorkflowExecution {
 export function useAutomationWorkflows() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const { data: workflows, isLoading } = useQuery({
     queryKey: ["automation-workflows"],
@@ -57,7 +60,13 @@ export function useAutomationWorkflows() {
     }) => {
       const { data, error } = await supabase
         .from("automation_workflows")
-        .insert([params])
+        .insert([{
+          ...params,
+          tenant_id: profile?.tenant_id || "",
+          trigger_config: params.trigger_config as unknown as Json,
+          actions: params.actions as unknown as Json,
+          conditions: params.conditions as unknown as Json | undefined,
+        }])
         .select()
         .single();
 
@@ -82,9 +91,19 @@ export function useAutomationWorkflows() {
 
   const updateWorkflow = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<AutomationWorkflow> & { id: string }) => {
+      const updateData: Record<string, unknown> = { ...updates };
+      if (updates.trigger_config !== undefined) {
+        updateData.trigger_config = updates.trigger_config as unknown as Json;
+      }
+      if (updates.actions !== undefined) {
+        updateData.actions = updates.actions as unknown as Json;
+      }
+      if (updates.conditions !== undefined) {
+        updateData.conditions = updates.conditions as unknown as Json;
+      }
       const { data, error } = await supabase
         .from("automation_workflows")
-        .update(updates)
+        .update(updateData as Record<string, Json>)
         .eq("id", id)
         .select()
         .single();

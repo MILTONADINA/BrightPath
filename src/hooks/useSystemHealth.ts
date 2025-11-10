@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 export interface SystemHealthMetric {
   id: string;
@@ -16,6 +17,7 @@ export interface SystemHealthMetric {
 export const useSystemHealth = (tenantId?: string) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const { data: metrics, isLoading } = useQuery({
     queryKey: ["system-health", tenantId],
@@ -40,7 +42,7 @@ export const useSystemHealth = (tenantId?: string) => {
     mutationFn: async (metric: Omit<SystemHealthMetric, "id" | "created_at">) => {
       const { data, error } = await supabase
         .from("system_health_metrics")
-        .insert(metric)
+        .insert({ ...metric, tenant_id: metric.tenant_id || profile?.tenant_id || "" })
         .select()
         .single();
 

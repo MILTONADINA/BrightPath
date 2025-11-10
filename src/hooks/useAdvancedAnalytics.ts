@@ -155,6 +155,8 @@ export function usePerformanceTrends(studentId?: string, termId?: string) {
 
       grades.forEach((g: GradeRecord) => {
         const courseId = g.assessment?.course?.id;
+        if (!courseId) return; // Skip if courseId is undefined
+
         const courseName = g.assessment?.course?.name || "Unknown";
         const month = new Date(g.created_at).toISOString().slice(0, 7);
 
@@ -577,11 +579,11 @@ export function useAdvancedAnalytics() {
 
       // Get real analytics data from database
       const [studentsData, attendanceData, gradesData, paymentsData] = await Promise.all([
-        // Total students count
+        // Total students count - students table doesn't have tenant_id, filter through profiles
         supabase
           .from("students")
-          .select("id", { count: "exact", head: true })
-          .eq("tenant_id", profile.tenant_id)
+          .select("id, profiles!inner(tenant_id)", { count: "exact", head: true })
+          .eq("profiles.tenant_id", profile.tenant_id)
           .eq("status", "active"),
 
         // Attendance rate
@@ -701,6 +703,7 @@ export function useClassPerformanceComparison(academicYearId: string) {
             .from("grades")
             .select(`
               score,
+              student_id,
               assessments!inner(
                 total_marks,
                 class_section_id

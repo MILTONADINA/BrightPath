@@ -55,13 +55,31 @@ export function usePendingTransferRequests() {
         .from("principal_transfer_requests")
         .select(`
           *,
-          tenant:tenants(name, id),
-          requester:profiles!requested_by(full_name, email)
+          tenant:tenants(name, id)
         `)
         .eq("status", "PENDING")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
+
+      // Fetch requester profiles separately since requested_by references auth.users, not profiles directly
+      // But profiles.id should match auth.users.id, so we can join manually
+      if (data && data.length > 0) {
+        const requesterIds = data.map(r => r.requested_by);
+        const { data: requesters } = await supabase
+          .from("profiles")
+          .select("id, full_name, email")
+          .in("id", requesterIds);
+
+        // Merge requester data into results
+        const dataWithRequesters = data.map(request => ({
+          ...request,
+          requester: requesters?.find(p => p.id === request.requested_by) || null,
+        }));
+
+        return dataWithRequesters;
+      }
+
       return data;
     },
   });
@@ -75,10 +93,13 @@ export function useCreateTransferRequest() {
   return useMutation({
     mutationFn: async (data: { newEmail: string; reason?: string }) => {
       // Get current user's tenant
+      const { data: user } = await supabase.auth.getUser();
+      if (!user.user?.id) throw new Error("User not authenticated");
+
       const { data: profile } = await supabase
         .from("profiles")
         .select("tenant_id")
-        .eq("id", (await supabase.auth.getUser()).data.user?.id)
+        .eq("id", user.user.id)
         .maybeSingle();
 
       if (!profile?.tenant_id) throw new Error("Tenant not found");

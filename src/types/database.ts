@@ -171,9 +171,9 @@ export type DelegationWithProfiles = DepartmentDelegation & {
 // Extended Student Types with Relations
 // ============================================
 export interface StudentWithFullProfile extends Student {
-  profiles: Profile & {
-    full_name: string;
-    email: string;
+  profile: Partial<Profile> & {
+    full_name?: string;
+    email?: string;
     phone?: string | null;
     date_of_birth?: string | null;
     gender?: string | null;
@@ -264,7 +264,6 @@ export interface BatchOperation {
 export interface ClassSectionWithDetails extends ClassSection {
   name: string;
   programs?: {
-    id: string;
     name: string;
   };
 }

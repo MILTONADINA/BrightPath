@@ -25,7 +25,7 @@ export function StudentDetailDialog({
 }: StudentDetailDialogProps) {
   if (!student) return null;
 
-  const initials = student.profiles?.full_name
+  const initials = student.profile?.full_name
     ?.split(" ")
     .map((n: string) => n[0])
     .join("")
@@ -37,7 +37,7 @@ export function StudentDetailDialog({
         <DialogHeader>
           <DialogTitle>Student Details</DialogTitle>
           <DialogDescription>
-            Complete information for {student.profiles?.full_name}
+            Complete information for {student.profile?.full_name}
           </DialogDescription>
         </DialogHeader>
 
@@ -47,12 +47,12 @@ export function StudentDetailDialog({
             <CardContent className="pt-6">
               <div className="flex items-start gap-4">
                 <Avatar className="h-20 w-20">
-                  <AvatarImage src={student.profiles?.avatar_url || undefined} />
+                  <AvatarImage src={student.profile?.avatar_url || undefined} />
                   <AvatarFallback className="text-2xl">{initials}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
                   <h2 className="text-2xl font-bold">
-                    {student.profiles?.full_name}
+                    {student.profile?.full_name}
                   </h2>
                   <p className="text-muted-foreground">
                     {student.admission_number}
@@ -84,35 +84,35 @@ export function StudentDetailDialog({
                       <Mail className="h-4 w-4 text-muted-foreground" />
                       <div>
                         <p className="text-sm text-muted-foreground">Email</p>
-                        <p className="font-medium">{student.profiles?.email}</p>
+                        <p className="font-medium">{student.profile?.email}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Phone className="h-4 w-4 text-muted-foreground" />
                       <div>
                         <p className="text-sm text-muted-foreground">Phone</p>
-                        <p className="font-medium">{student.profiles?.phone || "N/A"}</p>
+                        <p className="font-medium">{student.profile?.phone || "N/A"}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-muted-foreground" />
                       <div>
                         <p className="text-sm text-muted-foreground">Date of Birth</p>
-                        <p className="font-medium">{student.profiles?.date_of_birth || "N/A"}</p>
+                        <p className="font-medium">{student.profile?.date_of_birth || "N/A"}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <User className="h-4 w-4 text-muted-foreground" />
                       <div>
                         <p className="text-sm text-muted-foreground">Gender</p>
-                        <p className="font-medium">{student.profiles?.gender || "N/A"}</p>
+                        <p className="font-medium">{student.profile?.gender || "N/A"}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 col-span-2">
                       <MapPin className="h-4 w-4 text-muted-foreground" />
                       <div>
                         <p className="text-sm text-muted-foreground">Address</p>
-                        <p className="font-medium">{student.profiles?.address || "N/A"}</p>
+                        <p className="font-medium">{student.profile?.address || "N/A"}</p>
                       </div>
                     </div>
                   </div>

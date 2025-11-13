@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
+import { TenantPlan } from "@/types/database";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUsageTracking, type UsageData } from "@/hooks/useUsageTracking";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -275,10 +276,7 @@ export function PlanSettings() {
       <UpgradeRequestDialog
         open={isUpgradeDialogOpen}
         onOpenChange={setIsUpgradeDialogOpen}
-        currentPlan={planInstance ? {
-          ...planInstance,
-          tenant_id: planInstance.tenant_id || profile?.tenant_id || ''
-        } as unknown : null}
+        currentPlan={planInstance as any}
       />
     </div>
   );

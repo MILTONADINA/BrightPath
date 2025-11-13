@@ -157,21 +157,21 @@ export function SubscriptionManager() {
     });
   };
 
-  const openEditDialog = (plan: unknown) => {
+  const openEditDialog = (plan: PlanTemplateWithFeatures) => {
     setSelectedPlan(plan);
     setFormData({
       name: plan.name,
-      description: plan.description || "",
+      description: (plan as any).description || "",
       tier: plan.tier,
-      base_price: plan.base_price.toString(),
-      currency: plan.currency,
-      billing_cycle: plan.billing_cycle,
-      max_institutions: plan.max_institutions.toString(),
-      max_students: plan.max_students.toString(),
-      max_staff: plan.max_staff.toString(),
-      max_storage_gb: plan.max_storage_gb.toString(),
-      base_countries: Array.isArray(plan.base_countries) ? plan.base_countries.join(",") : "",
-      pricing_tiers: JSON.stringify(plan.pricing_tiers || []),
+      base_price: (plan as any).base_price.toString(),
+      currency: (plan as any).currency,
+      billing_cycle: (plan as any).billing_cycle,
+      max_institutions: (plan as any).max_institutions.toString(),
+      max_students: (plan as any).max_students.toString(),
+      max_staff: (plan as any).max_staff.toString(),
+      max_storage_gb: (plan as any).max_storage_gb.toString(),
+      base_countries: Array.isArray((plan as any).base_countries) ? (plan as any).base_countries.join(",") : "",
+      pricing_tiers: JSON.stringify((plan as any).pricing_tiers || []),
     });
     setEditPlanOpen(true);
   };

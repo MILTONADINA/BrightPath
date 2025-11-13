@@ -33,7 +33,7 @@ describe('PasswordInput - Security & Memory Management', () => {
     const toggleButton = screen.getByRole('button', { name: /show password/i });
 
     expect(input).toHaveAttribute('type', 'password');
-    
+
     fireEvent.click(toggleButton);
     expect(input).toHaveAttribute('type', 'text');
 

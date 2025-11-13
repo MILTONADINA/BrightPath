@@ -55,7 +55,7 @@ export function ReceiptVerificationDialog({
           verification_notes: notes,
           verified_by: profile?.id || null,
           verified_at: new Date().toISOString(),
-        } as unknown)
+        } as any)
         .eq("id", receipt.id);
 
       if (error) throw error;

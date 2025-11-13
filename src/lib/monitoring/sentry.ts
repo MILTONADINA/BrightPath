@@ -22,9 +22,13 @@ export async function initSentry(): Promise<void> {
     const Sentry = await import('@sentry/react');
 
     const dsn = import.meta.env.VITE_SENTRY_DSN;
-    if (!dsn) {
-      const { prodConsole } = await import('@/lib/production-logger');
-      prodConsole.warn('[Sentry] DSN not configured, skipping initialization');
+    
+    // Skip if DSN is not configured or is a placeholder
+    if (!dsn || dsn.includes('***REMOVED***') || dsn.startsWith('<')) {
+      if (import.meta.env.DEV) {
+        const { prodConsole } = await import('@/lib/production-logger');
+        prodConsole.warn('[Sentry] DSN not configured, skipping initialization');
+      }
       return;
     }
 

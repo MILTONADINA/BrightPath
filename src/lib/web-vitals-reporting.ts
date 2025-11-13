@@ -16,6 +16,7 @@ interface WebVitalsReport {
 
 /**
  * Send Web Vitals to analytics endpoint
+ * Falls back to console logging if endpoint not available
  */
 function sendToAnalytics(metric: Metric) {
   const body: WebVitalsReport = {
@@ -27,17 +28,32 @@ function sendToAnalytics(metric: Metric) {
     navigationType: metric.navigationType,
   };
 
+  // Check if analytics endpoint is available
+  const hasAnalyticsEndpoint = import.meta.env.VITE_ANALYTICS_ENDPOINT;
+  
+  if (!hasAnalyticsEndpoint) {
+    // No endpoint configured - log to console in dev only
+    if (import.meta.env.DEV) {
+      console.warn('[Web Vitals]', body);
+    }
+    return;
+  }
+
   // Send to analytics endpoint
+  const endpoint = hasAnalyticsEndpoint || '/api/analytics/web-vitals';
+  
   if (navigator.sendBeacon) {
     const blob = new Blob([JSON.stringify(body)], { type: 'application/json' });
-    navigator.sendBeacon('/api/analytics/web-vitals', blob);
+    navigator.sendBeacon(endpoint, blob);
   } else {
-    fetch('/api/analytics/web-vitals', {
+    fetch(endpoint, {
       body: JSON.stringify(body),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       keepalive: true,
-    }).catch(console.error);
+    }).catch(() => {
+      // Silently fail - analytics shouldn't break the app
+    });
   }
 }
 

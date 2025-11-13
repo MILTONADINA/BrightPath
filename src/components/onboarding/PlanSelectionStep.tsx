@@ -8,7 +8,6 @@ import { useToast } from "@/hooks/use-toast";
 import { PlanTemplate } from "@/types/common";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { GROUP_BASE_PRICES, STANDALONE_BASE_PRICES } from "@/lib/pricing/constants";
-import { useCallback } from "react";
 
 interface PlanSelectionStepProps {
   onNext: (planId: string, isCustom?: boolean) => void;

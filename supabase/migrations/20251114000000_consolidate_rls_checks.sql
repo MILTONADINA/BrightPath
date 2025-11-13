@@ -1,0 +1,2 @@
+-- This script is intentionally left blank. New tables should be added in separate, descriptively named migration files.
+-- For example: `20251114000000_create_new_feature_table.sql`

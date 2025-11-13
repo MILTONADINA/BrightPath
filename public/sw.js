@@ -7,13 +7,14 @@ const PRECACHE_URLS = [
   "/",
   "/index.html",
   "/favicon.ico",
+  "/offline.html"
 ];
 
 // Install event - cache core assets
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log("Service Worker: Precaching core assets");
+      // Precache core assets for offline support
       return cache.addAll(PRECACHE_URLS);
     })
   );
@@ -39,65 +40,45 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Skip cross-origin requests except Supabase
+  // Skip cross-origin requests
   if (url.origin !== location.origin) {
-    // Handle Supabase API calls with timeout and better error handling
-    if (url.hostname.includes('supabase') || url.pathname.includes('/rest/') || url.pathname.includes('/functions/')) {
-      event.respondWith(
-        Promise.race([
-          fetch(request),
-          new Promise((_, reject) => 
-            setTimeout(() => reject(new Error('Request timeout')), 10000)
-          )
-        ]).catch((error) => {
-          console.warn('[SW] API request failed:', error.message, '- URL:', url.pathname);
-          return new Response(JSON.stringify({ 
-            error: 'Service unavailable',
-            message: 'The app is offline or the server is unreachable',
-            offline: !navigator.onLine 
-          }), {
-            status: 503,
-            headers: { 'Content-Type': 'application/json' },
-          });
-        })
-      );
-    }
     return;
   }
 
-  // Skip same-origin API paths - DO NOT CACHE AUTH/SENSITIVE RESPONSES  
-  if (url.pathname.includes('/rest/') || url.pathname.includes('/functions/')) {
+  // Do not cache API calls
+  if (url.pathname.includes("/api/") || url.pathname.includes("/rest/") || url.pathname.includes("/functions/")) {
     event.respondWith(
-      fetch(request).catch(() => new Response(JSON.stringify({ error: 'Offline' }), { 
-        status: 503,
-        headers: { 'Content-Type': 'application/json' }
-      }))
+      fetch(request).catch(() => {
+        return new Response(
+          JSON.stringify({ error: "Offline", message: "The app is offline and cannot make API requests." }),
+          {
+            status: 503,
+            headers: { "Content-Type": "application/json" },
+          }
+        );
+      })
     );
     return;
   }
 
   event.respondWith(
-    fetch(request)
-      .then((response) => {
-        // Clone response for cache
-        if (response.status === 200) {
-          const responseClone = response.clone();
-          caches.open(RUNTIME_CACHE).then((cache) => {
-            cache.put(request, responseClone);
-          });
+    caches.open(RUNTIME_CACHE).then(cache => {
+      return fetch(request).then(response => {
+        // Cache successful GET requests
+        if (response.status === 200 && request.method === 'GET') {
+          cache.put(request, response.clone());
         }
         return response;
-      })
-      .catch(() => {
+      }).catch(() => {
         // Network failed, try cache
-        return caches.match(request).then((cached) => {
-          if (cached) {
-            return cached;
+        return cache.match(request).then(cachedResponse => {
+          if (cachedResponse) {
+            return cachedResponse;
           }
 
           // Return offline page for navigation requests
           if (request.mode === "navigate") {
-            return caches.match("/index.html");
+            return caches.match("/offline.html");
           }
 
           return new Response("Offline", {
@@ -105,7 +86,8 @@ self.addEventListener("fetch", (event) => {
             statusText: "Service Unavailable",
           });
         });
-      })
+      });
+    })
   );
 });
 
@@ -117,8 +99,7 @@ self.addEventListener("sync", (event) => {
 });
 
 async function syncOfflineData() {
-  console.log("Service Worker: Syncing offline data");
-  
+  // Sync offline data with server when connection is restored
   // Get offline queue from IndexedDB
   const db = await openDatabase();
   const tx = db.transaction("offline_queue", "readonly");
@@ -139,6 +120,7 @@ async function syncOfflineData() {
       const deleteStore = deleteTx.objectStore("offline_queue");
       await deleteStore.delete(item.id);
     } catch (error) {
+      // Log sync failure - error will be retried on next sync
       console.error("Service Worker: Failed to sync item", error);
     }
   }

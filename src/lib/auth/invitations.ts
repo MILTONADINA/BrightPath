@@ -5,6 +5,7 @@
 
 import { supabase } from "@/integrations/supabase/client.ts";
 import { checkRateLimit, recordUsage } from "@/lib/rate-limiting/rateLimitService";
+import { prodConsole } from "@/lib/production-logger";
 
 export interface InvitationData {
   username: string;
@@ -43,26 +44,25 @@ export interface Invitation {
 function generateTempPassword(): string {
   const length = 16;
   const charset = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
-  const array = new Uint8Array(length);
-  crypto.getRandomValues(array);
-
   let password = '';
-  for (let i = 0; i < length; i++) {
-    password += charset[array[i] % charset.length];
+
+  while (true) {
+    const array = new Uint8Array(length);
+    crypto.getRandomValues(array);
+    password = '';
+    for (let i = 0; i < length; i++) {
+      password += charset[array[i] % charset.length];
+    }
+
+    const hasLower = /[a-z]/.test(password);
+    const hasUpper = /[A-Z]/.test(password);
+    const hasNumber = /[0-9]/.test(password);
+    const hasSpecial = /[!@#$%^&*]/.test(password);
+
+    if (hasLower && hasUpper && hasNumber && hasSpecial) {
+      return password;
+    }
   }
-
-  // Ensure complexity
-  const hasLower = /[a-z]/.test(password);
-  const hasUpper = /[A-Z]/.test(password);
-  const hasNumber = /[0-9]/.test(password);
-  const hasSpecial = /[!@#$%^&*]/.test(password);
-
-  if (hasLower && hasUpper && hasNumber && hasSpecial) {
-    return password;
-  }
-
-  // Regenerate if not complex enough
-  return generateTempPassword();
 }
 
 /**
@@ -118,7 +118,6 @@ export async function createInvitation(
       tempPassword // Return to caller for delivery
     };
   } catch (error: unknown) {
-    const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Create invitation error:', error);
     const message = error instanceof Error ? error.message : 'Failed to create invitation';
     return {
@@ -133,7 +132,7 @@ export async function createInvitation(
  */
 export async function getInvitationByToken(token: string): Promise<Invitation | null> {
   try {
-    const { data, error } = await (supabase as Record<string, unknown>)
+    const { data, error } = await supabase
       .from('user_invitations_v2')
       .select('id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, created_at, expires_at, accepted_at, invitation_token, tenant_note')
       .eq('invitation_token', token)
@@ -144,7 +143,6 @@ export async function getInvitationByToken(token: string): Promise<Invitation | 
     if (error) throw error;
     return data as Invitation | null;
   } catch (error) {
-    const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Get invitation error:', error);
     return null;
   }
@@ -155,7 +153,7 @@ export async function getInvitationByToken(token: string): Promise<Invitation | 
  */
 export async function listInvitations(tenantId?: string, status?: string): Promise<Invitation[]> {
   try {
-    let query = (supabase as Record<string, unknown>)
+    let query = supabase
       .from('user_invitations_v2')
       .select('id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, created_at, expires_at, accepted_at, invitation_token, tenant_note')
       .order('created_at', { ascending: false });
@@ -172,7 +170,6 @@ export async function listInvitations(tenantId?: string, status?: string): Promi
     if (error) throw error;
     return (data || []) as Invitation[];
   } catch (error) {
-    const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('List invitations error:', error);
     return [];
   }
@@ -187,7 +184,7 @@ export async function resendInvitation(invitationId: string): Promise<{ success:
     const newExpiresAt = new Date();
     newExpiresAt.setHours(newExpiresAt.getHours() + 72);
 
-    const { error } = await (supabase as Record<string, unknown>)
+    const { error } = await supabase
       .from('user_invitations_v2')
       .update({
         expires_at: newExpiresAt.toISOString(),
@@ -205,7 +202,6 @@ export async function resendInvitation(invitationId: string): Promise<{ success:
 
     return { success: true };
   } catch (error: unknown) {
-    const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Resend invitation error:', error);
     return {
       success: false,
@@ -219,7 +215,7 @@ export async function resendInvitation(invitationId: string): Promise<{ success:
  */
 export async function cancelInvitation(invitationId: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as Record<string, unknown>)
+    const { error } = await supabase
       .from('user_invitations_v2')
       .update({ status: 'cancelled' })
       .eq('id', invitationId)
@@ -228,7 +224,6 @@ export async function cancelInvitation(invitationId: string): Promise<{ success:
     if (error) throw error;
     return { success: true };
   } catch (error: unknown) {
-    const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Cancel invitation error:', error);
     return {
       success: false,
@@ -262,7 +257,6 @@ export async function acceptInvitation(
 
     return { success: true };
   } catch (error: unknown) {
-    const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Accept invitation error:', error);
     return {
       success: false,

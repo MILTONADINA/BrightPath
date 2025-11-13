@@ -3,8 +3,20 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { saveFocus, restoreFocus } from "@/lib/focus-manager";
 
-const Dialog = DialogPrimitive.Root;
+const Dialog = (props: DialogPrimitive.DialogProps) => {
+  const onOpenChange = (open: boolean) => {
+    if (open) {
+      saveFocus();
+    } else {
+      setTimeout(restoreFocus, 0); // Use setTimeout to allow focus to shift naturally first
+    }
+    props.onOpenChange?.(open);
+  };
+
+  return <DialogPrimitive.Root {...props} onOpenChange={onOpenChange} />;
+};
 
 const DialogTrigger = DialogPrimitive.Trigger;
 

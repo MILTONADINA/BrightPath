@@ -1,6 +1,6 @@
 /**
  * Stripe Webhook Tests
- * 
+ *
  * Tests the Stripe webhook handler with mock payments enabled.
  * No real Stripe credentials required.
  */
@@ -31,7 +31,7 @@ describe('Stripe Webhook Handler', () => {
       const signature = 'mock-valid-signature';
 
       const response = await mockStripeWebhook(body, signature);
-      
+
       expect(response.status).toBe(200);
       const data = await response.json();
       expect(data.received).toBe(true);
@@ -41,7 +41,7 @@ describe('Stripe Webhook Handler', () => {
       const body = JSON.stringify(stripeEventValid);
 
       const response = await mockStripeWebhook(body, null);
-      
+
       expect(response.status).toBe(401);
       const data = await response.json();
       expect(data.error).toContain('signature');
@@ -54,7 +54,7 @@ describe('Stripe Webhook Handler', () => {
       const response = await mockStripeWebhook(body, signature, {
         rejectSignature: true
       });
-      
+
       expect(response.status).toBe(401);
       const data = await response.json();
       expect(data.error).toContain('signature');
@@ -103,7 +103,7 @@ describe('Stripe Webhook Handler', () => {
       const signature = 'mock-valid-signature';
 
       const response = await mockStripeWebhook(body, signature);
-      
+
       expect(response.status).toBe(200);
       // In real scenario, would verify database updates
       // For mock mode, just verify it doesn't error
@@ -124,7 +124,7 @@ describe('Stripe Webhook Handler', () => {
         JSON.stringify(eventNoMetadata),
         'mock-valid-signature'
       );
-      
+
       expect(response.status).toBe(200);
     });
   });
@@ -135,18 +135,18 @@ describe('Stripe Webhook Handler', () => {
         'invalid-json{',
         'mock-signature'
       );
-      
+
       expect(response.status).toBeGreaterThanOrEqual(400);
     });
 
     it('should handle missing required fields', async () => {
       const invalidEvent = { id: 'evt_test', type: 'unknown' };
-      
+
       const response = await mockStripeWebhook(
         JSON.stringify(invalidEvent),
         'mock-signature'
       );
-      
+
       // Should not crash, even with incomplete data
       expect(response.status).toBeLessThan(500);
     });
@@ -187,7 +187,7 @@ async function mockStripeWebhook(
 
   try {
     const event = JSON.parse(body);
-    
+
     // Simulate idempotency check
     if (mockIdempotencyStore.has(event.id)) {
       return new Response(

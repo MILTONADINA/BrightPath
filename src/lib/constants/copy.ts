@@ -3,6 +3,8 @@
  * Standardized terminology for consistent UX across the application
  */
 
+import { prodConsole } from "@/lib/production-logger";
+
 export const COPY = {
   // Auth Actions
   auth: {
@@ -115,11 +117,11 @@ export function getCopy(path: string): string {
   const keys = path.split(".");
   let value: unknown = COPY;
   for (const key of keys) {
-    value = value?.[key];
-    if (value === undefined) {
+    if (typeof value === 'object' && value !== null && key in value) {
+      value = (value as Record<string, unknown>)[key];
+    } else {
       // Only warn in development - missing copy keys shouldn't break production
       if (import.meta.env.DEV) {
-        const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.warn(`[COPY] Missing key: ${path}`);
       }
       return path;

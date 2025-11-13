@@ -21,21 +21,6 @@ interface RoleCapabilities {
 }
 
 const ROLE_CAPABILITIES: Record<string, RoleCapabilities> = {
-  vendor: {
-    routes: [
-      '/platform-admin',
-      '/platform-admin/dashboard',
-      '/platform-admin/tenants',
-      '/platform-admin/subscriptions',
-      '/platform-admin/transfers',
-      '/platform-admin/presets',
-      '/platform-admin/feature-flags',
-      '/platform-admin/deployments',
-      '/platform-admin/audit-logs',
-    ],
-    features: ['manage_tenants', 'manage_subscriptions', 'manage_platform_settings', 'view_all_data', 'manage_feature_flags'],
-    actions: ['create_tenant', 'edit_tenant', 'suspend_tenant', 'manage_plans', 'view_audit_logs', 'impersonate_support'],
-  },
   platform_admin: {
     routes: [
       '/platform-admin',
@@ -214,7 +199,7 @@ export function useCapabilities() {
       if (userRolesRaw.includes("platform_admin")) return ["platform_admin"];
       return userRolesRaw;
     })();
-    
+
     // Merge capabilities from selected user roles
     const merged: RoleCapabilities = {
       routes: [],
@@ -248,7 +233,7 @@ export function useCapabilities() {
     if (!capabilities.features.includes(featureKey)) {
       return false;
     }
-    
+
     // Check plan entitlement
     return await hasFeature(featureKey);
   };
@@ -259,22 +244,21 @@ export function useCapabilities() {
 
   const getHomeRoute = (): string => {
     // Check roles in priority order (highest to lowest)
-    if (hasRole("vendor")) return "/platform-admin";
     if (hasRole("platform_admin")) return "/platform-admin";
     if (hasRole("owner")) return "/owner/dashboard";
-    
+
     // Standalone Principal (Admin + Principal) gets admin dashboard
     if (hasRole("admin") && hasRole("principal")) return "/admin/dashboard";
     if (hasRole("admin") || hasRole("school_admin")) return "/admin/dashboard";
     if (hasRole("principal")) return "/principal/dashboard";
-    
+
     if (hasRole("exam_officer")) return "/exam/dashboard";
     if (hasRole("hod")) return "/hod/dashboard";
     if (hasRole("finance")) return "/finance/dashboard";
     if (hasRole("teacher")) return "/teacher/home";
     if (hasRole("parent")) return "/parent/home";
     if (hasRole("student")) return "/student/home";
-    
+
     // Fallback to generic dashboard
     return "/dashboard";
   };

@@ -121,8 +121,8 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
                         checked={selectedStudentIds.includes(student.id)}
                         onCheckedChange={() => handleToggleStudent(student.id)}
                       />
-                      <div>
-                        <p className="font-medium">{student.profiles?.full_name}</p>
+                       <div>
+                        <p className="font-medium">{student.profile?.full_name}</p>
                         <p className="text-sm text-muted-foreground">{student.admission_number}</p>
                       </div>
                     </div>

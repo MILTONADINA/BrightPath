@@ -47,7 +47,7 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
           <div className="flex items-start justify-between gap-3 sm:gap-2 mb-4 sm:mb-3">
             <div className="flex-1 min-w-0">
               <h3 className="font-semibold text-2xl sm:text-xl md:text-lg lg:text-base truncate">
-                {student.profiles?.full_name}
+                {student.profile?.full_name}
               </h3>
               <p className="text-lg sm:text-base md:text-sm text-muted-foreground mt-1">
                 {student.admission_number}
@@ -66,28 +66,28 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
               </span>
             </div>
             
-            {student.profiles?.email && (
+            {student.profile?.email && (
               <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
                 <Mail className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
                 <a 
-                  href={`mailto:${student.profiles.email}`}
+                  href={`mailto:${student.profile.email}`}
                   className="text-primary hover:underline truncate touch-manipulation min-h-[44px] sm:min-h-0 flex items-center"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {student.profiles.email}
+                  {student.profile.email}
                 </a>
               </div>
             )}
             
-            {student.profiles?.phone && (
+            {student.profile?.phone && (
               <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
                 <Phone className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
                 <a 
-                  href={`tel:${student.profiles.phone}`}
+                  href={`tel:${student.profile.phone}`}
                   className="text-primary hover:underline touch-manipulation min-h-[44px] sm:min-h-0 flex items-center"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {student.profiles.phone}
+                  {student.profile.phone}
                 </a>
               </div>
             )}

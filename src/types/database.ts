@@ -120,7 +120,7 @@ export type OrganizationWithDetails = Organization & {
   billing_contact_email?: string | null;
   billing_contact_phone?: string | null;
   currency?: string;
-  tenants?: any[];
+  tenants?: unknown[];
 };
 
 export type ActivityLogWithUser = ActivityLog & {
@@ -128,7 +128,7 @@ export type ActivityLogWithUser = ActivityLog & {
   action: string;
   entity_type: string;
   entity_id?: string;
-  metadata?: any;
+  metadata?: unknown;
 };
 
 export type PlanTemplateWithFeatures = PlanTemplate & {
@@ -136,7 +136,7 @@ export type PlanTemplateWithFeatures = PlanTemplate & {
   tier: string;
   price_monthly?: number;
   price_yearly?: number;
-  features?: any;
+  features?: unknown;
 };
 
 export type StaffWithProfile = Staff & {
@@ -229,11 +229,11 @@ export interface AuditLogEntry {
   action: string;
   entity_type: string;
   entity_id?: string | null;
-  old_values?: Record<string, any> | null;
-  new_values?: Record<string, any> | null;
+  old_values?: Record<string, unknown> | null;
+  new_values?: Record<string, unknown> | null;
   ip_address?: string | null;
   user_agent?: string | null;
-  metadata?: Record<string, any> | null;
+  metadata?: Record<string, unknown> | null;
   created_at: string;
 }
 
@@ -249,9 +249,9 @@ export interface BatchOperation {
   processed_records: number;
   failed_records: number;
   status: string;
-  parameters: Record<string, any>;
-  results?: Record<string, any>[] | null;
-  error_log?: Record<string, any>[] | null;
+  parameters: Record<string, unknown>;
+  results?: Record<string, unknown>[] | null;
+  error_log?: Record<string, unknown>[] | null;
   created_at: string;
   started_at?: string | null;
   completed_at?: string | null;

@@ -4,20 +4,32 @@
     <meta charset="UTF-8" />
     <link rel="icon" href="/favicon.png" type="image/png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SchoolHub - School Management System for Africa</title>
-    <meta name="description" content="Africa's most advanced school management system. Manage students, grades, fees, and more with offline support and mobile money integration." />
-    <meta name="author" content="SchoolHub" />
-
-    <meta property="og:title" content="SchoolHub - School Management System for Africa" />
-    <meta property="og:description" content="Africa's most advanced school management system. Manage students, grades, fees, and more with offline support and mobile money integration." />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
-
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@lovable_dev" />
-    <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+    <title>BrightPath</title>
+    <script>
+      // Pre-load React to prevent race conditions
+      // This script creates a proxy for the React object, queueing up any calls made to it.
+      // When the main React bundle loads, it will process the queue.
+      window.React = new Proxy(
+        {
+          _q: [],
+          Children: {},
+          createElement: function () {
+            this._q.push({ m: 'createElement', a: arguments });
+          },
+        },
+        {
+          get: function (target, prop) {
+            if (target[prop]) {
+              return target[prop];
+            }
+            return function () {
+              target._q.push({ m: prop, a: arguments });
+            };
+          },
+        }
+      );
+    </script>
   </head>
-
   <body>
     <div id="root"></div>
     <noscript>This app requires JavaScript to run. Please enable JavaScript.</noscript>

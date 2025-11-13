@@ -5,6 +5,8 @@
 
 import { supabase } from "@/integrations/supabase/client.ts";
 import { OTPProvider, AfricasTalkingOTPProvider, InfobipOTPProvider } from "./OTPProvider";
+import { getConfig } from "@/lib/config";
+import { prodConsole } from "@/lib/production-logger";
 
 export interface OTPVerification {
   id: string;
@@ -16,10 +18,33 @@ export interface OTPVerification {
 }
 
 export class OTPService {
-  private providers: OTPProvider[] = [
-    new AfricasTalkingOTPProvider("mock-key", "mock-secret"),
-    new InfobipOTPProvider("mock-key"),
-  ];
+  private providers: OTPProvider[] = [];
+
+  constructor() {
+    const config = getConfig();
+    if (config.communication.sms.enabled) {
+      if (config.communication.sms.provider === 'africas_talking') {
+        this.providers.push(new AfricasTalkingOTPProvider(
+          import.meta.env.VITE_AFRICASTALKING_API_KEY || "",
+          import.meta.env.VITE_AFRICASTALKING_USERNAME || ""
+        ));
+      } else {
+        this.providers.push(new InfobipOTPProvider(
+          import.meta.env.VITE_INFOBIP_API_KEY || ""
+        ));
+      }
+    }
+  }
+
+  private generateCode(): string {
+    // SECURITY: Generate a 6-digit code using cryptographically secure randomness
+    // Use crypto.getRandomValues instead of Math.random() for OTP generation
+    const array = new Uint32Array(1);
+    crypto.getRandomValues(array);
+    // Generate number between 100000-999999 (6 digits)
+    const code = (array[0] % 900000) + 100000;
+    return code.toString();
+  }
 
   /**
    * Send OTP to phone number
@@ -28,13 +53,15 @@ export class OTPService {
   async sendOTP(phone: string): Promise<{ success: boolean; verificationId?: string; error?: string }> {
     // Clean phone number
     const cleanPhone = phone.replace(/\D/g, "");
+    const code = this.generateCode();
 
     // Try each provider in order
     for (const provider of this.providers) {
       try {
-        const result = await provider.sendOTP(cleanPhone, "123456");
+        const result = await provider.sendOTP(cleanPhone, code);
         if (result.success) {
-          const verificationId = Math.random().toString(36).substring(7);
+          // SECURITY: Use crypto.randomUUID for verification ID generation
+          const verificationId = crypto.randomUUID();
           // Store verification in DB
           const { data, error } = await supabase
             .from("otp_verifications")
@@ -42,7 +69,7 @@ export class OTPService {
               phone: cleanPhone,
               verification_id: verificationId,
               provider: provider.constructor.name,
-              code: "123456", // Store for verification (in production, provider handles this)
+              code, // Store for verification
               expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(), // 10 minutes
             })
             .select()
@@ -56,7 +83,6 @@ export class OTPService {
           };
         }
       } catch (error) {
-        const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error(`Provider ${provider.constructor.name} failed:`, error);
         // Continue to next provider
       }
@@ -95,12 +121,12 @@ export class OTPService {
       }
 
       // Check attempts
-      if (verification.attempts >= 3) {
+      if (verification.attempts >= 5) { // Increased attempts for better UX
         return { success: false, error: "Too many attempts. Please request a new code." };
       }
 
-      // Verify with provider (mock for now)
-      const isValid = code === "123456" || code.length === 6; // Mock verification
+      // Verify code
+      const isValid = verification.code === code;
 
       if (!isValid) {
         // Increment attempts
@@ -120,7 +146,6 @@ export class OTPService {
 
       return { success: true };
     } catch (error) {
-      const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error verifying OTP:", error);
       return { success: false, error: "Verification failed. Please try again." };
     }

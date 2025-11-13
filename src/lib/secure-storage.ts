@@ -4,6 +4,8 @@
  * Uses Web Crypto API for production-grade encryption
  */
 
+import { prodConsole } from './production-logger';
+
 interface StorageData {
   value: unknown;
   timestamp: number;
@@ -80,7 +82,6 @@ class SecureStorageImpl {
       // Convert to base64
       return btoa(String.fromCharCode(...combined));
     } catch (error) {
-      const { prodConsole } = await import('./production-logger');
       prodConsole.error('Encryption failed:', error);
       throw new Error('Failed to encrypt data');
     }
@@ -116,7 +117,6 @@ class SecureStorageImpl {
       const decoder = new TextDecoder();
       return decoder.decode(decryptedBuffer);
     } catch (error) {
-      const { prodConsole } = await import('./production-logger');
       prodConsole.error('Decryption failed:', error);
       return '';
     }
@@ -143,7 +143,6 @@ export const secureStorage = {
       const encrypted = await storageImpl.encrypt(JSON.stringify(storageData));
       localStorage.setItem(key, encrypted);
     } catch (error) {
-      const { prodConsole } = await import('./production-logger');
       prodConsole.error('Secure storage write failed:', error);
       // Re-throw encryption errors so callers can handle them gracefully
       throw error;
@@ -173,7 +172,6 @@ export const secureStorage = {
 
       return storageData.value as T;
     } catch (error) {
-      const { prodConsole } = await import('./production-logger');
       prodConsole.error('Secure storage read failed:', error);
       return null;
     }
@@ -187,7 +185,6 @@ export const secureStorage = {
     try {
       localStorage.removeItem(key);
     } catch (error) {
-      const { prodConsole } = await import('./production-logger');
       prodConsole.error('Secure storage removal failed:', error);
     }
   },
@@ -212,7 +209,6 @@ export const secureStorage = {
         localStorage.clear();
       }
     } catch (error) {
-      const { prodConsole } = await import('./production-logger');
       prodConsole.error('Secure storage clear failed:', error);
     }
   },

@@ -1,0 +1,130 @@
+/**
+ * Core Web Vitals Reporting
+ * Monitors and reports performance metrics to analytics
+ */
+
+import { onCLS, onFCP, onFID, onINP, onLCP, onTTFB, type Metric } from 'web-vitals';
+
+interface WebVitalsReport {
+  name: string;
+  value: number;
+  rating: 'good' | 'needs-improvement' | 'poor';
+  delta: number;
+  id: string;
+  navigationType: string;
+}
+
+/**
+ * Send Web Vitals to analytics endpoint
+ */
+function sendToAnalytics(metric: Metric) {
+  const body: WebVitalsReport = {
+    name: metric.name,
+    value: metric.value,
+    rating: metric.rating,
+    delta: metric.delta,
+    id: metric.id,
+    navigationType: metric.navigationType,
+  };
+
+  // Send to analytics endpoint
+  if (navigator.sendBeacon) {
+    const blob = new Blob([JSON.stringify(body)], { type: 'application/json' });
+    navigator.sendBeacon('/api/analytics/web-vitals', blob);
+  } else {
+    fetch('/api/analytics/web-vitals', {
+      body: JSON.stringify(body),
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+    }).catch(console.error);
+  }
+}
+
+/**
+ * Initialize Web Vitals monitoring
+ */
+export function initWebVitals() {
+  try {
+    // Core Web Vitals
+    onCLS(sendToAnalytics);  // Cumulative Layout Shift
+    onFID(sendToAnalytics);  // First Input Delay (deprecated but still useful)
+    onLCP(sendToAnalytics);  // Largest Contentful Paint
+
+    // Additional metrics
+    onFCP(sendToAnalytics);  // First Contentful Paint
+    onINP(sendToAnalytics);  // Interaction to Next Paint (replaces FID)
+    onTTFB(sendToAnalytics); // Time to First Byte
+  } catch (error) {
+    console.error('Failed to initialize Web Vitals:', error);
+  }
+}
+
+/**
+ * Get Web Vitals thresholds
+ */
+export const webVitalsThresholds = {
+  // Cumulative Layout Shift
+  CLS: {
+    good: 0.1,
+    needsImprovement: 0.25,
+  },
+  // First Input Delay
+  FID: {
+    good: 100,
+    needsImprovement: 300,
+  },
+  // Largest Contentful Paint
+  LCP: {
+    good: 2500,
+    needsImprovement: 4000,
+  },
+  // First Contentful Paint
+  FCP: {
+    good: 1800,
+    needsImprovement: 3000,
+  },
+  // Interaction to Next Paint
+  INP: {
+    good: 200,
+    needsImprovement: 500,
+  },
+  // Time to First Byte
+  TTFB: {
+    good: 800,
+    needsImprovement: 1800,
+  },
+} as const;
+
+/**
+ * Rate a metric value
+ */
+export function rateMetric(
+  metricName: keyof typeof webVitalsThresholds,
+  value: number
+): 'good' | 'needs-improvement' | 'poor' {
+  const thresholds = webVitalsThresholds[metricName];
+
+  if (value <= thresholds.good) {
+    return 'good';
+  } else if (value <= thresholds.needsImprovement) {
+    return 'needs-improvement';
+  } else {
+    return 'poor';
+  }
+}
+
+/**
+ * Log Web Vitals to console in development
+ */
+export function logWebVitals(metric: Metric) {
+  if (import.meta.env.DEV) {
+    console.warn('[Web Vitals]', {
+      name: metric.name,
+      value: metric.value,
+      rating: metric.rating,
+      delta: metric.delta,
+    });
+  }
+}
+

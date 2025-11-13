@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff, Check, X } from "lucide-react";
@@ -14,6 +14,7 @@ interface PasswordInputProps {
   showStrength?: boolean;
   matchValue?: string;
   showMatchIndicator?: boolean;
+  onClear?: () => void; // Callback for explicit clearing
 }
 
 export function PasswordInput({
@@ -26,9 +27,32 @@ export function PasswordInput({
   showStrength = true,
   matchValue,
   showMatchIndicator = false,
+  onClear,
 }: PasswordInputProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // SECURITY: Explicit memory clearing on unmount (defense in depth)
+  useEffect(() => {
+    // Capture ref value at mount to avoid stale closure
+    const currentInput = inputRef.current;
+    const clearCallback = onClear;
+    const hasValue = value;
+
+    return () => {
+      // Clear password from state on unmount
+      if (hasValue && clearCallback) {
+        clearCallback();
+      }
+      // Clear input field value from DOM
+      if (currentInput) {
+        currentInput.value = '';
+        currentInput.type = 'text'; // Temporarily change type to clear
+        currentInput.type = 'password'; // Restore type
+      }
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Password requirements
   const hasMinLength = value.length >= 8;
@@ -45,6 +69,7 @@ export function PasswordInput({
       {label && <Label htmlFor={id}>{label}</Label>}
       <div className="relative">
         <Input
+          ref={inputRef}
           id={id}
           type={showPassword ? "text" : "password"}
           placeholder={placeholder}
@@ -54,6 +79,7 @@ export function PasswordInput({
           onBlur={() => setIsFocused(false)}
           required={required}
           className="pr-10"
+          autoComplete="new-password"
         />
         <button
           type="button"

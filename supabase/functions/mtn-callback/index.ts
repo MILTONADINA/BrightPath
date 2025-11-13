@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { processWebhook } from "../_shared/webhook-validator.ts";
-import { Database } from "../../types/supabase.ts";
+import { Database } from "../../../types/supabase.ts";
 
 /**
  * MTN MoMo Webhook Callback
@@ -13,7 +13,7 @@ import { Database } from "../../types/supabase.ts";
  * Corresponding frontend function: `initiate-mtn-payment`
  */
 serve(async (req) => {
-  return await processWebhook<Database["public"]["Tables"]["payments"]["Row"]>(
+  return await processWebhook(
     req,
     "mtn",
     Deno.env.get("MTN_WEBHOOK_SECRET")

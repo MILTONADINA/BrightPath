@@ -5,6 +5,7 @@ import { isMockPaymentsEnabled, mockStripeVerifySignature } from "../_shared/moc
 import { checkMockIdempotencyKey, storeMockIdempotencyKey } from "../_shared/mock-idempotency.ts";
 import { withRateLimit } from "../_shared/rate-limiter-edge.ts";
 import { withRetry } from "../_shared/webhook-retry.ts";
+import { logOverpayment } from "../_shared/payment-security.ts";
 
 // Strict CORS configuration - no wildcards
 function getCorsHeaders(origin: string | null): Record<string, string> {
@@ -210,18 +211,14 @@ serve(withRateLimit(async (req) => {
           });
 
           // Log suspicious transaction to security audit
-          await supabase.from('security_audit_log').insert({
-            event_type: 'payment_amount_mismatch',
-            metadata: {
-              invoice_id: invoiceId,
-              tenant_id: tenantId,
-              payment_intent_id: paymentIntent.id,
-              payment_amount: amount,
-              outstanding_balance: outstandingBalance,
-              overpayment: amount - outstandingBalance,
-            },
-            severity: 'high',
-            description: 'Payment amount exceeds outstanding invoice balance',
+          await logOverpayment({
+            invoice_id: invoiceId,
+            tenant_id: tenantId,
+            payment_amount: amount,
+            outstanding_balance: outstandingBalance,
+            overpayment: amount - outstandingBalance,
+            provider: "stripe",
+            provider_reference: paymentIntent.id,
           });
 
           return new Response(
@@ -261,13 +258,14 @@ serve(withRateLimit(async (req) => {
         }
 
         // Generate receipt with retry
-        const receiptNumber = `RCP-${new Date().getFullYear()}${(new Date().getMonth() + 1).toString().padStart(2, '0')}${Date.now()}`;
+        const { data: receipt_number_data, error: rpc_error } = await supabase.rpc('generate_receipt_number', { p_tenant_id: tenantId });
+        if (rpc_error) throw rpc_error;
 
         await withRetry(async () => {
           const { error } = await supabase.from('receipts').insert({
             tenant_id: tenantId,
             invoice_id: invoiceId,
-            receipt_number: receiptNumber,
+            receipt_number: receipt_number_data,
             amount_paid: amount,
             payment_method: 'card',
             reference_number: paymentIntent.id,
@@ -283,7 +281,7 @@ serve(withRateLimit(async (req) => {
             user_id: invoice.students.profile_id,
             type: 'payment_success',
             title: 'Payment Received',
-            message: `Your payment of ${amount} has been received. Receipt: ${receiptNumber}`,
+            message: `Your payment of ${amount} has been received. Receipt: ${receipt_number_data}`,
           });
 
           if (error) throw error;

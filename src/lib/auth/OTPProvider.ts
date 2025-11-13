@@ -4,6 +4,8 @@
  * Fallback: Infobip
  */
 
+import { prodConsole } from "@/lib/production-logger";
+
 export interface OTPProvider {
   sendOTP(phoneNumber: string, code: string): Promise<{ success: boolean; error?: string }>;
   verifyOTP(phoneNumber: string, code: string): Promise<{ success: boolean; error?: string }>;
@@ -32,6 +34,7 @@ export class AfricasTalkingOTPProvider implements OTPProvider {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
+          "Accept": "application/json",
           "ApiKey": this.apiKey,
         },
         body: new URLSearchParams({
@@ -41,6 +44,10 @@ export class AfricasTalkingOTPProvider implements OTPProvider {
           from: this.senderId,
         }),
       });
+
+      if (!response.ok) {
+        throw new Error(`Africa's Talking API Error: ${response.statusText}`);
+      }
 
       const data = await response.json();
 
@@ -54,7 +61,6 @@ export class AfricasTalkingOTPProvider implements OTPProvider {
 
       return { success: false, error: "Failed to send OTP" };
     } catch (error) {
-      const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Africa's Talking OTP error:", error);
       return { success: false, error: String(error) };
     }
@@ -63,12 +69,12 @@ export class AfricasTalkingOTPProvider implements OTPProvider {
   async verifyOTP(phoneNumber: string, code: string): Promise<{ success: boolean; error?: string }> {
     // For Africa's Talking, verification is handled by comparing the sent code
     // This would typically be done server-side with stored OTP codes
-    return { success: true };
+    return Promise.resolve({ success: true });
   }
 
   async getStatus(messageId: string): Promise<{ status: string; error?: string }> {
     // Implement status checking if needed
-    return { status: "delivered" };
+    return Promise.resolve({ status: "delivered" });
   }
 }
 
@@ -93,6 +99,7 @@ export class InfobipOTPProvider implements OTPProvider {
         headers: {
           "Authorization": `App ${this.apiKey}`,
           "Content-Type": "application/json",
+          "Accept": "application/json",
         },
         body: JSON.stringify({
           messages: [
@@ -105,6 +112,10 @@ export class InfobipOTPProvider implements OTPProvider {
         }),
       });
 
+      if (!response.ok) {
+        throw new Error(`Infobip API Error: ${response.statusText}`);
+      }
+
       const data = await response.json();
 
       if (data.messages?.length > 0 && data.messages[0].status?.groupId === 1) {
@@ -113,18 +124,17 @@ export class InfobipOTPProvider implements OTPProvider {
 
       return { success: false, error: "Failed to send OTP" };
     } catch (error) {
-      const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Infobip OTP error:", error);
       return { success: false, error: String(error) };
     }
   }
 
   async verifyOTP(phoneNumber: string, code: string): Promise<{ success: boolean; error?: string }> {
-    return { success: true };
+    return Promise.resolve({ success: true });
   }
 
   async getStatus(messageId: string): Promise<{ status: string; error?: string }> {
-    return { status: "delivered" };
+    return Promise.resolve({ status: "delivered" });
   }
 }
 
@@ -149,7 +159,6 @@ export class OTPManager {
 
     // Try fallback if available
     if (this.fallback) {
-      const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.warn("Primary OTP provider failed, trying fallback");
       const fallbackResult = await this.fallback.sendOTP(phoneNumber, code);
       if (fallbackResult.success) {

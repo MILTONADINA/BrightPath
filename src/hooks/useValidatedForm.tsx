@@ -25,7 +25,7 @@ export function useValidatedForm<T extends Record<string, unknown>>({
 
   const handleChange = (
     field: keyof T,
-    value: unknown
+    value: T[keyof T]
   ) => {
     setValues((prev) => ({ ...prev, [field]: value }));
     // Clear error for this field when user starts typing

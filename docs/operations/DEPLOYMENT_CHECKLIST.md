@@ -27,6 +27,12 @@
 - [x] Webhook retry logic implemented
 - [x] Rate limiting configured
 
+**Webhook Security:**
+- `mpesa-callback`: `verify_jwt=false`. Security: Verifies authenticity via HMAC signature.
+- `stripe-webhook`: `verify_jwt=false`. Security: Verifies authenticity via Stripe's webhook signature.
+- `airtel-callback`: `verify_jwt=false`. Security: Verifies authenticity via HMAC signature.
+- `mtn-callback`: `verify_jwt=false`. Security: Verifies authenticity via HMAC signature.
+
 ### Database ✅
 
 - [x] All migrations tested locally

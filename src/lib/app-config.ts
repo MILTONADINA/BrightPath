@@ -5,8 +5,18 @@
 
 import { z } from 'zod';
 
+// Helper to clamp numbers within a defined range
+function clamp(value: number | undefined, min: number, max: number): number {
+  const defaultValue = min;
+  if (typeof value !== 'number' || Number.isNaN(value)) {
+    return defaultValue;
+  }
+  return Math.min(Math.max(value, min), max);
+}
+
 // Configuration schema with validation
 const configSchema = z.object({
+  env: z.enum(["development", "production", "test"]),
   cache: z.object({
     cleanupIntervalMs: z.number().min(60000).default(300000), // 5 minutes
     defaultTtlMs: z.number().min(0).default(300000), // 5 minutes
@@ -121,14 +131,30 @@ let activeConfig: AppConfig = defaultConfig;
 /**
  * Initialize configuration (can be extended to load from env or database)
  */
-export function initializeAppConfig(overrides?: Partial<AppConfig>): AppConfig {
-  try {
-    const mergedConfig = {
-      ...defaultConfig,
-      ...overrides,
-    };
+export function initializeAppConfig(rawConfig: Partial<AppConfig>): AppConfig {
+  const sanitizedConfig = {
+    ...rawConfig,
+    cache: {
+      ...(rawConfig.cache || {}),
+      cleanupIntervalMs: clamp(rawConfig.cache?.cleanupIntervalMs, 60000, 86400000), // Min 1 minute
+    },
+    db: {
+      ...(rawConfig.db || {}),
+      queryLimit: clamp(rawConfig.db?.queryLimit, 1, 10000),
+    },
+    websocket: {
+      ...(rawConfig.websocket || {}),
+      maxReconnectAttempts: clamp(rawConfig.websocket?.maxReconnectAttempts, 0, 50),
+    },
+    currency: {
+      ...(rawConfig.currency || {}),
+      default: (rawConfig.currency?.default || 'KES').slice(0, 3),
+    }
+  };
 
-    activeConfig = configSchema.parse(mergedConfig);
+  try {
+    const config = configSchema.parse(sanitizedConfig);
+    activeConfig = Object.freeze(config);
     return activeConfig;
   } catch (error) {
     // Use synchronous console for config errors to avoid async issues

@@ -281,7 +281,7 @@ describe("Payment Providers", () => {
         currency: "USD",
         reference: "INV-004",
         description: "Bank transfer payment",
-        metadata: { tenant_id: "test-tenant" }, // Add required metadata
+        metadata: { tenant_id: "test-tenant" },
       });
 
       expect(result.success).toBe(true);

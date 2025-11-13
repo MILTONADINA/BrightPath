@@ -76,6 +76,7 @@ export type AppConfig = z.infer<typeof configSchema>;
 
 // Default configuration
 const defaultConfig: AppConfig = {
+  env: "development",
   cache: {
     cleanupIntervalMs: 300000,
     defaultTtlMs: 300000,
@@ -131,9 +132,8 @@ let activeConfig: AppConfig = defaultConfig;
  * Initialize configuration (can be extended to load from env or database)
  */
 export function initializeAppConfig(rawConfig: Partial<AppConfig> = {}): AppConfig {
-  const sanitizedConfig = {
-    ...defaultConfig,
-    ...rawConfig,
+  const sanitizedConfig: AppConfig = {
+    env: rawConfig.env || defaultConfig.env,
     cache: {
       ...defaultConfig.cache,
       ...(rawConfig.cache || {}),
@@ -149,11 +149,31 @@ export function initializeAppConfig(rawConfig: Partial<AppConfig> = {}): AppConf
       ...(rawConfig.websocket || {}),
       maxReconnectAttempts: clamp(rawConfig.websocket?.maxReconnectAttempts, 0, 50, defaultConfig.websocket.maxReconnectAttempts),
     },
+    ui: {
+      ...defaultConfig.ui,
+      ...(rawConfig.ui || {}),
+    },
+    retry: {
+      ...defaultConfig.retry,
+      ...(rawConfig.retry || {}),
+    },
+    auth: {
+      ...defaultConfig.auth,
+      ...(rawConfig.auth || {}),
+    },
+    validation: {
+      ...defaultConfig.validation,
+      ...(rawConfig.validation || {}),
+    },
     currency: {
       ...defaultConfig.currency,
       ...(rawConfig.currency || {}),
       default: (rawConfig.currency?.default || defaultConfig.currency.default).slice(0, 3),
-    }
+    },
+    upload: {
+      ...defaultConfig.upload,
+      ...(rawConfig.upload || {}),
+    },
   };
 
   try {

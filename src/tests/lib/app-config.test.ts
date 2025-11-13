@@ -35,8 +35,8 @@ describe('App Configuration', () => {
         cache: { cleanupIntervalMs: 30000, defaultTtlMs: 300000 }, // Less than min
       });
       
-      // Should fall back to defaults if validation fails
-      expect(config.cache.cleanupIntervalMs).toBe(300000);
+      // Should clamp to minimum value
+      expect(config.cache.cleanupIntervalMs).toBe(60000);
     });
   });
 
@@ -75,7 +75,7 @@ describe('App Configuration', () => {
         cache: { cleanupIntervalMs: 0, defaultTtlMs: 300000 }, // Below minimum
       });
       
-      expect(config.cache.cleanupIntervalMs).toBe(300000); // Fallback to default
+      expect(config.cache.cleanupIntervalMs).toBe(60000); // Clamped to minimum
     });
 
     it('should enforce maximum values', () => {
@@ -95,7 +95,7 @@ describe('App Configuration', () => {
         currency: { default: 'USD12', supported: ['KES', 'USD', 'GBP', 'EUR'] }, // Too long
       });
       
-      expect(config.currency.default).toBe('KES'); // Fallback to default
+      expect(config.currency.default).toBe('USD'); // Sliced to 3 characters
     });
   });
 });

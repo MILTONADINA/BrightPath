@@ -6,8 +6,7 @@
 import { z } from 'zod';
 
 // Helper to clamp numbers within a defined range
-function clamp(value: number | undefined, min: number, max: number): number {
-  const defaultValue = min;
+function clamp(value: number | undefined, min: number, max: number, defaultValue: number): number {
   if (typeof value !== 'number' || Number.isNaN(value)) {
     return defaultValue;
   }
@@ -133,22 +132,27 @@ let activeConfig: AppConfig = defaultConfig;
  */
 export function initializeAppConfig(rawConfig: Partial<AppConfig>): AppConfig {
   const sanitizedConfig = {
+    ...defaultConfig,
     ...rawConfig,
     cache: {
+      ...defaultConfig.cache,
       ...(rawConfig.cache || {}),
-      cleanupIntervalMs: clamp(rawConfig.cache?.cleanupIntervalMs, 60000, 86400000), // Min 1 minute
+      cleanupIntervalMs: clamp(rawConfig.cache?.cleanupIntervalMs, 60000, 86400000, defaultConfig.cache.cleanupIntervalMs),
     },
     db: {
+      ...defaultConfig.db,
       ...(rawConfig.db || {}),
-      queryLimit: clamp(rawConfig.db?.queryLimit, 1, 10000),
+      queryLimit: clamp(rawConfig.db?.queryLimit, 1, 10000, defaultConfig.db.queryLimit),
     },
     websocket: {
+      ...defaultConfig.websocket,
       ...(rawConfig.websocket || {}),
-      maxReconnectAttempts: clamp(rawConfig.websocket?.maxReconnectAttempts, 0, 50),
+      maxReconnectAttempts: clamp(rawConfig.websocket?.maxReconnectAttempts, 0, 50, defaultConfig.websocket.maxReconnectAttempts),
     },
     currency: {
+      ...defaultConfig.currency,
       ...(rawConfig.currency || {}),
-      default: (rawConfig.currency?.default || 'KES').slice(0, 3),
+      default: (rawConfig.currency?.default || defaultConfig.currency.default).slice(0, 3),
     }
   };
 

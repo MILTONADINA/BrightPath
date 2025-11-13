@@ -50,7 +50,7 @@ describe('Accessibility Tests', () => {
   it('should detect missing form labels', async () => {
     const { container } = render(
       <form>
-        {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
+        { }
         <input type="text" name="username" />
       </form>
     );

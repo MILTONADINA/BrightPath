@@ -76,9 +76,13 @@ jobs:
       - name: Run tests
         run: npm run test
         env:
+          CI: true
+          NODE_ENV: test
           VITE_SUPABASE_URL: http://localhost:54321
-          VITE_SUPABASE_PUBLISHABLE_KEY: test-key
-          VITE_STORAGE_ENCRYPTION_KEY: test-encryption-key-32-characters-long
+          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
+          VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
+          VITE_ENABLE_PWA: false
+          VITE_SANDBOX: 1
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
@@ -101,9 +105,13 @@ jobs:
       - name: Run tests with coverage
         run: npm run test:coverage
         env:
+          CI: true
+          NODE_ENV: test
           VITE_SUPABASE_URL: http://localhost:54321
-          VITE_SUPABASE_PUBLISHABLE_KEY: test-key
-          VITE_STORAGE_ENCRYPTION_KEY: test-encryption-key-32-characters-long
+          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
+          VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
+          VITE_ENABLE_PWA: false
+          VITE_SANDBOX: 1
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v4
         if: always()
@@ -125,8 +133,12 @@ jobs:
       - name: Build production
         run: npm run build
         env:
+          CI: true
+          NODE_ENV: production
           VITE_SUPABASE_URL: http://localhost:54321
-          VITE_SUPABASE_PUBLISHABLE_KEY: test-key
+          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
+          VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
+          VITE_ENABLE_PWA: false
       - name: Check bundle size
         run: |
           BUNDLE_SIZE=$(du -sb dist | cut -f1)

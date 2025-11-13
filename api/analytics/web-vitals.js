@@ -29,7 +29,7 @@ export default async function handler(req, res) {
     // - Third-party service: await analyticsAPI.send({ ... })
 
     // For now, just acknowledge receipt
-    return res.status(200).json({ 
+    return res.status(200).json({
       success: true,
       message: 'Metric received'
     });

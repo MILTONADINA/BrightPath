@@ -21,7 +21,7 @@ function chunkOrderPlugin() {
       }) as Array<[string, OutputChunk]>;
 
       // Find all vendor chunks
-      const chunks = Object.entries(bundle).filter(([_, asset]) => 
+      const chunks = Object.entries(bundle).filter(([_, asset]) =>
         asset.type === 'chunk'
       ) as Array<[string, OutputChunk]>;
       const reactChunkEntry = chunks.find(([name]) => name.includes('vendor-react'));

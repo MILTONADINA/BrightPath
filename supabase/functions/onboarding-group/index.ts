@@ -184,8 +184,9 @@ const handler = async (req: Request): Promise<Response> => {
 
           // Send principal invite
           try {
+            // Generate a unique token for the invitation
             const inviteToken = crypto.randomUUID();
-            const inviteUrl = `${Deno.env.get("SUPABASE_URL")}/auth/accept-invite?token=${inviteToken}&school=${school.id}&role=principal`;
+            const inviteUrl = `${Deno.env.get("SUPABASE_URL")}/auth/accept-invitation?token=${inviteToken}&school=${school.id}&role=principal`;
 
             await resend.emails.send({
               from: "SchoolHub <onboarding@resend.dev>",

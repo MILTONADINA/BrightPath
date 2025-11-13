@@ -64,6 +64,8 @@ if (import.meta.env.PROD) {
 // DISABLE service workers on Vercel completely to prevent blank screens
 if ("serviceWorker" in navigator) {
   const host = window.location.hostname;
+  const pwaEnabled = import.meta.env.VITE_ENABLE_PWA === 'true';
+
   // Disable SW on Vercel (all deployments), preview, and dev environments
   const isVercel = host.endsWith('.vercel.app') || host.includes('vercel');
   const isPreview = /lovable/i.test(host) ||
@@ -82,7 +84,8 @@ if ("serviceWorker" in navigator) {
   const killSwitch = localStorage.getItem('sw:disable') === '1';
 
   // On Vercel or preview/dev, immediately unregister all service workers WITHOUT reloading
-  if (isVercel || isPreview || killSwitch) {
+  // Also disable if the VITE_ENABLE_PWA flag is not explicitly 'true'
+  if (isVercel || isPreview || killSwitch || !pwaEnabled) {
     // Unregister service workers and clear caches IMMEDIATELY (async, non-blocking)
     navigator.serviceWorker.getRegistrations().then((registrations) => {
       registrations.forEach((registration) => registration.unregister());
@@ -97,8 +100,8 @@ if ("serviceWorker" in navigator) {
   }
 
   // Production safety: Clean up legacy service workers registered as /service-worker.js
-  // Only do this if NOT on Vercel (Vercel already handled above)
-  if (!isVercel && !isPreview && !killSwitch) {
+  // Only do this if PWA is enabled and not on a disabled host
+  if (pwaEnabled && !isVercel && !isPreview && !killSwitch) {
     try {
       navigator.serviceWorker.getRegistrations().then((registrations) => {
         const alreadyMigrated = sessionStorage.getItem('sw_migrated') === '1';

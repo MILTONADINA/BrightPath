@@ -9,6 +9,15 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { tenantResolver, TenantInfo } from "./TenantResolver";
 
+/**
+ * NOTE (V1 IMPLEMENTATION):
+ * This system is architected to support multiple tenancy models (shared, per_schema).
+ * However, the current V1 implementation ONLY supports the 'shared' schema model.
+ * The `isolation_type` is resolved and available in `TenantInfo`, but the
+ * data access layer (repositories) does not yet implement the schema-switching logic.
+ * All queries currently target the `public` schema and rely on RLS for isolation.
+ */
+
 interface TenantContextValue {
   tenantInfo: TenantInfo | null;
   isLoading: boolean;

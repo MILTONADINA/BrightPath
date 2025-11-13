@@ -25,6 +25,13 @@ verify_jwt = false
 [functions.process-payment-webhook]
 verify_jwt = false
 
+# Airtel & MTN Callbacks
+[functions.airtel-callback]
+verify_jwt = false
+
+[functions.mtn-callback]
+verify_jwt = false
+
 # Communication Functions
 [functions.send-sms]
 verify_jwt = true

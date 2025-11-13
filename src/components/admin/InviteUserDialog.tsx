@@ -127,7 +127,7 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
         throw new Error(result.error || "Failed to create invitation");
       }
 
-      const link = `${window.location.origin}/accept-invite?token=${result.invitation.invitation_token}`;
+      const link = `${window.location.origin}/accept-invitation?token=${result.invitation.invitation_token}`;
       setInviteLink(link);
       setTempPassword(result.tempPassword);
 

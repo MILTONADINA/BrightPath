@@ -135,7 +135,7 @@ serve(withCors(async (req) => {
     // Auto-send email if email is provided and RESEND_API_KEY is configured
     if (email && Deno.env.get('RESEND_API_KEY')) {
       try {
-        const invitationLink = `${req.headers.get('origin') || 'https://yourapp.com'}/accept-invite?token=${invitation_token}`;
+        const invitationLink = `${req.headers.get('origin') || 'https://yourapp.com'}/accept-invitation?token=${invitation_token}`;
 
         const emailResult = await supabaseClient.functions.invoke('send-invitation-email', {
           body: {

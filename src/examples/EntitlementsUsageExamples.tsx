@@ -6,8 +6,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlanGate } from "@/components/entitlements/PlanGate";
-import { FeatureGuard } from "@/components/entitlements/FeatureGuard";
+import { FeatureGate } from "@/components/ui/FeatureGate";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useStepUpVerification } from "@/hooks/useStepUpVerification";
 import { StepUpVerification } from "@/components/guards/StepUpVerification";
@@ -65,34 +64,34 @@ export function EntitlementsUsageExamples() {
         </p>
       </div>
 
-      {/* Example 1: PlanGate Component */}
+      {/* Example 1: FeatureGate Component with Upgrade CTA */}
       <Card>
         <CardHeader>
-          <CardTitle>Example 1: PlanGate Component</CardTitle>
+          <CardTitle>Example 1: FeatureGate with Upgrade CTA</CardTitle>
           <CardDescription>
-            Entire sections can be gated with PlanGate. Shows upgrade CTA automatically.
+            Entire sections can be gated. Shows an upgrade CTA automatically if the plan is too low.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <PlanGate featureKey="analytics_dashboard">
+          <FeatureGate featureKey="analytics_dashboard" showUpgradeCTA>
             <Button onClick={handleAnalyticsClick}>
               <Zap className="mr-2 h-4 w-4" />
               Open Analytics Dashboard
             </Button>
-          </PlanGate>
+          </FeatureGate>
         </CardContent>
       </Card>
 
-      {/* Example 2: FeatureGuard for UI Elements */}
+      {/* Example 2: FeatureGate for UI Elements */}
       <Card>
         <CardHeader>
-          <CardTitle>Example 2: FeatureGuard for Conditional Rendering</CardTitle>
+          <CardTitle>Example 2: FeatureGate for Conditional Rendering</CardTitle>
           <CardDescription>
             Hide/show specific buttons or features without upgrade prompts.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <FeatureGuard
+          <FeatureGate
             featureKey="whatsapp_messaging"
             fallback={
               <div className="flex items-center space-x-2 text-muted-foreground">
@@ -105,9 +104,9 @@ export function EntitlementsUsageExamples() {
               <MessageSquare className="mr-2 h-4 w-4" />
               Send WhatsApp Message
             </Button>
-          </FeatureGuard>
+          </FeatureGate>
 
-          <FeatureGuard
+          <FeatureGate
             featureKey="sms_messaging"
             fallback={
               <div className="flex items-center space-x-2 text-muted-foreground">
@@ -120,7 +119,7 @@ export function EntitlementsUsageExamples() {
               <MessageSquare className="mr-2 h-4 w-4" />
               Send SMS
             </Button>
-          </FeatureGuard>
+          </FeatureGate>
         </CardContent>
       </Card>
 

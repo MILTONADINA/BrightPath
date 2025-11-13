@@ -23,7 +23,6 @@ const About = lazy(() => import("@/pages/About"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
 const Terms = lazy(() => import("@/pages/Terms"));
 const SecurityPage = lazy(() => import("@/pages/Security"));
-const AcceptInvite = lazy(() => import("@/pages/AcceptInvite"));
 const AcceptInvitation = lazy(() => import("@/pages/AcceptInvitation"));
 const SchoolAdminSignup = lazy(() => import("@/pages/SchoolAdminSignup"));
 const ResumeSignup = lazy(() => import("@/pages/ResumeSignup"));
@@ -56,7 +55,6 @@ export function AppRoutes() {
     { path: "/terms", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><Terms /></Suspense></PageLayout> },
     { path: "/security-info", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><SecurityPage /></Suspense></PageLayout> },
     { path: "/accept-invitation", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><AcceptInvitation /></Suspense></PageLayout> },
-    { path: "/accept-invite", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><AcceptInvite /></Suspense></PageLayout> },
     { path: "/school-admin/signup", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><SchoolAdminSignup /></Suspense></PageLayout> },
     { path: "/resume-signup", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><ResumeSignup /></Suspense></PageLayout> },
     { path: "/reset-password", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><ResetPassword /></Suspense></PageLayout> },

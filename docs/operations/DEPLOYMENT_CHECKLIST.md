@@ -1,7 +1,7 @@
 # Production Deployment Checklist
 
-**Purpose:** Ensure safe and complete production deployments  
-**Owner:** DevOps / Engineering Team  
+**Purpose:** Ensure safe and complete production deployments
+**Owner:** DevOps / Engineering Team
 **Last Updated:** November 8, 2025
 
 ---
@@ -40,7 +40,7 @@
 
 - [x] Unit tests: 100% pass rate
 - [x] Integration tests: Passing
-- [x] E2E tests: Config validated (mobile tests pending refactor)
+- [ ] E2E tests: Desktop suite passing. Mobile suite to be created (see Playwright config).
 - [x] Accessibility tests: Passing
 - [x] Payment flows tested in sandbox
 - [x] Webhook retry tested
@@ -413,7 +413,7 @@ Deployment is successful when:
 
 ---
 
-**Checklist Owner:** DevOps Team  
-**Review Frequency:** After each deployment  
+**Checklist Owner:** DevOps Team
+**Review Frequency:** After each deployment
 **Last Updated:** November 8, 2025
 

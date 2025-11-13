@@ -69,7 +69,11 @@
 
 ### 1. Multi-Tenancy Architecture
 
-**Pattern:** Row-Level Security (RLS) Based Isolation
+**Pattern:** Row-Level Security (RLS) Based Isolation (Shared Schema Model)
+
+**Current Implementation:** The platform currently operates on a **Shared Schema** model. All tenants share the same database schema, and data isolation is strictly enforced using a `tenant_id` column on every relevant table, backed by PostgreSQL's Row-Level Security (RLS). This is a robust, scalable, and cost-effective model suitable for the majority of use cases.
+
+**Future Scalability:** The system is architected with `per_schema` and `per_database` isolation models in mind for future enterprise-level clients. The `platform.tenants_registry` table and `TenantResolver` are designed to support routing to different schemas, but this functionality is not yet fully implemented in the data access layer.
 
 ```typescript
 // Every query automatically filtered by tenant

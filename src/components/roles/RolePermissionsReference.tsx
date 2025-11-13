@@ -23,7 +23,7 @@ export function RolePermissionsReference() {
         .order("hierarchy_level", { ascending: false });
 
       if (error) throw error;
-      return (data || []).map((item: unknown) => ({
+      return (data || []).map((item: any) => ({
         role: item.role_key,
         display_name: item.role_name,
         description: item.description,

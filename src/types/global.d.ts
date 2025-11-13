@@ -16,9 +16,9 @@ declare global {
     ReactDOM?: { createRoot: typeof import('react-dom/client').createRoot };
   }
 
-  // Allow any for unknown record types in legacy analytics/reports
-  type LegacyChartData = any;
-  type LegacyAnalyticsData = any;
+  // Allow unknown for record types in legacy analytics/reports
+  type LegacyChartData = Record<string, unknown>;
+  type LegacyAnalyticsData = Record<string, unknown>;
 }
 
 export {};

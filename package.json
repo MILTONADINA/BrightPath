@@ -23,7 +23,8 @@
     "test:e2e:ui": "playwright test --ui",
     "test:web-vitals": "playwright test --grep 'web vitals' || echo 'Web Vitals tests not yet implemented'",
     "validate:deployment": "node scripts/validate-deployment-checklist.cjs",
-    "check:env": "node scripts/check-environment.cjs"
+    "check:env": "node scripts/check-environment.cjs",
+    "prepare": "husky"
   },
   "dependencies": {
     "@axe-core/react": "^4.11.0",
@@ -108,6 +109,7 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "glob": "^11.0.3",
     "globals": "^15.15.0",
+    "husky": "^9.1.7",
     "jest-axe": "^9.0.0",
     "jsdom": "^27.0.0",
     "lovable-tagger": "^1.1.10",

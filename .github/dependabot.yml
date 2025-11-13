@@ -1,9 +1,6 @@
-# Dependabot configuration for automated dependency updates
-# Helps keep dependencies secure and up-to-date
-
 version: 2
 updates:
-  # Monitor npm dependencies
+  # Enable version updates for npm
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
@@ -12,39 +9,45 @@ updates:
       time: "09:00"
     open-pull-requests-limit: 10
     reviewers:
-      - "engineering-team"
+      - "MILTONADINA"
     assignees:
-      - "tech-lead"
+      - "MILTONADINA"
+    labels:
+      - "dependencies"
+      - "automated"
     commit-message:
       prefix: "chore(deps)"
       include: "scope"
-    # Group dependency updates to reduce PR noise
+    # Group updates by dependency type
     groups:
+      production-dependencies:
+        applies-to: version-updates
+        dependency-type: "production"
+        update-types:
+          - "minor"
+          - "patch"
       development-dependencies:
+        applies-to: version-updates
         dependency-type: "development"
         update-types:
           - "minor"
           - "patch"
-      production-dependencies:
-        dependency-type: "production"
-        update-types:
-          - "patch"
-    # Ignore specific packages if needed
+    # Security updates are always separate and urgent
     ignore:
-      # Ignore major version updates for stability
+      # Ignore major version updates (require manual review)
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-    # Security updates always allowed
-    labels:
-      - "dependencies"
-      - "security"
 
-  # Monitor GitHub Actions
+  # Enable version updates for GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
+    reviewers:
+      - "MILTONADINA"
     labels:
+      - "github-actions"
       - "dependencies"
-      - "ci/cd"
-
+    commit-message:
+      prefix: "ci"

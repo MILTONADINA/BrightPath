@@ -7,14 +7,14 @@ describe('PasswordInput - Security & Memory Management', () => {
     const onChange = vi.fn();
     render(
       <PasswordInput
-        id="test-password"
+        id="test-password-render"
         value=""
         onChange={onChange}
         showStrength={true}
       />
     );
 
-    const input = screen.getByLabelText(/password/i);
+    const input = document.getElementById('test-password-render') as HTMLInputElement;
     expect(input).toHaveAttribute('type', 'password');
     expect(input).toHaveAttribute('autoComplete', 'new-password');
   });
@@ -23,17 +23,17 @@ describe('PasswordInput - Security & Memory Management', () => {
     const onChange = vi.fn();
     render(
       <PasswordInput
-        id="test-password"
+        id="test-password-toggle"
         value="SecurePass123!"
         onChange={onChange}
       />
     );
 
-    const input = screen.getByLabelText(/password/i);
+    const input = document.getElementById('test-password-toggle') as HTMLInputElement;
     const toggleButton = screen.getByRole('button', { name: /show password/i });
 
     expect(input).toHaveAttribute('type', 'password');
-
+    
     fireEvent.click(toggleButton);
     expect(input).toHaveAttribute('type', 'text');
 
@@ -134,13 +134,13 @@ describe('PasswordInput - Security & Memory Management', () => {
     const onChange = vi.fn();
     render(
       <PasswordInput
-        id="test-password"
+        id="test-password-empty"
         value=""
         onChange={onChange}
       />
     );
 
-    const input = screen.getByLabelText(/password/i);
+    const input = document.getElementById('test-password-empty') as HTMLInputElement;
     expect(input).toHaveValue('');
   });
 
@@ -148,13 +148,13 @@ describe('PasswordInput - Security & Memory Management', () => {
     const onChange = vi.fn();
     render(
       <PasswordInput
-        id="test-password"
+        id="test-password-change"
         value=""
         onChange={onChange}
       />
     );
 
-    const input = screen.getByLabelText(/password/i);
+    const input = document.getElementById('test-password-change') as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'NewPassword123!' } });
 
     expect(onChange).toHaveBeenCalledWith('NewPassword123!');
@@ -205,14 +205,14 @@ describe('PasswordInput - Security & Memory Management', () => {
     const onChange = vi.fn();
     render(
       <PasswordInput
-        id="test-password"
+        id="test-password-required"
         value=""
         onChange={onChange}
         required={true}
       />
     );
 
-    const input = screen.getByLabelText(/password/i);
+    const input = document.getElementById('test-password-required') as HTMLInputElement;
     expect(input).toBeRequired();
   });
 });

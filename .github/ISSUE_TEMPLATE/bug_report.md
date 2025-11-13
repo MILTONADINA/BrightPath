@@ -1,59 +1,113 @@
 ---
-name: Bug Report
-about: Report a bug to help us improve SchoolHub
+name: 🐛 Bug Report
+about: Create a report to help us improve
 title: '[BUG] '
-labels: bug
+labels: bug, needs-triage
 assignees: ''
 ---
 
 ## 🐛 Bug Description
+
+### What happened?
 <!-- A clear and concise description of what the bug is -->
 
+### What did you expect to happen?
+<!-- A clear description of what you expected to happen -->
 
+---
 
-## 📋 Steps to Reproduce
-<!-- Steps to reproduce the behavior -->
+## 📋 Reproduction Steps
+
+Steps to reproduce the behavior:
 1. Go to '...'
 2. Click on '...'
 3. Scroll down to '...'
 4. See error
 
-## ✅ Expected Behavior
-<!-- What you expected to happen -->
+---
 
+## 💻 Environment
 
+### System Information:
+- **OS:** [e.g. Windows 11, macOS 14, Ubuntu 22.04]
+- **Browser:** [e.g. Chrome 120, Firefox 121, Safari 17]
+- **Node Version:** [e.g. 20.10.0]
+- **App Version:** [e.g. 1.0.0]
 
-## ❌ Actual Behavior
-<!-- What actually happened -->
+### Environment:
+- [ ] Production
+- [ ] Staging
+- [ ] Development (local)
 
+---
 
+## 📸 Screenshots/Videos
 
-## 📸 Screenshots
-<!-- If applicable, add screenshots to help explain your problem -->
+<!-- If applicable, add screenshots or videos to help explain the problem -->
 
+---
 
+## 🔍 Error Messages
 
-## 🌍 Environment
-<!-- Please complete the following information -->
-- **Browser**: [e.g., Chrome 120, Safari 17]
-- **OS**: [e.g., Windows 11, macOS 14, Ubuntu 22.04]
-- **Device**: [e.g., Desktop, iPhone 14, Samsung Galaxy S23]
-- **SchoolHub Version**: [e.g., 1.2.3]
-- **User Role**: [e.g., Principal, Teacher, Parent]
+### Console Errors:
+```
+<!-- Paste any error messages from browser console -->
+```
 
-## 📝 Additional Context
-<!-- Add any other context about the problem here -->
+### Network Errors:
+```
+<!-- Paste any failed network requests from Network tab -->
+```
 
+### Stack Trace:
+```
+<!-- Paste any stack traces if available -->
+```
 
+---
 
-## 🔍 Possible Solution
-<!-- Optional: If you have ideas on how to fix this, share them here -->
+## 📊 Additional Context
 
+### User Role:
+- [ ] Platform Admin
+- [ ] Owner
+- [ ] School Admin
+- [ ] Principal
+- [ ] Teacher
+- [ ] Student
+- [ ] Parent
+- [ ] Other: ___________
 
+### Feature Area:
+- [ ] Authentication
+- [ ] Dashboard
+- [ ] Students
+- [ ] Staff
+- [ ] Grades
+- [ ] Attendance
+- [ ] Fees/Payments
+- [ ] Communication
+- [ ] Reports
+- [ ] Settings
+- [ ] Other: ___________
 
-## ⚠️ Impact
-<!-- How severely does this affect your work? -->
-- [ ] Critical - Blocks core functionality
-- [ ] High - Major feature broken
-- [ ] Medium - Workaround exists
-- [ ] Low - Minor inconvenience
+### Frequency:
+- [ ] Happens every time
+- [ ] Happens sometimes
+- [ ] Happened once
+- [ ] Cannot reproduce
+
+---
+
+## 🔧 Possible Solution
+
+<!-- If you have suggestions on how to fix the bug, describe them here -->
+
+---
+
+## ✅ Checklist
+
+- [ ] I have searched existing issues to avoid duplicates
+- [ ] I have included all relevant information above
+- [ ] I can reproduce this bug consistently
+- [ ] This is not a configuration issue (checked env vars)

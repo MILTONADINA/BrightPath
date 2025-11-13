@@ -8,12 +8,13 @@ import { TeacherAssignmentsTab } from "@/components/staff/TeacherAssignmentsTab"
 import { UserInvitationForm } from "@/components/admin/UserInvitationForm";
 import { Users, UserCheck, Building2, BookOpen } from "lucide-react";
 import { FeatureGate } from "@/components/ui/FeatureGate";
-import { usePermission } from "@/lib/rbac";
+import { useCapabilities } from "@/hooks/useCapabilities";
 
 const Staff = () => {
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
   const { data: stats } = useStaffStats();
-  const canManageStaff = usePermission("manage_staff");
+  const { canPerformAction } = useCapabilities();
+  const canManageStaff = canPerformAction("manage_staff");
 
   return (
     <div className="space-y-6 sm:space-y-6">

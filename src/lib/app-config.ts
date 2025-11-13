@@ -130,7 +130,7 @@ let activeConfig: AppConfig = defaultConfig;
 /**
  * Initialize configuration (can be extended to load from env or database)
  */
-export function initializeAppConfig(rawConfig: Partial<AppConfig>): AppConfig {
+export function initializeAppConfig(rawConfig: Partial<AppConfig> = {}): AppConfig {
   const sanitizedConfig = {
     ...defaultConfig,
     ...rawConfig,

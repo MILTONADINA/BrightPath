@@ -9,13 +9,28 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
-import { renderWithProviders } from "../utils/test-utils";
-import { beforeAll, afterAll, afterEach } from 'vitest';
-import { server } from '../mocks/server'; // MSW server
-import { useAuth } from '@/contexts/AuthContext';
-
 // Extend expect with jest-axe matchers
 expect.extend(toHaveNoViolations);
+
+// Helper to render with providers
+const renderWithProviders = (component: React.ReactElement) => {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+        refetchOnWindowFocus: false,
+      },
+    },
+  });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        {component}
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+};
 
 // Mock Supabase client
 vi.mock('@/integrations/supabase/client.ts', () => ({
@@ -59,12 +74,6 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/components/ui/theme-provider', () => ({
   ThemeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
-
-vi.mock('@/contexts/AuthContext');
-
-beforeAll(() => server.listen());
-afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
 
 describe('Route Accessibility Tests', () => {
   describe('/auth route', () => {

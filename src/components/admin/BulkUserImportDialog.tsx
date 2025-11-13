@@ -519,7 +519,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
       Email: c.email,
       Username: c.username,
       "Temporary Password": c.temporaryPassword,
-      "Login URL": `${window.location.origin}/accept-invite`,
+      "Login URL": `${window.location.origin}/accept-invitation`,
     }));
 
     const ws = utils.json_to_sheet(credentialData);

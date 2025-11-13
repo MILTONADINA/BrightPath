@@ -61,15 +61,11 @@ export default function UserInvitations() {
     }
   };
 
-  const handleCopyLink = async (token: string) => {
-    const link = `${window.location.origin}/accept-invite?token=${token}`;
-    await navigator.clipboard.writeText(link);
-    setCopiedLink(token);
-    setTimeout(() => setCopiedLink(null), 2000);
-    toast({
-      title: "Copied!",
-      description: "Invitation link copied to clipboard",
-    });
+  const handleCopyLink = (token: string) => {
+    if (!token) return;
+    const link = `${window.location.origin}/accept-invitation?token=${token}`;
+    navigator.clipboard.writeText(link);
+    toast({ title: "Success", description: "Invitation link copied to clipboard." });
   };
 
   const handleCancel = async (invitationId: string) => {
@@ -103,7 +99,7 @@ export default function UserInvitations() {
   // Analytics calculations
   const analytics = useMemo(() => {
     if (!invitations) return { total: 0, pending: 0, accepted: 0, expired: 0, cancelled: 0 };
-    
+
     return {
       total: invitations.length,
       pending: invitations.filter(i => i.status === 'pending' && new Date(i.expires_at) > new Date()).length,
@@ -115,7 +111,7 @@ export default function UserInvitations() {
 
   const getStatusBadge = (status: string, expiresAt: string) => {
     const isExpired = new Date(expiresAt) < new Date();
-    
+
     if (status === "accepted") {
       return <Badge className="bg-green-500"><CheckCircle className="h-3 w-3 mr-1" />Accepted</Badge>;
     }
@@ -253,7 +249,7 @@ export default function UserInvitations() {
                 <>
                   <div className="mt-4 p-3 bg-muted rounded-md">
                     <p className="text-sm font-mono break-all">
-                      Invitation Link: {window.location.origin}/accept-invite?token={invitation.invitation_token}
+                      Invitation Link: {window.location.origin}/accept-invitation?token={invitation.invitation_token}
                     </p>
                   </div>
                   <div className="mt-3 flex gap-2">

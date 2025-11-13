@@ -147,29 +147,26 @@ const handler = async (req: Request): Promise<Response> => {
     // Send deputy principal invite if provided
     if (deputy_email && deputy_email !== user.email) {
       try {
+        // Generate a unique token for the invitation
         const inviteToken = crypto.randomUUID();
-        const inviteUrl = `${Deno.env.get("SUPABASE_URL")}/auth/accept-invite?token=${inviteToken}&school=${school.id}&role=deputy_principal`;
+        const inviteUrl = `${Deno.env.get("SUPABASE_URL")}/auth/accept-invitation?token=${inviteToken}&school=${school.id}&role=deputy_principal`;
 
-        await resend.emails.send({
-          from: "SchoolHub <onboarding@resend.dev>",
-          to: [deputy_email],
-          subject: `You've been invited to ${school_name}`,
-          html: `
-            <!DOCTYPE html>
-            <html>
-              <body style="font-family: sans-serif; line-height: 1.6;">
-                <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
-                  <h2>You've been invited as Deputy Principal</h2>
-                  <p>${user.user_metadata.full_name} has invited you to join <strong>${school_name}</strong> as Deputy Principal.</p>
-                  <p><a href="${inviteUrl}" style="background: #0F766E; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; margin: 20px 0;">Accept Invitation</a></p>
-                  <p style="color: #69717D; font-size: 14px;">This link is valid for 7 days.</p>
-                </div>
-              </body>
-            </html>
-          `,
+        // 4. Send Invitation
+        const { error: inviteError } = await supabase.functions.invoke("send-invitation-email", {
+          body: {
+            to: deputy_email,
+            schoolName: school_name,
+            inviterName: user.user_metadata.full_name,
+            inviteUrl: inviteUrl,
+          },
         });
 
-        console.log("Deputy principal invite sent to:", deputy_email);
+        if (inviteError) {
+          console.error("Error sending deputy invite:", inviteError);
+          // Don't fail the request
+        } else {
+          console.log("Deputy principal invite sent to:", deputy_email);
+        }
       } catch (emailError) {
         console.error("Error sending deputy invite:", emailError);
         // Don't fail the request

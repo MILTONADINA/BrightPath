@@ -12,8 +12,7 @@ process.env.VITE_STORAGE_ENCRYPTION_KEY = process.env.VITE_STORAGE_ENCRYPTION_KE
 
 export default defineConfig({
   testDir: './src/tests/e2e',
-  // Temporarily exclude mobile tests (require test.use() refactoring)
-  testIgnore: ['**/mobile-*.spec.ts', '**/pwa-install.spec.ts'],
+  // Mobile tests are now enabled
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -51,14 +50,28 @@ export default defineConfig({
       use: { ...devices['Desktop Safari'] },
     },
 
-    // Mobile
+    // Mobile Browsers
     {
-      name: 'Mobile Chrome',
+      name: 'Mobile Chrome - Pixel 5',
       use: { ...devices['Pixel 5'] },
     },
     {
-      name: 'Mobile Safari',
-      use: { ...devices['iPhone 12'] },
+      name: 'Mobile Chrome - Small',
+      use: { ...devices['Galaxy S9+'] },
+    },
+    {
+      name: 'Mobile Safari - iPhone 14',
+      use: { ...devices['iPhone 14'] },
+    },
+
+    // Tablet Browsers
+    {
+      name: 'Tablet Chrome - iPad',
+      use: { ...devices['iPad (gen 7)'] },
+    },
+    {
+      name: 'Tablet Safari - iPad Mini',
+      use: { ...devices['iPad Mini'] },
     },
   ],
 

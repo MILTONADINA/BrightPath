@@ -4,7 +4,17 @@
  * Enables per-schema isolation without rewriting 100+ queries
  */
 
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
+
+/**
+ * NOTE (V1 IMPLEMENTATION):
+ * This system is architected to support multiple tenancy models (shared, per_schema).
+ * However, the current V1 implementation ONLY supports the 'shared' schema model.
+ * This resolver fetches the `isolation_type`, but the data access layer does not
+ * yet implement the schema-switching logic required for 'per_schema' isolation.
+ */
+
+export type IsolationType = "shared" | "per_schema" | "per_database";
 
 export interface TenantInfo {
   tenantId: string;

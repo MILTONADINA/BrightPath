@@ -26,7 +26,7 @@ vi.mock("@/integrations/supabase/client.ts", () => {
       from: (table: string) => {
         if (table === "security_audit_log") {
           return {
-            insert: (...args: any[]) => mockInsertFn(...args),
+            insert: (...args: unknown[]) => mockInsertFn(...args),
           };
         }
         if (table === "profiles") {
@@ -44,7 +44,7 @@ vi.mock("@/integrations/supabase/client.ts", () => {
         return { insert: vi.fn(), select: vi.fn(), eq: vi.fn() };
       },
       auth: {
-        getUser: (...args: any[]) => mockGetUserFn(...args),
+        getUser: (...args: unknown[]) => mockGetUserFn(...args),
       },
     },
   };

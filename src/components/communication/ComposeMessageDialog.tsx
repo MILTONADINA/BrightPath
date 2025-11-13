@@ -85,7 +85,7 @@ export default function ComposeMessageDialog() {
           body: values.body,
           priority: values.priority || "normal",
           read: false,
-        } as any
+        } as unknown
       ]);
       if (error) throw error;
     },

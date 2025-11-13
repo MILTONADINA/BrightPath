@@ -10,7 +10,7 @@ interface ValidationError {
   row: number;
   field: string;
   message: string;
-  value?: any;
+  value?: unknown;
 }
 
 interface ValidationResult {
@@ -194,7 +194,7 @@ serve(async (req) => {
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Validation error:', error);
     return new Response(JSON.stringify({ error: error?.message || 'Validation failed' }), {
       status: 400,

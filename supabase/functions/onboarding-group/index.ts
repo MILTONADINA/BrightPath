@@ -251,7 +251,7 @@ const handler = async (req: Request): Promise<Response> => {
       JSON.stringify({ error: "Invalid action" }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error in onboarding-group:", error);
     return new Response(
       JSON.stringify({ error: error.message }),

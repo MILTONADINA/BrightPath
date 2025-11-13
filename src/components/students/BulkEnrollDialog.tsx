@@ -37,7 +37,7 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
     if (selectedStudentIds.length === students.length) {
       setSelectedStudentIds([]);
     } else {
-      setSelectedStudentIds(students.map((s: any) => s.id));
+      setSelectedStudentIds(students.map((s: unknown) => s.id));
     }
   };
 
@@ -110,7 +110,7 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
             </div>
             <ScrollArea className="h-[300px] border rounded-md p-4">
               <div className="space-y-2">
-                {students.map((student: any) => (
+                {students.map((student: unknown) => (
                   <div
                     key={student.id}
                     className="flex items-center justify-between p-2 hover:bg-muted rounded-md"

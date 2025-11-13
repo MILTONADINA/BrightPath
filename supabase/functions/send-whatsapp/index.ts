@@ -75,7 +75,7 @@ serve(withCors(async (req) => {
       const formattedPhone = phone.replace(/\D/g, '');
 
       // Prepare message payload
-      const messagePayload: any = {
+      const messagePayload: unknown = {
         messaging_product: 'whatsapp',
         to: formattedPhone,
         type: media_url ? 'image' : 'text',

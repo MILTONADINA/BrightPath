@@ -205,7 +205,7 @@ export function useRoleNavigation() {
     }
 
     return items;
-  }, [canAccessRoute, roles, primaryRole]);
+  }, [canAccessRoute, roles, primaryRole, profile?.id, profile?.email]);
 
   return {
     navigationItems,

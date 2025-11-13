@@ -63,7 +63,7 @@ serve(async (req) => {
         continue;
       }
 
-      const filteredInvoices = overdueInvoices.filter((inv: any) => 
+      const filteredInvoices = overdueInvoices.filter((inv: unknown) => 
         tenantIds.includes(inv.tenant_id)
       );
 

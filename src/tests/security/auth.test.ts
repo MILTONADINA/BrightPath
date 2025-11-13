@@ -111,7 +111,7 @@ describe('Security Tests - Authentication', () => {
   describe('Rate Limiting', () => {
     it('should rate limit authentication attempts', async () => {
       const attempts = Array(10).fill(null);
-      const errors: any[] = [];
+      const errors: unknown[] = [];
 
       for (const _ of attempts) {
         const { error } = await supabase.auth.signInWithPassword({

@@ -12,7 +12,7 @@ const AUDIT_ACTIONS = {
   GDPR_REQUEST: "gdpr_request",
 } as const;
 
-async function logAuditEvent(supabaseClient: any, event: any) {
+async function logAuditEvent(supabaseClient: unknown, event: unknown) {
   try {
     await supabaseClient.from("audit_logs").insert({
       tenant_id: event.tenantId,

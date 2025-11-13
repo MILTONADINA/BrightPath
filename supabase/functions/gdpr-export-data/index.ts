@@ -11,7 +11,7 @@ const AUDIT_ACTIONS = {
   DATA_EXPORTED: "data_exported",
 } as const;
 
-async function logAuditEvent(supabaseClient: any, event: any) {
+async function logAuditEvent(supabaseClient: unknown, event: unknown) {
   try {
     await supabaseClient.from("audit_logs").insert({
       tenant_id: event.tenantId,

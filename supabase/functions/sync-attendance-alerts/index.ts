@@ -38,7 +38,7 @@ serve(withCors(async (req) => {
     }>();
 
     // Process attendance records
-    attendanceData?.forEach((record: any) => {
+    attendanceData?.forEach((record: unknown) => {
       if (!studentStats.has(record.student_id)) {
         studentStats.set(record.student_id, {
           total: 0,
@@ -80,7 +80,7 @@ serve(withCors(async (req) => {
           .single();
 
         if (student) {
-          const profile: any = student.profiles;
+          const profile: unknown = student.profiles;
           alerts.push({
             student_id: studentId,
             student_name: profile?.full_name || 'Unknown',
@@ -117,7 +117,7 @@ serve(withCors(async (req) => {
           .single();
 
         if (student) {
-          const profile: any = student.profiles;
+          const profile: unknown = student.profiles;
           alerts.push({
             student_id: studentId,
             student_name: profile?.full_name || 'Unknown',
@@ -152,7 +152,7 @@ serve(withCors(async (req) => {
         headers: { "Content-Type": "application/json" },
       }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error syncing attendance alerts:", error);
     return new Response(
       JSON.stringify({ error: error.message }),

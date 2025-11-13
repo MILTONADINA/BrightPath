@@ -57,7 +57,7 @@ describe('RBAC System', () => {
       expect(FEATURE_PERMISSIONS.record_payments).toContain('finance');
 
       // Finance should not have student management
-      expect(FEATURE_PERMISSIONS.manage_students?.includes('finance' as any)).toBeFalsy();
+      expect(FEATURE_PERMISSIONS.manage_students?.includes('finance' as unknown)).toBeFalsy();
     });
 
     it('should allow multi-stage grade workflow', () => {
@@ -86,7 +86,7 @@ describe('RBAC System', () => {
     it('should grant permission when user has required role', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         roles: [{ role: 'teacher' }],
-      } as any);
+      } as unknown);
 
       const TestComponent = () => {
         const hasPermission = usePermission('mark_attendance');
@@ -100,7 +100,7 @@ describe('RBAC System', () => {
     it('should deny permission when user lacks required role', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         roles: [{ role: 'student' }],
-      } as any);
+      } as unknown);
 
       const TestComponent = () => {
         const hasPermission = usePermission('mark_attendance');
@@ -114,7 +114,7 @@ describe('RBAC System', () => {
     it('should grant permission when user has any of multiple required roles', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         roles: [{ role: 'principal' }],
-      } as any);
+      } as unknown);
 
       const TestComponent = () => {
         const hasPermission = usePermission('manage_schools');
@@ -130,7 +130,7 @@ describe('RBAC System', () => {
     it('should grant access if user has any of the permissions', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         roles: [{ role: 'finance' }],
-      } as any);
+      } as unknown);
 
       const TestComponent = () => {
         const hasPermission = useAnyPermission(['manage_students', 'manage_fee_profiles']);
@@ -144,7 +144,7 @@ describe('RBAC System', () => {
     it('should deny access if user has none of the permissions', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         roles: [{ role: 'student' }],
-      } as any);
+      } as unknown);
 
       const TestComponent = () => {
         const hasPermission = useAnyPermission(['manage_students', 'mark_attendance']);
@@ -160,7 +160,7 @@ describe('RBAC System', () => {
     it('should grant access only if user has all permissions', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         roles: [{ role: 'admin' }],
-      } as any);
+      } as unknown);
 
       const TestComponent = () => {
         const hasPermission = useAllPermissions(['manage_students', 'manage_staff']);
@@ -174,7 +174,7 @@ describe('RBAC System', () => {
     it('should deny access if user lacks any permission', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         roles: [{ role: 'teacher' }],
-      } as any);
+      } as unknown);
 
       const TestComponent = () => {
         const hasPermission = useAllPermissions(['manage_students', 'mark_attendance']);
@@ -190,7 +190,7 @@ describe('RBAC System', () => {
     it('should render children when user has permission', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         roles: [{ role: 'admin' }],
-      } as any);
+      } as unknown);
 
       const { getByText } = render(
         <ProtectedFeature permission="manage_students">
@@ -204,7 +204,7 @@ describe('RBAC System', () => {
     it('should render fallback when user lacks permission', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         roles: [{ role: 'student' }],
-      } as any);
+      } as unknown);
 
       const { getByText } = render(
         <ProtectedFeature permission="manage_students" fallback={<div>Upgrade Required</div>}>
@@ -218,7 +218,7 @@ describe('RBAC System', () => {
     it('should render nothing when no fallback provided', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         roles: [{ role: 'student' }],
-      } as any);
+      } as unknown);
 
       const { container } = render(
         <ProtectedFeature permission="manage_students">
@@ -234,7 +234,7 @@ describe('RBAC System', () => {
     it('should allow access when user meets minimum role level', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         roles: [{ role: 'admin' }],
-      } as any);
+      } as unknown);
 
       const { getByText } = render(
         <RoleGate minimumRole="teacher">
@@ -248,7 +248,7 @@ describe('RBAC System', () => {
     it('should block access when user below minimum role level', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         roles: [{ role: 'student' }],
-      } as any);
+      } as unknown);
 
       const { container } = render(
         <RoleGate minimumRole="teacher">
@@ -262,7 +262,7 @@ describe('RBAC System', () => {
     it('should allow equal role level', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         roles: [{ role: 'teacher' }],
-      } as any);
+      } as unknown);
 
       const { getByText } = render(
         <RoleGate minimumRole="teacher">

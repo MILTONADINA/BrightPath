@@ -33,7 +33,7 @@ export interface SecurityEvent {
   tenant_id?: string;
   ip_address?: string;
   user_agent?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   severity: "low" | "medium" | "high" | "critical";
   description?: string;
 }

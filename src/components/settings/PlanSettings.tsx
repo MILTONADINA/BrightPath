@@ -278,7 +278,7 @@ export function PlanSettings() {
         currentPlan={planInstance ? {
           ...planInstance,
           tenant_id: planInstance.tenant_id || profile?.tenant_id || ''
-        } as any : null}
+        } as unknown : null}
       />
     </div>
   );

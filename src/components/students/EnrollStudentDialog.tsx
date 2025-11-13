@@ -108,7 +108,7 @@ export function EnrollStudentDialog({
                       <SelectValue placeholder="Select class section" />
                     </SelectTrigger>
                     <SelectContent>
-                      {classSections.map((section: any) => (
+                      {classSections.map((section: unknown) => (
                         <SelectItem key={section.id} value={section.id}>
                           {section.name} {section.programs?.name ? `(${section.programs.name})` : ""}
                         </SelectItem>

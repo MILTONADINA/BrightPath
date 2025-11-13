@@ -103,7 +103,7 @@ const handler = withCors(async (req: Request): Promise<Response> => {
         "Content-Type": "application/json",
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error in send-welcome-email function:", error);
     return new Response(
       JSON.stringify({ success: false, error: error.message }),

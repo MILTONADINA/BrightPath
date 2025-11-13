@@ -86,7 +86,7 @@ describe('Array Utils', () => {
     });
 
     it('handles empty arrays', () => {
-      const grouped = groupBy([], (item: any) => item.key);
+      const grouped = groupBy([], (item: unknown) => item.key);
       expect(grouped).toEqual({});
     });
 

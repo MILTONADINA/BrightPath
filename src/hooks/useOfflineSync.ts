@@ -141,7 +141,7 @@ export function useOfflineSync() {
     } finally {
       setIsSyncing(false);
     }
-  }, [queuedOperations, profile?.tenant_id, toast]);
+  }, [queuedOperations, profile?.tenant_id, toast, isSyncing]);
 
   useEffect(() => {
     // Load queued operations from secure storage

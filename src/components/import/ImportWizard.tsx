@@ -69,10 +69,10 @@ export function ImportWizard({
     return null;
   };
 
-  const cleanData = (data: unknown[]): Record<string, any>[] => {
+  const cleanData = (data: unknown[]): Record<string, unknown>[] => {
     return data.map(row => {
-      const cleaned: Record<string, any> = {};
-      Object.entries(row as Record<string, any>).forEach(([key, value]) => {
+      const cleaned: Record<string, unknown> = {};
+      Object.entries(row as Record<string, unknown>).forEach(([key, value]) => {
         let cleanedValue = value;
 
         // Trim strings

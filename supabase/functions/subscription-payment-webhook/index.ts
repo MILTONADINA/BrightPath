@@ -98,7 +98,7 @@ Deno.serve(withRateLimit(withCors(async (req) => {
         status: status === 'success' ? 'completed' : 'failed',
         paid_at: status === 'success' ? new Date().toISOString() : null,
         metadata,
-      } as any)
+      } as unknown)
       .select()
       .single()
 
@@ -117,7 +117,7 @@ Deno.serve(withRateLimit(withCors(async (req) => {
           paid_amount: newPaidAmount,
           status: newStatus,
           paid_at: newStatus === 'paid' ? new Date().toISOString() : null,
-        } as any)
+        } as unknown)
         .eq('id', invoiceId)
 
       // Log payment received
@@ -134,7 +134,7 @@ Deno.serve(withRateLimit(withCors(async (req) => {
           amount,
           method: paymentMethod,
         },
-      } as any)
+      } as unknown)
 
       // Send payment receipt email
       if (invoice.organizations?.billing_contact_email) {
@@ -174,7 +174,7 @@ Deno.serve(withRateLimit(withCors(async (req) => {
           method: paymentMethod,
           reason: metadata?.error || 'Unknown error',
         },
-      } as any)
+      } as unknown)
     }
 
     const successResponse = { success: true, payment };

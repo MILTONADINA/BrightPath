@@ -1,6 +1,6 @@
 /**
  * Type-safe error handling utilities
- * Replaces `error: any` with proper error types throughout the codebase
+ * Replaces `error: unknown` with proper error types throughout the codebase
  */
 
 /**

@@ -870,6 +870,48 @@ export type Database = {
           },
         ]
       }
+      broadcast_logs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          message_id: string
+          message_preview: string | null
+          recipient_count: number
+          rejection_reason: string | null
+          sent_at: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          message_id: string
+          message_preview?: string | null
+          recipient_count?: number
+          rejection_reason?: string | null
+          sent_at?: string | null
+          status: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          message_id?: string
+          message_preview?: string | null
+          recipient_count?: number
+          rejection_reason?: string | null
+          sent_at?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       calendar_event_attendees: {
         Row: {
           attendee_type: string
@@ -1227,6 +1269,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      communication_templates: {
+        Row: {
+          category: string
+          content: string
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          subject: string | null
+          tenant_id: string
+          updated_at: string
+          variables: Json | null
+        }
+        Insert: {
+          category: string
+          content: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          subject?: string | null
+          tenant_id: string
+          updated_at?: string
+          variables?: Json | null
+        }
+        Update: {
+          category?: string
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          subject?: string | null
+          tenant_id?: string
+          updated_at?: string
+          variables?: Json | null
+        }
+        Relationships: []
       }
       consents: {
         Row: {

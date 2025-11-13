@@ -5,7 +5,9 @@
 
 import { Database } from '@/integrations/supabase/types';
 
-// Table row types
+// ============================================
+// Core Table Row Types
+// ============================================
 export type AcademicYear = Database['public']['Tables']['academic_years']['Row'];
 export type ClassSection = Database['public']['Tables']['class_sections']['Row'];
 export type Course = Database['public']['Tables']['courses']['Row'];
@@ -23,6 +25,39 @@ export type AttendanceRecord = Database['public']['Tables']['attendance_records'
 export type NotificationTemplate = Database['public']['Tables']['notification_templates']['Row'];
 export type LibraryBook = Database['public']['Tables']['library_books']['Row'];
 export type LibraryTransaction = Database['public']['Tables']['library_transactions']['Row'];
+export type Department = Database['public']['Tables']['departments']['Row'];
+export type Staff = Database['public']['Tables']['staff']['Row'];
+export type CourseMaterial = Database['public']['Tables']['course_materials']['Row'];
+export type Receipt = Database['public']['Tables']['receipts']['Row'];
+
+// ============================================
+// Communication Types
+// ============================================
+export type Message = Database['public']['Tables']['messages']['Row'];
+export type Notification = Database['public']['Tables']['notifications']['Row'];
+export type BroadcastLog = Database['public']['Tables']['broadcast_logs']['Row'];
+export type CommunicationPermission = Database['public']['Tables']['communication_permissions']['Row'];
+
+// ============================================
+// Platform/Organization Types
+// ============================================
+export type Organization = Database['public']['Tables']['organizations']['Row'];
+export type ActivityLog = Database['public']['Tables']['activities']['Row'];
+export type AuditLog = Database['public']['Tables']['audit_logs']['Row'];
+
+// ============================================
+// Subscription/Plan Types
+// ============================================
+export type PlanTemplate = Database['public']['Tables']['plan_templates']['Row'];
+export type TenantPlan = Database['public']['Tables']['tenant_plans']['Row'];
+export type AddonCatalog = Database['public']['Tables']['addon_catalog']['Row'];
+export type TenantAddon = Database['public']['Tables']['tenant_addons']['Row'];
+export type UpgradeRequest = Database['public']['Tables']['upgrade_requests']['Row'];
+
+// ============================================
+// HOD/Delegation Types
+// ============================================
+export type DepartmentDelegation = Database['public']['Tables']['department_delegations']['Row'];
 
 // Extended types with relations
 export type ClassSectionWithProgram = ClassSection & {
@@ -74,6 +109,62 @@ export type AssessmentWithRelations = Assessment & {
 export type LibraryTransactionWithDetails = LibraryTransaction & {
   library_books: LibraryBook;
   students: StudentWithProfile;
+};
+
+export type MessageWithDetails = Message & {
+  sender?: Profile;
+  recipient_ids?: string[];
+};
+
+export type OrganizationWithDetails = Organization & {
+  billing_contact_email?: string | null;
+  billing_contact_phone?: string | null;
+  currency?: string;
+  tenants?: any[];
+};
+
+export type ActivityLogWithUser = ActivityLog & {
+  user_id?: string;
+  action: string;
+  entity_type: string;
+  entity_id?: string;
+  metadata?: any;
+};
+
+export type PlanTemplateWithFeatures = PlanTemplate & {
+  name: string;
+  tier: string;
+  price_monthly?: number;
+  price_yearly?: number;
+  features?: any;
+};
+
+export type StaffWithProfile = Staff & {
+  profiles?: Profile;
+};
+
+export type DepartmentWithHOD = Department & {
+  hod_id?: string;
+  profiles?: Profile;
+};
+
+export type CourseMaterialWithDetails = CourseMaterial & {
+  uploaded_by?: string;
+  class_section_id?: string;
+  course_id?: string;
+};
+
+export type ReceiptWithPayment = Receipt & {
+  payment_id: string;
+  receipt_number: string;
+  issued_at?: string;
+};
+
+export type DelegationWithProfiles = DepartmentDelegation & {
+  delegate_id: string;
+  delegator_id: string;
+  department_id: string;
+  permission: string;
 };
 
 // Form data types

@@ -8,12 +8,19 @@ import { useAcademicYears, useClassSections } from "@/hooks/useAcademicData";
 import { Badge } from "@/components/ui/badge";
 import { TrendingUp, Loader2, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ClassSectionWithDetails } from "@/types/database";
+
+interface EnrollmentItem {
+  id: string;
+  student_id?: string;
+  class_section_id?: string;
+}
 
 interface PromoteStudentsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  enrollments: unknown[];
-  currentClassSection: unknown;
+  enrollments: EnrollmentItem[];
+  currentClassSection: ClassSectionWithDetails;
 }
 
 export function PromoteStudentsDialog({
@@ -35,7 +42,7 @@ export function PromoteStudentsDialog({
     if (!newClassSectionId || !newAcademicYearId) return;
 
     await promoteMutation.mutateAsync({
-      enrollmentIds: enrollments.map((e: unknown) => e.id),
+      enrollmentIds: enrollments.map((e) => e.id),
       newClassSectionId,
       newAcademicYearId,
     });
@@ -107,8 +114,8 @@ export function PromoteStudentsDialog({
               </SelectTrigger>
               <SelectContent>
                 {classSections
-                  ?.filter((section: unknown) => section.id !== currentClassSection?.id)
-                  .map((section: unknown) => (
+                  ?.filter((section) => section.id !== currentClassSection?.id)
+                  .map((section) => (
                     <SelectItem key={section.id} value={section.id}>
                       {section.name}
                     </SelectItem>

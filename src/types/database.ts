@@ -167,6 +167,138 @@ export type DelegationWithProfiles = DepartmentDelegation & {
   permission: string;
 };
 
+// ============================================
+// Extended Student Types with Relations
+// ============================================
+export interface StudentWithFullProfile extends Student {
+  profiles: Profile & {
+    full_name: string;
+    email: string;
+    phone?: string | null;
+    date_of_birth?: string | null;
+    gender?: string | null;
+    address?: string | null;
+    avatar_url?: string | null;
+  };
+  enrollments?: Array<{
+    id: string;
+    class_section_id: string;
+    class_sections?: {
+      id: string;
+      name: string;
+      program_id?: string;
+    };
+  }>;
+  admission_number: string;
+  admission_date?: string | null;
+  status: string;
+  guardian_name?: string | null;
+  guardian_phone?: string | null;
+  guardian_email?: string | null;
+  guardian_relationship?: string | null;
+  medical_info?: string | null;
+}
+
+// ============================================
+// Subscription & Billing Types
+// ============================================
+export interface SubscriptionInvoice {
+  id: string;
+  tenant_id?: string | null;
+  organization_id?: string | null;
+  plan_instance_id?: string | null;
+  invoice_number: string;
+  billing_period_start: string;
+  billing_period_end: string;
+  total_amount: number;
+  paid_amount?: number | null;
+  status: string;
+  due_date?: string | null;
+  paid_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// ============================================
+// Audit & Security Types
+// ============================================
+export interface AuditLogEntry {
+  id: string;
+  tenant_id: string;
+  user_id?: string | null;
+  action: string;
+  entity_type: string;
+  entity_id?: string | null;
+  old_values?: Record<string, any> | null;
+  new_values?: Record<string, any> | null;
+  ip_address?: string | null;
+  user_agent?: string | null;
+  metadata?: Record<string, any> | null;
+  created_at: string;
+}
+
+// ============================================
+// Batch Operations Types
+// ============================================
+export interface BatchOperation {
+  id: string;
+  tenant_id: string;
+  operation_type: string;
+  entity_type: string;
+  total_records: number;
+  processed_records: number;
+  failed_records: number;
+  status: string;
+  parameters: Record<string, any>;
+  results?: Record<string, any>[] | null;
+  error_log?: Record<string, any>[] | null;
+  created_at: string;
+  started_at?: string | null;
+  completed_at?: string | null;
+  created_by?: string | null;
+}
+
+// ============================================
+// Class Section Extended Types
+// ============================================
+export interface ClassSectionWithDetails extends ClassSection {
+  name: string;
+  programs?: {
+    id: string;
+    name: string;
+  };
+}
+
+// ============================================
+// Department Extended Types
+// ============================================
+export interface DepartmentWithDetails extends Department {
+  id: string;
+  name: string;
+  code: string;
+  hod_id?: string | null;
+}
+
+// ============================================
+// Course Extended Types
+// ============================================
+export interface CourseWithDetails extends Course {
+  id: string;
+  name: string;
+  code: string;
+  programs?: {
+    id: string;
+    name: string;
+  };
+}
+
+// ============================================
+// Analytics Event Types
+// ============================================
+export interface AnalyticsEventProperties {
+  [key: string]: string | number | boolean | null | undefined;
+}
+
 // Form data types
 export type CourseFormData = {
   program_id: string;

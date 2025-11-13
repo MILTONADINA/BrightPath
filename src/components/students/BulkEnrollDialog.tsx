@@ -9,11 +9,12 @@ import { useAcademicYears, useClassSections } from "@/hooks/useAcademicData";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Users, Loader2 } from "lucide-react";
+import { StudentWithFullProfile } from "@/types/database";
 
 interface BulkEnrollDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  students: unknown[];
+  students: StudentWithFullProfile[];
 }
 
 export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDialogProps) {
@@ -37,7 +38,7 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
     if (selectedStudentIds.length === students.length) {
       setSelectedStudentIds([]);
     } else {
-      setSelectedStudentIds(students.map((s: unknown) => s.id));
+      setSelectedStudentIds(students.map((s) => s.id));
     }
   };
 
@@ -110,7 +111,7 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
             </div>
             <ScrollArea className="h-[300px] border rounded-md p-4">
               <div className="space-y-2">
-                {students.map((student: unknown) => (
+                {students.map((student) => (
                   <div
                     key={student.id}
                     className="flex items-center justify-between p-2 hover:bg-muted rounded-md"

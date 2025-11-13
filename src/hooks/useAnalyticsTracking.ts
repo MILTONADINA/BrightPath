@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { Analytics } from "@/lib/analytics";
+import { AnalyticsEventProperties } from "@/types/database";
 
 export function useAnalyticsTracking() {
   const location = useLocation();
@@ -11,9 +12,9 @@ export function useAnalyticsTracking() {
   }, [location]);
 
   return {
-    trackAction: (action: string, properties?: Record<string, unknown>) =>
+    trackAction: (action: string, properties?: AnalyticsEventProperties) =>
       Analytics.trackEvent(`action.${action}`, properties),
-    trackError: (error: string, properties?: Record<string, unknown>) =>
+    trackError: (error: string, properties?: AnalyticsEventProperties) =>
       Analytics.trackEvent("error.occurred", { error, ...properties }),
     trackPerformance: (metric: string, value: number) =>
       Analytics.trackEvent("performance.metric", { metric, value }),

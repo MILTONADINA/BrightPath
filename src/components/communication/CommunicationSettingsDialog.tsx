@@ -130,7 +130,7 @@ export function CommunicationSettingsDialog({
     
     const relevantRoles = getRelevantRoles();
     
-    return permissions.filter((perm: unknown) => {
+    return permissions.filter((perm: any) => {
       // Filter out parent-related permissions for universities
       if (!hasParents && (perm.sender_role === "parent" || perm.recipient_role === "parent")) {
         return false;

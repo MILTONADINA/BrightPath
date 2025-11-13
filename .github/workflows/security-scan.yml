@@ -46,8 +46,12 @@ jobs:
       - name: Build for CodeQL
         run: npm run build
         env:
+          CI: true
+          NODE_ENV: production
           VITE_SUPABASE_URL: http://localhost:54321
-          VITE_SUPABASE_PUBLISHABLE_KEY: test-key
+          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
+          VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
+          VITE_ENABLE_PWA: false
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3

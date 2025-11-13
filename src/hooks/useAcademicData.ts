@@ -155,9 +155,13 @@ export function useDeleteAcademicYear() {
 // ============================================================================
 
 export function useTerms(academicYearId?: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["terms", academicYearId],
+    queryKey: ["terms", profile?.tenant_id, academicYearId],
     queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+
       let query = supabase.from("terms").select(`
         id,
         academic_year_id,
@@ -167,7 +171,8 @@ export function useTerms(academicYearId?: string) {
         end_date,
         is_current,
         created_at
-      `);
+      `)
+      .eq("tenant_id", profile.tenant_id);
 
       if (academicYearId) {
         query = query.eq("academic_year_id", academicYearId);
@@ -180,17 +185,24 @@ export function useTerms(academicYearId?: string) {
       if (error) throw error;
       return data as Term[];
     },
+    enabled: !!profile?.tenant_id,
   });
 }
 
 export function useCreateTerm() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: TermInsert) => {
+    mutationFn: async (data: Omit<TermInsert, "tenant_id">) => {
+      if (!profile?.tenant_id) throw new Error("Missing tenant information");
+
       const { data: result, error } = await supabase
         .from("terms")
-        .insert(data)
+        .insert({
+          ...data,
+          tenant_id: profile.tenant_id,
+        })
         .select(`
           id,
           name,
@@ -308,12 +320,16 @@ export function useCreateProgram() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: Omit<ProgramInsert, "school_id">) => {
-      if (!profile?.school_id) throw new Error("Missing school information");
+    mutationFn: async (data: Omit<ProgramInsert, "school_id" | "tenant_id">) => {
+      if (!profile?.school_id || !profile?.tenant_id) throw new Error("Missing school or tenant information");
 
       const { data: result, error } = await supabase
         .from("programs")
-        .insert({ ...data, school_id: profile.school_id })
+        .insert({
+          ...data,
+          school_id: profile.school_id,
+          tenant_id: profile.tenant_id,
+        })
         .select()
         .maybeSingle();
 
@@ -399,12 +415,18 @@ export function useClassSections(programId?: string) {
 
 export function useCreateClassSection() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: ClassSectionInsert) => {
+    mutationFn: async (data: Omit<ClassSectionInsert, "tenant_id">) => {
+      if (!profile?.tenant_id) throw new Error("Missing tenant information");
+
       const { data: result, error } = await supabase
         .from("class_sections")
-        .insert(data)
+        .insert({
+          ...data,
+          tenant_id: profile.tenant_id,
+        })
         .select()
         .maybeSingle();
 
@@ -490,12 +512,18 @@ export function useCourses(programId?: string) {
 
 export function useCreateCourse() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: CourseInsert) => {
+    mutationFn: async (data: Omit<CourseInsert, "tenant_id">) => {
+      if (!profile?.tenant_id) throw new Error("Missing tenant information");
+
       const { data: result, error } = await supabase
         .from("courses")
-        .insert(data)
+        .insert({
+          ...data,
+          tenant_id: profile.tenant_id,
+        })
         .select()
         .maybeSingle();
 

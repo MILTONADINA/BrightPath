@@ -3,6 +3,7 @@ import { AlertTriangle, RefreshCcw, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { prodConsole } from '@/lib/production-logger';
 
 interface Props {
   children: ReactNode;
@@ -15,7 +16,7 @@ interface State {
   errorInfo: ErrorInfo | null;
 }
 
-export class ErrorBoundary extends Component<Props, State> {
+class ErrorBoundaryComponent extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
     this.state = {
@@ -34,10 +35,8 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    import('@/lib/production-logger').then(({ prodConsole }) => {
-      prodConsole.error('ErrorBoundary caught an error:', error);
-    });
-    
+    prodConsole.error('ErrorBoundary caught an error:', error);
+
     this.setState({
       error,
       errorInfo,
@@ -51,12 +50,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   logErrorToService = (error: Error, errorInfo: ErrorInfo) => {
     // Integrate with error tracking service (e.g., Sentry)
-    import('@/lib/production-logger').then(({ prodConsole }) => {
-      prodConsole.error('Error logged to monitoring service:', {
-        error: error.toString(),
-        componentStack: errorInfo.componentStack,
-        timestamp: new Date().toISOString(),
-      });
+    prodConsole.error('Error logged to monitoring service:', {
+      error: error.toString(),
+      componentStack: errorInfo.componentStack,
+      timestamp: new Date().toISOString(),
     });
   };
 
@@ -73,6 +70,7 @@ export class ErrorBoundary extends Component<Props, State> {
   };
 
   handleGoHome = () => {
+    // FIXED: Use window.location instead of navigate (ErrorBoundary is outside Router)
     window.location.href = '/dashboard';
   };
 
@@ -151,3 +149,6 @@ export class ErrorBoundary extends Component<Props, State> {
     return this.props.children;
   }
 }
+
+// FIXED: Export directly without withNavigation wrapper (ErrorBoundary is outside Router context)
+export const ErrorBoundary = ErrorBoundaryComponent;

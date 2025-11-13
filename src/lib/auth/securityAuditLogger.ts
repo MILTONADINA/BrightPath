@@ -63,9 +63,12 @@ export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
     const metadata = {
       ...event.metadata,
       timestamp: new Date().toISOString(),
-      url: window.location.href,
-      screen_resolution: `${window.screen.width}x${window.screen.height}`,
     };
+
+    if (typeof window !== 'undefined') {
+      metadata.url = window.location.href;
+      metadata.screen_resolution = `${window.screen.width}x${window.screen.height}`;
+    }
 
     // Log to database (if security_audit_log table exists)
     try {

@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { withHmacAuth } from "../_shared/hmac-auth.ts";
 import { withRateLimit, getClientIP } from "../_shared/rate-limiter-edge.ts";
 import { withRetry } from "../_shared/webhook-retry.ts";
+import { logOverpayment } from "../_shared/payment-security.ts";
 
 // Strict CORS configuration - no wildcards
 function getCorsHeaders(origin: string | null): Record<string, string> {
@@ -153,20 +154,14 @@ serve(withRateLimit(
           });
 
           // Log suspicious transaction to security audit
-          await supabase.from('security_audit_log').insert({
-            event_type: 'payment_amount_mismatch',
+          await logOverpayment({
+            invoice_id: invoice.id,
             tenant_id: invoice.tenant_id,
-            metadata: {
-              invoice_id: invoice.id,
-              payment_id: payment.id,
-              payment_amount: amount,
-              outstanding_balance: outstandingBalance,
-              overpayment: amount - outstandingBalance,
-              mpesa_receipt: mpesaReceiptNumber,
-              checkout_request_id: stkCallback.CheckoutRequestID,
-            },
-            severity: 'high',
-            description: 'M-Pesa payment amount exceeds outstanding invoice balance',
+            payment_amount: amount,
+            outstanding_balance: outstandingBalance,
+            overpayment: amount - outstandingBalance,
+            provider: "mpesa",
+            provider_reference: mpesaReceiptNumber,
           });
 
           return new Response(
@@ -206,9 +201,12 @@ serve(withRateLimit(
         }
 
         // Generate receipt with retry
+        const { data: receipt_number_data, error: rpc_error } = await supabase.rpc('generate_receipt_number', { p_tenant_id: invoice.tenant_id });
+        if (rpc_error) throw rpc_error;
+
         await withRetry(async () => {
           const { error } = await supabase.from("receipts").insert({
-            receipt_number: `RCP-${crypto.randomUUID()}`,
+            receipt_number: receipt_number_data,
             payment_id: payment.id,
             tenant_id: invoice.tenant_id,
           });

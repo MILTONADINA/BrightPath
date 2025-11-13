@@ -7,7 +7,8 @@
  * Generate a correlation ID for tracking related operations
  */
 export function generateCorrelationId(): string {
-  return `${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
+  // SECURITY: Use crypto.randomUUID for correlation IDs to ensure uniqueness and security
+  return `${Date.now()}-${crypto.randomUUID()}`;
 }
 
 /**

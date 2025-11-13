@@ -10,6 +10,7 @@ import {
   logLoginFailure,
   logLogout,
 } from "@/lib/auth/securityAuditLogger";
+import { useNavigate } from "react-router-dom";
 
 interface Profile {
   id: string;
@@ -38,8 +39,8 @@ interface AuthContextType {
   profile: Profile | null;
   roles: UserRole[];
   isLoading: boolean;
-  signUp: (email: string, password: string, fullName: string, tenantData: TenantSetupData) => Promise<{ error: unknown }>;
-  signIn: (email: string, password: string) => Promise<{ error: unknown }>;
+  signUp: (email: string, password: string, fullName: string, tenantData: TenantSetupData) => Promise<{ error: Error | null }>;
+  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   refreshToken: () => Promise<void>;
   hasRole: (role: string) => boolean;
@@ -56,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [roles, setRoles] = useState<UserRole[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const navigate = useNavigate();
 
   // Rate limiter for login attempts: 5 attempts per 15 minutes
   const loginRateLimiter = new RateLimiter('login', 5, 15 * 60 * 1000);
@@ -91,6 +93,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setIsLoading(false);
       }
+    }).catch(error => {
+      prodConsole.error("Error getting session:", error);
+      setIsLoading(false);
     });
 
     return () => subscription.unsubscribe();
@@ -116,7 +121,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .maybeSingle();
 
       if (profileError) {
-        const { prodConsole } = await import('@/lib/production-logger');
         prodConsole.error('Failed to fetch user profile:', profileError);
         setProfile(null);
       } else {
@@ -130,7 +134,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq("user_id", userId);
 
       if (rolesError) {
-        const { prodConsole } = await import('@/lib/production-logger');
         prodConsole.error('Failed to fetch user roles:', rolesError);
         setRoles([]);
       } else {
@@ -141,13 +144,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (raw === 'vendor') {
             normalized.push({ role: 'platform_admin' });
           } else if (raw) {
-            normalized.push({ role: raw as unknown as UserRole['role'] });
+            normalized.push({ role: raw as UserRole['role'] });
           }
         });
         setRoles(normalized);
       }
     } catch (error) {
-      const { prodConsole } = await import('@/lib/production-logger');
       prodConsole.error('Error fetching user data:', error);
       setProfile(null);
       setRoles([]);
@@ -156,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const signUp = async (email: string, password: string, fullName: string, tenantData: TenantSetupData) => {
+  const signUp = async (email: string, password: string, fullName: string, tenantData: TenantSetupData): Promise<{ error: Error | null }> => {
     try {
       // Sign up user
       const { data: _authData, error: authError } = await supabase.auth.signUp({
@@ -173,9 +175,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const status = ('status' in authError && typeof authError.status === 'number') ? authError.status : null;
         if (msg.includes("already") || status === 422) {
           const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
-          if (loginErr) return { error: authError };
+          if (loginErr) return { error: new Error(authError.message) };
         } else {
-          return { error: authError };
+          return { error: new Error(authError.message) };
         }
       }
 
@@ -193,7 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const { session: activeSession, error: sessionError } = await getOrCreateSession();
       if (sessionError || !activeSession) {
-        return { error: sessionError || new Error("Failed to create session after signup") };
+        return { error: sessionError ? new Error(sessionError.message) : new Error("Failed to create session after signup") };
       }
 
       // Initialize tenant, school, profile, admin role (idempotent)
@@ -206,15 +208,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         p_email: email,
       });
 
-      if (initError) return { error: initError };
+      if (initError) return { error: new Error(initError.message) };
 
       return { error: null };
     } catch (error) {
-      return { error };
+      return { error: error instanceof Error ? error : new Error(String(error)) };
     }
   };
 
-  const signIn = async (identifier: string, password: string) => {
+  const signIn = async (identifier: string, password: string): Promise<{ error: Error | null }> => {
     const identifierKey = identifier.toLowerCase();
 
     // Check rate limit
@@ -232,7 +234,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // If username, look up email
     if (!isEmail) {
       try {
-        const { data: identity } = await (supabase as unknown)
+        const { data: identity } = await supabase
           .from('user_identity')
           .select('user_id')
           .eq('canonical_username', identifier.toLowerCase())
@@ -266,7 +268,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          await (supabase as unknown)
+          await supabase
             .from('user_identity')
             .update({ last_reauth_at: new Date().toISOString() })
             .eq('user_id', user.id);
@@ -287,7 +289,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await logLoginFailure(identifier, error.message);
     }
 
-    return { error: error || null };
+    return { error: error ? new Error(error.message) : null };
   };
 
   const signOut = async () => {
@@ -311,7 +313,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
       setRoles([]);
       // Redirect to home page after sign out
-      window.location.href = "/";
+      navigate("/", { replace: true });
     }
   };
 

@@ -103,46 +103,49 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
     toast.success("Template downloaded successfully");
   };
 
+  const generateTempPassword = (): string => {
+    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
+    let password = '';
+    for (let i = 0; i < 16; i++) {
+      password += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return password;
+  };
+
   // Validate users and check for duplicates
   const validateUsers = async (users: UserRow[]): Promise<PreviewData> => {
-    const validationIssues: ValidationIssue[] = [];
-    const validUsers: UserRow[] = [];
-    const duplicateEmails: string[] = [];
-    const duplicateUsernames: string[] = [];
-    let principalExists = false;
-    let principalInImport = false;
-
     if (!profile?.tenant_id || !profile?.school_id) {
       throw new Error("Tenant or school information missing");
     }
 
-    // Check if principal already exists
-    const { data: existingPrincipals } = await supabase
-      .from('user_roles')
-      .select('user_id')
-      .eq('school_id', profile.school_id)
-      .eq('role', 'principal')
-      .limit(1);
+    // Batch fetch existing data for efficiency
+    const emails = users.map(u => u.email.toLowerCase().trim());
+    const usernames = users.map(u => u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_'));
 
-    principalExists = (existingPrincipals?.length || 0) > 0;
+    const [
+      { data: existingPrincipals },
+      { data: pendingPrincipals },
+      { data: existingProfiles },
+      { data: existingUsernames },
+      { data: existingInvitations },
+    ] = await Promise.all([
+      supabase.from('user_roles').select('user_id').eq('school_id', profile.school_id).eq('role', 'principal').limit(1),
+      supabase.from('user_invitations_v2').select('id').eq('tenant_id', profile.tenant_id).eq('role', 'principal').eq('status', 'pending').limit(1),
+      supabase.from('profiles').select('id, email').in('email', emails),
+      supabase.from('username_identities').select('canonical_username').in('canonical_username', usernames),
+      supabase.from('user_invitations_v2').select('id, email').in('email', emails).eq('status', 'pending'),
+    ]);
 
-    // Check for pending principal invitations
-    if (!principalExists) {
-      const { data: pendingPrincipals } = await supabase
-        .from('user_invitations_v2')
-        .select('id')
-        .eq('tenant_id', profile.tenant_id)
-        .eq('role', 'principal')
-        .eq('status', 'pending')
-        .limit(1);
+    const principalExists = (existingPrincipals?.length || 0) > 0 || (pendingPrincipals?.length || 0) > 0;
+    const existingProfileEmails = new Set(existingProfiles?.map(p => p.email) || []);
+    const existingUsernameSet = new Set(existingUsernames?.map(u => u.canonical_username) || []);
+    const existingInvitationEmails = new Set(existingInvitations?.map(i => i.email) || []);
 
-      principalExists = (pendingPrincipals?.length || 0) > 0;
-    }
-
-    // Collect all emails and usernames for duplicate checking
-    const emailSet = new Set<string>();
-    const usernameSet = new Set<string>();
-    const emailToRow = new Map<string, number>();
+    const validationIssues: ValidationIssue[] = [];
+    const validUsers: UserRow[] = [];
+    const duplicateEmails: string[] = [];
+    const duplicateUsernames: string[] = [];
+    let principalInImport = false;
 
     // Validate each user
     for (let i = 0; i < users.length; i++) {
@@ -173,22 +176,19 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
 
       // Check for duplicate emails in import
       const emailLower = user.email.toLowerCase().trim();
-      if (emailSet.has(emailLower)) {
+      if (existingProfileEmails.has(emailLower)) {
         duplicateEmails.push(user.email);
         validationIssues.push({
           row: rowNum,
           field: 'email',
-          message: `Duplicate email in import: ${user.email} (also found in row ${emailToRow.get(emailLower)})`,
+          message: `Duplicate email in import: ${user.email} (also found in system)`,
           severity: 'error'
         });
-      } else {
-        emailSet.add(emailLower);
-        emailToRow.set(emailLower, rowNum);
       }
 
       // Generate and check username
       const username = user.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_');
-      if (usernameSet.has(username)) {
+      if (existingUsernameSet.has(username)) {
         duplicateUsernames.push(username);
         validationIssues.push({
           row: rowNum,
@@ -196,57 +196,10 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
           message: `Duplicate username in import: ${username}`,
           severity: 'error'
         });
-      } else {
-        usernameSet.add(username);
-      }
-
-      // Check if email already exists in system
-      const { data: existingProfile } = await supabase
-        .from('profiles')
-        .select('id, email')
-        .eq('email', emailLower)
-        .maybeSingle();
-
-      if (existingProfile) {
-        validationIssues.push({
-          row: rowNum,
-          field: 'email',
-          message: `Email already registered: ${user.email}`,
-          severity: 'error'
-        });
-      }
-
-      // Check if username already exists (with error handling)
-      try {
-        const usernameValidation = await validateUsername(username);
-        if (!usernameValidation.valid) {
-          validationIssues.push({
-            row: rowNum,
-            field: 'username',
-            message: usernameValidation.error || `Username ${username} is already taken`,
-            severity: 'error'
-          });
-        }
-      } catch (usernameError: unknown) {
-        // Log but don't fail validation if username check fails
-        prodConsole.warn(`Failed to validate username for row ${rowNum}:`, usernameError);
-        validationIssues.push({
-          row: rowNum,
-          field: 'username',
-          message: `Unable to validate username: ${username}. Please check manually.`,
-          severity: 'warning'
-        });
       }
 
       // Check if email already invited
-      const { data: existingInvitation } = await supabase
-        .from('user_invitations_v2')
-        .select('id, email')
-        .eq('email', emailLower)
-        .eq('status', 'pending')
-        .maybeSingle();
-
-      if (existingInvitation) {
+      if (existingInvitationEmails.has(emailLower)) {
         validationIssues.push({
           row: rowNum,
           field: 'email',
@@ -294,9 +247,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
           const batchData = batch.map((user, i) => {
             const globalIndex = batchStart + i;
             const username = user.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_');
-            const tempPassword = Math.random().toString(36).slice(-12) +
-                                Math.random().toString(36).slice(-12).toUpperCase() +
-                                Math.random().toString(10).slice(-4);
+            const tempPassword = generateTempPassword();
 
             return {
               email: user.email,

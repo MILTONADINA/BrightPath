@@ -27,12 +27,25 @@ const AcceptInvitation = lazy(() => import("@/pages/AcceptInvitation"));
 const SchoolAdminSignup = lazy(() => import("@/pages/SchoolAdminSignup"));
 const ResumeSignup = lazy(() => import("@/pages/ResumeSignup"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
+const DashboardPage = lazy(() => import("@/pages/Dashboard"));
 
 // Import CommandMenu at route level to avoid Dialog Portal errors
 import { CommandMenu } from "@/components/navigation/CommandMenu";
 
+// Layout wrapper for public pages
+function PublicPageLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <CommandMenu />
+      <main id="main-content" tabIndex={-1}>
+        <ErrorBoundary>{children}</ErrorBoundary>
+      </main>
+    </>
+  );
+}
+
 // Layout wrapper that includes main, OnboardingGuard, and CommandMenu
-function PageLayout({ children }: { children: React.ReactNode }) {
+function ProtectedPageLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <CommandMenu />
@@ -48,17 +61,35 @@ function PageLayout({ children }: { children: React.ReactNode }) {
 export function AppRoutes() {
   const routesConfig: RouteObject[] = [
     // Public routes
-    { path: "/", element: <PageLayout><Index /></PageLayout> },
-    { path: "/auth", element: <PageLayout><Auth /></PageLayout> },
-    { path: "/about", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><About /></Suspense></PageLayout> },
-    { path: "/privacy", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><Privacy /></Suspense></PageLayout> },
-    { path: "/terms", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><Terms /></Suspense></PageLayout> },
-    { path: "/security-info", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><SecurityPage /></Suspense></PageLayout> },
-    { path: "/accept-invitation", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><AcceptInvitation /></Suspense></PageLayout> },
-    { path: "/school-admin/signup", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><SchoolAdminSignup /></Suspense></PageLayout> },
-    { path: "/resume-signup", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><ResumeSignup /></Suspense></PageLayout> },
-    { path: "/reset-password", element: <PageLayout><Suspense fallback={<LoadingSpinner />}><ResetPassword /></Suspense></PageLayout> },
-    { path: "*", element: <PageLayout><NotFound /></PageLayout> },
+    { path: "/", element: <PublicPageLayout><Index /></PublicPageLayout> },
+    { path: "/auth", element: <PublicPageLayout><Auth /></PublicPageLayout> },
+    { path: "/about", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><About /></Suspense></PublicPageLayout> },
+    { path: "/privacy", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><Privacy /></Suspense></PublicPageLayout> },
+    { path: "/terms", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><Terms /></Suspense></PublicPageLayout> },
+    { path: "/security-info", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><SecurityPage /></Suspense></PublicPageLayout> },
+    { path: "/accept-invitation", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><AcceptInvitation /></Suspense></PublicPageLayout> },
+    { path: "/school-admin/signup", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><SchoolAdminSignup /></Suspense></PublicPageLayout> },
+    { path: "/resume-signup", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><ResumeSignup /></Suspense></PublicPageLayout> },
+    { path: "/reset-password", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><ResetPassword /></Suspense></PublicPageLayout> },
+
+    // Protected Routes
+    {
+      path: "/",
+      element: <ProtectedRoute />,
+      children: [
+        {
+          path: "/dashboard",
+          element: <RoleBasedLayout />,
+          children: [
+            { index: true, element: <Suspense fallback={<LoadingSpinner />}><DashboardPage /></Suspense> },
+          ],
+        },
+        // Add other protected routes here
+      ],
+    },
+
+    { path: "/forbidden", element: <PublicPageLayout><Forbidden /></PublicPageLayout> },
+    { path: "*", element: <PublicPageLayout><NotFound /></PublicPageLayout> },
   ];
 
   return <ErrorBoundary>{useRoutes(routesConfig)}</ErrorBoundary>;

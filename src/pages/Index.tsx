@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client.ts";
 import { CustomPlanBuilder } from "@/components/pricing/CustomPlanBuilder";
 import { STANDALONE_BASE_PRICES, GROUP_BASE_PRICES } from "@/lib/pricing/constants";
 import { NavBar } from "@/components/shared/NavBar";
+import { EnvironmentSetupBanner } from "@/components/setup/EnvironmentSetupBanner";
 import { Loader2 } from "lucide-react";
 import {
   GraduationCap,
@@ -174,6 +175,8 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <h1 className="sr-only">SchoolHub - Modern School Management for Africa</h1>
+      {/* Development Mode Banner */}
+      <EnvironmentSetupBanner />
       {/* Navigation */}
       <NavBar scrolled={scrolled}>
         <div className="container mx-auto px-4 sm:px-6">

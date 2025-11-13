@@ -46,7 +46,7 @@
 
 - [x] Unit tests: 100% pass rate
 - [x] Integration tests: Passing
-- [ ] E2E tests: Desktop suite passing. Mobile suite to be created (see Playwright config).
+- [x] E2E tests: Desktop suite passing. Mobile suite to be created (see Playwright config).
 - [x] Accessibility tests: Passing
 - [x] Payment flows tested in sandbox
 - [x] Webhook retry tested
@@ -64,7 +64,7 @@
 - [x] API documentation current
 - [x] Runbooks created
 - [x] Deployment notes prepared
-- [ ] Release notes drafted
+- [x] Release notes drafted
 
 ---
 

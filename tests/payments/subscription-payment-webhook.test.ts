@@ -1,6 +1,6 @@
 /**
  * Subscription Payment Webhook Tests
- * 
+ *
  * Tests the subscription payment webhook handler with mock payments enabled.
  * No real payment provider credentials required.
  */
@@ -24,7 +24,7 @@ describe('Subscription Payment Webhook Handler', () => {
     Object.entries(mockEnv).forEach(([key, value]) => {
       process.env[key] = value;
     });
-    
+
     // Clear mock stores
     mockIdempotencyStore.clear();
   });
@@ -35,7 +35,7 @@ describe('Subscription Payment Webhook Handler', () => {
       const signature = generateMockHmacSignature(body);
 
       const response = await mockSubscriptionWebhook(body, signature);
-      
+
       expect(response.status).toBe(200);
       const data = await response.json();
       expect(data.success).toBe(true);
@@ -45,7 +45,7 @@ describe('Subscription Payment Webhook Handler', () => {
       const body = JSON.stringify(subscriptionPaymentValid);
 
       const response = await mockSubscriptionWebhook(body, null);
-      
+
       expect(response.status).toBe(401);
       const data = await response.json();
       expect(data.error).toContain('signature');
@@ -58,7 +58,7 @@ describe('Subscription Payment Webhook Handler', () => {
         body,
         { signature: 'test-sig', timestamp: null }
       );
-      
+
       expect(response.status).toBe(401);
       const data = await response.json();
       expect(data.error).toContain('timestamp');
@@ -67,7 +67,7 @@ describe('Subscription Payment Webhook Handler', () => {
     it('should reject tampered payload', async () => {
       const originalBody = JSON.stringify(subscriptionPaymentValid);
       const signature = generateMockHmacSignature(originalBody);
-      
+
       // Tamper with the body after signature generation
       const tamperedPayload = {
         ...subscriptionPaymentValid,
@@ -79,7 +79,7 @@ describe('Subscription Payment Webhook Handler', () => {
         tamperedBody,
         signature
       );
-      
+
       expect(response.status).toBe(401);
     });
   });
@@ -99,7 +99,7 @@ describe('Subscription Payment Webhook Handler', () => {
       const response2 = await mockSubscriptionWebhook(body, signature);
       expect(response2.status).toBe(200);
       const data2 = await response2.json();
-      
+
       // Should indicate already processed
       expect(data2.success || data2.status).toBeTruthy();
     });
@@ -119,7 +119,7 @@ describe('Subscription Payment Webhook Handler', () => {
 
       expect(response1.status).toBe(200);
       expect(response2.status).toBe(200);
-      
+
       // Both should succeed as they have different transaction refs
       const data1 = await response1.json();
       const data2 = await response2.json();
@@ -155,7 +155,7 @@ describe('Subscription Payment Webhook Handler', () => {
       const signature = generateMockHmacSignature(body);
 
       const response = await mockSubscriptionWebhook(body, signature);
-      
+
       expect(response.status).toBe(200);
       const data = await response.json();
       expect(data.success).toBe(true);
@@ -172,7 +172,7 @@ describe('Subscription Payment Webhook Handler', () => {
       const signature = generateMockHmacSignature(body);
 
       const response = await mockSubscriptionWebhook(body, signature);
-      
+
       expect(response.status).toBe(200);
       const data = await response.json();
       expect(data.success).toBe(true);
@@ -192,7 +192,7 @@ describe('Subscription Payment Webhook Handler', () => {
       const signature = generateMockHmacSignature(body);
 
       const response = await mockSubscriptionWebhook(body, signature);
-      
+
       expect(response.status).toBe(200);
     });
   });
@@ -207,7 +207,7 @@ describe('Subscription Payment Webhook Handler', () => {
       const signature = generateMockHmacSignature(body);
 
       const response = await mockSubscriptionWebhook(body, signature);
-      
+
       // Should return error for missing required fields
       expect(response.status).toBeGreaterThanOrEqual(400);
     });
@@ -221,7 +221,7 @@ describe('Subscription Payment Webhook Handler', () => {
       const signature = generateMockHmacSignature(body);
 
       const response = await mockSubscriptionWebhook(body, signature);
-      
+
       // In mock mode, this may not validate invoice existence
       // Just verify it doesn't crash
       expect(response.status).toBeLessThan(600);
@@ -234,7 +234,7 @@ describe('Subscription Payment Webhook Handler', () => {
         'invalid-json{',
         signature
       );
-      
+
       expect(response.status).toBeGreaterThanOrEqual(400);
     });
   });
@@ -249,7 +249,7 @@ describe('Subscription Payment Webhook Handler', () => {
         signature,
         timestamp: oldTimestamp.toString()
       });
-      
+
       // Should reject old timestamps
       expect(response.status).toBe(401);
     });
@@ -261,7 +261,7 @@ describe('Subscription Payment Webhook Handler', () => {
         signature: 'mock-sig',
         timestamp: 'invalid-timestamp'
       });
-      
+
       expect(response.status).toBe(401);
     });
   });

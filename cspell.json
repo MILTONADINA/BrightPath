@@ -69,7 +69,10 @@
     "k6",
     "playwright",
     "OWASP",
-    "unmock"
+    "unmock",
+    "HMAC",
+    "Financials",
+    "POSTHOG"
   ],
   "flagWords": [
     "hte",

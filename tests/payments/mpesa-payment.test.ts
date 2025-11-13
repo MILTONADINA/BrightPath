@@ -1,6 +1,6 @@
 /**
  * M-Pesa Payment Initiation Tests
- * 
+ *
  * Tests the M-Pesa STK Push payment initiation with mock mode.
  * No real M-Pesa credentials required.
  */
@@ -25,7 +25,7 @@ describe('M-Pesa Payment Initiation', () => {
     Object.entries(mockEnv).forEach(([key, value]) => {
       process.env[key] = value;
     });
-    
+
     mockPaymentStore.clear();
   });
 
@@ -37,7 +37,7 @@ describe('M-Pesa Payment Initiation', () => {
       };
 
       const response = await mockInitiateMpesaPayment(request, 'idempotent-key-1');
-      
+
       expect(response.status).toBe(200);
       const data = await response.json();
       expect(data.success).toBe(true);
@@ -52,7 +52,7 @@ describe('M-Pesa Payment Initiation', () => {
       };
 
       const response = await mockInitiateMpesaPayment(request, 'idempotent-key-2');
-      
+
       // Should validate phone format
       expect(response.status).toBeGreaterThanOrEqual(400);
     });
@@ -64,7 +64,7 @@ describe('M-Pesa Payment Initiation', () => {
       };
 
       const response = await mockInitiateMpesaPayment(request, null);
-      
+
       expect(response.status).toBe(400);
       const data = await response.json();
       expect(data.error || data.code).toBeDefined();
@@ -85,7 +85,7 @@ describe('M-Pesa Payment Initiation', () => {
       // Duplicate request
       const response2 = await mockInitiateMpesaPayment(request, idempotencyKey);
       expect(response2.status).toBe(409);
-      
+
       const data2 = await response2.json();
       expect(data2.success).toBe(true); // Should return cached response
     });
@@ -99,7 +99,7 @@ describe('M-Pesa Payment Initiation', () => {
       };
 
       const response = await mockInitiateMpesaPayment(request, 'key-nonexistent');
-      
+
       expect(response.status).toBe(404);
       const data = await response.json();
       expect(data.error || data.code).toBeDefined();
@@ -117,7 +117,7 @@ describe('M-Pesa Payment Initiation', () => {
         'key-paid-invoice',
         { invoiceStatus: 'paid' }
       );
-      
+
       expect(response.status).toBe(400);
       const data = await response.json();
       expect(data.error || data.code).toBeDefined();
@@ -135,7 +135,7 @@ describe('M-Pesa Payment Initiation', () => {
         'key-partial',
         { totalAmount: 10000, paidAmount: 3000 }
       );
-      
+
       expect(response.status).toBe(200);
       const data = await response.json();
       expect(data.success).toBe(true);
@@ -154,7 +154,7 @@ describe('M-Pesa Payment Initiation', () => {
       };
 
       const response = await mockInitiateMpesaPayment(request, 'key-no-config');
-      
+
       expect(response.status).toBe(400);
       const data = await response.json();
       expect(data.error || data.code).toBeDefined();
@@ -168,7 +168,7 @@ describe('M-Pesa Payment Initiation', () => {
         'invalid-json{' as unknown as Record<string, unknown>,
         'key-malformed'
       );
-      
+
       expect(response.status).toBeGreaterThanOrEqual(400);
     });
 
@@ -178,7 +178,7 @@ describe('M-Pesa Payment Initiation', () => {
       };
 
       const response = await mockInitiateMpesaPayment(request as unknown as Record<string, unknown>, 'key-missing');
-      
+
       expect(response.status).toBeGreaterThanOrEqual(400);
     });
 
@@ -193,7 +193,7 @@ describe('M-Pesa Payment Initiation', () => {
         'key-api-error',
         { simulateApiError: true }
       );
-      
+
       expect(response.status).toBeGreaterThanOrEqual(400);
     });
   });
@@ -213,7 +213,7 @@ describe('M-Pesa Payment Initiation', () => {
         'key-cors-test',
         { origin: 'https://malicious.com' }
       );
-      
+
       // In real implementation, should validate origin
       expect(response).toBeDefined();
     });
@@ -225,7 +225,7 @@ describe('M-Pesa Payment Initiation', () => {
       };
 
       const response = await mockInitiateMpesaPayment(request, 'key-xss-test');
-      
+
       // Should reject or sanitize malicious input
       expect(response.status).toBeGreaterThanOrEqual(400);
     });

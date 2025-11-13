@@ -33,8 +33,8 @@ export class MPesaProvider implements PaymentProvider {
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
     try {
-      // Generate idempotency key
-      const idempotencyKey = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
+      // SECURITY: Generate idempotency key using crypto.randomUUID for uniqueness and security
+      const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
 
       // Call Supabase Edge Function for M-Pesa STK Push
       const { data, error } = await supabase.functions.invoke("initiate-mpesa-payment", {
@@ -368,8 +368,8 @@ export class CardProvider implements PaymentProvider {
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
     try {
-      // Generate idempotency key
-      const idempotencyKey = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
+      // SECURITY: Generate idempotency key using crypto.randomUUID for uniqueness and security
+      const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
 
       // Call Supabase Edge Function for card payment (Stripe)
       const { data, error } = await supabase.functions.invoke("initiate-card-payment", {

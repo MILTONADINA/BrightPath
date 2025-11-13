@@ -3,25 +3,16 @@
  * These should be used throughout the application to ensure consistency
  */
 
-export const APP_ROLES = [
-  { value: "admin", label: "Administrator" },
-  { value: "principal", label: "Principal" },
-  { value: "teacher", label: "Teacher" },
-  { value: "hod", label: "Head of Department" },
-  { value: "exam_officer", label: "Exam Officer" },
-  { value: "finance", label: "Finance Officer" },
-  { value: "student", label: "Student" },
-  { value: "parent", label: "Parent" },
-] as const;
+import { APP_ROLES as AppRolesMap } from "@/lib/rbac-constants";
 
-export const STAFF_ROLES = [
-  { value: "admin", label: "Administrator" },
-  { value: "principal", label: "Principal" },
-  { value: "teacher", label: "Teacher" },
-  { value: "hod", label: "Head of Department" },
-  { value: "exam_officer", label: "Exam Officer" },
-  { value: "finance", label: "Finance Officer" },
-] as const;
+export const APP_ROLES = Object.values(AppRolesMap).map(role => ({
+  value: role,
+  label: role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+}));
+
+export const STAFF_ROLES = APP_ROLES.filter(role =>
+  !['student', 'parent', 'vendor'].includes(role.value)
+);
 
 export const PAYMENT_METHODS = [
   { value: "mpesa", label: "M-Pesa" },

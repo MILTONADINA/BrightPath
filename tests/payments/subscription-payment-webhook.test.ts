@@ -390,4 +390,4 @@ async function mockSubscriptionWebhook(
 }
 
 // Mock idempotency store
-const mockIdempotencyStore = new Map<string, any>();
+const mockIdempotencyStore = new Map<string, unknown>();

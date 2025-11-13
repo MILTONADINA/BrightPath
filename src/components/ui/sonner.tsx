@@ -1,9 +1,11 @@
+/* eslint-disable react-refresh/only-export-components */
 import { Toaster as Sonner, toast } from "sonner";
 import { useTheme } from "@/components/theme-provider";
 import { TOAST_PLACEMENT, TOAST_DURATION } from "@/lib/constants/toast-config";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
+ 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme();
 

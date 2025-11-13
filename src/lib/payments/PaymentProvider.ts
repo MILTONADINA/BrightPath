@@ -160,7 +160,7 @@ export class MPesaProvider implements PaymentProvider {
 
 export class MTNMoMoProvider implements PaymentProvider {
   name = "mtn_momo";
-  
+
   constructor(private config: { apiKey: string; apiUser: string; subscriptionKey: string }) {}
 
   async initiate(params: {
@@ -182,7 +182,7 @@ export class MTNMoMoProvider implements PaymentProvider {
     }
     return { success: true };
   }
-  
+
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     return { status: "success", amount: 10000, transactionId };
   }
@@ -511,7 +511,7 @@ export class BankProvider implements PaymentProvider {
     }
     return { success: true, transactionId: `bank-${params.reference}`, provider: this.name };
   }
-  
+
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     return { status: "pending", transactionId };
   }

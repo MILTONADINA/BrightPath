@@ -87,7 +87,7 @@ serve(withCors(async (req) => {
       return acc;
     }, {});
 
-    const subjectAverages = Object.entries(gradesBySubject).map(([subject, data]: [string, any]) => ({
+    const subjectAverages = Object.entries(gradesBySubject).map(([subject, data]: [string, Record<string, unknown>]) => ({
       subject,
       average: (data.total / data.count).toFixed(2),
       scores: data.scores,

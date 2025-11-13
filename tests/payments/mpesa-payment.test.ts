@@ -165,7 +165,7 @@ describe('M-Pesa Payment Initiation', () => {
   describe('Error Handling', () => {
     it('should handle malformed request body', async () => {
       const response = await mockInitiateMpesaPayment(
-        'invalid-json{' as any,
+        'invalid-json{' as unknown as Record<string, unknown>,
         'key-malformed'
       );
       
@@ -177,7 +177,7 @@ describe('M-Pesa Payment Initiation', () => {
         // Missing invoiceId and phoneNumber
       };
 
-      const response = await mockInitiateMpesaPayment(request as any, 'key-missing');
+      const response = await mockInitiateMpesaPayment(request as unknown as Record<string, unknown>, 'key-missing');
       
       expect(response.status).toBeGreaterThanOrEqual(400);
     });
@@ -236,7 +236,7 @@ describe('M-Pesa Payment Initiation', () => {
  * Mock M-Pesa payment initiation handler
  */
 async function mockInitiateMpesaPayment(
-  request: any,
+  request: Record<string, unknown>,
   idempotencyKey: string | null,
   options: {
     invoiceStatus?: string;
@@ -353,4 +353,4 @@ async function mockInitiateMpesaPayment(
 }
 
 // Mock payment store
-const mockPaymentStore = new Map<string, any>();
+const mockPaymentStore = new Map<string, unknown>();

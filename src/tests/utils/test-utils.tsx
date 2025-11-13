@@ -11,6 +11,7 @@ const queryClient = new QueryClient({
   },
 });
 
+// eslint-disable-next-line react-refresh/only-export-components
 const AllTheProviders = ({ children }: { children: React.ReactNode }) => {
   return (
     <QueryClientProvider client={queryClient}>
@@ -25,5 +26,6 @@ const customRender = (
 ) => render(ui, { wrapper: AllTheProviders, ...options });
 
 
+// eslint-disable-next-line react-refresh/only-export-components
 export * from "@testing-library/react";
 export { customRender as renderWithProviders };

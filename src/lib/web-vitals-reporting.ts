@@ -30,7 +30,7 @@ function sendToAnalytics(metric: Metric) {
 
   // Check if analytics endpoint is available
   const hasAnalyticsEndpoint = import.meta.env.VITE_ANALYTICS_ENDPOINT;
-  
+
   if (!hasAnalyticsEndpoint) {
     // No endpoint configured - log to console in dev only
     if (import.meta.env.DEV) {
@@ -41,7 +41,7 @@ function sendToAnalytics(metric: Metric) {
 
   // Send to analytics endpoint
   const endpoint = hasAnalyticsEndpoint || '/api/analytics/web-vitals';
-  
+
   if (navigator.sendBeacon) {
     const blob = new Blob([JSON.stringify(body)], { type: 'application/json' });
     navigator.sendBeacon(endpoint, blob);

@@ -22,7 +22,7 @@ export async function initSentry(): Promise<void> {
     const Sentry = await import('@sentry/react');
 
     const dsn = import.meta.env.VITE_SENTRY_DSN;
-    
+
     // Skip if DSN is not configured or is a placeholder
     if (!dsn || dsn.includes('your-sentry-dsn') || dsn.startsWith('<')) {
       if (import.meta.env.DEV) {

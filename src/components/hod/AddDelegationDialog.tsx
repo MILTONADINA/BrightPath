@@ -126,7 +126,7 @@ export function AddDelegationDialog({
 
       const { error } = await supabase
         .from("department_delegations")
-        .insert([insertData as unknown]);
+        .insert([insertData as any]);
 
       if (error) throw error;
     },
@@ -173,7 +173,7 @@ export function AddDelegationDialog({
                 <SelectValue placeholder="Select staff member" />
               </SelectTrigger>
               <SelectContent>
-                {departmentStaff?.map((staff: unknown) => (
+                {departmentStaff?.map((staff: any) => (
                   <SelectItem key={staff.user_id} value={staff.user_id}>
                     {staff.profiles.full_name} ({staff.profiles.email})
                   </SelectItem>

@@ -133,7 +133,7 @@ export function AssessmentsTab() {
                   ))}
                 </SelectContent>
               </Select>
-              <FeatureGate permission="create_assessments">
+              <FeatureGate action="create_assessments">
                 <Button onClick={() => {
                   setEditingAssessment(null);
                   setIsCreateDialogOpen(true);

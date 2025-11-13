@@ -1,0 +1,58 @@
+name: Branch Protection Verification
+
+on:
+  schedule:
+    # Run weekly on Monday at 9 AM UTC
+    - cron: '0 9 * * 1'
+  workflow_dispatch: # Allow manual trigger
+
+jobs:
+  check-protection:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Check if main branch is protected
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: branch } = await github.rest.repos.getBranch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              branch: 'main'
+            });
+
+            const protection = branch.protected;
+            
+            if (!protection) {
+              core.setFailed('⚠️ CRITICAL: Main branch is NOT protected! Enable branch protection immediately.');
+              
+              // Create an issue to track this
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: '🚨 CRITICAL: Main Branch Not Protected',
+                body: `## ⚠️ Security Alert
+                
+                The main branch is currently **NOT protected**.
+                
+                ### Risks:
+                - Accidental force pushes can destroy history
+                - Branch can be deleted
+                - Untested code can be merged
+                
+                ### Action Required:
+                1. Go to: Settings → Branches
+                2. Add protection rule for \`main\`
+                3. Enable: PR required, status checks, block force push
+                
+                ### Documentation:
+                See \`GITHUB-BRANCH-PROTECTION-SETUP.md\` for complete guide.
+                
+                **Priority:** 🔴 HIGH
+                **Time to Fix:** 5 minutes`,
+                labels: ['security', 'critical', 'configuration']
+              });
+            } else {
+              console.log('✅ Main branch is protected');
+            }
+

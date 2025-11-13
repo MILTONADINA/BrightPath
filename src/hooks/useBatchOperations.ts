@@ -2,23 +2,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { BatchOperation as BatchOperationType } from "@/types/database";
 
-export interface BatchOperation {
-  id: string;
-  tenant_id: string;
-  operation_type: string;
-  entity_type: string;
-  total_records: number;
-  processed_records: number;
-  failed_records: number;
-  status: "pending" | "processing" | "completed" | "failed" | "cancelled";
-  parameters: unknown;
-  results: unknown[];
-  error_log: unknown[];
-  created_at: string;
-  started_at?: string;
-  completed_at?: string;
-}
+export type BatchOperation = BatchOperationType;
 
 export function useBatchOperations() {
   const { profile } = useAuth();
@@ -35,7 +21,7 @@ export function useBatchOperations() {
         .limit(50);
 
       if (error) throw error;
-      return (data || []) as unknown as BatchOperation[];
+      return (data || []) as BatchOperation[];
     },
   });
 
@@ -44,11 +30,11 @@ export function useBatchOperations() {
       operation_type: string;
       entity_type: string;
       total_records: number;
-      parameters: unknown;
+      parameters: Record<string, any>;
     }) => {
       const { data, error } = await supabase
         .from("batch_operations")
-        .insert([{ ...params, tenant_id: profile?.tenant_id || "", status: "pending" }])
+        .insert([{ ...params, tenant_id: profile?.tenant_id || "", status: "pending" as const }])
         .select()
         .single();
 

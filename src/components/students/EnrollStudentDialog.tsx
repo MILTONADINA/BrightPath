@@ -20,6 +20,7 @@ import { useCreateEnrollment } from "@/hooks/useEnrollments";
 import { useAcademicYears, useClassSections } from "@/hooks/useAcademicData";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
+import { ClassSectionWithDetails } from "@/types/database";
 
 interface EnrollStudentDialogProps {
   open: boolean;
@@ -108,7 +109,7 @@ export function EnrollStudentDialog({
                       <SelectValue placeholder="Select class section" />
                     </SelectTrigger>
                     <SelectContent>
-                      {classSections.map((section: unknown) => (
+                      {classSections.map((section: ClassSectionWithDetails) => (
                         <SelectItem key={section.id} value={section.id}>
                           {section.name} {section.programs?.name ? `(${section.programs.name})` : ""}
                         </SelectItem>

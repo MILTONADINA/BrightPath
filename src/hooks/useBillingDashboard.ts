@@ -2,17 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
 import { subDays, startOfMonth, endOfMonth } from "date-fns";
-
-interface SubscriptionInvoice {
-  id: string;
-  tenant_id?: string;
-  organization_id?: string;
-  status: string;
-  total_amount: number;
-  paid_amount?: number;
-  created_at: string;
-  due_date?: string;
-}
+import { SubscriptionInvoice } from "@/types/database";
 
 export function useBillingDashboard() {
   const { profile } = useAuth();
@@ -22,7 +12,7 @@ export function useBillingDashboard() {
     queryKey: ["billing-dashboard-stats", profile?.tenant_id],
     queryFn: async () => {
       // Fetch all invoices with pagination
-      let allInvoices: unknown[] = [];
+      let allInvoices: SubscriptionInvoice[] = [];
       let from = 0;
       const pageSize = 1000;
       let hasMore = true;

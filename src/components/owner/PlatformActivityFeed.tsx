@@ -19,7 +19,7 @@ export function PlatformActivityFeed() {
         .limit(20);
 
       if (error) throw error;
-      return (data || []).map((log: any) => ({
+      return (data || []).map((log: unknown) => ({
         id: log.id,
         action: log.action,
         entity_type: log.entity_type,

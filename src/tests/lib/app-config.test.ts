@@ -10,7 +10,7 @@ describe('App Configuration', () => {
   describe('initializeAppConfig', () => {
     it('should return default configuration', () => {
       const config = initializeAppConfig();
-      
+
       expect(config.cache.cleanupIntervalMs).toBe(300000);
       expect(config.websocket.maxReconnectAttempts).toBe(5);
       expect(config.ui.debounceMs).toBe(300);
@@ -24,7 +24,7 @@ describe('App Configuration', () => {
         cache: { cleanupIntervalMs: 60000, defaultTtlMs: 300000 },
         ui: { debounceMs: 500, throttleMs: 100, phonePlaceholder: '+254 7XX XXX XXX' },
       });
-      
+
       expect(config.cache.cleanupIntervalMs).toBe(60000);
       expect(config.ui.debounceMs).toBe(500);
       expect(config.retry.maxRetries).toBe(3); // Should keep default
@@ -34,7 +34,7 @@ describe('App Configuration', () => {
       const config = initializeAppConfig({
         cache: { cleanupIntervalMs: 30000, defaultTtlMs: 300000 }, // Less than min
       });
-      
+
       // Should clamp to minimum value
       expect(config.cache.cleanupIntervalMs).toBe(60000);
     });
@@ -44,7 +44,7 @@ describe('App Configuration', () => {
     it('should return current active configuration', () => {
       initializeAppConfig({ ui: { debounceMs: 200, throttleMs: 100, phonePlaceholder: '+254 7XX XXX XXX' } });
       const config = getAppConfig();
-      
+
       expect(config.ui.debounceMs).toBe(200);
     });
   });
@@ -54,7 +54,7 @@ describe('App Configuration', () => {
       const updated = updateAppConfig({
         retry: { maxRetries: 5, baseDelayMs: 2000 },
       });
-      
+
       expect(updated.retry.maxRetries).toBe(5);
       expect(updated.retry.baseDelayMs).toBe(2000);
     });
@@ -63,7 +63,7 @@ describe('App Configuration', () => {
       const config = updateAppConfig({
         db: { queryLimit: 50000, batchSize: 100 }, // Exceeds max
       });
-      
+
       // Should keep previous valid config if validation fails
       expect(config.db.queryLimit).toBe(1000);
     });
@@ -74,19 +74,19 @@ describe('App Configuration', () => {
       const config = initializeAppConfig({
         cache: { cleanupIntervalMs: 0, defaultTtlMs: 300000 }, // Below minimum
       });
-      
+
       expect(config.cache.cleanupIntervalMs).toBe(60000); // Clamped to minimum
     });
 
     it('should enforce maximum values', () => {
       const config = initializeAppConfig({
-        websocket: { 
+        websocket: {
           maxReconnectAttempts: 100, // Exceeds max of 20
           maxReconnectDelayMs: 30000,
           reconnectBaseDelayMs: 1000
         },
       });
-      
+
       expect(config.websocket.maxReconnectAttempts).toBe(5); // Fallback to default
     });
 
@@ -94,7 +94,7 @@ describe('App Configuration', () => {
       const config = initializeAppConfig({
         currency: { default: 'USD12', supported: ['KES', 'USD', 'GBP', 'EUR'] }, // Too long
       });
-      
+
       expect(config.currency.default).toBe('USD'); // Sliced to 3 characters
     });
   });

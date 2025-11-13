@@ -10,12 +10,13 @@ import { CommunicationSettingsDialog } from "@/components/communication/Communic
 import { MessageApprovalCard } from "@/components/communication/MessageApprovalCard";
 import { MessageSquare, FileText, Users, Send, Settings } from "lucide-react";
 import { useState } from "react";
-import { usePermission } from "@/lib/rbac";
+import { useCapabilities } from "@/hooks/useCapabilities";
 
 const Communication = () => {
   const { data: communications } = useCommunications(10);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const canManageSettings = usePermission("manage_system_settings");
+  const { canPerformAction } = useCapabilities();
+  const canManageSettings = canPerformAction("manage_system_settings");
 
   const totalSent = communications?.reduce((sum, comm) => sum + (comm._count?.sent || 0), 0) || 0;
   const totalFailed = communications?.reduce((sum, comm) => sum + (comm._count?.failed || 0), 0) || 0;

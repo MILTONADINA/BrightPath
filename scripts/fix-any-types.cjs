@@ -34,11 +34,11 @@ files.forEach(file => {
 
   // Rule 4: Replace `) => any` in function types with `) => unknown`
   content = content.replace(/\)\s*=>\s*any/g, ') => unknown');
-  
+
   // Rule 5: Replace `: any` with `: unknown` for variable/parameter types.
   // This is a more aggressive regex.
   content = content.replace(/:\s*any/g, ': unknown');
-  
+
   // Rule 6: Replace `as any` with `as unknown`
   content = content.replace(/\s+as\s+any/g, ' as unknown');
 

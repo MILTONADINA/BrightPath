@@ -36,7 +36,6 @@
 
 import { ReactNode, useState, useEffect } from "react";
 import { useCapabilities } from "@/hooks/useCapabilities";
-import { usePermission, type FEATURE_PERMISSIONS } from "@/lib/rbac";
 import { Loader2 } from "lucide-react";
 
 interface FeatureGateProps {
@@ -44,8 +43,6 @@ interface FeatureGateProps {
   featureKey?: string;
   /** Action to check (checked against role capabilities only) */
   action?: string;
-  /** Permission key from FEATURE_PERMISSIONS (legacy support for ProtectedFeature) */
-  permission?: keyof typeof FEATURE_PERMISSIONS;
   /** Content to render if access granted */
   children: ReactNode;
   /** Content to render if access denied (default: null = hide element) */
@@ -57,16 +54,11 @@ interface FeatureGateProps {
 export function FeatureGate({
   featureKey,
   action,
-  permission,
   children,
   fallback = null,
   loading = <Loader2 className="h-4 w-4 animate-spin" />,
 }: FeatureGateProps) {
   const { canUseFeature, canPerformAction } = useCapabilities();
-  // Always call hooks unconditionally - use a valid default key
-  const permissionKey = (permission ?? "enter_grades") as keyof typeof FEATURE_PERMISSIONS;
-  const permissionResult = usePermission(permissionKey);
-  const hasPermission = !!permission && permissionResult;
   const [isAllowed, setIsAllowed] = useState(false);
   const [checking, setChecking] = useState(true);
 
@@ -75,13 +67,6 @@ export function FeatureGate({
       setChecking(true);
 
       try {
-        // Legacy permission check (from ProtectedFeature)
-        if (permission) {
-          setIsAllowed(hasPermission);
-          setChecking(false);
-          return;
-        }
-
         // Feature check (role + plan)
         if (featureKey) {
           const allowed = await canUseFeature(featureKey);
@@ -92,7 +77,7 @@ export function FeatureGate({
           const allowed = canPerformAction(action);
           setIsAllowed(allowed);
         }
-        // No checks specified - allow access
+        // No checks specified - allow access by default
         else {
           setIsAllowed(true);
         }
@@ -106,7 +91,7 @@ export function FeatureGate({
     }
 
     checkAccess();
-  }, [featureKey, action, permission, hasPermission, canUseFeature, canPerformAction]);
+  }, [featureKey, action, canUseFeature, canPerformAction]);
 
   if (checking) {
     return <>{loading}</>;

@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Pencil, Trash2, FileText, CheckCircle2, Eye, XCircle } from "lucide-react";
 import { FeatureGate } from "@/components/ui/FeatureGate";
-import { usePermission } from "@/lib/rbac";
+import { useCapabilities } from "@/hooks/useCapabilities";
 import {
   Table,
   TableBody,
@@ -52,10 +52,11 @@ export function AssessmentsTab() {
   const updateStatusMutation = useUpdateAssessmentStatus();
   const navigate = useNavigate();
 
-  const canManageAssessments = usePermission("manage_assessments");
-  const canVerifyAsHOD = usePermission("verify_grades_hod");
-  const canVerifyAsExam = usePermission("verify_grades_exam");
-  const canRelease = usePermission("release_grades");
+  const { canPerformAction } = useCapabilities();
+  const canManageAssessments = canPerformAction("manage_assessments");
+  const canVerifyAsHOD = canPerformAction("verify_grades_hod");
+  const canVerifyAsExam = canPerformAction("verify_grades_exam");
+  const canRelease = canPerformAction("release_grades");
 
   const verifyHODMutation = useVerifyAsHOD();
   const verifyExamMutation = useVerifyAsExamOfficer();

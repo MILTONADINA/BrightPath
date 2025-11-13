@@ -119,7 +119,7 @@ export function GroupConfigurationStep({ onNext, onSkip }: OnboardingStepProps) 
       }
     };
     loadUserCurrency();
-     
+
     // setValue is stable from react-hook-form and doesn't need to be in deps
   }, [setValue]);
 

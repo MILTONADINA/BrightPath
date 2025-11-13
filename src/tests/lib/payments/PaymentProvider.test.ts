@@ -195,6 +195,22 @@ describe("Payment Providers", () => {
       expect(result.success).toBe(false);
       expect(result.error).toContain("Phone number is required");
     });
+
+    it("should return false for unsupported currency in MTN MoMo", async () => {
+      const paymentDetails = {
+        invoiceId: "inv_123",
+        amount: 1000,
+        currency: "USD", // Unsupported
+        description: "Test payment",
+        customer: {
+          name: "Test User",
+          email: "test@example.com",
+        },
+        provider: "mtn",
+      };
+      const result = await provider.processPayment(paymentDetails);
+      expect(result.success).toBe(false);
+    });
   });
 
   describe("CardProvider", () => {

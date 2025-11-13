@@ -1,22 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { query } from "@/lib/supabase-query";
+import { ActivityLogWithUser } from "@/types/database";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { formatDistanceToNow } from "date-fns";
 import { Activity, Users, Building2, DollarSign, GraduationCap, Settings } from "lucide-react";
-
-interface AuditLog {
-  id: string;
-  action: string;
-  entity_type: string;
-  entity_id: string | null;
-  user_id: string | null;
-  tenant_id: string | null;
-  metadata?: { description?: string } & Record<string, unknown>;
-  created_at: string;
-}
 
 export function PlatformActivityFeed() {
   const { data: activities, isLoading } = useQuery({
@@ -29,7 +19,7 @@ export function PlatformActivityFeed() {
         .limit(20);
 
       if (error) throw error;
-      return (data || []).map((log: unknown) => ({
+      return (data || []).map((log: any) => ({
         id: log.id,
         action: log.action,
         entity_type: log.entity_type,
@@ -38,7 +28,7 @@ export function PlatformActivityFeed() {
         tenant_id: log.tenant_id,
         metadata: (log.metadata || {}) as { description?: string } & Record<string, unknown>,
         created_at: log.created_at,
-      })) as AuditLog[];
+      })) as ActivityLogWithUser[];
     },
   });
 
@@ -102,7 +92,7 @@ export function PlatformActivityFeed() {
             </div>
           ) : (
             <div className="space-y-4">
-              {activities.map((activity, index) => (
+              {activities.map((activity: ActivityLogWithUser, index: number) => (
                 <div key={activity.id}>
                   <div className="flex items-start gap-3">
                     <div className="mt-1 flex-shrink-0">

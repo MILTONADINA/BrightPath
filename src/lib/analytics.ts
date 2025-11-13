@@ -3,6 +3,7 @@
  */
 
 import { supabase } from "@/integrations/supabase/client.ts";
+import { prodConsole } from "@/lib/production-logger";
 
 interface AnalyticsEventProperties {
   [key: string]: string | number | boolean | null | undefined;
@@ -17,7 +18,6 @@ interface TrackEventOptions {
 
 class AnalyticsService {
   private sessionId: string;
-  private static events: unknown[] = []; // Keep for backwards compat
 
   constructor() {
     this.sessionId = this.getOrCreateSessionId();
@@ -59,11 +59,9 @@ class AnalyticsService {
 
       // Also log to console in development
       if (import.meta.env.DEV) {
-        const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.warn(`[Analytics] ${eventName}`, properties);
       }
     } catch (error) {
-      const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Failed to track analytics event:", error);
     }
   }
@@ -213,68 +211,6 @@ class AnalyticsService {
       { duration_ms: durationMs, microtask_completed: microtaskCompleted },
       { correlationId }
     );
-  }
-
-  // Legacy methods (static for backwards compatibility)
-  static trackPageView(pathname: string) {
-    const instance = new AnalyticsService();
-    instance.trackEvent("page.viewed", { pathname });
-  }
-
-  static trackAction(action: string, target: string, properties?: Record<string, unknown>) {
-    const instance = new AnalyticsService();
-    instance.trackEvent(`action.${action}`, { target, ...properties });
-  }
-
-  static trackError(error: Error, context?: string) {
-    const instance = new AnalyticsService();
-    instance.trackEvent("error.occurred", {
-      message: error.message,
-      stack: error.stack,
-      context,
-    });
-  }
-
-  static trackPerformance(metric: string, value: number, unit: string = "ms") {
-    const instance = new AnalyticsService();
-    instance.trackEvent("performance.metric", { metric, value, unit }).catch(async (error) => {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error("Performance tracking error:", error);
-    });
-  }
-
-  // Instance version for backwards compatibility
-  trackPageView(pathname: string) {
-    return this.trackEvent("page.viewed", { pathname });
-  }
-
-  trackAction(action: string, properties?: AnalyticsEventProperties) {
-    return this.trackEvent(`action.${action}`, properties);
-  }
-
-  trackError(error: string, properties?: AnalyticsEventProperties) {
-    return this.trackEvent("error.occurred", { error, ...properties });
-  }
-
-  trackPerformance(metric: string, value: number) {
-    return this.trackEvent("performance.metric", { metric, value });
-  }
-
-  static track(name: string, category: string, properties?: Record<string, unknown>) {
-    const instance = new AnalyticsService();
-    instance.trackEvent(name, { category, ...properties });
-  }
-
-  static getEvents() {
-    return [...AnalyticsService.events];
-  }
-
-  static clearEvents() {
-    AnalyticsService.events = [];
-  }
-
-  static getEventsByCategory(category: string) {
-    return AnalyticsService.events.filter((e: unknown) => e.category === category);
   }
 }
 

@@ -1,7 +1,7 @@
 {
-  "name": "vite_react_shadcn_ts",
+  "name": "schoolhub",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "engines": {
     "node": ">=20",
@@ -22,7 +22,8 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:web-vitals": "playwright test --grep 'web vitals' || echo 'Web Vitals tests not yet implemented'",
-    "validate:deployment": "node scripts/validate-deployment-checklist.cjs"
+    "validate:deployment": "node scripts/validate-deployment-checklist.cjs",
+    "check:env": "node scripts/check-environment.cjs"
   },
   "dependencies": {
     "@axe-core/react": "^4.11.0",
@@ -85,7 +86,7 @@
     "terser": "^5.44.0",
     "vaul": "^0.9.9",
     "web-vitals": "^3.5.0",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.2/xlsx-0.20.2.tgz",
+    "xlsx": "^0.18.5",
     "zod": "^3.25.76"
   },
   "devDependencies": {

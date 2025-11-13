@@ -4,6 +4,7 @@
  */
 
 import { z } from 'zod';
+import { prodConsole } from './production-logger';
 
 // Environment-based configuration schema
 const configSchema = z.object({
@@ -198,7 +199,7 @@ let runtimeConfig: AppConfig = { ...defaultConfig };
  * Initialize configuration with custom values
  * Should be called early in the application lifecycle
  */
-export async function initializeConfig(customConfig?: Partial<AppConfig>): Promise<AppConfig> {
+export function initializeConfig(customConfig?: Partial<AppConfig>): AppConfig {
   try {
     const merged = {
       ...defaultConfig,
@@ -236,7 +237,6 @@ export async function initializeConfig(customConfig?: Partial<AppConfig>): Promi
     runtimeConfig = configSchema.parse(merged);
     return runtimeConfig;
   } catch (error) {
-    const { prodConsole } = await import('./production-logger');
     prodConsole.error('Configuration validation failed:', error);
     throw new Error('Invalid configuration');
   }
@@ -259,8 +259,8 @@ export function getConfigSection<K extends keyof AppConfig>(section: K): AppConf
 /**
  * Update configuration at runtime (use sparingly)
  */
-export async function updateConfig(updates: Partial<AppConfig>): Promise<void> {
-  runtimeConfig = await initializeConfig(updates);
+export function updateConfig(updates: Partial<AppConfig>): void {
+  runtimeConfig = initializeConfig(updates);
 }
 
 // DO NOT auto-initialize to prevent circular dependencies

@@ -23,7 +23,7 @@ filesToSuppress.forEach(file => {
   const filePath = path.join(projectRoot, file);
   if (fs.existsSync(filePath)) {
     let content = fs.readFileSync(filePath, 'utf8');
-    
+
     // Only add if not already present
     if (!content.includes('eslint-disable react-refresh/only-export-components')) {
       content = eslintComment + content;

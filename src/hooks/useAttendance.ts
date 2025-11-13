@@ -56,54 +56,27 @@ export function useAttendanceSessions(
     queryFn: async () => {
       if (!profile?.school_id) return [];
 
-      let query = supabase
-        .from("attendance_sessions")
-        .select(`
-          *,
-          class_sections!inner(
-            name,
-            programs(name)
-          ),
-          courses(name, code)
-        `);
-
-      if (classSectionId) {
-        query = query.eq("class_section_id", classSectionId);
-      }
-
-      if (date) {
-        query = query.eq("date", date);
-      }
-
-      const { data, error } = await query.order("date", { ascending: false });
+      const { data, error } = await supabase.rpc('get_sessions_with_counts', {
+        p_school_id: profile.school_id,
+        p_class_section_id: classSectionId || null,
+        p_date: date || null,
+      });
 
       if (error) throw error;
 
-      // Count attendance records for each session
-      const sessionsWithCounts = await Promise.all(
-        (data || []).map(async (session) => {
-          const { data: records } = await supabase
-            .from("attendance_records")
-            .select("status")
-            .eq("session_id", session.id);
-
-          const present = records?.filter((r) => r.status === "present").length || 0;
-          const absent = records?.filter((r) => r.status === "absent").length || 0;
-          const late = records?.filter((r) => r.status === "late").length || 0;
-
-          return {
-            ...session,
-            _count: {
-              records: records?.length || 0,
-              present,
-              absent,
-              late,
-            },
-          };
-        })
-      );
-
-      return sessionsWithCounts as AttendanceSessionWithDetails[];
+      return (data || []).map(session => ({
+        id: session.session_id,
+        date: session.session_date,
+        session_type: session.session_type,
+        class_sections: { name: session.class_name },
+        courses: { name: session.course_name },
+        _count: {
+          records: session.total_records,
+          present: session.present_count,
+          absent: session.absent_count,
+          late: session.late_count,
+        },
+      })) as AttendanceSessionWithDetails[];
     },
     enabled: !!profile?.school_id,
   });
@@ -146,12 +119,17 @@ export function useCreateAttendanceSession() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: Omit<AttendanceSessionInsert, "taken_by">) => {
+    mutationFn: async (data: Omit<AttendanceSessionInsert, "taken_by" | "tenant_id" | "school_id">) => {
+      if (!profile?.id || !profile?.tenant_id || !profile?.school_id) {
+        throw new Error("User profile is not fully loaded");
+      }
       const { data: result, error } = await supabase
         .from("attendance_sessions")
         .insert({
           ...data,
-          taken_by: profile?.id,
+          taken_by: profile.id,
+          tenant_id: profile.tenant_id,
+          school_id: profile.school_id,
         })
         .select()
         .maybeSingle();
@@ -272,13 +250,13 @@ export function useBulkUpsertAttendance() {
     mutationFn: async (records: Omit<AttendanceRecordInsert, "tenant_id">[]) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
-      
+
       const { data: profile } = await supabase
         .from("profiles")
         .select("tenant_id")
         .eq("id", user.id)
         .single();
-      
+
       if (!profile) throw new Error("Profile not found");
 
       const recordsWithTenant = records.map(r => ({

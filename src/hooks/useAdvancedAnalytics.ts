@@ -209,11 +209,11 @@ export function usePerformanceTrends(studentId?: string, termId?: string) {
   });
 }
 
-export function useFeeCollectionAnalytics(termId?: string) {
+export function useFeeCollectionAnalytics(academicYearId?: string) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["fee-collection-analytics", profile?.tenant_id, termId],
+    queryKey: ["fee-collection-analytics", profile?.tenant_id, academicYearId],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
 
@@ -224,8 +224,8 @@ export function useFeeCollectionAnalytics(termId?: string) {
           payments(amount, status, paid_at)
         `);
 
-      if (termId) {
-        query = query.eq("term_id", termId);
+      if (academicYearId) {
+        query = query.eq("academic_year_id", academicYearId);
       }
 
       const { data, error } = await query;
@@ -378,7 +378,7 @@ export function useStudentsAtRisk() {
         .select(`
           id,
           admission_number,
-          profile:profiles!inner(
+          profiles!inner(
             full_name,
             tenant_id
           ),
@@ -386,7 +386,7 @@ export function useStudentsAtRisk() {
             class_sections(name)
           )
         `)
-        .eq("profile.tenant_id", profile?.tenant_id || "")
+        .eq("profiles.tenant_id", profile?.tenant_id || "")
         .eq("status", "active");
 
       if (!students) return [];
@@ -426,9 +426,9 @@ export function useStudentsAtRisk() {
           // Get attendance
           const { data: attendance } = await supabase
             .from("attendance_records")
-            .select("status")
+            .select("status, created_at")
             .eq("student_id", student.id)
-            .order("created_at", { ascending: false })
+            .order("date", { ascending: false })
             .limit(30);
 
           const attendanceArray = attendance || [];
@@ -714,7 +714,7 @@ export function useClassPerformanceComparison(academicYearId: string) {
 
           const averagePercentage = grades && grades.length > 0
             ? (grades.reduce((sum, g) => {
-                const percentage = (Number(g.score) / Number(g.assessments.total_marks)) * 100;
+                const percentage = (Number(g.score) / Number(g.assessments?.total_marks || 100)) * 100;
                 return sum + percentage;
               }, 0) / grades.length)
             : 0;

@@ -17,7 +17,7 @@ export function ChangePasswordPrompt() {
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (newPassword !== confirmPassword) {
       toast({
         title: "Passwords Don't Match",
@@ -37,7 +37,7 @@ export function ChangePasswordPrompt() {
       return;
     }
 
-    if (!/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) || 
+    if (!/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) ||
         !/\d/.test(newPassword) || !/[!@#$%^&*(),.?":{}|<>]/.test(newPassword)) {
       toast({
         title: "Weak Password",
@@ -60,16 +60,20 @@ export function ChangePasswordPrompt() {
       // Update profile to mark password as changed
       const userData = await supabase.auth.getUser();
       if (!userData.data.user?.id) throw new Error("User not found");
-      
+
       const { error: profileError } = await supabase
         .from('profiles')
-        .update({ 
+        .update({
           must_change_password: false,
           password_changed_at: new Date().toISOString()
         })
         .eq('id', userData.data.user.id);
 
       if (profileError) throw profileError;
+
+      // SECURITY: Explicit password memory clearing (defense in depth)
+      setNewPassword("");
+      setConfirmPassword("");
 
       toast({
         title: "Password Changed Successfully",
@@ -85,6 +89,9 @@ export function ChangePasswordPrompt() {
       });
     } finally {
       setIsChanging(false);
+      // SECURITY: Clear passwords on error too
+      setNewPassword("");
+      setConfirmPassword("");
     }
   };
 

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext.ts";
 
 export type TransferStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
 
@@ -19,9 +20,12 @@ export interface PrincipalTransferRequest {
 
 // Hook for admins to view their tenant's request
 export function useCurrentTransferRequest() {
+  const { profile } = useAuth();
   return useQuery({
-    queryKey: ["principal-transfer-current"],
+    queryKey: ["principal-transfer-current", profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return null;
+
       const { data, error } = await supabase
         .from("principal_transfer_requests")
         .select(`
@@ -36,6 +40,7 @@ export function useCurrentTransferRequest() {
           created_at,
           updated_at
         `)
+        .eq("tenant_id", profile.tenant_id)
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -43,6 +48,7 @@ export function useCurrentTransferRequest() {
       if (error) throw error;
       return data as PrincipalTransferRequest | null;
     },
+    enabled: !!profile?.tenant_id,
   });
 }
 

@@ -330,7 +330,7 @@ export default defineConfig(({ mode }) => ({
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: ['./src/tests/setup/setup-tests.ts'],
+    setupFiles: ['./src/tests/setup.ts'],
     include: ['src/tests/**/*.test.{ts,tsx}'],
     exclude: ['src/tests/e2e/**/*.test.ts', 'node_modules/**', 'dist/**'],
     coverage: {

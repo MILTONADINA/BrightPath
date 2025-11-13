@@ -275,7 +275,7 @@ export function PlanSettings() {
       <UpgradeRequestDialog
         open={isUpgradeDialogOpen}
         onOpenChange={setIsUpgradeDialogOpen}
-        currentPlan={planInstance as any}
+        currentPlan={planInstance as unknown}
       />
     </div>
   );

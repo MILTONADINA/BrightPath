@@ -1,62 +1,154 @@
-## Description
-<!-- Provide a clear and concise description of what this PR does -->
+## 📋 Pull Request Description
 
+### What does this PR do?
+<!-- Provide a clear and concise description of your changes -->
 
-
-## Type of Change
-<!-- Check all that apply -->
-- [ ] 🐛 Bug fix (non-breaking change that fixes an issue)
-- [ ] ✨ New feature (non-breaking change that adds functionality)
+### Type of Change
+<!-- Mark the relevant option with an [x] -->
+- [ ] 🐛 Bug fix (non-breaking change which fixes an issue)
+- [ ] ✨ New feature (non-breaking change which adds functionality)
 - [ ] 💥 Breaking change (fix or feature that would cause existing functionality to not work as expected)
 - [ ] 📝 Documentation update
-- [ ] 🎨 UI/UX improvement
-- [ ] ♻️ Code refactoring
+- [ ] 🎨 Code style/formatting (no functional changes)
+- [ ] ♻️ Refactoring (no functional changes)
 - [ ] ⚡ Performance improvement
-- [ ] 🧪 Test addition/update
+- [ ] 🔒 Security fix
+- [ ] 🧪 Test updates
 
-## Related Issues
-<!-- Link to related issues: Fixes #123, Closes #456 -->
+---
 
+## 🔍 Changes Made
 
+### Files Changed
+<!-- List the main files modified -->
+-
+-
 
-## Changes Made
-<!-- List the specific changes made in this PR -->
-- 
-- 
-- 
+### Key Changes
+<!-- Describe the most important changes -->
+1.
+2.
+3.
 
-## Screenshots (if applicable)
-<!-- Add before/after screenshots for UI changes -->
+---
 
-**Before:**
+## 🧪 Testing
 
+### How Has This Been Tested?
+<!-- Describe the tests you ran -->
+- [ ] Unit tests added/updated
+- [ ] Integration tests added/updated
+- [ ] E2E tests added/updated
+- [ ] Manual testing performed
 
-**After:**
+### Test Evidence
+<!-- Paste test results, screenshots, or GIFs -->
+```
+npm run test
+✅ All tests passing
+```
 
+---
 
-## Testing
-<!-- Describe how you tested these changes -->
+## ✅ Checklist
 
-- [ ] Tested locally in development
-- [ ] Unit tests added/updated and passing (`npm test`)
-- [ ] E2E tests added/updated and passing (`npm run test:e2e`)
-- [ ] Manually tested all affected workflows
-- [ ] Tested on multiple browsers (Chrome, Firefox, Safari)
-- [ ] Tested on mobile devices
+### Code Quality
+- [ ] Code follows project style guidelines
+- [ ] TypeScript compilation passes (`npm run typecheck`)
+- [ ] ESLint passes with no errors (`npm run lint`)
+- [ ] No console.log statements in production code
+- [ ] All functions have JSDoc comments (where applicable)
 
-## Checklist
-<!-- Ensure all items are complete before requesting review -->
+### Testing
+- [ ] Unit tests added for new functionality
+- [ ] All existing tests still pass
+- [ ] Test coverage maintained or improved
+- [ ] Edge cases considered and tested
 
-- [ ] My code follows the project's style guidelines
-- [ ] I have performed a self-review of my code
-- [ ] I have commented my code, particularly in hard-to-understand areas
-- [ ] I have made corresponding changes to the documentation
-- [ ] My changes generate no new warnings
-- [ ] I have added tests that prove my fix is effective or that my feature works
-- [ ] New and existing unit tests pass locally with my changes
-- [ ] Any dependent changes have been merged and published
+### Security
+- [ ] No sensitive data exposed (API keys, passwords, tokens)
+- [ ] Input validation implemented
+- [ ] SQL injection prevention verified
+- [ ] XSS prevention verified
+- [ ] Tenant isolation maintained (tenant_id included)
 
-## Additional Notes
-<!-- Any other context, concerns, or notes for reviewers -->
+### Accessibility
+- [ ] ARIA labels added where needed
+- [ ] Keyboard navigation works
+- [ ] Screen reader tested (if UI changes)
+- [ ] Color contrast meets WCAG AA standards
+- [ ] Focus indicators visible
 
+### Performance
+- [ ] No N+1 queries introduced
+- [ ] Database indexes considered
+- [ ] Code splitting maintained
+- [ ] No memory leaks introduced
+- [ ] Large dependencies avoided
 
+### Documentation
+- [ ] README updated (if needed)
+- [ ] API documentation updated (if needed)
+- [ ] Migration guide added (if breaking change)
+- [ ] Inline comments added for complex logic
+
+---
+
+## 🔗 Related Issues
+
+Closes # <!-- Issue number -->
+Related to # <!-- Issue number -->
+
+---
+
+## 📸 Screenshots (if applicable)
+
+### Before:
+<!-- Screenshot or description -->
+
+### After:
+<!-- Screenshot or description -->
+
+---
+
+## 🚀 Deployment Notes
+
+### Database Migrations
+- [ ] Migration tested locally
+- [ ] Migration is reversible
+- [ ] Data backup plan documented
+
+### Environment Variables
+- [ ] No new environment variables needed
+- [ ] OR: New variables documented in `env.example.txt`
+- [ ] OR: New variables added to Vercel/deployment platform
+
+### Breaking Changes
+- [ ] No breaking changes
+- [ ] OR: Breaking changes documented
+- [ ] OR: Migration guide provided
+
+---
+
+## 📝 Additional Notes
+
+<!-- Any additional information reviewers should know -->
+
+---
+
+## ✅ Reviewer Checklist
+
+**For Reviewers:**
+- [ ] Code changes reviewed and understood
+- [ ] Tests added and passing
+- [ ] Security implications considered
+- [ ] Performance impact assessed
+- [ ] Documentation adequate
+- [ ] Ready to merge
+
+---
+
+**By submitting this PR, I confirm:**
+- ✅ I have tested my changes thoroughly
+- ✅ I have followed the project contribution guidelines
+- ✅ My code maintains the project's A+ quality standards

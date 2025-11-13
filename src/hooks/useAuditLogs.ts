@@ -2,22 +2,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { AuditLogEntry } from "@/types/database";
 
-export interface AuditLog {
-  id: string;
-  tenant_id: string;
-  user_id?: string;
-  action: string;
-  entity_type: string;
-  entity_id?: string;
-  old_values?: unknown;
-  new_values?: unknown;
-  ip_address?: string;
-  user_agent?: string;
-  session_id?: string;
-  metadata?: Record<string, unknown>;
-  created_at: string;
-}
+export type AuditLog = AuditLogEntry;
 
 export function useAuditLogs(filters?: {
   action?: string;
@@ -58,7 +45,7 @@ export function useAuditLogs(filters?: {
       const { data, error } = await query;
 
       if (error) throw error;
-      return (data || []) as unknown as AuditLog[];
+      return (data || []) as AuditLog[];
     },
   });
 

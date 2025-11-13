@@ -10,11 +10,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User, Mail, Phone, MapPin, Calendar, Users } from "lucide-react";
+import { StudentWithFullProfile } from "@/types/database";
 
 interface StudentDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  student: unknown;
+  student: StudentWithFullProfile | null;
 }
 
 export function StudentDetailDialog({
@@ -46,7 +47,7 @@ export function StudentDetailDialog({
             <CardContent className="pt-6">
               <div className="flex items-start gap-4">
                 <Avatar className="h-20 w-20">
-                  <AvatarImage src={student.profiles?.avatar_url} />
+                  <AvatarImage src={student.profiles?.avatar_url || undefined} />
                   <AvatarFallback className="text-2xl">{initials}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1">

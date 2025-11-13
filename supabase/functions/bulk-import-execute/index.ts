@@ -178,7 +178,7 @@ serve(async (req) => {
           } else if (entityType === 'staff') {
             await processStaffRow(supabase, row as StaffRow, profile, result);
           }
-        } catch (error: any) {
+        } catch (error) {
           result.failed++;
           result.errors.push({
             row: rowNum,
@@ -218,7 +218,7 @@ serve(async (req) => {
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
-  } catch (error: any) {
+  } catch (error) {
     logger("serve").error('Import execution error:', error);
     return new Response(JSON.stringify({ error: error?.message || 'Import failed' }), {
       status: 400,

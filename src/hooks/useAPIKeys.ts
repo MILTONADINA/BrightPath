@@ -39,7 +39,7 @@ export function useAPIKeys() {
       rate_limit?: number;
       expires_at?: string;
     }) => {
-      const { data, error } = await (supabase as any).rpc('create_api_key', params);
+      const { data, error } = await (supabase as unknown).rpc('create_api_key', params);
 
       if (error) throw error;
       return data;

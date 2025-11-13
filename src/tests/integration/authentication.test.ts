@@ -21,7 +21,7 @@ describe('Authentication Integration', () => {
 
   describe('Sign Up', () => {
     it('should call signUp with correct parameters', async () => {
-      const mockSignUp = supabase.auth.signUp as any;
+      const mockSignUp = supabase.auth.signUp as unknown;
       mockSignUp.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
 
       await supabase.auth.signUp({
@@ -36,7 +36,7 @@ describe('Authentication Integration', () => {
     });
 
     it('should handle signup errors', async () => {
-      const mockSignUp = supabase.auth.signUp as any;
+      const mockSignUp = supabase.auth.signUp as unknown;
       const mockError = { message: 'Email already exists' };
       mockSignUp.mockResolvedValue({ data: null, error: mockError });
 
@@ -51,7 +51,7 @@ describe('Authentication Integration', () => {
 
   describe('Sign In', () => {
     it('should call signInWithPassword with correct parameters', async () => {
-      const mockSignIn = supabase.auth.signInWithPassword as any;
+      const mockSignIn = supabase.auth.signInWithPassword as unknown;
       mockSignIn.mockResolvedValue({
         data: { user: { id: '123' }, session: { access_token: 'token' } },
         error: null
@@ -69,7 +69,7 @@ describe('Authentication Integration', () => {
     });
 
     it('should handle signin errors', async () => {
-      const mockSignIn = supabase.auth.signInWithPassword as any;
+      const mockSignIn = supabase.auth.signInWithPassword as unknown;
       const mockError = { message: 'Invalid credentials' };
       mockSignIn.mockResolvedValue({ data: null, error: mockError });
 
@@ -84,7 +84,7 @@ describe('Authentication Integration', () => {
 
   describe('Sign Out', () => {
     it('should call signOut', async () => {
-      const mockSignOut = supabase.auth.signOut as any;
+      const mockSignOut = supabase.auth.signOut as unknown;
       mockSignOut.mockResolvedValue({ error: null });
 
       await supabase.auth.signOut();
@@ -95,7 +95,7 @@ describe('Authentication Integration', () => {
 
   describe('Session Management', () => {
     it('should get current session', async () => {
-      const mockGetSession = supabase.auth.getSession as any;
+      const mockGetSession = supabase.auth.getSession as unknown;
       mockGetSession.mockResolvedValue({
         data: { session: { access_token: 'token' } },
         error: null

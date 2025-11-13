@@ -60,7 +60,7 @@ function Auth() {
     } else {
       navigate("/dashboard", { replace: true });
     }
-  }, [user, isLoading, hasRole]);
+  }, [user, isLoading, hasRole, navigate, location.state]);
 
   // Handle login - supports both email and username
   const handleLogin = async (e: React.FormEvent) => {

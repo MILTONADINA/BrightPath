@@ -252,7 +252,7 @@ describe('Stage 4: Payment Integration (Sandbox)', () => {
       });
 
       if (overdueInvoices) {
-        const hasOurInvoice = overdueInvoices.some((inv: any) => inv.invoice_id === overdueInvoice?.id);
+        const hasOurInvoice = overdueInvoices.some((inv: unknown) => inv.invoice_id === overdueInvoice?.id);
         expect(hasOurInvoice).toBe(true);
       }
     });

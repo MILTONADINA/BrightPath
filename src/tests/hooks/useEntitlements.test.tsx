@@ -32,8 +32,8 @@ describe('useEntitlements Hook', () => {
   describe('Entitlements Loading', () => {
     it('should load tenant subscription and entitlements', async () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as any,
-        profile: { tenant_id: 'tenant1', school_id: 'school1' } as any,
+        user: { id: 'user1' } as unknown,
+        profile: { tenant_id: 'tenant1', school_id: 'school1' } as unknown,
         roles: [{ role: 'admin' }],
         isLoading: false,
         hasRole: vi.fn(),
@@ -53,7 +53,7 @@ describe('useEntitlements Hook', () => {
         status: 'active',
         current_period_start: new Date().toISOString(),
         current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-      } as any);
+      } as unknown);
 
       vi.spyOn(EntitlementsService, 'getTenantEntitlements').mockResolvedValue([
         { feature_key: 'student_management', is_enabled: true, limit_value: 200 },
@@ -73,7 +73,7 @@ describe('useEntitlements Hook', () => {
 
     it('should return empty entitlements for user without tenant', async () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as any,
+        user: { id: 'user1' } as unknown,
         profile: null,
         roles: [],
         isLoading: false,
@@ -98,8 +98,8 @@ describe('useEntitlements Hook', () => {
   describe('Feature Access Checks', () => {
     it('should check feature access correctly', async () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as any,
-        profile: { tenant_id: 'tenant1', school_id: 'school1' } as any,
+        user: { id: 'user1' } as unknown,
+        profile: { tenant_id: 'tenant1', school_id: 'school1' } as unknown,
         roles: [{ role: 'admin' }],
         isLoading: false,
         hasRole: vi.fn(),
@@ -123,8 +123,8 @@ describe('useEntitlements Hook', () => {
 
     it('should deny access when tenant lacks entitlement', async () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as any,
-        profile: { tenant_id: 'tenant1', school_id: 'school1' } as any,
+        user: { id: 'user1' } as unknown,
+        profile: { tenant_id: 'tenant1', school_id: 'school1' } as unknown,
         roles: [{ role: 'admin' }],
         isLoading: false,
         hasRole: vi.fn(),
@@ -149,8 +149,8 @@ describe('useEntitlements Hook', () => {
   describe('Quota Limits', () => {
     it('should return feature limit', async () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as any,
-        profile: { tenant_id: 'tenant1', school_id: 'school1' } as any,
+        user: { id: 'user1' } as unknown,
+        profile: { tenant_id: 'tenant1', school_id: 'school1' } as unknown,
         roles: [{ role: 'admin' }],
         isLoading: false,
         hasRole: vi.fn(),
@@ -173,8 +173,8 @@ describe('useEntitlements Hook', () => {
 
     it('should return null for unlimited features', async () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as any,
-        profile: { tenant_id: 'tenant1', school_id: 'school1' } as any,
+        user: { id: 'user1' } as unknown,
+        profile: { tenant_id: 'tenant1', school_id: 'school1' } as unknown,
         roles: [{ role: 'admin' }],
         isLoading: false,
         hasRole: vi.fn(),
@@ -199,8 +199,8 @@ describe('useEntitlements Hook', () => {
   describe('Plan Enforcement', () => {
     it('should enforce trial plan limits', async () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as any,
-        profile: { tenant_id: 'tenant1', school_id: 'school1' } as any,
+        user: { id: 'user1' } as unknown,
+        profile: { tenant_id: 'tenant1', school_id: 'school1' } as unknown,
         roles: [{ role: 'admin' }],
         isLoading: false,
         hasRole: vi.fn(),
@@ -221,7 +221,7 @@ describe('useEntitlements Hook', () => {
         trial_ends_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
         current_period_start: new Date().toISOString(),
         current_period_end: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-      } as any);
+      } as unknown);
 
       const { result } = renderHook(() => useEntitlements(), { wrapper });
 
@@ -232,8 +232,8 @@ describe('useEntitlements Hook', () => {
 
     it('should block access when subscription is lapsed', async () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as any,
-        profile: { tenant_id: 'tenant1', school_id: 'school1' } as any,
+        user: { id: 'user1' } as unknown,
+        profile: { tenant_id: 'tenant1', school_id: 'school1' } as unknown,
         roles: [{ role: 'admin' }],
         isLoading: false,
         hasRole: vi.fn(),
@@ -253,7 +253,7 @@ describe('useEntitlements Hook', () => {
         status: 'lapsed',
         current_period_start: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
         current_period_end: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-      } as any);
+      } as unknown);
 
       vi.spyOn(EntitlementsService, 'hasFeatureAccess').mockResolvedValue(false);
 

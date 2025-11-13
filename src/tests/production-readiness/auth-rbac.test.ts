@@ -7,7 +7,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { supabase } from '@/integrations/supabase/client.ts';
 
 describe('Stage 2-3: Authentication & RBAC', () => {
-  const testAccounts: any[] = [];
+  const testAccounts: unknown[] = [];
   const tenantIds: string[] = [];
 
   beforeAll(async () => {
@@ -223,7 +223,7 @@ describe('Stage 6: Multi-Tenancy Isolation', () => {
     expect(a1Students).toBeDefined();
     if (a1Students && a1Students.length > 0) {
       // All should belong to same tenant
-      const allSameTenant = a1Students.every((s: any) => s.profiles.tenant_id === a1TenantId);
+      const allSameTenant = a1Students.every((s: unknown) => s.profiles.tenant_id === a1TenantId);
       expect(allSameTenant).toBe(true);
     }
 
@@ -252,7 +252,7 @@ describe('Stage 6: Multi-Tenancy Isolation', () => {
       .limit(5);
 
     if (b1Students && b1Students.length > 0) {
-      const noA1Students = b1Students.every((s: any) => s.profiles.tenant_id !== a1TenantId);
+      const noA1Students = b1Students.every((s: unknown) => s.profiles.tenant_id !== a1TenantId);
       expect(noA1Students).toBe(true);
     }
   });

@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
 
       if (shouldSendReminder && invoice.organizations) {
         // Send reminder notification
-        const org = invoice.organizations as any;
+        const org = invoice.organizations as unknown;
         
         if (org.billing_contact_email) {
           // Send email reminder with proper template

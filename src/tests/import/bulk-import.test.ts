@@ -82,7 +82,7 @@ describe('Bulk Import Pipeline', () => {
         }
       });
 
-      expect(data.errors.some((e: any) => e.field === 'phone')).toBe(true);
+      expect(data.errors.some((e: unknown) => e.field === 'phone')).toBe(true);
     });
 
     it('should detect duplicates within file', async () => {
@@ -190,7 +190,7 @@ describe('Bulk Import Pipeline', () => {
         p_user_id: testUser
       });
 
-      expect((lock1 as any).success).toBe(true);
+      expect((lock1 as unknown).success).toBe(true);
 
       // Try to acquire again (should fail)
       const { data: lock2 } = await supabase.rpc('acquire_import_lock', {
@@ -199,8 +199,8 @@ describe('Bulk Import Pipeline', () => {
         p_user_id: testUser
       });
 
-      expect((lock2 as any).success).toBe(false);
-      expect((lock2 as any).error).toContain('in progress');
+      expect((lock2 as unknown).success).toBe(false);
+      expect((lock2 as unknown).error).toContain('in progress');
 
       // Release lock
       await supabase.rpc('release_import_lock', {
@@ -228,8 +228,8 @@ describe('Bulk Import Pipeline', () => {
         p_user_id: testUser
       });
 
-      expect((lock1 as any).success).toBe(true);
-      expect((lock2 as any).success).toBe(true);
+      expect((lock1 as unknown).success).toBe(true);
+      expect((lock2 as unknown).success).toBe(true);
 
       // Cleanup
       await supabase.rpc('release_import_lock', {

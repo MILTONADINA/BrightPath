@@ -74,7 +74,7 @@ const handler = withCors(async (req: Request): Promise<Response> => {
       }),
       { status: 200, headers: { "Content-Type": "application/json" } }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error in resend-invitation:", error);
     return new Response(
       JSON.stringify({ error: error.message }),

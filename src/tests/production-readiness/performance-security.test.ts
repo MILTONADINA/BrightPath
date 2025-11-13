@@ -107,7 +107,7 @@ describe('Production Readiness: Performance & Security', () => {
 
       for (const table of sensitiveTables) {
         const { data, error } = await supabase
-          .from(table as any)
+          .from(table as unknown)
           .select('*')
           .limit(1);
 

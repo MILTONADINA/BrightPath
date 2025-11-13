@@ -43,7 +43,7 @@ export function useNavigation(items: NavItem[]) {
 
       return true;
     });
-  }, [items, subscription, userRoles, canAccessRoute]);
+  }, [items, subscription, canAccessRoute]);
 
   return {
     items: filteredItems,

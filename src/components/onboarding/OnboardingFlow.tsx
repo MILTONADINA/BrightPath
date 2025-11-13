@@ -32,13 +32,13 @@ export function OnboardingFlow({
         state.correlation_id
       );
     }
-  }, [state?.current_step]);
+  }, [state, steps]);
 
   useEffect(() => {
     if (state && state.completed_at) {
       navigate(completionRoute);
     }
-  }, [state?.completed_at, navigate, completionRoute]);
+  }, [state, navigate, completionRoute]);
 
   if (isLoading || !state) {
     return (

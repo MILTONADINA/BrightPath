@@ -172,7 +172,7 @@ const handler = async (req: Request): Promise<Response> => {
         headers: { "Content-Type": "application/json" },
       }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error in onboarding-signup:", error);
     return new Response(
       JSON.stringify({ error: error.message }),

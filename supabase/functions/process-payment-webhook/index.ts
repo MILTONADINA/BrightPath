@@ -16,7 +16,7 @@ interface PaymentWebhook {
   status: "success" | "failed" | "pending";
   paymentMethod: "mpesa" | "bank" | "card" | "cash";
   reference?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 serve(withRateLimit(
@@ -153,7 +153,7 @@ serve(withRateLimit(
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error processing payment webhook:", error);
     return new Response(
       JSON.stringify({ error: error.message }),

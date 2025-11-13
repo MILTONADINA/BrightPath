@@ -61,7 +61,7 @@ serve(withCors(async (req) => {
 
       // Send notifications to parents
       for (const enrollment of enrollments || []) {
-        const student: any = enrollment.students;
+        const student: unknown = enrollment.students;
         const { error: notifError } = await supabase.from("notifications").insert({
           recipient_id: student?.profile_id,
           subject: "Grades Released",

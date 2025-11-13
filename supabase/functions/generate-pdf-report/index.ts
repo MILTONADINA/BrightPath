@@ -157,7 +157,7 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       }
     );
-  } catch (error: any) {
+  } catch (error) {
     const errorMessage = error?.message || "Unknown error";
     return new Response(
       JSON.stringify({ error: errorMessage }),

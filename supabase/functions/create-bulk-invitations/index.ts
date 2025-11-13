@@ -125,7 +125,7 @@ const handler = async (req: Request): Promise<Response> => {
             display_name: userData.full_name,
             email: userData.email.toLowerCase().trim(),
             phone: userData.phone || null,
-            role: userData.role as any,
+            role: userData.role as unknown,
             temp_password_hash, // Hashed password
             temp_password: userData.temp_password, // Plaintext for display (will be cleared on acceptance)
             invitation_token: invitationToken,
@@ -164,7 +164,7 @@ const handler = async (req: Request): Promise<Response> => {
             },
           });
         }
-      } catch (error: any) {
+      } catch (error) {
         results.push({
           success: false,
           email: userData.email || "unknown",
@@ -189,7 +189,7 @@ const handler = async (req: Request): Promise<Response> => {
         headers: { "Content-Type": "application/json" },
       }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error in create-bulk-invitations:", error);
     return new Response(
       JSON.stringify({ error: error.message || "Internal server error" }),

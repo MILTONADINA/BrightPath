@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useToast } from "@/hooks/use-toast";
 import { Analytics } from "@/lib/analytics";
@@ -15,12 +15,7 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
   const [stepStartTime, setStepStartTime] = useState<number>(Date.now());
   const { toast } = useToast();
 
-  // Load or create onboarding state
-  useEffect(() => {
-    loadOnboardingState();
-  }, [persona, totalSteps]);
-
-  const loadOnboardingState = async () => {
+  const loadOnboardingState = useCallback(async () => {
     try {
       const {
         data: { user },
@@ -124,7 +119,12 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [persona, toast, totalSteps]);
+
+  // Load or create onboarding state
+  useEffect(() => {
+    loadOnboardingState();
+  }, [loadOnboardingState]);
 
   const updateState = async (updates: Partial<OnboardingState>) => {
     if (!state) return;

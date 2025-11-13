@@ -52,7 +52,7 @@ export async function checkIdempotencyKey(
   if (data) {
     return {
       exists: true,
-      response: (data as any).response_data,
+      response: (data as unknown).response_data,
     };
   }
 

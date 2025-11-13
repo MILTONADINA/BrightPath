@@ -72,7 +72,7 @@ serve(withCors(async (req) => {
         headers: { "Content-Type": "application/json" },
       }
     );
-  } catch (error: any) {
+  } catch (error) {
     return new Response(
       JSON.stringify({ error: error.message }),
       {

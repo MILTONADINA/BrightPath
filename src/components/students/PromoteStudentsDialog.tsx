@@ -12,8 +12,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 interface PromoteStudentsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  enrollments: any[];
-  currentClassSection: any;
+  enrollments: unknown[];
+  currentClassSection: unknown;
 }
 
 export function PromoteStudentsDialog({
@@ -35,7 +35,7 @@ export function PromoteStudentsDialog({
     if (!newClassSectionId || !newAcademicYearId) return;
 
     await promoteMutation.mutateAsync({
-      enrollmentIds: enrollments.map((e: any) => e.id),
+      enrollmentIds: enrollments.map((e: unknown) => e.id),
       newClassSectionId,
       newAcademicYearId,
     });
@@ -107,8 +107,8 @@ export function PromoteStudentsDialog({
               </SelectTrigger>
               <SelectContent>
                 {classSections
-                  ?.filter((section: any) => section.id !== currentClassSection?.id)
-                  .map((section: any) => (
+                  ?.filter((section: unknown) => section.id !== currentClassSection?.id)
+                  .map((section: unknown) => (
                     <SelectItem key={section.id} value={section.id}>
                       {section.name}
                     </SelectItem>

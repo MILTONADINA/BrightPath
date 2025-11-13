@@ -36,7 +36,7 @@ describe('Authentication & Onboarding Flow', () => {
       ] as const;
 
       for (const table of tables) {
-        const { error } = await supabase.from(table as any).select('id').limit(1);
+        const { error } = await supabase.from(table as unknown).select('id').limit(1);
         expect(error).toBeDefined(); // Should fail without auth or proper RLS
       }
     });

@@ -24,20 +24,20 @@ vi.mock("@/integrations/supabase/client.ts", () => {
   return {
     supabase: {
       functions: {
-        invoke: (...args: any[]) => mockInvokeFn(...args),
+        invoke: (...args: unknown[]) => mockInvokeFn(...args),
       },
       from: () => ({
-        select: (...args: any[]) => {
+        select: (...args: unknown[]) => {
           mockSelectFn(...args);
           return {
-            or: (...args2: any[]) => {
+            or: (...args2: unknown[]) => {
               mockOrFn(...args2);
               return {
                 maybeSingle: mockMaybeSingleFn,
                 single: mockSingleFn,
               };
             },
-            eq: (...args2: any[]) => {
+            eq: (...args2: unknown[]) => {
               mockOrFn(...args2);
               return {
                 maybeSingle: mockMaybeSingleFn,
@@ -48,10 +48,10 @@ vi.mock("@/integrations/supabase/client.ts", () => {
             single: mockSingleFn,
           };
         },
-        insert: (...args: any[]) => {
+        insert: (...args: unknown[]) => {
           mockInsertFn(...args);
           return {
-            select: (...args2: any[]) => {
+            select: (...args2: unknown[]) => {
               mockSelectFn(...args2);
               return {
                 maybeSingle: mockMaybeSingleFn,

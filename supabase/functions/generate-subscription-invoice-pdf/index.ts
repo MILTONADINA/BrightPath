@@ -79,9 +79,9 @@ Deno.serve(async (req) => {
   }
 })
 
-function generateInvoiceHTML(invoice: any, org: any, tenant: any) {
+function generateInvoiceHTML(invoice: unknown, org: unknown, tenant: unknown) {
   const lineItems = invoice.line_items || []
-  const subtotal = lineItems.reduce((sum: number, item: any) => sum + item.amount, 0)
+  const subtotal = lineItems.reduce((sum: number, item: unknown) => sum + item.amount, 0)
 
   return `
     <!DOCTYPE html>
@@ -138,7 +138,7 @@ function generateInvoiceHTML(invoice: any, org: any, tenant: any) {
             </tr>
           </thead>
           <tbody>
-            ${lineItems.map((item: any) => `
+            ${lineItems.map((item: unknown) => `
               <tr>
                 <td>${item.description}</td>
                 <td>${item.quantity || 1}</td>

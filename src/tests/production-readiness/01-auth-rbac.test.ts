@@ -42,7 +42,7 @@ describe('Production Readiness: Authentication & RBAC', () => {
 
       for (const table of criticalTables) {
         const { error } = await supabase
-          .from(table as any)
+          .from(table as unknown)
           .select('*')
           .limit(1);
 

@@ -35,7 +35,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
       type RoleRow = { user_id: string; role: string; school_id: string };
       type ProfileRow = { id: string; full_name: string; email: string; phone: string };
 
-      let staffList: any[] = [];
+      let staffList: unknown[] = [];
       if (profile?.school_id) {
         const { data: rolesData, error: rolesError } = await supabase
           .from('user_roles')
@@ -171,7 +171,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-              {staff.map((member: any) => (
+              {staff.map((member: unknown) => (
                 <TableRow key={member.id}>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">

@@ -40,10 +40,10 @@ test.describe('PWA Installation', () => {
       const manifest = await response.json();
 
       // Should have at least 192x192 and 512x512 icons
-      const has192 = manifest.icons?.some((icon: any) =>
+      const has192 = manifest.icons?.some((icon: unknown) =>
         icon.sizes === '192x192' || icon.sizes.includes('192')
       );
-      const has512 = manifest.icons?.some((icon: any) =>
+      const has512 = manifest.icons?.some((icon: unknown) =>
         icon.sizes === '512x512' || icon.sizes.includes('512')
       );
 

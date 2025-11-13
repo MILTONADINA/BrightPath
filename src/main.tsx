@@ -135,12 +135,6 @@ if ("serviceWorker" in navigator) {
 
 const mountApp = async () => {
   try {
-    // Apply Content Security Policy
-    if (import.meta.env.PROD) {
-      const { applyCSP } = await import('./lib/csp');
-      applyCSP();
-    }
-
     // Startup logging removed per ESLint no-console rule
 
     // Validate critical environment variables (fails fast in production)

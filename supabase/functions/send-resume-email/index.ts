@@ -183,7 +183,7 @@ const handler = async (req: Request): Promise<Response> => {
         headers: { "Content-Type": "application/json" },
       }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error in send-resume-email:", error);
     return new Response(
       JSON.stringify({ error: error.message }),

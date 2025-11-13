@@ -199,7 +199,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Redirect using the generated action link
     return Response.redirect(linkData.properties.action_link, 302);
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error in onboarding-confirm:", error);
     return new Response(
       JSON.stringify({ error: error.message }),

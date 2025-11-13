@@ -52,7 +52,7 @@ serve(withRateLimit(async (req) => {
     const signature = req.headers.get('stripe-signature');
     const body = await req.text();
 
-    let event: any;
+    let event: unknown;
 
     // In mock mode, use mock verification
     if (isMockPaymentsEnabled()) {

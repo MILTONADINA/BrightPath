@@ -62,21 +62,21 @@ export function ClassComparisonCard() {
   const getComparisonItems = () => {
     switch (comparisonType) {
       case "department":
-        return departments?.map((d: any) => ({
+        return departments?.map((d: unknown) => ({
           id: String(d.id),
           name: String(d.name || ''),
           code: String(d.code || ''),
         })) || [];
       case "course":
         // Would filter by HOD's department if applicable
-        return sections?.map((s: any) => ({
+        return sections?.map((s: unknown) => ({
           id: String(s.id),
           name: String(s.name || ''),
           code: String(s.name || ''),
         })) || [];
       case "class":
       default:
-        return sections?.map((s: any) => ({
+        return sections?.map((s: unknown) => ({
           id: String(s.id),
           name: String(s.name || ''),
           code: String(s.name || ''),
@@ -85,7 +85,7 @@ export function ClassComparisonCard() {
   };
 
   const items = getComparisonItems();
-  const filteredItems = items.filter((item: any) =>
+  const filteredItems = items.filter((item: unknown) =>
     item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.code?.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -102,7 +102,7 @@ export function ClassComparisonCard() {
     if (selectedItems.length === filteredItems.length) {
       setSelectedItems([]);
     } else {
-      setSelectedItems(filteredItems.map((item: any) => item.id));
+      setSelectedItems(filteredItems.map((item: unknown) => item.id));
     }
   };
 
@@ -117,7 +117,7 @@ export function ClassComparisonCard() {
     }
 
     // Filter based on selected items
-    return classComparison.filter((cls: any) => {
+    return classComparison.filter((cls: unknown) => {
       // This would need to match based on the actual data structure
       return selectedItems.length === 0 || selectedItems.includes(String(cls.id));
     }).slice(0, 10);
@@ -243,7 +243,7 @@ export function ClassComparisonCard() {
                           No items found
                         </p>
                        ) : (
-                        filteredItems.map((item: any) => (
+                        filteredItems.map((item: unknown) => (
                           <div
                             key={item.id}
                             className="flex items-center space-x-2 p-2 hover:bg-muted/50 rounded"

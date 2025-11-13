@@ -34,7 +34,7 @@ serve(async (req) => {
     if (profileError || !profile) throw new Error('Profile not found');
 
     const { tenant_id, school_id } = profile;
-    const summary: any = {};
+    const summary: unknown = {};
 
     console.log(`Seeding demo data for tenant: ${tenant_id}, school: ${school_id}`);
 
@@ -925,7 +925,7 @@ serve(async (req) => {
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error seeding demo data:', error);
     return new Response(
       JSON.stringify({ error: error.message }),

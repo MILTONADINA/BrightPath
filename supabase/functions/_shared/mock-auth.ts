@@ -20,7 +20,7 @@ export function mockStripeVerifySignature(
   body: string,
   signature: string | null,
   config: MockAuthConfig = {}
-): { valid: boolean; event?: any; error?: string } {
+): { valid: boolean; event?: unknown; error?: string } {
   if (config.rejectSignature || !signature) {
     return {
       valid: false,

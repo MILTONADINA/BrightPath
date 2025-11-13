@@ -58,14 +58,14 @@ export function DataTable<TData, TValue>({
     ? [
         {
           id: "select",
-          header: ({ table }: { table: any }) => (
+          header: ({ table }: { table: unknown }) => (
             <Checkbox
               checked={table.getIsAllPageRowsSelected()}
               onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
               aria-label="Select all"
             />
           ),
-          cell: ({ row }: { row: any }) => (
+          cell: ({ row }: { row: unknown }) => (
             <Checkbox
               checked={row.getIsSelected()}
               onCheckedChange={(value) => row.toggleSelected(!!value)}

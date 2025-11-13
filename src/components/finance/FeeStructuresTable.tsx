@@ -22,7 +22,7 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
     queryKey: ["fee-structures", searchQuery],
     queryFn: async () => {
       let query = supabase
-        .from("fee_structures" as any)
+        .from("fee_structures" as unknown)
         .select(`
           id,
           name,
@@ -78,7 +78,7 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {structures.map((structure: any) => (
+          {structures.map((structure: unknown) => (
             <TableRow key={structure.id}>
               <TableCell className="font-medium">{structure.name}</TableCell>
               <TableCell>${Number(structure.amount).toLocaleString()}</TableCell>

@@ -75,7 +75,7 @@ export function validateWebhookTimestamp(
 /**
  * Validate M-Pesa callback payload
  */
-export function validateMpesaCallback(payload: any): { valid: boolean; error?: string } {
+export function validateMpesaCallback(payload: unknown): { valid: boolean; error?: string } {
   if (!payload.TransID || !payload.TransAmount || !payload.MSISDN) {
     return { valid: false, error: 'Missing required M-Pesa fields' };
   }

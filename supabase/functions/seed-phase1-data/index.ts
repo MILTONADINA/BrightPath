@@ -25,10 +25,10 @@ serve(async (req) => {
 
     const results: {
       platformAdmin: { userId: string; email: string } | null;
-      demoNetwork: any;
-      demoSchools: Array<{ tenant: any; school: any }>;
-      mockPaymentGateway: any;
-      sampleConsents: any[];
+      demoNetwork: unknown;
+      demoSchools: Array<{ tenant: unknown; school: unknown }>;
+      mockPaymentGateway: unknown;
+      sampleConsents: unknown[];
     } = {
       platformAdmin: null,
       demoNetwork: null,
@@ -231,7 +231,7 @@ serve(async (req) => {
         status: 200,
       }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error seeding data:', error);
     return new Response(
       JSON.stringify({

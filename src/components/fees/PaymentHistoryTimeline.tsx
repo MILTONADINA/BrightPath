@@ -50,7 +50,7 @@ export function PaymentHistoryTimeline({
 
       if (error) throw error;
 
-      return (data || []).map((payment: any) => ({
+      return (data || []).map((payment: unknown) => ({
         id: payment.id,
         amount: Number(payment.amount) || 0,
         payment_method: payment.payment_method || payment.method || "unknown",

@@ -72,7 +72,7 @@ serve(withCors(async (req) => {
     const presentSessions = attendance.filter(a => a.status === "present").length;
     const attendanceRate = totalSessions > 0 ? (presentSessions / totalSessions) * 100 : 0;
 
-    const gradesBySubject = grades.reduce((acc: any, grade: any) => {
+    const gradesBySubject = grades.reduce((acc: unknown, grade: unknown) => {
       const subject = grade.assessments.courses?.name || "Unknown";
       if (!acc[subject]) {
         acc[subject] = {
@@ -94,7 +94,7 @@ serve(withCors(async (req) => {
     }));
 
     const overallAverage = grades.length > 0
-      ? (grades.reduce((sum: number, g: any) => sum + Number(g.score), 0) / grades.length).toFixed(2)
+      ? (grades.reduce((sum: number, g: unknown) => sum + Number(g.score), 0) / grades.length).toFixed(2)
       : "0.00";
 
     const report = {

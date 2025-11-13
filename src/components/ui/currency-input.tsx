@@ -3,7 +3,7 @@
  * Locale-aware currency formatting for African markets
  */
 
-import { forwardRef, useState, useEffect } from "react";
+import { forwardRef, useState, useEffect, useCallback } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -41,7 +41,7 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
     const [displayValue, setDisplayValue] = useState<string>("");
 
     // Format number for display
-    const formatValue = (val: number | string): string => {
+    const formatValue = useCallback((val: number | string): string => {
       const num = typeof val === "string" ? parseFloat(val) || 0 : val;
       if (isNaN(num)) return "";
       return new Intl.NumberFormat(locale, {
@@ -49,7 +49,7 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
         minimumFractionDigits: 0,
         maximumFractionDigits: 2,
       }).format(num);
-    };
+    }, [locale]);
 
     // Parse display value to number
     const parseValue = (str: string): number => {
@@ -63,7 +63,7 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
       if (typeof value === "number") {
         setDisplayValue(formatValue(value));
       }
-    }, [value]);
+    }, [value, formatValue]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const inputValue = e.target.value;

@@ -49,7 +49,7 @@ describe('useStudents Hook', () => {
         }),
       };
 
-      vi.mocked(supabase.from).mockReturnValue(mockSupabase as any);
+      vi.mocked(supabase.from).mockReturnValue(mockSupabase as unknown);
 
       // Test setup
       expect(mockSupabase.select).toBeDefined();

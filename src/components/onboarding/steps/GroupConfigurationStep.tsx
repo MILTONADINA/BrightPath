@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -121,7 +121,7 @@ export function GroupConfigurationStep({ onNext, onSkip }: OnboardingStepProps) 
     loadUserCurrency();
      
     // setValue is stable from react-hook-form and doesn't need to be in deps
-  }, []);
+  }, [setValue]);
 
   const handleContinueToDetails = () => {
     const count = numberOfSchools;

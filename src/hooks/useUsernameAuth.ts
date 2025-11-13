@@ -3,7 +3,7 @@
  * Phase 1: Hook for username operations
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   getUserIdentity,
@@ -18,16 +18,7 @@ export function useUsernameAuth() {
   const [isLoading, setIsLoading] = useState(true);
   const [hasUsername, setHasUsername] = useState(false);
 
-  useEffect(() => {
-    if (!user) {
-      setIsLoading(false);
-      return;
-    }
-
-    loadIdentity();
-  }, [user]);
-
-  const loadIdentity = async () => {
+  const loadIdentity = useCallback(async () => {
     if (!user) return;
 
     setIsLoading(true);
@@ -41,7 +32,16 @@ export function useUsernameAuth() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) {
+      setIsLoading(false);
+      return;
+    }
+
+    loadIdentity();
+  }, [user, loadIdentity]);
 
   const setUsername = async (
     username: string,

@@ -7,7 +7,7 @@ const corsHeaders = {
 };
 
 // Generate HTML report card
-function generateReportCardHTML(data: any): string {
+function generateReportCardHTML(data: unknown): string {
   const { student, term, grades, school } = data;
 
   return `
@@ -58,7 +58,7 @@ function generateReportCardHTML(data: any): string {
           </tr>
         </thead>
         <tbody>
-          ${grades.map((g: any) => `
+          ${grades.map((g: unknown) => `
             <tr class="grade-${g.grade?.toLowerCase().charAt(0) || 'c'}">
               <td>${g.course_name}</td>
               <td>${g.score}/${g.total_marks}</td>
@@ -70,8 +70,8 @@ function generateReportCardHTML(data: any): string {
       </table>
 
       <div class="footer">
-        <p><strong>Total Marks:</strong> ${grades.reduce((sum: number, g: any) => sum + g.score, 0)} / ${grades.reduce((sum: number, g: any) => sum + g.total_marks, 0)}</p>
-        <p><strong>Average:</strong> ${(grades.reduce((sum: number, g: any) => sum + (g.score / g.total_marks * 100), 0) / grades.length).toFixed(2)}%</p>
+        <p><strong>Total Marks:</strong> ${grades.reduce((sum: number, g: unknown) => sum + g.score, 0)} / ${grades.reduce((sum: number, g: unknown) => sum + g.total_marks, 0)}</p>
+        <p><strong>Average:</strong> ${(grades.reduce((sum: number, g: unknown) => sum + (g.score / g.total_marks * 100), 0) / grades.length).toFixed(2)}%</p>
 
         <div style="display: flex; justify-content: space-between; margin-top: 60px;">
           <div class="signature">
@@ -169,7 +169,7 @@ serve(async (req) => {
         name: term.name,
         academic_year: term.academic_years?.name || "",
       },
-      grades: grades?.map((g: any) => ({
+      grades: grades?.map((g: unknown) => ({
         course_name: g.assessments?.courses?.name || g.assessments?.name || "Unknown",
         score: g.score,
         total_marks: g.assessments?.total_marks || 100,

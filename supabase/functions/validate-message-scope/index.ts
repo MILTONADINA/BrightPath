@@ -185,7 +185,7 @@ serve(withCors(async (req) => {
         .in("class_section_id", classSectionIds);
 
       const allowedRecipientIds = new Set(
-        enrollments?.map((e: any) => e.students.profile_id) || []
+        enrollments?.map((e: unknown) => e.students.profile_id) || []
       );
 
       // Also allow parents of these students
@@ -261,7 +261,7 @@ serve(withCors(async (req) => {
         headers: { "Content-Type": "application/json" },
       }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Validation error:", error);
     return new Response(
       JSON.stringify({

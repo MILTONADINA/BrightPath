@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { PlanTemplate } from "@/types/common";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { GROUP_BASE_PRICES, STANDALONE_BASE_PRICES } from "@/lib/pricing/constants";
+import { useCallback } from "react";
 
 interface PlanSelectionStepProps {
   onNext: (planId: string, isCustom?: boolean) => void;
@@ -57,11 +58,68 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
   const [showAllPlans, setShowAllPlans] = useState(false);
   const { toast } = useToast();
 
+  const loadPlans = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('plan_templates')
+        .select(`
+          id,
+          name,
+          status,
+          pricing,
+          features,
+          parameters,
+          version,
+          created_at,
+          updated_at
+        `)
+        .eq('status', 'active')
+        .order('pricing->monthly', { ascending: true })
+        .limit(20);
+
+      if (error) throw error;
+      setPlans((data || []) as PlanTemplate[]);
+    } catch (error) {
+      toast({
+        title: "Error loading plans",
+        description: error instanceof Error ? error.message : "Failed to load plans",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [toast]);
+
+  const loadFeatureLevels = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('feature_levels')
+        .select('feature_key, level, description, created_at');
+
+      if (error) throw error;
+
+      // Group by feature_key and level
+      const levelsMap: FeatureLevelsMap = {};
+      (data || []).forEach((item) => {
+        if (!item.feature_key || !item.level) return;
+        if (!levelsMap[item.feature_key]) {
+          levelsMap[item.feature_key] = {};
+        }
+        levelsMap[item.feature_key][item.level] = item;
+      });
+
+      setFeatureLevels(levelsMap);
+    } catch (error) {
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Error loading feature levels:", error);
+    }
+  }, []);
+
   useEffect(() => {
     loadPlans();
     loadFeatureLevels();
     loadGroupConfiguration();
-  }, []);
+  }, [loadPlans, loadFeatureLevels, loadGroupConfiguration]);
 
   const loadGroupConfiguration = async () => {
     try {
@@ -113,63 +171,6 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
       return (GROUP_BASE_PRICES as Record<string, number>)[planKey] || 0;
     } else {
       return (STANDALONE_BASE_PRICES as Record<string, number>)[planKey] || 0;
-    }
-  };
-
-  const loadPlans = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('plan_templates')
-        .select(`
-          id,
-          name,
-          status,
-          pricing,
-          features,
-          parameters,
-          version,
-          created_at,
-          updated_at
-        `)
-        .eq('status', 'active')
-        .order('pricing->monthly', { ascending: true })
-        .limit(20);
-
-      if (error) throw error;
-      setPlans((data || []) as PlanTemplate[]);
-    } catch (error) {
-      toast({
-        title: "Error loading plans",
-        description: error instanceof Error ? error.message : "Failed to load plans",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const loadFeatureLevels = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('feature_levels')
-        .select('feature_key, level, description, created_at');
-
-      if (error) throw error;
-
-      // Group by feature_key and level
-      const levelsMap: FeatureLevelsMap = {};
-      (data || []).forEach((item) => {
-        if (!item.feature_key || !item.level) return;
-        if (!levelsMap[item.feature_key]) {
-          levelsMap[item.feature_key] = {};
-        }
-        levelsMap[item.feature_key][item.level] = item;
-      });
-
-      setFeatureLevels(levelsMap);
-    } catch (error) {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error("Error loading feature levels:", error);
     }
   };
 

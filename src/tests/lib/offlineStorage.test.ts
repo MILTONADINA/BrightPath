@@ -61,7 +61,7 @@ describe("OfflineStorage", () => {
       const tenantData = await offlineStorage.getAll(STORES.STUDENTS, "tenant-123");
 
       expect(tenantData).toHaveLength(2);
-      expect(tenantData.every((item: any) => item.tenant_id === "tenant-123")).toBe(true);
+      expect(tenantData.every((item: unknown) => item.tenant_id === "tenant-123")).toBe(true);
     });
 
     it("should delete a value", async () => {

@@ -3,7 +3,7 @@
  */
 
 declare module '*.tsx' {
-  const content: any;
+  const content: unknown;
   export default content;
 }
 

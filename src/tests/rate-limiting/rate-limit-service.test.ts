@@ -24,7 +24,7 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
-      } as any);
+      } as unknown);
 
       vi.mocked(supabase.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
@@ -33,7 +33,7 @@ describe('Rate Limiting Service', () => {
           data: { tenant_id: 'tenant-123' },
           error: null
         })
-      } as any);
+      } as unknown);
 
       vi.mocked(supabase.rpc).mockResolvedValue({
         data: {
@@ -43,7 +43,7 @@ describe('Rate Limiting Service', () => {
           available: 50
         },
         error: null
-      } as any);
+      } as unknown);
 
       const result = await checkRateLimit('bulk_import', 10);
 
@@ -58,7 +58,7 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
-      } as any);
+      } as unknown);
 
       vi.mocked(supabase.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
@@ -67,7 +67,7 @@ describe('Rate Limiting Service', () => {
           data: { tenant_id: 'tenant-123' },
           error: null
         })
-      } as any);
+      } as unknown);
 
       vi.mocked(supabase.rpc).mockResolvedValue({
         data: {
@@ -78,7 +78,7 @@ describe('Rate Limiting Service', () => {
           reason: 'Quota exceeded for bulk_import'
         },
         error: null
-      } as any);
+      } as unknown);
 
       const result = await checkRateLimit('bulk_import', 10);
 
@@ -92,13 +92,13 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
-      } as any);
+      } as unknown);
 
       vi.mocked(supabase.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
         single: vi.fn().mockRejectedValue(new Error('Database error'))
-      } as any);
+      } as unknown);
 
       const result = await checkRateLimit('bulk_import', 10);
 
@@ -112,7 +112,7 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: null },
         error: null
-      } as any);
+      } as unknown);
 
       const result = await checkRateLimit('invite_send', 1);
 
@@ -128,7 +128,7 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
-      } as any);
+      } as unknown);
 
       const updateChain = {
         eq: vi.fn().mockReturnThis(),
@@ -156,9 +156,9 @@ describe('Rate Limiting Service', () => {
       };
 
       vi.mocked(supabase.from).mockImplementation((table: string) => {
-        if (table === 'profiles') return profilesMock as any;
-        if (table === 'usage_counters') return usageCountersMock as any;
-        return usageCountersMock as any;
+        if (table === 'profiles') return profilesMock as unknown;
+        if (table === 'usage_counters') return usageCountersMock as unknown;
+        return usageCountersMock as unknown;
       });
 
       await recordUsage('export', 1);
@@ -174,7 +174,7 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
-      } as any);
+      } as unknown);
 
       const insertChain = {
         then: vi.fn((resolve) => Promise.resolve({ data: null, error: null }).then(resolve)),
@@ -201,9 +201,9 @@ describe('Rate Limiting Service', () => {
       };
 
       vi.mocked(supabase.from).mockImplementation((table: string) => {
-        if (table === 'profiles') return profilesMock as any;
-        if (table === 'usage_counters') return usageCountersMock as any;
-        return usageCountersMock as any;
+        if (table === 'profiles') return profilesMock as unknown;
+        if (table === 'usage_counters') return usageCountersMock as unknown;
+        return usageCountersMock as unknown;
       });
 
       await recordUsage('message_send', 5);
@@ -228,7 +228,7 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
-      } as any);
+      } as unknown);
 
       vi.mocked(supabase.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
@@ -237,7 +237,7 @@ describe('Rate Limiting Service', () => {
           data: { tenant_id: 'tenant-123' },
           error: null
         })
-      } as any);
+      } as unknown);
 
       vi.mocked(supabase.rpc).mockResolvedValue({
         data: {
@@ -247,7 +247,7 @@ describe('Rate Limiting Service', () => {
           unlimited: false
         },
         error: null
-      } as any);
+      } as unknown);
 
       const stats = await getUsageStats('bulk_import');
 
@@ -263,7 +263,7 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
-      } as any);
+      } as unknown);
 
       vi.mocked(supabase.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
@@ -272,12 +272,12 @@ describe('Rate Limiting Service', () => {
           data: { tenant_id: 'tenant-123' },
           error: null
         })
-      } as any);
+      } as unknown);
 
       vi.mocked(supabase.rpc).mockResolvedValue({
         data: null,
         error: null
-      } as any);
+      } as unknown);
 
       const stats = await getUsageStats('export');
 

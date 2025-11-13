@@ -30,7 +30,7 @@ serve(async (req) => {
     const { mode } = await req.json(); // 'full' or 'smoke' (10 students)
     const studentCount = mode === 'smoke' ? 10 : 200;
 
-    const results: any = {
+    const results: unknown = {
       organizations: [],
       schools: [],
       test_accounts: [],
@@ -735,7 +735,7 @@ serve(async (req) => {
         status: 200,
       }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error('❌ Seed error:', error);
     return new Response(
       JSON.stringify({ success: false, error: error.message }),

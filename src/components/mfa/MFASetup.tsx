@@ -38,7 +38,7 @@ export function MFASetup() {
 
   const handleSetup = (method: 'totp' | 'sms' | 'email') => {
     setupMFA({ method }, {
-      onSuccess: (data: unknown) => {
+      onSuccess: (data: any) => {
         setPendingMethodId(data.id);
       },
     });

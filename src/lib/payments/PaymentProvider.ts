@@ -7,6 +7,20 @@ import { prodConsole } from "@/lib/production-logger";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { InitiationError, handlePaymentError, WebhookError, VerificationError } from "./errors";
 
+import {
+  MPesaProvider
+} from "@/lib/payments/MPesaProvider";
+import {
+  MTNMoMoProvider
+} from "@/lib/payments/MTNMoMoProvider";
+import {
+  CardProvider
+} from "@/lib/payments/CardProvider";
+import {
+  BankProvider
+} from "@/lib/payments/BankProvider";
+
+
 export interface PaymentInitiateRequest {
   amount: number;
   currency: string;
@@ -837,3 +851,10 @@ export class PaymentManager {
     return await provider.verifyWebhook(payload, signature);
   }
 }
+
+export {
+  MPesaProvider,
+  MTNMoMoProvider,
+  CardProvider,
+  BankProvider
+};

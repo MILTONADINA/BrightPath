@@ -5,35 +5,10 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BrightPath</title>
-    <script>
-      // Pre-load React to prevent race conditions
-      // This script creates a proxy for the React object, queueing up any calls made to it.
-      // When the main React bundle loads, it will process the queue.
-      window.React = new Proxy(
-        {
-          _q: [],
-          Children: {},
-          createElement: function () {
-            this._q.push({ m: 'createElement', a: arguments });
-          },
-        },
-        {
-          get: function (target, prop) {
-            if (target[prop]) {
-              return target[prop];
-            }
-            return function () {
-              target._q.push({ m: prop, a: arguments });
-            };
-          },
-        }
-      );
-    </script>
   </head>
   <body>
     <div id="root"></div>
     <noscript>This app requires JavaScript to run. Please enable JavaScript.</noscript>
-    <script src="/sw-cleanup.js"></script>
     <!-- CRITICAL: Inline React preload for immediate execution before ANY module scripts -->
     <script>
 // CRITICAL: This script MUST execute IMMEDIATELY and SYNCHRONOUSLY

@@ -237,7 +237,7 @@ let currentUser: typeof mockUser | null = null;
 // Mock database for bulk import tests
 if (!global.mockDatabase) {
   (global as unknown).mockDatabase = {
-    students: new Map<string, any>([
+    students: new Map<string, unknown>([
       ['STU999', { id: '999', admission_number: 'STU999', full_name: 'Existing Student', email: 'existing@example.com' }],
     ]),
   };

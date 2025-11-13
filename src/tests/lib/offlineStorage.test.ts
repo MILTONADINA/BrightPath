@@ -129,7 +129,7 @@ describe("OfflineStorage", () => {
       };
 
       await offlineStorage.set(STORES.STUDENTS, testData);
-      const retrieved = await offlineStorage.get<any>(STORES.STUDENTS, "test-1");
+      const retrieved = await offlineStorage.get<Record<string, unknown>>(STORES.STUDENTS, "test-1");
 
       expect(retrieved?.updated_at).toBeDefined();
       expect(retrieved?.synced).toBe(false);
@@ -153,7 +153,7 @@ describe("OfflineStorage", () => {
       await offlineStorage.set(STORES.STUDENTS, testData1);
       await offlineStorage.set(STORES.STUDENTS, testData2);
 
-      const retrieved = await offlineStorage.get<any>(STORES.STUDENTS, "test-1");
+      const retrieved = await offlineStorage.get<Record<string, unknown>>(STORES.STUDENTS, "test-1");
       expect(retrieved?.name).toBe("Student 1 Updated");
     });
 
@@ -183,8 +183,8 @@ describe("OfflineStorage", () => {
       await offlineStorage.set(STORES.STUDENTS, studentData);
       await offlineStorage.set(STORES.GRADES, gradeData);
 
-      const student = await offlineStorage.get<any>(STORES.STUDENTS, "test-1");
-      const grade = await offlineStorage.get<any>(STORES.GRADES, "test-1");
+      const student = await offlineStorage.get<Record<string, unknown>>(STORES.STUDENTS, "test-1");
+      const grade = await offlineStorage.get<Record<string, unknown>>(STORES.GRADES, "test-1");
 
       expect(student?.name).toBe("Test Student");
       expect(grade?.score).toBe(95);

@@ -416,7 +416,7 @@ export function CommunicationSettingsDialog({
                     <p className="text-xs mt-2">Permissions will be initialized automatically for your institution type.</p>
                   </div>
                 ) : (
-                  getRelevantPermissions().map((perm: unknown) => (
+                  getRelevantPermissions().map((perm: any) => (
                     <div
                       key={`${perm.sender_role}-${perm.recipient_role}`}
                       className="border rounded-lg p-4 space-y-3"

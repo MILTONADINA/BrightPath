@@ -30,7 +30,7 @@ export function useBatchOperations() {
       operation_type: string;
       entity_type: string;
       total_records: number;
-      parameters: Record<string, any>;
+      parameters: Record<string, unknown>;
     }) => {
       const { data, error } = await supabase
         .from("batch_operations")

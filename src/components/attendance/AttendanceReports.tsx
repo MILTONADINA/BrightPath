@@ -74,7 +74,7 @@ export function AttendanceReports() {
 
       // Group by student for summary
       const studentStats = new Map();
-      data?.forEach((record: any) => {
+      data?.forEach((record: unknown) => {
         const studentId = record.student_id;
         if (!studentStats.has(studentId)) {
           studentStats.set(studentId, {
@@ -94,7 +94,7 @@ export function AttendanceReports() {
         if (record.status === "late") stats.late++;
       });
 
-      return Array.from(studentStats.values()).map((stats: any) => ({
+      return Array.from(studentStats.values()).map((stats: unknown) => ({
         ...stats,
         attendanceRate: Math.round((stats.present / stats.total) * 100),
       }));
@@ -121,7 +121,7 @@ export function AttendanceReports() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Classes</SelectItem>
-              {classes?.map((cls: any) => (
+              {classes?.map((cls: unknown) => (
                 <SelectItem key={cls.id} value={String(cls.id)}>
                   {String(cls.name)}
                 </SelectItem>
@@ -164,7 +164,7 @@ export function AttendanceReports() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {reportData.map((student: any) => (
+                {reportData.map((student: unknown) => (
                   <TableRow key={student.student_id}>
                     <TableCell className="font-medium">
                       {String(student.admission_number)}

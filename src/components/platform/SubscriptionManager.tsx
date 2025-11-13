@@ -157,21 +157,21 @@ export function SubscriptionManager() {
     });
   };
 
-  const openEditDialog = (plan: any) => {
+  const openEditDialog = (plan: unknown) => {
     setSelectedPlan(plan);
     setFormData({
       name: plan.name,
-      description: (plan as any).description || "",
+      description: (plan as unknown).description || "",
       tier: plan.tier,
-      base_price: (plan as any).base_price.toString(),
-      currency: (plan as any).currency,
-      billing_cycle: (plan as any).billing_cycle,
-      max_institutions: (plan as any).max_institutions.toString(),
-      max_students: (plan as any).max_students.toString(),
-      max_staff: (plan as any).max_staff.toString(),
-      max_storage_gb: (plan as any).max_storage_gb.toString(),
-      base_countries: Array.isArray((plan as any).base_countries) ? (plan as any).base_countries.join(",") : "",
-      pricing_tiers: JSON.stringify((plan as any).pricing_tiers || []),
+      base_price: (plan as unknown).base_price.toString(),
+      currency: (plan as unknown).currency,
+      billing_cycle: (plan as unknown).billing_cycle,
+      max_institutions: (plan as unknown).max_institutions.toString(),
+      max_students: (plan as unknown).max_students.toString(),
+      max_staff: (plan as unknown).max_staff.toString(),
+      max_storage_gb: (plan as unknown).max_storage_gb.toString(),
+      base_countries: Array.isArray((plan as unknown).base_countries) ? (plan as unknown).base_countries.join(",") : "",
+      pricing_tiers: JSON.stringify((plan as unknown).pricing_tiers || []),
     });
     setEditPlanOpen(true);
   };
@@ -201,7 +201,7 @@ export function SubscriptionManager() {
                 {isLoading ? (
                   <p>Loading plans...</p>
                 ) : plans && plans.length > 0 ? (
-                  plans.map((plan: any) => (
+                  plans.map((plan: unknown) => (
                     <Card key={plan.id} className="overflow-hidden">
                       <CardHeader className="bg-muted/50">
                         <div className="flex items-start justify-between">
@@ -284,7 +284,7 @@ export function SubscriptionManager() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {addons && addons.length > 0 ? (
-                  addons.map((addon: any) => (
+                  addons.map((addon: unknown) => (
                     <Card key={addon.id}>
                       <CardHeader>
                         <CardTitle className="text-lg">{addon.name}</CardTitle>

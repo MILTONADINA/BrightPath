@@ -29,8 +29,8 @@ export function AttendanceSummaryCards() {
       let totalLate = 0;
       let totalRecords = 0;
 
-      sessions?.forEach((session: any) => {
-        session.attendance_records?.forEach((record: any) => {
+      sessions?.forEach((session: unknown) => {
+        session.attendance_records?.forEach((record: unknown) => {
           totalRecords++;
           if (record.status === "present") totalPresent++;
           if (record.status === "absent") totalAbsent++;

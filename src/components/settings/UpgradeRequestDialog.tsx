@@ -74,7 +74,7 @@ export function UpgradeRequestDialog({
         requested_template_id: selectedTemplate || null,
         reason: reason,
         status: "pending",
-      } as any);
+      } as unknown);
 
       if (error) throw error;
     },

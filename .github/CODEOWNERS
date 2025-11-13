@@ -1,0 +1,47 @@
+# Code Owners for BrightPath (SchoolHub)
+# 
+# These owners will be automatically requested for review when someone 
+# opens a pull request that modifies code in these directories.
+#
+# More info: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Global owner (all files)
+* @MILTONADINA
+
+# Critical Security & Authentication
+/src/lib/security.ts @MILTONADINA
+/src/lib/auth/ @MILTONADINA
+/src/lib/secure-storage.ts @MILTONADINA
+/src/contexts/AuthContext.tsx @MILTONADINA
+/src/components/auth/ @MILTONADINA
+
+# Supabase Integration (Database & Backend)
+/supabase/migrations/ @MILTONADINA
+/src/integrations/supabase/ @MILTONADINA
+/supabase/functions/ @MILTONADINA
+
+# Payment Processing
+/src/lib/payments/ @MILTONADINA
+/supabase/functions/*-payment/ @MILTONADINA
+/supabase/functions/*-callback/ @MILTONADINA
+/supabase/functions/stripe-webhook/ @MILTONADINA
+
+# CI/CD & Deployment
+/.github/workflows/ @MILTONADINA
+/vercel.json @MILTONADINA
+/Dockerfile @MILTONADINA
+/docker-compose.yml @MILTONADINA
+/nginx.conf @MILTONADINA
+
+# Configuration Files
+/package.json @MILTONADINA
+/package-lock.json @MILTONADINA
+/tsconfig*.json @MILTONADINA
+/vite.config.ts @MILTONADINA
+/tailwind.config.ts @MILTONADINA
+/.env* @MILTONADINA
+
+# Documentation
+/docs/ @MILTONADINA
+/*.md @MILTONADINA
+

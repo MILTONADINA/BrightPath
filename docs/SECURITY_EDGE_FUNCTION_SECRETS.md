@@ -166,6 +166,6 @@ When adding new functions with `verify_jwt = false`:
 3. Indicate the risk level
 4. Update `supabase/config.toml`
 
-Last Updated: November 13, 2025  
+Last Updated: November 13, 2025
 Last Reviewed: November 13, 2025
 

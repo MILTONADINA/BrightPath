@@ -68,12 +68,12 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
 
       // Apply client-side filters to existing staff
       if (roleFilter !== 'all') {
-        staffList = staffList.filter((s) => (s.roles as string[]).includes(roleFilter));
+        staffList = staffList.filter((s: any) => (s.roles as string[]).includes(roleFilter));
       }
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
         staffList = staffList.filter(
-          (s) =>
+          (s: any) =>
             (s.full_name || '').toLowerCase().includes(q) ||
             (s.email || '').toLowerCase().includes(q)
         );
@@ -171,7 +171,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-              {staff.map((member: unknown) => (
+              {staff.map((member: any) => (
                 <TableRow key={member.id}>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">

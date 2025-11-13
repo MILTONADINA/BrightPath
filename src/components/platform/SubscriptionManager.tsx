@@ -157,7 +157,7 @@ export function SubscriptionManager() {
     });
   };
 
-  const openEditDialog = (plan: PlanTemplateWithFeatures) => {
+  const openEditDialog = (plan: any) => {
     setSelectedPlan(plan);
     setFormData({
       name: plan.name,
@@ -201,7 +201,7 @@ export function SubscriptionManager() {
                 {isLoading ? (
                   <p>Loading plans...</p>
                 ) : plans && plans.length > 0 ? (
-                  plans.map((plan: unknown) => (
+                  plans.map((plan: any) => (
                     <Card key={plan.id} className="overflow-hidden">
                       <CardHeader className="bg-muted/50">
                         <div className="flex items-start justify-between">
@@ -284,7 +284,7 @@ export function SubscriptionManager() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {addons && addons.length > 0 ? (
-                  addons.map((addon: unknown) => (
+                  addons.map((addon: any) => (
                     <Card key={addon.id}>
                       <CardHeader>
                         <CardTitle className="text-lg">{addon.name}</CardTitle>

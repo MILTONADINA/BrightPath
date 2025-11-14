@@ -9,6 +9,7 @@ export default tseslint.config(
   {
     ignores: [
       "dist",
+      "e2e/**",
       // Parser has issues with these test files (false positives)
       "src/tests/hooks/useEntitlements.test.ts",
       "src/tests/hooks/useFees.test.ts",

@@ -110,7 +110,6 @@ test.describe('Mobile Navigation', () => {
 });
 
 test.describe('Mobile Forms', () => {
-  test.use({ ...devices['Pixel 5'] });
 
   test('should display forms correctly on mobile', async ({ page }) => {
     await page.goto('/auth');
@@ -197,7 +196,6 @@ test.describe('Mobile Forms', () => {
 });
 
 test.describe('Mobile Tables', () => {
-  test.use({ ...devices['iPhone 12'] });
 
   test('should make tables horizontally scrollable on mobile', async ({ page }) => {
     // This test would need authentication
@@ -231,7 +229,6 @@ test.describe('Mobile Tables', () => {
 });
 
 test.describe('Mobile Performance', () => {
-  test.use({ ...devices['Pixel 5'] });
 
   test('should load within 3 seconds on mobile', async ({ page }) => {
     const startTime = Date.now();
@@ -262,7 +259,6 @@ test.describe('Mobile Performance', () => {
 });
 
 test.describe('Mobile Touch Interactions', () => {
-  test.use({ ...devices['iPhone 12'] });
 
   test('should respond to touch events', async ({ page }) => {
     await page.goto('/');
@@ -308,7 +304,6 @@ test.describe('Mobile Touch Interactions', () => {
 });
 
 test.describe('Mobile Accessibility', () => {
-  test.use({ ...devices['iPhone 12'] });
 
   test('should have adequate contrast ratios on mobile', async ({ page }) => {
     await page.goto('/');

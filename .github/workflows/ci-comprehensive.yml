@@ -113,7 +113,7 @@ jobs:
           VITE_ENABLE_PWA: false
           VITE_SANDBOX: 1
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v5
         if: always()
         with:
           token: ${{ secrets.CODECOV_TOKEN }}

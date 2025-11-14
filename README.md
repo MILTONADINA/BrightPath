@@ -64,13 +64,13 @@
 
 ### Option 1: Full Backend (Recommended)
 
-```bash
+    ```bash
 # 1. Clone repository
 git clone https://github.com/MILTONADINA/BrightPath.git
 cd BrightPath
 
 # 2. Install dependencies
-npm install
+    npm install
 
 # 3. Set up environment
 cp env.example.txt .env
@@ -87,7 +87,7 @@ npm run dev
 
 ### Option 2: Offline/Demo Mode
 
-```bash
+    ```bash
 # Perfect for UI development without backend setup
 npm install
 npm run dev

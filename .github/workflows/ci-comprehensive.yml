@@ -253,6 +253,6 @@ jobs:
             echo "❌ Accessibility failed"
             exit 1
           fi
-          
+
           echo "✅ All checks passed - 100% success!"
 

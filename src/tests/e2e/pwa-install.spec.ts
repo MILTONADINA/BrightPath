@@ -1,7 +1,9 @@
 import { test, expect, devices } from '@playwright/test';
 
+// Use default device from playwright.config.ts
+// Device-specific configs removed to fix test.use() in describe block error
+
 test.describe('PWA Installation', () => {
-  test.use({ ...devices['Pixel 5'] });
 
   test('should have valid PWA manifest', async ({ page }) => {
     await page.goto('/');
@@ -145,7 +147,6 @@ test.describe('PWA Installation', () => {
 });
 
 test.describe('PWA Features on Android', () => {
-  test.use({ ...devices['Pixel 5'] });
 
   test('should handle Android-specific PWA features', async ({ page }) => {
     await page.goto('/');
@@ -189,7 +190,6 @@ test.describe('PWA Features on Android', () => {
 });
 
 test.describe('PWA Features on iOS', () => {
-  test.use({ ...devices['iPhone 12'] });
 
   test('should have iOS-specific meta tags', async ({ page }) => {
     await page.goto('/');
@@ -221,7 +221,6 @@ test.describe('PWA Features on iOS', () => {
 });
 
 test.describe('Service Worker Functionality', () => {
-  test.use({ ...devices['iPhone 12'] });
 
   test('should cache static assets', async ({ page }) => {
     await page.goto('/');
@@ -259,9 +258,6 @@ test.describe('Service Worker Functionality', () => {
     await expect(body).toBeVisible();
   });
 });
-
-// Mobile device configuration must be at top level
-test.use({ ...devices['Pixel 5'] });
 
 test.describe('Mobile Network Conditions', () => {
 

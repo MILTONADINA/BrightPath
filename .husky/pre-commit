@@ -1,15 +1,1 @@
-#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
-
-# Pre-commit hook - fast quality checks only
-echo "🔍 Running pre-commit checks..."
-
-# TypeScript type check (fast)
-echo "📝 Type checking..."
-npm run typecheck || exit 1
-
-# ESLint (fast)
-echo "🔍 Linting..."
-npm run lint || exit 1
-
-echo "✅ Pre-commit checks passed!"
+npm test

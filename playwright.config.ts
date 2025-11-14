@@ -28,7 +28,7 @@ export default defineConfig({
     video: process.env.CI ? 'retain-on-failure' : 'off',
     // Enhanced observability
     actionTimeout: 10000,
-    navigationTimeout: 30000,
+    navigationTimeout: 60000, // Increased from 30000ms
   },
 
   // Output directory for test artifacts

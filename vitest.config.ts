@@ -10,7 +10,7 @@ export default defineConfig({
     setupFiles: ['./src/tests/setup/setup-tests.ts'],
     include: ['src/tests/**/*.test.{ts,tsx}', '**/*.test.{ts,tsx}'],
     // Standard exclusions only
-    exclude: ['**/node_modules/**', '**/dist/**'],
+    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', 'playwright-report/**'],
     testTimeout: 15000, // Increase default timeout to 15 seconds
     coverage: {
       provider: 'v8',

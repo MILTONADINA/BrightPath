@@ -3,8 +3,10 @@ import { cleanup } from '@testing-library/react';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { expect, afterEach, vi, beforeAll } from 'vitest';
 
-// Extend expect with jest-dom matchers (always run in Vitest)
-expect.extend(matchers);
+// Only extend expect if not running in Playwright (prevents conflict)
+if (!process.env.PLAYWRIGHT) {
+  expect.extend(matchers);
+}
 
 // Mock IndexedDB for offline storage tests (jsdom doesn't provide it)
 if (typeof (globalThis as unknown).indexedDB === 'undefined') {

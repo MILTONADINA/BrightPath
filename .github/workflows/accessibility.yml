@@ -31,6 +31,12 @@ jobs:
         run: npm run test:a11y
         env:
           CI: true
+          NODE_ENV: test
+          VITE_SUPABASE_URL: http://localhost:54321
+          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
+          VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
+          VITE_ENABLE_PWA: false
+          VITE_SANDBOX: 1
 
       - name: Upload accessibility report
         if: always()

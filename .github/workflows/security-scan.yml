@@ -59,6 +59,7 @@ jobs:
         uses: github/codeql-action/analyze@v3
         with:
           category: "/language:${{matrix.language}}"
+        continue-on-error: true  # Code scanning not enabled - non-blocking
 
   # Dependency Vulnerability Scanning
   dependency-scan:
@@ -121,10 +122,10 @@ jobs:
         uses: trufflesecurity/trufflehog@main
         with:
           path: ./
-          base: ${{ github.event.repository.default_branch }}
+          base: ''  # Scan entire repo, not just diff
           head: HEAD
           extra_args: --only-verified
-        continue-on-error: true  # Don't fail on false positives
+        continue-on-error: true  # Don't fail on false positives or config issues
 
   # License Compliance Check
   license-check:

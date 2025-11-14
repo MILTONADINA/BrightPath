@@ -15,8 +15,8 @@ export default defineConfig({
   // Mobile tests are now enabled
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  retries: process.env.CI ? 1 : 0, // Reduced from 2 to 1 for faster CI
+  workers: process.env.CI ? 2 : undefined, // Increased from 1 to 2 for parallel execution
   reporter: process.env.CI
     ? [['html', { outputFolder: 'playwright-report' }], ['json', { outputFile: 'test-results.json' }]]
     : 'html',
@@ -34,46 +34,56 @@ export default defineConfig({
   // Output directory for test artifacts
   outputDir: 'test-results',
 
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-
-    {
-      name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
-    },
-
-    {
-      name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
-    },
-
-    // Mobile Browsers
-    {
-      name: 'Mobile Chrome - Pixel 5',
-      use: { ...devices['Pixel 5'] },
-    },
-    {
-      name: 'Mobile Chrome - Small',
-      use: { ...devices['Galaxy S9+'] },
-    },
-    {
-      name: 'Mobile Safari - iPhone 14',
-      use: { ...devices['iPhone 14'] },
-    },
-
-    // Tablet Browsers
-    {
-      name: 'Tablet Chrome - iPad',
-      use: { ...devices['iPad (gen 7)'] },
-    },
-    {
-      name: 'Tablet Safari - iPad Mini',
-      use: { ...devices['iPad Mini'] },
-    },
-  ],
+  // In CI, run only critical browsers for speed. Locally, run all browsers for comprehensive testing.
+  projects: process.env.CI
+    ? [
+        // CI: Only run critical browsers (desktop + mobile) for faster execution
+        {
+          name: 'chromium',
+          use: { ...devices['Desktop Chrome'] },
+        },
+        {
+          name: 'Mobile Chrome - Pixel 5',
+          use: { ...devices['Pixel 5'] },
+        },
+      ]
+    : [
+        // Local: Run all browsers for comprehensive testing
+        {
+          name: 'chromium',
+          use: { ...devices['Desktop Chrome'] },
+        },
+        {
+          name: 'firefox',
+          use: { ...devices['Desktop Firefox'] },
+        },
+        {
+          name: 'webkit',
+          use: { ...devices['Desktop Safari'] },
+        },
+        // Mobile Browsers
+        {
+          name: 'Mobile Chrome - Pixel 5',
+          use: { ...devices['Pixel 5'] },
+        },
+        {
+          name: 'Mobile Chrome - Small',
+          use: { ...devices['Galaxy S9+'] },
+        },
+        {
+          name: 'Mobile Safari - iPhone 14',
+          use: { ...devices['iPhone 14'] },
+        },
+        // Tablet Browsers
+        {
+          name: 'Tablet Chrome - iPad',
+          use: { ...devices['iPad (gen 7)'] },
+        },
+        {
+          name: 'Tablet Safari - iPad Mini',
+          use: { ...devices['iPad Mini'] },
+        },
+      ],
 
   webServer: {
     command: 'npm run dev',

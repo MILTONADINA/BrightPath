@@ -46,18 +46,19 @@ jobs:
       - name: Build for CodeQL
         run: npm run build
         env:
-          CI: true
+          CI: false
           NODE_ENV: production
           VITE_SUPABASE_URL: http://localhost:54321
           VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
           VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
           VITE_ENABLE_PWA: false
+          VITE_SENTRY_DSN: ''
+          VITE_ENV: production
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
         with:
           category: "/language:${{matrix.language}}"
-        continue-on-error: true  # Don't block on CodeQL warnings
 
   # Dependency Vulnerability Scanning
   dependency-scan:

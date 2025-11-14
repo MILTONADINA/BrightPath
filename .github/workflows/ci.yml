@@ -1,10 +1,9 @@
 name: CI
 
 on:
-  push:
-    branches: [main, develop]
-  pull_request:
-    branches: [main, develop]
+  # Disabled - superseded by ci-comprehensive.yml
+  # Kept for reference
+  workflow_dispatch:
 
 jobs:
   build-and-test:

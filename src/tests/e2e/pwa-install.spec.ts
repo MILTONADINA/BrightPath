@@ -260,8 +260,10 @@ test.describe('Service Worker Functionality', () => {
   });
 });
 
+// Mobile device configuration must be at top level
+test.use({ ...devices['Pixel 5'] });
+
 test.describe('Mobile Network Conditions', () => {
-  test.use({ ...devices['Pixel 5'] });
 
   test('should work on slow 3G connection', async ({ page, context }) => {
     // Simulate slow 3G

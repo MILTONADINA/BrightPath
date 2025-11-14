@@ -1,7 +1,9 @@
 import { test, expect, devices } from '@playwright/test';
 
+// Mobile device configuration must be at top level
+test.use({ ...devices['iPhone 12'] });
+
 test.describe('Mobile Navigation', () => {
-  test.use({ ...devices['iPhone 12'] });
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/');

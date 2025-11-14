@@ -86,7 +86,7 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          CI: true
+          CI: false
           NODE_ENV: production
           VITE_SUPABASE_URL: http://localhost:54321
           VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
@@ -96,7 +96,7 @@ jobs:
           VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
           VITE_ENABLE_PWA: false
           VITE_SENTRY_DSN: ''
-        continue-on-error: true  # Don't block CI while investigating
+          VITE_ENV: production
 
       - name: Check RLS policies
         run: |

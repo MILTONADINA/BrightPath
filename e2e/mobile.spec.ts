@@ -1,7 +1,9 @@
 import { test, expect, devices } from '@playwright/test';
 
+// Mobile device configuration must be at top level
+test.use({ ...devices['Pixel 5'] });
+
 test.describe('Mobile Navigation', () => {
-  test.use({ ...devices['Pixel 5'] });
 
   test('should display the bottom navigation bar on mobile', async ({ page }) => {
     await page.goto('/');

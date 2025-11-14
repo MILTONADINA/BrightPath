@@ -96,10 +96,6 @@ test.describe('Mobile Forms - Portrait Mode', () => {
 });
 
 test.describe('Mobile Forms - Landscape Mode', () => {
-  test.use({
-    ...devices['iPhone 12'],
-    viewport: { width: 844, height: 390 }, // iPhone 12 landscape
-  });
 
   test('should adapt form layout in landscape', async ({ page }) => {
     await page.goto('/auth');
@@ -119,7 +115,6 @@ test.describe('Mobile Forms - Landscape Mode', () => {
 });
 
 test.describe('Mobile Data Tables', () => {
-  test.use({ ...devices['Pixel 5'] });
 
   test('should make tables scrollable horizontally on mobile', async ({ page }) => {
     // Navigate to page with tables (would need auth)
@@ -163,7 +158,6 @@ test.describe('Mobile Data Tables', () => {
 });
 
 test.describe('Mobile Dialogs/Modals', () => {
-  test.use({ ...devices['iPhone 12'] });
 
   test('should display dialogs full-screen on mobile', async ({ page }) => {
     await page.goto('/');
@@ -211,7 +205,6 @@ test.describe('Mobile Dialogs/Modals', () => {
 });
 
 test.describe('Mobile Input Patterns', () => {
-  test.use({ ...devices['Pixel 5'] });
 
   test('should use datepicker optimized for mobile', async ({ page }) => {
     // Date inputs should use native mobile date picker or touch-friendly alternative

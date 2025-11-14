@@ -16,7 +16,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0, // Reduced from 2 to 1 for faster CI
-  workers: process.env.CI ? 2 : undefined, // Increased from 1 to 2 for parallel execution
+  workers: process.env.CI ? 4 : undefined, // Increased to 4 for faster parallel execution
   reporter: process.env.CI
     ? [['html', { outputFolder: 'playwright-report' }], ['json', { outputFile: 'test-results.json' }]]
     : 'html',
@@ -27,8 +27,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: process.env.CI ? 'retain-on-failure' : 'off',
     // Enhanced observability
-    actionTimeout: 10000,
-    navigationTimeout: 60000, // Increased from 30000ms
+    actionTimeout: process.env.CI ? 5000 : 10000, // Faster in CI
+    navigationTimeout: process.env.CI ? 30000 : 60000, // Faster in CI
   },
 
   // Output directory for test artifacts
@@ -37,14 +37,10 @@ export default defineConfig({
   // In CI, run only critical browsers for speed. Locally, run all browsers for comprehensive testing.
   projects: process.env.CI
     ? [
-        // CI: Only run critical browsers (desktop + mobile) for faster execution
+        // CI: Only run desktop Chrome for fastest execution (mobile tests can run locally)
         {
           name: 'chromium',
           use: { ...devices['Desktop Chrome'] },
-        },
-        {
-          name: 'Mobile Chrome - Pixel 5',
-          use: { ...devices['Pixel 5'] },
         },
       ]
     : [

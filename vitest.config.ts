@@ -8,7 +8,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/tests/setup/setup-tests.ts'],
-    include: ['src/tests/**/*.test.{ts,tsx}', '**/*.test.{ts,tsx}'],
+    include: ['src/tests/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
     // Standard exclusions only
     exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', 'playwright-report/**'],
     testTimeout: 15000, // Increase default timeout to 15 seconds

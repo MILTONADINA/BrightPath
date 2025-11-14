@@ -11,7 +11,7 @@ process.env.VITE_API_BASE_URL = process.env.VITE_API_BASE_URL || 'http://localho
 process.env.VITE_STORAGE_ENCRYPTION_KEY = process.env.VITE_STORAGE_ENCRYPTION_KEY || 'dGVzdC1lbmNyeXB0aW9uLWtleS1mb3ItdGVzdHMtMTIzNDU2Nzg5MA==';
 
 export default defineConfig({
-  testDir: './src/tests/e2e',
+  testDir: './e2e_tests',
   // Mobile tests are now enabled
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

@@ -131,7 +131,7 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - name: Build production
-        run: npm run build
+        run: npm run build 2>&1 | tee build.log || (cat build.log && exit 1)
         env:
           CI: true
           NODE_ENV: production
@@ -139,6 +139,7 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
           VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
           VITE_ENABLE_PWA: false
+          VITE_SENTRY_DSN: ''
       - name: Check bundle size
         run: |
           BUNDLE_SIZE=$(du -sb dist | cut -f1)

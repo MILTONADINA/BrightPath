@@ -1,4 +1,20 @@
-import { test, expect } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
+import path from 'path';
+
+export const test = base.extend({
+  context: async ({ context }, use) => {
+    // Dismiss any dialogs that appear
+    context.on('dialog', dialog => dialog.dismiss());
+    await use(context);
+  },
+  page: async ({ page }, use) => {
+    // Dismiss any dialogs that appear
+    page.on('dialog', dialog => dialog.dismiss());
+    await use(page);
+  },
+});
+
+export { expect };
 
 test.describe('Authentication Flow', () => {
   test.beforeEach(async ({ page }) => {

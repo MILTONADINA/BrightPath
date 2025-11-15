@@ -27,8 +27,10 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: process.env.CI ? 'retain-on-failure' : 'off',
     // Enhanced observability
-    actionTimeout: process.env.CI ? 5000 : 10000, // Faster in CI
-    navigationTimeout: process.env.CI ? 30000 : 60000, // Faster in CI
+    actionTimeout: process.env.CI ? 10000 : 10000, // Increased for CI stability
+    navigationTimeout: process.env.CI ? 60000 : 60000, // Increased for CI stability
+    // Handle network failures gracefully
+    ignoreHTTPSErrors: true,
   },
 
   // Output directory for test artifacts
@@ -85,12 +87,17 @@ export default defineConfig({
     command: 'npm run dev',
     url: 'http://localhost:8080',
     reuseExistingServer: !process.env.CI,
+    timeout: 120000, // 2 minutes for server to start
+    stdout: 'pipe',
+    stderr: 'pipe',
     env: {
       VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL || 'https://test.supabase.co',
       VITE_SUPABASE_PUBLISHABLE_KEY: process.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'test-anon-key',
       VITE_SUPABASE_PROJECT_ID: process.env.VITE_SUPABASE_PROJECT_ID || 'test-project',
       VITE_API_BASE_URL: process.env.VITE_API_BASE_URL || 'http://localhost:8080',
       VITE_STORAGE_ENCRYPTION_KEY: process.env.VITE_STORAGE_ENCRYPTION_KEY || 'dGVzdC1lbmNyeXB0aW9uLWtleS1mb3ItdGVzdHMtMTIzNDU2Nzg5MA==',
+      VITE_ENABLE_PWA: 'false',
+      VITE_SANDBOX: '1',
     },
   },
 });

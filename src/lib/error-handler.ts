@@ -31,36 +31,36 @@ export class ErrorHandler {
     customMessage?: string
   ): Promise<TypedAppError> {
     const appError = normalizeError(error) as TypedAppError;
-    
+
     // Determine error type
     appError.type = this.determineErrorType(error);
-    
+
     // Show user-friendly notification
     const message = customMessage || appError.message || "An error occurred";
     toast.error(message);
-    
+
     // Log error with context
     if (import.meta.env.DEV) {
       console.error(`[${context || "Error"}]`, error);
     }
-    
+
     return appError;
   }
-  
+
   /**
    * Check if error is of a specific type
    */
   static isType(error: TypedAppError, type: ErrorType): boolean {
     return error.type === type;
   }
-  
+
   /**
    * Determine error type from error object
    */
   private static determineErrorType(error: unknown): ErrorType {
     if (typeof error === "object" && error !== null) {
       const errorObj = error as Record<string, unknown>;
-      
+
       // Check for auth errors
       if (
         errorObj.message?.toString().toLowerCase().includes("auth") ||
@@ -71,7 +71,7 @@ export class ErrorHandler {
       ) {
         return "auth";
       }
-      
+
       // Check for permission errors
       if (
         errorObj.code === "42501" ||
@@ -82,7 +82,7 @@ export class ErrorHandler {
       ) {
         return "permission";
       }
-      
+
       // Check for network errors
       if (
         errorObj.status ||
@@ -91,7 +91,7 @@ export class ErrorHandler {
       ) {
         return "network";
       }
-      
+
       // Check for validation errors
       if (
         errorObj.field ||
@@ -102,7 +102,7 @@ export class ErrorHandler {
         return "validation";
       }
     }
-    
+
     return "unknown";
   }
 }

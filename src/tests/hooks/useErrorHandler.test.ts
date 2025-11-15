@@ -41,7 +41,7 @@ describe('useErrorHandler', () => {
     (useNavigate as unknown).mockReturnValue(navigate);
 
     const { result } = renderHook(() => useErrorHandler());
-    
+
     const error = new Error('Test error');
     const appError = await result.current.handleError(error, 'test-context');
 
@@ -54,7 +54,7 @@ describe('useErrorHandler', () => {
     (useNavigate as unknown).mockReturnValue(navigate);
 
     const { result } = renderHook(() => useErrorHandler());
-    
+
     const authError = { message: 'auth error' };
     await result.current.handleError(authError, 'test-context');
 
@@ -67,7 +67,7 @@ describe('useErrorHandler', () => {
     (useNavigate as unknown).mockReturnValue(navigate);
 
     const { result } = renderHook(() => useErrorHandler());
-    
+
     const permError = { code: '42501' };
     await result.current.handleError(permError, 'test-context');
 

@@ -8,6 +8,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BookOpen, TrendingUp, Users, Award } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import type { AdvancedAnalyticsData } from "@/types/analytics";
 
 export function AcademicAnalytics() {
   const { profile } = useAuth();

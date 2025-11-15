@@ -1,6 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
+import type {
+  AdvancedAnalyticsData,
+  StudentRanking,
+  StudentAtRisk,
+  ClassPerformance,
+  FeeCollectionAnalytics,
+  StudentEngagement,
+  ClassComparison,
+} from "@/types/analytics";
 
 export function useAttendancePatterns(classSectionId?: string, startDate?: string, endDate?: string) {
   const { profile } = useAuth();
@@ -265,7 +274,7 @@ export const useFeeCollection = useFeeCollectionAnalytics;
 export function useClassComparison() {
   const { profile } = useAuth();
 
-  return useQuery({
+  return useQuery<ClassComparison[]>({
     queryKey: ["class_comparison", profile?.tenant_id],
     queryFn: async () => {
       // Get all classes with their students and grades
@@ -369,7 +378,7 @@ export function useClassComparison() {
 export function useStudentsAtRisk() {
   const { profile } = useAuth();
 
-  return useQuery({
+  return useQuery<StudentAtRisk[]>({
     queryKey: ["students_at_risk", profile?.tenant_id],
     queryFn: async () => {
       // Get all students with their recent grades and attendance
@@ -573,7 +582,7 @@ export function useStudentEngagement() {
 export function useAdvancedAnalytics() {
   const { profile } = useAuth();
 
-  return useQuery({
+  return useQuery<AdvancedAnalyticsData | null>({
     queryKey: ["advanced-analytics", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
@@ -674,21 +683,100 @@ export function useAdvancedAnalytics() {
         .reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0);
       const collectionRate = totalAmount > 0 ? (paidAmount / totalAmount) * 100 : 0;
 
+      // Calculate pass rate (students with GPA >= 2.0)
+      const passingGrades = grades.filter((g) => {
+        const score = Number(g.score || 0);
+        const totalMarks = Number(g.assessments?.total_marks || 100);
+        if (score >= 0 && totalMarks > 0) {
+          const percentage = (score / totalMarks) * 100;
+          return percentage >= 60; // 60% is passing
+        }
+        return false;
+      });
+      const passRate = validGrades > 0 ? (passingGrades.length / validGrades) * 100 : 0;
+
+      // Calculate top performers (students with GPA >= 3.5, which is A- average)
+      // We'll calculate this as part of student rankings below
+      let topPerformers = 0;
+
+      // Get student rankings
+      const { data: allStudents } = await supabase
+        .from("students")
+        .select(`
+          id,
+          admission_number,
+          profiles!inner(
+            full_name,
+            tenant_id,
+            avatar_url
+          )
+        `)
+        .eq("profiles.tenant_id", profile.tenant_id)
+        .eq("status", "active")
+        .limit(100);
+
+      const studentRankings: StudentRanking[] = [];
+      if (allStudents) {
+        const rankings = await Promise.all(
+          allStudents.map(async (student) => {
+            const { data: studentGrades } = await supabase
+              .from("grades")
+              .select("score, assessments!inner(total_marks)")
+              .eq("student_id", student.id)
+              .limit(10);
+
+            if (!studentGrades || studentGrades.length === 0) return null;
+
+            const avgScore = studentGrades.reduce((sum, g) => {
+              const score = Number(g.score || 0);
+              const totalMarks = Number(g.assessments?.total_marks || 100);
+              if (score >= 0 && totalMarks > 0) {
+                const percentage = (score / totalMarks) * 100;
+                return sum + percentage;
+              }
+              return sum;
+            }, 0) / studentGrades.length;
+
+            return {
+              id: student.id,
+              name: student.profiles?.full_name || "Unknown",
+              avatarUrl: student.profiles?.avatar_url || undefined,
+              score: Math.round(avgScore),
+              rank: 0, // Will be set after sorting
+            };
+          })
+        );
+
+        const validRankings = rankings.filter((r): r is StudentRanking => r !== null);
+        validRankings.sort((a, b) => b.score - a.score);
+        validRankings.forEach((ranking, index) => {
+          ranking.rank = index + 1;
+        });
+        studentRankings.push(...validRankings.slice(0, 10)); // Top 10
+
+        // Count top performers (students with average score >= 87.5%, which is A- average or 3.5 GPA)
+        const topPerformersGPA = 87.5; // 87.5% = 3.5 GPA
+        topPerformers = validRankings.filter(r => r.score >= topPerformersGPA).length;
+      }
+
       return {
         overview: {
           totalStudents,
           attendanceRate: Math.round(attendanceRate * 10) / 10,
           averageGPA: Math.round(averageGPA * 100) / 100,
           collectionRate: Math.round(collectionRate * 10) / 10,
+          topPerformers,
+          passRate: Math.round(passRate * 10) / 10,
         },
-      };
+        studentRankings,
+      } as AdvancedAnalyticsData;
     },
     enabled: !!profile?.tenant_id,
   });
 }
 
 export function useClassPerformanceComparison(academicYearId: string) {
-  return useQuery({
+  return useQuery<ClassPerformance[]>({
     queryKey: ["class-performance-comparison", academicYearId],
     queryFn: async () => {
       const { data: classSections, error: classError } = await supabase

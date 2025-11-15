@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
  * Automatic Migration Application Script
- * 
+ *
  * This script applies all pending migrations from supabase/migrations/
  * to the Supabase database using the Supabase Management API.
- * 
+ *
  * Usage:
  *   node scripts/apply-migrations.js
- * 
+ *
  * Environment Variables Required:
  *   - SUPABASE_ACCESS_TOKEN: Supabase access token (from Supabase Dashboard → Settings → API)
  *   - SUPABASE_PROJECT_ID: Your Supabase project ID (from config.toml)
@@ -109,7 +109,7 @@ async function applyMigrationDirectSQL(projectId, migrationContent, migrationNam
   console.log(`   ⚠️  Direct SQL execution not fully automated`);
   console.log(`   💡 Apply migration manually via Supabase Dashboard → SQL Editor`);
   console.log(`   📄 Migration: ${migrationName}`);
-  
+
   // Return success to continue with other migrations
   return { status: 'requires_manual_application', migration: migrationName };
 }
@@ -163,7 +163,7 @@ async function main() {
     try {
       console.log(`🔄 Applying: ${migration.name}...`);
       const content = await readFile(migration.path, 'utf-8');
-      
+
       // Skip the FIX_INSTITUTION_LEVEL_NOW.sql file (it's a manual fix file)
       if (migration.name === 'FIX_INSTITUTION_LEVEL_NOW.sql') {
         console.log(`   ⏭️  Skipping manual fix file: ${migration.name}`);
@@ -172,7 +172,7 @@ async function main() {
       }
 
       const result = await applyMigration(projectId, accessToken, content, migration.name);
-      
+
       if (result.status === 'already_applied') {
         console.log(`   ✅ Already applied: ${migration.name}`);
         successCount++;
@@ -187,7 +187,7 @@ async function main() {
       console.error(`   ❌ Failed: ${migration.name}`);
       console.error(`      Error: ${error.message}`);
       failCount++;
-      
+
       // Don't stop on errors - continue with other migrations
       // Some migrations might already be applied
       if (error.message.includes('already exists') || error.message.includes('duplicate')) {

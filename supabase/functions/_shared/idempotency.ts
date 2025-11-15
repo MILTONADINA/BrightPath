@@ -50,9 +50,10 @@ export async function checkIdempotencyKey(
   }
 
   if (data) {
+    const record = data as IdempotencyRecord;
     return {
       exists: true,
-      response: (data as unknown).response_data,
+      response: record.response_data,
     };
   }
 

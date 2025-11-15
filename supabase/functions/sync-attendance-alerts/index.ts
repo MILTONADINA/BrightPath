@@ -50,7 +50,7 @@ serve(withCors(async (req) => {
 
       const stats = studentStats.get(record.student_id)!;
       stats.total++;
-      
+
       if (record.status === "present") {
         stats.present++;
         stats.consecutiveAbsences = 0;
@@ -62,7 +62,7 @@ serve(withCors(async (req) => {
 
     // Create alerts for students at risk
     const alerts = [];
-    
+
     for (const [studentId, stats] of studentStats) {
       const attendanceRate = (stats.present / stats.total) * 100;
 
@@ -154,8 +154,9 @@ serve(withCors(async (req) => {
     );
   } catch (error) {
     console.error("Error syncing attendance alerts:", error);
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: errorMessage }),
       {
         status: 400,
         headers: { "Content-Type": "application/json" },

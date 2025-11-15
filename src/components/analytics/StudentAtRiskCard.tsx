@@ -5,6 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { AlertTriangle } from "lucide-react";
 import { useStudentsAtRisk } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import type { StudentAtRisk } from "@/types/analytics";
 
 export function StudentAtRiskCard() {
   const { data: atRiskStudents, isLoading } = useStudentsAtRisk();

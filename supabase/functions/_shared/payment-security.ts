@@ -1,5 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
-import { prodConsole } from "@/lib/production-logger";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.4";
 
 interface OverpaymentDetails {
   invoice_id: string;
@@ -19,7 +18,12 @@ interface OverpaymentDetails {
  */
 export async function logOverpayment(details: OverpaymentDetails): Promise<void> {
   try {
-    const { error } = await supabase.from("security_audit_log").insert({
+    const supabaseClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
+    const { error } = await supabaseClient.from("security_audit_log").insert({
       event_type: "payment_amount_mismatch",
       metadata: {
         invoice_id: details.invoice_id,
@@ -35,9 +39,9 @@ export async function logOverpayment(details: OverpaymentDetails): Promise<void>
     });
 
     if (error) {
-      prodConsole.error("Failed to log overpayment to security audit log:", error);
+      console.error("Failed to log overpayment to security audit log:", error);
     }
   } catch (error) {
-    prodConsole.error("Unexpected error while logging overpayment:", error);
+    console.error("Unexpected error while logging overpayment:", error);
   }
 }

@@ -16,6 +16,6 @@ serve(async (req) => {
   return await processWebhook(
     req,
     "mtn",
-    Deno.env.get("MTN_WEBHOOK_SECRET")
+    "MTN_WEBHOOK_SECRET"
   );
 });

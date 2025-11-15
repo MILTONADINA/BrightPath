@@ -92,11 +92,20 @@ export function validateMpesaCallback(payload: unknown): { valid: boolean; error
 export async function processWebhook(
   req: Request,
   provider: "mpesa" | "stripe" | "airtel" | "mtn",
-  webhookSecret?: string
+  webhookSecretEnvVar?: string
 ) {
-  // 1. Check for required secret
+  // 1. Check for required secret env var name
+  if (!webhookSecretEnvVar) {
+    console.error(`[${provider}-webhook] Webhook secret env var not configured.`);
+    return new Response(
+      JSON.stringify({ error: "Webhook secret not configured" }),
+      { status: 503, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
+  const webhookSecret = Deno.env.get(webhookSecretEnvVar);
   if (!webhookSecret) {
-    console.error(`[${provider}-webhook] Webhook secret not configured.`);
+    console.error(`[${provider}-webhook] Webhook secret not found in env var: ${webhookSecretEnvVar}`);
     return new Response(
       JSON.stringify({ error: "Webhook secret not configured" }),
       { status: 503, headers: { "Content-Type": "application/json" } }
@@ -122,12 +131,21 @@ export async function processWebhook(
       );
     }
 
-    const isValid = await verifyHmacSignature({
-      body,
-      signature,
-      timestamp,
-      secret: webhookSecret,
+    // Create a new Request object for verifyHmacSignature
+    const requestForAuth = new Request(req.url, {
+      method: req.method,
+      headers: req.headers,
+      body: body,
     });
+
+    const authResult = await verifyHmacSignature(
+      requestForAuth,
+      body,
+      webhookSecretEnvVar,
+      300 // maxAgeSeconds
+    );
+
+    const isValid = authResult.authenticated;
 
     if (!isValid) {
       // Log suspicious activity
@@ -144,8 +162,20 @@ export async function processWebhook(
       `webhook-${provider}-${Date.now()}`;
 
     // 3. Idempotency Check
-    const isDuplicate = await checkIdempotencyKey(idempotencyKey);
-    if (isDuplicate) {
+    const supabaseClientForIdempotency = createClient<Database>(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
+    const idempotencyResult = await checkIdempotencyKey(supabaseClientForIdempotency, idempotencyKey);
+    if (idempotencyResult.exists) {
+      // Return cached response if available
+      if (idempotencyResult.response) {
+        return new Response(
+          JSON.stringify(idempotencyResult.response),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
       return new Response(
         JSON.stringify({ status: "already_processed" }),
         { status: 200, headers: { "Content-Type": "application/json" } }
@@ -178,7 +208,13 @@ export async function processWebhook(
     // This part can be further abstracted if needed.
 
     // 5. Store Idempotency Key
-    await storeIdempotencyKey(idempotencyKey);
+    const responseData = { status: "success" };
+    await storeIdempotencyKey(
+      supabaseClientForIdempotency,
+      idempotencyKey,
+      responseData,
+      "completed"
+    );
 
     return new Response(JSON.stringify({ status: "success" }), {
       status: 200,

@@ -20,6 +20,7 @@ import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/useDepartments";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
+import type { ClassComparison } from "@/types/analytics";
 import {
   Popover,
   PopoverContent,
@@ -58,25 +59,31 @@ export function ClassComparisonCard() {
     return types;
   };
 
+  interface ComparisonItem {
+    id: string;
+    name: string;
+    code: string;
+  }
+
   // Get items to display based on comparison type
-  const getComparisonItems = () => {
+  const getComparisonItems = (): ComparisonItem[] => {
     switch (comparisonType) {
       case "department":
-        return departments?.map((d: unknown) => ({
+        return departments?.map((d) => ({
           id: String(d.id),
           name: String(d.name || ''),
           code: String(d.code || ''),
         })) || [];
       case "course":
         // Would filter by HOD's department if applicable
-        return sections?.map((s: unknown) => ({
+        return sections?.map((s) => ({
           id: String(s.id),
           name: String(s.name || ''),
           code: String(s.name || ''),
         })) || [];
       case "class":
       default:
-        return sections?.map((s: unknown) => ({
+        return sections?.map((s) => ({
           id: String(s.id),
           name: String(s.name || ''),
           code: String(s.name || ''),
@@ -85,7 +92,7 @@ export function ClassComparisonCard() {
   };
 
   const items = getComparisonItems();
-  const filteredItems = items.filter((item: unknown) =>
+  const filteredItems = items.filter((item) =>
     item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.code?.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -102,7 +109,7 @@ export function ClassComparisonCard() {
     if (selectedItems.length === filteredItems.length) {
       setSelectedItems([]);
     } else {
-      setSelectedItems(filteredItems.map((item: unknown) => item.id));
+      setSelectedItems(filteredItems.map((item) => item.id));
     }
   };
 
@@ -111,15 +118,14 @@ export function ClassComparisonCard() {
   };
 
   // Filter comparison data based on selection
-  const getFilteredComparison = () => {
+  const getFilteredComparison = (): ClassComparison[] => {
     if (!classComparison || selectedItems.length === 0) {
       return classComparison?.slice(0, 5) || [];
     }
 
-    // Filter based on selected items
-    return classComparison.filter((cls: unknown) => {
-      // This would need to match based on the actual data structure
-      return selectedItems.length === 0 || selectedItems.includes(String(cls.id));
+    // Filter based on selected items (match by class name)
+    return classComparison.filter((cls) => {
+      return selectedItems.length === 0 || items.some(item => item.name === cls.class);
     }).slice(0, 10);
   };
 
@@ -290,7 +296,7 @@ export function ClassComparisonCard() {
           </div>
         ) : (
           topClasses.map((cls, index) => (
-            <div key={index} className="space-y-4 sm:space-y-3 pb-6 sm:pb-5 md:pb-4 border-b last:border-0">
+            <div key={`class-${cls.class}-${index}`} className="space-y-4 sm:space-y-3 pb-6 sm:pb-5 md:pb-4 border-b last:border-0">
               <div className="flex items-center justify-between gap-5 sm:gap-4">
                 <div className="flex items-center gap-4 sm:gap-3 flex-1 min-w-0">
                   <div className="shrink-0">

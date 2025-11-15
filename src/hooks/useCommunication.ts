@@ -2,40 +2,14 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { toast } from "@/hooks/use-toast";
+import type { CommunicationWithDetails, CommunicationRecipient } from "@/types/communication";
 
-export interface CommunicationWithDetails {
-  id: string;
-  type: string;
-  subject: string | null;
-  body: string;
-  status: string;
-  sent_at: string | null;
-  created_at: string;
-  profiles: {
-    full_name: string;
-    avatar_url: string | null;
-  } | null;
-  _count?: {
-    recipients: number;
-    sent: number;
-    failed: number;
-  };
-}
-
-export interface CommunicationRecipient {
-  id: string;
-  communication_id: string;
-  recipient_id: string;
-  recipient_type: "student" | "parent" | "staff";
-  status: "pending" | "sent" | "delivered" | "failed";
-  sent_at: string | null;
-  delivered_at: string | null;
-  error_message: string | null;
-}
+// Re-export for backwards compatibility
+export type { CommunicationWithDetails, CommunicationRecipient };
 
 export function useCommunications(limit: number = 20) {
   const { profile } = useAuth();
-  
+
   return useQuery({
     queryKey: ["communications", profile?.tenant_id, limit],
     queryFn: async () => {
@@ -127,8 +101,8 @@ export function useAddCommunicationRecipients() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: { 
-      communicationId: string; 
+    mutationFn: async (data: {
+      communicationId: string;
       recipients: Array<{
         recipient_id: string;
         recipient_type: "student" | "parent" | "staff";

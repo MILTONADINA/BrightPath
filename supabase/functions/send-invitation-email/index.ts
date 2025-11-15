@@ -21,7 +21,7 @@ const handler = withCors(async (req: Request): Promise<Response> => {
     }
 
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-    
+
     if (!RESEND_API_KEY) {
       console.error("RESEND_API_KEY not configured");
       return new Response(
@@ -164,7 +164,7 @@ const handler = withCors(async (req: Request): Promise<Response> => {
             <div class="content">
               <p>Hello ${invitation.display_name},</p>
               <p>You have been invited to join <strong>${organizationName}</strong> as <strong>${invitation.role.replace('_', ' ')}</strong>.</p>
-              
+
               <div class="credentials">
                 <div class="credential-item">
                   <div class="credential-label">Username:</div>
@@ -217,8 +217,9 @@ const handler = withCors(async (req: Request): Promise<Response> => {
     );
   } catch (error) {
     console.error("Error in send-invitation-email function:", error);
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: errorMessage }),
       {
         status: 500,
         headers: { "Content-Type": "application/json" },

@@ -145,10 +145,11 @@ const handler = async (req: Request): Promise<Response> => {
               error: `Email already invited: ${userData.email}`,
             });
           } else {
+            const errorMessage = inviteError instanceof Error ? inviteError.message : "Unknown error";
             results.push({
               success: false,
               email: userData.email,
-              error: inviteError.message,
+              error: errorMessage,
             });
           }
         } else {
@@ -165,10 +166,11 @@ const handler = async (req: Request): Promise<Response> => {
           });
         }
       } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "Unknown error";
         results.push({
           success: false,
           email: userData.email || "unknown",
-          error: error.message || "Unknown error",
+          error: errorMessage,
         });
       }
     }
@@ -191,8 +193,9 @@ const handler = async (req: Request): Promise<Response> => {
     );
   } catch (error) {
     console.error("Error in create-bulk-invitations:", error);
+    const errorMessage = error instanceof Error ? error.message : "Internal server error";
     return new Response(
-      JSON.stringify({ error: error.message || "Internal server error" }),
+      JSON.stringify({ error: errorMessage }),
       {
         status: 500,
         headers: { "Content-Type": "application/json" },

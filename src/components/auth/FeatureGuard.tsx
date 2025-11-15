@@ -1,5 +1,5 @@
 import { useEntitlements } from "@/hooks/useEntitlements";
-import { ReactNode, Suspense } from "react";
+import { ReactNode, useEffect, useState } from "react";
 
 interface FeatureGuardProps {
   /** The feature key required to render the children. */
@@ -16,7 +16,41 @@ interface FeatureGuardProps {
  */
 export function FeatureGuard({ feature, children, fallback = null }: FeatureGuardProps) {
   const { hasFeature } = useEntitlements();
-  const canAccess = hasFeature(feature);
+  const [canAccess, setCanAccess] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function checkAccess() {
+      setIsLoading(true);
+      try {
+        const access = await hasFeature(feature);
+        if (isMounted) {
+          setCanAccess(access);
+        }
+      } catch (error) {
+        console.error("Error checking feature access:", error);
+        if (isMounted) {
+          setCanAccess(false);
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    checkAccess();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [feature, hasFeature]);
+
+  if (isLoading) {
+    return null; // Or a loading spinner if preferred
+  }
 
   if (canAccess) {
     return <>{children}</>;

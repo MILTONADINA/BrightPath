@@ -26,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { AttendanceRecord, AttendanceSummary } from "@/types/attendance";
 
 export function AttendanceReports() {
   const [selectedClass, setSelectedClass] = useState<string>("all");
@@ -73,14 +74,14 @@ export function AttendanceReports() {
       if (error) throw error;
 
       // Group by student for summary
-      const studentStats = new Map();
-      data?.forEach((record: unknown) => {
+      const studentStats = new Map<string, AttendanceSummary>();
+      data?.forEach((record: AttendanceRecord) => {
         const studentId = record.student_id;
         if (!studentStats.has(studentId)) {
           studentStats.set(studentId, {
             student_id: studentId,
-            name: record.students.profiles.full_name,
-            admission_number: record.students.admission_number,
+            name: record.students?.profiles?.full_name || "Unknown",
+            admission_number: record.students?.admission_number || "N/A",
             present: 0,
             absent: 0,
             late: 0,
@@ -88,13 +89,15 @@ export function AttendanceReports() {
           });
         }
         const stats = studentStats.get(studentId);
-        stats.total++;
-        if (record.status === "present") stats.present++;
-        if (record.status === "absent") stats.absent++;
-        if (record.status === "late") stats.late++;
+        if (stats) {
+          stats.total++;
+          if (record.status === "present") stats.present++;
+          if (record.status === "absent") stats.absent++;
+          if (record.status === "late") stats.late++;
+        }
       });
 
-      return Array.from(studentStats.values()).map((stats: unknown) => ({
+      return Array.from(studentStats.values()).map((stats) => ({
         ...stats,
         attendanceRate: Math.round((stats.present / stats.total) * 100),
       }));

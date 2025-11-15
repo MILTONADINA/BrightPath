@@ -26,6 +26,24 @@ export function useEntitlements() {
     staleTime: 300000, // 5 minutes
   });
 
+  // Fetch plan catalog to get tier_name
+  const { data: planCatalog } = useQuery({
+    queryKey: ["plan-catalog", subscription?.plan_id],
+    queryFn: async () => {
+      if (!subscription?.plan_id) return null;
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data, error } = await supabase
+        .from("plan_catalog")
+        .select("tier_name")
+        .eq("id", subscription.plan_id)
+        .maybeSingle();
+      if (error) throw error;
+      return data as { tier_name: string } | null;
+    },
+    enabled: !!subscription?.plan_id,
+    staleTime: 300000,
+  });
+
   const { data: entitlements, isLoading: entitlementsLoading } = useQuery({
     queryKey: ["entitlements", profile?.tenant_id],
     queryFn: async () => {
@@ -58,6 +76,22 @@ export function useEntitlements() {
     );
   };
 
+  const hasPlan = (plan: "free" | "pro" | "premium"): boolean => {
+    if (!subscription || !planCatalog) return false;
+
+    const tierName = planCatalog.tier_name?.toLowerCase() || "";
+
+    // Map tier names to plan types
+    const planMapping: Record<string, ("free" | "pro" | "premium")[]> = {
+      free: ["free", "basic", "starter"],
+      pro: ["pro", "professional", "standard", "growth"],
+      premium: ["premium", "enterprise", "advanced", "custom"],
+    };
+
+    const allowedTiers = planMapping[plan] || [];
+    return allowedTiers.some((tier) => tierName.includes(tier));
+  };
+
   return {
     subscription,
     entitlements: entitlements || [],
@@ -65,5 +99,6 @@ export function useEntitlements() {
     hasFeature,
     getLimit,
     checkAccess,
+    hasPlan,
   };
 }

@@ -14,12 +14,12 @@ serve(async (req) => {
   try {
     const authHeader = req.headers.get('Authorization')!;
     const token = authHeader.replace('Bearer ', '');
-    
+
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    
+
     const supabase = createClient(supabaseUrl, supabaseKey);
-    
+
     // Get user from JWT
     const { data: { user }, error: userError } = await supabase.auth.getUser(token);
     if (userError || !user) throw new Error('Unauthorized');
@@ -62,8 +62,11 @@ serve(async (req) => {
         })
         .select()
         .single();
-      
-      if (ayError) throw new Error(`Academic year error: ${ayError.message}`);
+
+      if (ayError) {
+        const errorMessage = ayError instanceof Error ? ayError.message : "Unknown error";
+        throw new Error(`Academic year error: ${errorMessage}`);
+      }
       academicYear = newAY;
     }
     summary.academic_years = 1;
@@ -81,7 +84,7 @@ serve(async (req) => {
         .eq('academic_year_id', academicYear.id)
         .eq('term_number', term.term_number)
         .maybeSingle();
-      
+
       if (!existingTerm) {
         termInserts.push({ ...term, academic_year_id: academicYear.id });
       }
@@ -92,12 +95,12 @@ serve(async (req) => {
       const { data: newTerms } = await supabase.from('terms').insert(termInserts).select();
       terms = newTerms || [];
     }
-    
+
     const { data: allTerms } = await supabase
       .from('terms')
       .select('*')
       .eq('academic_year_id', academicYear.id);
-    
+
     summary.terms = allTerms?.length || 0;
     const currentTerm = allTerms?.find(t => t.is_current);
 
@@ -111,7 +114,7 @@ serve(async (req) => {
       { code: 'ART', name: 'Arts & Music' },
     ];
     const departments = [];
-    
+
     for (const dept of deptData) {
       const { data: existing } = await supabase
         .from('departments')
@@ -119,16 +122,16 @@ serve(async (req) => {
         .eq('school_id', school_id)
         .eq('code', dept.code)
         .maybeSingle();
-      
+
       if (existing) {
         departments.push(existing);
       } else {
         const { data: newDept, error: deptError } = await supabase
           .from('departments')
-          .insert({ 
-            code: dept.code, 
-            name: dept.name, 
-            school_id, 
+          .insert({
+            code: dept.code,
+            name: dept.name,
+            school_id,
             description: `${dept.name} Department`
           })
           .select()
@@ -154,7 +157,7 @@ serve(async (req) => {
         .eq('school_id', school_id)
         .eq('name', prog.name)
         .maybeSingle();
-      
+
       if (existing) {
         programs.push(existing);
       } else {
@@ -189,7 +192,7 @@ serve(async (req) => {
         .eq('academic_year_id', academicYear.id)
         .eq('name', cls.name)
         .maybeSingle();
-      
+
       if (existing) {
         classSections.push(existing);
       } else {
@@ -229,7 +232,7 @@ serve(async (req) => {
         .eq('program_id', prog.id)
         .eq('code', course.code)
         .maybeSingle();
-      
+
       if (existing) {
         courses.push(existing);
       } else {
@@ -253,7 +256,7 @@ serve(async (req) => {
     let studentCount = 0;
     for (let i = 1; i <= 50; i++) {
       const admNo = `STU2024${i.toString().padStart(3, '0')}`;
-      
+
       const { data: existingStudent } = await supabase
         .from('students')
         .select('id')
@@ -267,7 +270,7 @@ serve(async (req) => {
 
       // Find or create auth user + profile
       let studentProfileId: string | null = null;
-      
+
       // Check if profile exists
       const { data: existingProfile } = await supabase
         .from('profiles')
@@ -377,12 +380,12 @@ serve(async (req) => {
       { name: 'IT Support', role: 'admin', dept_idx: null, empNo: 'STAFF2024014' },
       { name: 'School Nurse', role: 'admin', dept_idx: null, empNo: 'STAFF2024015' },
     ];
-    
+
     for (let i = 0; i < staffRoles.length; i++) {
       const staff = staffRoles[i];
       const staffEmail = `${staff.empNo.toLowerCase()}@demo.school`;
       const password = `Demo@Staff${i + 1}`;
-      
+
       const { data: existingStaff } = await supabase
         .from('staff')
         .select('id')
@@ -442,8 +445,8 @@ serve(async (req) => {
 
       if (!staffProfileId) continue;
 
-      const dept = staff.dept_idx !== null && departments.length > staff.dept_idx 
-        ? departments[staff.dept_idx] 
+      const dept = staff.dept_idx !== null && departments.length > staff.dept_idx
+        ? departments[staff.dept_idx]
         : null;
 
       // Create staff record
@@ -459,7 +462,8 @@ serve(async (req) => {
         });
 
       if (staffError) {
-        console.error(`Staff record creation failed for ${staff.name}:`, staffError.message);
+        const errorMessage = staffError instanceof Error ? staffError.message : "Unknown error";
+        console.error(`Staff record creation failed for ${staff.name}:`, errorMessage);
         continue;
       }
 
@@ -520,14 +524,14 @@ serve(async (req) => {
       for (const classSection of classSections) {
         // Get courses for this class's program
         const classCourses = courses.filter(c => c.program_id === classSection.program_id);
-        
+
         for (let day = 1; day <= 5; day++) { // Monday to Friday
           for (let slot = 0; slot < Math.min(3, classCourses.length); slot++) {
             const course = classCourses[slot % classCourses.length];
             const teacher = teachers[slot % teachers.length];
-            
+
             const startHour = 8 + (slot * 2);
-            
+
             const { data: existing } = await supabase
               .from('timetable_slots')
               .select('id')
@@ -536,7 +540,7 @@ serve(async (req) => {
               .eq('day_of_week', day)
               .eq('course_id', course.id)
               .maybeSingle();
-            
+
             if (!existing) {
               await supabase
                 .from('timetable_slots')
@@ -561,18 +565,18 @@ serve(async (req) => {
     // 11. Assessments & Grades
     let assessmentCount = 0;
     let gradeCount = 0;
-    
+
     if (currentTerm) {
       for (const classSection of classSections) {
         const classCourses = courses.filter(c => c.program_id === classSection.program_id);
-        
+
         for (const course of classCourses) {
           // Create 2 assessments per course (CAT and Exam)
           const assessmentTypes = [
             { name: 'CAT 1', type: 'cat', marks: 30, passing: 15, date: '2024-10-15' },
             { name: 'End Term Exam', type: 'exam', marks: 70, passing: 35, date: '2024-12-05' }
           ];
-          
+
           for (const aType of assessmentTypes) {
             const { data: existing } = await supabase
               .from('assessments')
@@ -582,9 +586,9 @@ serve(async (req) => {
               .eq('term_id', currentTerm.id)
               .eq('name', aType.name)
               .maybeSingle();
-            
+
             let assessmentId = existing?.id;
-            
+
             if (!existing) {
               const { data: newAssessment } = await supabase
                 .from('assessments')
@@ -601,11 +605,11 @@ serve(async (req) => {
                 })
                 .select('id')
                 .single();
-              
+
               assessmentId = newAssessment?.id;
               if (assessmentId) assessmentCount++;
             }
-            
+
             // Add grades for enrolled students
             if (assessmentId && allStudents) {
               const { data: enrolledStudents } = await supabase
@@ -613,7 +617,7 @@ serve(async (req) => {
                 .select('student_id')
                 .eq('class_section_id', classSection.id)
                 .eq('academic_year_id', academicYear.id);
-              
+
               for (const enrollment of enrolledStudents || []) {
                 const { data: existingGrade } = await supabase
                   .from('grades')
@@ -621,17 +625,17 @@ serve(async (req) => {
                   .eq('assessment_id', assessmentId)
                   .eq('student_id', enrollment.student_id)
                   .maybeSingle();
-                
+
                 if (!existingGrade) {
                   // Random score between 40-95% of total marks
                   const minScore = aType.marks * 0.4;
                   const maxScore = aType.marks * 0.95;
                   const score = Math.floor(Math.random() * (maxScore - minScore) + minScore);
-                  const grade = score >= aType.marks * 0.8 ? 'A' : 
-                               score >= aType.marks * 0.7 ? 'B' : 
-                               score >= aType.marks * 0.6 ? 'C' : 
+                  const grade = score >= aType.marks * 0.8 ? 'A' :
+                               score >= aType.marks * 0.7 ? 'B' :
+                               score >= aType.marks * 0.6 ? 'C' :
                                score >= aType.marks * 0.5 ? 'D' : 'E';
-                  
+
                   await supabase
                     .from('grades')
                     .insert({
@@ -655,14 +659,14 @@ serve(async (req) => {
     // 12. Attendance Sessions & Records
     let attendanceSessionCount = 0;
     let attendanceRecordCount = 0;
-    
+
     if (allStudents) {
       // Create attendance for past 10 school days
       for (let dayOffset = 10; dayOffset > 0; dayOffset--) {
         const attendanceDate = new Date('2024-11-01');
         attendanceDate.setDate(attendanceDate.getDate() - dayOffset);
         const dateStr = attendanceDate.toISOString().split('T')[0];
-        
+
         for (const classSection of classSections) {
           const { data: existingSession } = await supabase
             .from('attendance_sessions')
@@ -670,9 +674,9 @@ serve(async (req) => {
             .eq('class_section_id', classSection.id)
             .eq('date', dateStr)
             .maybeSingle();
-          
+
           let sessionId = existingSession?.id;
-          
+
           if (!existingSession) {
             const { data: newSession } = await supabase
               .from('attendance_sessions')
@@ -683,18 +687,18 @@ serve(async (req) => {
               })
               .select('id')
               .single();
-            
+
             sessionId = newSession?.id;
             if (sessionId) attendanceSessionCount++;
           }
-          
+
           if (sessionId) {
             const { data: enrolledStudents } = await supabase
               .from('enrollments')
               .select('student_id')
               .eq('class_section_id', classSection.id)
               .eq('academic_year_id', academicYear.id);
-            
+
             for (const enrollment of enrolledStudents || []) {
               const { data: existingRecord } = await supabase
                 .from('attendance_records')
@@ -702,12 +706,12 @@ serve(async (req) => {
                 .eq('session_id', sessionId)
                 .eq('student_id', enrollment.student_id)
                 .maybeSingle();
-              
+
               if (!existingRecord) {
                 // 90% present, 5% absent, 5% late
                 const rand = Math.random();
                 const status = rand < 0.9 ? 'present' : rand < 0.95 ? 'absent' : 'late';
-                
+
                 await supabase
                   .from('attendance_records')
                   .insert({
@@ -727,7 +731,7 @@ serve(async (req) => {
 
     // 13. Fee Profiles
     let feeProfileCount = 0;
-    
+
     if (allTerms && classSections.length > 0) {
       for (const term of allTerms) {
         for (const classSection of classSections) {
@@ -739,7 +743,7 @@ serve(async (req) => {
             .eq('term_id', term.id)
             .eq('name', `${classSection.name} - Tuition Fee`)
             .maybeSingle();
-          
+
           if (!existingTuition) {
             await supabase
               .from('fee_profiles')
@@ -755,7 +759,7 @@ serve(async (req) => {
               });
             feeProfileCount++;
           }
-          
+
           // Activity fee
           const { data: existingActivity } = await supabase
             .from('fee_profiles')
@@ -764,7 +768,7 @@ serve(async (req) => {
             .eq('term_id', term.id)
             .eq('name', `${classSection.name} - Activity Fee`)
             .maybeSingle();
-          
+
           if (!existingActivity) {
             await supabase
               .from('fee_profiles')
@@ -788,14 +792,14 @@ serve(async (req) => {
     // 14. Invoices and Payments
     let invoiceCount = 0;
     let paymentCount = 0;
-    
+
     if (currentTerm && allStudents) {
       // Get all fee profiles for current term
       const { data: currentTermFees } = await supabase
         .from('fee_profiles')
         .select('*')
         .eq('term_id', currentTerm.id);
-      
+
       for (const student of allStudents) {
         // Get student's class enrollment
         const { data: enrollment } = await supabase
@@ -804,9 +808,9 @@ serve(async (req) => {
           .eq('student_id', student.id)
           .eq('academic_year_id', academicYear.id)
           .maybeSingle();
-        
+
         if (!enrollment) continue;
-        
+
         // Check if invoice exists
         const { data: existingInvoice } = await supabase
           .from('invoices')
@@ -814,23 +818,23 @@ serve(async (req) => {
           .eq('student_id', student.id)
           .eq('term_id', currentTerm.id)
           .maybeSingle();
-        
+
         if (existingInvoice) continue;
-        
+
         // Get applicable fees for this class
         const applicableFees = currentTermFees?.filter(
           f => f.class_section_id === enrollment.class_section_id
         ) || [];
-        
+
         if (applicableFees.length === 0) continue;
-        
+
         const totalAmount = applicableFees.reduce((sum, f) => sum + f.amount, 0);
-        
+
         // Random payment status: 50% paid, 30% partial, 20% unpaid
         const paymentRand = Math.random();
         let paidAmount = 0;
         let invoiceStatus = 'pending';
-        
+
         if (paymentRand > 0.8) {
           paidAmount = totalAmount; // Fully paid
           invoiceStatus = 'paid';
@@ -838,11 +842,11 @@ serve(async (req) => {
           paidAmount = Math.floor(totalAmount * (0.3 + Math.random() * 0.4)); // 30-70% paid
           invoiceStatus = 'partial';
         }
-        
+
         // Create invoice
         const invoiceNumber = `INV-${(1000 + invoiceCount).toString().padStart(5, '0')}`;
         const dueDate = new Date('2024-11-30').toISOString().split('T')[0];
-        
+
         const { data: newInvoice } = await supabase
           .from('invoices')
           .insert({
@@ -857,10 +861,10 @@ serve(async (req) => {
           })
           .select('id')
           .single();
-        
+
         if (newInvoice) {
           invoiceCount++;
-          
+
           // Create invoice items
           for (const fee of applicableFees) {
             await supabase
@@ -872,14 +876,14 @@ serve(async (req) => {
                 amount: fee.amount,
               });
           }
-          
+
           // Create payment if partially or fully paid
           if (paidAmount > 0) {
             const paymentMethod = Math.random() > 0.5 ? 'mpesa' : 'cash';
             const paymentRef = `PAY-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
             const txnRef = `TXN-${Math.random().toString(36).substr(2, 12).toUpperCase()}`;
             const paidAt = new Date(Date.now() - Math.random() * 20 * 24 * 60 * 60 * 1000).toISOString();
-            
+
             await supabase
               .from('payments')
               .insert({
@@ -927,8 +931,9 @@ serve(async (req) => {
 
   } catch (error) {
     console.error('Error seeding demo data:', error);
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: errorMessage }),
       { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

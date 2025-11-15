@@ -515,7 +515,7 @@ export function StudentImport({
               {importResult.errors.length > 0 && (
                 <div className="mt-2 text-xs space-y-1">
                   {importResult.errors.slice(0, 3).map((error, idx) => (
-                    <div key={idx}>Row {error.row}: {error.message}</div>
+                    <div key={`student-error-${error.row}-${idx}`}>Row {error.row}: {error.message}</div>
                   ))}
                   {importResult.errors.length > 3 && (
                     <div>...and {importResult.errors.length - 3} more errors</div>

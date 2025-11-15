@@ -16,6 +16,6 @@ serve(async (req) => {
   return await processWebhook(
     req,
     "airtel",
-    Deno.env.get("AIRTEL_WEBHOOK_SECRET")
+    "AIRTEL_WEBHOOK_SECRET"
   );
 });

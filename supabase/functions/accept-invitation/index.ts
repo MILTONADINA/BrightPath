@@ -70,6 +70,10 @@ const handler = async (req: Request): Promise<Response> => {
 
     if (authError || !authData.user) {
       console.error("Error creating user:", authError);
+      const corsHeaders = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+      };
       return new Response(
         JSON.stringify({ error: authError?.message || "Failed to create user account" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -273,8 +277,9 @@ const handler = async (req: Request): Promise<Response> => {
     );
   } catch (error) {
     console.error("Error in accept-invitation:", error);
+    const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: errorMessage }),
       {
         status: 500,
         headers: { "Content-Type": "application/json" },

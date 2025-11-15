@@ -7,37 +7,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import type { CommunicationTemplate, MessageApproval } from "@/types/communication";
 
-export interface CommunicationTemplate {
-  id: string;
-  organization_id: string | null;
-  tenant_id: string | null;
-  template_name: string;
-  template_type: 'announcement' | 'alert' | 'reminder' | 'newsletter' | 'emergency';
-  subject_template: string;
-  body_template: string;
-  variables: unknown;
-  default_channels: string[];
-  requires_approval: boolean;
-  is_active: boolean;
-  created_by: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface MessageApproval {
-  id: string;
-  tenant_id: string;
-  message_id: string;
-  requested_by: string;
-  reviewer_role: string;
-  status: 'pending' | 'approved' | 'rejected' | 'expired';
-  reviewed_by: string | null;
-  reviewed_at: string | null;
-  rejection_reason: string | null;
-  expires_at: string | null;
-  created_at: string;
-}
+// Re-export for backwards compatibility
+export type { CommunicationTemplate, MessageApproval };
 
 export function useCommunicationTemplates() {
   const { profile } = useAuth();

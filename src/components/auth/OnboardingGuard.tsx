@@ -20,6 +20,7 @@ const ONBOARDING_ROUTES = [
   "/accept-invitation",
   "/school-admin/signup",
   "/reset-password",
+  "/resume-signup",
 ];
 
 export function OnboardingGuard({ children }: OnboardingGuardProps) {

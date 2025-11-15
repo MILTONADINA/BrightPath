@@ -12,6 +12,12 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Lock files (use only one package manager)
+# Keep package-lock.json for npm
+yarn.lock
+pnpm-lock.yaml
+bun.lockb
+
 node_modules
 dist
 dist-ssr

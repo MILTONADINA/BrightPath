@@ -31,11 +31,25 @@ export default function AdvancedScheduling() {
     },
   });
 
-  const getScheduleForSlot = (day: number, timeSlot: string) => {
-    return schedules?.filter((s: unknown) => {
-      const dayOfWeek = s.day_of_week;
-      const startTime = s.start_time.slice(0, 5);
-      const endTime = s.end_time.slice(0, 5);
+  interface ScheduleSlot {
+    id: string;
+    day_of_week: number;
+    start_time: string;
+    end_time: string;
+    room_id?: string | null;
+    courses?: { code?: string; name?: string } | null;
+    class_sections?: { name?: string } | null;
+  }
+
+  const getScheduleForSlot = (day: number, timeSlot: string): ScheduleSlot[] | undefined => {
+    return schedules?.filter((s: unknown): s is ScheduleSlot => {
+      const schedule = s as ScheduleSlot;
+      if (!schedule || typeof schedule.day_of_week !== 'number' || !schedule.start_time || !schedule.end_time) {
+        return false;
+      }
+      const dayOfWeek = schedule.day_of_week;
+      const startTime = schedule.start_time.slice(0, 5);
+      const endTime = schedule.end_time.slice(0, 5);
       const slotTime = `${startTime}-${endTime}`;
       return dayOfWeek === day && slotTime === timeSlot;
     });
@@ -82,7 +96,7 @@ export default function AdvancedScheduling() {
                         const daySchedules = getScheduleForSlot(dayIdx + 1, slot);
                         return (
                           <td key={`${day}-${slot}`} className="border p-2 min-w-[150px]">
-                            {daySchedules?.map((schedule: unknown) => (
+                            {daySchedules?.map((schedule) => (
                               <div
                                 key={schedule.id}
                                 className="mb-2 p-2 rounded bg-primary/10 text-sm"

@@ -41,12 +41,13 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
   } = useForm<OrgBasicsForm>({
     resolver: zodResolver(orgBasicsSchema),
     defaultValues: {
+      countryPresetId: "",
       locale: "en-US",
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     },
   });
 
-  const selectedCountry = watch("countryPresetId");
+  const selectedCountry = watch("countryPresetId") || "";
 
   const loadCountryPresets = async () => {
     try {
@@ -75,6 +76,62 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Auto-load timezone and locale when country is selected
+  useEffect(() => {
+    if (!selectedCountry) return;
+
+    const loadCountryDetails = async () => {
+      try {
+        const { data: countryPreset, error } = await supabase
+          .from("country_presets")
+          .select("formats, currency")
+          .eq("id", selectedCountry)
+          .maybeSingle();
+
+        if (error) {
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.error("Failed to load country preset details:", error);
+          return;
+        }
+
+        if (countryPreset?.formats) {
+          const formats = countryPreset.formats as {
+            timezone?: string;
+            language?: string;
+            dateFormat?: string;
+            timeFormat?: string;
+          };
+
+          // Auto-set timezone if available (newer format has timezone field)
+          if (formats.timezone) {
+            setValue("timezone", formats.timezone, { shouldValidate: true });
+          }
+
+          // Auto-set locale if available (format: "en-US" or "ar,fr")
+          if (formats.language) {
+            const languages = formats.language.split(",").map((l) => l.trim());
+            // Use first language, convert to locale format if needed
+            const locale = languages[0]?.includes("-")
+              ? languages[0]
+              : languages[0] === "ar"
+                ? "ar-SA"
+                : languages[0] === "fr"
+                  ? "fr-FR"
+                  : languages[0] === "sw"
+                    ? "sw-KE"
+                    : "en-US";
+            setValue("locale", locale, { shouldValidate: true });
+          }
+        }
+      } catch (error) {
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Error loading country details:", error);
+      }
+    };
+
+    loadCountryDetails();
+  }, [selectedCountry, setValue]);
+
   const onSubmit = async (data: OrgBasicsForm) => {
     setIsSaving(true);
     try {
@@ -89,13 +146,80 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         return;
       }
 
-      const { data: profile } = await supabase
+      // Check if profile exists
+      const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("tenant_id")
+        .select("tenant_id, full_name, email")
         .eq("id", user.id)
-        .single();
+        .maybeSingle();
 
-      if (!profile?.tenant_id) throw new Error("No tenant found");
+      let tenantId: string;
+
+      // If no profile exists, create tenant and profile first
+      if (!profile || profileError?.code === 'PGRST116') {
+        // Get user metadata for name/email
+        const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User';
+        const userEmail = user.email || '';
+
+        // Get country preset details
+        const { data: countryPreset, error: countryPresetError } = await supabase
+          .from("country_presets")
+          .select("id, currency, formats")
+          .eq("id", data.countryPresetId)
+          .maybeSingle();
+
+        if (countryPresetError) {
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.error("Error fetching country preset:", countryPresetError);
+          throw new Error(`Failed to load country preset: ${countryPresetError.message}`);
+        }
+
+        if (!countryPreset) {
+          throw new Error("Selected country preset not found");
+        }
+
+        // Extract currency code from JSONB currency object
+        const currencyObj = countryPreset.currency as { code?: string } | null;
+        const currencyCode = currencyObj?.code || "KES";
+
+        // Extract country code from preset ID (ID is the ISO country code)
+        const countryCode = countryPreset.id || "KE";
+
+        // Initialize tenant and profile using RPC function
+        const { data: initData, error: initError } = await supabase.rpc(
+          'initialize_tenant_for_signup',
+          {
+            p_school_name: data.orgName,
+            p_country_code: countryCode,
+            p_currency: currencyCode,
+            p_school_type: 'secondary', // Default, can be changed later
+            p_full_name: fullName,
+            p_email: userEmail
+          }
+        );
+
+        if (initError || !initData) {
+          // Provide more helpful error message for database type issues
+          let errorMessage = initError?.message || "Failed to create organization";
+          if (errorMessage.includes("institution_level") || errorMessage.includes("does not exist")) {
+            errorMessage = "Database configuration error: The institution_level type is missing. Please contact support or check database migrations.";
+          }
+          throw new Error(errorMessage);
+        }
+
+        tenantId = initData[0]?.tenant_id;
+        if (!tenantId) {
+          throw new Error("Failed to get tenant ID after creation");
+        }
+
+        // Wait a moment for profile to be available
+        await new Promise(resolve => setTimeout(resolve, 500));
+      } else {
+        tenantId = profile.tenant_id;
+        if (!tenantId) {
+          throw new Error("No tenant found in profile");
+        }
+      }
 
       // Update tenant with selected country preset and org name
       const { error: tenantError } = await supabase
@@ -104,24 +228,56 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           name: data.orgName,
           country_preset_id: data.countryPresetId,
         })
-        .eq("id", profile.tenant_id);
+        .eq("id", tenantId);
 
       if (tenantError) throw tenantError;
 
       // Save additional metadata to onboarding state
-      const { error: stateError } = await supabase
+      // Update or create onboarding state with tenant_id
+      const { data: existingState } = await supabase
         .from("onboarding_state")
-        .update({
-          metadata: {
-            timezone: data.timezone,
-            locale: data.locale,
-            country_preset_id: data.countryPresetId,
-          },
-        })
+        .select("id")
         .eq("user_id", user.id)
-        .eq("persona", "owner");
+        .eq("persona", "school_admin")
+        .maybeSingle();
 
-      if (stateError) throw stateError;
+      if (existingState) {
+        // Update existing state
+        const { error: stateError } = await supabase
+          .from("onboarding_state")
+          .update({
+            tenant_id: tenantId, // Ensure tenant_id is set
+            metadata: {
+              timezone: data.timezone,
+              locale: data.locale,
+              country_preset_id: data.countryPresetId,
+            },
+          })
+          .eq("id", existingState.id);
+
+        if (stateError) throw stateError;
+      } else {
+        // Create new onboarding state if it doesn't exist
+        // Set current_step to 1 since user just completed step 0 (org basics)
+        const { error: stateError } = await supabase
+          .from("onboarding_state")
+          .insert({
+            user_id: user.id,
+            tenant_id: tenantId,
+            persona: "school_admin",
+            current_step: 1, // User completed step 0, so move to step 1
+            total_steps: 9,
+            completed_steps: ["step_0"], // Mark step 0 as completed
+            skipped_steps: [],
+            metadata: {
+              timezone: data.timezone,
+              locale: data.locale,
+              country_preset_id: data.countryPresetId,
+            },
+          });
+
+        if (stateError) throw stateError;
+      }
 
       toast({
         title: "Success",
@@ -181,7 +337,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           <div className="space-y-2">
             <Label htmlFor="countryPresetId">Country *</Label>
             <Select
-              value={selectedCountry}
+              value={selectedCountry ?? undefined}
               onValueChange={(value: string) => {
                 setValue("countryPresetId", value, { shouldValidate: true });
               }}
@@ -210,13 +366,13 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           <div className="space-y-2">
             <Label htmlFor="timezone">Timezone *</Label>
             <Select
-              value={watch("timezone")}
+              value={watch("timezone") ?? undefined}
               onValueChange={(value: string) => {
                 setValue("timezone", value, { shouldValidate: true });
               }}
             >
               <SelectTrigger id="timezone">
-                <SelectValue />
+                <SelectValue placeholder="Select timezone" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="Africa/Nairobi">Africa/Nairobi (EAT)</SelectItem>
@@ -245,13 +401,13 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           <div className="space-y-2">
             <Label htmlFor="locale">Language / Locale *</Label>
             <Select
-              value={watch("locale")}
+              value={watch("locale") ?? undefined}
               onValueChange={(value: string) => {
                 setValue("locale", value, { shouldValidate: true });
               }}
             >
               <SelectTrigger id="locale">
-                <SelectValue />
+                <SelectValue placeholder="Select language" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="en-US">English (US)</SelectItem>

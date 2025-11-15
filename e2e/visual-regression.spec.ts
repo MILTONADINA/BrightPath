@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 /**
  * Visual Regression Testing Suite
  * Captures screenshots and compares them to baseline images
- * 
+ *
  * Note: Visual regression tests are skipped in CI because they require
  * manual approval of snapshots. Run these tests locally to generate
  * and approve baseline images.
@@ -183,7 +183,7 @@ test.describe('Component Visual Regression', () => {
 test.describe('Responsive Design Visual Tests', () => {
   // Skip visual regression tests in CI - they require manual snapshot approval
   test.skip(!!process.env.CI, 'Visual regression tests require manual snapshot approval - run locally');
-  
+
   const viewports = [
     { name: 'mobile-small', width: 320, height: 568 },
     { name: 'mobile-medium', width: 375, height: 667 },

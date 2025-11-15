@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { RateLimiter } from "@/lib/rate-limiter";
@@ -57,51 +57,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [roles, setRoles] = useState<UserRole[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // useNavigate is safe here because AuthProvider is rendered inside BrowserRouter in App.tsx
+  // This is guaranteed by the component tree: BrowserRouter > ErrorBoundary > AuthProvider
   const navigate = useNavigate();
 
   // Rate limiter for login attempts: 5 attempts per 15 minutes
   const loginRateLimiter = new RateLimiter('login', 5, 15 * 60 * 1000);
 
-  useEffect(() => {
-    // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        // Only synchronous state updates here to prevent deadlock
-        setSession(session);
-        setUser(session?.user ?? null);
-
-        // Defer Supabase calls with setTimeout to prevent blocking auth refresh
-        if (session?.user) {
-          setTimeout(() => {
-            fetchUserData(session.user.id);
-          }, 0);
-        } else {
-          setProfile(null);
-          setRoles([]);
-          setIsLoading(false);
-        }
-      }
-    );
-
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-
-      if (session?.user) {
-        fetchUserData(session.user.id);
-      } else {
-        setIsLoading(false);
-      }
-    }).catch(error => {
-      prodConsole.error("Error getting session:", error);
-      setIsLoading(false);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const fetchUserData = async (userId: string) => {
+  // Wrap fetchUserData in useCallback to stabilize reference and fix dependency issues
+  const fetchUserData = useCallback(async (userId: string) => {
     try {
       // Fetch profile with explicit columns (security: avoid SELECT *)
       const { data: profileData, error: profileError} = await supabase
@@ -156,7 +121,62 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []); // Empty deps - fetchUserData doesn't depend on any props/state
+
+  useEffect(() => {
+    let isMounted = true;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    // Set up auth state listener FIRST
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (!isMounted) return;
+
+        // Only synchronous state updates here to prevent deadlock
+        setSession(session);
+        setUser(session?.user ?? null);
+
+        // Defer Supabase calls with setTimeout to prevent blocking auth refresh
+        if (session?.user) {
+          timeoutId = setTimeout(() => {
+            if (isMounted) {
+              fetchUserData(session.user.id);
+            }
+          }, 0);
+        } else {
+          setProfile(null);
+          setRoles([]);
+          setIsLoading(false);
+        }
+      }
+    );
+
+    // THEN check for existing session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!isMounted) return;
+
+      setSession(session);
+      setUser(session?.user ?? null);
+
+      if (session?.user) {
+        fetchUserData(session.user.id);
+      } else {
+        setIsLoading(false);
+      }
+    }).catch(error => {
+      if (!isMounted) return;
+      prodConsole.error("Error getting session:", error);
+      setIsLoading(false);
+    });
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+  }, [fetchUserData]); // Include fetchUserData in dependencies
 
   const signUp = async (email: string, password: string, fullName: string, tenantData: TenantSetupData): Promise<{ error: Error | null }> => {
     try {
@@ -242,13 +262,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (identity && typeof identity === 'object' && 'user_id' in identity) {
           const userId = (identity as { user_id: string }).user_id;
-          const { data: profile } = await supabase
+          const { data: profile, error: profileError } = await supabase
             .from('profiles')
             .select('email')
             .eq('id', userId)
-            .single();
+            .maybeSingle();
 
-          if (profile?.email) {
+          if (profileError) {
+            prodConsole.error('Failed to fetch profile email for username lookup:', profileError);
+          } else if (profile?.email) {
             email = profile.email;
           }
         }

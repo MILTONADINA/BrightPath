@@ -72,13 +72,16 @@ describe('Table Components Accessibility Tests', () => {
     }, 60000); // Increased timeout for axe-core analysis
 
     it('should have accessible action buttons', async () => {
+      // Wait for any previous axe run to complete
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
       const { StudentsTable } = await import('@/components/students/StudentsTable');
       const { container } = renderWithProviders(
         <StudentsTable searchQuery="" />
       );
 
-      // Wait for component to fully render and any previous axe run to complete
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // Wait for component to fully render
+      await new Promise(resolve => setTimeout(resolve, 200));
 
       const results = await axe(container, {
         rules: {

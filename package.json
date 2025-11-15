@@ -24,6 +24,8 @@
     "test:web-vitals": "playwright test --grep 'web vitals' || echo 'Web Vitals tests not yet implemented'",
     "validate:deployment": "node scripts/validate-deployment-checklist.cjs",
     "check:env": "node scripts/check-environment.cjs",
+    "db:migrate": "node scripts/apply-migrations.js",
+    "db:migrate:status": "node scripts/check-migration-status.js",
     "prepare": "husky"
   },
   "dependencies": {

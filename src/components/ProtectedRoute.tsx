@@ -1,11 +1,13 @@
 import { Navigate, useLocation, Outlet } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { Loader2 } from "lucide-react";
 import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
 import { SetupWizard } from "@/components/auth/SetupWizard";
 import { ChangePasswordPrompt } from "@/components/auth/ChangePasswordPrompt";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client.ts";
 
@@ -17,6 +19,7 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
   const { user, profile, isLoading, hasRole } = useAuth();
   const { canAccessRoute, getHomeRoute } = useCapabilities();
+  const { isLoading: onboardingLoading, shouldRedirect: shouldRedirectOnboarding, redirectPath: onboardingRedirectPath } = useOnboardingStatus();
   const location = useLocation();
   const [mustChangePassword, setMustChangePassword] = useState<boolean | null>(null);
   const [checkingPassword, setCheckingPassword] = useState(true);
@@ -35,9 +38,12 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
           .from('profiles')
           .select('must_change_password')
           .eq('id', user.id)
-          .single();
+          .maybeSingle();
 
-        if (!error && data) {
+        if (error) {
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.error('Error fetching password status:', error);
+        } else if (data) {
           setMustChangePassword(data.must_change_password || false);
         }
       } catch (error) {
@@ -64,7 +70,7 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
   // Removed: useEffect redirect logic to prevent double-redirect loops
   // Now using single JSX-level <Navigate> below for cleaner flow
 
-  if (isLoading || checkingPassword) {
+  if (isLoading || checkingPassword || onboardingLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen" role="status" aria-label="Loading">
         <Loader2 className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary" aria-hidden="true" />
@@ -94,10 +100,52 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
       return <SetupWizard />;
     }
 
-    // Admin/school_admin/principal roles can access SetupWizard
+    // Check if user has incomplete onboarding - redirect them to resume
+    if (shouldRedirectOnboarding && onboardingRedirectPath) {
+      return <Navigate to={onboardingRedirectPath} replace />;
+    }
+
+    // Admin/school_admin/principal roles can access SetupWizard or resume onboarding
     const canSetupSchool = hasRole('admin') || hasRole('school_admin') || hasRole('principal');
     if (canSetupSchool) {
-      return <SetupWizard />;
+      // During the grace period, avoid flashing an error and show a loader instead
+      if (!showSetupError) {
+        return (
+          <div className="flex items-center justify-center min-h-screen" role="status" aria-label="Loading">
+            <Loader2 className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary" aria-hidden="true" />
+            <span className="sr-only">Loading...</span>
+          </div>
+        );
+      }
+
+      // For users who can set up (school admins), offer to resume/continue setup
+      return (
+        <div className="flex items-center justify-center min-h-screen p-6 sm:p-5 md:p-4" role="alert">
+          <Alert className="max-w-md">
+            <AlertDescription className="text-center space-y-5 sm:space-y-4">
+              <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">Complete Your Setup</h2>
+              <p className="text-base sm:text-sm text-muted-foreground">
+                Your account setup is incomplete. You can continue where you left off.
+              </p>
+              <div className="flex flex-col gap-3">
+                <Button
+                  onClick={() => window.location.href = "/onboarding/school-admin"}
+                  className="w-full"
+                >
+                  Continue Setup
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => window.location.href = "/resume-signup"}
+                  className="w-full"
+                >
+                  Resume Signup
+                </Button>
+              </div>
+            </AlertDescription>
+          </Alert>
+        </div>
+      );
     }
 
     // During the grace period, avoid flashing an error and show a loader instead

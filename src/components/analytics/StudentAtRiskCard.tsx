@@ -85,7 +85,7 @@ export function StudentAtRiskCard() {
               <div className="space-y-1.5 sm:space-y-1">
                 {student.reasons.map((reason, index) => (
                   <div
-                    key={index}
+                    key={`${student.id}-reason-${index}-${reason.slice(0, 20)}`}
                     className="text-base sm:text-sm text-muted-foreground"
                   >
                     • {reason}

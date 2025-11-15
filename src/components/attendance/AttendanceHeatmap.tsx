@@ -113,7 +113,7 @@ export function AttendanceHeatmap(_props: AttendanceHeatmapProps) {
                       );
                       return (
                         <div
-                          key={dayIndex}
+                          key={`week-${weekIndex}-day-${dayIndex}`}
                           className={cn(
                             "h-4 w-4 rounded-sm cursor-pointer transition-all",
                             getColorClass(dataPoint?.status || "none")

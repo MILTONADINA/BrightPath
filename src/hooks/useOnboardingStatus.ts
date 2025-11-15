@@ -24,14 +24,29 @@ export function useOnboardingStatus() {
   const checkOnboardingStatus = React.useCallback(async () => {
     try {
       // Check if user has a profile and their roles
+      // Use maybeSingle() instead of single() to handle case where profile doesn't exist
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("tenant_id, school_id")
         .eq("id", user!.id)
-        .single();
+        .maybeSingle();
 
-      // If RLS blocks profile access or other error, log and allow access
+      // If RLS blocks profile access or other error (not just "no rows"), log and allow access
       if (profileError) {
+        // PGRST116 means "no rows found" - this is expected for new users, not an error
+        if (profileError.code === 'PGRST116') {
+          // No profile exists - they need onboarding
+          setStatus({
+            isLoading: false,
+            isComplete: false,
+            persona: "school_admin",
+            shouldRedirect: true,
+            redirectPath: "/onboarding/school-admin",
+          });
+          return;
+        }
+
+        // Real error (RLS, network, etc.) - log but don't block
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Error fetching profile in onboarding check:", profileError);
         setStatus({

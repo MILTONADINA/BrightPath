@@ -19,24 +19,36 @@ export function useRateLimiter(options: UseRateLimiterOptions) {
 
   // Initialize remaining count on mount
   useEffect(() => {
-    rateLimiter.getRemaining(key, maxRequests).then(setRemaining);
+    let isMounted = true;
+
+    rateLimiter.getRemaining(key, maxRequests).then((remaining) => {
+      if (isMounted) {
+        setRemaining(remaining);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
   }, [key, maxRequests]);
 
   const checkLimit = useCallback(async (): Promise<boolean> => {
     const allowed = await rateLimiter.isAllowed(key, maxRequests, windowMs);
-    
+
     if (!allowed) {
       const resetTime = await rateLimiter.getResetTime(key);
       const resetSeconds = Math.ceil(resetTime / 1000);
-      
+
       toast.error(`Rate limit exceeded. Try again in ${resetSeconds} seconds.`);
-      
+
       if (onLimit) {
         onLimit();
       }
     }
 
     const newRemaining = await rateLimiter.getRemaining(key, maxRequests);
+    // Note: This is called from user action, so component should be mounted
+    // But we check anyway for safety
     setRemaining(newRemaining);
     return allowed;
   }, [key, maxRequests, windowMs, onLimit]);

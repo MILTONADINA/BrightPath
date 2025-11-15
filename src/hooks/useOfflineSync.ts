@@ -144,15 +144,18 @@ export function useOfflineSync() {
   }, [queuedOperations, profile?.tenant_id, toast, isSyncing]);
 
   useEffect(() => {
+    let isMounted = true;
+
     // Load queued operations from secure storage
     secureStorage.getItem<QueuedOperation[]>("offline_queue").then(stored => {
-      if (stored) {
+      if (isMounted && stored) {
         setQueuedOperations(stored);
       }
     });
 
     // Listen for online/offline events
     const handleOnline = () => {
+      if (!isMounted) return;
       setIsOnline(true);
       toast({
         title: "Back online",
@@ -162,6 +165,7 @@ export function useOfflineSync() {
     };
 
     const handleOffline = () => {
+      if (!isMounted) return;
       setIsOnline(false);
       toast({
         title: "You're offline",
@@ -174,6 +178,7 @@ export function useOfflineSync() {
     window.addEventListener("offline", handleOffline);
 
     return () => {
+      isMounted = false;
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };

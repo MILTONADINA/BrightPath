@@ -451,8 +451,8 @@ export function StaffImport({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {validationErrors.map((error, index) => (
-                      <TableRow key={index}>
+                    {validationErrors.map((error) => (
+                      <TableRow key={`error-${error.row}-${error.field}-${error.message.slice(0, 20)}`}>
                         <TableCell>{error.row}</TableCell>
                         <TableCell className="font-mono text-sm">{error.field}</TableCell>
                         <TableCell>{error.message}</TableCell>

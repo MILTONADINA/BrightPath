@@ -72,8 +72,8 @@ export function DataTable<T extends { id: string }>({
           <Table>
             <TableHeader>
               <TableRow>
-                {columns.map((column, index) => (
-                  <TableHead key={index}>{column.header}</TableHead>
+                {columns.map((column) => (
+                  <TableHead key={String(column.key)}>{column.header}</TableHead>
                 ))}
               </TableRow>
             </TableHeader>
@@ -90,8 +90,8 @@ export function DataTable<T extends { id: string }>({
               ) : (
                 paginatedData.map((row) => (
                   <TableRow key={row.id} className="hover:bg-muted/50 transition-colors duration-200 cursor-pointer">
-                    {columns.map((column, index) => (
-                      <TableCell key={index}>
+                    {columns.map((column) => (
+                      <TableCell key={`${row.id}-${String(column.key)}`}>
                         {column.render
                           ? column.render(row)
                           : String(row[column.key as keyof T] || "-")}

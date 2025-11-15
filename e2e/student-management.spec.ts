@@ -10,10 +10,10 @@ test.describe('Student Management', () => {
   test('should display students list', async ({ page }) => {
     await page.goto('/students');
     await page.waitForLoadState('networkidle');
-    
+
     // Wait for page to load - may redirect to auth if not authenticated
     const currentUrl = page.url();
-    
+
     // If redirected to auth, that's expected behavior
     if (currentUrl.includes('/auth')) {
       // Page requires authentication - this is expected in test environment
@@ -24,7 +24,7 @@ test.describe('Student Management', () => {
       // The heading might be "Students" or the page might show a loading state
       const heading = page.getByRole('heading', { name: /students/i });
       const headingCount = await heading.count();
-      
+
       if (headingCount > 0) {
         await expect(heading).toBeVisible({ timeout: 10000 });
       } else {
@@ -45,7 +45,7 @@ test.describe('Student Management', () => {
     await page.goto('/students');
     await page.getByRole('button', { name: /add student/i }).click();
     await page.getByRole('button', { name: /save/i }).click();
-    
+
     // Should show validation errors
     await expect(page.getByText(/required/i).first()).toBeVisible();
   });
@@ -53,10 +53,10 @@ test.describe('Student Management', () => {
   test('should search students', async ({ page }) => {
     await page.goto('/students');
     await page.getByPlaceholder(/search/i).fill('John');
-    
+
     // Wait for search results
     await page.waitForTimeout(500);
-    
+
     // Results should be filtered
     const rows = page.getByRole('row');
     await expect(rows).not.toHaveCount(0);
@@ -66,7 +66,7 @@ test.describe('Student Management', () => {
     await page.goto('/students');
     await page.getByRole('button', { name: /filter/i }).click();
     await page.getByRole('option', { name: /grade 10/i }).click();
-    
+
     // Wait for filter to apply
     await page.waitForTimeout(500);
   });
@@ -74,17 +74,17 @@ test.describe('Student Management', () => {
   test('should view student details', async ({ page }) => {
     await page.goto('/students');
     await page.getByRole('row').first().click();
-    
+
     await expect(page.getByRole('heading', { name: /student details/i })).toBeVisible();
   });
 
   test('should export students to CSV', async ({ page }) => {
     await page.goto('/students');
-    
+
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: /export/i }).click();
     const download = await downloadPromise;
-    
+
     expect(download.suggestedFilename()).toMatch(/students.*\.csv/);
   });
 });

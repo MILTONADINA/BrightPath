@@ -73,9 +73,12 @@ export class OTPService {
               expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(), // 10 minutes
             })
             .select()
-            .single();
+            .maybeSingle();
 
           if (error) throw error;
+          if (!data) {
+            throw new Error("Failed to create OTP verification record");
+          }
 
           return {
             success: true,

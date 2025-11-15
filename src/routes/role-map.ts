@@ -1,6 +1,19 @@
 /**
  * Route-level RBAC mapping
- * Maps routes to required roles for access control
+ *
+ * NOTE: This file is primarily for TESTING purposes.
+ * Actual route protection is handled by:
+ * - ProtectedRoute component (authentication & onboarding)
+ * - RBACRoute component (role-based access control)
+ * - useCapabilities hook (capability-based access)
+ *
+ * This mapping is kept for:
+ * - Test utilities
+ * - Documentation
+ * - Backward compatibility
+ *
+ * DO NOT use this for actual route protection in components.
+ * Use useCapabilities().canAccessRoute() instead.
  */
 
 export const routeRoles: Record<string, string | undefined> = {
@@ -14,7 +27,7 @@ export const routeRoles: Record<string, string | undefined> = {
   "/platform-admin/feature-flags": "platform_admin",
   "/platform-admin/deployments": "platform_admin",
   "/platform-admin/audit-logs": "platform_admin",
-  
+
   // Owner routes
   "/owner": "owner",
   "/owner/dashboard": "owner",
@@ -23,7 +36,7 @@ export const routeRoles: Record<string, string | undefined> = {
   "/owner/transfer-requests": "owner",
   "/owner/billing": "owner",
   "/owner/settings": "owner",
-  
+
   // Admin routes
   "/admin/dashboard": "admin",
   "/admin/users-roles": "admin",
@@ -37,7 +50,7 @@ export const routeRoles: Record<string, string | undefined> = {
   "/students": "admin",
   "/staff": "admin",
   "/departments": "admin",
-  
+
   // Principal routes
   "/principal/dashboard": "principal",
   "/principal/approvals": "principal",
@@ -47,14 +60,14 @@ export const routeRoles: Record<string, string | undefined> = {
   "/principal/hod-audit": "principal",
   "/analytics": "principal",
   "/reports": "principal",
-  
+
   // Exam Officer routes
   "/exam/dashboard": "exam_officer",
   "/exam/assessments-manager": "exam_officer",
   "/exam/completeness": "exam_officer",
   "/exam/timetable": "exam_officer",
   "/exam/reports": "exam_officer",
-  
+
   // HOD routes
   "/hod/dashboard": "hod",
   "/hod/department-courses": "hod",
@@ -62,7 +75,7 @@ export const routeRoles: Record<string, string | undefined> = {
   "/hod/department-communications": "hod",
   "/hod/department-staff": "hod",
   "/hod/delegations": "hod",
-  
+
   // Finance routes
   "/finance/dashboard": "finance",
   "/finance/fee-profiles": "finance",
@@ -70,7 +83,7 @@ export const routeRoles: Record<string, string | undefined> = {
   "/finance/payments-receipts": "finance",
   "/finance/reconciliation": "finance",
   "/finance/reports": "finance",
-  
+
   // Teacher routes
   "/teacher/home": "teacher",
   "/teacher/my-classes": "teacher",
@@ -81,7 +94,7 @@ export const routeRoles: Record<string, string | undefined> = {
   "/teacher/timetable": "teacher",
   "/teacher/messages": "teacher",
   "/teacher/analytics": "teacher",
-  
+
   // Parent routes
   "/parent/home": "parent",
   "/parent/child-grades": "parent",
@@ -89,7 +102,7 @@ export const routeRoles: Record<string, string | undefined> = {
   "/parent/child-fees": "parent",
   "/parent/messages": "parent",
   "/parent/profile": "parent",
-  
+
   // Student routes
   "/student/home": "student",
   "/student/grades": "student",
@@ -98,7 +111,7 @@ export const routeRoles: Record<string, string | undefined> = {
   "/student/materials": "student",
   "/student/fees": "student",
   "/student/announcements": "student",
-  
+
   // Public routes (no role required)
   "/": undefined,
   "/about": undefined,
@@ -111,6 +124,9 @@ export const routeRoles: Record<string, string | undefined> = {
 
 /**
  * Get required role for a given route
+ *
+ * @deprecated Use useCapabilities().canAccessRoute() instead
+ * This function is kept for testing and backward compatibility only
  */
 export function getRequiredRole(path: string): string | undefined {
   return routeRoles[path];
@@ -118,6 +134,9 @@ export function getRequiredRole(path: string): string | undefined {
 
 /**
  * Check if a route requires authentication
+ *
+ * @deprecated Use ProtectedRoute component instead
+ * This function is kept for testing and backward compatibility only
  */
 export function requiresAuth(path: string): boolean {
   const publicRoutes = ["/", "/about", "/privacy", "/terms", "/security-info", "/auth"];

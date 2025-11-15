@@ -2,6 +2,19 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.tsx";
+import { setupGlobalErrorHandlers } from "./lib/error-handler";
+
+// Setup global error handlers to suppress browser extension errors
+// Must be called before any other code runs
+try {
+  setupGlobalErrorHandlers();
+} catch (err) {
+  // Silently fail if error handler setup fails (shouldn't happen)
+  // Only log in dev to avoid console noise
+  if (import.meta.env.DEV) {
+    console.warn('Failed to setup global error handlers:', err);
+  }
+}
 
 // SECURITY: Polyfill for crypto.randomUUID using cryptographically secure random values
 // Uses crypto.getRandomValues() instead of Math.random() for proper security
@@ -65,14 +78,36 @@ if ("serviceWorker" in navigator) {
           };
         })
         .catch((error) => {
-          console.error("Service Worker registration failed:", error);
+          // Use production logger for service worker errors
+          import("@/lib/production-logger").then(({ prodConsole }) => {
+            prodConsole.error("Service Worker registration failed:", error);
+          }).catch(() => {
+            // Fallback if logger fails to load
+            if (import.meta.env.DEV) {
+              console.error("Service Worker registration failed:", error);
+            }
+          });
         });
     });
   } else {
     // Unregister any existing service workers if PWA is disabled or in a dev environment
     navigator.serviceWorker.getRegistrations().then((registrations) => {
       for (const registration of registrations) {
-        registration.unregister();
+        registration.unregister().catch((error) => {
+          // Silently handle unregistration errors
+          if (import.meta.env.DEV) {
+            import("@/lib/production-logger").then(({ prodConsole }) => {
+              prodConsole.warn("Service Worker unregistration failed:", error);
+            }).catch(() => {});
+          }
+        });
+      }
+    }).catch((error) => {
+      // Silently handle getRegistrations errors
+      if (import.meta.env.DEV) {
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.warn("Failed to get service worker registrations:", error);
+        }).catch(() => {});
       }
     });
   }

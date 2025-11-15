@@ -185,19 +185,68 @@ function SchoolAdminSignup() {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Signup error:", error);
 
-      let errorMessage = "Failed to create account. Please try again.";
+      // Handle "User already registered" error gracefully
+      const errorObj = error as { message?: string; status?: number };
+      const errorMessage = errorObj.message?.toLowerCase() || "";
+      const errorStatus = errorObj.status;
 
-      if (error.message?.includes("already registered")) {
-        errorMessage = "This email is already registered. Please sign in instead.";
-      } else if (error.message?.includes("invalid")) {
-        errorMessage = "Please check your email and password.";
+      // If user is already registered, try to sign them in instead
+      if (errorMessage.includes("already registered") || errorMessage.includes("user already registered") || errorStatus === 422) {
+        try {
+          const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
+            email: formData.email,
+            password: formData.password,
+          });
+
+          if (loginError) {
+            // Login failed, show error
+            setTimeout(() => {
+              toast({
+                title: "Account Exists",
+                description: "This email is already registered. Please sign in with your password.",
+                variant: "destructive"
+              });
+            }, 0);
+            // Redirect to login page
+            setTimeout(() => {
+              navigate("/auth", { state: { email: formData.email } });
+            }, 1500);
+            return;
+          }
+
+          // Login successful, proceed with onboarding
+          if (loginData.user) {
+            setTimeout(() => {
+              toast({
+                title: "Welcome Back!",
+                description: "Redirecting to complete your setup..."
+              });
+            }, 0);
+            // Redirect to onboarding
+            setTimeout(() => {
+              navigate("/onboarding/school-admin");
+            }, 1000);
+            return;
+          }
+        } catch (loginErr) {
+          prodConsole.error("Auto-login error:", loginErr);
+        }
+      }
+
+      // Handle other errors
+      let userFacingMessage = "Failed to create account. Please try again.";
+      const actualErrorMessage = errorObj.message?.toLowerCase() || "";
+      if (actualErrorMessage.includes("invalid") || actualErrorMessage.includes("password")) {
+        userFacingMessage = "Please check your email and password.";
+      } else if (actualErrorMessage.includes("email")) {
+        userFacingMessage = "Please enter a valid email address.";
       }
 
       // Defer toast to avoid render-phase update warning
       setTimeout(() => {
         toast({
           title: "Signup Failed",
-          description: errorMessage,
+          description: userFacingMessage,
           variant: "destructive"
         });
       }, 0);

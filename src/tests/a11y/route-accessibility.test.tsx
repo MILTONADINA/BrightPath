@@ -83,6 +83,9 @@ describe('Route Accessibility Tests', () => {
       const Auth = AuthModule.default || AuthModule;
       const { container } = renderWithProviders(<Auth />);
 
+      // Wait for component to fully render
+      await new Promise(resolve => setTimeout(resolve, 100));
+
       const results = await axe(container, {
         rules: {
           // Temporarily disable color-contrast for dynamic colors
@@ -108,7 +111,7 @@ describe('Route Accessibility Tests', () => {
       }
 
       expect(criticalViolations.length).toBe(0);
-    });
+    }, 60000); // Increased timeout for axe-core analysis
 
     it('should have proper form labels on auth forms', async () => {
       const Auth = (await import('@/pages/Auth')).default;

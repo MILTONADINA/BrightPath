@@ -58,6 +58,9 @@ describe('Table Components Accessibility Tests', () => {
         <StudentsTable searchQuery="" />
       );
 
+      // Wait for component to fully render
+      await new Promise(resolve => setTimeout(resolve, 100));
+
       const results = await axe(container, {
         rules: {
           'table-fake-caption': { enabled: true },
@@ -66,13 +69,16 @@ describe('Table Components Accessibility Tests', () => {
       });
 
       expect(results).toHaveNoViolations();
-    });
+    }, 60000); // Increased timeout for axe-core analysis
 
     it('should have accessible action buttons', async () => {
       const { StudentsTable } = await import('@/components/students/StudentsTable');
       const { container } = renderWithProviders(
         <StudentsTable searchQuery="" />
       );
+
+      // Wait for component to fully render and any previous axe run to complete
+      await new Promise(resolve => setTimeout(resolve, 500));
 
       const results = await axe(container, {
         rules: {
@@ -85,7 +91,7 @@ describe('Table Components Accessibility Tests', () => {
         (v) => v.id === 'button-name'
       );
       expect(buttonViolations.length).toBe(0);
-    });
+    }, 60000); // Increased timeout for axe-core analysis
   });
 
   describe('PaymentsTable component', () => {

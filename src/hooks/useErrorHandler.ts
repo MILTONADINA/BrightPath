@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { ErrorHandler, AppError } from "@/lib/error-handler";
+import { ErrorHandler, TypedAppError } from "@/lib/error-handler";
 import { useNavigate } from "react-router-dom";
 import { logger } from "@/lib/logger";
 import { supabase } from "@/integrations/supabase/client.ts";
@@ -8,7 +8,7 @@ export function useErrorHandler() {
   const navigate = useNavigate();
 
   const handleError = useCallback(
-    async (error: unknown, context?: string, customMessage?: string): Promise<AppError> => {
+    async (error: unknown, context?: string, customMessage?: string): Promise<TypedAppError> => {
       const appError = await ErrorHandler.handleAndNotify(error, context, customMessage);
 
       // Get current user and tenant for context

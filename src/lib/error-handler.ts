@@ -3,6 +3,113 @@
  * Handles browser extension errors and other non-critical errors gracefully
  */
 
+import { toast } from "sonner";
+import { AppError, normalizeError } from "./error-types";
+
+/**
+ * Error types for categorization
+ */
+export type ErrorType = "auth" | "permission" | "network" | "validation" | "unknown";
+
+/**
+ * Extended AppError with type information
+ */
+export interface TypedAppError extends AppError {
+  type: ErrorType;
+}
+
+/**
+ * ErrorHandler class for centralized error handling
+ */
+export class ErrorHandler {
+  /**
+   * Handle error and notify user
+   */
+  static async handleAndNotify(
+    error: unknown,
+    context?: string,
+    customMessage?: string
+  ): Promise<TypedAppError> {
+    const appError = normalizeError(error) as TypedAppError;
+    
+    // Determine error type
+    appError.type = this.determineErrorType(error);
+    
+    // Show user-friendly notification
+    const message = customMessage || appError.message || "An error occurred";
+    toast.error(message);
+    
+    // Log error with context
+    if (import.meta.env.DEV) {
+      console.error(`[${context || "Error"}]`, error);
+    }
+    
+    return appError;
+  }
+  
+  /**
+   * Check if error is of a specific type
+   */
+  static isType(error: TypedAppError, type: ErrorType): boolean {
+    return error.type === type;
+  }
+  
+  /**
+   * Determine error type from error object
+   */
+  private static determineErrorType(error: unknown): ErrorType {
+    if (typeof error === "object" && error !== null) {
+      const errorObj = error as Record<string, unknown>;
+      
+      // Check for auth errors
+      if (
+        errorObj.message?.toString().toLowerCase().includes("auth") ||
+        errorObj.message?.toString().toLowerCase().includes("unauthorized") ||
+        errorObj.message?.toString().toLowerCase().includes("not authenticated") ||
+        errorObj.code === "PGRST301" ||
+        errorObj.status === 401
+      ) {
+        return "auth";
+      }
+      
+      // Check for permission errors
+      if (
+        errorObj.code === "42501" ||
+        errorObj.code === "PGRST301" ||
+        errorObj.message?.toString().toLowerCase().includes("permission") ||
+        errorObj.message?.toString().toLowerCase().includes("forbidden") ||
+        errorObj.status === 403
+      ) {
+        return "permission";
+      }
+      
+      // Check for network errors
+      if (
+        errorObj.status ||
+        errorObj.statusText ||
+        error instanceof TypeError && error.message.includes("fetch")
+      ) {
+        return "network";
+      }
+      
+      // Check for validation errors
+      if (
+        errorObj.field ||
+        errorObj.constraint ||
+        errorObj.code === "23505" || // Unique violation
+        errorObj.code === "23503"    // Foreign key violation
+      ) {
+        return "validation";
+      }
+    }
+    
+    return "unknown";
+  }
+}
+
+// Export AppError type for convenience
+export type { AppError } from "./error-types";
+
 /**
  * Suppress errors from browser extensions (chrome-extension:// URLs)
  * These are not our code and should not break the app

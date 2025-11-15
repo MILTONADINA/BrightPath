@@ -318,7 +318,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-xs">Department (Optional)</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || undefined}>
+                    <Select onValueChange={field.onChange} value={field.value ?? undefined}>
                       <FormControl>
                         <SelectTrigger className="h-8 text-sm" disabled={isDepartmentsLoading}>
                           <SelectValue placeholder={
@@ -336,11 +336,20 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                             No departments available
                           </SelectItem>
                         ) : (
-                          departments?.map((dept: unknown) => (
-                            <SelectItem key={dept.id || ''} value={dept.id || ''} className="text-sm">
-                              {dept.name || 'Unknown'} ({dept.code || ''})
-                            </SelectItem>
-                          ))
+                          departments?.map((dept: unknown, index: number) => {
+                            const deptId = (dept as { id?: string })?.id;
+                            const deptName = (dept as { name?: string })?.name || 'Unknown';
+                            const deptCode = (dept as { code?: string })?.code || '';
+                            // Use deptId if available, otherwise fallback to index-based key
+                            const key = deptId || `dept-${index}`;
+                            const value = deptId || '';
+
+                            return (
+                              <SelectItem key={key} value={value} className="text-sm">
+                                {deptName} ({deptCode})
+                              </SelectItem>
+                            );
+                          })
                         )}
                       </SelectContent>
                     </Select>

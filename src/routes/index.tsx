@@ -28,6 +28,7 @@ const SchoolAdminSignup = lazy(() => import("@/pages/SchoolAdminSignup"));
 const ResumeSignup = lazy(() => import("@/pages/ResumeSignup"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const DashboardPage = lazy(() => import("@/pages/Dashboard"));
+const OwnerOnboarding = lazy(() => import("@/pages/OwnerOnboarding"));
 
 // Import CommandMenu at route level to avoid Dialog Portal errors
 import { CommandMenu } from "@/components/navigation/CommandMenu";
@@ -71,6 +72,9 @@ export function AppRoutes() {
     { path: "/school-admin/signup", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><SchoolAdminSignup /></Suspense></PublicPageLayout> },
     { path: "/resume-signup", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><ResumeSignup /></Suspense></PublicPageLayout> },
     { path: "/reset-password", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><ResetPassword /></Suspense></PublicPageLayout> },
+
+    // Onboarding routes (protected but accessible during onboarding)
+    { path: "/onboarding/school-admin", element: <ProtectedPageLayout><Suspense fallback={<LoadingSpinner />}><OwnerOnboarding /></Suspense></ProtectedPageLayout> },
 
     // Protected Routes
     {

@@ -18,7 +18,7 @@ export function OnboardingFlow({
   completionRoute,
 }: OnboardingFlowProps) {
   const navigate = useNavigate();
-  const { state, isLoading, goToNextStep, skipStep, goToPreviousStep } =
+  const { state, isLoading, goToNextStep, skipStep, goToPreviousStep, refresh } =
     useOnboardingState({
       persona,
       totalSteps: steps.length,
@@ -40,11 +40,55 @@ export function OnboardingFlow({
     }
   }, [state, navigate, completionRoute]);
 
-  if (isLoading || !state) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
+    );
+  }
+
+  // If no state after loading, create a temporary state for users without profiles
+  // The first step will create the actual tenant/profile and update the state
+  if (!state) {
+    // Show first step directly - it will create tenant/profile and onboarding state
+    const firstStep = steps[0];
+    if (!firstStep) {
+      return (
+        <div className="flex items-center justify-center min-h-screen">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      );
+    }
+
+    const StepComponent = firstStep.component;
+
+    // Create a handler that refreshes state after tenant/profile is created
+    const handleFirstStepNext = async () => {
+      // OrgBasicsStep creates tenant/profile and onboarding state
+      // Refresh the state to load the newly created onboarding state
+      await refresh();
+      // State will update and component will re-render with proper state
+    };
+
+    return (
+      <OnboardingLayout
+        currentStep={0}
+        totalSteps={steps.length}
+        title={firstStep.name}
+        description={firstStep.description}
+        showBack={false}
+        onBack={undefined}
+      >
+        <StepComponent
+          onNext={handleFirstStepNext}
+          onSkip={firstStep.skippable ? () => handleFirstStepNext() : undefined}
+          onBack={undefined}
+          correlationId={crypto.randomUUID()}
+          stepNumber={0}
+          totalSteps={steps.length}
+        />
+      </OnboardingLayout>
     );
   }
 

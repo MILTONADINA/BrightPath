@@ -125,8 +125,12 @@ export function getValidatedInputProps<T>(
   field: keyof T,
   form: ReturnType<typeof useValidatedForm<T>>
 ) {
+  // Ensure value is always a string to prevent controlled/uncontrolled switching
+  const fieldValue = form.values[field];
+  const value = fieldValue != null ? String(fieldValue) : "";
+
   return {
-    value: form.values[field] || "",
+    value,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       form.handleChange(field, e.target.value);
     },

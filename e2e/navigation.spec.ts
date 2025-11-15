@@ -8,7 +8,7 @@ test.describe('Navigation', () => {
     // Check that sidebar exists (or auth page if not logged in)
     const sidebar = page.locator('aside, nav[role="navigation"]');
     const isAuth = await page.getByRole('heading', { name: /sign|log|auth|welcome/i }).isVisible({ timeout: 5000 }).catch(() => false);
-    
+
     if (isAuth) {
       test.skip(); // Skip if not authenticated
       return;

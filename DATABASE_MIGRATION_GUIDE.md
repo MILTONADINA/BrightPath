@@ -4,7 +4,7 @@
 
 ### Error You're Seeing
 ```
-Database configuration error: The institution_level type is missing. 
+Database configuration error: The institution_level type is missing.
 Please contact support or check database migrations.
 ```
 
@@ -201,8 +201,8 @@ SELECT typname FROM pg_type WHERE typname = 'institution_level';
 -- Should return: institution_level
 
 -- Check if column exists
-SELECT column_name, data_type 
-FROM information_schema.columns 
+SELECT column_name, data_type
+FROM information_schema.columns
 WHERE table_name = 'tenants' AND column_name = 'institution_level';
 -- Should return: institution_level | USER-DEFINED
 

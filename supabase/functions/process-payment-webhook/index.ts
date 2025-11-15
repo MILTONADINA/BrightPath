@@ -40,7 +40,8 @@ serve(withRateLimit(
       .single();
 
     if (invoiceError) {
-      throw new Error(`Invoice not found: ${invoiceError.message}`);
+      const errorMessage = invoiceError instanceof Error ? invoiceError.message : "Unknown error";
+      throw new Error(`Invoice not found: ${errorMessage}`);
     }
 
     if (payload.status === "success") {
@@ -61,7 +62,8 @@ serve(withRateLimit(
         .single();
 
       if (paymentError) {
-        throw new Error(`Failed to create payment: ${paymentError.message}`);
+        const errorMessage = paymentError instanceof Error ? paymentError.message : "Unknown error";
+        throw new Error(`Failed to create payment: ${errorMessage}`);
       }
 
       if (!payment) {
@@ -155,8 +157,9 @@ serve(withRateLimit(
     );
   } catch (error) {
     console.error("Error processing payment webhook:", error);
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: errorMessage }),
       {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

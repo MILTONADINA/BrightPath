@@ -13,8 +13,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { phoneSchema } from "@/lib/validation";
-import { validateUsername } from "@/lib/auth/usernameAuth";
-import { prodConsole } from "@/lib/production-logger";
 
 interface BulkUserImportDialogProps {
   open: boolean;
@@ -566,7 +564,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
                 <ScrollArea className="h-32">
                   <ul className="text-sm space-y-1">
                     {validationErrors.map((err, idx) => (
-                      <li key={idx}>
+                      <li key={`validation-error-${err.row}-${idx}`}>
                         Row {err.row}: {String(err.message || 'Validation error')}
                       </li>
                     ))}
@@ -596,7 +594,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
                     <ScrollArea className="h-40">
                       <ul className="text-sm space-y-1">
                         {previewData.validationIssues.map((issue, idx) => (
-                          <li key={idx}>
+                          <li key={`preview-issue-${issue.row}-${issue.field}-${idx}`}>
                             <Badge variant={issue.severity === 'error' ? 'destructive' : 'secondary'} className="mr-2">
                               Row {issue.row}
                             </Badge>

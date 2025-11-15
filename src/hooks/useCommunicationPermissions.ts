@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import type { CommunicationSettings } from "@/types/communication";
 
 export function useCommunicationSettings() {
   const { profile } = useAuth();
@@ -29,7 +30,7 @@ export function useUpdateCommunicationSettings() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (settings: unknown) => {
+    mutationFn: async (settings: Partial<CommunicationSettings>) => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
 
       const { data, error } = await supabase
@@ -42,7 +43,7 @@ export function useUpdateCommunicationSettings() {
         .single();
 
       if (error) throw error;
-      return data;
+      return data as CommunicationSettings;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["communication_settings"] });

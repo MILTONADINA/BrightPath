@@ -2,14 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Trophy, Medal, Award } from "lucide-react";
-
-interface StudentRanking {
-  id: string;
-  name: string;
-  avatarUrl?: string;
-  score: number;
-  rank: number;
-}
+import type { StudentRanking } from "@/types/analytics";
 
 interface StudentRankingCardProps {
   rankings: StudentRanking[];

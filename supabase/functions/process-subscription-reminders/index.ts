@@ -138,8 +138,9 @@ serve(async (req) => {
     );
   } catch (error) {
     console.error("Error in process-subscription-reminders:", error);
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return new Response(
-      JSON.stringify({ error: (error as Error).message }),
+      JSON.stringify({ error: errorMessage }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
         status: 500,

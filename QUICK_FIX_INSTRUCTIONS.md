@@ -119,3 +119,4 @@ supabase db push
 
 This will apply all pending migrations automatically.
 
+

@@ -2,41 +2,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import type { CalendarEvent, EventAttendee } from "@/types/calendar";
 
-export interface CalendarEvent {
-  id: string;
-  tenant_id: string;
-  title: string;
-  description: string | null;
-  event_type: "holiday" | "exam" | "term_start" | "term_end" | "meeting" | "sports" | "cultural" | "custom";
-  start_date: string;
-  end_date: string;
-  is_recurring: boolean;
-  recurrence_rule: string | null;
-  color: string | null;
-  is_public_holiday: boolean;
-  country_code: string | null;
-  class_section_id: string | null;
-  created_by: string | null;
-  created_at: string;
-  updated_at: string;
-  meeting_url?: string | null;
-  meeting_platform?: string | null;
-  sync_to_calendar?: boolean;
-  reminder_enabled?: boolean;
-  reminder_hours_before?: number;
-}
-
-export interface EventAttendee {
-  id: string;
-  event_id: string;
-  attendee_type: "all_staff" | "department" | "role" | "class" | "custom";
-  department_id?: string | null;
-  role?: "admin" | "exam_officer" | "finance" | "hod" | "owner" | "parent" | "principal" | "student" | "teacher" | "vendor" | null;
-  class_section_id?: string | null;
-  user_id?: string | null;
-  tenant_id: string;
-}
+// Re-export for backwards compatibility
+export type { CalendarEvent, EventAttendee };
 
 export function useCalendarEvents(startDate?: string, endDate?: string) {
   const { profile } = useAuth();
@@ -218,9 +187,9 @@ export function useAddEventAttendees() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ eventId, attendees }: { 
-      eventId: string; 
-      attendees: Omit<EventAttendee, "id" | "event_id" | "tenant_id" | "created_at">[] 
+    mutationFn: async ({ eventId, attendees }: {
+      eventId: string;
+      attendees: Omit<EventAttendee, "id" | "event_id" | "tenant_id" | "created_at">[]
     }) => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
 

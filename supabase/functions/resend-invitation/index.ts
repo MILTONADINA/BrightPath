@@ -47,7 +47,7 @@ const handler = withCors(async (req: Request): Promise<Response> => {
 
     const { error: updateError } = await supabaseAdmin
       .from('user_invitations_v2')
-      .update({ 
+      .update({
         expires_at: newExpiresAt.toISOString(),
         updated_at: new Date().toISOString()
       })
@@ -67,7 +67,7 @@ const handler = withCors(async (req: Request): Promise<Response> => {
     console.log("Invitation resent successfully:", invitation_id);
 
     return new Response(
-      JSON.stringify({ 
+      JSON.stringify({
         success: true,
         message: "Invitation expiry extended",
         new_expires_at: newExpiresAt.toISOString()
@@ -76,8 +76,9 @@ const handler = withCors(async (req: Request): Promise<Response> => {
     );
   } catch (error) {
     console.error("Error in resend-invitation:", error);
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: errorMessage }),
       { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }

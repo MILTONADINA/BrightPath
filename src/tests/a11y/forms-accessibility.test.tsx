@@ -77,6 +77,9 @@ describe('Form Components Accessibility Tests', () => {
         />
       );
 
+      // Wait for component to fully render
+      await new Promise(resolve => setTimeout(resolve, 100));
+
       const results = await axe(container, {
         rules: {
           'label': { enabled: true },
@@ -85,7 +88,7 @@ describe('Form Components Accessibility Tests', () => {
       });
 
       expect(results).toHaveNoViolations();
-    });
+    }, 60000); // Increased timeout for axe-core analysis
   });
 
   describe('FormMessage component', () => {

@@ -65,6 +65,9 @@ describe('Dashboard Routes Accessibility Tests', () => {
       const Students = StudentsModule.default || StudentsModule;
       const { container } = renderWithProviders(<Students />);
 
+      // Wait for component to fully render
+      await new Promise(resolve => setTimeout(resolve, 100));
+
       const results = await axe(container, {
         rules: { 'color-contrast': { enabled: true } },
         tags: ['wcag2a', 'wcag2aa'],
@@ -74,7 +77,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
         (v) => v.impact === 'critical' || v.impact === 'serious'
       );
       expect(criticalViolations.length).toBe(0);
-    }, 30000); // Increased timeout for axe-core analysis
+    }, 60000); // Increased timeout for axe-core analysis
 
     it('should have accessible form controls', async () => {
       const StudentsModule = await import('@/pages/Students');
@@ -92,7 +95,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
         (v) => v.id === 'label' || v.id === 'select-name'
       );
       expect(formViolations.length).toBe(0);
-    });
+    }, 30000); // Increased timeout for axe-core analysis
 
     it('should have accessible buttons with aria-labels', async () => {
       const StudentsModule = await import('@/pages/Students');
@@ -110,7 +113,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
         (v) => v.id === 'button-name'
       );
       expect(buttonViolations.length).toBe(0);
-    });
+    }, 30000); // Increased timeout for axe-core analysis
   });
 
   describe('Staff page', () => {

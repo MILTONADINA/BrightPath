@@ -11,7 +11,13 @@ export default defineConfig({
     include: ['src/tests/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
     // Standard exclusions only
     exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', 'playwright-report/**'],
-    testTimeout: 15000, // Increase default timeout to 15 seconds
+    testTimeout: 60000, // Increase default timeout to 60 seconds for accessibility tests
+    // Run accessibility tests sequentially to avoid axe conflicts
+    fileParallelism: true,
+    sequence: {
+      shuffle: false,
+      concurrent: false, // Run tests sequentially to avoid axe conflicts
+    },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

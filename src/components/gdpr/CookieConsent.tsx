@@ -263,7 +263,6 @@ export function CookieConsent() {
 }
 
 // Hook to check if user has consented to specific cookie category
-// eslint-disable-next-line react-refresh/only-export-components
 export function useCookieConsent(category: keyof CookiePreferences): boolean {
   const [hasConsent, setHasConsent] = useState(false);
 
@@ -283,7 +282,6 @@ export function useCookieConsent(category: keyof CookiePreferences): boolean {
 }
 
 // Get current cookie preferences
-// eslint-disable-next-line react-refresh/only-export-components
 export function getCookiePreferences(): CookiePreferences | null {
   const savedPrefs = localStorage.getItem(COOKIE_PREFERENCES_KEY);
   if (savedPrefs) {

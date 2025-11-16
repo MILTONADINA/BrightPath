@@ -4,7 +4,6 @@
  * Replaces all technical error displays throughout the app
  */
 
-/* eslint-disable react-refresh/only-export-components */
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";

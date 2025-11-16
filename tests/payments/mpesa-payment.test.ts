@@ -7,6 +7,11 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 
+interface MpesaPaymentRequest {
+  invoiceId?: string;
+  phoneNumber?: string;
+}
+
 // Mock environment for Deno edge functions
 const mockEnv = {
   MOCK_PAYMENTS: 'true',
@@ -164,9 +169,8 @@ describe('M-Pesa Payment Initiation', () => {
 
   describe('Error Handling', () => {
     it('should handle malformed request body', async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const response = await mockInitiateMpesaPayment(
-        'invalid-json{' as unknown as any,
+        'invalid-json{' as unknown as MpesaPaymentRequest,
         'key-malformed'
       );
 
@@ -174,12 +178,11 @@ describe('M-Pesa Payment Initiation', () => {
     });
 
     it('should handle missing required fields', async () => {
-      const request = {
+      const request: MpesaPaymentRequest = {
         // Missing invoiceId and phoneNumber
       };
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const response = await mockInitiateMpesaPayment(request as unknown as any, 'key-missing');
+      const response = await mockInitiateMpesaPayment(request, 'key-missing');
 
       expect(response.status).toBeGreaterThanOrEqual(400);
     });
@@ -237,9 +240,8 @@ describe('M-Pesa Payment Initiation', () => {
 /**
  * Mock M-Pesa payment initiation handler
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function mockInitiateMpesaPayment(
-  request: any,
+  request: MpesaPaymentRequest | unknown,
   idempotencyKey: string | null,
   options: {
     invoiceStatus?: string;
@@ -277,7 +279,8 @@ async function mockInitiateMpesaPayment(
     );
   }
 
-  const { invoiceId, phoneNumber } = request;
+  const paymentRequest = request as MpesaPaymentRequest;
+  const { invoiceId, phoneNumber } = paymentRequest;
 
   if (!invoiceId || !phoneNumber) {
     return new Response(
@@ -356,5 +359,13 @@ async function mockInitiateMpesaPayment(
 }
 
 // Mock payment store
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mockPaymentStore = new Map<string, any>();
+interface PaymentResponse {
+  success: boolean;
+  paymentId?: string;
+  checkoutRequestId?: string;
+  message?: string;
+  error?: string;
+  code?: string;
+}
+
+const mockPaymentStore = new Map<string, PaymentResponse>();

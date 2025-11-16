@@ -31,7 +31,6 @@ const IntegrationsManagement = lazy(() => import("@/pages/IntegrationsManagement
 const LegacyIntegrations = lazy(() => import("@/pages/Integrations"));
 const GoogleSSOSetup = lazy(() => import("@/pages/integrations/GoogleSSOSetup"));
 
-// eslint-disable-next-line react-refresh/only-export-components
 const AdminLayout = ({ children, path }: { children: React.ReactNode, path: string }) => (
   <Suspense fallback={<LoadingSpinner />}>
     <RBACRoute path={path}>{children}</RBACRoute>

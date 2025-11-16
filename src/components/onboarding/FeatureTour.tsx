@@ -168,7 +168,6 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
 }
 
 // Predefined tours for different roles
-// eslint-disable-next-line react-refresh/only-export-components
 export function useTeacherTour() {
   const navigate = useNavigate();
 
@@ -215,7 +214,6 @@ export function useTeacherTour() {
   return steps;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useStudentTour() {
   const navigate = useNavigate();
 
@@ -261,7 +259,6 @@ export function useStudentTour() {
   return steps;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useParentTour() {
   const navigate = useNavigate();
 

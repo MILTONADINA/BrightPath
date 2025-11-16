@@ -180,7 +180,7 @@ const GradeEntry = () => {
         toast.error(`Failed to save draft: ${errorMessage}`);
       }
     }
-  }, [assessmentId, grades, isOnline, queueOperation, bulkUpsertMutation, assessment?.workflow_status, updateStatusMutation, toast]);
+  }, [assessmentId, grades, isOnline, queueOperation, bulkUpsertMutation, assessment?.workflow_status, updateStatusMutation]);
 
   // Auto-save draft periodically
   useEffect(() => {

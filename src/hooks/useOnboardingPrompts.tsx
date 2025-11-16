@@ -3,7 +3,7 @@
  * Matches specification: "Contextual prompts when accessing features requiring skipped setup"
  */
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -88,7 +88,10 @@ export function useOnboardingPrompts() {
     enabled: !!user?.id,
   });
 
-  const skippedSteps = (onboardingState?.skipped_steps as SkippedStep[]) || [];
+  const skippedSteps = useMemo(
+    () => (onboardingState?.skipped_steps as SkippedStep[]) || [],
+    [onboardingState?.skipped_steps]
+  );
 
   const checkAndPrompt = useCallback(
     (stepId: string, onComplete?: () => void) => {

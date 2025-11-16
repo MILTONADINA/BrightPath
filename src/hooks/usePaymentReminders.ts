@@ -55,8 +55,8 @@ export function usePaymentReminders() {
         .maybeSingle();
 
       if (!invoice) throw new Error("Invoice not found");
-      
-      const typedInvoice = invoice as unknown as InvoiceWithTerms;
+
+      const typedInvoice = invoice as InvoiceWithTerms;
       const tenantId = typedInvoice.terms?.tenant_id;
       if (!tenantId) throw new Error("Tenant ID not found");
 

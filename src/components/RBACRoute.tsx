@@ -38,23 +38,41 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
 
         // Log unauthorized access attempt
         if (user.id) {
-          logUnauthorizedAccess(user.id, path, "access");
+          try {
+            logUnauthorizedAccess(user.id, path, "access");
+          } catch (error) {
+            // Silently handle logging errors
+            import("@/lib/production-logger").then(({ prodConsole }) => {
+              prodConsole.error('[RBACRoute] Failed to log unauthorized access:', error);
+            }).catch(() => {});
+          }
         }
 
         // First redirect in session is silent, subsequent ones show toast
         if (hasShownToastThisSession && (now - lastToastTime > TOAST_COOLDOWN)) {
           // Show toast for subsequent violations
           lastToastTime = now;
-          toast.info("You don't have access to that page", {
-            description: "Redirecting to your dashboard",
-          });
+          try {
+            toast.info("You don't have access to that page", {
+              description: "Redirecting to your dashboard",
+            });
+          } catch (error) {
+            // Silently handle toast errors
+          }
         } else if (!hasShownToastThisSession) {
           // First violation: silent redirect, just mark that we've redirected
           hasShownToastThisSession = true;
           lastToastTime = now;
         }
 
-        navigate(homeRoute, { replace: true });
+        try {
+          navigate(homeRoute, { replace: true });
+        } catch (error) {
+          // Silently handle navigation errors to prevent console errors
+          import("@/lib/production-logger").then(({ prodConsole }) => {
+            prodConsole.error('[RBACRoute] Navigation error:', error);
+          }).catch(() => {});
+        }
       }
     }
   }, [isLoading, user, path, canAccessRoute, getHomeRoute, navigate]);

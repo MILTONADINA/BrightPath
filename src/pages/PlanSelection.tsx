@@ -75,7 +75,7 @@ export default function PlanSelection() {
       // Create new plan (type assertion for custom fields)
       const { error, data } = await supabase.from("tenant_plans").insert({
         tenant_id: profile.tenant_id,
-        plan_tier: planTier as unknown,
+        plan_tier: planTier as string,
         status: "active",
         billing_cycle: billingCycle,
       } as Record<string, unknown>).select();

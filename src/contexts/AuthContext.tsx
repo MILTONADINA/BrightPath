@@ -140,7 +140,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (session?.user) {
           timeoutId = setTimeout(() => {
             if (isMounted) {
-              fetchUserData(session.user.id);
+              fetchUserData(session.user.id).catch(error => {
+                // Silently handle fetch errors to prevent console errors
+                if (isMounted) {
+                  prodConsole.error('[AuthContext] Failed to fetch user data:', error);
+                }
+              });
             }
           }, 0);
         } else {
@@ -159,7 +164,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session?.user ?? null);
 
       if (session?.user) {
-        fetchUserData(session.user.id);
+        fetchUserData(session.user.id).catch(error => {
+          // Silently handle fetch errors to prevent console errors
+          if (isMounted) {
+            prodConsole.error('[AuthContext] Failed to fetch user data:', error);
+            setIsLoading(false);
+          }
+        });
       } else {
         setIsLoading(false);
       }

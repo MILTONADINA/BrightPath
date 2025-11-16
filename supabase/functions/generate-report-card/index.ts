@@ -6,9 +6,39 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Type definitions for report card data
+interface ReportCardData {
+  student: {
+    full_name: string;
+    admission_number: string;
+    class: string;
+  };
+  term: {
+    name: string;
+    academic_year: string;
+  };
+  grades: Array<{
+    course_name: string;
+    score: number;
+    total_marks: number;
+    grade?: string;
+    remarks?: string;
+  }>;
+  school: {
+    name: string;
+    address?: string;
+  };
+}
+
 // Generate HTML report card
 function generateReportCardHTML(data: unknown): string {
-  const { student, term, grades, school } = data;
+  // Type guard
+  if (typeof data !== 'object' || data === null) {
+    throw new Error('Invalid report card data');
+  }
+
+  const reportData = data as ReportCardData;
+  const { student, term, grades, school } = reportData;
 
   return `
     <!DOCTYPE html>
@@ -58,7 +88,7 @@ function generateReportCardHTML(data: unknown): string {
           </tr>
         </thead>
         <tbody>
-          ${grades.map((g: unknown) => `
+          ${grades.map((g) => `
             <tr class="grade-${g.grade?.toLowerCase().charAt(0) || 'c'}">
               <td>${g.course_name}</td>
               <td>${g.score}/${g.total_marks}</td>
@@ -70,8 +100,8 @@ function generateReportCardHTML(data: unknown): string {
       </table>
 
       <div class="footer">
-        <p><strong>Total Marks:</strong> ${grades.reduce((sum: number, g: unknown) => sum + g.score, 0)} / ${grades.reduce((sum: number, g: unknown) => sum + g.total_marks, 0)}</p>
-        <p><strong>Average:</strong> ${(grades.reduce((sum: number, g: unknown) => sum + (g.score / g.total_marks * 100), 0) / grades.length).toFixed(2)}%</p>
+        <p><strong>Total Marks:</strong> ${grades.reduce((sum, g) => sum + g.score, 0)} / ${grades.reduce((sum, g) => sum + g.total_marks, 0)}</p>
+        <p><strong>Average:</strong> ${(grades.reduce((sum, g) => sum + (g.score / g.total_marks * 100), 0) / grades.length).toFixed(2)}%</p>
 
         <div style="display: flex; justify-content: space-between; margin-top: 60px;">
           <div class="signature">

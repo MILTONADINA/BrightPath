@@ -84,8 +84,8 @@ export function SMSIntegrationCard() {
         if (error) throw error;
       } else {
         const { error } = await supabase
-          .from("sms_settings" as unknown)
-          .insert([payload as unknown]);
+          .from("sms_settings")
+          .insert(payload);
         if (error) throw error;
       }
     },

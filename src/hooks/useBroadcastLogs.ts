@@ -51,7 +51,7 @@ export function useBroadcastLogs() {
           }
           throw error;
         }
-        return (data as unknown as BroadcastLog[]) || [];
+        return (data as BroadcastLog[]) || [];
       } catch (error) {
         // Graceful fallback for any other errors
         const { prodConsole } = await import("@/lib/production-logger");

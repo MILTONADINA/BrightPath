@@ -5,14 +5,25 @@
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
 
 const AUDIT_ACTIONS = {
   GDPR_REQUEST: "gdpr_request",
 } as const;
 
-async function logAuditEvent(supabaseClient: unknown, event: unknown) {
+interface AuditEvent {
+  tenantId: string;
+  userId: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  metadata?: Record<string, unknown>;
+  ipAddress?: string;
+  userAgent?: string;
+}
+
+async function logAuditEvent(supabaseClient: SupabaseClient<unknown>, event: AuditEvent) {
   try {
     await supabaseClient.from("audit_logs").insert({
       tenant_id: event.tenantId,
@@ -21,8 +32,8 @@ async function logAuditEvent(supabaseClient: unknown, event: unknown) {
       entity_type: event.entityType,
       entity_id: event.entityId,
       metadata: event.metadata || {},
-      ip_address: event.ipAddress,
-      user_agent: event.userAgent,
+      ip_address: event.ipAddress || null,
+      user_agent: event.userAgent || null,
     });
   } catch (error) {
     console.error("Failed to log audit event:", error);

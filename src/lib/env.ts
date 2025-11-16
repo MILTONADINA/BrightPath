@@ -133,6 +133,9 @@ export function validateEnv(failFast = true): ValidationResult {
     }
   }
 
+  // In test mode, allow missing optional env vars
+  const isTestMode = import.meta.env.MODE === 'test';
+
   try {
     validatedEnv = envSchema.parse({
       VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
@@ -162,8 +165,14 @@ export function validateEnv(failFast = true): ValidationResult {
       warnings.forEach(warning => {
         if (import.meta.env.PROD) {
           prodConsole.warn(`[Env] ${warning}`);
-        } else {
-          console.warn(`[Env] ${warning}`);
+        } else if (import.meta.env.DEV) {
+          // Use production logger in dev too to avoid console noise
+          import("@/lib/production-logger").then(({ prodConsole: devConsole }) => {
+            devConsole.warn(`[Env] ${warning}`);
+          }).catch(() => {
+            // Fallback only in dev
+            console.warn(`[Env] ${warning}`);
+          });
         }
       });
     }
@@ -182,8 +191,8 @@ export function validateEnv(failFast = true): ValidationResult {
 
       const valid = missing.length === 0 && errors.length === 0;
 
-      // Fail fast in production
-      if (import.meta.env.PROD && failFast && !valid) {
+      // Fail fast in production (but not in test mode)
+      if (import.meta.env.PROD && failFast && !valid && !isTestMode) {
         const errorMessage = [
           'CRITICAL: Missing or invalid environment variables in production:',
           ...missing.map(v => `  - ${v}`),

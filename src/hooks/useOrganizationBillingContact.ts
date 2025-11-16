@@ -52,7 +52,7 @@ export function useOrganizationBillingContact(organizationId?: string) {
           return null;
         }
 
-        return (data as unknown) as OrganizationBillingContact | null;
+        return data as OrganizationBillingContact | null;
         } catch (err) {
           import('@/lib/production-logger').then(({ prodConsole }) => {
             prodConsole.warn('Billing contact query failed:', err);

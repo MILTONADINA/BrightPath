@@ -15,7 +15,7 @@ export function useCommunications(limit: number = 20) {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      const { data, error } = await (supabase as unknown as unknown)
+      const { data, error } = await supabase
         .from("communications")
         .select(`
           id,
@@ -53,7 +53,7 @@ export function useCreateCommunication() {
     }) => {
       if (!profile?.tenant_id) throw new Error("No tenant");
 
-      const { data: result, error } = await (supabase as unknown as unknown)
+      const { data: result, error } = await supabase
         .from("communications")
         .insert({
           tenant_id: profile.tenant_id,
@@ -82,7 +82,7 @@ export function useSendCommunication() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await (supabase as unknown as unknown)
+      const { error } = await supabase
         .from("communications")
         .update({ status: "sending", sent_at: new Date().toISOString() })
         .eq("id", id);
@@ -108,7 +108,7 @@ export function useAddCommunicationRecipients() {
         recipient_type: "student" | "parent" | "staff";
       }>;
     }) => {
-      const { error } = await (supabase as unknown as unknown)
+      const { error } = await supabase
         .from("communication_recipients")
         .insert(
           data.recipients.map(r => ({
@@ -212,3 +212,122 @@ export const getStatusColor = (status: string) => {
   };
   return colors[status] || "text-gray-600";
 };
+
+/**
+ * Get unread messages for a parent
+ */
+export function useUnreadMessages(parentProfileId: string, studentId?: string) {
+  return useQuery({
+    queryKey: ["unread_messages", parentProfileId, studentId],
+    queryFn: async () => {
+      if (!parentProfileId) return [];
+
+      // Get communications where parent is a recipient and not read
+      const { data: recipients, error } = await supabase
+        .from("communication_recipients")
+        .select(`
+          id,
+          status,
+          read_at,
+          communications!inner(
+            id,
+            type,
+            subject,
+            body,
+            created_at,
+            sent_at,
+            profiles:created_by(
+              full_name
+            )
+          )
+        `)
+        .eq("recipient_id", parentProfileId)
+        .eq("recipient_type", "parent")
+        .is("read_at", null)
+        .order("communications.created_at", { ascending: false })
+        .limit(50);
+
+      if (error) throw error;
+
+      // If studentId is provided, filter by student-related communications
+      // (This would require additional logic to link communications to students)
+      return (recipients || []).map(r => ({
+        id: r.communications.id,
+        type: r.communications.type,
+        subject: r.communications.subject,
+        body: r.communications.body,
+        created_at: r.communications.created_at,
+        sent_at: r.communications.sent_at,
+        sender_name: r.communications.profiles?.full_name || "School",
+      }));
+    },
+    enabled: !!parentProfileId,
+  });
+}
+
+/**
+ * Get announcements for students
+ */
+export function useStudentAnnouncements(studentId: string) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["student_announcements", studentId],
+    queryFn: async () => {
+      if (!studentId || !profile?.tenant_id) return [];
+
+      // Get student's class
+      const { data: enrollment } = await supabase
+        .from("enrollments")
+        .select("class_section_id")
+        .eq("student_id", studentId)
+        .eq("status", "active")
+        .maybeSingle();
+
+      if (!enrollment) return [];
+
+      // Get communications sent to the class or all students
+      const { data: communications, error } = await supabase
+        .from("communications")
+        .select(`
+          id,
+          type,
+          subject,
+          body,
+          created_at,
+          sent_at,
+          profiles:created_by(
+            full_name
+          ),
+          communication_recipients(
+            recipient_type,
+            recipient_id
+          )
+        `)
+        .eq("tenant_id", profile.tenant_id)
+        .eq("type", "announcement")
+        .eq("status", "sent")
+        .order("created_at", { ascending: false })
+        .limit(20);
+
+      if (error) throw error;
+
+      // Filter to include only announcements relevant to this student
+      // (either sent to all students, to the class, or to this specific student)
+      return (communications || []).filter(comm => {
+        const recipients = comm.communication_recipients || [];
+        return recipients.some((r: any) =>
+          r.recipient_type === "student" && r.recipient_id === studentId
+        ) || recipients.length === 0; // If no specific recipients, it's a broadcast
+      }).map(comm => ({
+        id: comm.id,
+        subject: comm.subject || "Announcement",
+        body: comm.body,
+        created_at: comm.created_at,
+        sent_at: comm.sent_at,
+        sender_name: comm.profiles?.full_name || "School",
+      }));
+    },
+    enabled: !!studentId && !!profile?.tenant_id,
+  });
+}

@@ -109,18 +109,28 @@ export function CourseUnitsImport({
 
     return lines.slice(1).map((line, index) => {
       const values = line.split(',').map(v => v.trim());
-      const row: Record<string, string | number | undefined> = { row: index + 2 };
+      const row: ParsedCourseUnit = {
+        row: index + 2,
+        course_code: '',
+        unit_code: '',
+        unit_name: '',
+        credits: undefined,
+        description: undefined,
+        order_number: undefined,
+      };
 
       headers.forEach((header, i) => {
         const value = values[i];
         if (header === 'credits' || header === 'order_number') {
-          row[header] = value ? parseInt(value) : undefined;
-        } else {
-          row[header] = value || '';
+          const numValue = value ? parseInt(value) : undefined;
+          if (header === 'credits') row.credits = numValue;
+          if (header === 'order_number') row.order_number = numValue;
+        } else if (header in row) {
+          (row as Record<string, string | number | undefined>)[header] = value || '';
         }
       });
 
-      return row as unknown as ParsedCourseUnit;
+      return row;
     });
   };
 
@@ -132,20 +142,30 @@ export function CourseUnitsImport({
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
           const workbook = XLSX.read(data, { type: 'array' });
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as unknown[][];
+          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as (string | number | boolean | null)[][];
 
           const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
           const parsed = jsonData.slice(1).map((row, index) => {
-            const rowData: Record<string, string | number | undefined> = { row: index + 2 };
+            const rowData: ParsedCourseUnit = {
+              row: index + 2,
+              course_code: '',
+              unit_code: '',
+              unit_name: '',
+              credits: undefined,
+              description: undefined,
+              order_number: undefined,
+            };
             headers.forEach((header, i) => {
               const value = row[i];
               if (header === 'credits' || header === 'order_number') {
-                rowData[header] = value ? parseInt(String(value)) : undefined;
-              } else {
-                rowData[header] = value ? String(value).trim() : '';
+                const numValue = value ? parseInt(String(value)) : undefined;
+                if (header === 'credits') rowData.credits = numValue;
+                if (header === 'order_number') rowData.order_number = numValue;
+              } else if (header in rowData) {
+                (rowData as Record<string, string | number | undefined>)[header] = value ? String(value).trim() : '';
               }
             });
-            return rowData as unknown as ParsedCourseUnit;
+            return rowData;
           });
 
           resolve(parsed);

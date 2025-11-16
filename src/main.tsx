@@ -3,6 +3,49 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.tsx";
 import { setupGlobalErrorHandlers } from "./lib/error-handler";
+import { validateEnv } from "./lib/env";
+
+// Validate environment variables at startup (CRITICAL)
+// Must be called before any other code runs
+// In test/CI environments, use soft validation to avoid blocking
+try {
+  const validationResult = validateEnv(import.meta.env.MODE !== 'test');
+  if (!validationResult.valid) {
+    if (import.meta.env.PROD) {
+      // In production, validation failures are fatal
+      throw new Error('Environment validation failed');
+    } else if (import.meta.env.MODE === 'test') {
+      // In test mode, just log but don't throw
+      // This allows tests to run even with incomplete env vars
+    } else {
+      // In development, log warning but continue
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.warn('Environment validation warning:', validationResult);
+      }).catch(() => {
+        // Fallback if logger fails
+        if (import.meta.env.DEV) {
+          console.warn('Environment validation warning:', validationResult);
+        }
+      });
+    }
+  }
+} catch (err) {
+  // In production, this will show user-friendly error page
+  // In development/test, log warning but continue
+  if (import.meta.env.MODE === 'test') {
+    // Silently continue in test mode
+  } else if (import.meta.env.DEV) {
+    import("@/lib/production-logger").then(({ prodConsole }) => {
+      prodConsole.warn('Environment validation warning:', err);
+    }).catch(() => {
+      console.warn('Environment validation warning:', err);
+    });
+  }
+  // Re-throw in production to prevent app from starting with invalid config
+  if (import.meta.env.PROD) {
+    throw err;
+  }
+}
 
 // Setup global error handlers to suppress browser extension errors
 // Must be called before any other code runs
@@ -12,7 +55,12 @@ try {
   // Silently fail if error handler setup fails (shouldn't happen)
   // Only log in dev to avoid console noise
   if (import.meta.env.DEV) {
-    console.warn('Failed to setup global error handlers:', err);
+    import("@/lib/production-logger").then(({ prodConsole }) => {
+      prodConsole.warn('Failed to setup global error handlers:', err);
+    }).catch(() => {
+      // Fallback if logger fails
+      console.warn('Failed to setup global error handlers:', err);
+    });
   }
 }
 
@@ -64,28 +112,27 @@ if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/sw.js")
         .then((registration) => {
-          registration.onupdatefound = () => {
-            const installingWorker = registration.installing;
-            if (installingWorker) {
-              installingWorker.onstatechange = () => {
-                if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                  // New content is available, prompt user to refresh.
-                  // For now, we'll auto-reload for simplicity.
-                  window.location.reload();
-                }
-              };
-            }
-          };
+          // Don't auto-reload - let UpdateNotification component handle it
+          // registration.onupdatefound = () => {
+          //   const installingWorker = registration.installing;
+          //   if (installingWorker) {
+          //     installingWorker.onstatechange = () => {
+          //       if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+          //         // New content is available, prompt user to refresh.
+          //         // For now, we'll auto-reload for simplicity.
+          //         window.location.reload();
+          //       }
+          //     };
+          //   }
+          // };
         })
         .catch((error) => {
           // Use production logger for service worker errors
+          // Silently handle in production to avoid console noise
           import("@/lib/production-logger").then(({ prodConsole }) => {
             prodConsole.error("Service Worker registration failed:", error);
           }).catch(() => {
-            // Fallback if logger fails to load
-            if (import.meta.env.DEV) {
-              console.error("Service Worker registration failed:", error);
-            }
+            // Silently fail - service worker errors are non-critical
           });
         });
     });

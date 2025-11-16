@@ -38,7 +38,7 @@ vi.mock('@/integrations/supabase/client.ts', () => ({
 describe('useErrorHandler', () => {
   it('should handle errors correctly', async () => {
     const navigate = vi.fn();
-    (useNavigate as unknown).mockReturnValue(navigate);
+    (useNavigate as { mockReturnValue: (fn: () => void) => void }).mockReturnValue(navigate);
 
     const { result } = renderHook(() => useErrorHandler());
 
@@ -51,7 +51,7 @@ describe('useErrorHandler', () => {
 
   it('should navigate on auth errors', async () => {
     const navigate = vi.fn();
-    (useNavigate as unknown).mockReturnValue(navigate);
+    (useNavigate as { mockReturnValue: (fn: () => void) => void }).mockReturnValue(navigate);
 
     const { result } = renderHook(() => useErrorHandler());
 
@@ -64,7 +64,7 @@ describe('useErrorHandler', () => {
 
   it('should navigate on permission errors', async () => {
     const navigate = vi.fn();
-    (useNavigate as unknown).mockReturnValue(navigate);
+    (useNavigate as { mockReturnValue: (fn: () => void) => void }).mockReturnValue(navigate);
 
     const { result } = renderHook(() => useErrorHandler());
 

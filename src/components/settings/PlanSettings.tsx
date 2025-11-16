@@ -253,7 +253,7 @@ export function PlanSettings() {
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2">
             {Object.entries(features).map(([key, enabled]) => {
-              const enabledBool = Boolean(enabled as unknown as boolean);
+              const enabledBool = Boolean(enabled);
               return (
                 <div key={key} className="flex items-center gap-2">
                   {enabledBool ? (
@@ -275,7 +275,7 @@ export function PlanSettings() {
       <UpgradeRequestDialog
         open={isUpgradeDialogOpen}
         onOpenChange={setIsUpgradeDialogOpen}
-        currentPlan={planInstance as unknown}
+        currentPlan={planInstance}
       />
     </div>
   );

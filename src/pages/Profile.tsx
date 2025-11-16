@@ -19,7 +19,7 @@ export default function Profile() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [username, setUsername] = useState("");
-  
+
   const [formData, setFormData] = useState({
     full_name: "",
     email: "",
@@ -35,11 +35,11 @@ export default function Profile() {
         full_name: profile.full_name || "",
         email: profile.email || "",
         phone: profile.phone || "",
-        date_of_birth: (profile as unknown).date_of_birth || "",
-        bio: (profile as unknown).bio || "",
+        date_of_birth: (profile as { date_of_birth?: string | null }).date_of_birth || "",
+        bio: (profile as { bio?: string | null }).bio || "",
       });
     }
-    
+
     // Load username
     if (user) {
       getUserIdentity(user.id).then((identity) => {
@@ -156,7 +156,7 @@ export default function Profile() {
                 <div className="flex items-center gap-2 mt-1">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">
-                    {(profile as unknown)?.created_at ? new Date((profile as unknown).created_at).toLocaleDateString() : "N/A"}
+                    {(profile as { created_at?: string }).created_at ? new Date((profile as { created_at: string }).created_at).toLocaleDateString() : "N/A"}
                   </span>
                 </div>
               </div>
@@ -211,7 +211,7 @@ export default function Profile() {
                     placeholder="your.email@example.com"
                   />
                   <p className="text-xs text-muted-foreground mt-1">
-                    {isEmailTemporal 
+                    {isEmailTemporal
                       ? "Add your email to enable email-based login"
                       : "Used for notifications and alternative login method"
                     }

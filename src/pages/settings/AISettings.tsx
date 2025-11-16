@@ -232,7 +232,7 @@ export default function AISettings() {
               </div>
               <Switch
                 id="summaries"
-                checked={(settings as unknown)?.summaries_enabled ?? true}
+                checked={(settings as { summaries_enabled?: boolean | null })?.summaries_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("summaries_enabled", checked)}
                 disabled={isSaving}
               />
@@ -250,7 +250,7 @@ export default function AISettings() {
               </div>
               <Switch
                 id="templates"
-                checked={(settings as unknown)?.templates_enabled ?? true}
+                checked={(settings as { templates_enabled?: boolean | null })?.templates_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("templates_enabled", checked)}
                 disabled={isSaving}
               />
@@ -268,7 +268,7 @@ export default function AISettings() {
               </div>
               <Switch
                 id="heuristics"
-                checked={(settings as unknown)?.heuristics_enabled ?? true}
+                checked={(settings as { heuristics_enabled?: boolean | null })?.heuristics_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("heuristics_enabled", checked)}
                 disabled={isSaving}
               />
@@ -286,7 +286,7 @@ export default function AISettings() {
               </div>
               <Switch
                 id="ocr"
-                checked={(settings as unknown)?.ocr_enabled ?? true}
+                checked={(settings as { ocr_enabled?: boolean | null })?.ocr_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("ocr_enabled", checked)}
                 disabled={isSaving}
               />
@@ -304,7 +304,7 @@ export default function AISettings() {
               </div>
               <Switch
                 id="speech"
-                checked={(settings as unknown)?.speech_enabled ?? true}
+                checked={(settings as { speech_enabled?: boolean | null })?.speech_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("speech_enabled", checked)}
                 disabled={isSaving}
               />
@@ -322,7 +322,7 @@ export default function AISettings() {
               </div>
               <Switch
                 id="study"
-                checked={(settings as unknown)?.study_aids_enabled ?? true}
+                checked={(settings as { study_aids_enabled?: boolean | null })?.study_aids_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("study_aids_enabled", checked)}
                 disabled={isSaving}
               />
@@ -352,7 +352,7 @@ export default function AISettings() {
             </div>
             <Switch
               id="privacy"
-              checked={(settings as unknown)?.student_privacy_mode ?? true}
+              checked={(settings as { student_privacy_mode?: boolean | null })?.student_privacy_mode ?? true}
               onCheckedChange={(checked) => handleToggle("student_privacy_mode", checked)}
               disabled={isSaving}
             />
@@ -375,7 +375,7 @@ export default function AISettings() {
           <div className="space-y-2">
             <Label htmlFor="tts-lang">Text-to-Speech Language</Label>
             <Select
-              value={(settings as unknown)?.default_tts_language || "en-US"}
+              value={(settings as { default_tts_language?: string | null })?.default_tts_language || "en-US"}
               onValueChange={(value) => handleLanguageChange("default_tts_language", value)}
             >
               <SelectTrigger id="tts-lang">
@@ -395,7 +395,7 @@ export default function AISettings() {
           <div className="space-y-2">
             <Label htmlFor="stt-lang">Speech-to-Text Language</Label>
             <Select
-              value={(settings as unknown)?.default_stt_language || "en-US"}
+              value={(settings as { default_stt_language?: string | null })?.default_stt_language || "en-US"}
               onValueChange={(value) => handleLanguageChange("default_stt_language", value)}
             >
               <SelectTrigger id="stt-lang">

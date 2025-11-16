@@ -24,7 +24,7 @@ const InstitutionManagement = () => {
 
   // Get organization from profile
   // @ts-expect-error - organization_id will be added to profile type
-  const organizationId = (profile as unknown)?.organization_id;
+  const organizationId = (profile as { organization_id?: string | null })?.organization_id;
 
   const { data: institutions, isLoading } = useOrganizationInstitutions(organizationId);
   const { data: availableTenants } = useAvailableTenants(organizationId);

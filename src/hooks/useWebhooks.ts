@@ -45,7 +45,7 @@ export function useWebhooks() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return (data || []) as unknown as WebhookEndpoint[];
+      return (data || []) as WebhookEndpoint[];
     },
   });
 
@@ -155,7 +155,7 @@ export function useWebhookDeliveries(webhookId: string) {
         .limit(50);
 
       if (error) throw error;
-      return (data || []) as unknown as WebhookDelivery[];
+      return (data || []) as WebhookDelivery[];
     },
   });
 

@@ -23,7 +23,7 @@ export function useVisibility() {
     ? ({
         ...profile,
         roles: (profile as { roles?: string[] }).roles || [],
-      } as unknown as UserProfile)
+      } as UserProfile)
     : null;
 
   return {

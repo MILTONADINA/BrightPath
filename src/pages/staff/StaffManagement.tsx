@@ -6,6 +6,7 @@ import { Plus, Search, Upload, Download } from "lucide-react";
 import { StaffTable } from "@/components/staff/StaffTable";
 import { AddStaffDialog } from "@/components/staff/AddStaffDialog";
 import { PendingInvitationsTab } from "@/components/staff/PendingInvitationsTab";
+import { QuotaWarningBanner } from "@/components/quota/QuotaWarningBanner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useVisibility } from "@/hooks/useVisibility";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -60,9 +61,9 @@ const StaffManagement = () => {
     const ws = utils.json_to_sheet(templateData);
     const wb = utils.book_new();
     utils.book_append_sheet(wb, ws, "Staff Template");
-    
+
     writeFile(wb, "Staff_Import_Template.xlsx");
-    
+
     toast({
       title: "Template Downloaded",
       description: "Fill in the template with your staff data and upload to import",
@@ -71,17 +72,17 @@ const StaffManagement = () => {
 
   const handleImport = async (data: unknown[]) => {
     const result = await bulkImportStaff(data);
-    
+
     if (result.success > 0) {
       queryClient.invalidateQueries({ queryKey: ["staff"] });
       queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
-      
+
       // Display credentials if available
       if (result.credentials && result.credentials.length > 0) {
         const credentialsList = result.credentials
           .map(c => `${c.name} (${c.email}): ${c.temporaryPassword}`)
           .join('\n');
-        
+
         toast({
           title: "Import Successful",
           description: (
@@ -104,7 +105,7 @@ const StaffManagement = () => {
         });
       }
     }
-    
+
     if (result.failed > 0 && result.errors && result.errors.length > 0) {
       toast({
         title: "Import Completed with Errors",
@@ -120,6 +121,13 @@ const StaffManagement = () => {
   return (
     <DashboardLayout>
       <div className="space-y-6">
+        {/* Quota Warning */}
+        <QuotaWarningBanner
+          featureKey="max_staff"
+          label="Staff Members"
+          unit=" staff"
+        />
+
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold">Staff Management</h1>

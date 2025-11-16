@@ -22,7 +22,7 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
     queryKey: ["fee-structures", searchQuery],
     queryFn: async () => {
       let query = supabase
-        .from("fee_structures" as unknown)
+        .from("fee_profiles")
         .select(`
           id,
           name,

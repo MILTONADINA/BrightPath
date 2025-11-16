@@ -132,6 +132,55 @@ export function useDeleteCalendarEvent() {
   });
 }
 
+/**
+ * Get upcoming events for a student
+ */
+export function useStudentUpcomingEvents(studentId: string, limit: number = 10) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["student_upcoming_events", studentId, limit],
+    queryFn: async () => {
+      if (!studentId || !profile?.tenant_id) return [];
+
+      // Get student's class
+      const { data: enrollment } = await supabase
+        .from("enrollments")
+        .select("class_section_id")
+        .eq("student_id", studentId)
+        .eq("status", "active")
+        .maybeSingle();
+
+      if (!enrollment) return [];
+
+      const today = new Date().toISOString().split("T")[0];
+
+      // Get events for the class or general events
+      const { data: events, error } = await supabase
+        .from("calendar_events")
+        .select(`
+          id,
+          title,
+          description,
+          event_type,
+          start_date,
+          end_date,
+          color,
+          meeting_url
+        `)
+        .eq("tenant_id", profile.tenant_id)
+        .gte("start_date", today)
+        .or(`class_section_id.eq.${enrollment.class_section_id},class_section_id.is.null`)
+        .order("start_date", { ascending: true })
+        .limit(limit);
+
+      if (error) throw error;
+      return (events || []) as CalendarEvent[];
+    },
+    enabled: !!studentId && !!profile?.tenant_id,
+  });
+}
+
 export function useSaveCalendarSettings() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();

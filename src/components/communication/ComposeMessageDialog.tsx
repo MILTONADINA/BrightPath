@@ -77,16 +77,15 @@ export default function ComposeMessageDialog() {
         .eq("id", user?.id || "")
         .single();
 
-      const { error } = await supabase.from("messages").insert([
-        {
-          sender_id: user?.id || "",
-          recipient_ids: recipientIds,
-          subject: values.subject,
-          body: values.body,
-          priority: values.priority || "normal",
-          read: false,
-        } as unknown
-      ]);
+      const { error } = await supabase.from("messages").insert({
+        sender_id: user?.id || "",
+        recipient_ids: recipientIds,
+        subject: values.subject,
+        body: values.body,
+        priority: values.priority || "normal",
+        read: false,
+        tenant_id: profile?.tenant_id || "",
+      });
       if (error) throw error;
     },
     onSuccess: () => {

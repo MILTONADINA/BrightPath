@@ -67,13 +67,29 @@ serve(withCors(async (req) => {
 
     if (attendanceError) throw attendanceError;
 
+    // Type definitions for grade data
+    interface GradeData {
+      score: string | number;
+      assessments?: {
+        courses?: {
+          name?: string;
+        } | null;
+      } | null;
+    }
+
+    interface SubjectStats {
+      scores: number[];
+      total: number;
+      count: number;
+    }
+
     // Calculate statistics
-    const totalSessions = attendance.length;
-    const presentSessions = attendance.filter(a => a.status === "present").length;
+    const totalSessions = attendance?.length || 0;
+    const presentSessions = attendance?.filter((a: { status: string }) => a.status === "present").length || 0;
     const attendanceRate = totalSessions > 0 ? (presentSessions / totalSessions) * 100 : 0;
 
-    const gradesBySubject = grades.reduce((acc: unknown, grade: unknown) => {
-      const subject = grade.assessments.courses?.name || "Unknown";
+    const gradesBySubject = (grades || []).reduce((acc: Record<string, SubjectStats>, grade: GradeData) => {
+      const subject = grade.assessments?.courses?.name || "Unknown";
       if (!acc[subject]) {
         acc[subject] = {
           scores: [],
@@ -81,20 +97,21 @@ serve(withCors(async (req) => {
           count: 0,
         };
       }
-      acc[subject].scores.push(Number(grade.score));
-      acc[subject].total += Number(grade.score);
+      const score = Number(grade.score);
+      acc[subject].scores.push(score);
+      acc[subject].total += score;
       acc[subject].count += 1;
       return acc;
-    }, {});
+    }, {} as Record<string, SubjectStats>);
 
-    const subjectAverages = Object.entries(gradesBySubject).map(([subject, data]: [string, Record<string, unknown>]) => ({
+    const subjectAverages = Object.entries(gradesBySubject).map(([subject, data]) => ({
       subject,
       average: (data.total / data.count).toFixed(2),
       scores: data.scores,
     }));
 
-    const overallAverage = grades.length > 0
-      ? (grades.reduce((sum: number, g: unknown) => sum + Number(g.score), 0) / grades.length).toFixed(2)
+    const overallAverage = grades && grades.length > 0
+      ? ((grades as GradeData[]).reduce((sum: number, g) => sum + Number(g.score), 0) / grades.length).toFixed(2)
       : "0.00";
 
     const report = {

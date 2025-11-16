@@ -39,7 +39,7 @@ export function useReportTemplates() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data as unknown as ReportTemplate[];
+      return data as ReportTemplate[];
     },
     enabled: !!profile?.tenant_id,
   });

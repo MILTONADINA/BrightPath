@@ -67,7 +67,27 @@ const Students = () => {
               <Button
                 variant="outline"
                 size="default"
-                onClick={() => exportToCSV(students as unknown as Record<string, unknown>[] || [], "students")}
+                onClick={() => {
+                  const exportData = (students || []).map(s => ({
+                    id: s.id,
+                    admission_number: s.admission_number,
+                    admission_date: s.admission_date,
+                    status: s.status,
+                    full_name: s.profiles?.full_name || '',
+                    email: s.profiles?.email || '',
+                    phone: s.profiles?.phone || '',
+                    date_of_birth: s.profiles?.date_of_birth || '',
+                    gender: s.profiles?.gender || '',
+                    guardian_name: s.guardian_name || '',
+                    guardian_phone: s.guardian_phone || '',
+                    guardian_email: s.guardian_email || '',
+                    guardian_relationship: s.guardian_relationship || '',
+                    medical_info: s.medical_info || '',
+                    created_at: s.created_at,
+                    updated_at: s.updated_at,
+                  }));
+                  exportToCSV(exportData, "students");
+                }}
                 disabled={!students?.length}
                 className="min-h-[56px] sm:min-h-[44px]"
               >

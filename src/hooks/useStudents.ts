@@ -96,7 +96,7 @@ export function useStudents(searchQuery?: string) {
         throw error;
       }
 
-      return data as unknown as StudentWithProfile[];
+      return data as StudentWithProfile[];
     },
     enabled: !!profile?.school_id,
   });
@@ -410,5 +410,60 @@ export function useStudentStats() {
       };
     },
     enabled: !!profile?.school_id,
+  });
+}
+
+/**
+ * Get children (students) for a parent
+ */
+export function useChildrenForParent(parentProfileId: string) {
+  return useQuery({
+    queryKey: ["parent_children", parentProfileId],
+    queryFn: async () => {
+      if (!parentProfileId) return [];
+
+      // Get parent's profile to find email/phone
+      const { data: parentProfile } = await supabase
+        .from("profiles")
+        .select("email, phone")
+        .eq("id", parentProfileId)
+        .maybeSingle();
+
+      if (!parentProfile) return [];
+
+      // Find students where guardian email or phone matches
+      const { data: students, error } = await supabase
+        .from("students")
+        .select(`
+          id,
+          admission_number,
+          status,
+          guardian_name,
+          guardian_phone,
+          guardian_email,
+          profiles!inner(
+            id,
+            full_name,
+            email,
+            phone,
+            date_of_birth,
+            gender
+          ),
+          enrollments(
+            id,
+            class_section_id,
+            class_sections(
+              name
+            )
+          )
+        `)
+        .or(`guardian_email.eq.${parentProfile.email},guardian_phone.eq.${parentProfile.phone}`)
+        .eq("status", "active")
+        .order("admission_number", { ascending: true });
+
+      if (error) throw error;
+      return students || [];
+    },
+    enabled: !!parentProfileId,
   });
 }

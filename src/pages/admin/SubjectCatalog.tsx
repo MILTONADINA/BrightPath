@@ -49,13 +49,13 @@ export default function SubjectCatalog() {
     return <LoadingSpinner size="lg" text="Loading subjects..." />;
   }
 
-  const coreSubjects = subjects?.filter((s: unknown) => s.is_core) || [];
-  const optionalSubjects = subjects?.filter((s: unknown) => !s.is_core) || [];
+  const coreSubjects = subjects?.filter((s) => s.is_core) || [];
+  const optionalSubjects = subjects?.filter((s) => !s.is_core) || [];
 
   const getOptionGroupName = (groupId: string | null) => {
     if (!groupId) return null;
-    const group = optionGroups?.find((g: unknown) => g.id === groupId);
-    return (group as unknown)?.name;
+    const group = optionGroups?.find((g) => g.id === groupId);
+    return group?.name || null;
   };
 
   return (

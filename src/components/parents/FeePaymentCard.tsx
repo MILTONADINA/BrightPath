@@ -88,7 +88,7 @@ export function FeePaymentCard({ studentId: _studentId }: FeePaymentCardProps) {
         <MpesaPaymentDialog
           open={showPaymentDialog}
           onOpenChange={setShowPaymentDialog}
-          invoice={invoices[0] as unknown as Invoice}
+          invoice={invoices[0] as Invoice}
           balance={invoices[0].balance}
         />
       )}

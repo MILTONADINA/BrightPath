@@ -18,7 +18,8 @@ self.addEventListener("install", (event) => {
       return cache.addAll(PRECACHE_URLS);
     })
   );
-  self.skipWaiting();
+  // Don't auto-skip waiting - let user control when to update
+  // self.skipWaiting();
 });
 
 // Activate event - clean up old caches
@@ -167,4 +168,11 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     clients.openWindow(event.notification.data.url || "/")
   );
+});
+
+// Handle messages from the app (e.g., SKIP_WAITING)
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });

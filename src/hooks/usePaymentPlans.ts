@@ -43,7 +43,7 @@ export function usePaymentPlans(studentId?: string) {
 
       const { data, error } = await query;
       if (error) throw error;
-      return data as unknown as PaymentPlan[];
+      return data as PaymentPlan[];
     },
     enabled: !!profile?.tenant_id,
   });

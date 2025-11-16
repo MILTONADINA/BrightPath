@@ -147,11 +147,18 @@ export function useOfflineSync() {
     let isMounted = true;
 
     // Load queued operations from secure storage
-    secureStorage.getItem<QueuedOperation[]>("offline_queue").then(stored => {
-      if (isMounted && stored) {
-        setQueuedOperations(stored);
-      }
-    });
+    secureStorage.getItem<QueuedOperation[]>("offline_queue")
+      .then(stored => {
+        if (isMounted && stored) {
+          setQueuedOperations(stored);
+        }
+      })
+      .catch(error => {
+        // Silently handle storage errors to prevent console errors
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.error('[useOfflineSync] Failed to load queued operations:', error);
+        }).catch(() => {});
+      });
 
     // Listen for online/offline events
     const handleOnline = () => {

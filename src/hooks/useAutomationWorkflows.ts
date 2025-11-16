@@ -60,13 +60,13 @@ export function useAutomationWorkflows() {
     }) => {
       const { data, error } = await supabase
         .from("automation_workflows")
-        .insert([{
+        .insert({
           ...params,
           tenant_id: profile?.tenant_id || "",
-          trigger_config: params.trigger_config as unknown as Json,
-          actions: params.actions as unknown as Json,
-          conditions: params.conditions as unknown as Json | undefined,
-        }])
+          trigger_config: params.trigger_config as Json,
+          actions: params.actions as Json,
+          conditions: params.conditions as Json | undefined,
+        })
         .select()
         .single();
 
@@ -91,19 +91,19 @@ export function useAutomationWorkflows() {
 
   const updateWorkflow = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<AutomationWorkflow> & { id: string }) => {
-      const updateData: Record<string, unknown> = { ...updates };
+      const updateData: Record<string, Json | boolean | string> = { ...updates };
       if (updates.trigger_config !== undefined) {
-        updateData.trigger_config = updates.trigger_config as unknown as Json;
+        updateData.trigger_config = updates.trigger_config as Json;
       }
       if (updates.actions !== undefined) {
-        updateData.actions = updates.actions as unknown as Json;
+        updateData.actions = updates.actions as Json;
       }
       if (updates.conditions !== undefined) {
-        updateData.conditions = updates.conditions as unknown as Json;
+        updateData.conditions = updates.conditions as Json;
       }
       const { data, error } = await supabase
         .from("automation_workflows")
-        .update(updateData as Record<string, Json>)
+        .update(updateData)
         .eq("id", id)
         .select()
         .single();

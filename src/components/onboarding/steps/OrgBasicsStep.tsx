@@ -201,9 +201,29 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         if (initError || !initData) {
           // Provide more helpful error message for database type issues
           let errorMessage = initError?.message || "Failed to create organization";
+          
+          // Handle specific error cases with user-friendly messages
           if (errorMessage.includes("institution_level") || errorMessage.includes("does not exist")) {
             errorMessage = "Database configuration error: The institution_level type is missing. Please contact support or check database migrations.";
+          } else if (errorMessage.includes("Not authenticated") || initError?.code === 'PGRST301') {
+            errorMessage = "Your session has expired. Please refresh the page and try again.";
+          } else if (errorMessage.includes("tenant_id") || errorMessage.includes("NOT NULL")) {
+            errorMessage = "Failed to create organization due to missing required data. Please try again or contact support.";
+          } else if (initError?.code === '23505') { // Unique constraint violation
+            errorMessage = "An organization with this name already exists. Please use a different name.";
+          } else if (initError?.code === '23503') { // Foreign key violation
+            errorMessage = "Database integrity error. Please contact support.";
           }
+          
+          // Log full error details for debugging
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.error("Failed to initialize tenant for signup:", {
+            code: initError?.code,
+            message: initError?.message,
+            details: initError?.details,
+            hint: initError?.hint
+          });
+          
           throw new Error(errorMessage);
         }
 

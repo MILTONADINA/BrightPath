@@ -30,9 +30,16 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
 
       // Handle case where profile doesn't exist (user hasn't completed signup)
       // This is OK - they can continue onboarding and profile will be created in first step
-      if (profileError && profileError.code !== 'PGRST116') {
-        // Real error (not just "no rows found") - throw it
-        throw profileError;
+      if (profileError && profileError.code !== 'PGRST116' && profileError.code !== '42P01') {
+        // Real error (not just "no rows found") - log but don't block onboarding
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Error fetching profile in onboarding state:", {
+          code: profileError.code,
+          message: profileError.message,
+          details: profileError.details,
+          hint: profileError.hint
+        });
+        // Continue without profile - it will be created during onboarding
       }
 
       // Check for existing onboarding state (even if no profile yet)
@@ -135,10 +142,26 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
     } catch (error) {
       if (!isMountedRef || isMountedRef.current) {
         const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Failed to load onboarding state:", error);
+        const errorDetails = error instanceof Error ? {
+          message: error.message,
+          name: error.name,
+          stack: error.stack
+        } : error;
+        prodConsole.error("Failed to load onboarding state:", errorDetails);
+        
+        // Provide user-friendly error message
+        let errorMessage = "Failed to load onboarding progress";
+        if (error instanceof Error) {
+          if (error.message.includes("Not authenticated") || error.message.includes("session")) {
+            errorMessage = "Your session has expired. Please refresh the page.";
+          } else if (error.message.includes("network") || error.message.includes("fetch")) {
+            errorMessage = "Network error. Please check your connection and try again.";
+          }
+        }
+        
         toast({
           title: "Error",
-          description: "Failed to load onboarding progress",
+          description: errorMessage,
           variant: "destructive",
         });
       }

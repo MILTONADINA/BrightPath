@@ -34,7 +34,8 @@ export function useOnboardingStatus() {
       // If RLS blocks profile access or other error (not just "no rows"), log and allow access
       if (profileError) {
         // PGRST116 means "no rows found" - this is expected for new users, not an error
-        if (profileError.code === 'PGRST116') {
+        // 42P01 means "relation does not exist" - also expected during initial setup
+        if (profileError.code === 'PGRST116' || profileError.code === '42P01') {
           // No profile exists - they need onboarding
           setStatus({
             isLoading: false,
@@ -48,13 +49,19 @@ export function useOnboardingStatus() {
 
         // Real error (RLS, network, etc.) - log but don't block
         const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Error fetching profile in onboarding check:", profileError);
+        prodConsole.error("Error fetching profile in onboarding check:", {
+          code: profileError.code,
+          message: profileError.message,
+          details: profileError.details,
+          hint: profileError.hint
+        });
+        // For 500 errors, assume user needs onboarding (safer than blocking)
         setStatus({
           isLoading: false,
-          isComplete: true, // Assume complete to prevent blocking
-          persona: null,
-          shouldRedirect: false,
-          redirectPath: null,
+          isComplete: false, // Changed to false to allow onboarding
+          persona: "school_admin",
+          shouldRedirect: true,
+          redirectPath: "/onboarding/school-admin",
         });
         return;
       }

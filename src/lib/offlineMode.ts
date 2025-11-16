@@ -42,8 +42,8 @@ const startConnectionCheck = () => {
   connectionCheckInterval = setInterval(async () => {
     try {
       // Resolve base URL with fallback using PROJECT_ID
-      const baseUrl = import.meta.env.VITE_SUPABASE_URL ?? 
-        (import.meta.env.VITE_SUPABASE_PROJECT_ID 
+      const baseUrl = import.meta.env.VITE_SUPABASE_URL ??
+        (import.meta.env.VITE_SUPABASE_PROJECT_ID
           ? `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`
           : undefined);
 

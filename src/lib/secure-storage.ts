@@ -18,8 +18,13 @@ class SecureStorageImpl {
   /**
    * Get or derive the encryption key from environment
    */
-  private hasEncryptionKey(): boolean {
+  hasEncryptionKey(): boolean {
     const keyMaterial = import.meta.env.VITE_STORAGE_ENCRYPTION_KEY;
+    // In production, key must be set and valid (32+ chars)
+    if (import.meta.env.PROD) {
+      return !!(keyMaterial && keyMaterial.length >= 32 && keyMaterial !== 'default-dev-key-change-in-production');
+    }
+    // In development, allow missing key (will use unencrypted fallback)
     return !(!keyMaterial || keyMaterial === 'default-dev-key-change-in-production');
   }
 
@@ -134,6 +139,17 @@ export const secureStorage = {
    */
   async setItem(key: string, value: unknown, ttlMinutes?: number): Promise<void> {
     try {
+      // In development, fallback to unencrypted storage if key is missing
+      if (import.meta.env.DEV && !storageImpl.hasEncryptionKey()) {
+        const storageData: StorageData = {
+          value,
+          timestamp: Date.now(),
+          expiry: ttlMinutes ? Date.now() + ttlMinutes * 60 * 1000 : undefined,
+        };
+        localStorage.setItem(key, JSON.stringify(storageData));
+        return;
+      }
+
       const storageData: StorageData = {
         value,
         timestamp: Date.now(),
@@ -143,8 +159,19 @@ export const secureStorage = {
       const encrypted = await storageImpl.encrypt(JSON.stringify(storageData));
       localStorage.setItem(key, encrypted);
     } catch (error) {
+      // In development, fallback to unencrypted storage
+      if (import.meta.env.DEV) {
+        const storageData: StorageData = {
+          value,
+          timestamp: Date.now(),
+          expiry: ttlMinutes ? Date.now() + ttlMinutes * 60 * 1000 : undefined,
+        };
+        localStorage.setItem(key, JSON.stringify(storageData));
+        prodConsole.warn('Secure storage encryption failed, using unencrypted fallback (dev only):', error);
+        return;
+      }
       prodConsole.error('Secure storage write failed:', error);
-      // Re-throw encryption errors so callers can handle them gracefully
+      // Re-throw encryption errors in production
       throw error;
     }
   },
@@ -156,10 +183,24 @@ export const secureStorage = {
    */
   async getItem<T = unknown>(key: string): Promise<T | null> {
     try {
-      const encrypted = localStorage.getItem(key);
-      if (!encrypted) return null;
+      const stored = localStorage.getItem(key);
+      if (!stored) return null;
 
-      const decrypted = await storageImpl.decrypt(encrypted);
+      // In development, try to parse as JSON first (unencrypted fallback)
+      if (import.meta.env.DEV && !storageImpl.hasEncryptionKey()) {
+        try {
+          const storageData: StorageData = JSON.parse(stored);
+          if (storageData.expiry && Date.now() > storageData.expiry) {
+            this.removeItem(key);
+            return null;
+          }
+          return storageData.value as T;
+        } catch {
+          // Not JSON, try decryption
+        }
+      }
+
+      const decrypted = await storageImpl.decrypt(stored);
       if (!decrypted) return null;
 
       const storageData: StorageData = JSON.parse(decrypted);
@@ -172,6 +213,22 @@ export const secureStorage = {
 
       return storageData.value as T;
     } catch (error) {
+      // In development, try unencrypted fallback
+      if (import.meta.env.DEV) {
+        try {
+          const stored = localStorage.getItem(key);
+          if (stored) {
+            const storageData: StorageData = JSON.parse(stored);
+            if (storageData.expiry && Date.now() > storageData.expiry) {
+              this.removeItem(key);
+              return null;
+            }
+            return storageData.value as T;
+          }
+        } catch {
+          // Not readable, return null
+        }
+      }
       prodConsole.error('Secure storage read failed:', error);
       return null;
     }

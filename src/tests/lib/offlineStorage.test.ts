@@ -131,8 +131,8 @@ describe("OfflineStorage", () => {
       await offlineStorage.set(STORES.STUDENTS, testData);
       const retrieved = await offlineStorage.get<Record<string, unknown>>(STORES.STUDENTS, "test-1");
 
-      expect(retrieved?.updated_at).toBeDefined();
-      expect(retrieved?.synced).toBe(false);
+      expect((retrieved as { updated_at?: unknown; synced?: boolean })?.updated_at).toBeDefined();
+      expect((retrieved as { updated_at?: unknown; synced?: boolean })?.synced).toBe(false);
     });
   });
 
@@ -154,7 +154,7 @@ describe("OfflineStorage", () => {
       await offlineStorage.set(STORES.STUDENTS, testData2);
 
       const retrieved = await offlineStorage.get<Record<string, unknown>>(STORES.STUDENTS, "test-1");
-      expect(retrieved?.name).toBe("Student 1 Updated");
+      expect((retrieved as { name?: string })?.name).toBe("Student 1 Updated");
     });
 
     it("should handle clearing empty store", async () => {
@@ -186,8 +186,8 @@ describe("OfflineStorage", () => {
       const student = await offlineStorage.get<Record<string, unknown>>(STORES.STUDENTS, "test-1");
       const grade = await offlineStorage.get<Record<string, unknown>>(STORES.GRADES, "test-1");
 
-      expect(student?.name).toBe("Test Student");
-      expect(grade?.score).toBe(95);
+      expect((student as { name?: string })?.name).toBe("Test Student");
+      expect((grade as { score?: number })?.score).toBe(95);
     });
   });
 });

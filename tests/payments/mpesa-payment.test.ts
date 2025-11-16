@@ -164,8 +164,9 @@ describe('M-Pesa Payment Initiation', () => {
 
   describe('Error Handling', () => {
     it('should handle malformed request body', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const response = await mockInitiateMpesaPayment(
-        'invalid-json{' as unknown as Record<string, unknown>,
+        'invalid-json{' as unknown as any,
         'key-malformed'
       );
 
@@ -177,7 +178,8 @@ describe('M-Pesa Payment Initiation', () => {
         // Missing invoiceId and phoneNumber
       };
 
-      const response = await mockInitiateMpesaPayment(request as unknown as Record<string, unknown>, 'key-missing');
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const response = await mockInitiateMpesaPayment(request as unknown as any, 'key-missing');
 
       expect(response.status).toBeGreaterThanOrEqual(400);
     });
@@ -235,8 +237,9 @@ describe('M-Pesa Payment Initiation', () => {
 /**
  * Mock M-Pesa payment initiation handler
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function mockInitiateMpesaPayment(
-  request: Record<string, unknown>,
+  request: any,
   idempotencyKey: string | null,
   options: {
     invoiceStatus?: string;
@@ -353,4 +356,5 @@ async function mockInitiateMpesaPayment(
 }
 
 // Mock payment store
-const mockPaymentStore = new Map<string, unknown>();
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mockPaymentStore = new Map<string, any>();

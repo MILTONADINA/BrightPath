@@ -59,21 +59,26 @@ export function PWAInstallPrompt() {
     let timeoutId: NodeJS.Timeout | null = null;
 
     const handleBeforeInstallPrompt = (e: Event) => {
-      // Only prevent default if we're going to show our custom prompt
-      // This prevents the browser warning about preventDefault() without prompt()
-      if (shouldShowPrompt) {
-        e.preventDefault();
-        const promptEvent = e as BeforeInstallPromptEvent;
-        setDeferredPrompt(promptEvent);
-        deferredPromptRef.current = promptEvent;
+      try {
+        // Only prevent default if we're going to show our custom prompt
+        // This prevents the browser warning about preventDefault() without prompt()
+        if (shouldShowPrompt) {
+          e.preventDefault();
+          const promptEvent = e as BeforeInstallPromptEvent;
+          setDeferredPrompt(promptEvent);
+          deferredPromptRef.current = promptEvent;
 
-        // Show prompt after a delay
-        timeoutId = setTimeout(() => {
-          setShowPrompt(true);
-          promptShownRef.current = true;
-        }, 3000); // Show after 3 seconds
+          // Show prompt after a delay
+          timeoutId = setTimeout(() => {
+            setShowPrompt(true);
+            promptShownRef.current = true;
+          }, 3000); // Show after 3 seconds
+        }
+        // If we're not showing the prompt, let the browser handle it normally
+      } catch (error) {
+        // Silently handle any errors to prevent blocking execution
+        // If there's an error, let the browser handle the prompt normally
       }
-      // If we're not showing the prompt, let the browser handle it normally
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);

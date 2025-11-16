@@ -246,21 +246,37 @@ export function setupGlobalErrorHandlers(): void {
 
   // Override console.error to filter extension errors (optional, more aggressive)
   // Note: This only affects console.error calls, not network errors logged by browser
-  const originalConsoleError = console.error;
-  console.error = (...args: unknown[]) => {
-    const message = args.map(arg => String(arg)).join(' ');
-    if (
-      message.includes('chrome-extension://') ||
-      message.includes('moz-extension://') ||
-      message.includes('safari-extension://') ||
-      message.includes('contentScript') ||
-      message.includes('ERR_FILE_NOT_FOUND') ||
-      message.includes('No resume URL')
-    ) {
-      // Silently ignore browser extension errors
-      return;
-    }
-    // Call original console.error for real errors
-    originalConsoleError.apply(console, args);
-  };
+  // Wrap in try-catch to prevent errors in the override from blocking execution
+  try {
+    const originalConsoleError = console.error;
+    console.error = (...args: unknown[]) => {
+      try {
+        const message = args.map(arg => String(arg)).join(' ');
+        if (
+          message.includes('chrome-extension://') ||
+          message.includes('moz-extension://') ||
+          message.includes('safari-extension://') ||
+          message.includes('contentScript') ||
+          message.includes('ERR_FILE_NOT_FOUND') ||
+          message.includes('No resume URL')
+        ) {
+          // Silently ignore browser extension errors
+          return;
+        }
+        // Call original console.error for real errors
+        originalConsoleError.apply(console, args);
+      } catch (error) {
+        // If override fails, fall back to original console.error
+        // This prevents the override from blocking execution
+        try {
+          originalConsoleError.apply(console, args);
+        } catch {
+          // Silently fail if even the original fails
+        }
+      }
+    };
+  } catch (error) {
+    // Silently fail if console.error override setup fails
+    // This prevents blocking app initialization
+  }
 }

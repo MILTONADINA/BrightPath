@@ -49,8 +49,8 @@ export function EnvironmentSetupBanner() {
     const performHealthCheck = async () => {
       try {
         // Resolve base URL with fallback
-        const url = import.meta.env.VITE_SUPABASE_URL ?? 
-          (import.meta.env.VITE_SUPABASE_PROJECT_ID 
+        const url = import.meta.env.VITE_SUPABASE_URL ??
+          (import.meta.env.VITE_SUPABASE_PROJECT_ID
             ? `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`
             : undefined);
 
@@ -76,7 +76,7 @@ export function EnvironmentSetupBanner() {
           });
 
           clearTimeout(timeout);
-          
+
           // If health check succeeds, hide banner
           setShow(!response.ok);
         } catch (error) {

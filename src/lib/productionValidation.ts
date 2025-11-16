@@ -272,12 +272,13 @@ export class ProductionValidator {
   }
 
   private async checkEnvironmentConfig() {
-    const requiredEnvVars = [
-      'VITE_SUPABASE_URL',
-      'VITE_SUPABASE_ANON_KEY'
-    ];
+    // Accept PUBLISHABLE_KEY (preferred) or ANON_KEY (backward compatibility)
+    const hasKey = !!(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY);
+    const hasUrl = !!import.meta.env.VITE_SUPABASE_URL;
 
-    const missing = requiredEnvVars.filter(varName => !import.meta.env[varName]);
+    const missing: string[] = [];
+    if (!hasUrl) missing.push('VITE_SUPABASE_URL');
+    if (!hasKey) missing.push('VITE_SUPABASE_PUBLISHABLE_KEY (or VITE_SUPABASE_ANON_KEY)');
 
     this.addResult({
       category: 'Environment',
@@ -285,7 +286,13 @@ export class ProductionValidator {
       message: missing.length === 0
         ? 'All environment variables configured'
         : `Missing environment variables: ${missing.join(', ')}`,
-      details: { missing }
+      details: { 
+        missing,
+        hasUrl,
+        hasKey,
+        usingPublishableKey: !!import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        usingAnonKey: !!import.meta.env.VITE_SUPABASE_ANON_KEY && !import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+      }
     });
   }
 

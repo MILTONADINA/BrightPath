@@ -1,33 +1,106 @@
 /**
  * Environment Setup Banner
  * Shows when Supabase credentials are not configured
+ * Uses runtime health check to avoid false positives
  */
 
 import { AlertTriangle, ExternalLink } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
+import { validateEnv } from '@/lib/env';
+
+const DISMISS_STORAGE_KEY = 'envBannerDismissed';
 
 export function EnvironmentSetupBanner() {
   const [show, setShow] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    const url = import.meta.env.VITE_SUPABASE_URL;
-    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    // Only show in DEV mode
+    if (!import.meta.env.DEV) {
+      setShow(false);
+      setChecking(false);
+      return;
+    }
 
-    // Check if credentials are placeholder values
-    const isPlaceholder =
-      !url ||
-      !key ||
-      url.includes('your-project-url') ||
-      key.includes('your-supabase-anon-key') ||
-      url === 'http://localhost:54321';
+    // Check if user dismissed the banner
+    const wasDismissed = localStorage.getItem(DISMISS_STORAGE_KEY) === 'true';
+    if (wasDismissed) {
+      setDismissed(true);
+      setChecking(false);
+      return;
+    }
 
-    setShow(isPlaceholder);
+    // Try validated env first
+    try {
+      const validation = validateEnv(false);
+      if (validation.valid) {
+        setShow(false);
+        setChecking(false);
+        return;
+      }
+    } catch {
+      // Validation failed, continue to runtime check
+    }
+
+    // Runtime health probe
+    const performHealthCheck = async () => {
+      try {
+        // Resolve base URL with fallback
+        const url = import.meta.env.VITE_SUPABASE_URL ?? 
+          (import.meta.env.VITE_SUPABASE_PROJECT_ID 
+            ? `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`
+            : undefined);
+
+        const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+        if (!url || !key) {
+          setShow(true);
+          setChecking(false);
+          return;
+        }
+
+        // Perform health check with timeout
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 3000);
+
+        try {
+          const response = await fetch(`${url}/auth/v1/health`, {
+            method: 'HEAD',
+            signal: controller.signal,
+            headers: {
+              'apikey': key,
+            },
+          });
+
+          clearTimeout(timeout);
+          
+          // If health check succeeds, hide banner
+          setShow(!response.ok);
+        } catch (error) {
+          clearTimeout(timeout);
+          // Network error or timeout - show banner
+          setShow(true);
+        }
+      } catch (error) {
+        // Any other error - show banner
+        setShow(true);
+      } finally {
+        setChecking(false);
+      }
+    };
+
+    performHealthCheck();
   }, []);
 
-  if (!show || dismissed) {
+  const handleDismiss = () => {
+    setDismissed(true);
+    localStorage.setItem(DISMISS_STORAGE_KEY, 'true');
+  };
+
+  if (!show || dismissed || checking) {
     return null;
   }
 
@@ -58,7 +131,7 @@ export function EnvironmentSetupBanner() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setDismissed(true)}
+            onClick={handleDismiss}
           >
             Dismiss
           </Button>

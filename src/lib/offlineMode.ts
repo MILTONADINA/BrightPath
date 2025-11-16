@@ -41,11 +41,23 @@ const startConnectionCheck = () => {
 
   connectionCheckInterval = setInterval(async () => {
     try {
-      // Use a lightweight endpoint for health check, e.g., Supabase REST endpoint
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/`, {
+      // Resolve base URL with fallback using PROJECT_ID
+      const baseUrl = import.meta.env.VITE_SUPABASE_URL ?? 
+        (import.meta.env.VITE_SUPABASE_PROJECT_ID 
+          ? `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`
+          : undefined);
+
+      const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+      if (!baseUrl || !key) {
+        return; // Can't check without URL/key
+      }
+
+      // Use auth health endpoint for reliable health check
+      const response = await fetch(`${baseUrl}/auth/v1/health`, {
         method: 'HEAD',
         headers: {
-          'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
+          'apikey': key,
         },
       });
 

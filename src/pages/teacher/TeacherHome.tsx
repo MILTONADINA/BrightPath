@@ -44,7 +44,8 @@ export default function TeacherHome() {
   const { data: todaySchedule, isLoading: scheduleLoading, error: scheduleError, refetch: refetchSchedule } = useTeacherTimetable(user?.id || "");
 
   // Filter to today's schedule
-  const todaySlots = todaySchedule?.filter((slot: any) => slot.day_of_week === dayOfWeek) || [];
+  type TimetableSlot = { day_of_week: number; [key: string]: unknown };
+  const todaySlots = (todaySchedule || []).filter((slot: TimetableSlot) => slot.day_of_week === dayOfWeek);
 
   // Get teacher's classes (from timetable slots)
   const { data: teacherClasses, error: classesError, refetch: refetchClasses } = useQuery({
@@ -66,8 +67,13 @@ export default function TeacherHome() {
         .eq("teacher_id", user.id);
 
       // Get unique classes
-      const uniqueClasses = new Map();
-      slots?.forEach((slot: any) => {
+      type TimetableSlotWithClass = {
+        class_section_id: string;
+        class_sections?: { id: string; name?: string; programs?: { name?: string } | null } | null;
+        courses?: { name?: string; code?: string } | null;
+      };
+      const uniqueClasses = new Map<string, { id: string; name: string; program?: string }>();
+      (slots as TimetableSlotWithClass[] | null)?.forEach((slot: TimetableSlotWithClass) => {
         const classId = slot.class_section_id;
         if (!uniqueClasses.has(classId)) {
           uniqueClasses.set(classId, {
@@ -91,7 +97,8 @@ export default function TeacherHome() {
     queryFn: async () => {
       if (!user?.id || !teacherClasses || teacherClasses.length === 0) return 0;
 
-      const classIds = teacherClasses.map((c: any) => c.id);
+      type ClassItem = { id: string; [key: string]: unknown };
+      const classIds = (teacherClasses as ClassItem[]).map((c: ClassItem) => c.id);
       const { count } = await supabase
         .from("enrollments")
         .select("*", { count: "exact", head: true })
@@ -105,8 +112,9 @@ export default function TeacherHome() {
 
   // Get pending assessments (not graded yet)
   const { data: assessments, isLoading: assessmentsLoading, error: assessmentsError } = useAssessments();
-  const pendingAssessments = assessments?.filter(
-    (a: any) => a.workflow_status === "draft" || a.workflow_status === "submitted"
+  type Assessment = { workflow_status?: string; [key: string]: unknown };
+  const pendingAssessments = (assessments as Assessment[] | undefined)?.filter(
+    (a: Assessment) => a.workflow_status === "draft" || a.workflow_status === "submitted"
   ) || [];
 
   // Use new hooks for teacher stats
@@ -160,7 +168,8 @@ export default function TeacherHome() {
 
   // Get current period (if during school hours)
   const currentTime = today.getHours() * 60 + today.getMinutes();
-  const currentPeriod = todaySlots.find((slot: any) => {
+  type TimetableSlotWithTime = { start_time: string; end_time: string; [key: string]: unknown };
+  const currentPeriod = todaySlots.find((slot: TimetableSlotWithTime) => {
     const [startHour, startMin] = slot.start_time.split(":").map(Number);
     const [endHour, endMin] = slot.end_time.split(":").map(Number);
     const startMinutes = startHour * 60 + startMin;
@@ -169,7 +178,7 @@ export default function TeacherHome() {
   });
 
   // Get next period
-  const nextPeriod = todaySlots.find((slot: any) => {
+  const nextPeriod = todaySlots.find((slot: TimetableSlotWithTime) => {
     const [startHour, startMin] = slot.start_time.split(":").map(Number);
     const startMinutes = startHour * 60 + startMin;
     return currentTime < startMinutes;
@@ -223,7 +232,7 @@ export default function TeacherHome() {
 
           {todaySlots.length > 0 ? (
             <div className="space-y-2">
-              {todaySlots.map((slot: any, index: number) => (
+              {todaySlots.map((slot: TimetableSlotWithTime, index: number) => (
                 <div
                   key={index}
                   className={`flex items-center justify-between p-3 border rounded-lg ${
@@ -359,7 +368,7 @@ export default function TeacherHome() {
         <CardContent>
           {teacherClasses && teacherClasses.length > 0 ? (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {teacherClasses.map((classItem: any) => (
+              {teacherClasses.map((classItem: { id: string; name?: string; [key: string]: unknown }) => (
                 <Card key={classItem.id} className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate(`/teacher/my-classes?class=${classItem.id}`)}>
                   <CardHeader>
                     <CardTitle className="text-base">{classItem.name}</CardTitle>
@@ -457,7 +466,7 @@ export default function TeacherHome() {
               />
             ) : classPerformance && classPerformance.length > 0 ? (
               <div className="space-y-2">
-                {classPerformance.slice(0, 5).map((perf: any, index: number) => (
+                {classPerformance.slice(0, 5).map((perf: { class_name?: string; average_score?: number; [key: string]: unknown }, index: number) => (
                   <div key={index} className="flex items-center justify-between p-2 border rounded">
                     <div>
                       <p className="font-medium text-sm">{perf.class_name}</p>
@@ -494,7 +503,7 @@ export default function TeacherHome() {
         <CardContent>
           {pendingAssessments.length > 0 ? (
             <div className="space-y-2">
-              {pendingAssessments.slice(0, 5).map((assessment: any) => (
+              {pendingAssessments.slice(0, 5).map((assessment: { id: string; title?: string; [key: string]: unknown }) => (
                 <div key={assessment.id} className="flex items-center justify-between p-2 border rounded">
                   <div>
                     <p className="font-medium text-sm">{assessment.name}</p>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -127,23 +127,7 @@ const GradeEntry = () => {
     });
   };
 
-  // Auto-save draft periodically
-  useEffect(() => {
-    if (!autoSaveEnabled || !assessmentId) return;
-
-    const autoSaveTimer = setInterval(() => {
-      const gradesToSave = Object.entries(grades)
-        .filter(([_, gradeData]) => gradeData.score !== null);
-
-      if (gradesToSave.length > 0) {
-        handleSaveDraft();
-      }
-    }, 30000); // Auto-save every 30 seconds
-
-    return () => clearInterval(autoSaveTimer);
-  }, [grades, autoSaveEnabled, assessmentId]);
-
-  const handleSaveDraft = async () => {
+  const handleSaveDraft = useCallback(async () => {
     if (!assessmentId) return;
 
     const gradesToSave = Object.entries(grades)
@@ -196,7 +180,23 @@ const GradeEntry = () => {
         toast.error(`Failed to save draft: ${errorMessage}`);
       }
     }
-  };
+  }, [assessmentId, grades, isOnline, queueOperation, bulkUpsertMutation, assessment?.workflow_status, updateStatusMutation, toast]);
+
+  // Auto-save draft periodically
+  useEffect(() => {
+    if (!autoSaveEnabled || !assessmentId) return;
+
+    const autoSaveTimer = setInterval(() => {
+      const gradesToSave = Object.entries(grades)
+        .filter(([_, gradeData]) => gradeData.score !== null);
+
+      if (gradesToSave.length > 0) {
+        handleSaveDraft();
+      }
+    }, 30000); // Auto-save every 30 seconds
+
+    return () => clearInterval(autoSaveTimer);
+  }, [grades, autoSaveEnabled, assessmentId, handleSaveDraft]);
 
   const handleSaveGrades = async (submitForVerification = false) => {
     if (!assessmentId) return;

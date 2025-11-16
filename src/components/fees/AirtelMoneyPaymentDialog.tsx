@@ -97,10 +97,11 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
       } else if (result?.success === false) {
         setErrorMessage(result.error || "Failed to initiate payment");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Error handling is done in the mutation, but we can set a local error message
-      if (error.message) {
-        setErrorMessage(error.message);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      if (errorMessage) {
+        setErrorMessage(errorMessage);
       }
     }
   };

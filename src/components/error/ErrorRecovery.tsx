@@ -39,14 +39,19 @@ export function ErrorRecovery({
           maxRetries: 3,
           retryDelay: 1000,
           exponentialBackoff: true,
-          onRetry: (attempt) => {
-            console.log(`Retry attempt ${attempt}...`);
+          onRetry: async (attempt) => {
+            // Retry attempt logged internally by retryWithBackoff
+            await import("@/lib/production-logger").then(({ prodConsole }) => {
+              prodConsole.warn(`[ErrorRecovery] Retry attempt ${attempt}...`);
+            }).catch(() => {});
           },
         }
       );
     } catch (retryError) {
       // Retry failed, error will be handled by parent
-      console.error("Retry failed:", retryError);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error("[ErrorRecovery] Retry failed:", retryError);
+      }).catch(() => {});
     } finally {
       setIsRetrying(false);
     }

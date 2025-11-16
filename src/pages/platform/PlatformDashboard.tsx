@@ -83,8 +83,11 @@ export default function PlatformDashboard() {
         `)
         .eq("status", "active");
 
-      const monthlyRevenue = subscriptions?.reduce((sum, sub) => {
-        const price = (sub.plan_catalog as any)?.monthly_price || 0;
+      type SubscriptionWithPlan = {
+        plan_catalog?: { monthly_price?: number | string | null } | null;
+      };
+      const monthlyRevenue = (subscriptions as SubscriptionWithPlan[] | undefined)?.reduce((sum, sub) => {
+        const price = sub.plan_catalog?.monthly_price || 0;
         return sum + (Number(price) || 0);
       }, 0) || 0;
 
@@ -135,7 +138,10 @@ export default function PlatformDashboard() {
             .eq("tenant_id", tenant.id)
             .eq("status", "active");
 
-          const subscription = tenant.tenant_subscription as any;
+          type TenantSubscription = Array<{
+            plan_catalog?: { display_name?: string | null } | null;
+          }> | null;
+          const subscription = tenant.tenant_subscription as TenantSubscription;
           const planName = subscription?.[0]?.plan_catalog?.display_name || "Free";
 
           return {
@@ -463,7 +469,7 @@ export default function PlatformDashboard() {
                   <Badge variant="destructive">{paymentIssues.count}</Badge>
                 </div>
                 <div className="space-y-1">
-                  {paymentIssues.tenants.slice(0, 3).map((tenant: any) => (
+                  {paymentIssues.tenants.slice(0, 3).map((tenant: { tenant_id: string; tenants?: { name?: string | null } | null }) => (
                     <div key={tenant.tenant_id} className="flex items-center justify-between text-sm p-2 border rounded">
                       <span>{tenant.tenants?.name || "Unknown"}</span>
                       <Button

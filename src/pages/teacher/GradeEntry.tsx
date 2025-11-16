@@ -124,7 +124,7 @@ const GradeEntry = () => {
                 </SelectTrigger>
                 <SelectContent>
                   {assessments && assessments.length > 0 ? (
-                    assessments.map((assessment: any) => (
+                    assessments.map((assessment: { id: string; title?: string; [key: string]: unknown }) => (
                       <SelectItem key={assessment.id} value={assessment.id}>
                         <div className="flex items-center justify-between w-full">
                           <span>{assessment.name}</span>
@@ -162,7 +162,7 @@ const GradeEntry = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {draftAssessments.map((assessment: any) => (
+              {draftAssessments.map((assessment: { id: string; title?: string; [key: string]: unknown }) => (
                 <Card
                   key={assessment.id}
                   className="cursor-pointer hover:bg-accent/50 transition-colors"
@@ -216,7 +216,7 @@ const GradeEntry = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {submittedAssessments.map((assessment: any) => (
+              {submittedAssessments.map((assessment: { id: string; title?: string; [key: string]: unknown }) => (
                 <Card key={assessment.id} className="opacity-75">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
@@ -251,7 +251,7 @@ const GradeEntry = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {verifiedAssessments.map((assessment: any) => (
+              {verifiedAssessments.map((assessment: { id: string; title?: string; [key: string]: unknown }) => (
                 <Card key={assessment.id} className="opacity-75">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">

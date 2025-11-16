@@ -138,7 +138,7 @@ export function useFeatureConfigurationPrompt() {
             };
           }
           break;
-        case "airtel":
+        case "airtel": {
           // Check dedicated Airtel settings, fallback to M-Pesa if table doesn't exist
           const airtelConfigured = airtelConfig?.configured || (airtelConfig?.fallback && mpesaConfig?.configured);
           if (!airtelConfigured) {
@@ -151,7 +151,8 @@ export function useFeatureConfigurationPrompt() {
             };
           }
           break;
-        case "mtn":
+        }
+        case "mtn": {
           // Check dedicated MTN settings, fallback to M-Pesa if table doesn't exist
           const mtnConfigured = mtnConfig?.configured || (mtnConfig?.fallback && mpesaConfig?.configured);
           if (!mtnConfigured) {
@@ -164,6 +165,7 @@ export function useFeatureConfigurationPrompt() {
             };
           }
           break;
+        }
         case "sms":
           if (!smsConfig?.configured) {
             config = {

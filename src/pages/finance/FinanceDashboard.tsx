@@ -421,7 +421,7 @@ export default function FinanceDashboard() {
             />
           ) : recentPaymentsData && recentPaymentsData.length > 0 ? (
             <div className="space-y-3">
-              {recentPaymentsData.slice(0, 5).map((payment: any) => (
+              {recentPaymentsData.slice(0, 5).map((payment: { id: string; amount: number; created_at: string; [key: string]: unknown }) => (
                 <div
                   key={payment.id}
                   className="flex items-center justify-between p-3 border rounded-lg"

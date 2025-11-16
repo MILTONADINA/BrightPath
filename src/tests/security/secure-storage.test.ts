@@ -14,7 +14,7 @@ describe('SecureStorage', () => {
   it('should encrypt and store data', async () => {
     const testData = { user: 'test', token: 'secret123' };
     await secureStorage.setItem('test-key', testData);
-    
+
     const stored = localStorage.getItem('test-key');
     expect(stored).toBeTruthy();
     expect(stored).not.toContain('secret123'); // Should be encrypted
@@ -23,7 +23,7 @@ describe('SecureStorage', () => {
   it('should decrypt and retrieve data', async () => {
     const testData = { user: 'test', value: 42 };
     await secureStorage.setItem('test-key', testData);
-    
+
     const retrieved = await secureStorage.getItem('test-key');
     expect(retrieved).toEqual(testData);
   });
@@ -31,14 +31,14 @@ describe('SecureStorage', () => {
   it('should handle expiry correctly', async () => {
     const testData = { temp: 'data' };
     await secureStorage.setItem('expiry-key', testData, 0.01); // 0.01 minutes = 600ms
-    
+
     // Should exist immediately
     const immediate = await secureStorage.getItem('expiry-key');
     expect(immediate).toEqual(testData);
-    
+
     // Wait for expiry
     await new Promise(resolve => setTimeout(resolve, 700));
-    
+
     const expired = await secureStorage.getItem('expiry-key');
     expect(expired).toBeNull();
   });
@@ -51,7 +51,7 @@ describe('SecureStorage', () => {
   it('should remove items correctly', async () => {
     await secureStorage.setItem('remove-key', { data: 'test' });
     expect(await secureStorage.hasItem('remove-key')).toBe(true);
-    
+
     secureStorage.removeItem('remove-key');
     expect(await secureStorage.hasItem('remove-key')).toBe(false);
   });
@@ -60,9 +60,9 @@ describe('SecureStorage', () => {
     await secureStorage.setItem('rate_limit_api', { count: 1 });
     await secureStorage.setItem('rate_limit_login', { count: 2 });
     await secureStorage.setItem('user_session', { token: 'abc' });
-    
+
     secureStorage.clear('rate_limit_');
-    
+
     expect(await secureStorage.hasItem('rate_limit_api')).toBe(false);
     expect(await secureStorage.hasItem('rate_limit_login')).toBe(false);
     expect(await secureStorage.hasItem('user_session')).toBe(true);
@@ -72,7 +72,7 @@ describe('SecureStorage', () => {
     // Ensure encryption key is set for this test
     const originalKey = import.meta.env.VITE_STORAGE_ENCRYPTION_KEY;
     process.env.VITE_STORAGE_ENCRYPTION_KEY = 'test-encryption-key-32-characters-long';
-    
+
     // Mock crypto to fail
     const originalSubtle = window.crypto.subtle;
     Object.defineProperty(window.crypto, 'subtle', {
@@ -89,7 +89,7 @@ describe('SecureStorage', () => {
     // Since we're in test mode (which is like dev), it will use fallback
     // So we test that it doesn't throw and stores the data
     await secureStorage.setItem('fail-key', { data: 'test' });
-    
+
     // Verify data was stored (even if unencrypted in dev/test mode)
     const stored = localStorage.getItem('fail-key');
     expect(stored).toBeTruthy();
@@ -100,7 +100,7 @@ describe('SecureStorage', () => {
       writable: true,
       configurable: true
     });
-    
+
     if (originalKey) {
       process.env.VITE_STORAGE_ENCRYPTION_KEY = originalKey;
     } else {

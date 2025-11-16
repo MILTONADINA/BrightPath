@@ -9,7 +9,7 @@
 -- STEP 1: Drop all problematic policies
 -- =====================================================
 
-DO $$ 
+DO $$
 BEGIN
   -- Drop org_users policies (all versions that might exist)
   DROP POLICY IF EXISTS "Users can view org users in their organization" ON public.org_users;
@@ -17,7 +17,7 @@ BEGIN
   DROP POLICY IF EXISTS "Org admins view org users" ON public.org_users;
   DROP POLICY IF EXISTS "Org admins manage org users" ON public.org_users;
   DROP POLICY IF EXISTS "Users view own org membership" ON public.org_users;
-  
+
   -- Drop dependent policies that query org_users directly
   DROP POLICY IF EXISTS "Users can view their organization" ON public.organizations;
   DROP POLICY IF EXISTS "Org owners and admins can manage organizations" ON public.organizations;
@@ -30,7 +30,7 @@ BEGIN
   DROP POLICY IF EXISTS "Users can manage profiles in their tenant" ON public.profiles;
   DROP POLICY IF EXISTS "Users can view roles in their tenant" ON public.user_roles;
   DROP POLICY IF EXISTS "Users can manage user roles in their tenant" ON public.user_roles;
-  
+
   -- Drop plan_instances and subscription policies that query org_users directly
   DROP POLICY IF EXISTS "Org admins view own plans" ON public.plan_instances;
   DROP POLICY IF EXISTS "Org billing views invoices" ON public.subscription_invoices;
@@ -50,7 +50,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT DISTINCT organization_id 
+  SELECT DISTINCT organization_id
   FROM public.org_users
   WHERE user_id = p_user_id;
 $$;
@@ -145,7 +145,7 @@ CREATE POLICY "Org admins view own org"
   USING (
     id IN (SELECT public.get_user_organizations(auth.uid()))
     OR id IN (
-      SELECT organization_id FROM public.tenants 
+      SELECT organization_id FROM public.tenants
       WHERE id = public.get_user_tenant(auth.uid())
     )
   );
@@ -155,7 +155,7 @@ CREATE POLICY "Users can view their organization"
   USING (
     id IN (SELECT public.get_user_organizations(auth.uid()))
     OR id IN (
-      SELECT organization_id FROM public.tenants 
+      SELECT organization_id FROM public.tenants
       WHERE id = public.get_user_tenant(auth.uid())
     )
   );
@@ -187,7 +187,7 @@ CREATE POLICY "Users can view schools in their tenant"
   ON public.schools FOR SELECT
   USING (
     tenant_id IN (
-      SELECT id FROM public.tenants 
+      SELECT id FROM public.tenants
       WHERE organization_id IN (SELECT public.get_user_organizations(auth.uid()))
     )
     OR tenant_id = public.get_user_tenant(auth.uid())
@@ -197,7 +197,7 @@ CREATE POLICY "Users can manage schools"
   ON public.schools FOR ALL
   USING (
     tenant_id IN (
-      SELECT id FROM public.tenants 
+      SELECT id FROM public.tenants
       WHERE organization_id IN (SELECT public.get_user_organizations(auth.uid()))
     )
     OR public.has_role(auth.uid(), 'vendor'::app_role)
@@ -210,7 +210,7 @@ CREATE POLICY "Users can view profiles in their tenant"
   USING (
     id = auth.uid()
     OR tenant_id IN (
-      SELECT id FROM public.tenants 
+      SELECT id FROM public.tenants
       WHERE organization_id IN (SELECT public.get_user_organizations(auth.uid()))
     )
     OR tenant_id = public.get_user_tenant(auth.uid())
@@ -220,7 +220,7 @@ CREATE POLICY "Users can manage profiles in their tenant"
   ON public.profiles FOR ALL
   USING (
     tenant_id IN (
-      SELECT id FROM public.tenants 
+      SELECT id FROM public.tenants
       WHERE organization_id IN (SELECT public.get_user_organizations(auth.uid()))
     )
     OR public.has_role(auth.uid(), 'vendor'::app_role)
@@ -232,7 +232,7 @@ CREATE POLICY "Users can view roles in their tenant"
   USING (
     user_id = auth.uid()
     OR tenant_id IN (
-      SELECT id FROM public.tenants 
+      SELECT id FROM public.tenants
       WHERE organization_id IN (SELECT public.get_user_organizations(auth.uid()))
     )
     OR tenant_id = public.get_user_tenant(auth.uid())
@@ -242,7 +242,7 @@ CREATE POLICY "Users can manage user roles in their tenant"
   ON public.user_roles FOR ALL
   USING (
     tenant_id IN (
-      SELECT id FROM public.tenants 
+      SELECT id FROM public.tenants
       WHERE organization_id IN (SELECT public.get_user_organizations(auth.uid()))
     )
     OR public.has_role(auth.uid(), 'vendor'::app_role)
@@ -292,16 +292,16 @@ CREATE INDEX IF NOT EXISTS idx_org_users_user_org ON public.org_users(user_id, o
 DO $$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM pg_proc 
-    WHERE proname = 'get_user_organizations' 
+    SELECT 1 FROM pg_proc
+    WHERE proname = 'get_user_organizations'
     AND pronamespace = (SELECT oid FROM pg_namespace WHERE nspname = 'public')
   ) THEN
     RAISE EXCEPTION 'get_user_organizations function was not created';
   END IF;
-  
+
   IF NOT EXISTS (
-    SELECT 1 FROM pg_proc 
-    WHERE proname = 'is_org_member' 
+    SELECT 1 FROM pg_proc
+    WHERE proname = 'is_org_member'
     AND pronamespace = (SELECT oid FROM pg_namespace WHERE nspname = 'public')
   ) THEN
     RAISE EXCEPTION 'is_org_member function was not created';

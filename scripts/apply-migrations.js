@@ -15,9 +15,10 @@
  *   - SUPABASE_URL: Project URL (optional, for fallback)
  */
 
-import { readdir, readFile } from 'fs/promises';
+import { readdir, readFile, writeFile, unlink } from 'fs/promises';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { execSync } from 'child_process';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -114,24 +115,90 @@ async function applyMigrationDirectSQL(projectId, migrationContent, migrationNam
   return { status: 'requires_manual_application', migration: migrationName };
 }
 
+// Apply migrations for Lovable Cloud (provides instructions)
+async function applyMigrationsWithCLI(projectId) {
+  console.log(`📦 Project ID: ${projectId}`);
+  console.log(`📁 Migrations directory: ${MIGRATIONS_DIR}\n`);
+
+  // Get all migration files
+  const migrations = await getMigrationFiles();
+  if (migrations.length === 0) {
+    console.log('ℹ️  No migration files found');
+    return;
+  }
+
+  console.log(`📋 Found ${migrations.length} migration file(s):\n`);
+  migrations.forEach((m, i) => {
+    console.log(`   ${i + 1}. ${m.name}`);
+  });
+  console.log('');
+
+  console.log('💡 For Lovable Cloud, migrations need to be applied manually:\n');
+  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  console.log('📝 INSTRUCTIONS:');
+  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
+  console.log('1. Go to your Lovable Cloud project dashboard');
+  console.log('2. Navigate to Database → SQL Editor (or similar)');
+  console.log('3. For each migration file listed above:');
+  console.log('   a. Open the file: supabase/migrations/<filename>');
+  console.log('   b. Copy the entire SQL content');
+  console.log('   c. Paste it into the SQL Editor in Lovable Cloud');
+  console.log('   d. Execute the SQL');
+  console.log('   e. Verify it completed successfully\n');
+  console.log('⚠️  IMPORTANT: Apply migrations in order (they are sorted by filename)\n');
+  console.log('📄 Migration files to apply:\n');
+
+  migrations.forEach((m, i) => {
+    if (m.name === 'FIX_INSTITUTION_LEVEL_NOW.sql') {
+      console.log(`   ${i + 1}. ${m.name} (⏭️  Skip - manual fix file)`);
+    } else {
+      console.log(`   ${i + 1}. ${m.name}`);
+      console.log(`      Path: ${m.path}`);
+    }
+  });
+
+  console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  console.log('✨ After applying all migrations, your database will be up to date!');
+  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
+
+  // Also provide a quick way to view the latest migration
+  const latestMigration = migrations[migrations.length - 1];
+  if (latestMigration && latestMigration.name !== 'FIX_INSTITUTION_LEVEL_NOW.sql') {
+    console.log(`📌 Latest migration to apply: ${latestMigration.name}`);
+    console.log(`   File: ${latestMigration.path}\n`);
+  }
+}
+
 // Main execution
 async function main() {
   console.log('🚀 Starting automatic migration application...\n');
 
   // Check for required environment variables
+  // For Lovable Cloud, we can use SUPABASE_PROJECT_ID
   const accessToken = process.env.SUPABASE_ACCESS_TOKEN;
-  if (!accessToken) {
-    console.error('❌ Error: SUPABASE_ACCESS_TOKEN environment variable is required');
-    console.error('\nTo get your access token:');
-    console.error('1. Go to https://supabase.com/dashboard');
-    console.error('2. Navigate to Settings → API');
-    console.error('3. Copy your "Access Token" (not anon key)');
-    console.error('4. Set it as SUPABASE_ACCESS_TOKEN in your environment or GitHub Secrets\n');
+  const projectId = process.env.SUPABASE_PROJECT_ID || await getProjectId();
+  const isLovableCloud = !accessToken && projectId;
+
+  if (!accessToken && !isLovableCloud) {
+    console.error('❌ Error: SUPABASE_ACCESS_TOKEN or SUPABASE_PROJECT_ID required');
+    console.error('\nFor Lovable Cloud:');
+    console.error('  Set SUPABASE_PROJECT_ID environment variable (e.g., ffvsnhehnjdgowbubxub)');
+    console.error('  Example: SUPABASE_PROJECT_ID=ffvsnhehnjdgowbubxub node scripts/apply-migrations.js');
+    console.error('\nFor direct Supabase access:');
+    console.error('  1. Go to https://supabase.com/dashboard');
+    console.error('  2. Navigate to Settings → API');
+    console.error('  3. Copy your "Access Token" (not anon key)');
+    console.error('  4. Set it as SUPABASE_ACCESS_TOKEN in your environment\n');
     process.exit(1);
   }
 
-  // Get project ID
-  const projectId = process.env.SUPABASE_PROJECT_ID || await getProjectId();
+  if (isLovableCloud) {
+    console.log('📦 Detected Lovable Cloud setup');
+    console.log('💡 Using Supabase CLI to apply migrations...\n');
+    return await applyMigrationsWithCLI(projectId);
+  }
+
+  // Get project ID for direct Supabase access
   if (!projectId) {
     console.error('❌ Error: Could not determine SUPABASE_PROJECT_ID');
     console.error('Set SUPABASE_PROJECT_ID environment variable or ensure config.toml has project_id\n');

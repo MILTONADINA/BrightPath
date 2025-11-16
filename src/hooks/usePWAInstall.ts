@@ -86,8 +86,9 @@ export function usePWAInstall() {
     }
 
     // Listen for install prompt
+    // Note: We don't call preventDefault() here because this hook is for programmatic use.
+    // The component using this hook should handle preventDefault() when it actually wants to show the prompt.
     const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
       setIsInstallable(true);
       prodConsole.log("PWA install prompt available");

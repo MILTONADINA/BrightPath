@@ -4,7 +4,7 @@
  * Matches specification: "Install App" prompt logic
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +26,8 @@ export function PWAInstallPrompt() {
   const [showPrompt, setShowPrompt] = useState(false);
   const [dismissCount, setDismissCount] = useState(0);
   const [lastDismissTime, setLastDismissTime] = useState<number | null>(null);
+  const promptShownRef = useRef(false);
+  const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
     // Check if already installed
@@ -54,16 +56,21 @@ export function PWAInstallPrompt() {
       }
     }
 
+    let timeoutId: NodeJS.Timeout | null = null;
+
     const handleBeforeInstallPrompt = (e: Event) => {
       // Only prevent default if we're going to show our custom prompt
       // This prevents the browser warning about preventDefault() without prompt()
       if (shouldShowPrompt) {
         e.preventDefault();
-        setDeferredPrompt(e as BeforeInstallPromptEvent);
+        const promptEvent = e as BeforeInstallPromptEvent;
+        setDeferredPrompt(promptEvent);
+        deferredPromptRef.current = promptEvent;
 
         // Show prompt after a delay
-        setTimeout(() => {
+        timeoutId = setTimeout(() => {
           setShowPrompt(true);
+          promptShownRef.current = true;
         }, 3000); // Show after 3 seconds
       }
       // If we're not showing the prompt, let the browser handle it normally
@@ -73,6 +80,18 @@ export function PWAInstallPrompt() {
 
     return () => {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      
+      // Cleanup: If component unmounts before showing prompt, restore browser behavior
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+      
+      // If we prevented default but never showed the prompt, restore browser behavior
+      if (deferredPromptRef.current && !promptShownRef.current) {
+        deferredPromptRef.current.prompt().catch(() => {
+          // Ignore errors - prompt might not be available
+        });
+      }
     };
   }, []);
 
@@ -85,6 +104,7 @@ export function PWAInstallPrompt() {
     if (outcome === "accepted") {
       setShowPrompt(false);
       setDeferredPrompt(null);
+      deferredPromptRef.current = null;
       localStorage.removeItem("pwa-install-dismiss-count");
       localStorage.removeItem("pwa-install-last-dismiss");
     } else {
@@ -92,11 +112,25 @@ export function PWAInstallPrompt() {
     }
   };
 
-  const handleDismiss = () => {
+  const handleDismiss = async () => {
     const newCount = dismissCount + 1;
     setDismissCount(newCount);
     setLastDismissTime(Date.now());
     setShowPrompt(false);
+
+    // If we prevented default, we must call prompt() to restore browser behavior
+    // This prevents the browser warning about preventDefault() without prompt()
+    if (deferredPrompt) {
+      try {
+        await deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+      } catch (error) {
+        // Ignore errors - prompt might not be available anymore
+        console.debug("Could not restore browser prompt:", error);
+      }
+      setDeferredPrompt(null);
+      deferredPromptRef.current = null;
+    }
 
     localStorage.setItem("pwa-install-dismiss-count", newCount.toString());
     localStorage.setItem("pwa-install-last-dismiss", Date.now().toString());
@@ -104,8 +138,17 @@ export function PWAInstallPrompt() {
 
   if (!showPrompt || !deferredPrompt) return null;
 
+  const handleDialogChange = (open: boolean) => {
+    if (!open && deferredPrompt) {
+      // Dialog closed without user action - restore browser prompt
+      handleDismiss();
+    } else {
+      setShowPrompt(open);
+    }
+  };
+
   return (
-    <Dialog open={showPrompt} onOpenChange={setShowPrompt}>
+    <Dialog open={showPrompt} onOpenChange={handleDialogChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Install SchoolHub App</DialogTitle>

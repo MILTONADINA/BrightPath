@@ -29,8 +29,31 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
         .order('name');
 
       if (error) throw error;
-      setCountries((data || []) as CountryPreset[]);
-      setFilteredCountries((data || []) as CountryPreset[]);
+
+      // Properly transform JSONB currency data to match CountryPreset type
+      const transformedCountries: CountryPreset[] = (data || []).map((item) => {
+        const currencyData = typeof item.currency === 'string'
+          ? JSON.parse(item.currency)
+          : item.currency;
+
+        return {
+          id: item.id,
+          name: item.name,
+          currency: {
+            code: currencyData?.code || '',
+            symbol: currencyData?.symbol || '',
+            name: currencyData?.name || currencyData?.code || '',
+          },
+          education: {},
+          formats: {},
+          messaging: {},
+          created_at: '',
+          updated_at: '',
+        };
+      });
+
+      setCountries(transformedCountries);
+      setFilteredCountries(transformedCountries);
     } catch (error) {
       toast({
         title: "Error loading countries",
@@ -50,7 +73,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
     if (searchTerm) {
       const filtered = countries.filter(country =>
         country.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        country.currency.code.toLowerCase().includes(searchTerm.toLowerCase())
+        (country.currency?.code || '').toLowerCase().includes(searchTerm.toLowerCase())
       );
       setFilteredCountries(filtered);
     } else {
@@ -131,7 +154,9 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
               <CardContent>
                 <div className="flex items-center gap-2 sm:gap-1.5 text-sm sm:text-xs text-muted-foreground">
                   <span>Currency:</span>
-                  <span className="font-medium">{country.currency.code} ({country.currency.symbol})</span>
+                  <span className="font-medium">
+                    {country.currency?.code || 'N/A'} ({country.currency?.symbol || ''})
+                  </span>
                 </div>
               </CardContent>
             </Card>

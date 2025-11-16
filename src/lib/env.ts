@@ -136,28 +136,44 @@ export function validateEnv(failFast = true): ValidationResult {
   // In test mode, allow missing optional env vars
   const isTestMode = import.meta.env.MODE === 'test';
 
+  // Helper to normalize optional env vars: convert empty strings to undefined
+  const normalizeOptional = (value: string | undefined): string | undefined => {
+    return value && value.trim() !== '' ? value : undefined;
+  };
+
+  // Helper to validate optional URL: return undefined if empty/invalid
+  const normalizeOptionalUrl = (value: string | undefined): string | undefined => {
+    if (!value || value.trim() === '') return undefined;
+    try {
+      new URL(value);
+      return value;
+    } catch {
+      return undefined;
+    }
+  };
+
   try {
     validatedEnv = envSchema.parse({
       VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
       VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY,
       VITE_SUPABASE_PROJECT_ID: projectId || import.meta.env.VITE_SUPABASE_PROJECT_ID,
-      VITE_STORAGE_ENCRYPTION_KEY: import.meta.env.VITE_STORAGE_ENCRYPTION_KEY,
+      VITE_STORAGE_ENCRYPTION_KEY: normalizeOptional(import.meta.env.VITE_STORAGE_ENCRYPTION_KEY),
       MODE: import.meta.env.MODE,
       DEV: import.meta.env.DEV,
       PROD: import.meta.env.PROD,
-      VITE_API_BASE_URL: import.meta.env.VITE_API_BASE_URL,
-      VITE_SENTRY_DSN: import.meta.env.VITE_SENTRY_DSN,
-      VITE_ENV: import.meta.env.VITE_ENV,
-      VITE_APP_VERSION: import.meta.env.VITE_APP_VERSION,
-      VITE_ENABLE_AXE_AUTO: import.meta.env.VITE_ENABLE_AXE_AUTO,
-      VITE_ENABLE_PWA: import.meta.env.VITE_ENABLE_PWA,
-      VITE_SANDBOX: import.meta.env.VITE_SANDBOX,
-      VITE_RECAPTCHA_SITE_KEY: import.meta.env.VITE_RECAPTCHA_SITE_KEY,
-      VITE_ENABLE_WEB_VITALS: import.meta.env.VITE_ENABLE_WEB_VITALS,
-      VITE_ANALYTICS_ENDPOINT: import.meta.env.VITE_ANALYTICS_ENDPOINT,
-      VITE_AFRICASTALKING_API_KEY: import.meta.env.VITE_AFRICASTALKING_API_KEY,
-      VITE_AFRICASTALKING_USERNAME: import.meta.env.VITE_AFRICASTALKING_USERNAME,
-      VITE_INFOBIP_API_KEY: import.meta.env.VITE_INFOBIP_API_KEY,
+      VITE_API_BASE_URL: normalizeOptionalUrl(import.meta.env.VITE_API_BASE_URL),
+      VITE_SENTRY_DSN: normalizeOptionalUrl(import.meta.env.VITE_SENTRY_DSN),
+      VITE_ENV: normalizeOptional(import.meta.env.VITE_ENV),
+      VITE_APP_VERSION: normalizeOptional(import.meta.env.VITE_APP_VERSION),
+      VITE_ENABLE_AXE_AUTO: normalizeOptional(import.meta.env.VITE_ENABLE_AXE_AUTO),
+      VITE_ENABLE_PWA: normalizeOptional(import.meta.env.VITE_ENABLE_PWA),
+      VITE_SANDBOX: normalizeOptional(import.meta.env.VITE_SANDBOX),
+      VITE_RECAPTCHA_SITE_KEY: normalizeOptional(import.meta.env.VITE_RECAPTCHA_SITE_KEY),
+      VITE_ENABLE_WEB_VITALS: normalizeOptional(import.meta.env.VITE_ENABLE_WEB_VITALS),
+      VITE_ANALYTICS_ENDPOINT: normalizeOptionalUrl(import.meta.env.VITE_ANALYTICS_ENDPOINT),
+      VITE_AFRICASTALKING_API_KEY: normalizeOptional(import.meta.env.VITE_AFRICASTALKING_API_KEY),
+      VITE_AFRICASTALKING_USERNAME: normalizeOptional(import.meta.env.VITE_AFRICASTALKING_USERNAME),
+      VITE_INFOBIP_API_KEY: normalizeOptional(import.meta.env.VITE_INFOBIP_API_KEY),
     });
 
     // Log warnings if any

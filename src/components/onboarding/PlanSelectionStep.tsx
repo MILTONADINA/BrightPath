@@ -114,7 +114,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     }
   }, []);
 
-  const loadGroupConfiguration = async () => {
+  const loadGroupConfiguration = useCallback(async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
@@ -155,14 +155,13 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error loading group configuration:", error);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadPlans();
     loadFeatureLevels();
     loadGroupConfiguration();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loadPlans, loadFeatureLevels, loadGroupConfiguration]);
 
   const getPlanPrice = (plan: PlanTemplate): number => {
     const planKey = plan.name.toLowerCase() as keyof typeof STANDALONE_BASE_PRICES;

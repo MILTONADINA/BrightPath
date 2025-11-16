@@ -213,4 +213,5 @@ async function mockStripeWebhook(
 }
 
 // Mock idempotency store
-const mockIdempotencyStore = new Map<string, unknown>();
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mockIdempotencyStore = new Map<string, any>();

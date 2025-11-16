@@ -88,7 +88,8 @@ serve(withCors(async (req) => {
     const presentSessions = attendance?.filter((a: { status: string }) => a.status === "present").length || 0;
     const attendanceRate = totalSessions > 0 ? (presentSessions / totalSessions) * 100 : 0;
 
-    const gradesBySubject = (grades || []).reduce((acc: Record<string, SubjectStats>, grade: GradeData) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const gradesBySubject = (grades || []).reduce((acc: Record<string, SubjectStats>, grade: any) => {
       const subject = grade.assessments?.courses?.name || "Unknown";
       if (!acc[subject]) {
         acc[subject] = {

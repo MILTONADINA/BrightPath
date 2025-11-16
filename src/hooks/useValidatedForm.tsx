@@ -102,6 +102,7 @@ export function useValidatedForm<T extends Record<string, unknown>>({
  * Helper component for displaying field errors
  * Accessible with role="alert" and aria-live for screen readers
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export function FieldError({ error, id }: { error?: string; id?: string }) {
   if (!error) return null;
 
@@ -121,6 +122,7 @@ export function FieldError({ error, id }: { error?: string; id?: string }) {
 /**
  * Helper to get input props for validated fields
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export function getValidatedInputProps<T>(
   field: keyof T,
   form: ReturnType<typeof useValidatedForm<T>>

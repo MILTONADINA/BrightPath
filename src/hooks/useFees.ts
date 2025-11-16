@@ -284,12 +284,20 @@ export function useCreateInvoice() {
       // Send notifications if requested
       if (sendNotification && newInvoice) {
         try {
-          const student = newInvoice.students as any;
+          type StudentWithProfile = {
+            profiles?: { id: string; email?: string; full_name?: string } | null;
+            guardian_email?: string | null;
+            guardian_phone?: string | null;
+            guardian_name?: string | null;
+          };
+          type TermData = { name?: string } | null;
+
+          const student = newInvoice.students as StudentWithProfile | null;
           const parentEmail = student?.guardian_email || student?.profiles?.email;
           const parentPhone = student?.guardian_phone;
           const parentProfileId = student?.profiles?.id;
           const studentName = student?.profiles?.full_name || "Student";
-          const termName = (newInvoice.terms as any)?.name || "";
+          const termName = (newInvoice.terms as TermData)?.name || "";
 
           // Send email notification
           if (sendEmail && parentEmail && parentProfileId) {
@@ -695,7 +703,12 @@ export function useStudentInvoices(studentId: string) {
       if (error) throw error;
 
       // Calculate balance for each invoice
-      return (data || []).map((inv: any) => ({
+      type InvoiceRow = {
+        total_amount: number;
+        paid_amount?: number | null;
+        [key: string]: unknown;
+      };
+      return (data || []).map((inv: InvoiceRow) => ({
         ...inv,
         balance: inv.total_amount - (inv.paid_amount || 0),
       })) as InvoiceWithDetails[];

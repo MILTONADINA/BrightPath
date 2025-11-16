@@ -54,10 +54,16 @@ export default function ParentHome() {
   const { data: childrenData, isLoading: childrenLoading } = useChildrenForParent(profile?.id || "");
 
   // Transform to ChildData format
-  const children: ChildData[] = childrenData?.map((s: any) => ({
+  type StudentWithProfile = {
+    id: string;
+    admission_number?: string | null;
+    profiles?: { full_name?: string | null } | null;
+    class_sections?: { name?: string | null } | null;
+  };
+  const children: ChildData[] = childrenData?.map((s: StudentWithProfile) => ({
     id: s.id,
     name: s.profiles?.full_name || "Unknown",
-    admissionNumber: s.admission_number,
+    admissionNumber: s.admission_number || "",
     class: s.enrollments?.[0]?.class_sections?.name || "Not assigned",
     profileId: s.profiles?.id,
   })) || [];
@@ -269,7 +275,7 @@ export default function ParentHome() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {recentCommunications?.filter((c: any) => c.status !== "read").length || 0}
+                  {recentCommunications?.filter((c: { status?: string }) => c.status !== "read").length || 0}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">Recent communications</p>
               </CardContent>
@@ -416,7 +422,7 @@ export default function ParentHome() {
               </CardHeader>
               <CardContent className="space-y-2">
                 {recentCommunications && recentCommunications.length > 0 ? (
-                  recentCommunications.slice(0, 5).map((comm: any) => (
+                  recentCommunications.slice(0, 5).map((comm: { id: string; subject?: string; [key: string]: unknown }) => (
                     <div key={comm.id} className="flex items-start justify-between text-sm p-2 border rounded">
                       <div className="flex-1">
                         <p className="font-medium">{comm.subject || "No subject"}</p>
@@ -444,7 +450,7 @@ export default function ParentHome() {
               </CardHeader>
               <CardContent className="space-y-2">
                 {upcomingEvents && upcomingEvents.length > 0 ? (
-                  upcomingEvents.slice(0, 3).map((event: any) => (
+                  upcomingEvents.slice(0, 3).map((event: { id: string; title?: string; [key: string]: unknown }) => (
                     <div key={event.id} className="text-sm p-2 border rounded">
                       <p className="font-medium">{event.title}</p>
                       <p className="text-xs text-muted-foreground">

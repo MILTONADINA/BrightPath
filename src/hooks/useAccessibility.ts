@@ -3,7 +3,7 @@
  * Manages accessibility preferences: high contrast, text size, RTL support
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -65,13 +65,13 @@ export function useAccessibility() {
   });
 
   // Merge database and local preferences
-  const preferences: AccessibilityPreferences = {
+  const preferences: AccessibilityPreferences = useMemo(() => ({
     ...DEFAULT_PREFERENCES,
     user_id: profile?.id || "",
     tenant_id: profile?.tenant_id || "",
     ...dbPreferences,
     ...localPrefs,
-  };
+  }), [profile?.id, profile?.tenant_id, dbPreferences, localPrefs]);
 
   // Apply preferences to document
   useEffect(() => {

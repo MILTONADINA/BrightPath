@@ -314,9 +314,13 @@ export function useStudentAnnouncements(studentId: string) {
 
       // Filter to include only announcements relevant to this student
       // (either sent to all students, to the class, or to this specific student)
+      type CommunicationRecipient = {
+        recipient_type?: string;
+        recipient_id?: string;
+      };
       return (communications || []).filter(comm => {
-        const recipients = comm.communication_recipients || [];
-        return recipients.some((r: any) =>
+        const recipients = (comm.communication_recipients || []) as CommunicationRecipient[];
+        return recipients.some((r: CommunicationRecipient) =>
           r.recipient_type === "student" && r.recipient_id === studentId
         ) || recipients.length === 0; // If no specific recipients, it's a broadcast
       }).map(comm => ({

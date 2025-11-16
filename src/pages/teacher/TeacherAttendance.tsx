@@ -49,12 +49,20 @@ const TeacherAttendance = () => {
   const dayOfWeek = selectedDateObj.getDay() === 0 ? 7 : selectedDateObj.getDay();
 
   // Filter to selected date's schedule
-  const daySlots = teacherTimetable?.filter((slot: any) => slot.day_of_week === dayOfWeek) || [];
+  type TimetableSlot = {
+    day_of_week: number;
+    class_section_id: string;
+    start_time: string;
+    end_time: string;
+    class_sections?: { name?: string } | null;
+    courses?: { name?: string } | null;
+  };
+  const daySlots = (teacherTimetable || []).filter((slot: TimetableSlot) => slot.day_of_week === dayOfWeek);
 
   // Get unique classes from timetable
   const uniqueClasses = Array.from(
     new Map(
-      daySlots.map((slot: any) => [
+      daySlots.map((slot: TimetableSlot) => [
         slot.class_section_id,
         {
           id: slot.class_section_id,
@@ -72,7 +80,8 @@ const TeacherAttendance = () => {
     queryFn: async () => {
       if (!profile?.school_id) return [];
 
-      const classIds = uniqueClasses.map((c: any) => c.id);
+      type ClassItem = { id: string; [key: string]: unknown };
+      const classIds = uniqueClasses.map((c: ClassItem) => c.id);
       if (classIds.length === 0) return [];
 
       const { data } = await supabase
@@ -134,7 +143,7 @@ const TeacherAttendance = () => {
                     <SelectValue placeholder="Select a class" />
                   </SelectTrigger>
                   <SelectContent>
-                    {uniqueClasses.map((classItem: any) => (
+                    {uniqueClasses.map((classItem: { id: string; name?: string; [key: string]: unknown }) => (
                       <SelectItem key={classItem.id} value={classItem.id}>
                         {classItem.name} - {classItem.course}
                       </SelectItem>
@@ -172,9 +181,10 @@ const TeacherAttendance = () => {
         <CardContent>
           {daySlots.length > 0 ? (
             <div className="space-y-3">
-              {uniqueClasses.map((classItem: any) => {
-                const session = attendanceSessions?.find(
-                  (s: any) => s.class_section_id === classItem.id
+              {uniqueClasses.map((classItem: { id: string; name?: string; [key: string]: unknown }) => {
+                type AttendanceSession = { class_section_id?: string; [key: string]: unknown };
+                const session = (attendanceSessions as AttendanceSession[] | undefined)?.find(
+                  (s: AttendanceSession) => s.class_section_id === classItem.id
                 );
                 const isMarked = !!session;
 

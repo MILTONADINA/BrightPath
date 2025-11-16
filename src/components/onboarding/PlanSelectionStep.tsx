@@ -161,7 +161,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     loadPlans();
     loadFeatureLevels();
     loadGroupConfiguration();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const getPlanPrice = (plan: PlanTemplate): number => {

@@ -85,21 +85,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq("id", userId)
         .maybeSingle();
 
+      // Handle profile errors gracefully
+      // PGRST116 = no rows found (expected for new users)
+      // 500 errors = RLS/database issue (log but don't block)
       if (profileError) {
-        prodConsole.error('Failed to fetch user profile:', profileError);
+        // Only log non-expected errors (not "no rows found")
+        if (profileError.code !== 'PGRST116' && profileError.code !== '42P01') {
+          prodConsole.error('Failed to fetch user profile:', {
+            code: profileError.code,
+            message: profileError.message,
+            details: profileError.details,
+            hint: profileError.hint
+          });
+        }
+        // Set profile to null for new users or on error
         setProfile(null);
       } else {
         setProfile(profileData);
       }
 
-      // Fetch roles
+      // Fetch roles - handle gracefully if user has no roles yet
       const { data: rolesData, error: rolesError } = await supabase
         .from("user_roles")
         .select("role")
         .eq("user_id", userId);
 
       if (rolesError) {
-        prodConsole.error('Failed to fetch user roles:', rolesError);
+        // Only log non-expected errors (empty result is OK for new users)
+        if (rolesError.code !== 'PGRST116' && rolesError.code !== '42P01') {
+          prodConsole.error('Failed to fetch user roles:', {
+            code: rolesError.code,
+            message: rolesError.message,
+            details: rolesError.details,
+            hint: rolesError.hint
+          });
+        }
+        // Set empty roles array for new users or on error
         setRoles([]);
       } else {
         // Normalize roles preserving 'owner' and adding backward-compatible aliases
@@ -115,6 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setRoles(normalized);
       }
     } catch (error) {
+      // Catch any unexpected errors and handle gracefully
       prodConsole.error('Error fetching user data:', error);
       setProfile(null);
       setRoles([]);

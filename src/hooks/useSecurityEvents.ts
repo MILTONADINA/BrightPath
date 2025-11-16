@@ -43,7 +43,7 @@ export function useSecurityEvents(filters?: {
       const { data, error } = await query;
 
       if (error) throw error;
-      return (data || []) as unknown as SecurityEvent[];
+      return (data || []) as SecurityEvent[];
     },
   });
 

@@ -30,7 +30,7 @@ interface IdempotencyRecord {
  * Returns cached response if found, null if new request
  */
 export async function checkIdempotencyKey(
-  supabaseClient: SupabaseClient<IdempotencyDB>,
+  supabaseClient: SupabaseClient<IdempotencyDB | { idempotency_keys: unknown }>,
   key: string
 ): Promise<{ exists: boolean; response?: unknown }> {
   const now = new Date().toISOString();
@@ -64,7 +64,7 @@ export async function checkIdempotencyKey(
  * Store idempotency key with response data
  */
 export async function storeIdempotencyKey(
-  supabaseClient: SupabaseClient<IdempotencyDB>,
+  supabaseClient: SupabaseClient<IdempotencyDB | { idempotency_keys: unknown }>,
   key: string,
   responseData: unknown,
   status: 'processing' | 'completed' = 'completed'
@@ -92,7 +92,7 @@ export async function storeIdempotencyKey(
  * Cleanup expired idempotency keys (call periodically)
  */
 export async function cleanupExpiredKeys(
-  supabaseClient: SupabaseClient<IdempotencyDB>
+  supabaseClient: SupabaseClient<IdempotencyDB | { idempotency_keys: unknown }>
 ): Promise<number> {
   const now = new Date().toISOString();
 

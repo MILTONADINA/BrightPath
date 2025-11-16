@@ -42,8 +42,10 @@ import {
   Trash2,
   CreditCard,
   Settings,
-  Eye
+  Eye,
+  UserCog
 } from "lucide-react";
+import { ImpersonateUserDialog } from "@/components/platform/ImpersonateUserDialog";
 import { formatDistanceToNow } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { useToast } from "@/hooks/use-toast";
@@ -61,17 +63,24 @@ export default function TenantDirectory() {
     currency: string | null;
     institution_level: string | null;
     created_at: string;
+    active?: boolean | null;
   } | null>(null);
   const [subscriptionDialogOpen, setSubscriptionDialogOpen] = useState(false);
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
   const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
+  const [impersonateDialogOpen, setImpersonateDialogOpen] = useState(false);
+  const [selectedUserForImpersonation, setSelectedUserForImpersonation] = useState<{
+    id: string;
+    name: string;
+    tenantName: string;
+  } | null>(null);
 
   const { data: tenants, isLoading } = useQuery({
     queryKey: ["platform-tenants"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("tenants")
-        .select("id, name, country_code, currency, institution_level, created_at")
+        .select("id, name, country_code, currency, institution_level, created_at, active")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -82,27 +91,35 @@ export default function TenantDirectory() {
         currency: string | null;
         institution_level: string | null;
         created_at: string;
+        active?: boolean | null;
       }>;
     },
   });
 
   // Get registry info for isolation type
-  const { data: registry } = useQuery({
+  interface TenantRegistryEntry {
+    id: string;
+    schema_name: string;
+    isolation_type: string;
+    created_at: string;
+  }
+
+  const { data: registry } = useQuery<TenantRegistryEntry[]>({
     queryKey: ["platform-registry"],
     queryFn: async () => {
       // @ts-expect-error - tenants_registry table not in generated types yet
-      const { data, error } = await (supabase as Record<string, unknown>)
+      const { data, error } = await supabase
         .from("tenants_registry")
         .select("id, schema_name, isolation_type, created_at");
 
       if (error) throw error;
-      return data;
+      return (data as TenantRegistryEntry[]) || [];
     },
   });
 
   const getIsolationType = (tenantId: string) => {
-    const reg = registry?.find((r: unknown) => r.id === tenantId);
-    return reg?.isolation_type || "shared";
+    const reg = registry?.find((r) => r.id === tenantId);
+    return (reg?.isolation_type as string | undefined) || "shared";
   };
 
   // Suspend tenant mutation
@@ -258,8 +275,8 @@ export default function TenantDirectory() {
                   <TableCell>{tenant.country_code}</TableCell>
                   <TableCell>{tenant.currency}</TableCell>
                   <TableCell>
-                    <Badge variant={(tenant as unknown).active === false ? "destructive" : "default"}>
-                      {(tenant as unknown).active === false ? "Suspended" : "Active"}
+                    <Badge variant={tenant.active === false ? "destructive" : "default"}>
+                      {tenant.active === false ? "Suspended" : "Active"}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
@@ -284,7 +301,38 @@ export default function TenantDirectory() {
                           Manage Subscription
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        {(tenant as unknown).active !== false ? (
+                        <DropdownMenuItem
+                          onClick={async () => {
+                            // Get principal user for this tenant
+                            const { data: principal } = await supabase
+                              .from("profiles")
+                              .select("id, full_name")
+                              .eq("tenant_id", tenant.id)
+                              .eq("role", "principal")
+                              .limit(1)
+                              .maybeSingle();
+
+                            if (principal) {
+                              setSelectedUserForImpersonation({
+                                id: principal.id,
+                                name: principal.full_name,
+                                tenantName: tenant.name || "Unknown",
+                              });
+                              setImpersonateDialogOpen(true);
+                            } else {
+                              toast({
+                                title: "No principal found",
+                                description: "This tenant doesn't have a principal user to impersonate.",
+                                variant: "destructive",
+                              });
+                            }
+                          }}
+                        >
+                          <UserCog className="mr-2 h-4 w-4" />
+                          Impersonate User
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        {tenant.active !== false ? (
                           <DropdownMenuItem onClick={() => handleSuspend(tenant)}>
                             <Ban className="mr-2 h-4 w-4" />
                             Suspend Tenant
@@ -340,8 +388,8 @@ export default function TenantDirectory() {
               </div>
               <div>
                 <Label className="text-sm font-medium">Status</Label>
-                <Badge variant={(selectedTenant as unknown)?.active === false ? "destructive" : "default"}>
-                  {(selectedTenant as unknown)?.active === false ? "Suspended" : "Active"}
+                <Badge variant={selectedTenant?.active === false ? "destructive" : "default"}>
+                  {selectedTenant?.active === false ? "Suspended" : "Active"}
                 </Badge>
               </div>
             </div>
@@ -392,6 +440,24 @@ export default function TenantDirectory() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Impersonate User Dialog */}
+      {selectedUserForImpersonation && (
+        <ImpersonateUserDialog
+          open={impersonateDialogOpen}
+          onClose={() => {
+            setImpersonateDialogOpen(false);
+            setSelectedUserForImpersonation(null);
+          }}
+          targetUserId={selectedUserForImpersonation.id}
+          targetUserName={selectedUserForImpersonation.name}
+          targetTenantName={selectedUserForImpersonation.tenantName}
+          onImpersonate={() => {
+            setImpersonateDialogOpen(false);
+            setSelectedUserForImpersonation(null);
+          }}
+        />
+      )}
     </div>
     </DashboardLayout>
   );

@@ -11,9 +11,12 @@ const TenantsDirectory = lazy(() => import("@/pages/platform/TenantsDirectory"))
 const PlatformSubscriptions = lazy(() => import("@/pages/platform/PlatformSubscriptions"));
 const PlatformTransfers = lazy(() => import("@/pages/platform/PlatformTransfers"));
 const CountryPresets = lazy(() => import("@/pages/platform/CountryPresets"));
-const PlatformFeatureFlags = lazy(() => import("@/pages/platform/PlatformFeatureFlags"));
+const PlatformFeatureFlags = lazy(() => import("@/pages/platform/FeatureFlagsManager"));
 const PlatformDeployments = lazy(() => import("@/pages/platform/PlatformDeployments"));
 const PlatformAuditLogs = lazy(() => import("@/pages/platform/PlatformAuditLogs"));
+const RateLimitConfiguration = lazy(() => import("@/pages/platform/RateLimitConfiguration"));
+const MaintenanceMode = lazy(() => import("@/pages/platform/MaintenanceMode"));
+const GlobalAnnouncements = lazy(() => import("@/pages/platform/GlobalAnnouncements"));
 
 export const platformRoutes = (
   <>
@@ -26,5 +29,8 @@ export const platformRoutes = (
     <Route path="/platform-admin/feature-flags" element={<RBACRoute path="/platform-admin/feature-flags"><PlatformFeatureFlags /></RBACRoute>} />
     <Route path="/platform-admin/deployments" element={<RBACRoute path="/platform-admin/deployments"><PlatformDeployments /></RBACRoute>} />
     <Route path="/platform-admin/audit-logs" element={<RBACRoute path="/platform-admin/audit-logs"><PlatformAuditLogs /></RBACRoute>} />
+    <Route path="/platform-admin/rate-limits" element={<RBACRoute path="/platform-admin/rate-limits"><RateLimitConfiguration /></RBACRoute>} />
+    <Route path="/platform-admin/maintenance" element={<RBACRoute path="/platform-admin/maintenance"><MaintenanceMode /></RBACRoute>} />
+    <Route path="/platform-admin/announcements" element={<RBACRoute path="/platform-admin/announcements"><GlobalAnnouncements /></RBACRoute>} />
   </>
 );

@@ -18,7 +18,8 @@ import { useInvoice, usePayments } from "@/hooks/useFees";
 import { format } from "date-fns";
 import { RecordPaymentDialog } from "@/components/fees/RecordPaymentDialog";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
-
+import { VoidInvoiceDialog } from "@/components/fees/VoidInvoiceDialog";
+import { SendInvoiceReminder } from "@/components/fees/SendInvoiceReminder";
 import { PaymentHistoryCard } from "@/components/fees/PaymentHistoryCard";
 
 const InvoiceDetail = () => {
@@ -26,6 +27,7 @@ const InvoiceDetail = () => {
   const navigate = useNavigate();
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
   const [isMpesaDialogOpen, setIsMpesaDialogOpen] = useState(false);
+  const [isVoidDialogOpen, setIsVoidDialogOpen] = useState(false);
 
   const { data: invoice, isLoading } = useInvoice(invoiceId!);
   const { data: payments } = usePayments(invoiceId);
@@ -70,7 +72,15 @@ const InvoiceDetail = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" onClick={() => navigate("/fees")} aria-label="Go back to fees">
+            <Button variant="outline" size="icon" onClick={() => {
+              try {
+                navigate("/fees");
+              } catch (error) {
+                import("@/lib/production-logger").then(({ prodConsole }) => {
+                  prodConsole.error('[InvoiceDetail] Navigation error:', error);
+                }).catch(() => {});
+              }
+            }} aria-label="Go back to fees">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
             <div>
@@ -79,7 +89,7 @@ const InvoiceDetail = () => {
             </div>
           </div>
           <div className="flex gap-2">
-            {!isPaid && (
+            {!isPaid && invoice.status !== "cancelled" && (
               <>
                 <Button variant="outline" onClick={() => setIsPaymentDialogOpen(true)}>
                   <CreditCard className="mr-2 h-4 w-4" />
@@ -88,7 +98,25 @@ const InvoiceDetail = () => {
                 <Button onClick={() => setIsMpesaDialogOpen(true)}>
                   M-Pesa Payment
                 </Button>
+                {balance > 0 && (
+                  <SendInvoiceReminder
+                    invoiceId={invoice.id}
+                    studentId={invoice.student_id}
+                    invoiceNumber={invoice.invoice_number}
+                    balance={balance}
+                  />
+                )}
               </>
+            )}
+            {invoice.status !== "cancelled" && (
+              <Button
+                variant="outline"
+                onClick={() => setIsVoidDialogOpen(true)}
+                className="text-destructive hover:text-destructive"
+              >
+                <Ban className="mr-2 h-4 w-4" />
+                Void Invoice
+              </Button>
             )}
             <Button variant="outline">
               <Download className="mr-2 h-4 w-4" />
@@ -152,7 +180,7 @@ const InvoiceDetail = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {invoice.invoice_items?.map((item: unknown) => (
+                    {invoice.invoice_items?.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell>{item.description}</TableCell>
                         <TableCell className="text-right">
@@ -230,8 +258,15 @@ const InvoiceDetail = () => {
         invoice={invoice}
         balance={balance}
       />
+
+      <VoidInvoiceDialog
+        open={isVoidDialogOpen}
+        onClose={() => setIsVoidDialogOpen(false)}
+        invoiceId={invoice.id}
+        invoiceNumber={invoice.invoice_number}
+      />
     </DashboardLayout>
   );
-};
+}
 
 export default InvoiceDetail;

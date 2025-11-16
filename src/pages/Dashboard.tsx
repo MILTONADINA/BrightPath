@@ -1,14 +1,45 @@
-import { PageHeader } from "@/components/shared/PageHeader";
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useCapabilities } from "@/hooks/useCapabilities";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { useAuth } from "@/contexts/AuthContext";
+import { useEntitlements } from "@/hooks/useEntitlements";
 
+/**
+ * Main Dashboard Page
+ * Routes users to their role-specific dashboard based on their capabilities
+ */
 export default function DashboardPage() {
+  const navigate = useNavigate();
+  const { isLoading: authLoading } = useAuth();
+  const { isLoading: entitlementsLoading } = useEntitlements();
+  const { getHomeRoute } = useCapabilities();
+
+  useEffect(() => {
+    if (!authLoading && !entitlementsLoading) {
+      const homeRoute = getHomeRoute();
+      if (homeRoute && homeRoute !== "/dashboard") {
+        navigate(homeRoute, { replace: true });
+      }
+    }
+  }, [authLoading, entitlementsLoading, navigate, getHomeRoute]);
+
+  if (authLoading || entitlementsLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <LoadingSpinner />
+      </div>
+    );
+  }
+
+  // Fallback: If no specific route found, show generic dashboard
   return (
-    <div>
-      <PageHeader
-        title="Dashboard"
-        description="Welcome to your SchoolHub dashboard."
-      />
-      <div className="p-4">
-        <p>Your dashboard content will be displayed here.</p>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold">Dashboard</h1>
+        <p className="text-muted-foreground">
+          Welcome to your SchoolHub dashboard. Redirecting to your role-specific dashboard...
+        </p>
       </div>
     </div>
   );

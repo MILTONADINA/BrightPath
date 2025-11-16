@@ -10,42 +10,42 @@ describe('Production Readiness: Performance & Security', () => {
   describe('Query Performance', () => {
     it('should execute student queries efficiently', async () => {
       const startTime = Date.now();
-      
+
       const { data, error } = await supabase
         .from('students')
         .select('id, admission_number, profile_id')
         .limit(100);
 
       const duration = Date.now() - startTime;
-      
+
       expect(error).toBeNull();
       expect(duration).toBeLessThan(2000); // Should complete within 2 seconds
     });
 
     it('should execute invoice queries efficiently', async () => {
       const startTime = Date.now();
-      
+
       const { data, error } = await supabase
         .from('invoices')
         .select('id, invoice_number, total_amount, status')
         .limit(100);
 
       const duration = Date.now() - startTime;
-      
+
       expect(error).toBeNull();
       expect(duration).toBeLessThan(2000);
     });
 
     it('should execute grade queries efficiently', async () => {
       const startTime = Date.now();
-      
+
       const { data, error } = await supabase
         .from('grades')
         .select('id, student_id, assessment_id, score')
         .limit(100);
 
       const duration = Date.now() - startTime;
-      
+
       expect(error).toBeNull();
       expect(duration).toBeLessThan(2000);
     });
@@ -107,7 +107,7 @@ describe('Production Readiness: Performance & Security', () => {
 
       for (const table of sensitiveTables) {
         const { data, error } = await supabase
-          .from(table as unknown)
+          .from(table as string)
           .select('*')
           .limit(1);
 
@@ -215,7 +215,7 @@ describe('Production Readiness: Performance & Security', () => {
       if (students && students.length > 1) {
         const admissionNumbers = students.map(s => s.admission_number);
         const uniqueNumbers = new Set(admissionNumbers);
-        
+
         // All admission numbers should be unique
         expect(admissionNumbers.length).toBe(uniqueNumbers.size);
       }

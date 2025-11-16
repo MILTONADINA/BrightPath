@@ -42,7 +42,7 @@ describe('Production Readiness: Authentication & RBAC', () => {
 
       for (const table of criticalTables) {
         const { error } = await supabase
-          .from(table as unknown)
+          .from(table as string)
           .select('*')
           .limit(1);
 
@@ -63,7 +63,7 @@ describe('Production Readiness: Authentication & RBAC', () => {
       if (profiles && profiles.length > 0) {
         const tenantIds = profiles.map(p => p.tenant_id);
         const uniqueTenants = new Set(tenantIds);
-        
+
         // All profiles should belong to the same tenant
         expect(uniqueTenants.size).toBeLessThanOrEqual(1);
       }
@@ -73,7 +73,7 @@ describe('Production Readiness: Authentication & RBAC', () => {
   describe('Session Management', () => {
     it('should handle session expiry gracefully', async () => {
       const { data } = await supabase.auth.getSession();
-      
+
       if (data.session) {
         expect(data.session.access_token).toBeDefined();
         expect(data.session.expires_at).toBeGreaterThan(Date.now() / 1000);

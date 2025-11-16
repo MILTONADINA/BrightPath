@@ -18,12 +18,16 @@ import {
   useCreateAddon
 } from "@/hooks/useSubscriptionManagement";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import type { Database } from "@/integrations/supabase/types";
+
+type SubscriptionPlan = Database['public']['Tables']['subscription_plans']['Row'];
+type AddonCatalog = Database['public']['Tables']['addon_catalog']['Row'];
 
 export function SubscriptionManager() {
   const [createPlanOpen, setCreatePlanOpen] = useState(false);
   const [editPlanOpen, setEditPlanOpen] = useState(false);
   const [createAddonOpen, setCreateAddonOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<Record<string, unknown> | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [planToDelete, setPlanToDelete] = useState<string | null>(null);
 
@@ -157,21 +161,21 @@ export function SubscriptionManager() {
     });
   };
 
-  const openEditDialog = (plan: unknown) => {
+  const openEditDialog = (plan: SubscriptionPlan) => {
     setSelectedPlan(plan);
     setFormData({
       name: plan.name,
-      description: (plan as unknown).description || "",
+      description: plan.description || "",
       tier: plan.tier,
-      base_price: (plan as unknown).base_price.toString(),
-      currency: (plan as unknown).currency,
-      billing_cycle: (plan as unknown).billing_cycle,
-      max_institutions: (plan as unknown).max_institutions.toString(),
-      max_students: (plan as unknown).max_students.toString(),
-      max_staff: (plan as unknown).max_staff.toString(),
-      max_storage_gb: (plan as unknown).max_storage_gb.toString(),
-      base_countries: Array.isArray((plan as unknown).base_countries) ? (plan as unknown).base_countries.join(",") : "",
-      pricing_tiers: JSON.stringify((plan as unknown).pricing_tiers || []),
+      base_price: plan.monthly_price.toString(),
+      currency: "KES",
+      billing_cycle: "monthly",
+      max_institutions: plan.max_classes?.toString() || "1",
+      max_students: plan.max_students?.toString() || "0",
+      max_staff: plan.max_teachers?.toString() || "0",
+      max_storage_gb: "10",
+      base_countries: "",
+      pricing_tiers: "[]",
     });
     setEditPlanOpen(true);
   };
@@ -201,7 +205,7 @@ export function SubscriptionManager() {
                 {isLoading ? (
                   <p>Loading plans...</p>
                 ) : plans && plans.length > 0 ? (
-                  plans.map((plan: unknown) => (
+                  plans.map((plan: SubscriptionPlan) => (
                     <Card key={plan.id} className="overflow-hidden">
                       <CardHeader className="bg-muted/50">
                         <div className="flex items-start justify-between">
@@ -234,26 +238,26 @@ export function SubscriptionManager() {
                       </CardHeader>
                       <CardContent className="pt-4">
                         <p className="text-sm text-muted-foreground mb-4">
-                          {plan.description}
+                          {plan.description || ""}
                         </p>
                         <div className="space-y-2 text-sm">
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">Price:</span>
                             <span className="font-semibold">
-                              {plan.currency} {plan.base_price}/{plan.billing_cycle}
+                              KES {plan.monthly_price}/month
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-muted-foreground">Institutions:</span>
-                            <span>{plan.max_institutions}</span>
+                            <span className="text-muted-foreground">Classes:</span>
+                            <span>{plan.max_classes || 0}</span>
                           </div>
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">Students:</span>
-                            <span>{plan.max_students}</span>
+                            <span>{plan.max_students || 0}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-muted-foreground">Staff:</span>
-                            <span>{plan.max_staff}</span>
+                            <span className="text-muted-foreground">Teachers:</span>
+                            <span>{plan.max_teachers || 0}</span>
                           </div>
                         </div>
                       </CardContent>
@@ -284,7 +288,7 @@ export function SubscriptionManager() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {addons && addons.length > 0 ? (
-                  addons.map((addon: unknown) => (
+                  addons.map((addon: AddonCatalog) => (
                     <Card key={addon.id}>
                       <CardHeader>
                         <CardTitle className="text-lg">{addon.name}</CardTitle>

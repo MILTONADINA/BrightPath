@@ -74,6 +74,7 @@ export const dashboardRoutes = (
     <Route path="/grades" element={<Grades />} />
     <Route path="/grades/assessment/:id" element={<AssessmentDetail />} />
     <Route path="/grades/entry" element={<GradeEntry />} />
+    <Route path="/grades/entry/:assessmentId" element={<GradeEntry />} />
     <Route path="/student-grades" element={<StudentGrades />} />
     <Route path="/fees" element={<Fees />} />
     <Route path="/student-fees" element={<StudentFees />} />

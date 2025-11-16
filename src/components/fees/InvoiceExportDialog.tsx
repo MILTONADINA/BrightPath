@@ -117,7 +117,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
         query = query.lte("created_at", endOfDay.toISOString());
       }
       if (validated.status) {
-        query = query.eq("status", validated.status as unknown);
+        query = query.eq("status", validated.status);
       }
       if (validated.termId) {
         query = query.eq("term_id", validated.termId);

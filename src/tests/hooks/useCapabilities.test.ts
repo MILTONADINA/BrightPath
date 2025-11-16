@@ -21,8 +21,8 @@ describe('useCapabilities Hook', () => {
   describe('canAccessRoute', () => {
     it('should allow platform_admin to access platform routes', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as unknown,
-        profile: { tenant_id: 'tenant1' } as unknown,
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'platform_admin' }],
         isLoading: false,
         hasRole: vi.fn((role) => role === 'platform_admin'),
@@ -44,8 +44,8 @@ describe('useCapabilities Hook', () => {
 
     it('should block platform_admin from school routes', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as unknown,
-        profile: { tenant_id: 'tenant1' } as unknown,
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'platform_admin' }],
         isLoading: false,
         hasRole: vi.fn((role) => role === 'platform_admin'),
@@ -67,8 +67,8 @@ describe('useCapabilities Hook', () => {
 
     it('should allow teacher to access teaching routes', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as unknown,
-        profile: { tenant_id: 'tenant1' } as unknown,
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'teacher' }],
         isLoading: false,
         hasRole: vi.fn((role) => role === 'teacher'),
@@ -91,8 +91,8 @@ describe('useCapabilities Hook', () => {
 
     it('should block teacher from admin routes', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as unknown,
-        profile: { tenant_id: 'tenant1' } as unknown,
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'teacher' }],
         isLoading: false,
         hasRole: vi.fn((role) => role === 'teacher'),
@@ -113,8 +113,8 @@ describe('useCapabilities Hook', () => {
 
     it('should allow parent to access parent routes only', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as unknown,
-        profile: { tenant_id: 'tenant1' } as unknown,
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'parent' }],
         isLoading: false,
         hasRole: vi.fn((role) => role === 'parent'),
@@ -143,8 +143,8 @@ describe('useCapabilities Hook', () => {
   describe('getHomeRoute', () => {
     it('should return platform-admin dashboard for platform_admin', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as unknown,
-        profile: { tenant_id: 'tenant1' } as unknown,
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'platform_admin' }],
         isLoading: false,
         hasRole: vi.fn((role) => role === 'platform_admin'),
@@ -164,8 +164,8 @@ describe('useCapabilities Hook', () => {
 
     it('should return owner dashboard for owner role', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as unknown,
-        profile: { tenant_id: 'tenant1' } as unknown,
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'owner' }],
         isLoading: false,
         hasRole: vi.fn((role) => role === 'owner'),
@@ -185,8 +185,8 @@ describe('useCapabilities Hook', () => {
 
     it('should return standard dashboard for teacher', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as unknown,
-        profile: { tenant_id: 'tenant1' } as unknown,
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'teacher' }],
         isLoading: false,
         hasRole: vi.fn((role) => role === 'teacher'),
@@ -208,8 +208,8 @@ describe('useCapabilities Hook', () => {
   describe('canPerformAction', () => {
     it('should allow admin to create students', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as unknown,
-        profile: { tenant_id: 'tenant1' } as unknown,
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'admin' }],
         isLoading: false,
         hasRole: vi.fn((role) => role === 'admin'),
@@ -229,8 +229,8 @@ describe('useCapabilities Hook', () => {
 
     it('should block teacher from managing staff', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as unknown,
-        profile: { tenant_id: 'tenant1' } as unknown,
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'teacher' }],
         isLoading: false,
         hasRole: vi.fn((role) => role === 'teacher'),
@@ -253,8 +253,8 @@ describe('useCapabilities Hook', () => {
   describe('Multi-role scenarios', () => {
     it('should grant highest permissions when user has multiple roles', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as unknown,
-        profile: { tenant_id: 'tenant1' } as unknown,
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'teacher' }, { role: 'hod' }],
         isLoading: false,
         hasRole: vi.fn((role) => role === 'teacher' || role === 'hod'),
@@ -278,8 +278,8 @@ describe('useCapabilities Hook', () => {
 
     it('should allow standalone principal (admin + principal roles) full access', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as unknown,
-        profile: { tenant_id: 'tenant1' } as unknown,
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'admin' }, { role: 'principal' }],
         isLoading: false,
         hasRole: vi.fn((role) => role === 'admin' || role === 'principal'),
@@ -307,8 +307,8 @@ describe('useCapabilities Hook', () => {
   describe('Edge cases', () => {
     it('should handle user with no roles', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' } as unknown,
-        profile: { tenant_id: 'tenant1' } as unknown,
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
         roles: [],
         isLoading: false,
         hasRole: vi.fn(() => false),

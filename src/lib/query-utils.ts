@@ -161,7 +161,8 @@ export function applyQueryLimit<T>(
 ): T {
   const config = getConfig();
   const limit = customLimit || config.database.queryLimit;
-  return (query as unknown).limit(limit) as T;
+  type QueryWithLimit = { limit: (n: number) => T };
+  return (query as QueryWithLimit).limit(limit);
 }
 
 /**
@@ -176,7 +177,8 @@ export function applyPagination<T>(
   const safePageSize = Math.min(pageSize, config.pagination.maxPageSize);
   const start = (page - 1) * safePageSize;
   const end = start + safePageSize - 1;
-  return (query as unknown).range(start, end) as T;
+  type QueryWithRange = { range: (start: number, end: number) => T };
+  return (query as QueryWithRange).range(start, end);
 }
 
 /**
@@ -187,7 +189,8 @@ export function applyOrdering<T>(
   column: string,
   ascending: boolean = false
 ): T {
-  return (query as unknown).order(column, { ascending }) as T;
+  type QueryWithOrder = { order: (column: string, options?: { ascending?: boolean }) => T };
+  return (query as QueryWithOrder).order(column, { ascending });
 }
 
 /**

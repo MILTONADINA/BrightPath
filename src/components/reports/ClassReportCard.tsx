@@ -121,7 +121,7 @@ export function ClassReportCard() {
         .in("id", assessmentIds)
         .eq("term_id", selectedTerm);
 
-      const assessments = (assessResult.data || []) as unknown as AssessmentRow[];
+      const assessments = (assessResult.data || []) as AssessmentRow[];
       const assessmentMap = new Map(assessments.map(a => [a.id, a]));
 
       // Enrich grades with assessment data

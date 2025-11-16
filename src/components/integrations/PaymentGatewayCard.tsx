@@ -69,7 +69,7 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
 
       if (settings?.id) {
         const updatePayload: PaymentGatewayUpdate = {
-          config: data.config as unknown as Database["public"]["Tables"]["payment_gateways"]["Row"]["config"],
+          config: data.config as Database["public"]["Tables"]["payment_gateways"]["Row"]["config"],
           is_active: data.is_enabled,
           is_test_mode: (data.config.is_sandbox as boolean) ?? true,
         };
@@ -83,7 +83,7 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
         const insertPayload: PaymentGatewayInsert = {
           tenant_id: profile.tenant_id,
           provider: gateway.key,
-          config: data.config as unknown as Database["public"]["Tables"]["payment_gateways"]["Row"]["config"],
+          config: data.config as Database["public"]["Tables"]["payment_gateways"]["Row"]["config"],
           is_active: data.is_enabled,
           is_test_mode: (data.config.is_sandbox as boolean) ?? true,
         };

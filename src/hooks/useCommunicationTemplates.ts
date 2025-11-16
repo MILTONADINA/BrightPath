@@ -28,7 +28,7 @@ export function useCommunicationTemplates() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data as unknown as CommunicationTemplate[];
+      return (data || []) as CommunicationTemplate[];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -44,7 +44,7 @@ export function useCommunicationTemplates() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data as unknown as MessageApproval[];
+      return (data || []) as MessageApproval[];
     },
     enabled: !!profile?.tenant_id,
   });

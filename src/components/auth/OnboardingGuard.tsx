@@ -37,7 +37,16 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     }
 
     if (!isLoading && shouldRedirect && redirectPath) {
-      navigate(redirectPath, { replace: true });
+      try {
+        navigate(redirectPath, { replace: true });
+      } catch (error) {
+        // Silently handle navigation errors to prevent console errors
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.error('[OnboardingGuard] Navigation error:', error);
+        }).catch(() => {
+          // Silently fail if logger unavailable
+        });
+      }
     }
   }, [isLoading, shouldRedirect, redirectPath, location.pathname, navigate]);
 

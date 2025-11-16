@@ -3,13 +3,13 @@ import { supabase } from '@/integrations/supabase/client.ts';
 
 /**
  * Bulk Import Pipeline Tests
- * 
+ *
  * CRITICAL REQUIREMENT: Bulk import must be:
  * - Idempotent (same file = same result)
  * - Concurrent-safe (one import at a time per entity)
  * - Validated (row-level errors with clear messages)
  * - Recoverable (errors-only CSV for fixing & re-upload)
- * 
+ *
  * These tests verify:
  * 1. Dry-run validation catches errors before commit
  * 2. Idempotency prevents duplicate imports
@@ -179,7 +179,7 @@ describe('Bulk Import Pipeline', () => {
     it('should prevent overlapping imports for same entity type', async () => {
       // Note: This test requires actual concurrent execution
       // In a real test environment, you'd use Promise.all()
-      
+
       const testUser = 'test-user-id';
       const testTenant = 'test-tenant-id';
 
@@ -190,7 +190,7 @@ describe('Bulk Import Pipeline', () => {
         p_user_id: testUser
       });
 
-      expect((lock1 as unknown).success).toBe(true);
+      expect((lock1 as { success?: boolean }).success).toBe(true);
 
       // Try to acquire again (should fail)
       const { data: lock2 } = await supabase.rpc('acquire_import_lock', {
@@ -199,8 +199,8 @@ describe('Bulk Import Pipeline', () => {
         p_user_id: testUser
       });
 
-      expect((lock2 as unknown).success).toBe(false);
-      expect((lock2 as unknown).error).toContain('in progress');
+      expect((lock2 as { success?: boolean; error?: string }).success).toBe(false);
+      expect((lock2 as { success?: boolean; error?: string }).error).toContain('in progress');
 
       // Release lock
       await supabase.rpc('release_import_lock', {
@@ -228,8 +228,8 @@ describe('Bulk Import Pipeline', () => {
         p_user_id: testUser
       });
 
-      expect((lock1 as unknown).success).toBe(true);
-      expect((lock2 as unknown).success).toBe(true);
+      expect((lock1 as { success?: boolean }).success).toBe(true);
+      expect((lock2 as { success?: boolean }).success).toBe(true);
 
       // Cleanup
       await supabase.rpc('release_import_lock', {
@@ -326,14 +326,14 @@ describe('Bulk Import Pipeline', () => {
 
 /**
  * Integration Test Guide
- * 
+ *
  * To run full integration tests:
- * 
+ *
  * 1. Set up test environment with Supabase test instance
  * 2. Seed test data (students, staff with known IDs)
  * 3. Run tests: npm test src/tests/import/bulk-import.test.ts
  * 4. Cleanup test data after run
- * 
+ *
  * Manual Testing Checklist:
  * - [ ] Upload valid CSV → All rows imported
  * - [ ] Upload CSV with errors → Dry-run shows errors

@@ -72,7 +72,7 @@ export function useStaff() {
         })
       );
 
-      return staffWithDetails as unknown as StaffMember[];
+      return staffWithDetails as StaffMember[];
     },
     enabled: !!profile?.school_id,
   });

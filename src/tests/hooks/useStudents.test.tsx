@@ -30,7 +30,7 @@ describe('useStudents Hook', () => {
     });
   });
 
-   
+
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
@@ -49,7 +49,7 @@ describe('useStudents Hook', () => {
         }),
       };
 
-      vi.mocked(supabase.from).mockReturnValue(mockSupabase as unknown);
+      vi.mocked(supabase.from).mockReturnValue(mockSupabase as ReturnType<typeof supabase.from>);
 
       // Test setup
       expect(mockSupabase.select).toBeDefined();

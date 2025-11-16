@@ -26,7 +26,7 @@ export function useMFASettings() {
         .single();
 
       if (error && error.code !== "PGRST116") throw error;
-      return data as unknown as MFASettings | null;
+      return data as MFASettings | null;
     },
   });
 

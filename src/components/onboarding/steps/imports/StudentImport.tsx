@@ -125,13 +125,30 @@ export function StudentImport({
 
     return lines.slice(1).map((line, index) => {
       const values = line.split(",");
-      const row: Record<string, string> = { row: String(index + 2) }; // +2 because row 1 is headers and we're 0-indexed
+      const row: ParsedStudent = {
+        row: String(index + 2), // +2 because row 1 is headers and we're 0-indexed
+        full_name: "",
+        email: "",
+        phone: "",
+        date_of_birth: "",
+        gender: "",
+        admission_number: "",
+        admission_date: "",
+        guardian_name: "",
+        guardian_phone: "",
+        guardian_email: "",
+        guardian_relationship: "",
+        medical_info: "",
+      };
 
       headers.forEach((header, i) => {
-        row[header] = values[i]?.trim() || "";
+        const value = values[i]?.trim() || "";
+        if (header in row) {
+          (row as Record<string, string>)[header] = value;
+        }
       });
 
-      return row as unknown as ParsedStudent;
+      return row;
     });
   };
 
@@ -144,7 +161,7 @@ export function StudentImport({
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
           const workbook = XLSX.read(data, { type: 'array' });
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as unknown[][];
+          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as (string | number | boolean | null)[][];
 
           if (jsonData.length < 2) {
             reject(new Error('Excel file must contain headers and at least one data row'));
@@ -153,11 +170,28 @@ export function StudentImport({
 
           const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
           const parsed = jsonData.slice(1).map((values: unknown[], index: number) => {
-            const row: Record<string, string> = { row: String(index + 2) };
+            const row: ParsedStudent = {
+              row: String(index + 2),
+              full_name: "",
+              email: "",
+              phone: "",
+              date_of_birth: "",
+              gender: "",
+              admission_number: "",
+              admission_date: "",
+              guardian_name: "",
+              guardian_phone: "",
+              guardian_email: "",
+              guardian_relationship: "",
+              medical_info: "",
+            };
             headers.forEach((header: string, i: number) => {
-              row[header] = values[i] ? String(values[i]).trim() : "";
+              const value = values[i] ? String(values[i]).trim() : "";
+              if (header in row) {
+                (row as Record<string, string>)[header] = value;
+              }
             });
-            return row as unknown as ParsedStudent;
+            return row;
           });
 
           resolve(parsed);
@@ -300,7 +334,7 @@ export function StudentImport({
 
           const { error: profileError, data: profileData } = await supabase
             .from("profiles")
-            .insert([profileInsert as unknown])
+            .insert([profileInsert])
             .select()
             .single();
 

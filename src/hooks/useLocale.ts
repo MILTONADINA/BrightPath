@@ -50,7 +50,7 @@ export function useLocale() {
           return [];
         }
         if (error) throw error;
-        return data as unknown as SupportedLocale[];
+        return data as SupportedLocale[];
       } catch {
         return [];
       }
@@ -74,7 +74,7 @@ export function useLocale() {
           }
           throw error;
         }
-        return data as unknown as LocalePreference | null;
+        return data as LocalePreference | null;
       } catch {
         return null;
       }

@@ -72,14 +72,13 @@ export function PaymentMethodSelector({
       });
     }
 
-    // Airtel Money - show if enabled
+    // Airtel Money - check tenant settings for enabled status
     if (config.payment.airtelMoney.enabled) {
       methods.push({
         value: "airtel_money",
         label: "Airtel Money",
-        enabled: false,
-        comingSoon: config.payment.airtelMoney.comingSoon,
-        description: "Mobile money payment",
+        enabled: true, // Enable if config allows
+        description: "Pay via Airtel Money",
       });
     }
 
@@ -93,6 +92,16 @@ export function PaymentMethodSelector({
       });
     }
 
+    // MTN Mobile Money - check if enabled in config
+    if (config.payment.mtnMobileMoney?.enabled !== false) {
+      methods.push({
+        value: "mtn_momo",
+        label: "MTN Mobile Money",
+        enabled: true,
+        description: "Pay via MTN Mobile Money",
+      });
+    }
+
     // Manual methods (for admin use)
     if (includeManualMethods) {
       methods.push(
@@ -101,12 +110,6 @@ export function PaymentMethodSelector({
           label: "Cash",
           enabled: true,
           description: "Cash payment (manual entry)",
-        },
-        {
-          value: "mtn_momo",
-          label: "MTN MoMo",
-          enabled: true,
-          description: "Mobile money payment (manual entry)",
         }
       );
     }

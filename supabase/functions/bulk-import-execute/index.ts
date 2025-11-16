@@ -180,11 +180,12 @@ serve(async (req) => {
           }
         } catch (error) {
           result.failed++;
+          const errorMessage = error instanceof Error ? error.message : typeof error === 'string' ? error : 'Unknown error';
           result.errors.push({
             row: rowNum,
-            message: error.message || 'Unknown error'
+            message: errorMessage
           });
-          logger("serve").error(`Row ${rowNum} failed:`, error.message);
+          logger("serve").error(`Row ${rowNum} failed:`, errorMessage);
         }
       }
     }
@@ -220,7 +221,8 @@ serve(async (req) => {
     });
   } catch (error) {
     logger("serve").error('Import execution error:', error);
-    return new Response(JSON.stringify({ error: error?.message || 'Import failed' }), {
+    const errorMessage = error instanceof Error ? error.message : typeof error === 'string' ? error : 'Import failed';
+    return new Response(JSON.stringify({ error: errorMessage }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

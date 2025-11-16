@@ -41,7 +41,7 @@ export function useNetworkAnalytics(
       });
 
       if (error) throw error;
-      return data as unknown as NetworkAnalytics;
+      return data as NetworkAnalytics;
     },
     enabled: !!organizationId && !!profile,
     staleTime: 5 * 60 * 1000, // 5 minutes

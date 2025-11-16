@@ -25,7 +25,9 @@ import {
   Send,
   AlertCircle,
   Clock,
+  XCircle,
 } from "lucide-react";
+import { GradeRejectionDialog } from "./GradeRejectionDialog";
 
 type GradeStatus =
   | "draft"
@@ -42,12 +44,14 @@ interface GradeWorkflowActionsProps {
   onStatusChange?: () => void;
 }
 
+import { LucideIcon } from "lucide-react";
+
 const STATUS_CONFIG: Record<
   GradeStatus,
   {
     label: string;
     color: string;
-    icon: unknown;
+    icon: LucideIcon;
     description: string;
   }
 > = {
@@ -95,6 +99,7 @@ export function GradeWorkflowActions({
     useRoleHierarchy();
 
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [rejectionDialogOpen, setRejectionDialogOpen] = useState(false);
   const [comments, setComments] = useState("");
   const [nextAction, setNextAction] = useState<{
     status: GradeStatus;
@@ -109,7 +114,16 @@ export function GradeWorkflowActions({
       newStatus: GradeStatus;
       comments: string;
     }) => {
-      const updateData: Record<string, unknown> = { grade_status: newStatus };
+      const updateData: {
+        grade_status: GradeStatus;
+        submitted_at?: string;
+        hod_verified_at?: string;
+        hod_comments?: string;
+        exam_verified_at?: string;
+        exam_comments?: string;
+        released_at?: string;
+        release_comments?: string;
+      } = { grade_status: newStatus };
 
       // Set appropriate timestamp and comment fields
       if (newStatus === "submitted") {
@@ -171,8 +185,8 @@ export function GradeWorkflowActions({
       status: GradeStatus;
       label: string;
       description: string;
-      variant: unknown;
-      icon: unknown;
+      variant: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
+      icon: LucideIcon;
       canPerform: boolean;
     }> = [];
 
@@ -196,6 +210,14 @@ export function GradeWorkflowActions({
         icon: CheckCircle2,
         canPerform: isHODOfDepartment(departmentId),
       });
+      actions.push({
+        status: "draft",
+        label: "Reject",
+        description: "Reject and return to teacher",
+        variant: "destructive",
+        icon: XCircle,
+        canPerform: isHODOfDepartment(departmentId),
+      });
     }
 
     if (currentStatus === "hod_verified") {
@@ -205,6 +227,14 @@ export function GradeWorkflowActions({
         description: "Verify as Exam Officer",
         variant: "default",
         icon: ShieldCheck,
+        canPerform: hasRole("exam_officer") || canVerifyGrades(),
+      });
+      actions.push({
+        status: "draft",
+        label: "Reject",
+        description: "Reject and return to teacher",
+        variant: "destructive",
+        icon: XCircle,
         canPerform: hasRole("exam_officer") || canVerifyGrades(),
       });
     }
@@ -225,7 +255,7 @@ export function GradeWorkflowActions({
 
   const availableActions = getAvailableActions();
   const config = STATUS_CONFIG[currentStatus];
-  const IconComponent = config.icon as React.ElementType;
+  const IconComponent = config.icon;
 
   return (
     <div className="space-y-4">
@@ -242,13 +272,20 @@ export function GradeWorkflowActions({
       {availableActions.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {availableActions.map((action) => {
-            const ActionIconComponent = action.icon as React.ElementType;
+            const ActionIconComponent = action.icon;
+            const isReject = action.label === "Reject";
             return (
               <Button
                 key={action.status}
-                onClick={() => openDialog(action.status, action.label)}
+                onClick={() => {
+                  if (isReject) {
+                    setRejectionDialogOpen(true);
+                  } else {
+                    openDialog(action.status, action.label);
+                  }
+                }}
                 disabled={!action.canPerform || statusMutation.isPending}
-                variant={action.variant as "default" | "destructive" | "outline" | "secondary" | "ghost" | "link"}
+                variant={action.variant}
                 size="sm"
               >
                 <ActionIconComponent className="h-4 w-4 mr-2" />
@@ -302,6 +339,16 @@ export function GradeWorkflowActions({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <GradeRejectionDialog
+        open={rejectionDialogOpen}
+        onClose={() => setRejectionDialogOpen(false)}
+        assessmentId={assessmentId}
+        onReject={() => {
+          queryClient.invalidateQueries({ queryKey: ["assessments"] });
+          onStatusChange?.();
+        }}
+      />
     </div>
   );
 }

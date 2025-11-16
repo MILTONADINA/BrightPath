@@ -56,7 +56,7 @@ export const OWNER_ONBOARDING_STEPS: OnboardingStepConfig[] = [
     description: "Customize your organization's appearance",
     skippable: true,
     skipReason: "Using default branding",
-    component: null as unknown,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
   {
     id: "group_config",
@@ -64,7 +64,7 @@ export const OWNER_ONBOARDING_STEPS: OnboardingStepConfig[] = [
     description: "Configure your schools for accurate pricing",
     skippable: true,
     skipReason: "Will configure schools later",
-    component: null as unknown,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
   {
     id: "billing",
@@ -72,7 +72,7 @@ export const OWNER_ONBOARDING_STEPS: OnboardingStepConfig[] = [
     description: "Select your plan and set up payment",
     skippable: true,
     skipReason: "Will set up billing later",
-    component: null as unknown,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
   {
     id: "integrations",
@@ -80,7 +80,7 @@ export const OWNER_ONBOARDING_STEPS: OnboardingStepConfig[] = [
     description: "Connect M-Pesa, SMS, WhatsApp, and Email",
     skippable: true,
     skipReason: "Will integrate later",
-    component: null as unknown,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
   {
     id: "import",
@@ -88,7 +88,7 @@ export const OWNER_ONBOARDING_STEPS: OnboardingStepConfig[] = [
     description: "Import students, staff, and courses",
     skippable: true,
     skipReason: "No bulk data to import",
-    component: null as unknown,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
   {
     id: "roles",
@@ -96,7 +96,7 @@ export const OWNER_ONBOARDING_STEPS: OnboardingStepConfig[] = [
     description: "Set up permissions and invite team members",
     skippable: true,
     skipReason: "Will invite manually",
-    component: null as unknown,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
   {
     id: "policies",
@@ -104,7 +104,7 @@ export const OWNER_ONBOARDING_STEPS: OnboardingStepConfig[] = [
     description: "Configure grading, fees, and attendance",
     skippable: true,
     skipReason: "Using system defaults",
-    component: null as unknown,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
   {
     id: "templates",
@@ -112,7 +112,15 @@ export const OWNER_ONBOARDING_STEPS: OnboardingStepConfig[] = [
     description: "Set up SMS, WhatsApp, and Email templates",
     skippable: true,
     skipReason: "Will customize later",
-    component: null as unknown,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
+  },
+  {
+    id: "academic_structure",
+    name: "Academic Structure",
+    description: "Set up academic years, terms, programs, classes, and courses",
+    skippable: true,
+    skipReason: "Will set up academic structure later",
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
 ];
 
@@ -122,28 +130,28 @@ export const END_USER_ONBOARDING_STEPS: OnboardingStepConfig[] = [
     name: "Activation",
     description: "Verify your account",
     skippable: false,
-    component: null as unknown,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
   {
     id: "identity",
     name: "Identity",
     description: "Set up password and MFA",
     skippable: false,
-    component: null as unknown,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
   {
     id: "profile",
     name: "Profile Basics",
     description: "Complete your profile information",
     skippable: false,
-    component: null as unknown,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
   {
     id: "consent",
     name: "Consent",
     description: "Review and accept policies",
     skippable: false,
-    component: null as unknown,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
   {
     id: "preferences",
@@ -151,7 +159,7 @@ export const END_USER_ONBOARDING_STEPS: OnboardingStepConfig[] = [
     description: "Set notification and accessibility preferences",
     skippable: true,
     skipReason: "Using defaults",
-    component: null as unknown,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
   {
     id: "tour",
@@ -159,6 +167,6 @@ export const END_USER_ONBOARDING_STEPS: OnboardingStepConfig[] = [
     description: "Learn how to use the platform",
     skippable: true,
     skipReason: "Already familiar",
-    component: null as unknown,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
 ];

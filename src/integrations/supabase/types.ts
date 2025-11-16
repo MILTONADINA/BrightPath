@@ -7041,6 +7041,12 @@ export type Database = {
           limit_value: number
         }[]
       }
+      get_user_organizations: {
+        Args: { _user_id: string }
+        Returns: {
+          org_id: string
+        }[]
+      }
       get_user_tenant: { Args: { _user_id: string }; Returns: string }
       has_delegated_permission: {
         Args: {
@@ -7088,7 +7094,15 @@ export type Database = {
         Returns: boolean
       }
       is_org_admin: {
-        Args: { p_org_id: string; p_user_id: string }
+        Args: { _org_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_org_billing: {
+        Args: { _org_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_org_member: {
+        Args: { _org_id: string; _user_id: string }
         Returns: boolean
       }
       mark_email_used: { Args: { p_email: string }; Returns: undefined }

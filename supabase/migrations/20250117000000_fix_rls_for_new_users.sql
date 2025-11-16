@@ -133,8 +133,8 @@ BEGIN
       v_organization_id,
       p_country_code,
       p_currency,
-      CASE 
-        WHEN p_school_type::text IN ('primary', 'secondary', 'tertiary', 'mixed') 
+      CASE
+        WHEN p_school_type::text IN ('primary', 'secondary', 'tertiary', 'mixed')
         THEN p_school_type::institution_level
         ELSE 'secondary'::institution_level
       END
@@ -171,12 +171,34 @@ BEGIN
   END;
 
   -- Assign both owner and admin roles WITH tenant_id populated
+  -- Use idempotent inserts to avoid conflicts if roles already exist
   BEGIN
-    INSERT INTO public.user_roles (user_id, tenant_id, school_id, role)
-    VALUES 
-      (v_user_id, v_tenant_id, v_school_id, 'owner'::app_role),
-      (v_user_id, v_tenant_id, v_school_id, 'admin'::app_role)
-    ON CONFLICT DO NOTHING;
+    -- Insert owner role (if not exists)
+    -- Check if role already exists before inserting
+    IF NOT EXISTS (
+      SELECT 1 FROM public.user_roles
+      WHERE user_id = v_user_id
+        AND tenant_id = v_tenant_id
+        AND school_id = v_school_id
+        AND role = 'owner'::app_role
+        AND (department_id IS NULL OR department_id = '00000000-0000-0000-0000-000000000000'::uuid)
+    ) THEN
+      INSERT INTO public.user_roles (user_id, tenant_id, school_id, role)
+      VALUES (v_user_id, v_tenant_id, v_school_id, 'owner'::app_role);
+    END IF;
+
+    -- Insert admin role (if not exists)
+    IF NOT EXISTS (
+      SELECT 1 FROM public.user_roles
+      WHERE user_id = v_user_id
+        AND tenant_id = v_tenant_id
+        AND school_id = v_school_id
+        AND role = 'admin'::app_role
+        AND (department_id IS NULL OR department_id = '00000000-0000-0000-0000-000000000000'::uuid)
+    ) THEN
+      INSERT INTO public.user_roles (user_id, tenant_id, school_id, role)
+      VALUES (v_user_id, v_tenant_id, v_school_id, 'admin'::app_role);
+    END IF;
   EXCEPTION WHEN OTHERS THEN
     RAISE EXCEPTION 'Failed to assign roles: %', SQLERRM;
   END;

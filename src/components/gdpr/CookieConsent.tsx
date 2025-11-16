@@ -79,7 +79,7 @@ export function CookieConsent() {
     if (!prefs.analytics) {
       // Disable analytics tracking
       if (typeof window !== 'undefined') {
-        (window as unknown as Record<string, unknown>)['ga-disable'] = true;
+        (window as { 'ga-disable'?: boolean })['ga-disable'] = true;
       }
     }
 

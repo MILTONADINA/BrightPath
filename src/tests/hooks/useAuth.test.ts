@@ -31,12 +31,12 @@ describe('useAuth Context', () => {
       };
 
       vi.mocked(supabase.auth.signUp).mockResolvedValue({
-        data: mockAuthData as unknown,
+        data: mockAuthData,
         error: null,
       });
 
       vi.mocked(supabase.auth.getSession).mockResolvedValue({
-        data: { session: mockAuthData.session as unknown },
+        data: { session: mockAuthData.session },
         error: null,
       });
 
@@ -53,8 +53,8 @@ describe('useAuth Context', () => {
     it('should sign in existing user successfully', async () => {
       vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
         data: {
-          user: { id: 'user1', email: 'test@example.com' } as unknown,
-          session: { access_token: 'token123' } as unknown,
+          user: { id: 'user1', email: 'test@example.com' },
+          session: { access_token: 'token123' },
         },
         error: null,
       });
@@ -66,7 +66,7 @@ describe('useAuth Context', () => {
     it('should handle sign in errors', async () => {
       vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
         data: { user: null, session: null },
-        error: { message: 'Invalid credentials' } as unknown,
+        error: { message: 'Invalid credentials' },
       });
 
       // Test demonstrates error handling expectation

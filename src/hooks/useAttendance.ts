@@ -56,27 +56,60 @@ export function useAttendanceSessions(
     queryFn: async () => {
       if (!profile?.school_id) return [];
 
-      const { data, error } = await supabase.rpc('get_sessions_with_counts', {
-        p_school_id: profile.school_id,
-        p_class_section_id: classSectionId || null,
-        p_date: date || null,
-      });
+      // Get sessions directly instead of using RPC (which may not exist)
+      let query = supabase
+        .from("attendance_sessions")
+        .select(`
+          *,
+          class_sections!inner(
+            name,
+            programs!inner(
+              school_id,
+              name
+            )
+          ),
+          courses(name, code)
+        `)
+        .eq("class_sections.programs.school_id", profile.school_id);
+
+      if (classSectionId) {
+        query = query.eq("class_section_id", classSectionId);
+      }
+
+      if (date) {
+        query = query.eq("date", date);
+      }
+
+      const { data: sessions, error } = await query.order("date", { ascending: false });
 
       if (error) throw error;
 
-      return (data || []).map(session => ({
-        id: session.session_id,
-        date: session.session_date,
-        session_type: session.session_type,
-        class_sections: { name: session.class_name },
-        courses: { name: session.course_name },
-        _count: {
-          records: session.total_records,
-          present: session.present_count,
-          absent: session.absent_count,
-          late: session.late_count,
-        },
-      })) as AttendanceSessionWithDetails[];
+      // Get counts for each session
+      const sessionsWithCounts = await Promise.all(
+        (sessions || []).map(async (session) => {
+          const { data: records } = await supabase
+            .from("attendance_records")
+            .select("status")
+            .eq("session_id", session.id);
+
+          const totalRecords = records?.length || 0;
+          const present = records?.filter(r => r.status === "present").length || 0;
+          const absent = records?.filter(r => r.status === "absent").length || 0;
+          const late = records?.filter(r => r.status === "late").length || 0;
+
+          return {
+            ...session,
+            _count: {
+              records: totalRecords,
+              present,
+              absent,
+              late,
+            },
+          } as AttendanceSessionWithDetails;
+        })
+      );
+
+      return sessionsWithCounts;
     },
     enabled: !!profile?.school_id,
   });
@@ -197,7 +230,7 @@ export function useAttendanceRecords(sessionId: string) {
         .order("created_at", { ascending: true });
 
       if (error) throw error;
-      return data as unknown as AttendanceRecordWithDetails[];
+      return (data || []) as AttendanceRecordWithDetails[];
     },
     enabled: !!sessionId,
   });
@@ -507,5 +540,62 @@ export function useSchoolAttendanceStats(date?: string) {
       };
     },
     enabled: !!profile?.school_id,
+  });
+}
+
+/**
+ * Get attendance statistics for a specific teacher
+ */
+export function useTeacherAttendanceStats(teacherId: string) {
+  return useQuery({
+    queryKey: ["teacher_attendance_stats", teacherId],
+    queryFn: async () => {
+      if (!teacherId) return null;
+
+      // Get sessions where this teacher is assigned
+      const { data: sessions, error: sessionsError } = await supabase
+        .from("attendance_sessions")
+        .select("id, date")
+        .eq("teacher_id", teacherId)
+        .gte("date", new Date(new Date().setDate(new Date().getDate() - 30)).toISOString().split("T")[0])
+        .order("date", { ascending: false });
+
+      if (sessionsError) throw sessionsError;
+
+      if (!sessions || sessions.length === 0) {
+        return {
+          totalSessions: 0,
+          pendingSessions: 0,
+          markedSessions: 0,
+          attendanceRate: 0,
+        };
+      }
+
+      const today = new Date().toISOString().split("T")[0];
+
+      // Count sessions that need marking (today's sessions without records)
+      const { data: todaySessions } = await supabase
+        .from("attendance_sessions")
+        .select("id")
+        .eq("teacher_id", teacherId)
+        .eq("date", today);
+
+      const todaySessionIds = todaySessions?.map(s => s.id) || [];
+      const { data: todayRecords } = await supabase
+        .from("attendance_records")
+        .select("session_id")
+        .in("session_id", todaySessionIds)
+        .limit(1);
+
+      const pendingSessions = todaySessionIds.length - ((todayRecords && todayRecords.length > 0) ? 1 : 0);
+
+      return {
+        totalSessions: sessions.length,
+        pendingSessions: Math.max(0, pendingSessions),
+        markedSessions: sessions.length - pendingSessions,
+        attendanceRate: sessions.length > 0 ? ((sessions.length - pendingSessions) / sessions.length) * 100 : 0,
+      };
+    },
+    enabled: !!teacherId,
   });
 }

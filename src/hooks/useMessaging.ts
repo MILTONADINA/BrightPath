@@ -51,7 +51,7 @@ export function useMessaging() {
         .eq("tenant_id", profile?.tenant_id ?? "");
 
       if (error) throw error;
-      return data as unknown as MessageChannel[];
+      return data as MessageChannel[];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -65,7 +65,7 @@ export function useMessaging() {
         .eq("user_id", profile?.id ?? "");
 
       if (error) throw error;
-      return data as unknown as MessageOptIn[];
+      return data as MessageOptIn[];
     },
     enabled: !!profile?.id,
   });
@@ -108,7 +108,7 @@ export function useMessaging() {
       .eq("message_id", messageId);
 
     if (error) throw error;
-    return data as unknown as MessageDelivery[];
+    return data as MessageDelivery[];
   };
 
   return {

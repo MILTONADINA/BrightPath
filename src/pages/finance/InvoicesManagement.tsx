@@ -1,26 +1,63 @@
+/**
+ * Finance Invoice Creation Flow
+ * Matches specification: Student selection (single/bulk), fee items, terms & due date,
+ * generate invoices, send notifications option, print option
+ */
+
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
-import { Search, Receipt, DollarSign, AlertCircle, CheckCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { Search, Receipt, DollarSign, FileText, Users, Plus, Printer, Mail, Send } from "lucide-react";
 import InvoicesTable from "@/components/finance/InvoicesTable";
 import PaymentsTable from "@/components/finance/PaymentsTable";
-import CreateInvoiceDialog from "@/components/finance/CreateInvoiceDialog";
+import { CreateInvoiceDialog } from "@/components/fees/InvoiceDialog";
+import { BulkInvoiceDialog } from "@/components/fees/BulkInvoiceDialog";
 import FinanceStats from "@/components/finance/FinanceStats";
+import { useStudents } from "@/hooks/useStudents";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function InvoicesManagement() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
+  const { data: students } = useStudents();
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="space-y-6">
+      <PageHeader
+        title="Fee Management & Invoicing"
+        description="Manage student fees, invoices, and payment records"
+      />
+
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Fee Management & Invoicing</h1>
-          <p className="text-muted-foreground">
-            Manage student fees, invoices, and payment records
-          </p>
+        <div className="flex gap-2">
+          <Button onClick={() => setCreateDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Create Invoice
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <Users className="mr-2 h-4 w-4" />
+                Bulk Actions
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onClick={() => setBulkDialogOpen(true)}>
+                <FileText className="mr-2 h-4 w-4" />
+                Bulk Generate Invoices
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-        <CreateInvoiceDialog />
       </div>
 
       <FinanceStats />
@@ -39,14 +76,16 @@ export default function InvoicesManagement() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Search</CardTitle>
-            <div className="relative">
+            <div className="flex items-center justify-between">
+              <CardTitle>Search</CardTitle>
+            </div>
+            <div className="relative mt-4">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search by student name, invoice number..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                className="pl-10 min-h-[44px]"
               />
             </div>
           </CardHeader>
@@ -60,6 +99,21 @@ export default function InvoicesManagement() {
           </CardContent>
         </Card>
       </Tabs>
+
+      {/* Create Invoice Dialog */}
+      <CreateInvoiceDialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+      />
+
+      {/* Bulk Invoice Dialog */}
+      {students && (
+        <BulkInvoiceDialog
+          open={bulkDialogOpen}
+          onOpenChange={setBulkDialogOpen}
+          students={students}
+        />
+      )}
     </div>
   );
 }

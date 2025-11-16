@@ -4,19 +4,31 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { CheckCircle2, Sparkles, ArrowRight } from "lucide-react";
+import { CheckCircle2, Sparkles, ArrowRight, Play } from "lucide-react";
 import { prodConsole } from "@/lib/production-logger";
+import { FeatureTour } from "@/components/onboarding/FeatureTour";
 
 export function OnboardingSuccessStep(): JSX.Element {
   const [enableDemoData, setEnableDemoData] = useState(false);
+  const [startTour, setStartTour] = useState(false);
   const navigate = useNavigate();
 
-  const handleComplete = () => {
+  const handleComplete = (skipTour = false) => {
     if (enableDemoData) {
       // In production, trigger demo data creation
       prodConsole.log("Creating demo data...");
     }
+
+    if (!skipTour && startTour) {
+      // Tour will handle navigation
+      return;
+    }
+
     navigate("/dashboard");
+  };
+
+  const handleStartTour = () => {
+    setStartTour(true);
   };
 
   return (
@@ -90,13 +102,53 @@ export function OnboardingSuccessStep(): JSX.Element {
               </ul>
             </div>
 
-            <Button onClick={handleComplete} className="w-full" size="lg">
-              Go to Dashboard
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
+            <div className="flex flex-col gap-2">
+              <Button onClick={handleStartTour} variant="outline" className="w-full" size="lg">
+                <Play className="mr-2 h-4 w-4" />
+                Take Guided Tour
+              </Button>
+              <Button onClick={() => handleComplete(true)} className="w-full" size="lg">
+                Go to Dashboard
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
+
+      {startTour && (
+        <FeatureTour
+          steps={[
+            {
+              target: '[data-tour="dashboard"]',
+              title: "Welcome to Your Dashboard",
+              description: "This is your main control center. Here you'll see key metrics, recent activity, and quick actions.",
+            },
+            {
+              target: '[data-tour="students"]',
+              title: "Manage Students",
+              description: "Add, view, and manage all your students. You can import in bulk or add individually.",
+            },
+            {
+              target: '[data-tour="attendance"]',
+              title: "Mark Attendance",
+              description: "Take attendance quickly and easily. Works offline too!",
+            },
+            {
+              target: '[data-tour="grades"]',
+              title: "Enter Grades",
+              description: "Record student grades and assessments. Grades go through verification before release.",
+            },
+            {
+              target: '[data-tour="finance"]',
+              title: "Manage Finances",
+              description: "Create invoices, record payments, and track fee collection.",
+            },
+          ]}
+          onComplete={() => handleComplete(true)}
+          storageKey="onboarding-tour-completed"
+        />
+      )}
     </div>
   );
 }

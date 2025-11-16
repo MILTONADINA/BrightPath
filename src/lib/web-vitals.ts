@@ -32,8 +32,9 @@ function sendToAnalytics(metric: WebVitalMetric) {
   }
 
   // Send to Sentry for performance monitoring
-  if (typeof window !== 'undefined' && (window as unknown).Sentry) {
-    const Sentry = (window as unknown).Sentry;
+  if (typeof window !== 'undefined' && 'Sentry' in window) {
+    const Sentry = (window as { Sentry?: { setMeasurement?: (name: string, value: number, options?: { unit?: string }) => void; captureMessage?: (message: string, options?: { level?: string; tags?: Record<string, string>; extra?: Record<string, unknown> }) => void } }).Sentry;
+    if (!Sentry) return;
 
     // Use Sentry's performance API for better tracking
     if (Sentry.setMeasurement) {
@@ -71,13 +72,16 @@ function sendToAnalytics(metric: WebVitalMetric) {
   });
 
   // Send to Google Analytics if available
-  if (typeof window !== 'undefined' && (window as unknown).gtag) {
-    (window as unknown).gtag('event', metric.name, {
-      event_category: 'Web Vitals',
-      value: Math.round(metric.name === 'CLS' ? metric.value * 1000 : metric.value),
-      event_label: metric.id,
-      non_interaction: true,
-    });
+  if (typeof window !== 'undefined' && 'gtag' in window) {
+    const gtag = (window as { gtag?: (command: string, eventName: string, params?: Record<string, unknown>) => void }).gtag;
+    if (gtag) {
+      gtag('event', metric.name, {
+        event_category: 'Web Vitals',
+        value: Math.round(metric.name === 'CLS' ? metric.value * 1000 : metric.value),
+        event_label: metric.id,
+        non_interaction: true,
+      });
+    }
   }
 }
 

@@ -52,11 +52,17 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
       }
 
       // Navigate to dashboard or password change
-      if (result.requiresPasswordChange) {
-        navigate("/change-password");
-      } else {
-        onSuccess?.();
-        navigate("/dashboard");
+      try {
+        if (result.requiresPasswordChange) {
+          navigate("/change-password");
+        } else {
+          onSuccess?.();
+          navigate("/dashboard");
+        }
+      } catch (error) {
+        // Silently handle navigation errors to prevent console errors
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error('[UsernameLoginForm] Navigation error:', error);
       }
     } catch (err: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");

@@ -2,6 +2,128 @@
 @tailwind components;
 @tailwind utilities;
 
+/* RTL Support */
+[dir="rtl"] {
+  direction: rtl;
+}
+
+[dir="ltr"] {
+  direction: ltr;
+}
+
+/* High Contrast Mode */
+.high-contrast {
+  --background: 0 0% 100%;
+  --foreground: 0 0% 0%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 0%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 0%;
+  --primary: 221 72% 40%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 14% 90%;
+  --secondary-foreground: 0 0% 0%;
+  --muted: 220 14% 90%;
+  --muted-foreground: 0 0% 0%;
+  --border: 0 0% 0%;
+  --input: 0 0% 0%;
+  --ring: 221 72% 40%;
+  --destructive: 0 78% 45%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 142 70% 30%;
+  --success-foreground: 0 0% 100%;
+  --warning: 38 92% 40%;
+  --warning-foreground: 0 0% 0%;
+}
+
+.dark.high-contrast {
+  --background: 0 0% 0%;
+  --foreground: 0 0% 100%;
+  --card: 0 0% 10%;
+  --card-foreground: 0 0% 100%;
+  --popover: 0 0% 10%;
+  --popover-foreground: 0 0% 100%;
+  --primary: 221 72% 60%;
+  --primary-foreground: 0 0% 0%;
+  --secondary: 220 14% 20%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 220 14% 20%;
+  --muted-foreground: 0 0% 100%;
+  --border: 0 0% 100%;
+  --input: 0 0% 100%;
+  --ring: 221 72% 60%;
+  --destructive: 0 78% 65%;
+  --destructive-foreground: 0 0% 0%;
+  --success: 142 70% 50%;
+  --success-foreground: 0 0% 0%;
+  --warning: 38 92% 60%;
+  --warning-foreground: 0 0% 0%;
+}
+
+/* Text Size Scaling */
+.text-small {
+  font-size: 0.875rem;
+}
+
+.text-small * {
+  font-size: 0.875rem;
+}
+
+.text-medium {
+  font-size: 1rem;
+}
+
+.text-medium * {
+  font-size: 1rem;
+}
+
+.text-large {
+  font-size: 1.125rem;
+}
+
+.text-large * {
+  font-size: 1.125rem;
+}
+
+.text-xlarge {
+  font-size: 1.25rem;
+}
+
+.text-xlarge * {
+  font-size: 1.25rem;
+}
+
+/* Reduced Motion */
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* RTL Layout Adjustments */
+.rtl [class*="ml-"] {
+  margin-left: 0;
+  margin-right: var(--tw-space);
+}
+
+.rtl [class*="mr-"] {
+  margin-right: 0;
+  margin-left: var(--tw-space);
+}
+
+.rtl [class*="pl-"] {
+  padding-left: 0;
+  padding-right: var(--tw-space);
+}
+
+.rtl [class*="pr-"] {
+  padding-right: 0;
+  padding-left: var(--tw-space);
+}
+
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here.
 All colors MUST be HSL.
 */

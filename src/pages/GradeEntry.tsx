@@ -4,6 +4,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Table,
   TableBody,
@@ -13,17 +14,21 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, CheckCircle2, Calculator, FileUp, Download } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle2, Calculator, FileUp, Download, Send, Clock, ShieldCheck, WifiOff, Cloud } from "lucide-react";
 import {
   useAssessment,
   useAssessmentGrades,
   useBulkUpsertGrades,
   calculateLetterGrade,
   useAssessmentStats,
+  useUpdateAssessmentStatus,
 } from "@/hooks/useGrades";
+import { calculateGrade } from "@/lib/grades/autoCalculate";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
+import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { Textarea } from "@/components/ui/textarea";
 import { GradeImportDialog } from "@/components/grades/GradeImportDialog";
+import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
 import { exportAssessmentGrades } from "@/lib/exportUtils";
 import { toast } from "sonner";
 
@@ -38,6 +43,8 @@ const GradeEntry = () => {
   );
   const { data: stats } = useAssessmentStats(assessmentId!);
   const bulkUpsertMutation = useBulkUpsertGrades();
+  const updateStatusMutation = useUpdateAssessmentStatus();
+  const { isOnline, queueOperation, pendingCount } = useOfflineSync();
 
   const [grades, setGrades] = useState<
     Record<
@@ -50,6 +57,7 @@ const GradeEntry = () => {
     >
   >({});
   const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
 
   // Initialize grades from existing data or enrollments
   useEffect(() => {
@@ -83,13 +91,18 @@ const GradeEntry = () => {
     const scoreValue = score === "" ? null : parseFloat(score);
 
     if (scoreValue !== null && assessment?.total_marks) {
-      const letterGrade = calculateLetterGrade(scoreValue, assessment.total_marks);
+      // Calculate percentage
+      const percentage = (scoreValue / assessment.total_marks) * 100;
+
+      // Use auto-calculation for letter grade
+      const { grade } = calculateGrade(percentage);
+
       setGrades({
         ...grades,
         [studentId]: {
           ...grades[studentId],
           score: scoreValue,
-          grade: letterGrade,
+          grade: grade,
         },
       });
     } else {
@@ -114,7 +127,23 @@ const GradeEntry = () => {
     });
   };
 
-  const handleSaveGrades = async () => {
+  // Auto-save draft periodically
+  useEffect(() => {
+    if (!autoSaveEnabled || !assessmentId) return;
+
+    const autoSaveTimer = setInterval(() => {
+      const gradesToSave = Object.entries(grades)
+        .filter(([_, gradeData]) => gradeData.score !== null);
+
+      if (gradesToSave.length > 0) {
+        handleSaveDraft();
+      }
+    }, 30000); // Auto-save every 30 seconds
+
+    return () => clearInterval(autoSaveTimer);
+  }, [grades, autoSaveEnabled, assessmentId]);
+
+  const handleSaveDraft = async () => {
     if (!assessmentId) return;
 
     const gradesToSave = Object.entries(grades)
@@ -128,14 +157,127 @@ const GradeEntry = () => {
       }));
 
     if (gradesToSave.length === 0) {
-      alert("Please enter at least one grade");
+      return; // No grades to save
+    }
+
+    // If offline, queue the operation
+    if (!isOnline) {
+      queueOperation({
+        type: "create",
+        table: "grades",
+        data: gradesToSave,
+      });
+      toast.info("Grades saved offline", {
+        description: "Will sync when back online",
+      });
       return;
     }
 
-    await bulkUpsertMutation.mutateAsync(gradesToSave);
+    try {
+      await bulkUpsertMutation.mutateAsync(gradesToSave);
+
+      // Ensure assessment status is draft
+      if (assessment?.workflow_status !== "draft") {
+        await updateStatusMutation.mutateAsync({
+          id: assessmentId,
+          status: "draft",
+        });
+      }
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      if (!navigator.onLine || (error instanceof Error && error.message?.includes("fetch"))) {
+        queueOperation({
+          type: "create",
+          table: "grades",
+          data: gradesToSave,
+        });
+        toast.info("Network error - saved offline");
+      } else {
+        toast.error(`Failed to save draft: ${errorMessage}`);
+      }
+    }
   };
 
-  const handleImportSuccess = (importedGrades: unknown[]) => {
+  const handleSaveGrades = async (submitForVerification = false) => {
+    if (!assessmentId) return;
+
+    const gradesToSave = Object.entries(grades)
+      .filter(([_, gradeData]) => gradeData.score !== null)
+      .map(([studentId, gradeData]) => ({
+        assessment_id: assessmentId,
+        student_id: studentId,
+        score: gradeData.score!,
+        grade: gradeData.grade,
+        remarks: gradeData.remarks || null,
+      }));
+
+    if (gradesToSave.length === 0) {
+      toast.error("Please enter at least one grade");
+      return;
+    }
+
+    // Check if all students have grades
+    const totalStudents = enrollments?.length || 0;
+    if (gradesToSave.length < totalStudents && submitForVerification) {
+      const confirmed = window.confirm(
+        `You have entered grades for ${gradesToSave.length} out of ${totalStudents} students. Do you want to submit for verification anyway?`
+      );
+      if (!confirmed) return;
+    }
+
+    // If offline, queue the operation
+    if (!isOnline) {
+      queueOperation({
+        type: "create",
+        table: "grades",
+        data: gradesToSave,
+      });
+      if (submitForVerification) {
+        queueOperation({
+          type: "update",
+          table: "assessments",
+          data: {
+            id: assessmentId,
+            workflow_status: "submitted",
+          },
+        });
+      }
+      toast.success("Grades saved offline", {
+        description: "Will sync when back online",
+      });
+      return;
+    }
+
+    try {
+      await bulkUpsertMutation.mutateAsync(gradesToSave);
+
+      if (submitForVerification) {
+        await updateStatusMutation.mutateAsync({
+          id: assessmentId,
+          status: "submitted",
+        });
+        toast.success("Grades submitted for verification", {
+          description: "Awaiting HOD verification",
+        });
+      } else {
+        toast.success("Grades saved successfully");
+      }
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      if (!navigator.onLine || (error instanceof Error && error.message?.includes("fetch"))) {
+        queueOperation({
+          type: "create",
+          table: "grades",
+          data: gradesToSave,
+        });
+        toast.info("Network error - saved offline");
+      } else {
+        toast.error(`Failed to save grades: ${errorMessage}`);
+      }
+    }
+  };
+
+  const handleImportSuccess = (importedGrades: Array<{ student_id: string; score: number; grade?: string; remarks?: string }>) => {
     const newGrades = { ...grades };
 
     importedGrades.forEach((grade) => {
@@ -191,7 +333,15 @@ const GradeEntry = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" onClick={() => navigate("/grades")} aria-label="Go back to grades">
+            <Button variant="outline" size="icon" onClick={() => {
+              try {
+                navigate("/grades");
+              } catch (error) {
+                import("@/lib/production-logger").then(({ prodConsole }) => {
+                  prodConsole.error('[GradeEntry] Navigation error:', error);
+                }).catch(() => {});
+              }
+            }} aria-label="Go back to grades">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
             <div>
@@ -202,6 +352,18 @@ const GradeEntry = () => {
             </div>
           </div>
           <div className="flex gap-2">
+            {!isOnline && (
+              <Badge variant="destructive" className="flex items-center gap-1">
+                <WifiOff className="h-3 w-3" />
+                Offline
+              </Badge>
+            )}
+            {pendingCount > 0 && isOnline && (
+              <Badge variant="secondary" className="flex items-center gap-1">
+                <Cloud className="h-3 w-3" />
+                {pendingCount} pending
+              </Badge>
+            )}
             <Button
               variant="outline"
               onClick={handleExport}
@@ -216,14 +378,106 @@ const GradeEntry = () => {
               disabled={!students.length}
             >
               <FileUp className="mr-2 h-4 w-4" />
-              Import from Excel
+              Import
             </Button>
-            <Button onClick={handleSaveGrades} disabled={bulkUpsertMutation.isPending}>
+            <Button
+              variant="outline"
+              onClick={() => handleSaveGrades(false)}
+              disabled={bulkUpsertMutation.isPending}
+            >
               <Save className="mr-2 h-4 w-4" />
-              {bulkUpsertMutation.isPending ? "Saving..." : "Save All Grades"}
+              {bulkUpsertMutation.isPending ? "Saving..." : "Save Draft"}
             </Button>
+            {assessment?.workflow_status === "draft" && (
+              <Button
+                onClick={() => handleSaveGrades(true)}
+                disabled={bulkUpsertMutation.isPending || updateStatusMutation.isPending}
+              >
+                <Send className="mr-2 h-4 w-4" />
+                {updateStatusMutation.isPending ? "Submitting..." : "Submit for Verification"}
+              </Button>
+            )}
           </div>
         </div>
+
+        {/* Workflow Status */}
+        {assessment && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Workflow Status</CardTitle>
+              <CardDescription>Current status of this assessment</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  {assessment.workflow_status === "draft" && (
+                    <>
+                      <Clock className="h-5 w-5 text-muted-foreground" />
+                      <div>
+                        <p className="font-medium">Draft</p>
+                        <p className="text-sm text-muted-foreground">Grades being entered</p>
+                      </div>
+                    </>
+                  )}
+                  {assessment.workflow_status === "submitted" && (
+                    <>
+                      <Send className="h-5 w-5 text-blue-500" />
+                      <div>
+                        <p className="font-medium">Submitted</p>
+                        <p className="text-sm text-muted-foreground">Awaiting HOD verification</p>
+                      </div>
+                    </>
+                  )}
+                  {assessment.workflow_status === "hod_verified" && (
+                    <>
+                      <CheckCircle2 className="h-5 w-5 text-purple-500" />
+                      <div>
+                        <p className="font-medium">HOD Verified</p>
+                        <p className="text-sm text-muted-foreground">Awaiting Exam Officer verification</p>
+                      </div>
+                    </>
+                  )}
+                  {assessment.workflow_status === "exam_verified" && (
+                    <>
+                      <ShieldCheck className="h-5 w-5 text-orange-500" />
+                      <div>
+                        <p className="font-medium">Exam Verified</p>
+                        <p className="text-sm text-muted-foreground">Awaiting Principal release</p>
+                      </div>
+                    </>
+                  )}
+                  {assessment.workflow_status === "released" && (
+                    <>
+                      <CheckCircle2 className="h-5 w-5 text-green-500" />
+                      <div>
+                        <p className="font-medium">Released</p>
+                        <p className="text-sm text-muted-foreground">Visible to students and parents</p>
+                      </div>
+                    </>
+                  )}
+                </div>
+                {assessment.workflow_status !== "released" && (
+                  <GradeWorkflowActions
+                    assessmentId={assessmentId!}
+                    currentStatus={assessment.workflow_status as GradeStatus}
+                    courseId={assessment.course_id || ""}
+                    departmentId={assessment.courses?.department_id}
+                  />
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Offline Warning */}
+        {!isOnline && (
+          <Alert>
+            <WifiOff className="h-4 w-4" />
+            <AlertDescription>
+              You're currently offline. Your changes will be saved locally and synced automatically when you're back online.
+            </AlertDescription>
+          </Alert>
+        )}
 
         {/* Assessment Info & Stats */}
         <div className="grid gap-4 md:grid-cols-5">

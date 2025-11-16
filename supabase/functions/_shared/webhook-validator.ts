@@ -3,12 +3,25 @@
  */
 
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.44.4";
+import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.44.4";
 import { checkIdempotencyKey, storeIdempotencyKey } from "./idempotency.ts";
 import { verifyHmacSignature } from "./hmac-auth.ts";
-import { Database } from "../../../types/supabase.ts";
 
-type Payment = Database["public"]["Tables"]["payments"]["Row"];
+// Minimal type definitions for edge functions (Deno doesn't have access to frontend types)
+interface Payment {
+  id: string;
+  payment_reference: string;
+  amount: number;
+  status: string;
+  [key: string]: unknown;
+}
+
+interface MpesaPayload {
+  TransID?: string;
+  TransAmount?: string;
+  MSISDN?: string;
+  [key: string]: unknown;
+}
 
 /**
  * Verify webhook signature using HMAC SHA-256
@@ -76,11 +89,18 @@ export function validateWebhookTimestamp(
  * Validate M-Pesa callback payload
  */
 export function validateMpesaCallback(payload: unknown): { valid: boolean; error?: string } {
-  if (!payload.TransID || !payload.TransAmount || !payload.MSISDN) {
+  // Type guard for M-Pesa payload
+  if (typeof payload !== 'object' || payload === null) {
+    return { valid: false, error: 'Invalid payload format' };
+  }
+
+  const mpesaPayload = payload as MpesaPayload;
+
+  if (!mpesaPayload.TransID || !mpesaPayload.TransAmount || !mpesaPayload.MSISDN) {
     return { valid: false, error: 'Missing required M-Pesa fields' };
   }
 
-  const amount = parseFloat(payload.TransAmount);
+  const amount = parseFloat(String(mpesaPayload.TransAmount));
   if (isNaN(amount) || amount <= 0) {
     return { valid: false, error: 'Invalid transaction amount' };
   }
@@ -156,16 +176,17 @@ export async function processWebhook(
       });
     }
 
-    const payload = JSON.parse(body);
-    const idempotencyKey = payload.idempotencyKey ||
-      payload.transactionId ||
+    const payload = JSON.parse(body) as Record<string, unknown>;
+    const idempotencyKey = (payload.idempotencyKey as string) ||
+      (payload.transactionId as string) ||
       `webhook-${provider}-${Date.now()}`;
 
     // 3. Idempotency Check
-    const supabaseClientForIdempotency = createClient<Database>(
+    // Create a generic client for idempotency (idempotency.ts expects IdempotencyDB type)
+    const supabaseClientForIdempotency = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
+    ) as SupabaseClient<{ idempotency_keys: unknown }>;
 
     const idempotencyResult = await checkIdempotencyKey(supabaseClientForIdempotency, idempotencyKey);
     if (idempotencyResult.exists) {
@@ -183,21 +204,29 @@ export async function processWebhook(
     }
 
     // 4. Business Logic (Update Invoice/Payment)
-    const supabaseClient = createClient<Database>(
+    const supabaseClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
     // Find payment record
+    const paymentReference = payload.payment_reference as string | undefined;
+    if (!paymentReference) {
+      return new Response(JSON.stringify({ error: "Missing payment_reference" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
     const { data: payment, error: paymentError } = await supabaseClient
       .from("payments")
       .select("*, invoices(*)")
-      .eq("payment_reference", payload.payment_reference)
+      .eq("payment_reference", paymentReference)
       .single();
 
     if (paymentError || !payment) {
       // Log error but return 200 to prevent retries for non-existent transactions
-      console.error(`[${provider}-webhook] Payment not found for ref:`, payload.payment_reference);
+      console.error(`[${provider}-webhook] Payment not found for ref:`, paymentReference);
       return new Response(JSON.stringify({ status: "payment_not_found" }), {
         status: 200,
         headers: { "Content-Type": "application/json" },

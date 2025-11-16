@@ -24,17 +24,8 @@ export function useWhatsApp() {
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || 'Failed to send WhatsApp message');
 
-      // Track usage after successful send
-      if (profile?.tenant_id && data.success) {
-        const recipients = Array.isArray(params.to) ? params.to.length : 1;
-        try {
-          await incrementUsage(profile.tenant_id, 'whatsapp_sent', recipients);
-        } catch (usageError) {
-          // Log but don't fail the send operation if usage tracking fails
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error("Failed to track WhatsApp usage:", usageError);
-        }
-      }
+      // Usage tracking is handled by the edge function
+      // No need to track here as it's already done server-side
 
       return data;
     },

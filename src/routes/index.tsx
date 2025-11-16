@@ -29,6 +29,8 @@ const ResumeSignup = lazy(() => import("@/pages/ResumeSignup"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const DashboardPage = lazy(() => import("@/pages/Dashboard"));
 const OwnerOnboarding = lazy(() => import("@/pages/OwnerOnboarding"));
+const HelpPage = lazy(() => import("@/pages/Help"));
+const MessageDetailPage = lazy(() => import("@/components/communication/MessageDetailPage"));
 
 // Import CommandMenu at route level to avoid Dialog Portal errors
 import { CommandMenu } from "@/components/navigation/CommandMenu";
@@ -86,6 +88,20 @@ export function AppRoutes() {
           element: <RoleBasedLayout />,
           children: [
             { index: true, element: <Suspense fallback={<LoadingSpinner />}><DashboardPage /></Suspense> },
+          ],
+        },
+        {
+          path: "/help",
+          element: <RoleBasedLayout />,
+          children: [
+            { index: true, element: <Suspense fallback={<LoadingSpinner />}><HelpPage /></Suspense> },
+          ],
+        },
+        {
+          path: "/messages/:messageId",
+          element: <RoleBasedLayout />,
+          children: [
+            { index: true, element: <Suspense fallback={<LoadingSpinner />}><MessageDetailPage /></Suspense> },
           ],
         },
         // Add other protected routes here

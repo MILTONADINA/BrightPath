@@ -10,7 +10,9 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PWAInstallPrompt } from "@/components/pwa/PWAInstallPrompt";
 import { UpdateNotification } from "@/components/pwa/UpdateNotification";
+import { SplashScreen } from "@/components/pwa/SplashScreen";
 import { OfflineIndicator } from "@/components/offline/OfflineIndicator";
+import { AppWrapper } from "@/components/AppWrapper";
 import "@/i18n/config";
 
 const queryClient = new QueryClient({
@@ -20,7 +22,35 @@ const queryClient = new QueryClient({
       gcTime: 600000, // 10 min
       refetchOnWindowFocus: false,
       refetchOnMount: false,
-      retry: 1,
+      retry: (failureCount, error) => {
+        // Don't retry on 4xx errors (client errors)
+        if (error && typeof error === 'object' && 'status' in error) {
+          const status = (error as { status?: number }).status;
+          if (status && status >= 400 && status < 500) {
+            return false;
+          }
+        }
+        // Retry up to 3 times for network/server errors
+        return failureCount < 3;
+      },
+      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+      onError: async (error) => {
+        // Log errors for monitoring
+        if (typeof window !== 'undefined') {
+          const { prodConsole } = await import('@/lib/production-logger');
+          prodConsole.error('Query error:', error);
+        }
+      },
+    },
+    mutations: {
+      retry: false, // Don't retry mutations by default
+      onError: async (error) => {
+        // Log mutation errors
+        if (typeof window !== 'undefined') {
+          const { prodConsole } = await import('@/lib/production-logger');
+          prodConsole.error('Mutation error:', error);
+        }
+      },
     },
   },
 });
@@ -35,11 +65,14 @@ const App = () => {
           <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <ErrorBoundary>
               <AuthProvider>
-                <SkipToContent />
-                <AppRoutes />
-                <PWAInstallPrompt />
-                <UpdateNotification />
-                <OfflineIndicator />
+                <AppWrapper>
+                  <SplashScreen />
+                  <SkipToContent />
+                  <AppRoutes />
+                  <PWAInstallPrompt />
+                  <UpdateNotification />
+                  <OfflineIndicator />
+                </AppWrapper>
               </AuthProvider>
             </ErrorBoundary>
           </BrowserRouter>

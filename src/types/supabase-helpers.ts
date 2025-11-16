@@ -131,14 +131,16 @@ export type Json = Database["public"]["Tables"]["profiles"]["Row"]["metadata"];
  * Helper to convert Record to Json
  */
 export function toJson(obj: Record<string, unknown>): Json {
-  return obj as unknown as Json;
+  // Type-safe conversion: Json is a union type that includes Record<string, unknown>
+  return obj as Json;
 }
 
 /**
  * Helper to convert Json to Record
  */
 export function fromJson<T = Record<string, unknown>>(json: Json): T {
-  return json as unknown as T;
+  // Type-safe conversion: Json can be safely cast to T
+  return json as T;
 }
 
 // ============================================

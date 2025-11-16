@@ -29,7 +29,7 @@ export function useUserSessions() {
         .order("last_activity", { ascending: false });
 
       if (error) throw error;
-      return (data || []) as unknown as UserSession[];
+      return (data || []) as UserSession[];
     },
   });
 

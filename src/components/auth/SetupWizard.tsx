@@ -120,7 +120,7 @@ export function SetupWizard() {
 
       // Extract currency from preset
       interface CurrencyInfo { code: string; symbol?: string; name?: string; }
-      const currencyInfo = countryPreset.currency as unknown as CurrencyInfo | null;
+      const currencyInfo = (countryPreset.currency as CurrencyInfo) || null;
       const currency = currencyInfo?.code || 'KES';
 
       // Initialize tenant and school
@@ -145,7 +145,7 @@ export function SetupWizard() {
         // 1. Create grade scale from country preset
         interface GradeScale { grade: string; min: number; max: number; points: number; }
         interface EducationInfo { gradeScales?: GradeScale[]; defaultCalendar?: { start: string; end: string; }; }
-        const educationInfo = countryPreset.education as unknown as EducationInfo | null;
+        const educationInfo = (countryPreset.education as EducationInfo) || null;
         const gradeScales = educationInfo?.gradeScales || [];
         if (gradeScales.length > 0) {
           await Promise.all(

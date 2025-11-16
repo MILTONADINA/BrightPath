@@ -120,11 +120,14 @@ class Logger {
       this.logToDatabase(message, error, errorContext);
 
       // Send to Sentry if available with correlation ID
-      if (typeof window !== 'undefined' && (window as unknown).Sentry) {
-        (window as unknown).Sentry.captureException(error, {
-          tags: { correlationId },
-          extra: this.sanitizeContext(context),
-        });
+      if (typeof window !== 'undefined' && 'Sentry' in window) {
+        const sentry = (window as { Sentry?: { captureException: (error: Error, options?: { tags?: Record<string, string>; extra?: Record<string, unknown> }) => void } }).Sentry;
+        if (sentry) {
+          sentry.captureException(error, {
+            tags: { correlationId },
+            extra: this.sanitizeContext(context),
+          });
+        }
       }
     }
   }

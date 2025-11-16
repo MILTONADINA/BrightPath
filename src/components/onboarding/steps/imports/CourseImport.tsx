@@ -104,18 +104,26 @@ export function CourseImport({
 
     return lines.slice(1).map((line, index) => {
       const values = line.split(",");
-      const row: Record<string, string | number> = { row: index + 2 };
+      const row: ParsedCourse = {
+        row: index + 2,
+        code: '',
+        name: '',
+        program: '',
+        department: undefined,
+        credits: undefined,
+        description: undefined,
+      };
 
       headers.forEach((header, i) => {
         const value = values[i]?.trim() || "";
         if (header === 'credits' && value) {
-          row[header] = parseFloat(value);
-        } else {
-          row[header] = value;
+          row.credits = parseFloat(value);
+        } else if (header in row) {
+          (row as Record<string, string | number | undefined>)[header] = value;
         }
       });
 
-      return row as unknown as ParsedCourse;
+      return row;
     });
   };
 
@@ -128,7 +136,7 @@ export function CourseImport({
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
           const workbook = XLSX.read(data, { type: 'array' });
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as unknown[][];
+          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as (string | number | boolean | null)[][];
 
           if (jsonData.length < 2) {
             reject(new Error('Excel file must contain headers and at least one data row'));
@@ -137,16 +145,24 @@ export function CourseImport({
 
           const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
           const parsed = jsonData.slice(1).map((values: unknown[], index: number) => {
-            const row: Record<string, string | number> = { row: index + 2 };
+            const row: ParsedCourse = {
+              row: index + 2,
+              code: '',
+              name: '',
+              program: '',
+              department: undefined,
+              credits: undefined,
+              description: undefined,
+            };
             headers.forEach((header: string, i: number) => {
               const value = values[i] ? String(values[i]).trim() : "";
               if (header === 'credits' && value) {
-                row[header] = parseFloat(value);
-              } else {
-                row[header] = value;
+                row.credits = parseFloat(value);
+              } else if (header in row) {
+                (row as Record<string, string | number | undefined>)[header] = value;
               }
             });
-            return row as unknown as ParsedCourse;
+            return row;
           });
 
           resolve(parsed);

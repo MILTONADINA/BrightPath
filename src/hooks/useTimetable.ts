@@ -61,7 +61,7 @@ export function useTimetableSlots(
       const { data, error } = await query.order("day_of_week").order("start_time");
 
       if (error) throw error;
-      return data as unknown as TimetableSlotWithDetails[];
+      return data as TimetableSlotWithDetails[];
     },
     enabled: !!profile?.school_id,
   });
@@ -124,6 +124,45 @@ export function useTeacherTimetable(teacherId: string) {
 }
 
 /**
+ * Get timetable for a specific student (via their class)
+ */
+export function useStudentTimetable(studentId: string) {
+  return useQuery({
+    queryKey: ["student_timetable", studentId],
+    queryFn: async () => {
+      if (!studentId) return [];
+
+      // Get student's class
+      const { data: enrollment } = await supabase
+        .from("enrollments")
+        .select("class_section_id")
+        .eq("student_id", studentId)
+        .eq("status", "active")
+        .maybeSingle();
+
+      if (!enrollment) return [];
+
+      // Use class timetable
+      const { data, error } = await supabase
+        .from("timetable_slots")
+        .select(`
+          *,
+          courses(name, code, credits),
+          profiles(full_name, email),
+          class_sections(name)
+        `)
+        .eq("class_section_id", enrollment.class_section_id)
+        .order("day_of_week")
+        .order("start_time");
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!studentId,
+  });
+}
+
+/**
  * Create timetable slot
  */
 export function useCreateTimetableSlot() {
@@ -133,7 +172,7 @@ export function useCreateTimetableSlot() {
     mutationFn: async (data: TimetableSlotInsert) => {
       // Check for conflicts before creating
       const conflicts = await checkSlotConflicts(data);
-      
+
       if (conflicts.length > 0) {
         throw new Error(`Conflict detected: ${conflicts[0]}`);
       }
@@ -190,7 +229,7 @@ export function useUpdateTimetableSlot() {
         if (currentSlot) {
           const updatedSlot = { ...currentSlot, ...data };
           const conflicts = await checkSlotConflicts(updatedSlot as TimetableSlotInsert, id);
-          
+
           if (conflicts.length > 0) {
             throw new Error(`Conflict detected: ${conflicts[0]}`);
           }
@@ -391,7 +430,7 @@ export function useAvailableSlots(
 
       // Get existing slots for class and teacher on this day
       const dayNum = typeof dayOfWeek === 'string' ? parseInt(dayOfWeek) : dayOfWeek;
-      
+
       const { data: classSlots } = await supabase
         .from("timetable_slots")
         .select("start_time, end_time")

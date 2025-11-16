@@ -32,9 +32,8 @@ export function useHODDepartment() {
         .single();
 
       if (deptError) throw deptError;
-      
-      // Cast to include new fields that aren't in generated types yet
-      return deptData as unknown;
+
+      return deptData;
     },
     enabled: !!user?.id,
   });

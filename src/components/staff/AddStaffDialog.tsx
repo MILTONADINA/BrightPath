@@ -132,7 +132,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         p_full_name: data.full_name,
         p_email: (data.email && data.email.trim()) || `${username}-${Date.now()}@temp.local`,
         p_phone: data.phone || '',
-        p_role: data.role as unknown,
+        p_role: data.role,
         p_department_id: data.department_id || '',
         p_hire_date: data.hire_date
       });

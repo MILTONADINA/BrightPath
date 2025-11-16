@@ -34,7 +34,7 @@ describe('useFees Hooks', () => {
     });
   });
 
-   
+
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
@@ -68,7 +68,7 @@ describe('useFees Hooks', () => {
         order: vi.fn().mockResolvedValue({ data: mockInvoices, error: null }),
       };
 
-      vi.mocked(supabase.from).mockReturnValue(mockSupabase as unknown);
+      vi.mocked(supabase.from).mockReturnValue(mockSupabase as ReturnType<typeof supabase.from>);
 
       const { result } = renderHook(() => useInvoices(), { wrapper });
 
@@ -89,7 +89,7 @@ describe('useFees Hooks', () => {
         }),
       };
 
-      vi.mocked(supabase.from).mockReturnValue(mockSupabase as unknown);
+      vi.mocked(supabase.from).mockReturnValue(mockSupabase as ReturnType<typeof supabase.from>);
 
       const { result } = renderHook(() => useInvoices(), { wrapper });
 
@@ -135,14 +135,14 @@ describe('useFees Hooks', () => {
 
       // Mock supabase.from to return different mocks based on table name
       vi.mocked(supabase.from).mockImplementation((table: string) => {
-        if (table === 'payments') return mockPaymentInsert as unknown;
+        if (table === 'payments') return mockPaymentInsert as ReturnType<typeof supabase.from>;
         if (table === 'invoices') {
           // Alternate between select and update mock
           const callCount = vi.mocked(supabase.from).mock.calls.filter(([t]) => t === 'invoices').length;
-          return callCount === 1 ? mockInvoiceSelect as unknown : mockInvoiceUpdate as unknown;
+          return callCount === 1 ? mockInvoiceSelect as ReturnType<typeof supabase.from> : mockInvoiceUpdate as ReturnType<typeof supabase.from>;
         }
-        if (table === 'receipts') return mockReceiptInsert as unknown;
-        return {} as unknown;
+        if (table === 'receipts') return mockReceiptInsert as ReturnType<typeof supabase.from>;
+        return {} as ReturnType<typeof supabase.from>;
       });
 
       const { result } = renderHook(() => useRecordPayment(), { wrapper });
@@ -203,7 +203,7 @@ describe('useFees Hooks', () => {
         order: vi.fn().mockResolvedValue({ data: mockInvoices, error: null }),
       };
 
-      vi.mocked(supabase.from).mockReturnValue(mockSupabase as unknown);
+      vi.mocked(supabase.from).mockReturnValue(mockSupabase as ReturnType<typeof supabase.from>);
 
       const { result } = renderHook(() => useFeeStats(), { wrapper });
 

@@ -32,7 +32,33 @@ serve(withCors(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const { recipientId, templateName, variables } = await req.json();
+    const { recipientId, templateName, variables, tenant_id } = await req.json();
+
+    // Check email quota before sending (if tenant_id provided)
+    if (tenant_id) {
+      const { data: quotaCheck, error: quotaError } = await supabase.rpc('check_quota_available', {
+        p_tenant_id: tenant_id,
+        p_counter_key: 'email_messages',
+        p_increment: 1
+      });
+
+      if (quotaError) {
+        console.error('Quota check error:', quotaError);
+        // Fail open for now, but log the error
+      } else if (quotaCheck && !quotaCheck.allowed) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: 'Email quota exceeded',
+            details: quotaCheck
+          }),
+          {
+            status: 429,
+            headers: { "Content-Type": "application/json" },
+          }
+        );
+      }
+    }
 
     // Fetch recipient profile
     const { data: profile, error: profileError } = await supabase
@@ -47,7 +73,7 @@ serve(withCors(async (req) => {
 
     let subject = "";
     let body = "";
-    
+
     // Fetch template if provided
     if (templateName) {
       const { data: template } = await supabase
@@ -61,7 +87,7 @@ serve(withCors(async (req) => {
       if (template) {
         subject = template.subject || "Notification from SchoolHub";
         body = template.body;
-        
+
         // Replace variables
         if (variables) {
           Object.keys(variables).forEach((key) => {
@@ -86,7 +112,7 @@ serve(withCors(async (req) => {
 
     // Log notification
     const status = emailResponse.error ? "failed" : "sent";
-    
+
     await supabase.from("notifications").insert({
       tenant_id: profile.tenant_id,
       recipient_id: recipientId,

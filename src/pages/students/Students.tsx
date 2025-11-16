@@ -6,6 +6,7 @@ import { Plus, Search, Filter, Upload, Download, Trash2, X } from "lucide-react"
 import { StudentsTable } from "@/components/students/StudentsTable";
 import { AddStudentDialog } from "@/components/students/AddStudentDialog";
 import { StudentsEmptyState } from "@/components/students/StudentsEmptyState";
+import { QuotaWarningBanner } from "@/components/quota/QuotaWarningBanner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useVisibility } from "@/hooks/useVisibility";
 import { useNavigate } from "react-router-dom";
@@ -28,7 +29,7 @@ const Students = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const searchInputRef = useRef<HTMLInputElement>(null);
-  
+
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [classFilter, setClassFilter] = useState<string>("all");
@@ -45,7 +46,7 @@ const Students = () => {
       const { count, error } = await supabase
         .from("students")
         .select("*", { count: "exact", head: true });
-      
+
       if (error) throw error;
       return count || 0;
     },
@@ -101,6 +102,13 @@ const Students = () => {
   return (
     <DashboardLayout>
       <div className="space-y-4 sm:space-y-6 pb-20 md:pb-6">
+        {/* Quota Warning */}
+        <QuotaWarningBanner
+          featureKey="max_students"
+          label="Students"
+          unit=" students"
+        />
+
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -111,7 +119,7 @@ const Students = () => {
           </div>
           {canManageStudents && !isMobile && (
             <div className="flex gap-2">
-              <Button 
+              <Button
                 variant="outline"
                 onClick={() => navigate("/csv-management")}
                 className="min-h-[44px]"
@@ -119,7 +127,7 @@ const Students = () => {
                 <Upload className="mr-2 h-4 w-4" />
                 Import
               </Button>
-              <Button 
+              <Button
                 onClick={() => setIsAddDialogOpen(true)}
                 className="min-h-[44px]"
               >
@@ -153,7 +161,7 @@ const Students = () => {
               className="pl-9 min-h-[44px]"
             />
           </div>
-          
+
           <Button
             variant="outline"
             onClick={() => setShowFilters(!showFilters)}
@@ -227,8 +235,8 @@ const Students = () => {
                 <Trash2 className="mr-2 h-4 w-4" />
                 Delete
               </Button>
-              <Button 
-                variant="ghost" 
+              <Button
+                variant="ghost"
                 size="sm"
                 onClick={() => setSelectedStudents([])}
                 className="min-h-[40px]"
@@ -240,7 +248,7 @@ const Students = () => {
         )}
 
         {/* Students Table/Cards */}
-        <StudentsTable 
+        <StudentsTable
           searchQuery={searchQuery}
           selectedStudents={selectedStudents}
           onSelectionChange={setSelectedStudents}

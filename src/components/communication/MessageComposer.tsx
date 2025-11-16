@@ -16,12 +16,18 @@ import { X, Send, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { toast } from "sonner";
 import { checkRateLimit, recordUsage } from "@/lib/rate-limiting/rateLimitService";
+import { useSMS } from "@/hooks/useSMS";
+import { useWhatsApp } from "@/hooks/useWhatsApp";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface MessageComposerProps {
   onSent?: () => void;
 }
 
 export function MessageComposer({ onSent }: MessageComposerProps) {
+  const { profile } = useAuth();
+  const { sendSMSAsync } = useSMS();
+  const { sendWhatsAppAsync } = useWhatsApp();
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [channel, setChannel] = useState<"email" | "sms" | "whatsapp">("email");
@@ -66,20 +72,98 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         recipientIds = recipients;
       }
 
-      // Send messages
-      const promises = recipientIds.map(async (recipientId) => {
-        const { error } = await supabase.from("notifications").insert([
-          { recipient_id: recipientId, body, channel } as unknown
-        ]);
-        if (error) throw error;
-      });
+      // Send messages based on channel
+      if (channel === "sms") {
+        // Get phone numbers for SMS
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("phone")
+          .in("id", recipientIds)
+          .not("phone", "is", null);
 
-      await Promise.all(promises);
+        const phoneNumbers = profiles?.map(p => p.phone).filter(Boolean) as string[] || [];
+
+        if (phoneNumbers.length === 0) {
+          toast.error("No phone numbers found for recipients");
+          return;
+        }
+
+        await sendSMSAsync({
+          tenant_id: profile?.tenant_id || "",
+          to: phoneNumbers,
+          message: body,
+        });
+
+        toast.success(`SMS sent to ${phoneNumbers.length} recipients`);
+      } else if (channel === "whatsapp") {
+        // Get phone numbers for WhatsApp
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, phone")
+          .in("id", recipientIds)
+          .not("phone", "is", null);
+
+        const phoneNumbers = profiles?.map(p => p.phone).filter(Boolean) as string[] || [];
+
+        if (phoneNumbers.length === 0) {
+          toast.error("No phone numbers found for recipients");
+          return;
+        }
+
+        // Create notification records first
+        const notifications = profiles?.map(recipientProfile => ({
+          recipient_id: recipientProfile.id,
+          sender_id: profile?.id,
+          subject,
+          body,
+          channel: "whatsapp",
+          status: "pending",
+          tenant_id: profile?.tenant_id,
+        })) || [];
+
+        const { data: insertedNotifications } = await supabase
+          .from("notifications")
+          .insert(notifications)
+          .select("id");
+
+        // Send WhatsApp messages
+        const result = await sendWhatsAppAsync({
+          tenant_id: profile?.tenant_id || "",
+          to: phoneNumbers,
+          message: body,
+          notification_id: insertedNotifications?.[0]?.id,
+        });
+
+        if (result?.success && insertedNotifications) {
+          // Update notification statuses
+          await supabase
+            .from("notifications")
+            .update({
+              status: "sent",
+              sent_at: new Date().toISOString(),
+            })
+            .in("id", insertedNotifications.map(n => n.id));
+        }
+
+        toast.success(`WhatsApp message sent to ${phoneNumbers.length} recipients`);
+      } else {
+        // Email - create notifications
+        const promises = recipientIds.map(async (recipientId) => {
+          const { error } = await supabase.from("notifications").insert({
+            recipient_id: recipientId,
+            body,
+            channel,
+            subject,
+          });
+          if (error) throw error;
+        });
+
+        await Promise.all(promises);
+        toast.success(`Email sent to ${recipientIds.length} recipients`);
+      }
 
       // Record usage
       await recordUsage('message_send', recipientIds.length);
-
-      toast.success(`Message sent to ${recipientIds.length} recipients`);
       setSubject("");
       setBody("");
       setRecipients([]);

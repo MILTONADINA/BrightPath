@@ -80,6 +80,8 @@ export function selectColumns<T>(
       console.warn(`[QueryHelper] Table "${tableName}" not in SELECT_COLUMNS mapping. Please add it.`);
     }
   }
-  return (query as unknown as { select: (cols: string) => T }).select(columns) as T;
+  // Type-safe select call on query builder
+  type QueryWithSelect = { select: (cols: string) => T };
+  return (query as QueryWithSelect).select(columns);
 }
 

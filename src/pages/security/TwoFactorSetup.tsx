@@ -125,7 +125,7 @@ export default function TwoFactorSetup() {
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
             2FA Status
-            {(twoFactorStatus as unknown)?.enabled ? (
+            {(twoFactorStatus as { enabled?: boolean | null })?.enabled ? (
               <Badge variant="default" className="flex items-center gap-1">
                 <Check className="h-3 w-3" />
                 Enabled
@@ -142,7 +142,7 @@ export default function TwoFactorSetup() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          {!(twoFactorStatus as unknown)?.enabled ? (
+          {!(twoFactorStatus as { enabled?: boolean | null })?.enabled ? (
             <>
               <div className="space-y-2">
                 <h3 className="font-medium">Enable Two-Factor Authentication</h3>
@@ -163,7 +163,7 @@ export default function TwoFactorSetup() {
                     Save these backup codes in a safe place. You can use them to access your account if you lose your device.
                   </p>
                   <div className="grid grid-cols-2 gap-2">
-                    {(twoFactorStatus as unknown)?.backup_codes?.map((code: string, idx: number) => (
+                    {((twoFactorStatus as { backup_codes?: string[] | null })?.backup_codes || []).map((code: string, idx: number) => (
                       <div key={idx} className="font-mono text-sm p-2 bg-muted rounded">
                         {code}
                       </div>

@@ -72,7 +72,7 @@ export async function getActivePlans(): Promise<PlanCatalog[]> {
     .order('sort_order', { ascending: true });
 
   if (error) throw error;
-  return (data || []) as unknown as PlanCatalog[];
+  return (data || []) as PlanCatalog[];
 }
 
 /**
@@ -85,7 +85,7 @@ export async function getPlanFeatures(planId: string): Promise<PlanFeature[]> {
     .eq('plan_id', planId);
 
   if (error) throw error;
-  return (data || []) as unknown as PlanFeature[];
+  return (data || []) as PlanFeature[];
 }
 
 /**
@@ -99,7 +99,7 @@ export async function getTenantSubscription(tenantId: string): Promise<TenantSub
     .maybeSingle();
 
   if (error) throw error;
-  return data as unknown as TenantSubscription | null;
+  return data as TenantSubscription | null;
 }
 
 /**
@@ -115,7 +115,7 @@ export async function getTenantAddons(tenantId: string): Promise<TenantAddon[]> 
     .order('created_at', { ascending: false });
 
   if (error) throw error;
-  return (data || []) as unknown as TenantAddon[];
+  return (data || []) as TenantAddon[];
 }
 
 /**
@@ -159,7 +159,7 @@ export async function subscribeToPlan(
     .single();
 
   if (error) throw error;
-  return data as unknown as TenantSubscription;
+  return data as TenantSubscription;
 }
 
 /**
@@ -184,7 +184,7 @@ export async function addAddon(
     .single();
 
   if (error) throw error;
-  return data as unknown as TenantAddon;
+  return data as TenantAddon;
 }
 
 /**

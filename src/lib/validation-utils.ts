@@ -26,9 +26,9 @@ export function getPhoneValidation(countryCode: string = 'KE') {
     UK: /^(\+44|0)[1-9]\d{9,10}$/,
     US: /^(\+1)?[2-9]\d{9}$/,
   };
-  
+
   const pattern = patterns[countryCode] || patterns.KE;
-  
+
   return z
     .string()
     .trim()
@@ -147,19 +147,19 @@ export function getPasswordValidation(options?: {
   let schema = z.string().min(minLength, `Password must be at least ${minLength} characters`);
 
   if (requireUppercase) {
-    schema = schema.regex(/[A-Z]/, 'Password must contain at least one uppercase letter') as unknown;
+    schema = schema.regex(/[A-Z]/, 'Password must contain at least one uppercase letter') as typeof schema;
   }
   if (requireLowercase) {
-    schema = schema.regex(/[a-z]/, 'Password must contain at least one lowercase letter') as unknown;
+    schema = schema.regex(/[a-z]/, 'Password must contain at least one lowercase letter') as typeof schema;
   }
   if (requireNumbers) {
-    schema = schema.regex(/\d/, 'Password must contain at least one number') as unknown;
+    schema = schema.regex(/\d/, 'Password must contain at least one number') as typeof schema;
   }
   if (requireSpecialChars) {
     schema = schema.regex(
       /[!@#$%^&*(),.?":{}|<>]/,
       'Password must contain at least one special character'
-    ) as unknown;
+    ) as typeof schema;
   }
 
   return schema;

@@ -80,8 +80,8 @@ export function BillingTab() {
             <FileStack className="mr-2 h-4 w-4" />
             Bulk Generate
           </Button>
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             onClick={() => exportInvoices.mutate(
               (invoices || []).map(inv => ({
                 ...inv,
@@ -108,28 +108,28 @@ export function BillingTab() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
-          <BillingAnalyticsCard 
+          <BillingAnalyticsCard
             invoices={(invoices || []).map(inv => ({
               ...inv,
               due_date: inv.due_date ?? null,
               paid_amount: inv.paid_amount ?? 0
-            }))} 
+            }))}
           />
           <ChurnAnalyticsCard planInstances={planInstances || []} />
         </TabsContent>
 
         <TabsContent value="invoices">
-          <InvoiceListCard 
+          <InvoiceListCard
             invoices={(invoices || []).map(inv => ({
               ...inv,
               due_date: inv.due_date ?? null,
               paid_amount: inv.paid_amount ?? 0
-            }))} 
+            }))}
           />
         </TabsContent>
 
         <TabsContent value="payments">
-          <PaymentHistoryCard payments={payments as unknown as Payment[] || []} />
+          <PaymentHistoryCard payments={(payments as Payment[]) || []} />
         </TabsContent>
 
         <TabsContent value="dunning" className="space-y-6">
@@ -138,19 +138,19 @@ export function BillingTab() {
         </TabsContent>
 
         <TabsContent value="reports" className="space-y-6">
-          <RevenueReportCard 
+          <RevenueReportCard
             invoices={(invoices || []).map(inv => ({
               ...inv,
               due_date: inv.due_date ?? null,
               paid_amount: inv.paid_amount ?? 0
-            }))} 
+            }))}
           />
-          <RevenueForecastCard 
+          <RevenueForecastCard
             invoices={(invoices || []).map(inv => ({
               ...inv,
               due_date: inv.due_date ?? null,
               paid_amount: inv.paid_amount ?? 0
-            }))} 
+            }))}
           />
           <ChurnAnalyticsCard planInstances={planInstances || []} />
         </TabsContent>

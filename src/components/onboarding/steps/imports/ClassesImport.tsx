@@ -99,13 +99,24 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
 
     return lines.slice(1).map((line, index) => {
       const values = line.split(delimiter);
-      const row: Record<string, string | number> = { row: index + 2 };
+      const row: ParsedClass = {
+        row: index + 2,
+        name: '',
+        program: '',
+        capacity: undefined,
+        academic_year: undefined,
+      };
 
       headers.forEach((header, i) => {
-        row[header] = values[i]?.trim() || "";
+        const value = values[i]?.trim() || "";
+        if (header === 'capacity' && value) {
+          row.capacity = parseInt(value) || undefined;
+        } else if (header in row) {
+          (row as Record<string, string | number | undefined>)[header] = value;
+        }
       });
 
-      return row as unknown as ParsedClass;
+      return row;
     });
   };
 
@@ -118,7 +129,7 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
           const workbook = XLSX.read(data, { type: 'array' });
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as unknown[][];
+          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as (string | number | boolean | null)[][];
 
           if (jsonData.length < 2) {
             reject(new Error('Excel file must contain headers and at least one data row'));
@@ -127,11 +138,22 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
 
           const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
           const parsed = jsonData.slice(1).map((values: unknown[], index: number) => {
-            const row: Record<string, string | number> = { row: index + 2 };
+            const row: ParsedClass = {
+              row: index + 2,
+              name: '',
+              program: '',
+              capacity: undefined,
+              academic_year: undefined,
+            };
             headers.forEach((header: string, i: number) => {
-              row[header] = values[i] ? String(values[i]).trim() : "";
+              const value = values[i] ? String(values[i]).trim() : "";
+              if (header === 'capacity' && value) {
+                row.capacity = parseInt(value) || undefined;
+              } else if (header in row) {
+                (row as Record<string, string | number | undefined>)[header] = value;
+              }
             });
-            return row as unknown as ParsedClass;
+            return row;
           });
 
           resolve(parsed);

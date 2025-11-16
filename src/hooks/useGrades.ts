@@ -152,7 +152,7 @@ export function useAssessmentGrades(assessmentId: string) {
         .order("created_at", { ascending: true });
 
       if (error) throw error;
-      return data as unknown as GradeWithDetails[];
+      return data as GradeWithDetails[];
     },
     enabled: !!assessmentId,
   });
@@ -520,5 +520,431 @@ export function useAssessmentStats(assessmentId: string) {
       };
     },
     enabled: !!assessmentId,
+  });
+}
+
+/**
+ * Get assessment statistics for a specific teacher
+ */
+export function useTeacherAssessmentStats(teacherId: string) {
+  return useQuery({
+    queryKey: ["teacher_assessment_stats", teacherId],
+    queryFn: async () => {
+      if (!teacherId) return null;
+
+      // Get assessments assigned to this teacher
+      const { data: assessments, error } = await supabase
+        .from("assessments")
+        .select(`
+          id,
+          name,
+          workflow_status,
+          class_section_id,
+          class_sections!inner(
+            id,
+            enrollments!inner(
+              student_id
+            )
+          )
+        `)
+        .eq("teacher_id", teacherId);
+
+      if (error) throw error;
+
+      if (!assessments || assessments.length === 0) {
+        return {
+          totalAssessments: 0,
+          ungradedSubmissions: 0,
+          gradedSubmissions: 0,
+          pendingVerification: 0,
+        };
+      }
+
+      // Count total students across all assessments
+      let totalStudents = 0;
+      let gradedCount = 0;
+
+      for (const assessment of assessments) {
+        const studentCount = assessment.class_sections?.enrollments?.length || 0;
+        totalStudents += studentCount;
+
+        // Count grades for this assessment
+        const { count } = await supabase
+          .from("grades")
+          .select("id", { count: "exact", head: true })
+          .eq("assessment_id", assessment.id);
+
+        gradedCount += count || 0;
+      }
+
+      const ungradedSubmissions = totalStudents - gradedCount;
+      const pendingVerification = assessments.filter(a =>
+        a.workflow_status === "submitted" || a.workflow_status === "hod_verified"
+      ).length;
+
+      return {
+        totalAssessments: assessments.length,
+        ungradedSubmissions: Math.max(0, ungradedSubmissions),
+        gradedSubmissions: gradedCount,
+        pendingVerification,
+      };
+    },
+    enabled: !!teacherId,
+  });
+}
+
+/**
+ * Get class performance overview for a teacher
+ */
+export function useClassPerformanceOverview(teacherId: string) {
+  return useQuery({
+    queryKey: ["class_performance_overview", teacherId],
+    queryFn: async () => {
+      if (!teacherId) return [];
+
+      // Get teacher's classes from timetable
+      const { data: timetableSlots, error: slotsError } = await supabase
+        .from("timetable_slots")
+        .select(`
+          class_section_id,
+          course_id,
+          class_sections!inner(
+            id,
+            name
+          ),
+          courses!inner(
+            id,
+            name
+          )
+        `)
+        .eq("teacher_id", teacherId);
+
+      if (slotsError) throw slotsError;
+
+      if (!timetableSlots || timetableSlots.length === 0) return [];
+
+      // Get unique class-course combinations
+      const uniqueCombos = new Map<string, { classId: string; className: string; courseId: string; courseName: string }>();
+      timetableSlots.forEach(slot => {
+        const key = `${slot.class_section_id}-${slot.course_id}`;
+        if (!uniqueCombos.has(key)) {
+          uniqueCombos.set(key, {
+            classId: slot.class_section_id,
+            className: slot.class_sections?.name || "Unknown",
+            courseId: slot.course_id,
+            courseName: slot.courses?.name || "Unknown",
+          });
+        }
+      });
+
+      // Get current and previous terms for trend calculation
+      const { data: terms } = await supabase
+        .from("terms")
+        .select("id, term_number, start_date")
+        .order("term_number", { ascending: false })
+        .limit(2);
+
+      const currentTerm = terms?.[0];
+      const previousTerm = terms?.[1];
+
+      // Calculate average grade for each class-course combination
+      const performanceData = await Promise.all(
+        Array.from(uniqueCombos.values()).map(async (combo) => {
+          // Get current term assessments for this class and course
+          const currentTermQuery = supabase
+            .from("assessments")
+            .select("id, term_id")
+            .eq("class_section_id", combo.classId)
+            .eq("course_id", combo.courseId)
+            .eq("teacher_id", teacherId)
+            .eq("workflow_status", "released");
+
+          if (currentTerm) {
+            currentTermQuery.eq("term_id", currentTerm.id);
+          }
+
+          const { data: currentAssessments } = await currentTermQuery;
+
+          // Calculate current term average
+          let currentAverage = 0;
+          if (currentAssessments && currentAssessments.length > 0) {
+            const assessmentIds = currentAssessments.map(a => a.id);
+            const { data: grades } = await supabase
+              .from("grades")
+              .select("score, assessments!inner(total_marks)")
+              .in("assessment_id", assessmentIds);
+
+            if (grades && grades.length > 0) {
+              const totalMarks = grades.reduce((sum, g) => sum + (g.assessments?.total_marks || 100), 0);
+              const totalScores = grades.reduce((sum, g) => sum + g.score, 0);
+              currentAverage = totalMarks > 0 ? (totalScores / totalMarks) * 100 : 0;
+            }
+          }
+
+          // Calculate previous term average for trend comparison
+          let previousAverage = 0;
+          if (previousTerm) {
+            const { data: previousAssessments } = await supabase
+              .from("assessments")
+              .select("id")
+              .eq("class_section_id", combo.classId)
+              .eq("course_id", combo.courseId)
+              .eq("teacher_id", teacherId)
+              .eq("term_id", previousTerm.id)
+              .eq("workflow_status", "released");
+
+            if (previousAssessments && previousAssessments.length > 0) {
+              const assessmentIds = previousAssessments.map(a => a.id);
+              const { data: grades } = await supabase
+                .from("grades")
+                .select("score, assessments!inner(total_marks)")
+                .in("assessment_id", assessmentIds);
+
+              if (grades && grades.length > 0) {
+                const totalMarks = grades.reduce((sum, g) => sum + (g.assessments?.total_marks || 100), 0);
+                const totalScores = grades.reduce((sum, g) => sum + g.score, 0);
+                previousAverage = totalMarks > 0 ? (totalScores / totalMarks) * 100 : 0;
+              }
+            }
+          }
+
+          // Determine trend
+          let trend: "improving" | "declining" | "stable" = "stable";
+          if (previousAverage > 0) {
+            const difference = currentAverage - previousAverage;
+            if (difference > 2) {
+              trend = "improving";
+            } else if (difference < -2) {
+              trend = "declining";
+            }
+          }
+
+          return {
+            class_name: combo.className,
+            course_name: combo.courseName,
+            average_grade: Math.round(currentAverage * 10) / 10,
+            trend,
+          };
+        })
+      );
+
+      return performanceData;
+    },
+    enabled: !!teacherId,
+  });
+}
+
+/**
+ * Get student academic performance for parent view
+ */
+export function useStudentAcademicPerformance(studentId: string, termId: string) {
+  return useQuery({
+    queryKey: ["student_academic_performance", studentId, termId],
+    queryFn: async () => {
+      if (!studentId || !termId) return null;
+
+      // Get all released assessments for this student in this term
+      const { data: enrollments } = await supabase
+        .from("enrollments")
+        .select("class_section_id")
+        .eq("student_id", studentId)
+        .eq("status", "active")
+        .maybeSingle();
+
+      if (!enrollments) return null;
+
+      const { data: assessments } = await supabase
+        .from("assessments")
+        .select(`
+          id,
+          name,
+          total_marks,
+          courses!inner(
+            id,
+            name
+          )
+        `)
+        .eq("class_section_id", enrollments.class_section_id)
+        .eq("term_id", termId)
+        .eq("workflow_status", "released");
+
+      if (!assessments || assessments.length === 0) return null;
+
+      const assessmentIds = assessments.map(a => a.id);
+
+      // Get all grades for this student
+      const { data: grades } = await supabase
+        .from("grades")
+        .select(`
+          score,
+          grade,
+          remarks,
+          assessments!inner(
+            id,
+            total_marks,
+            courses!inner(
+              name
+            )
+          )
+        `)
+        .eq("student_id", studentId)
+        .in("assessment_id", assessmentIds);
+
+      if (!grades || grades.length === 0) return null;
+
+      // Calculate overall average
+      const totalMarks = grades.reduce((sum, g) => sum + (g.assessments?.total_marks || 100), 0);
+      const totalScores = grades.reduce((sum, g) => sum + g.score, 0);
+      const overallAverage = totalMarks > 0 ? (totalScores / totalMarks) * 100 : 0;
+      const overallGrade = calculateLetterGrade(overallAverage, 100);
+
+      // Calculate subject-wise averages
+      const subjectMap = new Map<string, { scores: number[]; totalMarks: number[] }>();
+      grades.forEach(grade => {
+        const subjectName = grade.assessments?.courses?.name || "Unknown";
+        if (!subjectMap.has(subjectName)) {
+          subjectMap.set(subjectName, { scores: [], totalMarks: [] });
+        }
+        const subject = subjectMap.get(subjectName)!;
+        subject.scores.push(grade.score);
+        subject.totalMarks.push(grade.assessments?.total_marks || 100);
+      });
+
+      const subjectAverages = Array.from(subjectMap.entries()).map(([subjectName, data]) => {
+        const totalSubjectMarks = data.totalMarks.reduce((a, b) => a + b, 0);
+        const totalSubjectScores = data.scores.reduce((a, b) => a + b, 0);
+        const average = totalSubjectMarks > 0 ? (totalSubjectScores / totalSubjectMarks) * 100 : 0;
+        return {
+          subjectName,
+          average: Math.round(average * 10) / 10,
+          remarks: grades.find(g => g.assessments?.courses?.name === subjectName)?.remarks || null,
+        };
+      });
+
+      // Calculate actual class position
+      // Get all students in the same class
+      const { data: classEnrollments } = await supabase
+        .from("enrollments")
+        .select("student_id")
+        .eq("class_section_id", enrollments.class_section_id)
+        .eq("status", "active");
+
+      if (!classEnrollments || classEnrollments.length === 0) {
+        return {
+          overallAverage: Math.round(overallAverage * 10) / 10,
+          overallGrade,
+          subjectAverages,
+          classPosition: 1,
+          totalStudents: 0,
+        };
+      }
+
+      // Calculate average for each student in the class
+      const studentAverages = await Promise.all(
+        classEnrollments.map(async (enrollment) => {
+          const { data: studentAssessments } = await supabase
+            .from("assessments")
+            .select("id")
+            .eq("class_section_id", enrollments.class_section_id)
+            .eq("term_id", termId)
+            .eq("workflow_status", "released");
+
+          if (!studentAssessments || studentAssessments.length === 0) {
+            return { studentId: enrollment.student_id, average: 0 };
+          }
+
+          const assessmentIds = studentAssessments.map(a => a.id);
+          const { data: studentGrades } = await supabase
+            .from("grades")
+            .select("score, assessments!inner(total_marks)")
+            .eq("student_id", enrollment.student_id)
+            .in("assessment_id", assessmentIds);
+
+          if (!studentGrades || studentGrades.length === 0) {
+            return { studentId: enrollment.student_id, average: 0 };
+          }
+
+          const totalMarks = studentGrades.reduce((sum, g) => sum + (g.assessments?.total_marks || 100), 0);
+          const totalScores = studentGrades.reduce((sum, g) => sum + g.score, 0);
+          const average = totalMarks > 0 ? (totalScores / totalMarks) * 100 : 0;
+
+          return { studentId: enrollment.student_id, average };
+        })
+      );
+
+      // Sort by average (descending) and find position
+      studentAverages.sort((a, b) => b.average - a.average);
+      const position = studentAverages.findIndex(s => s.studentId === studentId) + 1;
+
+      return {
+        overallAverage: Math.round(overallAverage * 10) / 10,
+        overallGrade,
+        subjectAverages,
+        classPosition: position || 1,
+        totalStudents: classEnrollments.length,
+      };
+    },
+    enabled: !!studentId && !!termId,
+  });
+}
+
+/**
+ * Get assignments for a student
+ */
+export function useStudentAssignments(studentId: string) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["student_assignments", studentId],
+    queryFn: async () => {
+      if (!studentId || !profile?.tenant_id) return [];
+
+      // Get student's class
+      const { data: enrollment } = await supabase
+        .from("enrollments")
+        .select("class_section_id")
+        .eq("student_id", studentId)
+        .eq("status", "active")
+        .maybeSingle();
+
+      if (!enrollment) return [];
+
+      // Get assessments that are assignments (or all assessments if no assignment type exists)
+      const { data: assessments, error } = await supabase
+        .from("assessments")
+        .select(`
+          id,
+          name,
+          description,
+          date,
+          due_date,
+          total_marks,
+          workflow_status,
+          courses!inner(
+            id,
+            name,
+            code
+          )
+        `)
+        .eq("class_section_id", enrollment.class_section_id)
+        .eq("tenant_id", profile.tenant_id)
+        .in("workflow_status", ["draft", "submitted", "released"])
+        .order("due_date", { ascending: true });
+
+      if (error) throw error;
+
+      // Transform to assignment format
+      return (assessments || []).map(assessment => ({
+        id: assessment.id,
+        title: assessment.name,
+        description: assessment.description || "",
+        due_date: assessment.due_date || assessment.date,
+        total_marks: assessment.total_marks || 100,
+        course_name: assessment.courses?.name || "Unknown",
+        course_code: assessment.courses?.code || "",
+        status: assessment.workflow_status,
+      }));
+    },
+    enabled: !!studentId && !!profile?.tenant_id,
   });
 }

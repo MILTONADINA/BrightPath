@@ -24,6 +24,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { VirtualizedList } from "@/components/shared/VirtualizedList";
 
 interface StudentsTableProps {
   searchQuery: string;
@@ -163,11 +164,34 @@ export function StudentsTable({
     return <StudentsTableSkeleton isMobile={isMobile} />;
   }
 
+  const studentsList = students || [];
+  const shouldVirtualize = studentsList.length > 100;
+
   // Mobile card view
   if (isMobile) {
+    if (shouldVirtualize) {
+      return (
+        <VirtualizedList
+          items={studentsList}
+          itemHeight={120}
+          renderItem={(student) => (
+            <div className="p-2">
+              <StudentCard
+                key={student.id}
+                student={student}
+                isSelected={localSelected.includes(student.id)}
+                onSelect={handleSelect}
+                onDelete={(id) => deleteMutation.mutate(id)}
+              />
+            </div>
+          )}
+          className="h-[600px]"
+        />
+      );
+    }
     return (
       <div className="space-y-3">
-        {students?.map((student) => (
+        {studentsList.map((student) => (
           <StudentCard
             key={student.id}
             student={student}
@@ -180,7 +204,8 @@ export function StudentsTable({
     );
   }
 
-  // Desktop table view
+  // Desktop table view - use pagination for large lists instead of virtualization
+  // Virtualization in tables is complex, so we'll rely on server-side pagination
   return (
     <div className="border rounded-lg overflow-hidden">
       <div className="overflow-x-auto">
@@ -190,7 +215,7 @@ export function StudentsTable({
             {onSelectionChange && (
               <TableHead className="w-[70px] sm:w-[60px] md:w-[50px]">
                 <Checkbox
-                  checked={localSelected.length === students?.length && students.length > 0}
+                  checked={localSelected.length === studentsList.length && studentsList.length > 0}
                   onCheckedChange={handleSelectAll}
                   aria-label="Select all"
                   className="h-6 w-6 sm:h-5 sm:w-5"
@@ -207,7 +232,7 @@ export function StudentsTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {students?.map((student) => (
+          {studentsList.map((student) => (
             <TableRow key={student.id} className="hover:bg-muted/50 min-h-[72px] sm:min-h-[64px] md:min-h-[auto]">
               {onSelectionChange && (
                 <TableCell>
@@ -242,7 +267,15 @@ export function StudentsTable({
                           variant="ghost"
                           size="icon"
                           className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
-                          onClick={() => navigate(`/students/${student.id}`)}
+                          onClick={() => {
+                            try {
+                              navigate(`/students/${student.id}`);
+                            } catch (error) {
+                              import("@/lib/production-logger").then(({ prodConsole }) => {
+                                prodConsole.error('[StudentsTable] Navigation error:', error);
+                              }).catch(() => {});
+                            }
+                          }}
                           aria-label={`View details for ${student.profile?.full_name || student.admission_number}`}
                         >
                           <Eye className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" aria-hidden="true" />
@@ -259,7 +292,15 @@ export function StudentsTable({
                           variant="ghost"
                           size="icon"
                           className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
-                          onClick={() => navigate(`/students/${student.id}/edit`)}
+                          onClick={() => {
+                            try {
+                              navigate(`/students/${student.id}/edit`);
+                            } catch (error) {
+                              import("@/lib/production-logger").then(({ prodConsole }) => {
+                                prodConsole.error('[StudentsTable] Navigation error:', error);
+                              }).catch(() => {});
+                            }
+                          }}
                           aria-label={`Edit ${student.profile?.full_name || student.admission_number}`}
                         >
                           <Edit className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" aria-hidden="true" />

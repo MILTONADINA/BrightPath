@@ -58,7 +58,7 @@ export function useAdvancedFilters<T>(
       result = result.filter(item => {
         // Type guard: check if item has status property
         if (typeof item === 'object' && item !== null && 'status' in item) {
-          const status = (item as unknown).status;
+          const status = (item as { status?: string | number }).status;
           return status && filters.status?.includes(String(status));
         }
         return false;

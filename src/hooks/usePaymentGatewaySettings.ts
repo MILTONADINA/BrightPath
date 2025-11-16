@@ -63,12 +63,12 @@ export function usePaymentGatewaySettings() {
 
       if (mpesa && !Array.isArray(mpesa)) {
         setMpesaSettings({
-          shortcode: (mpesa as unknown)?.shortcode || "",
-          consumer_key: (mpesa as unknown)?.consumer_key || "",
-          consumer_secret: (mpesa as unknown)?.consumer_secret || "",
-          passkey: (mpesa as unknown)?.passkey || "",
-          is_sandbox: (mpesa as unknown)?.is_sandbox ?? true,
-          is_enabled: (mpesa as unknown)?.is_enabled ?? false
+          shortcode: mpesa.shortcode || "",
+          consumer_key: mpesa.consumer_key || "",
+          consumer_secret: mpesa.consumer_secret || "",
+          passkey: mpesa.passkey || "",
+          is_sandbox: mpesa.is_sandbox ?? true,
+          is_enabled: mpesa.is_enabled ?? false
         });
       }
 
@@ -81,11 +81,11 @@ export function usePaymentGatewaySettings() {
 
       if (stripe && !Array.isArray(stripe)) {
         setStripeSettings({
-          secret_key: (stripe as unknown)?.secret_key || "",
-          publishable_key: (stripe as unknown)?.publishable_key || "",
-          webhook_secret: (stripe as unknown)?.webhook_secret || "",
-          is_test_mode: (stripe as unknown)?.is_test_mode ?? true,
-          is_enabled: (stripe as unknown)?.is_enabled ?? false
+          secret_key: stripe.secret_key || "",
+          publishable_key: stripe.publishable_key || "",
+          webhook_secret: stripe.webhook_secret || "",
+          is_test_mode: stripe.is_test_mode ?? true,
+          is_enabled: stripe.is_enabled ?? false
         });
       }
     } catch (error) {

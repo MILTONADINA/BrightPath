@@ -53,7 +53,7 @@ export function useStudentEnrollments(studentId: string) {
         .order("enrollment_date", { ascending: false });
 
       if (error) throw error;
-      return data as unknown as EnrollmentWithDetails[];
+      return data as EnrollmentWithDetails[];
     },
     enabled: !!studentId,
   });
@@ -81,7 +81,7 @@ export function useClassEnrollments(classSectionId: string) {
         .order("enrollment_date", { ascending: true });
 
       if (error) throw error;
-      return data as unknown as EnrollmentWithDetails[];
+      return data as EnrollmentWithDetails[];
     },
     enabled: !!classSectionId,
   });
@@ -271,13 +271,13 @@ export function useTransferStudent() {
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
-      
+
       const { data: profile } = await supabase
         .from("profiles")
         .select("tenant_id")
         .eq("id", user.id)
         .single();
-      
+
       if (!profile) throw new Error("Profile not found");
 
       // Create new enrollment
@@ -384,13 +384,13 @@ export function useBulkEnroll() {
     }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
-      
+
       const { data: profile } = await supabase
         .from("profiles")
         .select("tenant_id")
         .eq("id", user.id)
         .single();
-      
+
       if (!profile) throw new Error("Profile not found");
 
       const enrollments = studentIds.map((studentId) => ({

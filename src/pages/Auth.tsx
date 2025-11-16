@@ -30,35 +30,42 @@ function Auth() {
   useEffect(() => {
     if (!user || isLoading) return;
 
-    // Owner role: redirect to owner console
-    if (hasRole("owner")) {
+    try {
+      // Owner role: redirect to owner console
+      if (hasRole("owner")) {
+        const s: unknown = location.state || {};
+        const from = s?.from?.pathname || s?.from;
+        if (from && typeof from === "string" && from.startsWith("/owner")) {
+          navigate(from, { replace: true });
+        } else {
+          navigate("/owner/console", { replace: true });
+        }
+        return;
+      }
+
+      // Check if redirected from a protected route
       const s: unknown = location.state || {};
       const from = s?.from?.pathname || s?.from;
-      if (from && typeof from === "string" && from.startsWith("/owner")) {
+      if (from && typeof from === "string") {
         navigate(from, { replace: true });
-      } else {
-        navigate("/owner/console", { replace: true });
+        return;
       }
-      return;
-    }
 
-    // Check if redirected from a protected route
-    const s: unknown = location.state || {};
-    const from = s?.from?.pathname || s?.from;
-    if (from && typeof from === "string") {
-      navigate(from, { replace: true });
-      return;
-    }
-
-    // Default: redirect to dashboard (OnboardingGuard will handle onboarding redirects)
-    if (hasRole("platform_admin")) {
-      navigate("/platform", { replace: true });
-    } else if (hasRole("school_admin")) {
-      navigate("/school-admin/institutions", { replace: true });
-    } else if (hasRole("parent")) {
-      navigate("/parent-dashboard", { replace: true });
-    } else {
-      navigate("/dashboard", { replace: true });
+      // Default: redirect to dashboard (OnboardingGuard will handle onboarding redirects)
+      if (hasRole("platform_admin")) {
+        navigate("/platform", { replace: true });
+      } else if (hasRole("school_admin")) {
+        navigate("/school-admin/institutions", { replace: true });
+      } else if (hasRole("parent")) {
+        navigate("/parent-dashboard", { replace: true });
+      } else {
+        navigate("/dashboard", { replace: true });
+      }
+    } catch (error) {
+      // Silently handle navigation errors to prevent console errors
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error('[Auth] Navigation error:', error);
+      }).catch(() => {});
     }
   }, [user, isLoading, hasRole, navigate, location.state]);
 
@@ -282,7 +289,15 @@ function Auth() {
               type="button"
               variant="default"
               className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]"
-              onClick={() => navigate("/school-admin/signup")}
+              onClick={() => {
+                try {
+                  navigate("/school-admin/signup");
+                } catch (error) {
+                  import("@/lib/production-logger").then(({ prodConsole }) => {
+                    prodConsole.error('[Auth] Navigation error:', error);
+                  }).catch(() => {});
+                }
+              }}
             >
               <GraduationCap className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
               Sign up
@@ -292,7 +307,15 @@ function Auth() {
               type="button"
               variant="outline"
               className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]"
-              onClick={() => navigate("/accept-invitation")}
+              onClick={() => {
+                try {
+                  navigate("/accept-invitation");
+                } catch (error) {
+                  import("@/lib/production-logger").then(({ prodConsole }) => {
+                    prodConsole.error('[Auth] Navigation error:', error);
+                  }).catch(() => {});
+                }
+              }}
             >
               Have an invitation? Activate your account
             </Button>

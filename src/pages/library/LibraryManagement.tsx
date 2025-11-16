@@ -193,15 +193,15 @@ export default function LibraryManagement() {
                   <TableCell colSpan={5} className="text-center">No books found</TableCell>
                 </TableRow>
               ) : (
-                (books as unknown)?.map((book: unknown) => (
+                books?.map((book) => (
                   <TableRow key={book.id}>
                     <TableCell className="font-medium">{book.title}</TableCell>
                     <TableCell>{book.author}</TableCell>
                     <TableCell>{book.isbn}</TableCell>
                     <TableCell>{book.category}</TableCell>
                     <TableCell>
-                      <span className={book.copies_available === 0 ? "text-destructive" : ""}>
-                        {book.copies_available}/{book.copies_total}
+                      <span className={(book as { available_copies?: number }).available_copies === 0 ? "text-destructive" : ""}>
+                        {(book as { available_copies?: number }).available_copies || 0}/{(book as { total_copies?: number }).total_copies || 0}
                       </span>
                     </TableCell>
                   </TableRow>

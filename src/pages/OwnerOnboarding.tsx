@@ -10,6 +10,7 @@ import { DataImportStep } from "@/components/onboarding/steps/DataImportStep";
 import { RolesInvitesStep } from "@/components/onboarding/steps/RolesInvitesStep";
 import { PoliciesDefaultsStep } from "@/components/onboarding/steps/PoliciesDefaultsStep";
 import { TemplatesStep } from "@/components/onboarding/steps/TemplatesStep";
+import { AcademicStructureStep } from "@/components/onboarding/steps/AcademicStructureStep";
 import { OnboardingSuccessStep } from "@/components/onboarding/steps/OnboardingSuccessStep";
 import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,7 +23,7 @@ import type { OnboardingStepProps } from "@/types/onboarding";
  * Error Step - Fallback for unmapped onboarding steps
  *
  * This is a safety fallback that should never be reached in production.
- * All 9 steps in OWNER_ONBOARDING_STEPS are mapped:
+ * All 10 steps in OWNER_ONBOARDING_STEPS are mapped:
  * - org_basics → OrgBasicsStep
  * - branding → BrandingStep
  * - group_config → GroupConfigurationStep
@@ -32,6 +33,7 @@ import type { OnboardingStepProps } from "@/types/onboarding";
  * - policies → PoliciesDefaultsStep
  * - templates → TemplatesStep
  * - billing → PlanStepAdapter
+ * - academic_structure → AcademicStructureStep
  *
  * If this step is reached, it indicates a configuration error in the step mapping.
  */
@@ -105,6 +107,8 @@ const configuredSteps = OWNER_ONBOARDING_STEPS.map((step) => {
       return { ...step, component: PoliciesDefaultsStep };
     case "templates":
       return { ...step, component: TemplatesStep };
+    case "academic_structure":
+      return { ...step, component: AcademicStructureStep };
     case "billing":
       return { ...step, component: PlanStepAdapter };
     default:

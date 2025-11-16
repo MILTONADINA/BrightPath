@@ -57,7 +57,7 @@ export function useEntitlements() {
       if (!profile?.tenant_id) return [];
 
       const { data, error } = await supabase.rpc(
-        "get_tenant_entitlements" as unknown,
+        "get_tenant_entitlements",
         {
           p_tenant_id: profile.tenant_id,
         }

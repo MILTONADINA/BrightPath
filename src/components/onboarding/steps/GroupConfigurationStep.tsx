@@ -169,7 +169,7 @@ export function GroupConfigurationStep({ onNext, onSkip }: OnboardingStepProps) 
         .eq("persona", "owner")
         .single();
 
-      const existingMetadata = (existingState?.metadata as unknown) || {};
+      const existingMetadata = (existingState?.metadata as Record<string, unknown>) || {};
 
       // Save group configuration to onboarding state metadata
       const { error: stateError } = await supabase

@@ -41,14 +41,18 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
           .maybeSingle();
 
         if (error) {
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error('Error fetching password status:', error);
+          // Silently handle errors to prevent console errors
+          import("@/lib/production-logger").then(({ prodConsole }) => {
+            prodConsole.error('Error fetching password status:', error);
+          }).catch(() => {});
         } else if (data) {
           setMustChangePassword(data.must_change_password || false);
         }
       } catch (error) {
-        const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error('Error checking password status:', error);
+        // Silently handle errors to prevent console errors
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.error('Error checking password status:', error);
+        }).catch(() => {});
       } finally {
         setCheckingPassword(false);
       }
@@ -191,6 +195,22 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
   if (!shouldSkipCheck && !canAccessRoute(currentPath)) {
     const homeRoute = getHomeRoute();
 
+    // Log unauthorized access attempt for security audit
+    if (user?.id) {
+      import("@/lib/auth/securityAuditLogger").then(({ logUnauthorizedAccess }) => {
+        try {
+          logUnauthorizedAccess(user.id, currentPath, "route_access");
+        } catch (error) {
+          // Silently handle logging errors
+          import("@/lib/production-logger").then(({ prodConsole }) => {
+            prodConsole.error('[ProtectedRoute] Failed to log unauthorized access:', error);
+          }).catch(() => {});
+        }
+      }).catch(() => {
+        // Silently fail if logger fails to load (shouldn't happen)
+      });
+    }
+
     // Prevent self-redirect loop
     if (currentPath === homeRoute) {
       import("@/lib/production-logger").then(({ prodConsole }) => {
@@ -204,10 +224,26 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
       import("@/lib/production-logger").then(({ prodConsole }) => {
         prodConsole.warn('[ProtectedRoute] Home route not accessible, fallback to /');
       }).catch(() => {});
-      return <Navigate to="/" replace />;
+      try {
+        return <Navigate to="/" replace />;
+      } catch (error) {
+        // Fallback if Navigate fails
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.error('[ProtectedRoute] Navigation error:', error);
+        }).catch(() => {});
+        return <Outlet />;
+      }
     }
 
-    return <Navigate to={homeRoute || '/'} replace />;
+    try {
+      return <Navigate to={homeRoute || '/'} replace />;
+    } catch (error) {
+      // Fallback if Navigate fails
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error('[ProtectedRoute] Navigation error:', error);
+      }).catch(() => {});
+      return <Outlet />;
+    }
   }
 
   // Always render nested routes via Outlet

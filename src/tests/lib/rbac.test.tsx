@@ -57,7 +57,7 @@ describe('RBAC System', () => {
       expect(FEATURE_PERMISSIONS.record_payments).toContain('finance');
 
       // Finance should not have student management
-      expect(FEATURE_PERMISSIONS.manage_students?.includes('finance' as unknown)).toBeFalsy();
+      expect(FEATURE_PERMISSIONS.manage_students?.includes('finance' as string)).toBeFalsy();
     });
 
     it('should allow multi-stage grade workflow', () => {

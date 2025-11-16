@@ -35,7 +35,7 @@ export function useHouseholds() {
         .order("household_name", { ascending: true });
 
       if (error) throw error;
-      return data as unknown as Household[];
+      return data as Household[];
     },
     enabled: !!profile?.tenant_id,
   });

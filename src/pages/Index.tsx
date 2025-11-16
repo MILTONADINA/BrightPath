@@ -381,10 +381,10 @@ const Index = () => {
                   <AccordionContent className="px-6 pb-6">
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
                       {standalonePlans.map((plan, idx) => {
-                         const planKey = plan.name.toLowerCase();
+                         const planKey = plan.name.toLowerCase() as keyof typeof STANDALONE_BASE_PRICES;
                          const standalonePrice = planKey === 'free'
                            ? 0
-                           : ((STANDALONE_BASE_PRICES as unknown as Record<string, number>)[planKey] ?? 0);
+                           : (STANDALONE_BASE_PRICES[planKey] ?? 0);
                          return (
                         <Card key={plan.id} className="p-6 card-interactive h-[400px] flex flex-col">
                           <div className="mb-3 flex-shrink-0">

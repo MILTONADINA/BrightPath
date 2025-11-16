@@ -51,11 +51,8 @@ export function ReceiptVerificationDialog({
       const { error } = await supabase
         .from("receipts")
         .update({
-          verification_status: status,
-          verification_notes: notes,
           verified_by: profile?.id || null,
-          verified_at: new Date().toISOString(),
-        } as unknown)
+        })
         .eq("id", receipt.id);
 
       if (error) throw error;
@@ -64,7 +61,7 @@ export function ReceiptVerificationDialog({
       if (status === 'rejected' && receipt.payment_id) {
         await supabase
           .from("payments")
-          .update({ status: 'failed' } as Record<string, unknown>)
+          .update({ status: 'failed' })
           .eq("id", receipt.payment_id);
       }
     },

@@ -45,7 +45,7 @@ export function useActivities(limit: number = 20) {
         .limit(limit);
 
       if (error) throw error;
-      
+
       return (data || []).map((activity): ActivityWithDetails => ({
         id: activity.id,
         type: activity.action,
@@ -53,8 +53,8 @@ export function useActivities(limit: number = 20) {
         entity_type: activity.entity_type,
         entity_id: activity.entity_id,
         created_at: activity.created_at,
-        metadata: typeof activity.metadata === 'object' && activity.metadata !== null 
-          ? activity.metadata as { description?: string; [key: string]: unknown } 
+        metadata: typeof activity.metadata === 'object' && activity.metadata !== null
+          ? activity.metadata as { description?: string; [key: string]: unknown }
           : null,
         profiles: null
       }));
@@ -64,11 +64,64 @@ export function useActivities(limit: number = 20) {
 }
 
 /**
+ * Get recent activities for a teacher
+ */
+export function useRecentTeacherActivity(teacherId: string, limit: number = 10) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["recent_teacher_activity", teacherId, limit],
+    queryFn: async () => {
+      if (!teacherId || !profile?.tenant_id) return [];
+
+      // Get activities related to this teacher (grades, attendance, assessments)
+      const { data, error } = await supabase
+        .from("activities")
+        .select(`
+          id,
+          action,
+          entity_type,
+          entity_id,
+          metadata,
+          created_at,
+          profiles:created_by(
+            full_name,
+            avatar_url
+          )
+        `)
+        .eq("tenant_id", profile.tenant_id)
+        .or(`entity_id.eq.${teacherId},metadata->>teacher_id.eq.${teacherId}`)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+      if (error) throw error;
+
+      return (data || []).map((activity): ActivityWithDetails => ({
+        id: activity.id,
+        type: activity.action,
+        action: activity.action,
+        entity_type: activity.entity_type,
+        entity_id: activity.entity_id,
+        created_at: activity.created_at,
+        metadata: typeof activity.metadata === 'object' && activity.metadata !== null
+          ? activity.metadata as { description?: string; [key: string]: unknown }
+          : null,
+        profiles: activity.profiles ? {
+          full_name: activity.profiles.full_name,
+          avatar_url: activity.profiles.avatar_url,
+        } : null,
+      }));
+    },
+    enabled: !!teacherId && !!profile?.tenant_id,
+  });
+}
+
+/**
  * Get activities by type
  */
 export function useActivitiesByType(type: string, limit: number = 20) {
   const { profile } = useAuth();
-  
+
   return useQuery({
     queryKey: ["activities_by_type", type, limit],
     queryFn: async () => {
@@ -90,7 +143,7 @@ export function useActivitiesByType(type: string, limit: number = 20) {
         .limit(limit);
 
       if (error) throw error;
-      
+
       return (data || []).map((activity): ActivityWithDetails => ({
         id: activity.id,
         type: activity.action,
@@ -98,8 +151,8 @@ export function useActivitiesByType(type: string, limit: number = 20) {
         entity_type: activity.entity_type,
         entity_id: activity.entity_id,
         created_at: activity.created_at,
-        metadata: typeof activity.metadata === 'object' && activity.metadata !== null 
-          ? activity.metadata as { description?: string; [key: string]: unknown } 
+        metadata: typeof activity.metadata === 'object' && activity.metadata !== null
+          ? activity.metadata as { description?: string; [key: string]: unknown }
           : null,
         profiles: null
       }));
@@ -153,6 +206,6 @@ export function getActivityColor(type: string): string {
 export function formatActivityDescription(activity: ActivityWithDetails): string {
   const actor = activity.profiles?.full_name || "Someone";
   const action = activity.action.replace(/_/g, " ");
-  
+
   return `${actor} ${action}`;
 }

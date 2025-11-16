@@ -44,7 +44,7 @@ export function usePaymentGateways() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return (data || []) as unknown as PaymentGateway[];
+      return (data || []) as PaymentGateway[];
     },
   });
 
@@ -140,7 +140,7 @@ export function usePaymentTransactions(filters?: { status?: string; invoice_id?:
       const { data, error } = await query;
 
       if (error) throw error;
-      return (data || []) as unknown as PaymentTransaction[];
+      return (data || []) as PaymentTransaction[];
     },
   });
 

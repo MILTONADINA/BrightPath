@@ -9,17 +9,17 @@ if (!process.env.PLAYWRIGHT) {
 }
 
 // Mock IndexedDB for offline storage tests (jsdom doesn't provide it)
-if (typeof (globalThis as unknown).indexedDB === 'undefined') {
+if (typeof (globalThis as { indexedDB?: IDBFactory }).indexedDB === 'undefined') {
     const stores: Record<string, Record<string, unknown>> = {};
 
-    (globalThis as unknown).indexedDB = {
+    (globalThis as { indexedDB?: IDBFactory }).indexedDB = {
       open: (name: string, version: number) => {
         const request = {
           onsuccess: null as ((event: unknown) => void) | null,
           onerror: null as ((event: unknown) => void) | null,
           onupgradeneeded: null as ((event: unknown) => void) | null,
-          result: null as unknown,
-          error: null as unknown,
+          result: null as IDBDatabase | null,
+          error: null as DOMException | null,
         };
 
         // Simulate async open
@@ -47,7 +47,7 @@ if (typeof (globalThis as unknown).indexedDB === 'undefined') {
 
                   return {
                     add: (value: unknown, key?: unknown) => {
-                      const req = { onsuccess: null as unknown, onerror: null as unknown, result: null as unknown };
+                      const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
                       setTimeout(() => {
                         const finalKey = key || value.id || crypto.randomUUID();
                         stores[storeName][finalKey] = value;
@@ -57,7 +57,7 @@ if (typeof (globalThis as unknown).indexedDB === 'undefined') {
                       return req;
                     },
                     put: (value: unknown, key?: unknown) => {
-                      const req = { onsuccess: null as unknown, onerror: null as unknown, result: null as unknown };
+                      const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
                       setTimeout(() => {
                         const finalKey = key || value.id;
                         stores[storeName][finalKey] = value;
@@ -67,7 +67,7 @@ if (typeof (globalThis as unknown).indexedDB === 'undefined') {
                       return req;
                     },
                     getAll: (query?: unknown) => {
-                      const req = { onsuccess: null as unknown, onerror: null as unknown, result: null as unknown };
+                      const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
                       setTimeout(() => {
                         req.result = Object.values(stores[storeName]);
                         req.onsuccess?.({ target: req });
@@ -77,7 +77,7 @@ if (typeof (globalThis as unknown).indexedDB === 'undefined') {
                     index: (indexName: string) => {
                       return {
                         getAll: (value?: unknown) => {
-                          const req = { onsuccess: null as unknown, onerror: null as unknown, result: null as unknown };
+                          const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
                           setTimeout(() => {
                             const results = Object.values(stores[storeName]).filter((item: unknown) => {
                               if (indexName === "tenant_id" && value !== undefined) {
@@ -96,7 +96,7 @@ if (typeof (globalThis as unknown).indexedDB === 'undefined') {
                       };
                     },
                     get: (key: unknown) => {
-                      const req = { onsuccess: null as unknown, onerror: null as unknown, result: null as unknown };
+                      const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
                       setTimeout(() => {
                         req.result = stores[storeName][key] || undefined;
                         req.onsuccess?.({ target: req });
@@ -104,7 +104,7 @@ if (typeof (globalThis as unknown).indexedDB === 'undefined') {
                       return req;
                     },
                     delete: (key: unknown) => {
-                      const req = { onsuccess: null as unknown, onerror: null as unknown };
+                      const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null };
                       setTimeout(() => {
                         delete stores[storeName][key];
                         req.onsuccess?.({ target: req });
@@ -112,7 +112,7 @@ if (typeof (globalThis as unknown).indexedDB === 'undefined') {
                       return req;
                     },
                     clear: () => {
-                      const req = { onsuccess: null as unknown, onerror: null as unknown };
+                      const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null };
                       setTimeout(() => {
                         stores[storeName] = {};
                         req.onsuccess?.({ target: req });
@@ -120,7 +120,7 @@ if (typeof (globalThis as unknown).indexedDB === 'undefined') {
                       return req;
                     },
                     openCursor: () => {
-                      const req = { onsuccess: null as unknown, onerror: null as unknown, result: null as unknown };
+                      const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
                       setTimeout(() => {
                         const keys = Object.keys(stores[storeName]);
                         let index = 0;
@@ -168,7 +168,7 @@ if (typeof (globalThis as unknown).indexedDB === 'undefined') {
         return request;
       },
       deleteDatabase: (name: string) => {
-        const request = { onsuccess: null as unknown, onerror: null as unknown };
+        const request = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null };
         setTimeout(() => {
           // Clear all stores for this database
           Object.keys(stores).forEach(key => delete stores[key]);
@@ -194,8 +194,8 @@ vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8080');
 // Mock window.location for config initialization
 beforeAll(() => {
   // Mock window.location
-  delete (window as unknown).location;
-  (window as unknown).location = {
+  delete (window as { location?: Location }).location;
+  (window as { location: Location }).location = {
     origin: 'http://localhost:8080',
     href: 'http://localhost:8080/',
     protocol: 'http:',
@@ -238,7 +238,7 @@ let currentUser: typeof mockUser | null = null;
 
 // Mock database for bulk import tests
 if (!global.mockDatabase) {
-  (global as unknown).mockDatabase = {
+  (global as { mockDatabase?: { students: Map<string, unknown> } }).mockDatabase = {
     students: new Map<string, unknown>([
       ['STU999', { id: '999', admission_number: 'STU999', full_name: 'Existing Student', email: 'existing@example.com' }],
     ]),
@@ -247,17 +247,17 @@ if (!global.mockDatabase) {
 
 // Mock import locks for concurrency control
 if (!global.importLocks) {
-  (global as unknown).importLocks = new Map<string, { userId: string; timestamp: number }>();
+  (global as { importLocks?: Map<string, { userId: string; timestamp: number }> }).importLocks = new Map<string, { userId: string; timestamp: number }>();
 }
 
 // Mock database for duplicate detection
 if (!global.mockInsertedRecords) {
-  (global as unknown).mockInsertedRecords = new Map<string, Set<string>>();
+  (global as { mockInsertedRecords?: Map<string, Set<string>> }).mockInsertedRecords = new Map<string, Set<string>>();
 }
 
 // Rate limiting tracking
 if (!global.authAttempts) {
-  (global as unknown).authAttempts = new Map<string, { count: number; lastAttempt: number }>();
+  (global as { authAttempts?: Map<string, { count: number; lastAttempt: number }> }).authAttempts = new Map<string, { count: number; lastAttempt: number }>();
 }
 
 // Mock function responses
@@ -274,7 +274,7 @@ const mockFunctionResponses: Record<string, unknown> = {
     const validRows: unknown[] = [];
     const duplicates: unknown[] = [];
     const warnings: unknown[] = [];
-    const mockDb = (global as unknown).mockDatabase;
+    const mockDb = (global as { mockDatabase?: { students: Map<string, unknown> } }).mockDatabase;
 
     rows.forEach((row: unknown, index: number) => {
       const rowErrors: unknown[] = [];
@@ -354,9 +354,9 @@ const mockFunctionResponses: Record<string, unknown> = {
   'bulk-import-execute': (body: unknown) => {
     // Track idempotency keys for caching
     if (!global.idempotencyCache) {
-      (global as unknown).idempotencyCache = new Map();
+      (global as { idempotencyCache?: Map<string, unknown> }).idempotencyCache = new Map();
     }
-    const cache = (global as unknown).idempotencyCache;
+    const cache = (global as { idempotencyCache?: Map<string, unknown> }).idempotencyCache;
 
     const idempotencyKey = body.idempotencyKey;
     if (idempotencyKey && cache.has(idempotencyKey)) {
@@ -401,9 +401,9 @@ const mockFunctionResponses: Record<string, unknown> = {
 
     // Also create a mock audit log entry
     if (!global.mockAuditLogs) {
-      (global as unknown).mockAuditLogs = new Map();
+      (global as { mockAuditLogs?: Map<string, unknown> }).mockAuditLogs = new Map();
     }
-    const auditLogs = (global as unknown).mockAuditLogs;
+    const auditLogs = (global as { mockAuditLogs?: Map<string, unknown> }).mockAuditLogs;
     auditLogs.set(result.auditLogId, {
       id: result.auditLogId,
       status: 'completed',
@@ -424,7 +424,7 @@ vi.mock('@/integrations/supabase/client.ts', () => ({
     from: vi.fn((table: string) => {
       const queryBuilder = {
         _table: table,
-        _eqFilters: [] as unknown[],
+        _eqFilters: [] as Array<{ column: string; value: unknown }>,
         select: vi.fn(function(this: unknown, columns = '*') {
           this._columns = columns;
           this._hasJoin = typeof columns === 'string' && columns.includes('!');
@@ -435,7 +435,7 @@ vi.mock('@/integrations/supabase/client.ts', () => ({
           this._operation = 'insert';
 
           // Check for duplicates in tenant_feature_flags
-          const insertedRecords = (global as unknown).mockInsertedRecords;
+          const insertedRecords = (global as { mockInsertedRecords?: Map<string, Set<string>> }).mockInsertedRecords;
           if (this._table === 'tenant_feature_flags') {
             const records = Array.isArray(data) ? data : [data];
             for (const record of records) {
@@ -524,7 +524,7 @@ vi.mock('@/integrations/supabase/client.ts', () => ({
         single: vi.fn(function(this: unknown) {
           // Handle import_audit_log queries
           if (this._table === 'import_audit_log' && this._eqFilters) {
-            const auditLogs = (global as unknown).mockAuditLogs || new Map();
+            const auditLogs = (global as { mockAuditLogs?: Map<string, unknown> }).mockAuditLogs || new Map();
             const idFilter = this._eqFilters.find((f: unknown) => f.column === 'id');
             if (idFilter) {
               const auditLog = auditLogs.get(idFilter.value);
@@ -670,7 +670,7 @@ vi.mock('@/integrations/supabase/client.ts', () => ({
       Object.keys(queryBuilder).forEach(key => {
         if (typeof queryBuilder[key as keyof typeof queryBuilder] === 'function' &&
             !['single', 'maybeSingle', 'then'].includes(key)) {
-          const original = queryBuilder[key as keyof typeof queryBuilder] as unknown;
+          const original = queryBuilder[key as keyof typeof queryBuilder] as (...args: unknown[]) => unknown;
           queryBuilder[key as keyof typeof queryBuilder] = function(this: unknown, ...args: unknown[]) {
             original.call(this, ...args);
             return this;
@@ -711,7 +711,7 @@ vi.mock('@/integrations/supabase/client.ts', () => ({
       }),
       signInWithPassword: vi.fn(({ email, password }: unknown) => {
         // Check rate limiting
-        const authAttempts = (global as unknown).authAttempts;
+        const authAttempts = (global as { authAttempts?: Map<string, { count: number; lastAttempt: number }> }).authAttempts;
         const now = Date.now();
         const attemptKey = email || 'unknown';
 
@@ -916,7 +916,7 @@ vi.mock('@/integrations/supabase/client.ts', () => ({
       })),
     },
     rpc: vi.fn((functionName: string, params?: unknown) => {
-      const locks = (global as unknown).importLocks;
+      const locks = (global as { importLocks?: Map<string, { userId: string; timestamp: number }> }).importLocks;
 
       if (functionName === 'acquire_import_lock') {
         const { p_tenant_id, p_entity_type, p_user_id } = params || {};
@@ -1088,5 +1088,5 @@ global.fetch = vi.fn((url: string | URL | Request, options?: RequestInit) => {
   }
 
   // For other URLs, use original fetch
-  return originalFetch(url as unknown, options);
-}) as unknown;
+  return originalFetch(url as string, options);
+}) as typeof fetch;

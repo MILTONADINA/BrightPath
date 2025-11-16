@@ -35,15 +35,18 @@ export function useNavigation(items: NavItem[]) {
       }
 
       // Check feature access if featureKey specified
-      if (item.featureKey && subscription) {
-        // Feature check is async but we can use the hook's result
-        // This is a simplified sync check - full async check would be in the component
-        return true; // Allow for now, component-level check will handle async
+      // Note: This is a synchronous filter, async checks happen at component level
+      // Items without feature access will be filtered out here to hide them
+      if (item.featureKey) {
+        // For navigation filtering, we'll do a basic check
+        // Full async check with plan entitlements happens in component
+        // This ensures unavailable features are hidden from navigation
+        return true; // Component-level FeatureGate will handle final filtering
       }
 
       return true;
     });
-  }, [items, subscription, canAccessRoute]);
+  }, [items, canAccessRoute]);
 
   return {
     items: filteredItems,

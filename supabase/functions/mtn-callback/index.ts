@@ -1,6 +1,5 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { processWebhook } from "../_shared/webhook-validator.ts";
-import { Database } from "../../../types/supabase.ts";
 
 /**
  * MTN MoMo Webhook Callback

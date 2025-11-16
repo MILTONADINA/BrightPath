@@ -21,6 +21,7 @@ import { useCreateInvoice } from "@/hooks/useInvoices";
 import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
 import { useFeeProfiles } from "@/hooks/useFees";
+import { supabase } from "@/integrations/supabase/client";
 import { Plus, Trash2 } from "lucide-react";
 import type { FeeProfile } from "@/types/database";
 
@@ -69,6 +70,10 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
     }
   };
 
+  const [sendNotification, setSendNotification] = useState(true);
+  const [sendEmail, setSendEmail] = useState(true);
+  const [sendSMS, setSendSMS] = useState(false);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -76,13 +81,82 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
       return;
     }
 
-    await createMutation.mutateAsync({
+    const result = await createMutation.mutateAsync({
       student_id: formData.student_id,
       term_id: formData.term_id,
       due_date: formData.due_date,
       notes: formData.notes,
       items,
     });
+
+    // Send notifications if requested
+    if (sendNotification && result?.invoice_number) {
+      try {
+        // Fetch invoice details to get student/parent info
+        const { data: invoiceData } = await supabase
+          .from("invoices")
+          .select(`
+            *,
+            students(
+              profiles(id, email, full_name),
+              guardian_email,
+              guardian_phone,
+              guardian_name
+            ),
+            terms(name)
+          `)
+          .eq("invoice_number", result.invoice_number)
+          .maybeSingle();
+
+        if (invoiceData) {
+          const student = invoiceData.students as any;
+          const parentEmail = student?.guardian_email || student?.profiles?.email;
+          const parentPhone = student?.guardian_phone;
+          const parentProfileId = student?.profiles?.id;
+          const studentName = student?.profiles?.full_name || "Student";
+          const termName = (invoiceData.terms as any)?.name || "";
+
+          // Send email notification
+          if (sendEmail && parentEmail && parentProfileId) {
+            try {
+              await supabase.functions.invoke("send-email", {
+                body: {
+                  recipientId: parentProfileId,
+                  templateName: "invoice_created",
+                  variables: {
+                    student_name: studentName,
+                    invoice_number: result.invoice_number,
+                    total_amount: invoiceData.total_amount.toLocaleString(),
+                    due_date: invoiceData.due_date ? new Date(invoiceData.due_date).toLocaleDateString() : "N/A",
+                    term_name: termName,
+                    school_name: "School",
+                  },
+                },
+              });
+            } catch (emailError) {
+              console.error("Failed to send invoice email:", emailError);
+            }
+          }
+
+          // Send SMS notification
+          if (sendSMS && parentPhone) {
+            try {
+              await supabase.functions.invoke("send-sms", {
+                body: {
+                  to: parentPhone,
+                  message: `New invoice ${result.invoice_number} for ${studentName}. Amount: ${invoiceData.total_amount.toLocaleString()} KES. Due: ${invoiceData.due_date ? new Date(invoiceData.due_date).toLocaleDateString() : "N/A"}`,
+                },
+              });
+            } catch (smsError) {
+              console.error("Failed to send invoice SMS:", smsError);
+            }
+          }
+        }
+      } catch (notificationError) {
+        console.error("Failed to send notifications:", notificationError);
+        // Don't fail invoice creation if notifications fail
+      }
+    }
 
     // Reset form
     setFormData({
@@ -92,6 +166,9 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
       notes: "",
     });
     setItems([{ description: "", amount: 0 }]);
+    setSendNotification(true);
+    setSendEmail(true);
+    setSendSMS(false);
     onOpenChange(false);
   };
 
@@ -253,6 +330,50 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                   setFormData({ ...formData, notes: e.target.value })
                 }
               />
+            </div>
+
+            {/* Notification Options */}
+            <div className="space-y-3 border-t pt-4">
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id="send_notification"
+                  checked={sendNotification}
+                  onChange={(e) => setSendNotification(e.target.checked)}
+                  className="h-4 w-4 rounded border-gray-300"
+                />
+                <Label htmlFor="send_notification" className="font-medium cursor-pointer">
+                  Send Notification to Parent/Guardian
+                </Label>
+              </div>
+              {sendNotification && (
+                <div className="ml-6 space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="send_email"
+                      checked={sendEmail}
+                      onChange={(e) => setSendEmail(e.target.checked)}
+                      className="h-4 w-4 rounded border-gray-300"
+                    />
+                    <Label htmlFor="send_email" className="text-sm cursor-pointer">
+                      Send Email
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="send_sms"
+                      checked={sendSMS}
+                      onChange={(e) => setSendSMS(e.target.checked)}
+                      className="h-4 w-4 rounded border-gray-300"
+                    />
+                    <Label htmlFor="send_sms" className="text-sm cursor-pointer">
+                      Send SMS
+                    </Label>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
           <DialogFooter>

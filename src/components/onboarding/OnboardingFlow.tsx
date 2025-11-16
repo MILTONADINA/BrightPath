@@ -104,6 +104,14 @@ export function OnboardingFlow({
     skipStep(reason);
   };
 
+  const handleSaveAndContinueLater = async () => {
+    if (state) {
+      // Save current progress
+      await refresh();
+      // State is already saved via updateState in the hook
+    }
+  };
+
   return (
     <OnboardingLayout
       currentStep={state.current_step}
@@ -112,6 +120,7 @@ export function OnboardingFlow({
       description={currentStepConfig.description}
       showBack={state.current_step > 0}
       onBack={goToPreviousStep}
+      onSaveAndContinueLater={handleSaveAndContinueLater}
     >
       <StepComponent
         onNext={goToNextStep}

@@ -1,132 +1,143 @@
 /**
- * Accessibility Preferences Hook
- * Manages user accessibility settings
+ * Accessibility Hook
+ * Manages accessibility preferences: high contrast, text size, RTL support
  */
 
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { useEffect } from "react";
 
 export interface AccessibilityPreferences {
-  id: string;
+  id?: string;
   user_id: string;
+  tenant_id: string;
   high_contrast: boolean;
-  large_text: boolean;
+  text_size: "small" | "medium" | "large" | "xlarge";
   reduced_motion: boolean;
-  screen_reader_mode: boolean;
-  keyboard_navigation: boolean;
-  focus_indicators: boolean;
-  dark_mode_style: 'system' | 'gray' | 'amoled';
-  created_at: string;
-  updated_at: string;
+  created_at?: string;
+  updated_at?: string;
 }
+
+const DEFAULT_PREFERENCES: Omit<AccessibilityPreferences, "user_id" | "tenant_id"> = {
+  high_contrast: false,
+  text_size: "medium",
+  reduced_motion: false,
+};
 
 export function useAccessibility() {
   const { profile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: preferences, isLoading } = useQuery({
+  // Load preferences from localStorage first (for immediate UI update)
+  const [localPrefs, setLocalPrefs] = useState<Partial<AccessibilityPreferences>>(() => {
+    if (typeof window === "undefined") return {};
+    const stored = localStorage.getItem("accessibility-preferences");
+    return stored ? JSON.parse(stored) : {};
+  });
+
+  // Load from database
+  const { data: dbPreferences, isLoading } = useQuery({
     queryKey: ["accessibility-preferences", profile?.id],
     queryFn: async () => {
+      if (!profile?.id) return null;
       try {
         const { data, error } = await supabase
-          .from("accessibility_preferences")
-          .select("id, user_id, high_contrast, large_text, reduced_motion, screen_reader_mode, keyboard_navigation, focus_indicators, dark_mode_style, created_at, updated_at")
-          .eq("user_id", profile?.id || "")
+          .from("user_accessibility_preferences")
+          .select("*")
+          .eq("user_id", profile.id)
           .maybeSingle();
 
-        if (error) {
-          // Table doesn't exist or other error, return defaults
-          if (error.message?.includes('not find the table')) {
+        if (error && error.code !== "PGRST116") {
+          if (error.message?.includes("not find the table")) {
             return null;
           }
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error('Error fetching accessibility preferences:', error);
-          return null;
+          throw error;
         }
-        return data as unknown as AccessibilityPreferences | null;
-      } catch (err) {
-        const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error('Unexpected error fetching accessibility preferences:', err);
+        return data as AccessibilityPreferences | null;
+      } catch {
         return null;
       }
     },
     enabled: !!profile?.id,
   });
 
+  // Merge database and local preferences
+  const preferences: AccessibilityPreferences = {
+    ...DEFAULT_PREFERENCES,
+    user_id: profile?.id || "",
+    tenant_id: profile?.tenant_id || "",
+    ...dbPreferences,
+    ...localPrefs,
+  };
+
+  // Apply preferences to document
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+
+    const root = document.documentElement;
+
+    // High contrast
+    if (preferences.high_contrast) {
+      root.classList.add("high-contrast");
+    } else {
+      root.classList.remove("high-contrast");
+    }
+
+    // Text size
+    root.classList.remove("text-small", "text-medium", "text-large", "text-xlarge");
+    root.classList.add(`text-${preferences.text_size}`);
+
+    // Reduced motion
+    if (preferences.reduced_motion) {
+      root.classList.add("reduced-motion");
+    } else {
+      root.classList.remove("reduced-motion");
+    }
+  }, [preferences]);
+
+  // Update mutation
   const updateMutation = useMutation({
     mutationFn: async (updates: Partial<AccessibilityPreferences>) => {
-      const { error } = await supabase
-        .from("accessibility_preferences")
-        .upsert({
-          user_id: profile?.id || "",
-          ...updates,
-        });
+      const newPrefs = { ...preferences, ...updates };
 
-      if (error) throw error;
+      // Update localStorage immediately
+      localStorage.setItem("accessibility-preferences", JSON.stringify(newPrefs));
+      setLocalPrefs(newPrefs);
+
+      // Update database if user is logged in
+      if (profile?.id) {
+        const { error } = await supabase
+          .from("user_accessibility_preferences")
+          .upsert({
+            user_id: profile.id,
+            tenant_id: profile.tenant_id || "",
+            ...newPrefs,
+          });
+
+        if (error && !error.message?.includes("not find the table")) {
+          throw error;
+        }
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["accessibility-preferences"] });
-      toast({
-        title: "Accessibility settings updated",
-        description: "Your preferences have been saved.",
-      });
     },
     onError: (error: unknown) => {
       toast({
-        title: "Failed to update settings",
-        description: (error instanceof Error ? error.message : String(error)),
+        title: "Failed to update preferences",
+        description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
     },
   });
 
-  // Apply accessibility settings to document
-  useEffect(() => {
-    if (!preferences) return;
-
-    const root = document.documentElement;
-
-    if (preferences.high_contrast) {
-      root.classList.add('high-contrast');
-    } else {
-      root.classList.remove('high-contrast');
-    }
-
-    if (preferences.large_text) {
-      root.classList.add('large-text');
-    } else {
-      root.classList.remove('large-text');
-    }
-
-    if (preferences.reduced_motion) {
-      root.classList.add('reduced-motion');
-    } else {
-      root.classList.remove('reduced-motion');
-    }
-
-    if (preferences.focus_indicators) {
-      root.classList.add('focus-visible');
-    } else {
-      root.classList.remove('focus-visible');
-    }
-
-    // Apply dark mode style
-    root.classList.remove('dark-gray', 'dark-amoled');
-    if (preferences.dark_mode_style === 'amoled') {
-      root.classList.add('dark-amoled');
-    } else if (preferences.dark_mode_style === 'gray') {
-      root.classList.add('dark-gray');
-    }
-  }, [preferences]);
-
   return {
     preferences,
     isLoading,
-    updatePreferences: updateMutation.mutate,
+    updatePreference: updateMutation.mutate,
     isUpdating: updateMutation.isPending,
   };
 }

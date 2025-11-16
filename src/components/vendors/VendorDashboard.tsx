@@ -67,7 +67,7 @@ export function VendorDashboard() {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      return (data || []) as unknown as TransferRequestRow[];
+      return (data || []) as TransferRequestRow[];
     },
   });
 

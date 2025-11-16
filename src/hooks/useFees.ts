@@ -191,7 +191,7 @@ export function useInvoices(studentId?: string, status?: string) {
       const { data, error } = await query.order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data as unknown as InvoiceWithDetails[];
+      return data as InvoiceWithDetails[];
     },
     enabled: !!profile?.school_id,
   });
@@ -235,9 +235,15 @@ export function useCreateInvoice() {
     mutationFn: async ({
       invoice,
       items,
+      sendNotification = false,
+      sendEmail = false,
+      sendSMS = false,
     }: {
       invoice: Omit<InvoiceInsert, "created_by">;
       items: Array<{ description: string; amount: number; fee_profile_id?: string }>;
+      sendNotification?: boolean;
+      sendEmail?: boolean;
+      sendSMS?: boolean;
     }) => {
       // Create invoice
       const { data: newInvoice, error: invoiceError } = await supabase
@@ -246,7 +252,16 @@ export function useCreateInvoice() {
           ...invoice,
           created_by: profile?.id,
         })
-        .select()
+        .select(`
+          *,
+          students(
+            profiles(id, email, full_name),
+            guardian_email,
+            guardian_phone,
+            guardian_name
+          ),
+          terms(name)
+        `)
         .maybeSingle();
 
       if (invoiceError) throw invoiceError;
@@ -265,6 +280,57 @@ export function useCreateInvoice() {
         .insert(invoiceItems);
 
       if (itemsError) throw itemsError;
+
+      // Send notifications if requested
+      if (sendNotification && newInvoice) {
+        try {
+          const student = newInvoice.students as any;
+          const parentEmail = student?.guardian_email || student?.profiles?.email;
+          const parentPhone = student?.guardian_phone;
+          const parentProfileId = student?.profiles?.id;
+          const studentName = student?.profiles?.full_name || "Student";
+          const termName = (newInvoice.terms as any)?.name || "";
+
+          // Send email notification
+          if (sendEmail && parentEmail && parentProfileId) {
+            try {
+              await supabase.functions.invoke("send-email", {
+                body: {
+                  recipientId: parentProfileId,
+                  templateName: "invoice_created",
+                  variables: {
+                    student_name: studentName,
+                    invoice_number: newInvoice.invoice_number,
+                    total_amount: newInvoice.total_amount.toLocaleString(),
+                    due_date: newInvoice.due_date ? new Date(newInvoice.due_date).toLocaleDateString() : "N/A",
+                    term_name: termName,
+                    school_name: profile?.school_name || "School",
+                  },
+                },
+              });
+            } catch (emailError) {
+              console.error("Failed to send invoice email:", emailError);
+            }
+          }
+
+          // Send SMS notification
+          if (sendSMS && parentPhone) {
+            try {
+              await supabase.functions.invoke("send-sms", {
+                body: {
+                  to: parentPhone,
+                  message: `New invoice ${newInvoice.invoice_number} for ${studentName}. Amount: ${newInvoice.total_amount.toLocaleString()} ${profile?.currency || "KES"}. Due: ${newInvoice.due_date ? new Date(newInvoice.due_date).toLocaleDateString() : "N/A"}`,
+                },
+              });
+            } catch (smsError) {
+              console.error("Failed to send invoice SMS:", smsError);
+            }
+          }
+        } catch (notificationError) {
+          console.error("Failed to send notifications:", notificationError);
+          // Don't fail invoice creation if notifications fail
+        }
+      }
 
       return newInvoice;
     },
@@ -508,5 +574,247 @@ export function useFeeStats() {
       };
     },
     enabled: !!profile?.school_id,
+  });
+}
+
+// ============================================================================
+// RECENT INVOICES & PAYMENTS
+// ============================================================================
+
+export function useRecentInvoices(limit: number = 10) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["recent_invoices", profile?.school_id, limit],
+    queryFn: async () => {
+      if (!profile?.school_id) return [];
+
+      const { data, error } = await supabase
+        .from("invoices")
+        .select(`
+          *,
+          students!inner(
+            id,
+            admission_number,
+            profiles!inner(
+              id,
+              full_name,
+              email
+            )
+          ),
+          terms(
+            name,
+            is_current
+          )
+        `)
+        .eq("students.profiles.school_id", profile.school_id)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+      if (error) throw error;
+      return (data || []) as InvoiceWithDetails[];
+    },
+    enabled: !!profile?.school_id,
+  });
+}
+
+export function useRecentPayments(limit: number = 10) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["recent_payments", profile?.school_id, limit],
+    queryFn: async () => {
+      if (!profile?.school_id) return [];
+
+      const { data, error } = await supabase
+        .from("payments")
+        .select(`
+          *,
+          invoices!inner(
+            id,
+            invoice_number,
+            students!inner(
+              id,
+              profiles!inner(
+                id,
+                full_name,
+                school_id
+              )
+            )
+        `)
+        .eq("invoices.students.profiles.school_id", profile.school_id)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!profile?.school_id,
+  });
+}
+
+export function useStudentInvoices(studentId: string) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["student_invoices", studentId],
+    queryFn: async () => {
+      if (!studentId || !profile?.tenant_id) return [];
+
+      const { data, error } = await supabase
+        .from("invoices")
+        .select(`
+          *,
+          students!inner(
+            id,
+            profiles(
+              id,
+              full_name
+            )
+          ),
+          terms(
+            name,
+            is_current
+          ),
+          invoice_items(
+            description,
+            amount
+          ),
+          payments(
+            id,
+            amount,
+            status,
+            method,
+            paid_at
+          )
+        `)
+        .eq("student_id", studentId)
+        .eq("tenant_id", profile.tenant_id)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      // Calculate balance for each invoice
+      return (data || []).map((inv: any) => ({
+        ...inv,
+        balance: inv.total_amount - (inv.paid_amount || 0),
+      })) as InvoiceWithDetails[];
+    },
+    enabled: !!studentId && !!profile?.tenant_id,
+  });
+}
+
+export function useStudentFeeSummary(studentId: string) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["student_fee_summary", studentId],
+    queryFn: async () => {
+      if (!studentId || !profile?.tenant_id) {
+        return {
+          totalOutstanding: 0,
+          totalPaid: 0,
+          totalInvoiced: 0,
+          invoiceCount: 0,
+        };
+      }
+
+      const { data: invoices, error } = await supabase
+        .from("invoices")
+        .select("total_amount, paid_amount")
+        .eq("student_id", studentId)
+        .eq("tenant_id", profile.tenant_id);
+
+      if (error) throw error;
+
+      if (!invoices || invoices.length === 0) {
+        return {
+          totalOutstanding: 0,
+          totalPaid: 0,
+          totalInvoiced: 0,
+          invoiceCount: 0,
+        };
+      }
+
+      const totalInvoiced = invoices.reduce((sum, inv) => sum + inv.total_amount, 0);
+      const totalPaid = invoices.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0);
+      const totalOutstanding = totalInvoiced - totalPaid;
+
+      return {
+        totalOutstanding,
+        totalPaid,
+        totalInvoiced,
+        invoiceCount: invoices.length,
+      };
+    },
+    enabled: !!studentId && !!profile?.tenant_id,
+  });
+}
+
+// ============================================================================
+// RECEIPT GENERATION
+// ============================================================================
+
+export function useGenerateReceiptPDF() {
+  return useMutation({
+    mutationFn: async ({ paymentId, email }: { paymentId: string; email?: string }) => {
+      const { data, error } = await supabase.functions.invoke("generate-receipt-pdf", {
+        body: {
+          paymentId,
+          email,
+        },
+      });
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      if (data?.download_url) {
+        window.open(data.download_url, "_blank");
+        toast.success("Receipt PDF generated successfully");
+      } else if (data?.success) {
+        toast.success("Receipt generated successfully");
+      }
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to generate receipt: ${error.message}`);
+    },
+  });
+}
+
+export function useSendReceiptEmail() {
+  return useMutation({
+    mutationFn: async ({ paymentId, recipientId }: { paymentId: string; recipientId: string }) => {
+      // First generate the receipt, then send via email
+      const { data: receiptData, error: receiptError } = await supabase.functions.invoke("generate-receipt-pdf", {
+        body: {
+          paymentId,
+        },
+      });
+
+      if (receiptError) throw receiptError;
+
+      // Send email with receipt
+      const { data: emailData, error: emailError } = await supabase.functions.invoke("send-email", {
+        body: {
+          recipientId,
+          templateName: "payment_receipt",
+          variables: {
+            receipt_number: receiptData?.receipt?.receipt_number || "N/A",
+            payment_amount: receiptData?.receipt?.amount?.toLocaleString() || "N/A",
+            payment_date: receiptData?.receipt?.payment_date || new Date().toLocaleDateString(),
+          },
+        },
+      });
+
+      if (emailError) throw emailError;
+      return emailData;
+    },
+    onSuccess: () => {
+      toast.success("Receipt sent via email");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to send receipt email: ${error.message}`);
+    },
   });
 }

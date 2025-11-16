@@ -37,8 +37,8 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
         name: department.name || "",
         code: department.code || "",
         description: department.description || "",
-        type: ((department as unknown as { type?: string }).type as "academic" | "administrative") || "academic",
-        tags: ((department as unknown as { tags?: string[] }).tags) || [],
+        type: ((department as { type?: "academic" | "administrative" }).type) || "academic",
+        tags: ((department as { tags?: string[] }).tags) || [],
       });
     } else {
       setFormData({

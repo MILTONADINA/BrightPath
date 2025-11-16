@@ -13,6 +13,7 @@ const AssignPrincipals = lazy(() => import("@/pages/owner/AssignPrincipals"));
 const TransferRequests = lazy(() => import("@/pages/owner/TransferRequests"));
 const OrganizationBilling = lazy(() => import("@/pages/owner/OrganizationBilling"));
 const OrganizationSettings = lazy(() => import("@/pages/owner/OrganizationSettings"));
+const NetworkAnalytics = lazy(() => import("@/pages/owner/NetworkAnalytics"));
 
 export const ownerRoutes = (
   <>
@@ -69,6 +70,14 @@ export const ownerRoutes = (
       element={
         <RBACRoute path="/owner/settings">
           <OrganizationSettings />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/owner/analytics"
+      element={
+        <RBACRoute path="/owner/analytics">
+          <NetworkAnalytics />
         </RBACRoute>
       }
     />

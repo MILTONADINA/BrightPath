@@ -38,7 +38,7 @@ export function useTranslations(localeCode?: string) {
 
       const { data, error } = await query;
       if (error) throw error;
-      return data as unknown as Translation[];
+      return data as Translation[];
     },
     enabled: !!profile?.tenant_id,
   });

@@ -4,6 +4,7 @@
  */
 
 import { useLocale } from "@/hooks/useLocale";
+import { AccessibilitySettings } from "@/components/accessibility/AccessibilitySettings";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
@@ -60,6 +61,9 @@ export default function LocaleSettings() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Accessibility Settings */}
+        <AccessibilitySettings />
 
         <Card>
           <CardHeader>

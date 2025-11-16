@@ -286,7 +286,7 @@ export class ProductionValidator {
       message: missing.length === 0
         ? 'All environment variables configured'
         : `Missing environment variables: ${missing.join(', ')}`,
-      details: { 
+      details: {
         missing,
         hasUrl,
         hasKey,

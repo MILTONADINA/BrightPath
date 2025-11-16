@@ -236,8 +236,9 @@ export default function ParentGrades() {
       } else {
         toast.error("Failed to generate report card");
       }
-    } catch (error: any) {
-      toast.error(`Failed to generate report card: ${error.message}`);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      toast.error(`Failed to generate report card: ${errorMessage}`);
     }
   };
 

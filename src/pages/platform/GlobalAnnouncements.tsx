@@ -341,7 +341,7 @@ export default function GlobalAnnouncements() {
                 <Label>Type</Label>
                 <Select
                   value={formData.type}
-                  onValueChange={(value) => setFormData({ ...formData, type: value as any })}
+                  onValueChange={(value) => setFormData({ ...formData, type: value as "info" | "warning" | "error" | "success" })}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -359,7 +359,7 @@ export default function GlobalAnnouncements() {
                 <Label>Priority</Label>
                 <Select
                   value={formData.priority}
-                  onValueChange={(value) => setFormData({ ...formData, priority: value as any })}
+                  onValueChange={(value) => setFormData({ ...formData, priority: value as "low" | "medium" | "high" })}
                 >
                   <SelectTrigger>
                     <SelectValue />

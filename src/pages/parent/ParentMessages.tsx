@@ -122,18 +122,29 @@ export default function ParentMessages() {
         `)
         .eq("class_section_id", enrollment.class_section_id);
 
-      const subjectTeachers = timetable
-        ?.filter((slot: any) => slot.teacher_id && slot.profiles)
-        .map((slot: any) => ({
-          id: slot.teacher_id,
-          name: slot.profiles.full_name,
-          email: slot.profiles.email,
+      type TimetableSlot = {
+        teacher_id?: string | null;
+        profiles?: { full_name?: string; email?: string } | null;
+        courses?: { name?: string } | null;
+      };
+      type TeacherInfo = {
+        id: string;
+        name: string;
+        email: string;
+        subject: string;
+      };
+      const subjectTeachers: TeacherInfo[] = (timetable as TimetableSlot[] | null)
+        ?.filter((slot: TimetableSlot) => slot.teacher_id && slot.profiles)
+        .map((slot: TimetableSlot) => ({
+          id: slot.teacher_id!,
+          name: slot.profiles!.full_name || "Unknown",
+          email: slot.profiles!.email || "",
           subject: slot.courses?.name || "Unknown",
         })) || [];
 
       // Get unique subject teachers
       const uniqueTeachers = Array.from(
-        new Map(subjectTeachers.map((t: any) => [t.id, t])).values()
+        new Map(subjectTeachers.map((t: TeacherInfo) => [t.id, t])).values()
       );
 
       return {
@@ -213,7 +224,13 @@ export default function ParentMessages() {
 
       if (error) throw error;
 
-      return (data || []).map((msg: any) => ({
+      type MessageRow = {
+        id: string;
+        subject?: string | null;
+        body?: string | null;
+        [key: string]: unknown;
+      };
+      return (data || []).map((msg: MessageRow) => ({
         id: msg.id,
         subject: msg.subject || "No Subject",
         body: msg.body,
@@ -309,7 +326,7 @@ export default function ParentMessages() {
     } else if (recipientType === "class_teacher") {
       return studentClassInfo?.classTeacher?.name || "Class Teacher";
     } else if (recipientType === "subject_teacher") {
-      const teacher = studentClassInfo?.subjectTeachers.find((t: any) => t.id === selectedSubjectTeacherId);
+      const teacher = studentClassInfo?.subjectTeachers.find((t: { id: string; name: string; subject: string }) => t.id === selectedSubjectTeacherId);
       return teacher ? `${teacher.name} (${teacher.subject})` : "Subject Teacher";
     }
     return "Recipient";
@@ -408,7 +425,7 @@ export default function ParentMessages() {
                     <SelectValue placeholder="Select a subject teacher" />
                   </SelectTrigger>
                   <SelectContent>
-                    {studentClassInfo?.subjectTeachers.map((teacher: any) => (
+                    {studentClassInfo?.subjectTeachers.map((teacher: { id: string; name: string; subject: string }) => (
                       <SelectItem key={teacher.id} value={teacher.id}>
                         {teacher.name} - {teacher.subject}
                       </SelectItem>

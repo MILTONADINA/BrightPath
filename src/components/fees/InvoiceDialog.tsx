@@ -109,12 +109,20 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
           .maybeSingle();
 
         if (invoiceData) {
-          const student = invoiceData.students as any;
+          type StudentWithProfile = {
+            profiles?: { id: string; email?: string; full_name?: string } | null;
+            guardian_email?: string | null;
+            guardian_phone?: string | null;
+            guardian_name?: string | null;
+          };
+          type TermData = { name?: string } | null;
+
+          const student = invoiceData.students as StudentWithProfile | null;
           const parentEmail = student?.guardian_email || student?.profiles?.email;
           const parentPhone = student?.guardian_phone;
           const parentProfileId = student?.profiles?.id;
           const studentName = student?.profiles?.full_name || "Student";
-          const termName = (invoiceData.terms as any)?.name || "";
+          const termName = (invoiceData.terms as TermData)?.name || "";
 
           // Send email notification
           if (sendEmail && parentEmail && parentProfileId) {
@@ -341,6 +349,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                   checked={sendNotification}
                   onChange={(e) => setSendNotification(e.target.checked)}
                   className="h-4 w-4 rounded border-gray-300"
+                  aria-label="Send Notification to Parent/Guardian"
                 />
                 <Label htmlFor="send_notification" className="font-medium cursor-pointer">
                   Send Notification to Parent/Guardian
@@ -355,6 +364,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                       checked={sendEmail}
                       onChange={(e) => setSendEmail(e.target.checked)}
                       className="h-4 w-4 rounded border-gray-300"
+                      aria-label="Send Email"
                     />
                     <Label htmlFor="send_email" className="text-sm cursor-pointer">
                       Send Email
@@ -367,6 +377,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                       checked={sendSMS}
                       onChange={(e) => setSendSMS(e.target.checked)}
                       className="h-4 w-4 rounded border-gray-300"
+                      aria-label="Send SMS"
                     />
                     <Label htmlFor="send_sms" className="text-sm cursor-pointer">
                       Send SMS

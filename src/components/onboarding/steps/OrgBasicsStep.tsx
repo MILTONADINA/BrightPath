@@ -94,8 +94,19 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           return;
         }
 
-        if (countryPreset?.formats) {
-          const formats = countryPreset.formats as {
+        if (!countryPreset) {
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.warn("Country preset not found for ID:", selectedCountry);
+          return;
+        }
+
+        // Parse formats JSONB if it's a string
+        const formatsData = typeof countryPreset.formats === 'string'
+          ? JSON.parse(countryPreset.formats)
+          : countryPreset.formats;
+
+        if (formatsData) {
+          const formats = formatsData as {
             timezone?: string;
             language?: string;
             dateFormat?: string;
@@ -179,7 +190,11 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         }
 
         // Extract currency code from JSONB currency object
-        const currencyObj = countryPreset.currency as { code?: string } | null;
+        // Handle both string (JSON) and object formats
+        const currencyData = typeof countryPreset.currency === 'string'
+          ? JSON.parse(countryPreset.currency)
+          : countryPreset.currency;
+        const currencyObj = currencyData as { code?: string } | null;
         const currencyCode = currencyObj?.code || "KES";
 
         // Extract country code from preset ID (ID is the ISO country code)
@@ -201,7 +216,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         if (initError || !initData) {
           // Provide more helpful error message for database type issues
           let errorMessage = initError?.message || "Failed to create organization";
-          
+
           // Handle specific error cases with user-friendly messages
           if (errorMessage.includes("institution_level") || errorMessage.includes("does not exist")) {
             errorMessage = "Database configuration error: The institution_level type is missing. Please contact support or check database migrations.";
@@ -214,7 +229,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           } else if (initError?.code === '23503') { // Foreign key violation
             errorMessage = "Database integrity error. Please contact support.";
           }
-          
+
           // Log full error details for debugging
           const { prodConsole } = await import("@/lib/production-logger");
           prodConsole.error("Failed to initialize tenant for signup:", {
@@ -223,7 +238,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
             details: initError?.details,
             hint: initError?.hint
           });
-          
+
           throw new Error(errorMessage);
         }
 
@@ -357,20 +372,25 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           <div className="space-y-2">
             <Label htmlFor="countryPresetId">Country *</Label>
             <Select
-              value={selectedCountry ?? undefined}
+              value={selectedCountry || undefined}
               onValueChange={(value: string) => {
                 setValue("countryPresetId", value, { shouldValidate: true });
               }}
+              disabled={isLoading || countryPresets.length === 0}
             >
               <SelectTrigger id="countryPresetId" aria-invalid={!!errors.countryPresetId}>
-                <SelectValue placeholder="Select your country" />
+                <SelectValue placeholder={isLoading ? "Loading countries..." : "Select your country"} />
               </SelectTrigger>
               <SelectContent>
-                {countryPresets.map((preset) => (
-                  <SelectItem key={preset.id} value={preset.id}>
-                    {preset.name}
-                  </SelectItem>
-                ))}
+                {countryPresets.length === 0 ? (
+                  <SelectItem value="" disabled>No countries available</SelectItem>
+                ) : (
+                  countryPresets.map((preset) => (
+                    <SelectItem key={preset.id} value={preset.id}>
+                      {preset.name}
+                    </SelectItem>
+                  ))
+                )}
               </SelectContent>
             </Select>
             {errors.countryPresetId && (

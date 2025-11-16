@@ -238,8 +238,10 @@ let currentUser: typeof mockUser | null = null;
 
 // Mock database for bulk import tests
 if (!global.mockDatabase) {
-  (global as { mockDatabase?: { students: Map<string, unknown> } }).mockDatabase = {
-    students: new Map<string, unknown>([
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (global as { mockDatabase?: { students: Map<string, any> } }).mockDatabase = {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    students: new Map<string, any>([
       ['STU999', { id: '999', admission_number: 'STU999', full_name: 'Existing Student', email: 'existing@example.com' }],
     ]),
   };

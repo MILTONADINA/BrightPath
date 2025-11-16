@@ -37,6 +37,8 @@ export function PWAInstallPrompt() {
     const storedDismissCount = localStorage.getItem("pwa-install-dismiss-count");
     const storedLastDismiss = localStorage.getItem("pwa-install-last-dismiss");
 
+    let shouldShowPrompt = true;
+
     if (storedDismissCount) {
       setDismissCount(parseInt(storedDismissCount, 10));
     }
@@ -48,18 +50,23 @@ export function PWAInstallPrompt() {
       // Show again after 24 hours or if dismissed less than 3 times
       const hoursSinceDismiss = (Date.now() - lastDismiss) / (1000 * 60 * 60);
       if (parseInt(storedDismissCount, 10) < 3 && hoursSinceDismiss < 24) {
-        return; // Don't show yet
+        shouldShowPrompt = false; // Don't show yet
       }
     }
 
     const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      // Only prevent default if we're going to show our custom prompt
+      // This prevents the browser warning about preventDefault() without prompt()
+      if (shouldShowPrompt) {
+        e.preventDefault();
+        setDeferredPrompt(e as BeforeInstallPromptEvent);
 
-      // Show prompt after a delay
-      setTimeout(() => {
-        setShowPrompt(true);
-      }, 3000); // Show after 3 seconds
+        // Show prompt after a delay
+        setTimeout(() => {
+          setShowPrompt(true);
+        }, 3000); // Show after 3 seconds
+      }
+      // If we're not showing the prompt, let the browser handle it normally
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);

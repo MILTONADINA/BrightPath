@@ -75,11 +75,17 @@ export default function StudentHome() {
 
   // Use new hooks for student data
   const { data: studentTimetable, isLoading: timetableLoading, error: timetableError } = useStudentTimetable(studentData?.id || "");
-  const todaySlots = studentTimetable?.filter((slot: any) => slot.day_of_week === dayOfWeek) || [];
+  type TimetableSlot = {
+    day_of_week: number;
+    start_time: string;
+    end_time: string;
+    [key: string]: unknown;
+  };
+  const todaySlots = (studentTimetable || []).filter((slot: TimetableSlot) => slot.day_of_week === dayOfWeek);
 
   // Get current period
   const currentTime = today.getHours() * 60 + today.getMinutes();
-  const currentPeriod = todaySlots.find((slot: any) => {
+  const currentPeriod = todaySlots.find((slot: TimetableSlot) => {
     const [startHour, startMin] = slot.start_time.split(":").map(Number);
     const [endHour, endMin] = slot.end_time.split(":").map(Number);
     const startMinutes = startHour * 60 + startMin;
@@ -88,7 +94,7 @@ export default function StudentHome() {
   });
 
   // Get next period
-  const nextPeriod = todaySlots.find((slot: any) => {
+  const nextPeriod = todaySlots.find((slot: TimetableSlot) => {
     const [startHour, startMin] = slot.start_time.split(":").map(Number);
     const startMinutes = startHour * 60 + startMin;
     return currentTime < startMinutes;
@@ -175,9 +181,10 @@ export default function StudentHome() {
         .gte("attendance_sessions.date", currentTerm.start_date)
         .lte("attendance_sessions.date", currentTerm.end_date || new Date().toISOString());
 
-      const present = records?.filter((r: any) => r.status === "present").length || 0;
-      const absent = records?.filter((r: any) => r.status === "absent").length || 0;
-      const late = records?.filter((r: any) => r.status === "late").length || 0;
+      type AttendanceRecord = { status?: string; [key: string]: unknown };
+      const present = (records as AttendanceRecord[] | undefined)?.filter((r: AttendanceRecord) => r.status === "present").length || 0;
+      const absent = (records as AttendanceRecord[] | undefined)?.filter((r: AttendanceRecord) => r.status === "absent").length || 0;
+      const late = (records as AttendanceRecord[] | undefined)?.filter((r: AttendanceRecord) => r.status === "late").length || 0;
       const total = records?.length || 0;
       const rate = total > 0 ? (present / total) * 100 : 0;
 
@@ -192,9 +199,10 @@ export default function StudentHome() {
   const { data: feeSummary, isLoading: feeLoading, error: feeError } = useStudentFeeSummary(studentData?.id || "");
 
   // Transform assignments data
+  type Assignment = { status?: string; [key: string]: unknown };
   const assignments = assignmentsData ? {
-    pending: assignmentsData.filter((a: any) => a.status === "draft" || a.status === "submitted").length,
-    submitted: assignmentsData.filter((a: any) => a.status === "released").length,
+    pending: (assignmentsData as Assignment[]).filter((a: Assignment) => a.status === "draft" || a.status === "submitted").length,
+    submitted: (assignmentsData as Assignment[]).filter((a: Assignment) => a.status === "released").length,
   } : { pending: 0, submitted: 0 };
 
   // Get outstanding fees from fee summary
@@ -295,7 +303,7 @@ export default function StudentHome() {
 
           {todaySlots.length > 0 ? (
             <div className="space-y-2">
-              {todaySlots.map((slot: any, index: number) => (
+              {todaySlots.map((slot: TimetableSlot, index: number) => (
                 <div
                   key={index}
                   className={`flex items-center justify-between p-3 border rounded-lg ${
@@ -402,7 +410,7 @@ export default function StudentHome() {
         <CardContent>
           {recentGrades && recentGrades.length > 0 ? (
             <div className="space-y-2">
-              {recentGrades.slice(0, 5).map((grade: any) => {
+              {recentGrades.slice(0, 5).map((grade: { score?: number | string; assessments?: { total_marks?: number | string | null } | null; [key: string]: unknown }) => {
                 const percentage = grade.assessments?.total_marks
                   ? Math.round((Number(grade.score) / Number(grade.assessments.total_marks)) * 100)
                   : 0;
@@ -505,7 +513,7 @@ export default function StudentHome() {
           </CardHeader>
           <CardContent className="space-y-2">
             {announcements && announcements.length > 0 ? (
-              announcements.slice(0, 3).map((announcement: any) => (
+              announcements.slice(0, 3).map((announcement: { id: string; subject?: string | null; [key: string]: unknown }) => (
                 <div key={announcement.id} className="text-sm p-2 border rounded">
                   <p className="font-medium">{announcement.subject || "Announcement"}</p>
                   <p className="text-xs text-muted-foreground mt-1">

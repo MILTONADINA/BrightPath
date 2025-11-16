@@ -104,7 +104,12 @@ export default function ParentFees() {
 
       if (error) throw error;
 
-      return (data || []).map((inv: any) => ({
+      type InvoiceRow = {
+        total_amount: number | string;
+        paid_amount?: number | string | null;
+        [key: string]: unknown;
+      };
+      return (data || []).map((inv: InvoiceRow) => ({
         ...inv,
         balance: Number(inv.total_amount) - Number(inv.paid_amount || 0),
       })) as InvoiceWithDetails[];
@@ -189,8 +194,9 @@ export default function ParentFees() {
       } else {
         toast.error("No receipt available for this invoice");
       }
-    } catch (error: any) {
-      toast.error(`Failed to download receipt: ${error.message}`);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      toast.error(`Failed to download receipt: ${errorMessage}`);
     }
   };
 
@@ -413,7 +419,7 @@ export default function ParentFees() {
         <MpesaPaymentDialog
           open={mpesaDialogOpen}
           onOpenChange={setMpesaDialogOpen}
-          invoice={selectedInvoice as any}
+          invoice={selectedInvoice}
           balance={selectedInvoice.balance}
         />
       )}
@@ -423,7 +429,7 @@ export default function ParentFees() {
         <AirtelMoneyPaymentDialog
           open={airtelDialogOpen}
           onOpenChange={setAirtelDialogOpen}
-          invoice={selectedInvoice as any}
+          invoice={selectedInvoice}
           balance={selectedInvoice.balance}
         />
       )}
@@ -433,7 +439,7 @@ export default function ParentFees() {
         <MTNMobileMoneyPaymentDialog
           open={mtnDialogOpen}
           onOpenChange={setMtnDialogOpen}
-          invoice={selectedInvoice as any}
+          invoice={selectedInvoice}
           balance={selectedInvoice.balance}
         />
       )}
@@ -494,8 +500,9 @@ export default function ParentFees() {
                     // For now, show a message
                     toast.info("Stripe payment integration coming soon. Please use M-Pesa or manual payment.");
                     setStripeDialogOpen(false);
-                  } catch (err: any) {
-                    toast.error(`Failed to initiate payment: ${err.message}`);
+                  } catch (err: unknown) {
+                    const errorMessage = err instanceof Error ? err.message : String(err);
+                    toast.error(`Failed to initiate payment: ${errorMessage}`);
                   }
                 }}
               >

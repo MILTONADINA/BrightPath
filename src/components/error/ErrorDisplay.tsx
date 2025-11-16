@@ -4,6 +4,7 @@
  * Replaces all technical error displays throughout the app
  */
 
+/* eslint-disable react-refresh/only-export-components */
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -159,14 +160,6 @@ export function ErrorDisplay({
   );
 }
 
-/**
- * Hook to wrap async operations with error handling
- */
-export function useErrorHandler() {
-  const handleError = (error: unknown, context?: string): UserFriendlyError => {
-    return getUserFriendlyError(error, context);
-  };
-
-  return { handleError };
-}
+// Note: useErrorHandler is exported from src/hooks/useErrorHandler.ts
+// This file only exports the ErrorDisplay component
 

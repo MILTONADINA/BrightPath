@@ -124,7 +124,7 @@ export function useOnboardingPrompts() {
     setCurrentPrompt(null);
   };
 
-  const PromptDialog = () => {
+  const PromptDialog = (): JSX.Element | null => {
     if (!currentPrompt) return null;
 
     return (

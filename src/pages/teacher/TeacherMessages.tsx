@@ -152,10 +152,15 @@ export default function TeacherMessages() {
       if (!enrollments) return [];
 
       // Extract unique parents
-      const parentMap = new Map<string, any>();
-      enrollments.forEach((enrollment: any) => {
+      type ParentProfile = { id: string; [key: string]: unknown };
+      type Household = { parent_profiles?: ParentProfile | null };
+      type EnrollmentWithStudent = {
+        students?: { households?: Household[] | null } | null;
+      };
+      const parentMap = new Map<string, ParentProfile>();
+      (enrollments as EnrollmentWithStudent[]).forEach((enrollment: EnrollmentWithStudent) => {
         if (enrollment.students?.households) {
-          enrollment.students.households.forEach((household: any) => {
+          enrollment.students.households.forEach((household: Household) => {
             if (household.parent_profiles) {
               const parent = household.parent_profiles;
               if (!parentMap.has(parent.id)) {
@@ -223,8 +228,10 @@ export default function TeacherMessages() {
 
       if (!data) return [];
 
-      const parentMap = new Map<string, any>();
-      data.forEach((item: any) => {
+      type ParentProfile = { id: string; [key: string]: unknown };
+      type ItemWithParent = { parent_profiles?: ParentProfile | null };
+      const parentMap = new Map<string, ParentProfile>();
+      (data as ItemWithParent[]).forEach((item: ItemWithParent) => {
         if (item.parent_profiles && !parentMap.has(item.parent_profiles.id)) {
           parentMap.set(item.parent_profiles.id, item.parent_profiles);
         }
@@ -337,14 +344,15 @@ export default function TeacherMessages() {
       // Get recipient IDs and contact info
       let recipients: Array<{ id: string; email?: string; phone?: string }> = [];
 
+      type ParentInfo = { id: string; email?: string; phone?: string };
       if (recipientType === "all_parents") {
-        recipients = allParents?.map((p: any) => ({
+        recipients = (allParents as ParentInfo[] | undefined)?.map((p: ParentInfo) => ({
           id: p.id,
           email: p.email,
           phone: p.phone,
         })) || [];
       } else if (recipientType === "class") {
-        recipients = classParents?.map((p: any) => ({
+        recipients = (classParents as ParentInfo[] | undefined)?.map((p: ParentInfo) => ({
           id: p.id,
           email: p.email,
           phone: p.phone,
@@ -443,7 +451,7 @@ export default function TeacherMessages() {
 
             toast.success(`WhatsApp message sent to ${phoneNumbers.length} recipients`);
           }
-        } catch (whatsappError: any) {
+        } catch (whatsappError: unknown) {
           // Update notifications to failed status
           if (insertedNotifications && insertedNotifications.length > 0) {
             await supabase
@@ -487,8 +495,9 @@ export default function TeacherMessages() {
       setSelectedRecipients([]);
       setSelectedTemplate("");
 
-    } catch (error: any) {
-      toast.error(`Failed to send message: ${error.message}`);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      toast.error(`Failed to send message: ${errorMessage}`);
     } finally {
       setIsSending(false);
     }
@@ -610,7 +619,7 @@ export default function TeacherMessages() {
                       <SelectValue placeholder="Select a class" />
                     </SelectTrigger>
                     <SelectContent>
-                      {teacherCourses?.map((course: any) => (
+                      {teacherCourses?.map((course: { class_section_id: string; class_sections?: { name?: string } | null; courses?: { name?: string } | null }) => (
                         <SelectItem key={course.class_section_id} value={course.class_section_id}>
                           {course.class_sections?.name} - {course.courses?.name}
                         </SelectItem>
@@ -630,7 +639,7 @@ export default function TeacherMessages() {
                 <div className="space-y-2">
                   <Label>Select Recipients</Label>
                   <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
-                    {(allParents || []).map((parent: any) => (
+                    {(allParents || []).map((parent: { id: string; [key: string]: unknown }) => (
                       <div key={parent.id} className="flex items-center space-x-2">
                         <Checkbox
                           checked={selectedRecipients.includes(parent.id)}
@@ -809,7 +818,7 @@ export default function TeacherMessages() {
               </div>
             ) : sentMessages && sentMessages.length > 0 ? (
               <div className="space-y-3">
-                {sentMessages.map((message: any) => {
+                {sentMessages.map((message: { id: string; subject?: string; created_at: string; [key: string]: unknown }) => {
                   const getStatusBadge = (status: string) => {
                     switch (status) {
                       case "sent":

@@ -31,10 +31,10 @@ interface AttendanceRecord {
 interface ConflictResolutionDialogProps {
   open: boolean;
   onClose: () => void;
-  onResolve: (resolution: "keep-mine" | "keep-server" | "merge", mergedData?: any) => void;
+  onResolve: (resolution: "keep-mine" | "keep-server" | "merge", mergedData?: AttendanceRecord[]) => void;
   conflictData: {
-    local: AttendanceRecord[] | any;
-    server: AttendanceRecord[] | any;
+    local: AttendanceRecord[];
+    server: AttendanceRecord[];
     description: string;
     sessionInfo?: {
       class_name?: string;

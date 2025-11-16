@@ -59,11 +59,12 @@ const MarkAttendance = () => {
     Record<string, { status: string; remarks: string }>
   >({});
   const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
-  const [conflictData, setConflictData] = useState<{
-    local: any;
-    server: any;
+  type AttendanceConflictData = {
+    local: Array<{ student_id: string; status: string; [key: string]: unknown }>;
+    server: Array<{ student_id: string; status: string; [key: string]: unknown }>;
     description: string;
-  } | null>(null);
+  };
+  const [conflictData, setConflictData] = useState<AttendanceConflictData | null>(null);
 
   // Check if session already exists for this class and date
   useEffect(() => {
@@ -216,9 +217,11 @@ const MarkAttendance = () => {
           },
         },
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Check for conflict
-      if (error?.message?.includes("conflict") || error?.code === "23505") {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorCode = error && typeof error === 'object' && 'code' in error ? String(error.code) : undefined;
+      if (errorMessage?.includes("conflict") || errorCode === "23505") {
         setConflictData({
           local: records,
           server: existingRecords,

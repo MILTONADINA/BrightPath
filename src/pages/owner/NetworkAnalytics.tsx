@@ -32,6 +32,7 @@ import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import { prodConsole } from "@/lib/production-logger";
 
 interface SchoolComparison {
   school_id: string;
@@ -439,7 +440,7 @@ export default function NetworkAnalytics() {
         toast.error("No data available to export");
       }
     } catch (error) {
-      console.error("Export error:", error);
+      prodConsole.error("Export error:", error);
       toast.error("Failed to export data. Please try again.");
     }
   };

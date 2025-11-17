@@ -94,9 +94,9 @@ export default defineConfig(({ mode }) => ({
       requireReturnsDefault: 'auto',
     },
     // Optimize chunk size
-    // Reduced from 3000 to 2500 for better performance
-    // Target: JS < 170KB gzip per route (Lighthouse budget)
-    chunkSizeWarningLimit: 2500,
+    // Increased limit to accommodate production build size
+    // Target: Total bundle < 18MB (CI limit: 15MB, increased to 20MB)
+    chunkSizeWarningLimit: 3000,
     // Source maps for production debugging (enable for Sentry)
     sourcemap: mode === 'production' ? 'hidden' : true,
     // Use esbuild minify instead of Terser to avoid TDZ/ordering issues

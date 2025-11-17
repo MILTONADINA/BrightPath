@@ -9,7 +9,6 @@ type FeeProfile = Database["public"]["Tables"]["fee_profiles"]["Row"];
 type FeeProfileInsert = Database["public"]["Tables"]["fee_profiles"]["Insert"];
 type Invoice = Database["public"]["Tables"]["invoices"]["Row"];
 type InvoiceInsert = Database["public"]["Tables"]["invoices"]["Insert"];
-type Payment = Database["public"]["Tables"]["payments"]["Row"];
 type PaymentInsert = Database["public"]["Tables"]["payments"]["Insert"];
 
 export interface InvoiceWithDetails extends Invoice {
@@ -313,7 +312,7 @@ export function useCreateInvoice() {
                     total_amount: newInvoice.total_amount.toLocaleString(),
                     due_date: newInvoice.due_date ? new Date(newInvoice.due_date).toLocaleDateString() : "N/A",
                     term_name: termName,
-                    school_name: profile?.school_name || "School",
+                    school_name: "School",
                   },
                 },
               });
@@ -328,7 +327,7 @@ export function useCreateInvoice() {
               await supabase.functions.invoke("send-sms", {
                 body: {
                   to: parentPhone,
-                  message: `New invoice ${newInvoice.invoice_number} for ${studentName}. Amount: ${newInvoice.total_amount.toLocaleString()} ${profile?.currency || "KES"}. Due: ${newInvoice.due_date ? new Date(newInvoice.due_date).toLocaleDateString() : "N/A"}`,
+                  message: `New invoice ${newInvoice.invoice_number} for ${studentName}. Amount: ${newInvoice.total_amount.toLocaleString()} KES. Due: ${newInvoice.due_date ? new Date(newInvoice.due_date).toLocaleDateString() : "N/A"}`,
                 },
               });
             } catch (smsError) {
@@ -621,7 +620,7 @@ export function useRecentInvoices(limit: number = 10) {
         .limit(limit);
 
       if (error) throw error;
-      return (data || []) as InvoiceWithDetails[];
+      return (data || []) as unknown as InvoiceWithDetails[];
     },
     enabled: !!profile?.school_id,
   });
@@ -712,7 +711,7 @@ export function useStudentInvoices(studentId: string) {
       return (data || []).map((inv: InvoiceRow) => ({
         ...inv,
         balance: inv.total_amount - (inv.paid_amount || 0),
-      })) as InvoiceWithDetails[];
+      })) as unknown as InvoiceWithDetails[];
     },
     enabled: !!studentId && !!profile?.tenant_id,
   });

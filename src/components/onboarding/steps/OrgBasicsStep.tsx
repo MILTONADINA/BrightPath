@@ -47,7 +47,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
     },
   });
 
-  const selectedCountry = watch("countryPresetId") || "";
+  const selectedCountry = watch("countryPresetId") ?? "";
 
   const loadCountryPresets = async () => {
     try {
@@ -372,7 +372,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           <div className="space-y-2">
             <Label htmlFor="countryPresetId">Country *</Label>
             <Select
-              value={selectedCountry || undefined}
+              value={selectedCountry ? selectedCountry : undefined}
               onValueChange={(value: string) => {
                 setValue("countryPresetId", value, { shouldValidate: true });
               }}

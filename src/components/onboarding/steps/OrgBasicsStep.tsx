@@ -383,7 +383,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
               </SelectTrigger>
               <SelectContent>
                 {countryPresets.length === 0 ? (
-                  <SelectItem value="" disabled>No countries available</SelectItem>
+                  <div className="px-2 py-1.5 text-sm text-muted-foreground">No countries available</div>
                 ) : (
                   countryPresets.map((preset) => (
                     <SelectItem key={preset.id} value={preset.id}>

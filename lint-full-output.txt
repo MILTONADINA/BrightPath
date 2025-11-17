@@ -1,0 +1,6 @@
+
+> schoolhub@1.0.0 lint
+> eslint .
+
+Terminate batch job (Y/N)? Terminate batch job (Y/N)? 
+^C

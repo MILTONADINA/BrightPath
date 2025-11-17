@@ -249,7 +249,7 @@ export function ClassComparisonCard() {
                           No items found
                         </p>
                        ) : (
-                         filteredItems.map((item: unknown) => (
+                         filteredItems.map((item) => (
                           <div
                             key={item.id}
                             className="flex items-center space-x-2 p-2 hover:bg-muted/50 rounded"

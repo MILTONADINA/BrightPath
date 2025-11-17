@@ -102,7 +102,7 @@ serve(async (req) => {
             <h1>Student Report Card</h1>
             <p>Academic Term Report</p>
           </div>
-          
+
           <div class="student-info">
             <h2>${student.profiles.full_name}</h2>
             <p>Admission Number: ${student.admission_number}</p>
@@ -158,7 +158,7 @@ serve(async (req) => {
       }
     );
   } catch (error) {
-    const errorMessage = error?.message || "Unknown error";
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return new Response(
       JSON.stringify({ error: errorMessage }),
       {

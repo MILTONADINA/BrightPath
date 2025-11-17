@@ -42,9 +42,9 @@ serve(async (req) => {
     // 1. Create platform admin (if not exists)
     const { data: adminUser } = await supabaseAdmin.auth.admin.listUsers();
     const platformAdminEmail = 'platform@admin.local';
-    
+
     let adminUserId = adminUser?.users.find(u => u.email === platformAdminEmail)?.id;
-    
+
     if (!adminUserId) {
       const { data: newAdmin, error: adminError } = await supabaseAdmin.auth.admin.createUser({
         email: platformAdminEmail,
@@ -69,7 +69,7 @@ serve(async (req) => {
           ON CONFLICT (user_id) DO NOTHING;
         `
       });
-      
+
       if (platformAdminError) {
         console.log('Note: platform_admins table not accessible via RPC');
       }
@@ -101,7 +101,7 @@ serve(async (req) => {
 
       // 3. Create two demo schools in the network
       const schoolNames = ['Demo School A', 'Demo School B'];
-      
+
       for (const schoolName of schoolNames) {
         // Create tenant
         const { data: tenant, error: tenantError } = await supabaseAdmin
@@ -162,7 +162,7 @@ serve(async (req) => {
     // 4. Create mock M-Pesa gateway for first school
     if (results.demoSchools.length > 0) {
       const firstSchool = results.demoSchools[0];
-      
+
       const { data: gateway, error: gatewayError } = await supabaseAdmin
         .from('payment_gateways')
         .insert({
@@ -236,7 +236,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: false,
-        error: error?.message || 'Unknown error',
+        error: error instanceof Error ? error.message : 'Unknown error',
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

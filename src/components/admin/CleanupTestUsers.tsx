@@ -19,6 +19,12 @@ export function CleanupTestUsers() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
+  // SECURITY: Only show this dangerous button in development mode
+  // This button deletes ALL users and should NEVER be visible in production
+  if (import.meta.env.PROD) {
+    return null;
+  }
+
   const handleCleanup = async () => {
     setIsLoading(true);
     try {

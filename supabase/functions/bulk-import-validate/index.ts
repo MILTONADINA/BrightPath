@@ -108,7 +108,7 @@ serve(async (req) => {
         }
 
         // Check for duplicate admission numbers in file
-        const dupeAdmissionInFile = rows.findIndex((r, idx) => 
+        const dupeAdmissionInFile = rows.findIndex((r, idx) =>
           idx < i && r.admission_number === row.admission_number
         );
         if (dupeAdmissionInFile !== -1) {
@@ -166,7 +166,7 @@ serve(async (req) => {
 
         // Check for duplicate emails in file
         if (row.email) {
-          const dupeEmailInFile = rows.findIndex((r, idx) => 
+          const dupeEmailInFile = rows.findIndex((r, idx) =>
             idx < i && r.email?.toLowerCase() === row.email.toLowerCase()
           );
           if (dupeEmailInFile !== -1) {
@@ -196,7 +196,8 @@ serve(async (req) => {
     });
   } catch (error) {
     console.error('Validation error:', error);
-    return new Response(JSON.stringify({ error: error?.message || 'Validation failed' }), {
+    const errorMessage = error instanceof Error ? error.message : 'Validation failed';
+    return new Response(JSON.stringify({ error: errorMessage }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

@@ -1,0 +1,15 @@
+==========================================
+COPY THIS AND SEND TO LOVABLE AI:
+==========================================
+
+Please apply these 3 SQL migrations to the database in order:
+
+1. Migration file: 20250117000006_create_missing_tables.sql
+2. Migration file: 20250117000007_diagnose_and_fix_roles.sql
+3. Migration file: 20250117000008_fix_security_audit_log_insert_policy.sql
+
+The second migration (diagnose_and_fix_roles) will output diagnostic information.
+Please share all NOTICE and WARNING messages it produces.
+
+==========================================
+

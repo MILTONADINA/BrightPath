@@ -67,7 +67,8 @@ serve(withCors(async (req) => {
 
     if (!stripeResponse.ok) {
       const error = await stripeResponse.json();
-      throw new Error(error.error?.message || 'Failed to create payment intent');
+      const errorMsg = (error && typeof error === 'object' && 'error' in error && error.error && typeof error.error === 'object' && 'message' in error.error) ? String(error.error.message) : 'Failed to create payment intent';
+      throw new Error(errorMsg);
     }
 
     const paymentIntent = await stripeResponse.json();

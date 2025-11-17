@@ -114,22 +114,23 @@ BEGIN
   SELECT COUNT(*) INTO profiles_policy_count
   FROM pg_policies
   WHERE schemaname = 'public' AND tablename = 'profiles';
-  
+
   SELECT COUNT(*) INTO user_roles_policy_count
   FROM pg_policies
   WHERE schemaname = 'public' AND tablename = 'user_roles';
-  
+
   RAISE NOTICE '✓ Profiles policies: %', profiles_policy_count;
   RAISE NOTICE '✓ User roles policies: %', user_roles_policy_count;
-  
+
   IF profiles_policy_count < 3 THEN
     RAISE WARNING 'Expected at least 3 policies on profiles';
   END IF;
-  
+
   IF user_roles_policy_count < 3 THEN
     RAISE WARNING 'Expected at least 3 policies on user_roles';
   END IF;
 END $$;
 
 COMMIT;
+
 

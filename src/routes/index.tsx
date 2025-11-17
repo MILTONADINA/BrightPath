@@ -10,6 +10,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { RoleBasedLayout } from "@/components/layout/RoleBasedLayout";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Public routes
 import Index from "@/pages/Index";
@@ -110,14 +111,14 @@ const Deployments = lazy(() => import("@/pages/platform/PlatformDeployments"));
 const AuditLogs = lazy(() => import("@/pages/platform/PlatformAuditLogs"));
 
 // Admin
-const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
-const UsersRoles = lazy(() => import("@/pages/admin/UsersRoles"));
-const SchoolSettings = lazy(() => import("@/pages/admin/SchoolSettings"));
-const AcademicStructure = lazy(() => import("@/pages/admin/AcademicStructure"));
-const Enrollment = lazy(() => import("@/pages/admin/Enrollment"));
-const Integrations = lazy(() => import("@/pages/admin/Integrations"));
-const CommunicationsPolicies = lazy(() => import("@/pages/admin/CommunicationsPolicies"));
-const DataTools = lazy(() => import("@/pages/admin/DataTools"));
+const AdminDashboard = lazyWithRetry(() => import("@/pages/admin/AdminDashboard"), "AdminDashboard");
+const UsersRoles = lazyWithRetry(() => import("@/pages/admin/UsersRoles"), "UsersRoles");
+const SchoolSettings = lazyWithRetry(() => import("@/pages/admin/SchoolSettings"), "SchoolSettings");
+const AcademicStructure = lazyWithRetry(() => import("@/pages/admin/AcademicStructure"), "AcademicStructure");
+const Enrollment = lazyWithRetry(() => import("@/pages/admin/Enrollment"), "Enrollment");
+const Integrations = lazyWithRetry(() => import("@/pages/admin/Integrations"), "Integrations");
+const CommunicationsPolicies = lazyWithRetry(() => import("@/pages/admin/CommunicationsPolicies"), "CommunicationsPolicies");
+const DataTools = lazyWithRetry(() => import("@/pages/admin/DataTools"), "DataTools");
 
 // Shared pages (accessible to multiple roles)
 const Students = lazy(() => import("@/pages/Students"));

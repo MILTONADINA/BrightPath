@@ -117,6 +117,7 @@ export function useFeatureConfigurationPrompt() {
 
       try {
         // Type assertion needed - table may not exist in types yet
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const { data } = await (supabase as any)
           .from("airtel_settings")
           .select("is_enabled")
@@ -141,6 +142,7 @@ export function useFeatureConfigurationPrompt() {
 
       try {
         // Type assertion needed - table may not exist in types yet
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const { data } = await (supabase as any)
           .from("mtn_settings")
           .select("is_enabled")

@@ -120,7 +120,7 @@ serve(withCors(async (req) => {
       subject,
       body,
       status,
-      error: emailResponse.error?.message,
+      error: emailResponse.error instanceof Error ? emailResponse.error.message : emailResponse.error ? String(emailResponse.error) : undefined,
       metadata: emailResponse,
     });
 

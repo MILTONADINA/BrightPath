@@ -372,7 +372,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           <div className="space-y-2">
             <Label htmlFor="countryPresetId">Country *</Label>
             <Select
-              value={selectedCountry ? selectedCountry : undefined}
+              value={selectedCountry || ""}
               onValueChange={(value: string) => {
                 setValue("countryPresetId", value, { shouldValidate: true });
               }}

@@ -13,10 +13,10 @@ BEGIN
   INSERT INTO communication_settings (tenant_id)
   VALUES (p_tenant_id)
   ON CONFLICT (tenant_id) DO NOTHING;
-  
+
   -- Principal/Admin to everyone
   INSERT INTO communication_permissions (tenant_id, sender_role, recipient_role, can_send_direct, can_send_bulk)
-  VALUES 
+  VALUES
     (p_tenant_id, 'principal', 'teacher', true, true),
     (p_tenant_id, 'principal', 'parent', true, true),
     (p_tenant_id, 'principal', 'student', true, true),
@@ -24,23 +24,23 @@ BEGIN
     (p_tenant_id, 'admin', 'parent', true, true),
     (p_tenant_id, 'admin', 'student', true, true)
   ON CONFLICT (tenant_id, sender_role, recipient_role) DO NOTHING;
-  
+
   -- Teachers to their students and parents
   INSERT INTO communication_permissions (tenant_id, sender_role, recipient_role, can_send_direct, can_send_bulk, scope_restriction)
-  VALUES 
+  VALUES
     (p_tenant_id, 'teacher', 'student', true, true, 'own_students'),
     (p_tenant_id, 'teacher', 'parent', true, true, 'own_students')
   ON CONFLICT (tenant_id, sender_role, recipient_role) DO NOTHING;
-  
+
   -- HOD to teachers in department
   INSERT INTO communication_permissions (tenant_id, sender_role, recipient_role, can_send_direct, can_send_bulk, scope_restriction)
-  VALUES 
+  VALUES
     (p_tenant_id, 'hod', 'teacher', true, true, 'department')
   ON CONFLICT (tenant_id, sender_role, recipient_role) DO NOTHING;
-  
+
   -- Parents to class teacher and principal (requires settings check)
   INSERT INTO communication_permissions (tenant_id, sender_role, recipient_role, can_send_direct, can_send_bulk)
-  VALUES 
+  VALUES
     (p_tenant_id, 'parent', 'teacher', true, false),
     (p_tenant_id, 'parent', 'principal', true, false)
   ON CONFLICT (tenant_id, sender_role, recipient_role) DO NOTHING;

@@ -1216,6 +1216,9 @@ export type Database = {
           allow_teacher_to_parents: boolean | null
           approval_threshold: number | null
           created_at: string | null
+          enable_email: boolean | null
+          enable_sms: boolean | null
+          enable_whatsapp: boolean | null
           hod_can_broadcast_department: boolean | null
           id: string
           principal_can_broadcast: boolean | null
@@ -1234,6 +1237,9 @@ export type Database = {
           allow_teacher_to_parents?: boolean | null
           approval_threshold?: number | null
           created_at?: string | null
+          enable_email?: boolean | null
+          enable_sms?: boolean | null
+          enable_whatsapp?: boolean | null
           hod_can_broadcast_department?: boolean | null
           id?: string
           principal_can_broadcast?: boolean | null
@@ -1252,6 +1258,9 @@ export type Database = {
           allow_teacher_to_parents?: boolean | null
           approval_threshold?: number | null
           created_at?: string | null
+          enable_email?: boolean | null
+          enable_sms?: boolean | null
+          enable_whatsapp?: boolean | null
           hod_can_broadcast_department?: boolean | null
           id?: string
           principal_can_broadcast?: boolean | null
@@ -4923,39 +4932,48 @@ export type Database = {
       schools: {
         Row: {
           address: string | null
+          code: string | null
           created_at: string
           email: string | null
           id: string
           logo_url: string | null
+          motto: string | null
           name: string
           phone: string | null
           region: string | null
           tenant_id: string
           type: string
+          website: string | null
         }
         Insert: {
           address?: string | null
+          code?: string | null
           created_at?: string
           email?: string | null
           id?: string
           logo_url?: string | null
+          motto?: string | null
           name: string
           phone?: string | null
           region?: string | null
           tenant_id: string
           type: string
+          website?: string | null
         }
         Update: {
           address?: string | null
+          code?: string | null
           created_at?: string
           email?: string | null
           id?: string
           logo_url?: string | null
+          motto?: string | null
           name?: string
           phone?: string | null
           region?: string | null
           tenant_id?: string
           type?: string
+          website?: string | null
         }
         Relationships: [
           {

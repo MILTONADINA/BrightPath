@@ -15,7 +15,7 @@ import { CalendarIcon, Download } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { exportInvoices } from "@/lib/exportUtils";
 import { toast } from "sonner";
 import { z } from "zod";

@@ -3,7 +3,7 @@
  * Phase 2.3: Institution-level subjects and option groups
  */
 
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface SubjectCatalog {
   id: string;

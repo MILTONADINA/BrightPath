@@ -3,7 +3,7 @@
  * Implements FIDO2 passkey registration and authentication
  */
 
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 
 // Helper functions for robust Base64 URL encoding/decoding
 function bufferToBase64Url(buffer: ArrayBuffer): string {

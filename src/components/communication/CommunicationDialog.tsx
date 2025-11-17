@@ -26,7 +26,7 @@ import { useCreateCommunication, useStudentsForCommunication, useParentsForCommu
 import { Loader2, Send, Users, Mail, MessageSquare, Search, CheckCircle } from "lucide-react";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/useStaff";
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 
 interface StudentRecipient {
   id: string;

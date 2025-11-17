@@ -421,7 +421,7 @@ const mockFunctionResponses: Record<string, unknown> = {
 };
 
 // Mock Supabase client with comprehensive methods
-vi.mock('@/integrations/supabase/client.ts', () => ({
+vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: vi.fn((table: string) => {
       const queryBuilder = {

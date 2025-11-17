@@ -9,7 +9,7 @@ import { MessageSquare, CheckCircle, AlertCircle, RefreshCw } from "lucide-react
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getExternalLink } from "@/lib/external-links";
 import { smsConfigSchema } from "@/lib/integration-validation";

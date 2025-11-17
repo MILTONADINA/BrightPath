@@ -75,11 +75,20 @@ export default function PrincipalDashboard() {
           .eq("status", "pending")
           .eq("school_id", profile.school_id);
 
-        if (!expenseError && expenseApprovalCount !== null) {
+        // Check if error is 404 (table doesn't exist) or other error
+        if (expenseError) {
+          // Only ignore 404 errors (table doesn't exist), log others
+          if (expenseError.code !== "PGRST116" && expenseError.code !== "42P01") {
+            console.warn("Error querying expense_approvals:", expenseError);
+          }
+        } else if (expenseApprovalCount !== null) {
           expenseCount = expenseApprovalCount;
         }
-      } catch {
-        // Table doesn't exist, ignore
+      } catch (error) {
+        // Table doesn't exist or other error, ignore
+        if (error instanceof Error && !error.message.includes("relation") && !error.message.includes("does not exist")) {
+          console.warn("Error querying expense_approvals:", error);
+        }
       }
 
       try {
@@ -90,11 +99,20 @@ export default function PrincipalDashboard() {
           .eq("status", "pending")
           .eq("school_id", profile.school_id);
 
-        if (!leaveError && leaveRequestApprovalCount !== null) {
+        // Check if error is 404 (table doesn't exist) or other error
+        if (leaveError) {
+          // Only ignore 404 errors (table doesn't exist), log others
+          if (leaveError.code !== "PGRST116" && leaveError.code !== "42P01") {
+            console.warn("Error querying leave_requests:", leaveError);
+          }
+        } else if (leaveRequestApprovalCount !== null) {
           leaveRequestCount = leaveRequestApprovalCount;
         }
-      } catch {
-        // Table doesn't exist, ignore
+      } catch (error) {
+        // Table doesn't exist or other error, ignore
+        if (error instanceof Error && !error.message.includes("relation") && !error.message.includes("does not exist")) {
+          console.warn("Error querying leave_requests:", error);
+        }
       }
 
       return {
@@ -130,16 +148,29 @@ export default function PrincipalDashboard() {
     queryFn: async () => {
       if (!profile?.school_id) return [];
 
-      const today = new Date().toISOString().split("T")[0];
-      const { data } = await supabase
-        .from("calendar_events")
-        .select("id, title, start_date, end_date, event_type")
-        .eq("school_id", profile.school_id)
-        .gte("start_date", today)
-        .order("start_date", { ascending: true })
-        .limit(3);
+      try {
+        const today = new Date().toISOString().split("T")[0];
+        const { data, error } = await supabase
+          .from("calendar_events")
+          .select("id, title, start_date, end_date, event_type")
+          .eq("school_id", profile.school_id)
+          .gte("start_date", today)
+          .order("start_date", { ascending: true })
+          .limit(3);
 
-      return data || [];
+        if (error) {
+          // If table doesn't exist or query fails, return empty array
+          if (error.code === "PGRST116" || error.code === "42P01" || error.code === "P0001") {
+            return [];
+          }
+          throw error;
+        }
+
+        return data || [];
+      } catch (error) {
+        // Return empty array on any error (table doesn't exist, query error, etc.)
+        return [];
+      }
     },
     enabled: !!profile?.school_id,
   });
@@ -153,34 +184,44 @@ export default function PrincipalDashboard() {
       const alerts: Array<{ type: string; message: string; action?: string }> = [];
 
       // Check M-Pesa integration
-      const { data: mpesaSettings } = await supabase
-        .from("payment_gateway_settings")
-        .select("is_enabled")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("gateway_type", "mpesa")
-        .maybeSingle();
+      try {
+        const { data: mpesaSettings, error: mpesaError } = await supabase
+          .from("payment_gateway_settings")
+          .select("is_enabled")
+          .eq("tenant_id", profile.tenant_id)
+          .eq("gateway_type", "mpesa")
+          .maybeSingle();
 
-      if (!mpesaSettings?.is_enabled) {
-        alerts.push({
-          type: "integration",
-          message: "M-Pesa integration not configured",
-          action: "/settings/integrations",
-        });
+        // Only show alert if table exists and integration is not enabled
+        if (!mpesaError && !mpesaSettings?.is_enabled) {
+          alerts.push({
+            type: "integration",
+            message: "M-Pesa integration not configured",
+            action: "/settings/integrations",
+          });
+        }
+      } catch (error) {
+        // Table doesn't exist, ignore
       }
 
       // Check SMS integration
-      const { data: smsSettings } = await supabase
-        .from("sms_settings")
-        .select("is_enabled")
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
+      try {
+        const { data: smsSettings, error: smsError } = await supabase
+          .from("sms_settings")
+          .select("is_enabled")
+          .eq("tenant_id", profile.tenant_id)
+          .maybeSingle();
 
-      if (!smsSettings?.is_enabled) {
-        alerts.push({
-          type: "integration",
-          message: "SMS service is not set up",
-          action: "/settings/integrations",
-        });
+        // Only show alert if table exists and integration is not enabled
+        if (!smsError && !smsSettings?.is_enabled) {
+          alerts.push({
+            type: "integration",
+            message: "SMS service is not set up",
+            action: "/settings/integrations",
+          });
+        }
+      } catch (error) {
+        // Table doesn't exist, ignore
       }
 
       return alerts;
@@ -194,19 +235,39 @@ export default function PrincipalDashboard() {
     queryFn: async () => {
       if (!profile?.tenant_id) return { count: 0, total: 0 };
 
-      const today = new Date().toISOString().split("T")[0];
-      const { data: invoices } = await supabase
-        .from("invoices")
-        .select("id, balance, due_date")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("status", "overdue")
-        .lt("due_date", today);
+      try {
+        const today = new Date().toISOString().split("T")[0];
+        // Query invoices that are overdue (due_date < today and not fully paid)
+        const { data: invoices, error } = await supabase
+          .from("invoices")
+          .select("id, balance, due_date, status")
+          .eq("tenant_id", profile.tenant_id)
+          .lt("due_date", today)
+          .neq("status", "paid");
 
-      const total = invoices?.reduce((sum, inv) => sum + (Number(inv.balance) || 0), 0) || 0;
-      return {
-        count: invoices?.length || 0,
-        total,
-      };
+        if (error) {
+          // If query fails, return empty result
+          if (error.code === "PGRST116" || error.code === "42P01" || error.code === "P0001") {
+            return { count: 0, total: 0 };
+          }
+          throw error;
+        }
+
+        // Filter for invoices with balance > 0 (overdue)
+        const overdueInvoices = invoices?.filter(inv => {
+          const balance = Number(inv.balance) || 0;
+          return balance > 0;
+        }) || [];
+
+        const total = overdueInvoices.reduce((sum, inv) => sum + (Number(inv.balance) || 0), 0);
+        return {
+          count: overdueInvoices.length,
+          total,
+        };
+      } catch (error) {
+        // Return empty result on any error
+        return { count: 0, total: 0 };
+      }
     },
     enabled: !!profile?.tenant_id,
   });

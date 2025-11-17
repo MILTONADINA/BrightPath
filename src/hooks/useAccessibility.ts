@@ -13,17 +13,23 @@ export interface AccessibilityPreferences {
   id?: string;
   user_id: string;
   tenant_id: string;
+  large_text: boolean;
   high_contrast: boolean;
-  text_size: "small" | "medium" | "large" | "xlarge";
-  reduced_motion: boolean;
+  focus_indicators: boolean;
+  keyboard_navigation: boolean;
+  screen_reader_optimized: boolean;
+  reduce_motion: boolean;
   created_at?: string;
   updated_at?: string;
 }
 
 const DEFAULT_PREFERENCES: Omit<AccessibilityPreferences, "user_id" | "tenant_id"> = {
+  large_text: false,
   high_contrast: false,
-  text_size: "medium",
-  reduced_motion: false,
+  focus_indicators: true,
+  keyboard_navigation: true,
+  screen_reader_optimized: false,
+  reduce_motion: false,
 };
 
 export function useAccessibility() {
@@ -86,12 +92,22 @@ export function useAccessibility() {
       root.classList.remove("high-contrast");
     }
 
-    // Text size
-    root.classList.remove("text-small", "text-medium", "text-large", "text-xlarge");
-    root.classList.add(`text-${preferences.text_size}`);
+    // Large text
+    if (preferences.large_text) {
+      root.classList.add("large-text");
+    } else {
+      root.classList.remove("large-text");
+    }
+
+    // Focus indicators
+    if (preferences.focus_indicators) {
+      root.classList.add("focus-indicators");
+    } else {
+      root.classList.remove("focus-indicators");
+    }
 
     // Reduced motion
-    if (preferences.reduced_motion) {
+    if (preferences.reduce_motion) {
       root.classList.add("reduced-motion");
     } else {
       root.classList.remove("reduced-motion");

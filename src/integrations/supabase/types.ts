@@ -5106,7 +5106,9 @@ export type Database = {
       }
       sms_settings: {
         Row: {
+          account_sid: string | null
           api_key: string | null
+          auth_token: string | null
           callback_url: string | null
           created_at: string
           id: string
@@ -5119,7 +5121,9 @@ export type Database = {
           username: string | null
         }
         Insert: {
+          account_sid?: string | null
           api_key?: string | null
+          auth_token?: string | null
           callback_url?: string | null
           created_at?: string
           id?: string
@@ -5132,7 +5136,9 @@ export type Database = {
           username?: string | null
         }
         Update: {
+          account_sid?: string | null
           api_key?: string | null
+          auth_token?: string | null
           callback_url?: string | null
           created_at?: string
           id?: string

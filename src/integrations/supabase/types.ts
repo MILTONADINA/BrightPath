@@ -5154,6 +5154,65 @@ export type Database = {
           },
         ]
       }
+      sso_settings: {
+        Row: {
+          attribute_mapping: Json | null
+          certificate: string | null
+          client_id: string | null
+          client_secret: string | null
+          created_at: string
+          entity_id: string | null
+          id: string
+          is_enabled: boolean
+          provider: string | null
+          provider_type: string
+          redirect_uri: string | null
+          sso_url: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          attribute_mapping?: Json | null
+          certificate?: string | null
+          client_id?: string | null
+          client_secret?: string | null
+          created_at?: string
+          entity_id?: string | null
+          id?: string
+          is_enabled?: boolean
+          provider?: string | null
+          provider_type: string
+          redirect_uri?: string | null
+          sso_url?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          attribute_mapping?: Json | null
+          certificate?: string | null
+          client_id?: string | null
+          client_secret?: string | null
+          created_at?: string
+          entity_id?: string | null
+          id?: string
+          is_enabled?: boolean
+          provider?: string | null
+          provider_type?: string
+          redirect_uri?: string | null
+          sso_url?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sso_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff: {
         Row: {
           created_at: string

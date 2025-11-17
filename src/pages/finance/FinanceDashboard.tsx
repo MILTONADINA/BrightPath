@@ -90,34 +90,43 @@ export default function FinanceDashboard() {
     queryFn: async () => {
       if (!profile?.tenant_id) return { count: 0, total: 0 };
 
-      const today = new Date().toISOString().split("T")[0];
-      const { data: invoices, error } = await supabase
-        .from("invoices")
-        .select("id, total_amount, paid_amount, due_date")
-        .eq("tenant_id", profile.tenant_id)
-        .lt("due_date", today)
-        .neq("status", "paid");
+      try {
+        const today = new Date().toISOString().split("T")[0];
+        // Query invoices that are overdue (due_date < today and not fully paid)
+        const { data: invoices, error } = await supabase
+          .from("invoices")
+          .select("id, total_amount, paid_amount, due_date")
+          .eq("tenant_id", profile.tenant_id)
+          .lt("due_date", today)
+          .neq("status", "paid");
 
-      if (error) {
-        // If query fails, return empty result
+        if (error) {
+          // If query fails, return empty result
+          if (error.code === "PGRST116" || error.code === "42P01" || error.code === "P0001") {
+            return { count: 0, total: 0 };
+          }
+          throw error;
+        }
+
+        // Calculate balance and filter for invoices with balance > 0 (overdue)
+        const overdueInvoices = invoices?.filter(inv => {
+          const balance = (Number(inv.total_amount) || 0) - (Number(inv.paid_amount) || 0);
+          return balance > 0;
+        }) || [];
+
+        const total = overdueInvoices.reduce((sum, inv) => {
+          const balance = (Number(inv.total_amount) || 0) - (Number(inv.paid_amount) || 0);
+          return sum + balance;
+        }, 0);
+
+        return {
+          count: overdueInvoices.length,
+          total,
+        };
+      } catch (error) {
+        // Return empty result on any error
         return { count: 0, total: 0 };
       }
-
-      // Calculate balance and filter for overdue invoices (balance > 0)
-      const overdueInvoices = invoices?.filter(inv => {
-        const balance = (Number(inv.total_amount) || 0) - (Number(inv.paid_amount) || 0);
-        return balance > 0;
-      }) || [];
-
-      const total = overdueInvoices.reduce((sum, inv) => {
-        const balance = (Number(inv.total_amount) || 0) - (Number(inv.paid_amount) || 0);
-        return sum + balance;
-      }, 0);
-
-      return {
-        count: overdueInvoices.length,
-        total,
-      };
     },
     enabled: !!profile?.tenant_id,
   });

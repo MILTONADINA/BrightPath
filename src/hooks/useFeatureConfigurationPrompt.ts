@@ -83,7 +83,8 @@ export function useFeatureConfigurationPrompt() {
       if (!profile?.tenant_id) return { configured: false };
 
       try {
-        const { data } = await supabase
+        // Type assertion needed - table may not exist in types yet
+        const { data } = await (supabase as any)
           .from("airtel_settings")
           .select("is_enabled")
           .eq("tenant_id", profile.tenant_id)
@@ -106,7 +107,8 @@ export function useFeatureConfigurationPrompt() {
       if (!profile?.tenant_id) return { configured: false };
 
       try {
-        const { data } = await supabase
+        // Type assertion needed - table may not exist in types yet
+        const { data } = await (supabase as any)
           .from("mtn_settings")
           .select("is_enabled")
           .eq("tenant_id", profile.tenant_id)
@@ -194,10 +196,6 @@ export function useFeatureConfigurationPrompt() {
         return new Promise((resolve) => {
           const handleSetup = () => {
             navigate(config!.setupRoute);
-            resolve(false);
-          };
-
-          const handleCancel = () => {
             resolve(false);
           };
 

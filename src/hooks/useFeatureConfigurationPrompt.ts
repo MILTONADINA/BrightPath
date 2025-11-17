@@ -28,14 +28,25 @@ export function useFeatureConfigurationPrompt() {
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
 
-      const { data } = await supabase
-        .from("mpesa_settings")
-        .select("is_enabled")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_enabled", true)
-        .maybeSingle();
+      try {
+        const { data, error } = await supabase
+          .from("mpesa_settings")
+          .select("is_enabled")
+          .eq("tenant_id", profile.tenant_id)
+          .eq("is_enabled", true)
+          .maybeSingle();
 
-      return { configured: !!data };
+        // If table doesn't exist, return not configured
+        if (error && (error.code === "PGRST116" || error.code === "42P01")) {
+          return { configured: false };
+        }
+        if (error) throw error;
+
+        return { configured: !!data };
+      } catch (error) {
+        // Table doesn't exist or other error, return not configured
+        return { configured: false };
+      }
     },
     enabled: !!profile?.tenant_id,
   });
@@ -46,14 +57,25 @@ export function useFeatureConfigurationPrompt() {
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
 
-      const { data } = await supabase
-        .from("sms_settings")
-        .select("is_enabled")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_enabled", true)
-        .maybeSingle();
+      try {
+        const { data, error } = await supabase
+          .from("sms_settings")
+          .select("is_enabled")
+          .eq("tenant_id", profile.tenant_id)
+          .eq("is_enabled", true)
+          .maybeSingle();
 
-      return { configured: !!data };
+        // If table doesn't exist, return not configured
+        if (error && (error.code === "PGRST116" || error.code === "42P01")) {
+          return { configured: false };
+        }
+        if (error) throw error;
+
+        return { configured: !!data };
+      } catch (error) {
+        // Table doesn't exist or other error, return not configured
+        return { configured: false };
+      }
     },
     enabled: !!profile?.tenant_id,
   });
@@ -64,14 +86,25 @@ export function useFeatureConfigurationPrompt() {
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
 
-      const { data } = await supabase
-        .from("whatsapp_settings")
-        .select("is_enabled")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_enabled", true)
-        .maybeSingle();
+      try {
+        const { data, error } = await supabase
+          .from("whatsapp_settings")
+          .select("is_enabled")
+          .eq("tenant_id", profile.tenant_id)
+          .eq("is_enabled", true)
+          .maybeSingle();
 
-      return { configured: !!data };
+        // If table doesn't exist, return not configured
+        if (error && (error.code === "PGRST116" || error.code === "42P01")) {
+          return { configured: false };
+        }
+        if (error) throw error;
+
+        return { configured: !!data };
+      } catch (error) {
+        // Table doesn't exist or other error, return not configured
+        return { configured: false };
+      }
     },
     enabled: !!profile?.tenant_id,
   });

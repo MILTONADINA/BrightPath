@@ -3,7 +3,7 @@
  * Phase 2.2: Student placement with transfer/repeat tracking
  */
 
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface EnrollmentHistory {
   id: string;

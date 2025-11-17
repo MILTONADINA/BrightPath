@@ -19,7 +19,7 @@ import { TaxConfigurationCard } from "./billing/TaxConfigurationCard";
 import { DiscountManagementCard } from "./billing/DiscountManagementCard";
 import { NotificationPreferencesCard } from "./billing/NotificationPreferencesCard";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { BulkInvoiceGenerationDialog } from "./billing/BulkInvoiceGenerationDialog";
 import { useBillingExport } from "@/hooks/useBillingExport";
 import { BillingHistoryItem, Payment, PlanInstance } from "@/types/common";

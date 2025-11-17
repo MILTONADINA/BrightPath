@@ -3,7 +3,7 @@
  * Phase 1: Username + Temp Password + Dual Login Support
  */
 
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface UsernameValidation {
   valid: boolean;

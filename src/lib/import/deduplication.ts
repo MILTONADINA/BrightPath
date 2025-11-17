@@ -3,7 +3,7 @@
  * Implements deterministic dedup strategy per entity type
  */
 
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface DedupResult {
   action: 'create' | 'update' | 'skip';

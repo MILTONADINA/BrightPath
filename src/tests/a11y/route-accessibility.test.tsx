@@ -33,7 +33,7 @@ const renderWithProviders = (component: React.ReactElement) => {
 };
 
 // Mock Supabase client
-vi.mock('@/integrations/supabase/client.ts', () => ({
+vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     auth: {
       getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }),

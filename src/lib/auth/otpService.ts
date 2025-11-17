@@ -3,7 +3,7 @@
  * Handles phone verification flow with provider fallback
  */
 
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { OTPProvider, AfricasTalkingOTPProvider, InfobipOTPProvider } from "./OTPProvider";
 import { getConfig } from "@/lib/config";
 import { prodConsole } from "@/lib/production-logger";

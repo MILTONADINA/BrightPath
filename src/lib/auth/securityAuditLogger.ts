@@ -3,7 +3,7 @@
  * Logs security-related events for audit trails and compliance
  */
 
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
 
 export type SecurityEventType =

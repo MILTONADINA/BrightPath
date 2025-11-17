@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
+import { prodConsole } from "@/lib/production-logger";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -39,7 +40,7 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
         .limit(50);
 
       if (activitiesError) {
-        console.error("Error fetching activities:", activitiesError);
+        prodConsole.error("Error fetching activities:", activitiesError);
         // Continue with other data sources even if activities fail
       }
 

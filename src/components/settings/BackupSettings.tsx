@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/select";
 import { Download, Upload, Database, Clock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { toJson } from "@/types/supabase-helpers";
 
 export function BackupSettings() {

@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, GraduationCap, Mail, CheckCircle2, AlertCircle, Clock } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
 

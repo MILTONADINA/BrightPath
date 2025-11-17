@@ -20,7 +20,7 @@ const mockInsertFn = vi.fn();
 const mockSingleFn = vi.fn();
 
 // Mock Supabase client
-vi.mock("@/integrations/supabase/client.ts", () => {
+vi.mock("@/integrations/supabase/client", () => {
   return {
     supabase: {
       functions: {

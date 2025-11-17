@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, beforeAll } from 'vitest';
-import { supabase } from '@/integrations/supabase/client.ts';
+import { supabase } from '@/integrations/supabase/client';
 
 describe('Stage 2-3: Authentication & RBAC', () => {
   const testAccounts: unknown[] = [];

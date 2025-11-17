@@ -3,7 +3,7 @@
  * Phase 1: Step-up re-auth for sensitive actions
  */
 
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { updateLastReauth, isReauthRequired } from "./usernameAuth";
 
 export interface ReauthResult {

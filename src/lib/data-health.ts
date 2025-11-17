@@ -3,7 +3,7 @@
  * Identifies data quality issues across the system
  */
 
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface HealthCheck {
   id: string;

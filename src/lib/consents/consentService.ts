@@ -3,7 +3,7 @@
  * Enforces opt-in checks before messaging
  */
 
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 
 export type MessageChannel = "sms" | "email" | "whatsapp" | "in_app";
 

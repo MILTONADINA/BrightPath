@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { ErrorHandler, TypedAppError } from "@/lib/error-handler";
 import { useNavigate } from "react-router-dom";
 import { logger } from "@/lib/logger";
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 
 export function useErrorHandler() {
   const navigate = useNavigate();

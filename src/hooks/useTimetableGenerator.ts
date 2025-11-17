@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { generateTimetable, generateDefaultSlots, validateTimetable, type ScheduledSlot } from "@/lib/timetableGenerator";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 
 interface GenerateTimetableParams {
   termId: string;

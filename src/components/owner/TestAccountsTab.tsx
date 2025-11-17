@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, PlayCircle, Trash2, Copy, CheckCircle, RefreshCw } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { TestAccount, SeedResult } from "@/types/common";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client.ts";
 import { useAuth } from "@/contexts/AuthContext";
+import { prodConsole } from "@/lib/production-logger";
 import { Database } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 
@@ -317,7 +318,7 @@ export function useCreateInvoice() {
                 },
               });
             } catch (emailError) {
-              console.error("Failed to send invoice email:", emailError);
+              prodConsole.error("Failed to send invoice email:", emailError);
             }
           }
 
@@ -331,11 +332,11 @@ export function useCreateInvoice() {
                 },
               });
             } catch (smsError) {
-              console.error("Failed to send invoice SMS:", smsError);
+              prodConsole.error("Failed to send invoice SMS:", smsError);
             }
           }
         } catch (notificationError) {
-          console.error("Failed to send notifications:", notificationError);
+          prodConsole.error("Failed to send notifications:", notificationError);
           // Don't fail invoice creation if notifications fail
         }
       }

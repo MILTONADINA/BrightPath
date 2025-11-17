@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { DataTable } from "@/components/shared/DataTable";
+import { DataTable } from "@/components/table/DataTable";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFeeStats, useRecentInvoices, useRecentPayments } from "@/hooks/useFees";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,7 +20,6 @@ import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import {
   DollarSign,
-  TrendingUp,
   AlertCircle,
   CheckCircle,
   FileText,
@@ -38,7 +37,7 @@ interface InvoiceRow {
   total_amount: number;
   paid_amount: number;
   balance: number;
-  due_date: string;
+  due_date: string | null;
   status: string;
 }
 
@@ -92,16 +91,31 @@ export default function FinanceDashboard() {
       if (!profile?.tenant_id) return { count: 0, total: 0 };
 
       const today = new Date().toISOString().split("T")[0];
-      const { data: invoices } = await supabase
+      const { data: invoices, error } = await supabase
         .from("invoices")
-        .select("id, balance, due_date")
+        .select("id, total_amount, paid_amount, due_date")
         .eq("tenant_id", profile.tenant_id)
-        .eq("status", "overdue")
-        .lt("due_date", today);
+        .lt("due_date", today)
+        .neq("status", "paid");
 
-      const total = invoices?.reduce((sum, inv) => sum + (Number(inv.balance) || 0), 0) || 0;
+      if (error) {
+        // If query fails, return empty result
+        return { count: 0, total: 0 };
+      }
+
+      // Calculate balance and filter for overdue invoices (balance > 0)
+      const overdueInvoices = invoices?.filter(inv => {
+        const balance = (Number(inv.total_amount) || 0) - (Number(inv.paid_amount) || 0);
+        return balance > 0;
+      }) || [];
+
+      const total = overdueInvoices.reduce((sum, inv) => {
+        const balance = (Number(inv.total_amount) || 0) - (Number(inv.paid_amount) || 0);
+        return sum + balance;
+      }, 0);
+
       return {
-        count: invoices?.length || 0,
+        count: overdueInvoices.length,
         total,
       };
     },
@@ -138,16 +152,22 @@ export default function FinanceDashboard() {
   const { data: recentPaymentsData, isLoading: paymentsLoading, error: paymentsError } = useRecentPayments(10);
 
   // Transform recent invoices to match InvoiceRow format
-  const recentInvoices: InvoiceRow[] = recentInvoicesData?.map((inv) => ({
-    id: inv.id,
-    invoice_number: inv.invoice_number,
-    student_name: inv.students?.profiles?.full_name || "Unknown",
-    total_amount: Number(inv.total_amount) || 0,
-    paid_amount: Number(inv.paid_amount) || 0,
-    balance: Number(inv.balance) || 0,
-    due_date: inv.due_date,
-    status: inv.status,
-  })) || [];
+  const recentInvoices: InvoiceRow[] = recentInvoicesData?.map((inv) => {
+    const totalAmount = Number(inv.total_amount) || 0;
+    const paidAmount = Number(inv.paid_amount) || 0;
+    const balance = totalAmount - paidAmount;
+    
+    return {
+      id: inv.id,
+      invoice_number: inv.invoice_number,
+      student_name: inv.students?.profiles?.full_name || "Unknown",
+      total_amount: totalAmount,
+      paid_amount: paidAmount,
+      balance,
+      due_date: inv.due_date || "",
+      status: inv.status,
+    };
+  }) || [];
 
   const isLoading = statsLoading || invoicesLoading || paymentsLoading;
 
@@ -219,7 +239,7 @@ export default function FinanceDashboard() {
       accessorKey: "due_date",
       header: "Due Date",
       cell: ({ row }: { row: { original: InvoiceRow } }) =>
-        format(new Date(row.original.due_date), "MMM d, yyyy"),
+        row.original.due_date ? format(new Date(row.original.due_date), "MMM d, yyyy") : "N/A",
     },
     {
       accessorKey: "status",
@@ -380,7 +400,8 @@ export default function FinanceDashboard() {
             <DataTable
               columns={invoiceColumns}
               data={recentInvoices}
-              searchKey="student_name"
+              searchable={true}
+              searchPlaceholder="Search by student name..."
             />
           ) : (
             <div className="text-center py-8 text-muted-foreground">
@@ -421,29 +442,37 @@ export default function FinanceDashboard() {
             />
           ) : recentPaymentsData && recentPaymentsData.length > 0 ? (
             <div className="space-y-3">
-              {recentPaymentsData.slice(0, 5).map((payment: { id: string; amount: number; created_at: string; [key: string]: unknown }) => (
-                <div
-                  key={payment.id}
-                  className="flex items-center justify-between p-3 border rounded-lg"
-                >
-                  <div className="flex-1">
-                    <p className="font-medium">
-                      {payment.invoices?.students?.profiles?.full_name || "Unknown Student"}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      Invoice: {payment.invoices?.invoice_number || "N/A"} • {format(new Date(payment.created_at), "MMM d, yyyy")}
-                    </p>
+              {recentPaymentsData.slice(0, 5).map((payment: any) => {
+                const paymentAmount = Number(payment.amount) || 0;
+                const studentName = payment.invoices?.students?.profiles?.full_name || "Unknown Student";
+                const invoiceNumber = payment.invoices?.invoice_number || "N/A";
+                const paymentMethod = payment.method || "unknown";
+                const createdAt = payment.created_at || new Date().toISOString();
+                
+                return (
+                  <div
+                    key={payment.id}
+                    className="flex items-center justify-between p-3 border rounded-lg"
+                  >
+                    <div className="flex-1">
+                      <p className="font-medium">
+                        {studentName}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Invoice: {invoiceNumber} • {format(new Date(createdAt), "MMM d, yyyy")}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-semibold text-success">
+                        {formatCurrency(paymentAmount)}
+                      </p>
+                      <Badge variant="outline" className="mt-1 capitalize">
+                        {String(paymentMethod)}
+                      </Badge>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p className="font-semibold text-success">
-                      {formatCurrency(Number(payment.amount) || 0)}
-                    </p>
-                    <Badge variant="outline" className="mt-1 capitalize">
-                      {payment.method}
-                    </Badge>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="text-center py-8 text-muted-foreground">

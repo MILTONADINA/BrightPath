@@ -118,17 +118,33 @@ BEGIN
 
   -- CRITICAL FIX: For standalone schools, assign admin + principal roles
   -- NOT owner role. Owner role is only for group owners managing multiple schools.
-  -- Use separate INSERT statements to avoid ambiguity with variable names
+  -- Check if roles exist first to avoid conflicts, then insert if missing
   BEGIN
-    -- Insert admin role
-    INSERT INTO public.user_roles AS ur (user_id, tenant_id, school_id, role, department_id)
-    VALUES (v_user_id, v_tenant_id, v_school_id, 'admin'::app_role, NULL)
-    ON CONFLICT (user_id, tenant_id, school_id, role, department_id) DO NOTHING;
+    -- Insert admin role if it doesn't exist
+    IF NOT EXISTS (
+      SELECT 1 FROM public.user_roles 
+      WHERE user_id = v_user_id 
+        AND tenant_id = v_tenant_id 
+        AND school_id = v_school_id 
+        AND role = 'admin'::app_role
+        AND (department_id IS NULL)
+    ) THEN
+      INSERT INTO public.user_roles (user_id, tenant_id, school_id, role, department_id)
+      VALUES (v_user_id, v_tenant_id, v_school_id, 'admin'::app_role, NULL);
+    END IF;
     
-    -- Insert principal role
-    INSERT INTO public.user_roles AS ur (user_id, tenant_id, school_id, role, department_id)
-    VALUES (v_user_id, v_tenant_id, v_school_id, 'principal'::app_role, NULL)
-    ON CONFLICT (user_id, tenant_id, school_id, role, department_id) DO NOTHING;
+    -- Insert principal role if it doesn't exist
+    IF NOT EXISTS (
+      SELECT 1 FROM public.user_roles 
+      WHERE user_id = v_user_id 
+        AND tenant_id = v_tenant_id 
+        AND school_id = v_school_id 
+        AND role = 'principal'::app_role
+        AND (department_id IS NULL)
+    ) THEN
+      INSERT INTO public.user_roles (user_id, tenant_id, school_id, role, department_id)
+      VALUES (v_user_id, v_tenant_id, v_school_id, 'principal'::app_role, NULL);
+    END IF;
   EXCEPTION WHEN OTHERS THEN
     RAISE EXCEPTION 'Failed to assign roles: %', SQLERRM;
   END;

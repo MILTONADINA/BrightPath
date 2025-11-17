@@ -123,7 +123,7 @@ BEGIN
     VALUES 
       (v_user_id, v_tenant_id, v_school_id, 'admin'::app_role, NULL),
       (v_user_id, v_tenant_id, v_school_id, 'principal'::app_role, NULL)
-    ON CONFLICT (user_id, tenant_id, school_id, role, department_id) DO NOTHING;
+    ON CONFLICT DO NOTHING;
   EXCEPTION WHEN OTHERS THEN
     RAISE EXCEPTION 'Failed to assign roles: %', SQLERRM;
   END;

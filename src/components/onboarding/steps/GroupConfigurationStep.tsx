@@ -166,7 +166,7 @@ export function GroupConfigurationStep({ onNext, onSkip }: OnboardingStepProps) 
         .from("onboarding_state")
         .select("metadata")
         .eq("user_id", user.id)
-        .eq("persona", "owner")
+        .eq("persona", "school_admin")
         .single();
 
       const existingMetadata = (existingState?.metadata as Record<string, unknown>) || {};
@@ -186,7 +186,7 @@ export function GroupConfigurationStep({ onNext, onSkip }: OnboardingStepProps) 
           },
         })
         .eq("user_id", user.id)
-        .eq("persona", "owner");
+        .eq("persona", "school_admin");
 
       if (stateError) throw stateError;
 

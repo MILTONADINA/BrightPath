@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 interface ContinueSetupBannerProps {
-  persona: "owner" | "end_user";
+  persona: "school_admin" | "end_user";
   onboardingRoute: string;
 }
 

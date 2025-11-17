@@ -5628,6 +5628,44 @@ export type Database = {
         }
         Relationships: []
       }
+      supported_locales: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          is_default: boolean | null
+          locale_code: string
+          locale_name: string
+          tenant_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_default?: boolean | null
+          locale_code: string
+          locale_name: string
+          tenant_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_default?: boolean | null
+          locale_code?: string
+          locale_name?: string
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supported_locales_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       system_health_metrics: {
         Row: {
           created_at: string
@@ -6421,6 +6459,56 @@ export type Database = {
           },
         ]
       }
+      user_accessibility_preferences: {
+        Row: {
+          created_at: string | null
+          focus_indicators: boolean | null
+          high_contrast: boolean | null
+          id: string
+          keyboard_navigation: boolean | null
+          large_text: boolean | null
+          reduce_motion: boolean | null
+          screen_reader_optimized: boolean | null
+          tenant_id: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          focus_indicators?: boolean | null
+          high_contrast?: boolean | null
+          id?: string
+          keyboard_navigation?: boolean | null
+          large_text?: boolean | null
+          reduce_motion?: boolean | null
+          screen_reader_optimized?: boolean | null
+          tenant_id?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          focus_indicators?: boolean | null
+          high_contrast?: boolean | null
+          id?: string
+          keyboard_navigation?: boolean | null
+          large_text?: boolean | null
+          reduce_motion?: boolean | null
+          screen_reader_optimized?: boolean | null
+          tenant_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_accessibility_preferences_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_invitations_v2: {
         Row: {
           accepted_at: string | null
@@ -6502,6 +6590,50 @@ export type Database = {
           },
           {
             foreignKeyName: "user_invitations_v2_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_locale_preferences: {
+        Row: {
+          created_at: string | null
+          date_format: string | null
+          id: string
+          locale_code: string
+          tenant_id: string | null
+          time_format: string | null
+          timezone: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          date_format?: string | null
+          id?: string
+          locale_code?: string
+          tenant_id?: string | null
+          time_format?: string | null
+          timezone?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          date_format?: string | null
+          id?: string
+          locale_code?: string
+          tenant_id?: string | null
+          time_format?: string | null
+          timezone?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_locale_preferences_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"

@@ -79,8 +79,8 @@ BEGIN
       v_organization_id,
       p_country_code,
       p_currency,
-      CASE 
-        WHEN p_school_type::text IN ('primary', 'secondary', 'tertiary', 'mixed') 
+      CASE
+        WHEN p_school_type::text IN ('primary', 'secondary', 'tertiary', 'mixed')
         THEN p_school_type::institution_level
         ELSE 'secondary'::institution_level
       END
@@ -119,10 +119,10 @@ BEGIN
   -- CRITICAL FIX: For standalone schools, assign admin + principal roles
   -- NOT owner role. Owner role is only for group owners managing multiple schools.
   BEGIN
-    INSERT INTO public.user_roles (user_id, tenant_id, school_id, role)
+    INSERT INTO public.user_roles (user_id, tenant_id, school_id, role, department_id)
     VALUES 
-      (v_user_id, v_tenant_id, v_school_id, 'admin'::app_role),
-      (v_user_id, v_tenant_id, v_school_id, 'principal'::app_role)
+      (v_user_id, v_tenant_id, v_school_id, 'admin'::app_role, NULL),
+      (v_user_id, v_tenant_id, v_school_id, 'principal'::app_role, NULL)
     ON CONFLICT (user_id, tenant_id, school_id, role, department_id) DO NOTHING;
   EXCEPTION WHEN OTHERS THEN
     RAISE EXCEPTION 'Failed to assign roles: %', SQLERRM;
@@ -135,8 +135,8 @@ $$;
 GRANT EXECUTE ON FUNCTION public.initialize_tenant_for_signup(text, text, text, text, text, text) TO authenticated;
 
 -- Add comment explaining the role assignment logic
-COMMENT ON FUNCTION public.initialize_tenant_for_signup IS 
-'Initializes tenant, school, and profile for a new user signup. 
+COMMENT ON FUNCTION public.initialize_tenant_for_signup IS
+'Initializes tenant, school, and profile for a new user signup.
 Assigns admin + principal roles for standalone schools (NOT owner role).
 Owner role is reserved for group owners managing multiple institutions.';
 

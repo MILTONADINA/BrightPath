@@ -134,7 +134,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         .from('onboarding_state')
         .select('metadata')
         .eq('user_id', user.id)
-        .eq('persona', 'owner')
+        .eq('persona', 'school_admin')
         .maybeSingle();
 
       if (error) {

@@ -76,7 +76,7 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
           },
         })
         .eq("user_id", user.id)
-        .eq("persona", "owner");
+        .eq("persona", "school_admin");
 
       if (error) throw error;
 

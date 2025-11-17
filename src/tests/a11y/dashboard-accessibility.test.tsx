@@ -13,7 +13,7 @@ import React from 'react';
 expect.extend(toHaveNoViolations);
 
 // Mock Supabase client
-vi.mock('@/integrations/supabase/client.ts', () => ({
+vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     auth: {
       getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }),

@@ -5,7 +5,7 @@ import { WhatsAppIntegrationCard } from "@/components/integrations/WhatsAppInteg
 import { PaymentGatewayCard } from "@/components/integrations/PaymentGatewayCard";
 import { Settings, CreditCard } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
 const Integrations = () => {

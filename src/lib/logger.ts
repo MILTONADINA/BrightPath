@@ -3,7 +3,7 @@
  * Prevents sensitive data leakage and provides structured logging
  * Includes correlation IDs for distributed tracing
  */
-import { supabase } from '@/integrations/supabase/client.ts';
+import { supabase } from '@/integrations/supabase/client';
 
 // SECURITY: Lightweight ID generator using crypto.randomUUID for security
 // Used for correlation IDs in error tracking and audit logs

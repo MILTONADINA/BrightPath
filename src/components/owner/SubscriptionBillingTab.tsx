@@ -5,7 +5,7 @@ import { Download, FileText, Plus } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { useBillingExport } from "@/hooks/useBillingExport";
 import { Payment } from "@/types/common";
 

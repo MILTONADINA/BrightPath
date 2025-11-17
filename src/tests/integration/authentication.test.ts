@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { supabase } from '@/integrations/supabase/client.ts';
+import { supabase } from '@/integrations/supabase/client';
 
 // Mock Supabase client
-vi.mock('@/integrations/supabase/client.ts', () => ({
+vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     auth: {
       signUp: vi.fn(),

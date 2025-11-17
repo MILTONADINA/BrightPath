@@ -3,7 +3,7 @@
  * Provides client-side rate limiting for various operations
  */
 
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface RateLimitCheck {
   allowed: boolean;

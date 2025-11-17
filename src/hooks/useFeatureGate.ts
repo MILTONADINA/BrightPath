@@ -5,7 +5,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { getFeature, isFeatureAllowedForRole, type AppRole } from "@/lib/features/featureRegistry";
 import { isPlanFeatureIncluded, type PlanCode } from "@/lib/features/planMatrix";
 import { checkQuota } from "@/lib/features/usageTracking";

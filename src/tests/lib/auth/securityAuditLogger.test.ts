@@ -20,7 +20,7 @@ const mockInsertFn = vi.fn();
 const mockGetUserFn = vi.fn();
 
 // Mock Supabase client - use function wrappers to avoid TDZ
-vi.mock("@/integrations/supabase/client.ts", () => {
+vi.mock("@/integrations/supabase/client", () => {
   return {
     supabase: {
       from: (table: string) => {

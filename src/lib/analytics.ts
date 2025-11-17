@@ -2,7 +2,7 @@
  * Analytics and tracking utilities with database persistence
  */
 
-import { supabase } from "@/integrations/supabase/client.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
 
 interface AnalyticsEventProperties {

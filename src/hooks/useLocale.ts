@@ -66,7 +66,7 @@ export function useLocale() {
           .from("user_locale_preferences")
           .select("id, user_id, tenant_id, locale_code, date_format, time_format, timezone, created_at, updated_at")
           .eq("user_id", profile?.id ?? "")
-          .single();
+          .maybeSingle();
 
         if (error && error.code !== 'PGRST116') {
           if (error.message?.includes('not find the table')) {

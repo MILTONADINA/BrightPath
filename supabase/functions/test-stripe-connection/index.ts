@@ -19,7 +19,7 @@ serve(withCors(async (req) => {
       return new Response(
         JSON.stringify({
           success: false,
-          error: `Authentication failed: ${error.error?.message || 'Invalid API key'}`,
+          error: `Authentication failed: ${(error && typeof error === 'object' && 'error' in error && error.error && typeof error.error === 'object' && 'message' in error.error) ? String(error.error.message) : 'Invalid API key'}`,
         }),
         { headers: { 'Content-Type': 'application/json' } }
       );
@@ -44,9 +44,9 @@ serve(withCors(async (req) => {
         success: false,
         error: error instanceof Error ? error.message : 'Unknown error',
       }),
-      { 
+      {
         status: 500,
-        headers: { 'Content-Type': 'application/json' } 
+        headers: { 'Content-Type': 'application/json' }
       }
     );
   }

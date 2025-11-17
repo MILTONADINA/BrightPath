@@ -140,7 +140,8 @@ export async function processWebhookWithRetry<T>(
   if (result.success) {
     console.log(`Webhook ${webhookId} processed successfully after ${result.attempts} attempt(s)`);
   } else {
-    console.error(`Webhook ${webhookId} processing failed after ${result.attempts} attempt(s):`, result.error?.message);
+    const errorMsg = result.error instanceof Error ? result.error.message : String(result.error);
+    console.error(`Webhook ${webhookId} processing failed after ${result.attempts} attempt(s):`, errorMsg);
   }
 
   return result;

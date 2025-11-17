@@ -66,11 +66,11 @@ BEGIN
   FROM pg_policies
   WHERE schemaname = 'public'
     AND tablename = 'org_users';
-  
+
   IF policy_count > 2 THEN
     RAISE WARNING 'Expected 2 policies on org_users (SELECT and INSERT), found %', policy_count;
   END IF;
-  
+
   RAISE NOTICE '✓ org_users policies simplified. SELECT policy is non-recursive.';
 END $$;
 
@@ -87,4 +87,5 @@ COMMIT;
 --    functions (like initialize_tenant_for_signup) handle authorization logic.
 -- 4. If you need more complex org_users access patterns later, use SECURITY DEFINER
 --    helper functions that bypass RLS, rather than adding recursive policies.
+
 

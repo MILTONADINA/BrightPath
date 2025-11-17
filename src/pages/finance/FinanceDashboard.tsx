@@ -41,6 +41,21 @@ interface InvoiceRow {
   status: string;
 }
 
+interface PaymentWithDetails {
+  id: string;
+  amount: number;
+  method: string;
+  created_at: string;
+  invoices?: {
+    invoice_number: string;
+    students?: {
+      profiles?: {
+        full_name: string;
+      };
+    };
+  };
+}
+
 export default function FinanceDashboard() {
   const navigate = useNavigate();
   const { profile } = useAuth();
@@ -451,7 +466,7 @@ export default function FinanceDashboard() {
             />
           ) : recentPaymentsData && recentPaymentsData.length > 0 ? (
             <div className="space-y-3">
-              {recentPaymentsData.slice(0, 5).map((payment: any) => {
+              {recentPaymentsData.slice(0, 5).map((payment: PaymentWithDetails) => {
                 const paymentAmount = Number(payment.amount) || 0;
                 const studentName = payment.invoices?.students?.profiles?.full_name || "Unknown Student";
                 const invoiceNumber = payment.invoices?.invoice_number || "N/A";

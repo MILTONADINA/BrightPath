@@ -7,13 +7,14 @@ import { Label } from "@/components/ui/label";
 import { CheckCircle2, Sparkles, ArrowRight, Play } from "lucide-react";
 import { prodConsole } from "@/lib/production-logger";
 import { FeatureTour } from "@/components/onboarding/FeatureTour";
+import type { OnboardingStepProps } from "@/types/onboarding";
 
-export function OnboardingSuccessStep(): JSX.Element {
+export function OnboardingSuccessStep({ onNext }: OnboardingStepProps): JSX.Element {
   const [enableDemoData, setEnableDemoData] = useState(false);
   const [startTour, setStartTour] = useState(false);
   const navigate = useNavigate();
 
-  const handleComplete = (skipTour = false) => {
+  const handleComplete = async (skipTour = false) => {
     if (enableDemoData) {
       // In production, trigger demo data creation
       prodConsole.log("Creating demo data...");
@@ -24,6 +25,12 @@ export function OnboardingSuccessStep(): JSX.Element {
       return;
     }
 
+    // CRITICAL: Call onNext() to mark onboarding as complete (sets completed_at)
+    if (onNext) {
+      await onNext();
+    }
+
+    // Navigate after marking complete
     navigate("/dashboard");
   };
 

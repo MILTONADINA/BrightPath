@@ -4,32 +4,33 @@
  */
 
 import { RouteObject } from "react-router-dom";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { RBACRoute } from "@/components/RBACRoute";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // New Admin pages
-const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
-const UsersRoles = lazy(() => import("@/pages/admin/UsersRoles"));
-const SchoolSettings = lazy(() => import("@/pages/admin/SchoolSettings"));
-const DataTools = lazy(() => import("@/pages/admin/DataTools"));
-const AdminIntegrations = lazy(() => import("@/pages/admin/Integrations"));
-const AcademicStructure = lazy(() => import("@/pages/admin/AcademicStructure"));
-const Enrollment = lazy(() => import("@/pages/admin/Enrollment"));
-const CommunicationsPolicies = lazy(() => import("@/pages/admin/CommunicationsPolicies"));
+const AdminDashboard = lazyWithRetry(() => import("@/pages/admin/AdminDashboard"), "AdminDashboard");
+const UsersRoles = lazyWithRetry(() => import("@/pages/admin/UsersRoles"), "UsersRoles");
+const SchoolSettings = lazyWithRetry(() => import("@/pages/admin/SchoolSettings"), "SchoolSettings");
+const DataTools = lazyWithRetry(() => import("@/pages/admin/DataTools"), "DataTools");
+const AdminIntegrations = lazyWithRetry(() => import("@/pages/admin/Integrations"), "Integrations");
+const AcademicStructure = lazyWithRetry(() => import("@/pages/admin/AcademicStructure"), "AcademicStructure");
+const Enrollment = lazyWithRetry(() => import("@/pages/admin/Enrollment"), "Enrollment");
+const CommunicationsPolicies = lazyWithRetry(() => import("@/pages/admin/CommunicationsPolicies"), "CommunicationsPolicies");
 
 // Legacy admin pages
-const TenantManagement = lazy(() => import("@/pages/TenantManagement"));
-const SchoolAdminConsole = lazy(() => import("@/pages/OwnerConsole"));
-const InstitutionManagement = lazy(() => import("@/pages/InstitutionManagement"));
-const EmailWhitelistManagement = lazy(() => import("@/pages/EmailWhitelistManagement"));
-const UserInvitations = lazy(() => import("@/pages/admin/UserInvitations"));
-const SubjectCatalog = lazy(() => import("@/pages/admin/SubjectCatalog"));
-const BatchOperations = lazy(() => import("@/pages/BatchOperations"));
-const MonitoringDashboard = lazy(() => import("@/pages/MonitoringDashboard"));
-const IntegrationsManagement = lazy(() => import("@/pages/IntegrationsManagement"));
-const LegacyIntegrations = lazy(() => import("@/pages/Integrations"));
-const GoogleSSOSetup = lazy(() => import("@/pages/integrations/GoogleSSOSetup"));
+const TenantManagement = lazyWithRetry(() => import("@/pages/TenantManagement"), "TenantManagement");
+const SchoolAdminConsole = lazyWithRetry(() => import("@/pages/OwnerConsole"), "OwnerConsole");
+const InstitutionManagement = lazyWithRetry(() => import("@/pages/InstitutionManagement"), "InstitutionManagement");
+const EmailWhitelistManagement = lazyWithRetry(() => import("@/pages/EmailWhitelistManagement"), "EmailWhitelistManagement");
+const UserInvitations = lazyWithRetry(() => import("@/pages/admin/UserInvitations"), "UserInvitations");
+const SubjectCatalog = lazyWithRetry(() => import("@/pages/admin/SubjectCatalog"), "SubjectCatalog");
+const BatchOperations = lazyWithRetry(() => import("@/pages/BatchOperations"), "BatchOperations");
+const MonitoringDashboard = lazyWithRetry(() => import("@/pages/MonitoringDashboard"), "MonitoringDashboard");
+const IntegrationsManagement = lazyWithRetry(() => import("@/pages/IntegrationsManagement"), "IntegrationsManagement");
+const LegacyIntegrations = lazyWithRetry(() => import("@/pages/Integrations"), "Integrations");
+const GoogleSSOSetup = lazyWithRetry(() => import("@/pages/integrations/GoogleSSOSetup"), "GoogleSSOSetup");
 
 const AdminLayout = ({ children, path }: { children: React.ReactNode, path: string }) => (
   <Suspense fallback={<LoadingSpinner />}>

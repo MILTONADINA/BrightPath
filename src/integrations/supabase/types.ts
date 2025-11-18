@@ -1216,6 +1216,9 @@ export type Database = {
           allow_teacher_to_parents: boolean | null
           approval_threshold: number | null
           created_at: string | null
+          enable_email: boolean | null
+          enable_sms: boolean | null
+          enable_whatsapp: boolean | null
           hod_can_broadcast_department: boolean | null
           id: string
           principal_can_broadcast: boolean | null
@@ -1234,6 +1237,9 @@ export type Database = {
           allow_teacher_to_parents?: boolean | null
           approval_threshold?: number | null
           created_at?: string | null
+          enable_email?: boolean | null
+          enable_sms?: boolean | null
+          enable_whatsapp?: boolean | null
           hod_can_broadcast_department?: boolean | null
           id?: string
           principal_can_broadcast?: boolean | null
@@ -1252,6 +1258,9 @@ export type Database = {
           allow_teacher_to_parents?: boolean | null
           approval_threshold?: number | null
           created_at?: string | null
+          enable_email?: boolean | null
+          enable_sms?: boolean | null
+          enable_whatsapp?: boolean | null
           hod_can_broadcast_department?: boolean | null
           id?: string
           principal_can_broadcast?: boolean | null
@@ -4923,39 +4932,48 @@ export type Database = {
       schools: {
         Row: {
           address: string | null
+          code: string | null
           created_at: string
           email: string | null
           id: string
           logo_url: string | null
+          motto: string | null
           name: string
           phone: string | null
           region: string | null
           tenant_id: string
           type: string
+          website: string | null
         }
         Insert: {
           address?: string | null
+          code?: string | null
           created_at?: string
           email?: string | null
           id?: string
           logo_url?: string | null
+          motto?: string | null
           name: string
           phone?: string | null
           region?: string | null
           tenant_id: string
           type: string
+          website?: string | null
         }
         Update: {
           address?: string | null
+          code?: string | null
           created_at?: string
           email?: string | null
           id?: string
           logo_url?: string | null
+          motto?: string | null
           name?: string
           phone?: string | null
           region?: string | null
           tenant_id?: string
           type?: string
+          website?: string | null
         }
         Relationships: [
           {
@@ -5088,7 +5106,9 @@ export type Database = {
       }
       sms_settings: {
         Row: {
+          account_sid: string | null
           api_key: string | null
+          auth_token: string | null
           callback_url: string | null
           created_at: string
           id: string
@@ -5101,7 +5121,9 @@ export type Database = {
           username: string | null
         }
         Insert: {
+          account_sid?: string | null
           api_key?: string | null
+          auth_token?: string | null
           callback_url?: string | null
           created_at?: string
           id?: string
@@ -5114,7 +5136,9 @@ export type Database = {
           username?: string | null
         }
         Update: {
+          account_sid?: string | null
           api_key?: string | null
+          auth_token?: string | null
           callback_url?: string | null
           created_at?: string
           id?: string
@@ -5129,6 +5153,65 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "sms_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sso_settings: {
+        Row: {
+          attribute_mapping: Json | null
+          certificate: string | null
+          client_id: string | null
+          client_secret: string | null
+          created_at: string
+          entity_id: string | null
+          id: string
+          is_enabled: boolean
+          provider: string | null
+          provider_type: string
+          redirect_uri: string | null
+          sso_url: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          attribute_mapping?: Json | null
+          certificate?: string | null
+          client_id?: string | null
+          client_secret?: string | null
+          created_at?: string
+          entity_id?: string | null
+          id?: string
+          is_enabled?: boolean
+          provider?: string | null
+          provider_type: string
+          redirect_uri?: string | null
+          sso_url?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          attribute_mapping?: Json | null
+          certificate?: string | null
+          client_id?: string | null
+          client_secret?: string | null
+          created_at?: string
+          entity_id?: string | null
+          id?: string
+          is_enabled?: boolean
+          provider?: string | null
+          provider_type?: string
+          redirect_uri?: string | null
+          sso_url?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sso_settings_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: true
             referencedRelation: "tenants"

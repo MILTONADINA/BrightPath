@@ -29,6 +29,7 @@ import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import { AirtelMoneyPaymentDialog } from "@/components/fees/AirtelMoneyPaymentDialog";
 import { MTNMobileMoneyPaymentDialog } from "@/components/fees/MTNMobileMoneyPaymentDialog";
 import { ManualPaymentDialog } from "@/components/fees/ManualPaymentDialog";
+import { BankTransferDialog } from "@/components/fees/BankTransferDialog";
 import { PaymentHistoryTimeline } from "@/components/fees/PaymentHistoryTimeline";
 import { useGenerateReceiptPDF } from "@/hooks/useFees";
 import { useFeatureConfigurationPrompt } from "@/hooks/useFeatureConfigurationPrompt";
@@ -75,6 +76,7 @@ export default function ParentFees() {
   const [manualPaymentDialogOpen, setManualPaymentDialogOpen] = useState(false);
   const [paymentMethodDialogOpen, setPaymentMethodDialogOpen] = useState(false);
   const [stripeDialogOpen, setStripeDialogOpen] = useState(false);
+  const [bankTransferDialogOpen, setBankTransferDialogOpen] = useState(false);
 
   // Get invoices for selected child
   const { data: invoices, isLoading: invoicesLoading } = useQuery({
@@ -166,8 +168,10 @@ export default function ParentFees() {
       setMtnDialogOpen(true);
     } else if (method === "stripe") {
       setStripeDialogOpen(true);
+    } else if (method === "bank_transfer") {
+      setBankTransferDialogOpen(true);
     } else {
-      // Manual payment (cash, bank transfer, cheque)
+      // Manual payment (cash, cheque)
       setManualPaymentDialogOpen(true);
     }
   };
@@ -455,6 +459,17 @@ export default function ParentFees() {
         />
       )}
 
+      {/* Bank Transfer Dialog */}
+      {selectedInvoice && (
+        <BankTransferDialog
+          open={bankTransferDialogOpen}
+          onOpenChange={setBankTransferDialogOpen}
+          invoiceId={selectedInvoice.id}
+          invoiceNumber={selectedInvoice.invoice_number}
+          amount={selectedInvoice.balance}
+        />
+      )}
+
       {/* Stripe Payment Dialog */}
       {selectedInvoice && (
         <Dialog open={stripeDialogOpen} onOpenChange={setStripeDialogOpen}>
@@ -482,24 +497,30 @@ export default function ParentFees() {
               <Button
                 onClick={async () => {
                   try {
-                    const { data, error } = await supabase.functions.invoke("initiate-card-payment", {
+                    // Create Stripe Checkout Session
+                    const { data, error } = await supabase.functions.invoke("create-stripe-checkout-session", {
                       body: {
                         invoiceId: selectedInvoice.id,
+                        invoiceNumber: selectedInvoice.invoice_number,
                         amount: selectedInvoice.balance,
-                        currency: profile?.currency || "KES",
+                        currency: (profile?.currency || "KES").toLowerCase(),
                         email: profile?.email,
+                        studentName: selectedInvoice.students?.profiles?.full_name || "Student",
                       },
                     });
 
-                    if (error || !data?.clientSecret) {
+                    if (error) {
+                      toast.error(`Failed to initiate payment: ${error.message || "Stripe is not configured"}`);
+                      return;
+                    }
+
+                    if (!data?.checkoutUrl) {
                       toast.error("Stripe payment is not configured. Please use another payment method.");
                       return;
                     }
 
-                    // In a full implementation, you would use Stripe Elements here
-                    // For now, show a message
-                    toast.info("Stripe payment integration coming soon. Please use M-Pesa or manual payment.");
-                    setStripeDialogOpen(false);
+                    // Redirect to Stripe Checkout
+                    window.location.href = data.checkoutUrl;
                   } catch (err: unknown) {
                     const errorMessage = err instanceof Error ? err.message : String(err);
                     toast.error(`Failed to initiate payment: ${errorMessage}`);

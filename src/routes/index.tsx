@@ -127,6 +127,9 @@ const Departments = lazy(() => import("@/pages/Departments"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const Reports = lazy(() => import("@/pages/Reports"));
 const Analytics = lazy(() => import("@/pages/Analytics"));
+const Communication = lazy(() => import("@/pages/Communication"));
+const Calendar = lazy(() => import("@/pages/Calendar"));
+const SubscriptionPlans = lazy(() => import("@/pages/platform/SubscriptionPlans"));
 
 // Import CommandMenu at route level to avoid Dialog Portal errors
 import { CommandMenu } from "@/components/navigation/CommandMenu";
@@ -237,8 +240,10 @@ export function AppRoutes() {
         { path: "/finance/fee-profiles", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/finance/fee-profiles", FeeProfiles) }] },
         { path: "/finance/invoices", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/finance/invoices", InvoicesPage) }] },
         { path: "/finance/payments-receipts", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/finance/payments-receipts", PaymentsReceipts) }] },
+        { path: "/finance/payments", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/finance/payments", PaymentsReceipts) }] },
         { path: "/finance/reconciliation", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/finance/reconciliation", Reconciliation) }] },
         { path: "/finance/reports", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/finance/reports", FinanceReports) }] },
+        { path: "/finance/analytics", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/finance/analytics", Analytics) }] },
 
         // Parent Routes
         { path: "/parent/home", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/parent/home", ParentHome) }] },
@@ -289,6 +294,8 @@ export function AppRoutes() {
         { path: "/platform-admin/feature-flags", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/platform-admin/feature-flags", FeatureFlags) }] },
         { path: "/platform-admin/deployments", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/platform-admin/deployments", Deployments) }] },
         { path: "/platform-admin/audit-logs", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/platform-admin/audit-logs", AuditLogs) }] },
+        { path: "/platform/plans", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/platform/plans", SubscriptionPlans) }] },
+        { path: "/platform-admin/plans", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/platform-admin/plans", SubscriptionPlans) }] },
 
         // Admin Routes
         { path: "/admin/dashboard", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/admin/dashboard", AdminDashboard) }] },
@@ -307,6 +314,8 @@ export function AppRoutes() {
         { path: "/settings", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/settings", Settings) }] },
         { path: "/reports", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/reports", Reports) }] },
         { path: "/analytics", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/analytics", Analytics) }] },
+        { path: "/communication", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/communication", Communication) }] },
+        { path: "/calendar", element: <RoleBasedLayout />, children: [{ index: true, element: createRBACRoute("/calendar", Calendar) }] },
       ],
     },
 

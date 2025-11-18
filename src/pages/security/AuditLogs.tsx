@@ -56,21 +56,34 @@ export default function AuditLogs() {
                   <TableCell colSpan={5} className="text-center">No audit logs found</TableCell>
                 </TableRow>
               ) : (
-                logs?.map((log: unknown) => (
-                  <TableRow key={log.id}>
-                    <TableCell className="font-mono text-sm">
-                      {new Date(log.created_at).toLocaleString()}
-                    </TableCell>
-                    <TableCell>
-                      <Badge>{log.action}</Badge>
-                    </TableCell>
-                    <TableCell>{log.entity_type}</TableCell>
-                    <TableCell>{log.user_id || "System"}</TableCell>
-                    <TableCell className="font-mono text-sm">
-                      {log.ip_address || "N/A"}
-                    </TableCell>
-                  </TableRow>
-                ))
+                logs?.map((log: unknown) => {
+                  if (!log || typeof log !== "object") return null;
+                  const logEntry = log as {
+                    id?: string;
+                    created_at?: string;
+                    action?: string;
+                    entity_type?: string;
+                    user_id?: string;
+                    ip_address?: string;
+                  };
+                  return (
+                    <TableRow key={logEntry.id || Math.random()}>
+                      <TableCell className="font-mono text-sm">
+                        {logEntry.created_at
+                          ? new Date(logEntry.created_at).toLocaleString()
+                          : "N/A"}
+                      </TableCell>
+                      <TableCell>
+                        <Badge>{logEntry.action || "N/A"}</Badge>
+                      </TableCell>
+                      <TableCell>{logEntry.entity_type || "N/A"}</TableCell>
+                      <TableCell>{logEntry.user_id || "System"}</TableCell>
+                      <TableCell className="font-mono text-sm">
+                        {logEntry.ip_address || "N/A"}
+                      </TableCell>
+                    </TableRow>
+                  );
+                }).filter(Boolean)
               )}
             </TableBody>
           </Table>

@@ -180,7 +180,7 @@ export default function FinanceDashboard() {
     const totalAmount = Number(inv.total_amount) || 0;
     const paidAmount = Number(inv.paid_amount) || 0;
     const balance = totalAmount - paidAmount;
-    
+
     return {
       id: inv.id,
       invoice_number: inv.invoice_number,
@@ -472,7 +472,7 @@ export default function FinanceDashboard() {
                 const invoiceNumber = payment.invoices?.invoice_number || "N/A";
                 const paymentMethod = payment.method || "unknown";
                 const createdAt = payment.created_at || new Date().toISOString();
-                
+
                 return (
                   <div
                     key={payment.id}

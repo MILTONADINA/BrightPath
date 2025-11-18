@@ -3,6 +3,8 @@
  * Configure M-Pesa, WhatsApp, SMS, Email, SSO
  */
 
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,8 +14,195 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { Smartphone, MessageSquare, Mail, Key, DollarSign, CheckCircle, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useAPIKeys } from "@/hooks/useAPIKeys";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { SMSConfigDialog } from "@/components/integrations/SMSConfigDialog";
+import { WhatsAppConfigDialog } from "@/components/integrations/WhatsAppConfigDialog";
+import { SSOConfigDialog } from "@/components/integrations/SSOConfigDialog";
+import { EmailConfigDialog } from "@/components/integrations/EmailConfigDialog";
 
 export default function Integrations() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const [isTesting, setIsTesting] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isRegenerating, setIsRegenerating] = useState<string | null>(null);
+  const [smsDialogOpen, setSmsDialogOpen] = useState(false);
+  const [whatsappDialogOpen, setWhatsappDialogOpen] = useState(false);
+  const [ssoDialogOpen, setSsoDialogOpen] = useState(false);
+  const [emailDialogOpen, setEmailDialogOpen] = useState(false);
+
+  // M-Pesa form state
+  const [mpesaForm, setMpesaForm] = useState({
+    shortcode: "",
+    consumer_key: "",
+    consumer_secret: "",
+    passkey: "",
+    is_sandbox: true,
+    is_enabled: false,
+  });
+
+  // Load existing M-Pesa settings
+  const { data: mpesaSettings, isLoading: isLoadingMpesa } = useQuery({
+    queryKey: ["mpesa-settings", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return null;
+
+      const { data, error } = await supabase
+        .from("mpesa_settings")
+        .select("id, shortcode, consumer_key, consumer_secret, passkey, is_sandbox, is_enabled, callback_url")
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
+      if (error && error.code !== "PGRST116") throw error;
+      return data;
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  useEffect(() => {
+    if (mpesaSettings) {
+      setMpesaForm({
+        shortcode: mpesaSettings.shortcode || "",
+        consumer_key: mpesaSettings.consumer_key || "",
+        consumer_secret: mpesaSettings.consumer_secret || "",
+        passkey: mpesaSettings.passkey || "",
+        is_sandbox: mpesaSettings.is_sandbox ?? true,
+        is_enabled: mpesaSettings.is_enabled ?? false,
+      });
+    }
+  }, [mpesaSettings]);
+
+  // Load API keys
+  const { apiKeys, isLoading: isLoadingAPIKeys, createAPIKey, revokeAPIKey } = useAPIKeys();
+  const productionKey = apiKeys?.find((k) => k.name.toLowerCase().includes("production") && k.is_active);
+  const testKey = apiKeys?.find((k) => k.name.toLowerCase().includes("test") && k.is_active);
+
+  const handleTestConnection = async () => {
+    if (!mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret) {
+      toast.error("Please fill in all required M-Pesa credentials");
+      return;
+    }
+
+    setIsTesting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("test-mpesa-connection", {
+        body: {
+          shortcode: mpesaForm.shortcode,
+          consumer_key: mpesaForm.consumer_key,
+          consumer_secret: mpesaForm.consumer_secret,
+          is_sandbox: mpesaForm.is_sandbox,
+        },
+      });
+
+      if (error) throw error;
+
+      if (data?.success) {
+        toast.success("M-Pesa connection test successful!");
+      } else {
+        toast.error(`Connection test failed: ${data?.error || "Unknown error"}`);
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Connection test failed";
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("M-Pesa connection test error:", error);
+      toast.error(`Connection test failed: ${errorMessage}`);
+    } finally {
+      setIsTesting(false);
+    }
+  };
+
+  const saveMpesaMutation = useMutation({
+    mutationFn: async (formData: typeof mpesaForm) => {
+      if (!profile?.tenant_id) throw new Error("Tenant information not found");
+
+      const payload = {
+        tenant_id: profile.tenant_id,
+        shortcode: formData.shortcode.trim(),
+        consumer_key: formData.consumer_key.trim(),
+        consumer_secret: formData.consumer_secret.trim(),
+        passkey: formData.passkey.trim(),
+        is_sandbox: formData.is_sandbox,
+        is_enabled: formData.is_enabled,
+        callback_url: `${window.location.origin}/api/mpesa-callback`,
+      };
+
+      if (mpesaSettings?.id) {
+        const { error } = await supabase
+          .from("mpesa_settings")
+          .update(payload)
+          .eq("id", mpesaSettings.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("mpesa_settings").insert(payload);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["mpesa-settings", profile?.tenant_id] });
+      toast.success("M-Pesa configuration saved successfully");
+    },
+    onError: (error: Error) => {
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Failed to save M-Pesa configuration:", error);
+      toast.error(`Failed to save configuration: ${error.message}`);
+    },
+  });
+
+  const handleSaveConfiguration = async () => {
+    if (!mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret || !mpesaForm.passkey) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await saveMpesaMutation.mutateAsync(mpesaForm);
+    } catch (error) {
+      // Error handled in mutation
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleRegenerateKey = async (keyType: "production" | "test") => {
+    if (!profile?.tenant_id) {
+      toast.error("Tenant information not found");
+      return;
+    }
+
+    setIsRegenerating(keyType);
+    try {
+      // Revoke existing key if it exists
+      const existingKey = keyType === "production" ? productionKey : testKey;
+      if (existingKey) {
+        revokeAPIKey(existingKey.id);
+      }
+
+      // Create new key
+      const keyName = `${keyType === "production" ? "Production" : "Test"} API Key`;
+      const { data, error } = await supabase.rpc("create_api_key", {
+        name: keyName,
+        permissions: ["read", "write"],
+        rate_limit: 1000,
+      });
+
+      if (error) throw error;
+
+      queryClient.invalidateQueries({ queryKey: ["api-keys"] });
+      toast.success(`${keyType === "production" ? "Production" : "Test"} API key regenerated successfully`);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to regenerate API key";
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Failed to regenerate API key:", error);
+      toast.error(`Failed to regenerate API key: ${errorMessage}`);
+    } finally {
+      setIsRegenerating(null);
+    }
+  };
   const integrations = [
     {
       id: 'mpesa',
@@ -99,7 +288,26 @@ export default function Integrations() {
                 </div>
               </CardHeader>
               <CardContent>
-                <Button variant={isActive ? 'outline' : 'default'} className="w-full">
+                <Button
+                  variant={isActive ? 'outline' : 'default'}
+                  className="w-full"
+                  onClick={() => {
+                    if (integration.id === 'mpesa') {
+                      // Scroll to M-Pesa configuration section
+                      document.getElementById('mpesa-config')?.scrollIntoView({ behavior: 'smooth' });
+                    } else if (integration.id === 'sms') {
+                      setSmsDialogOpen(true);
+                    } else if (integration.id === 'whatsapp') {
+                      setWhatsappDialogOpen(true);
+                    } else if (integration.id === 'sso') {
+                      setSsoDialogOpen(true);
+                    } else if (integration.id === 'email') {
+                      setEmailDialogOpen(true);
+                    } else {
+                      toast.info(`${integration.name} configuration coming soon. This will open the setup wizard.`);
+                    }
+                  }}
+                >
                   {isActive ? 'Configure' : 'Set Up'}
                 </Button>
               </CardContent>
@@ -109,7 +317,7 @@ export default function Integrations() {
       </div>
 
       {/* M-Pesa Configuration */}
-      <Card>
+      <Card id="mpesa-config">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <DollarSign className="h-5 w-5" />
@@ -120,35 +328,88 @@ export default function Integrations() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="shortcode">Paybill/Till Number</Label>
-              <Input id="shortcode" placeholder="Enter shortcode" />
+          {isLoadingMpesa ? (
+            <div className="flex items-center justify-center py-8">
+              <LoadingSpinner />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="consumer-key">Consumer Key</Label>
-              <Input id="consumer-key" type="password" placeholder="••••••••" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="consumer-secret">Consumer Secret</Label>
-              <Input id="consumer-secret" type="password" placeholder="••••••••" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="passkey">Passkey</Label>
-              <Input id="passkey" type="password" placeholder="••••••••" />
-            </div>
-          </div>
-          <div className="flex items-center justify-between pt-4">
-            <div className="space-y-0.5">
-              <Label>Enable M-Pesa Payments</Label>
-              <p className="text-sm text-muted-foreground">Accept payments via M-Pesa</p>
-            </div>
-            <Switch />
-          </div>
-          <div className="flex gap-2">
-            <Button>Test Connection</Button>
-            <Button variant="outline">Save Configuration</Button>
-          </div>
+          ) : (
+            <>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="shortcode">Paybill/Till Number *</Label>
+                  <Input
+                    id="shortcode"
+                    value={mpesaForm.shortcode}
+                    onChange={(e) => setMpesaForm({ ...mpesaForm, shortcode: e.target.value })}
+                    placeholder="Enter shortcode (e.g., 174379)"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="consumer-key">Consumer Key *</Label>
+                  <Input
+                    id="consumer-key"
+                    type="password"
+                    value={mpesaForm.consumer_key}
+                    onChange={(e) => setMpesaForm({ ...mpesaForm, consumer_key: e.target.value })}
+                    placeholder="••••••••"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="consumer-secret">Consumer Secret *</Label>
+                  <Input
+                    id="consumer-secret"
+                    type="password"
+                    value={mpesaForm.consumer_secret}
+                    onChange={(e) => setMpesaForm({ ...mpesaForm, consumer_secret: e.target.value })}
+                    placeholder="••••••••"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="passkey">Passkey *</Label>
+                  <Input
+                    id="passkey"
+                    type="password"
+                    value={mpesaForm.passkey}
+                    onChange={(e) => setMpesaForm({ ...mpesaForm, passkey: e.target.value })}
+                    placeholder="••••••••"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center justify-between pt-4">
+                <div className="space-y-0.5">
+                  <Label>Use Sandbox (Test Mode)</Label>
+                  <p className="text-sm text-muted-foreground">Enable for testing with M-Pesa sandbox</p>
+                </div>
+                <Switch
+                  checked={mpesaForm.is_sandbox}
+                  onCheckedChange={(checked) => setMpesaForm({ ...mpesaForm, is_sandbox: checked })}
+                />
+              </div>
+              <div className="flex items-center justify-between pt-2">
+                <div className="space-y-0.5">
+                  <Label>Enable M-Pesa Payments</Label>
+                  <p className="text-sm text-muted-foreground">Accept payments via M-Pesa</p>
+                </div>
+                <Switch
+                  checked={mpesaForm.is_enabled}
+                  onCheckedChange={(checked) => setMpesaForm({ ...mpesaForm, is_enabled: checked })}
+                  disabled={!mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret || !mpesaForm.passkey}
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button onClick={handleTestConnection} disabled={isTesting || !mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret}>
+                  {isTesting ? "Testing..." : "Test Connection"}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={handleSaveConfiguration}
+                  disabled={isSaving || saveMpesaMutation.isPending}
+                >
+                  {isSaving || saveMpesaMutation.isPending ? "Saving..." : "Save Configuration"}
+                </Button>
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
 
@@ -165,25 +426,71 @@ export default function Integrations() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 border rounded-lg">
-              <div>
-                <h4 className="font-medium">Production API Key</h4>
-                <p className="text-sm text-muted-foreground font-mono">sk_live_•••••••••••••••••</p>
-              </div>
-              <Button variant="outline" size="sm">Regenerate</Button>
+          {isLoadingAPIKeys ? (
+            <div className="flex items-center justify-center py-8">
+              <LoadingSpinner />
             </div>
-            <div className="flex items-center justify-between p-4 border rounded-lg">
-              <div>
-                <h4 className="font-medium">Test API Key</h4>
-                <p className="text-sm text-muted-foreground font-mono">sk_test_•••••••••••••••••</p>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-4 border rounded-lg">
+                <div>
+                  <h4 className="font-medium">Production API Key</h4>
+                  <p className="text-sm text-muted-foreground font-mono">
+                    {productionKey ? `${productionKey.key_prefix}••••••••` : "No production key"}
+                  </p>
+                  {productionKey?.expires_at && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Expires: {new Date(productionKey.expires_at).toLocaleDateString()}
+                    </p>
+                  )}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleRegenerateKey("production")}
+                  disabled={isRegenerating === "production"}
+                >
+                  {isRegenerating === "production" ? "Regenerating..." : "Regenerate"}
+                </Button>
               </div>
-              <Button variant="outline" size="sm">Regenerate</Button>
+              <div className="flex items-center justify-between p-4 border rounded-lg">
+                <div>
+                  <h4 className="font-medium">Test API Key</h4>
+                  <p className="text-sm text-muted-foreground font-mono">
+                    {testKey ? `${testKey.key_prefix}••••••••` : "No test key"}
+                  </p>
+                  {testKey?.expires_at && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Expires: {new Date(testKey.expires_at).toLocaleDateString()}
+                    </p>
+                  )}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleRegenerateKey("test")}
+                  disabled={isRegenerating === "test"}
+                >
+                  {isRegenerating === "test" ? "Regenerating..." : "Regenerate"}
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
         </CardContent>
       </Card>
       </FeatureGate>
+
+      {/* SMS Configuration Dialog */}
+      <SMSConfigDialog open={smsDialogOpen} onOpenChange={setSmsDialogOpen} />
+
+      {/* WhatsApp Configuration Dialog */}
+      <WhatsAppConfigDialog open={whatsappDialogOpen} onOpenChange={setWhatsappDialogOpen} />
+
+      {/* SSO Configuration Dialog */}
+      <SSOConfigDialog open={ssoDialogOpen} onOpenChange={setSsoDialogOpen} />
+
+      {/* Email Configuration Dialog */}
+      <EmailConfigDialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen} />
     </div>
   );
 }

@@ -32,7 +32,7 @@ const Enrollment = () => {
         </TabsList>
 
         <TabsContent value="students" className="space-y-4">
-          {visibilityFlags.canAddStudents && (
+          {visibilityFlags.canAddStudents ? (
             <>
               <div className="grid gap-4 md:grid-cols-2">
                 <Card>
@@ -95,11 +95,26 @@ const Enrollment = () => {
                 </CardContent>
               </Card>
             </>
+          ) : (
+            <Card>
+              <CardContent className="pt-6">
+                <p className="text-sm text-muted-foreground text-center">
+                  You don't have permission to add students. Please contact your administrator.
+                </p>
+                <Button
+                  variant="outline"
+                  className="w-full mt-4"
+                  onClick={() => navigate("/students")}
+                >
+                  View Student Directory
+                </Button>
+              </CardContent>
+            </Card>
           )}
         </TabsContent>
 
         <TabsContent value="staff" className="space-y-4">
-          {visibilityFlags.canAddStaff && (
+          {visibilityFlags.canAddStaff ? (
             <>
               <div className="grid gap-4 md:grid-cols-2">
                 <Card>
@@ -162,6 +177,21 @@ const Enrollment = () => {
                 </CardContent>
               </Card>
             </>
+          ) : (
+            <Card>
+              <CardContent className="pt-6">
+                <p className="text-sm text-muted-foreground text-center">
+                  You don't have permission to add staff. Please contact your administrator.
+                </p>
+                <Button
+                  variant="outline"
+                  className="w-full mt-4"
+                  onClick={() => navigate("/staff")}
+                >
+                  View Staff Directory
+                </Button>
+              </CardContent>
+            </Card>
           )}
         </TabsContent>
       </Tabs>

@@ -332,13 +332,17 @@ export function useCreateDepartment() {
       tags?: string[];
       hod_id?: string;
     }) => {
-      if (!profile?.school_id) throw new Error("School ID required");
+      if (!profile?.school_id || !profile?.tenant_id) throw new Error("School ID and Tenant ID required");
 
       const { data: department, error } = await supabase
         .from("departments")
         .insert({
-          ...data,
+          name: data.name.trim(),
+          code: data.code.trim().toUpperCase(),
+          description: data.description?.trim() || null,
           school_id: profile.school_id,
+          tenant_id: profile.tenant_id,
+          hod_id: data.hod_id || null,
         })
         .select()
         .single();
@@ -352,6 +356,43 @@ export function useCreateDepartment() {
     },
     onError: (error: Error) => {
       toast.error(`Failed to create department: ${error.message}`);
+    },
+  });
+}
+
+export function useUpdateDepartment() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<{
+      name: string;
+      code: string;
+      description?: string;
+      hod_id?: string | null;
+    }> }) => {
+      if (!profile?.school_id) throw new Error("School ID required");
+
+      const { data: department, error } = await supabase
+        .from("departments")
+        .update({
+          ...data,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", id)
+        .eq("school_id", profile.school_id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return department;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["departments"] });
+      toast.success("Department updated");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to update department: ${error.message}`);
     },
   });
 }

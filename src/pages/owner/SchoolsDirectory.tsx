@@ -1,8 +1,11 @@
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, School, Users } from "lucide-react";
 
 const SchoolsDirectory = () => {
+  const navigate = useNavigate();
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -12,7 +15,7 @@ const SchoolsDirectory = () => {
             View schools in your network (metadata and leadership only)
           </p>
         </div>
-        <Button>
+        <Button onClick={() => navigate("/owner/schools?action=add")}>
           <Plus className="mr-2 h-4 w-4" />
           Add School
         </Button>
@@ -32,7 +35,13 @@ const SchoolsDirectory = () => {
               <Users className="h-4 w-4 text-muted-foreground" />
               <span>845 students</span>
             </div>
-            <Button variant="outline" className="w-full">View Profile</Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => navigate("/owner/schools")}
+            >
+              View Profile
+            </Button>
           </CardContent>
         </Card>
 
@@ -49,7 +58,13 @@ const SchoolsDirectory = () => {
               <Users className="h-4 w-4 text-muted-foreground" />
               <span>520 students</span>
             </div>
-            <Button variant="outline" className="w-full">View Profile</Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => navigate("/owner/schools")}
+            >
+              View Profile
+            </Button>
           </CardContent>
         </Card>
       </div>

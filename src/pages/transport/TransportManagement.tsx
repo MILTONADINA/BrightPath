@@ -180,19 +180,32 @@ export default function TransportManagement() {
                   <TableCell colSpan={5} className="text-center">No routes found</TableCell>
                 </TableRow>
               ) : (
-                routes?.map((route: unknown) => (
-                  <TableRow key={route.id}>
-                    <TableCell className="font-medium">{route.route_name}</TableCell>
-                    <TableCell>
-                      {route.driver_name}
-                      <br />
-                      <span className="text-sm text-muted-foreground">{route.driver_phone}</span>
-                    </TableCell>
-                    <TableCell>{route.vehicle_number}</TableCell>
-                    <TableCell>{route.capacity}</TableCell>
-                    <TableCell>{route.fee_amount}</TableCell>
-                  </TableRow>
-                ))
+                routes?.map((route) => {
+                  // Type guard for route object
+                  if (!route || typeof route !== 'object') return null;
+                  const r = route as {
+                    id?: string;
+                    route_name?: string;
+                    driver_name?: string;
+                    driver_phone?: string;
+                    vehicle_number?: string;
+                    capacity?: number;
+                    fee_amount?: number;
+                  };
+                  return (
+                    <TableRow key={r.id || Math.random()}>
+                      <TableCell className="font-medium">{r.route_name || 'N/A'}</TableCell>
+                      <TableCell>
+                        {r.driver_name || 'N/A'}
+                        <br />
+                        <span className="text-sm text-muted-foreground">{r.driver_phone || 'N/A'}</span>
+                      </TableCell>
+                      <TableCell>{r.vehicle_number || 'N/A'}</TableCell>
+                      <TableCell>{r.capacity ?? 'N/A'}</TableCell>
+                      <TableCell>{r.fee_amount ?? 'N/A'}</TableCell>
+                    </TableRow>
+                  );
+                }).filter(Boolean)
               )}
             </TableBody>
           </Table>

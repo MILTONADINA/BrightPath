@@ -1,8 +1,11 @@
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CreditCard, FileText, Receipt } from "lucide-react";
 
 const ChildFees = () => {
+  const navigate = useNavigate();
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -12,7 +15,7 @@ const ChildFees = () => {
             View statements, pay fees, and access receipts
           </p>
         </div>
-        <Button>
+        <Button onClick={() => navigate("/parent/child-fees")}>
           <CreditCard className="mr-2 h-4 w-4" />
           Pay Now
         </Button>
@@ -42,7 +45,13 @@ const ChildFees = () => {
             <CardDescription>Previous payments and receipts</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="outline" className="w-full">View Receipts</Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => navigate("/parent/child-fees")}
+            >
+              View Receipts
+            </Button>
           </CardContent>
         </Card>
       </div>

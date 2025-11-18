@@ -11,7 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useCreateDepartment } from "@/hooks/useStaff";
+import { useCreateDepartment, useUpdateDepartment } from "@/hooks/useStaff";
 import type { Department } from "@/types/common";
 
 interface CreateDepartmentDialogProps {
@@ -22,6 +22,7 @@ interface CreateDepartmentDialogProps {
 
 export function CreateDepartmentDialog({ open, onOpenChange, department }: CreateDepartmentDialogProps) {
   const createMutation = useCreateDepartment();
+  const updateMutation = useUpdateDepartment();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -54,13 +55,30 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    await createMutation.mutateAsync({
-      name: formData.name,
-      code: formData.code,
-      description: formData.description || undefined,
-      type: formData.type,
-      tags: formData.tags,
-    });
+    if (!formData.name.trim() || !formData.code.trim()) {
+      return;
+    }
+
+    if (department?.id) {
+      // Update existing department
+      await updateMutation.mutateAsync({
+        id: department.id,
+        data: {
+          name: formData.name.trim(),
+          code: formData.code.trim().toUpperCase(),
+          description: formData.description?.trim() || undefined,
+        },
+      });
+    } else {
+      // Create new department
+      await createMutation.mutateAsync({
+        name: formData.name.trim(),
+        code: formData.code.trim().toUpperCase(),
+        description: formData.description?.trim() || undefined,
+        type: formData.type,
+        tags: formData.tags,
+      });
+    }
 
     onOpenChange(false);
   };
@@ -116,8 +134,11 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Creating..." : (department ? "Update" : "Create")} Department
+            <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+              {(createMutation.isPending || updateMutation.isPending)
+                ? (department ? "Updating..." : "Creating...")
+                : (department ? "Update" : "Create")}{" "}
+              Department
             </Button>
           </DialogFooter>
         </form>

@@ -79,7 +79,8 @@ export default function PrincipalDashboard() {
         if (expenseError) {
           // Only ignore 404 errors (table doesn't exist), log others
           if (expenseError.code !== "PGRST116" && expenseError.code !== "42P01") {
-            console.warn("Error querying expense_approvals:", expenseError);
+            const { prodConsole } = await import("@/lib/production-logger");
+            prodConsole.warn("Error querying expense_approvals:", expenseError);
           }
         } else if (expenseApprovalCount !== null) {
           expenseCount = expenseApprovalCount;
@@ -87,7 +88,8 @@ export default function PrincipalDashboard() {
       } catch (error) {
         // Table doesn't exist or other error, ignore
         if (error instanceof Error && !error.message.includes("relation") && !error.message.includes("does not exist")) {
-          console.warn("Error querying expense_approvals:", error);
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.warn("Error querying expense_approvals:", error);
         }
       }
 
@@ -103,7 +105,8 @@ export default function PrincipalDashboard() {
         if (leaveError) {
           // Only ignore 404 errors (table doesn't exist), log others
           if (leaveError.code !== "PGRST116" && leaveError.code !== "42P01") {
-            console.warn("Error querying leave_requests:", leaveError);
+            const { prodConsole } = await import("@/lib/production-logger");
+            prodConsole.warn("Error querying leave_requests:", leaveError);
           }
         } else if (leaveRequestApprovalCount !== null) {
           leaveRequestCount = leaveRequestApprovalCount;
@@ -111,7 +114,8 @@ export default function PrincipalDashboard() {
       } catch (error) {
         // Table doesn't exist or other error, ignore
         if (error instanceof Error && !error.message.includes("relation") && !error.message.includes("does not exist")) {
-          console.warn("Error querying leave_requests:", error);
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.warn("Error querying leave_requests:", error);
         }
       }
 

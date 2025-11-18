@@ -145,7 +145,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
     }
   };
 
-  const SUPABASE_URL = Deno?.env?.get("SUPABASE_URL") || import.meta.env.VITE_SUPABASE_URL || "";
+  const SUPABASE_URL = (typeof Deno !== "undefined" && Deno.env?.get("SUPABASE_URL")) || import.meta.env.VITE_SUPABASE_URL || "";
   const webhookUrl = `${SUPABASE_URL.replace('/rest/v1', '')}/functions/v1/whatsapp-webhook`;
 
   return (

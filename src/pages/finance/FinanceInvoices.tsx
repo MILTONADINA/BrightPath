@@ -1,8 +1,16 @@
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, FileText, Upload } from "lucide-react";
+import { CreateInvoiceDialog } from "@/components/fees/InvoiceDialog";
+import { BulkInvoiceDialog } from "@/components/fees/BulkInvoiceDialog";
+import { useStudents } from "@/hooks/useStudents";
 
 const FinanceInvoices = () => {
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
+  const { data: students } = useStudents();
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -12,7 +20,7 @@ const FinanceInvoices = () => {
             Create and manage student invoices
           </p>
         </div>
-        <Button>
+        <Button onClick={() => setCreateDialogOpen(true)}>
           <Plus className="mr-2 h-4 w-4" />
           New Invoice
         </Button>
@@ -30,7 +38,9 @@ const FinanceInvoices = () => {
             <CardDescription>Create invoice for one student</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="outline" className="w-full">Create Invoice</Button>
+            <Button variant="outline" className="w-full" onClick={() => setCreateDialogOpen(true)}>
+              Create Invoice
+            </Button>
           </CardContent>
         </Card>
 
@@ -43,11 +53,33 @@ const FinanceInvoices = () => {
             <CardDescription>Bill by class, program, or term</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="outline" className="w-full">Bulk Billing</Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => setBulkDialogOpen(true)}
+              disabled={!students || students.length === 0}
+            >
+              Bulk Billing
+            </Button>
           </CardContent>
           </Card>
         </div>
       </section>
+
+      {/* Create Invoice Dialog */}
+      <CreateInvoiceDialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+      />
+
+      {/* Bulk Invoice Dialog */}
+      {students && (
+        <BulkInvoiceDialog
+          open={bulkDialogOpen}
+          onOpenChange={setBulkDialogOpen}
+          students={students}
+        />
+      )}
     </div>
   );
 };

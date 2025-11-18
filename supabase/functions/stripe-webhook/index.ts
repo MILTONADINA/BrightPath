@@ -157,6 +157,170 @@ serve(withRateLimit(async (req) => {
 
     console.log('Stripe webhook received:', event.type, 'Event ID:', event.id);
 
+    // Handle checkout.session.completed (for Stripe Checkout redirect flow)
+    if (event.type === 'checkout.session.completed') {
+      const session = event.data.object;
+      const invoiceId = session.metadata?.invoice_id;
+      const tenantId = session.metadata?.tenant_id;
+
+      if (!invoiceId || !tenantId) {
+        console.error('Missing metadata in checkout session');
+        return new Response(JSON.stringify({ received: true }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+
+      // Retrieve the payment intent from the session
+      const paymentIntentId = session.payment_intent;
+      if (!paymentIntentId || typeof paymentIntentId !== 'string') {
+        console.error('Missing payment_intent in checkout session');
+        return new Response(JSON.stringify({ received: true }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+
+      // Fetch payment intent details from Stripe
+      const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? '', {
+        apiVersion: '2023-10-16',
+      });
+
+      let paymentIntent;
+      try {
+        paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+      } catch (err) {
+        console.error('Failed to retrieve payment intent:', err);
+        return new Response(JSON.stringify({ received: true, error: 'Failed to retrieve payment intent' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+
+      // Process payment similar to payment_intent.succeeded
+      const amount = paymentIntent.amount / 100; // Convert from cents
+
+      // Update payment record with retry logic
+      const paymentUpdateResult = await withRetry(async () => {
+        const { error } = await supabase
+          .from('payments')
+          .update({
+            status: 'completed',
+            paid_at: new Date().toISOString(),
+            payment_data: {
+              paymentIntent: paymentIntent,
+              checkoutSession: session,
+            },
+          })
+          .eq('payment_reference', `STRIPE-${paymentIntentId}`)
+          .or(`metadata->>'checkoutSessionId'.eq.${session.id}`);
+
+        if (error) throw error;
+      }, { maxRetries: 3 });
+
+      if (!paymentUpdateResult.success) {
+        console.error('Error updating payment after retries:', paymentUpdateResult.error);
+        // Continue processing - we'll log the error but not fail the webhook
+      }
+
+      // Get invoice details
+      const { data: invoice } = await supabase
+        .from('invoices')
+        .select('*, students!inner(profile_id)')
+        .eq('id', invoiceId)
+        .single();
+
+      if (invoice) {
+        const outstandingBalance = invoice.total_amount - (invoice.paid_amount || 0);
+
+        // SECURITY: Validate payment amount
+        const TOLERANCE = 0.01;
+        if (amount > outstandingBalance + TOLERANCE) {
+          console.error('Payment amount validation failed:', {
+            invoice_id: invoiceId,
+            payment_amount: amount,
+            outstanding_balance: outstandingBalance,
+            overpayment: amount - outstandingBalance,
+          });
+
+          await logOverpayment({
+            invoice_id: invoiceId,
+            tenant_id: tenantId,
+            payment_amount: amount,
+            outstanding_balance: outstandingBalance,
+            overpayment: amount - outstandingBalance,
+            provider: "stripe",
+            provider_reference: paymentIntentId,
+          });
+
+          return new Response(
+            JSON.stringify({
+              error: 'Payment amount exceeds invoice balance',
+              received: true,
+              requires_review: true,
+            }),
+            {
+              status: 400,
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            }
+          );
+        }
+
+        const newPaidAmount = (invoice.paid_amount || 0) + amount;
+        const newBalance = invoice.total_amount - newPaidAmount;
+        const newStatus = newBalance <= 0 ? 'paid' : newPaidAmount > 0 ? 'partial' : 'pending';
+
+        // Update invoice with retry logic
+        const invoiceUpdateResult = await withRetry(async () => {
+          const { error } = await supabase
+            .from('invoices')
+            .update({
+              paid_amount: newPaidAmount,
+              balance: newBalance,
+              status: newStatus,
+            })
+            .eq('id', invoiceId);
+
+          if (error) throw error;
+        }, { maxRetries: 3 });
+
+        if (!invoiceUpdateResult.success) {
+          console.error('Failed to update invoice after retries:', invoiceUpdateResult.error);
+          throw invoiceUpdateResult.error;
+        }
+
+        // Generate receipt with retry
+        const { data: receipt_number_data, error: rpc_error } = await supabase.rpc('generate_receipt_number', { p_tenant_id: tenantId });
+        if (rpc_error) throw rpc_error;
+
+        await withRetry(async () => {
+          const { error } = await supabase.from('receipts').insert({
+            tenant_id: tenantId,
+            invoice_id: invoiceId,
+            receipt_number: receipt_number_data,
+            amount_paid: amount,
+            payment_method: 'card',
+            reference_number: paymentIntentId,
+          });
+
+          if (error) throw error;
+        }, { maxRetries: 3 });
+
+        // Create notification (best effort)
+        await withRetry(async () => {
+          const { error } = await supabase.from('notifications').insert({
+            tenant_id: tenantId,
+            user_id: invoice.students.profile_id,
+            type: 'payment_success',
+            title: 'Payment Received',
+            message: `Your payment of ${amount} has been received. Receipt: ${receipt_number_data}`,
+          });
+
+          if (error) throw error;
+        }, { maxRetries: 2 }).catch(err => {
+          console.warn('Failed to create notification (non-critical):', err);
+        });
+      }
+    }
+
+    // Handle payment_intent.succeeded (for Stripe Elements embedded flow)
     if (event.type === 'payment_intent.succeeded') {
       const paymentIntent = event.data.object;
       const invoiceId = paymentIntent.metadata?.invoice_id;

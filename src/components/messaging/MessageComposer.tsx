@@ -16,6 +16,9 @@ import { consentService, MessageChannel } from "@/lib/consents/consentService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { supabase } from "@/integrations/supabase/client";
+import { useSMS } from "@/hooks/useSMS";
+import { useWhatsApp } from "@/hooks/useWhatsApp";
 
 const messageSchema = z.object({
   message: z.string().min(1, "Message cannot be empty"),
@@ -45,6 +48,8 @@ export function MessageComposer({
   } | null>(null);
   const { toast } = useToast();
   const { profile } = useAuth();
+  const { sendSMSAsync } = useSMS();
+  const { sendWhatsAppAsync } = useWhatsApp();
 
   const form = useForm<MessageFormData>({
     resolver: zodResolver(messageSchema),
@@ -81,8 +86,8 @@ export function MessageComposer({
     }
   };
 
-  const onSubmit = async (_data: MessageFormData) => {
-    if (!consentStatus?.canSend) {
+  const onSubmit = async (data: MessageFormData) => {
+    if (!consentStatus?.canSend || !profile?.tenant_id) {
       toast({
         title: "Cannot send",
         description: "Recipient has not consented to this channel",
@@ -93,18 +98,118 @@ export function MessageComposer({
 
     setIsSending(true);
     try {
-      // Send message (implementation would go here)
-      toast({
-        title: "Message sent",
-        description: `Message sent via ${consentStatus.channel}`,
-      });
+      const channel = data.channel;
+      const messageText = data.message;
+
+      if (channel === "in_app") {
+        // Store in-app message in messages table
+        const { error } = await supabase.from("messages").insert({
+          tenant_id: profile.tenant_id,
+          sender_id: profile.id,
+          recipient_ids: [recipientId],
+          subject: `Message from ${profile.full_name || "User"}`,
+          body: messageText,
+          priority: "normal",
+          read: false,
+        });
+
+        if (error) throw error;
+
+        toast({
+          title: "Message sent",
+          description: `In-app message sent to ${recipientName}`,
+        });
+      } else if (channel === "sms") {
+        // Get recipient phone number
+        const { data: recipientProfile, error: profileError } = await supabase
+          .from("profiles")
+          .select("phone")
+          .eq("id", recipientId)
+          .single();
+
+        if (profileError || !recipientProfile?.phone) {
+          throw new Error("Recipient phone number not found");
+        }
+
+        // Send SMS via edge function
+        await sendSMSAsync({
+          tenant_id: profile.tenant_id,
+          to: recipientProfile.phone,
+          message: messageText,
+        });
+
+        toast({
+          title: "SMS sent",
+          description: `SMS sent to ${recipientName}`,
+        });
+      } else if (channel === "whatsapp") {
+        // Get recipient phone number
+        const { data: recipientProfile, error: profileError } = await supabase
+          .from("profiles")
+          .select("phone")
+          .eq("id", recipientId)
+          .single();
+
+        if (profileError || !recipientProfile?.phone) {
+          throw new Error("Recipient phone number not found");
+        }
+
+        // Send WhatsApp message via edge function
+        await sendWhatsAppAsync({
+          tenant_id: profile.tenant_id,
+          to: recipientProfile.phone,
+          message: messageText,
+        });
+
+        toast({
+          title: "WhatsApp message sent",
+          description: `WhatsApp message sent to ${recipientName}`,
+        });
+      } else if (channel === "email") {
+        // Get recipient email
+        const { data: recipientProfile, error: profileError } = await supabase
+          .from("profiles")
+          .select("email")
+          .eq("id", recipientId)
+          .single();
+
+        if (profileError || !recipientProfile?.email) {
+          throw new Error("Recipient email not found");
+        }
+
+        // Send email via edge function
+        const { data: emailData, error: emailError } = await supabase.functions.invoke("send-email", {
+          body: {
+            tenant_id: profile.tenant_id,
+            to: recipientProfile.email,
+            subject: `Message from ${profile.full_name || "User"}`,
+            body: messageText,
+            html: messageText.replace(/\n/g, "<br>"),
+          },
+        });
+
+        if (emailError) throw emailError;
+        if (!emailData?.success) {
+          throw new Error(emailData?.error || "Failed to send email");
+        }
+
+        toast({
+          title: "Email sent",
+          description: `Email sent to ${recipientName}`,
+        });
+      }
+
+      // Reset form
+      form.reset();
+      setConsentStatus(null);
       onSent?.();
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to send message";
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error sending message:", error);
       toast({
         title: "Error",
-        description: "Failed to send message",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

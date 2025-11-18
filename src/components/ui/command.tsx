@@ -44,7 +44,10 @@ export function CommandDialog({
           className={cn(
             "fixed z-50 gap-4 border bg-background p-0 shadow-lg duration-200",
             "inset-0 w-full h-full max-w-none max-h-none translate-x-0 translate-y-0 rounded-none",
+            // Desktop: Centered with viewport constraints to prevent off-screen positioning
             "sm:left-[50%] sm:top-[50%] sm:inset-auto sm:w-[calc(100%-1rem)] sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-lg sm:max-h-[95vh]",
+            // Ensure dialog never goes outside viewport
+            "sm:max-w-[min(calc(100vw-1rem),32rem)] sm:max-h-[min(calc(100vh-1rem),90vh)]",
             "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
             "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
             "overflow-hidden"

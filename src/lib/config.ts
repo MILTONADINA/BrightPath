@@ -107,8 +107,12 @@ const configSchema = z.object({
       comingSoon: z.boolean().default(true),
     }).default({}),
     airtelMoney: z.object({
-      enabled: z.boolean().default(false),
-      comingSoon: z.boolean().default(true),
+      enabled: z.boolean().default(true), // Enabled by default since fully implemented
+      comingSoon: z.boolean().default(false),
+    }).default({}),
+    mtnMobileMoney: z.object({
+      enabled: z.boolean().default(true), // Enabled by default since fully implemented
+      comingSoon: z.boolean().default(false),
     }).default({}),
     bankTransfer: z.object({
       enabled: z.boolean().default(true),

@@ -1,8 +1,11 @@
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CreditCard, BarChart3, Settings } from "lucide-react";
 
 const PlatformSubscriptions = () => {
+  const navigate = useNavigate();
+
   return (
     <div className="space-y-6">
       <div>
@@ -62,7 +65,13 @@ const PlatformSubscriptions = () => {
             <CardDescription>Feature toggles</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="outline" className="w-full">Manage Features</Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => navigate("/platform/plans")}
+            >
+              Manage Features
+            </Button>
           </CardContent>
         </Card>
       </div>

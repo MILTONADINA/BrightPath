@@ -107,7 +107,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
           certificate: ssoSettings.certificate || "",
           attribute_mapping: ssoSettings.attribute_mapping
             ? JSON.stringify(ssoSettings.attribute_mapping, null, 2)
-            : samlFormData.attribute_mapping,
+            : "{}",
           is_enabled: ssoSettings.is_enabled ?? false,
         });
         setActiveTab("saml");

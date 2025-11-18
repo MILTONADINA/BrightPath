@@ -145,7 +145,7 @@ export default function Integrations() {
       queryClient.invalidateQueries({ queryKey: ["mpesa-settings", profile?.tenant_id] });
       toast.success("M-Pesa configuration saved successfully");
     },
-    onError: (error: Error) => {
+    onError: async (error: Error) => {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Failed to save M-Pesa configuration:", error);
       toast.error(`Failed to save configuration: ${error.message}`);

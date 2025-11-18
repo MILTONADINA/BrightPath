@@ -7,8 +7,8 @@ const corsHeaders = {
 };
 
 interface SyncBankAccountRequest {
-  accountId: string;
-  tenantId: string;
+  account_id: string;
+  tenant_id: string;
 }
 
 serve(async (req) => {
@@ -39,11 +39,11 @@ serve(async (req) => {
     );
 
     // Parse request body
-    const { accountId, tenantId }: SyncBankAccountRequest = await req.json();
+    const { account_id, tenant_id }: SyncBankAccountRequest = await req.json();
 
-    if (!accountId || !tenantId) {
+    if (!account_id || !tenant_id) {
       return new Response(
-        JSON.stringify({ error: "Missing accountId or tenantId" }),
+        JSON.stringify({ error: "Missing account_id or tenant_id" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -52,8 +52,8 @@ serve(async (req) => {
     const { data: account, error: accountError } = await supabaseClient
       .from("bank_accounts")
       .select("*")
-      .eq("id", accountId)
-      .eq("tenant_id", tenantId)
+      .eq("id", account_id)
+      .eq("tenant_id", tenant_id)
       .single();
 
     if (accountError || !account) {
@@ -88,7 +88,7 @@ serve(async (req) => {
         last_sync_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       })
-      .eq("id", accountId);
+      .eq("id", account_id);
 
     if (updateError) {
       console.error("Error updating sync timestamp:", updateError);
@@ -98,7 +98,7 @@ serve(async (req) => {
       JSON.stringify({
         success: true,
         message: "Bank account sync initiated. Transactions will be updated shortly.",
-        accountId,
+        account_id,
         syncedAt: new Date().toISOString(),
       }),
       {

@@ -7,7 +7,7 @@ const corsHeaders = {
 };
 
 interface ConnectBankAccountOAuthRequest {
-  tenantId: string;
+  tenant_id: string;
   provider: "plaid" | "yodlee" | "teller" | "other";
 }
 
@@ -39,11 +39,11 @@ serve(async (req) => {
     );
 
     // Parse request body
-    const { tenantId, provider }: ConnectBankAccountOAuthRequest = await req.json();
+    const { tenant_id, provider }: ConnectBankAccountOAuthRequest = await req.json();
 
-    if (!tenantId || !provider) {
+    if (!tenant_id || !provider) {
       return new Response(
-        JSON.stringify({ error: "Missing tenantId or provider" }),
+        JSON.stringify({ error: "Missing tenant_id or provider" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }

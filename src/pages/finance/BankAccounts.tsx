@@ -1,97 +1,125 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Building2, Plus, Download, RefreshCw, TrendingUp, TrendingDown } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { useBankAccounts, useBankTransactions, useSyncBankAccount } from "@/hooks/useBankAccounts";
+import { BankAccountDetailsDialog } from "@/components/finance/BankAccountDetailsDialog";
+import { ConnectBankAccountDialog } from "@/components/finance/ConnectBankAccountDialog";
+import * as XLSX from "xlsx";
 
 const BankAccounts = () => {
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const { profile } = useAuth();
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+  const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
+  const [connectDialogOpen, setConnectDialogOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
-  const accounts = [
-    {
-      id: "1",
-      name: "KCB Bank - Operations",
-      accountNumber: "1234567890",
-      bank: "KCB Bank Kenya",
-      balance: 2450000,
-      currency: "KES",
-      status: "active",
-      lastSync: new Date(),
-    },
-    {
-      id: "2",
-      name: "Equity Bank - Payroll",
-      accountNumber: "0987654321",
-      bank: "Equity Bank",
-      balance: 1820000,
-      currency: "KES",
-      status: "active",
-      lastSync: new Date(),
-    },
-    {
-      id: "3",
-      name: "Co-operative Bank - Savings",
-      accountNumber: "5555444433",
-      bank: "Co-operative Bank",
-      balance: 580000,
-      currency: "KES",
-      status: "active",
-      lastSync: new Date(),
-    },
-  ];
+  const { data: accounts, isLoading: isLoadingAccounts } = useBankAccounts();
+  const { data: transactions, isLoading: isLoadingTransactions } = useBankTransactions(undefined, 20);
+  const syncAllMutation = useSyncBankAccount();
 
-  const recentTransactions = [
-    {
-      id: "1",
-      date: new Date(),
-      description: "Tuition Payment - John Doe",
-      type: "credit",
-      amount: 45000,
-      balance: 2450000,
-      reference: "TXN001234",
-      account: "KCB Bank - Operations",
-    },
-    {
-      id: "2",
-      date: new Date(Date.now() - 86400000),
-      description: "Salary Payment",
-      type: "debit",
-      amount: 320000,
-      balance: 2405000,
-      reference: "TXN001235",
-      account: "Equity Bank - Payroll",
-    },
-    {
-      id: "3",
-      date: new Date(Date.now() - 172800000),
-      description: "Exam Fees - Multiple Students",
-      type: "credit",
-      amount: 125000,
-      balance: 2725000,
-      reference: "TXN001236",
-      account: "KCB Bank - Operations",
-    },
-    {
-      id: "4",
-      date: new Date(Date.now() - 259200000),
-      description: "Utility Bills Payment",
-      type: "debit",
-      amount: 68000,
-      balance: 2600000,
-      reference: "TXN001237",
-      account: "KCB Bank - Operations",
-    },
-  ];
+  const totalBalance = accounts?.reduce((sum, acc) => sum + (acc.balance || 0), 0) || 0;
+  const activeAccounts = accounts?.filter((acc) => acc.is_active) || [];
+  const unreconciledCount = transactions?.filter((txn: unknown) => {
+    const transaction = txn as { is_reconciled?: boolean };
+    return !transaction.is_reconciled;
+  }).length || 0;
 
-  const totalBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0);
+  // Calculate this month's net change
+  const thisMonthChange = transactions
+    ?.filter((txn: unknown) => {
+      const transaction = txn as { transaction_date?: string };
+      if (!transaction.transaction_date) return false;
+      const txnDate = new Date(transaction.transaction_date);
+      const now = new Date();
+      return txnDate.getMonth() === now.getMonth() && txnDate.getFullYear() === now.getFullYear();
+    })
+    .reduce((sum: number, txn: unknown) => {
+      const transaction = txn as { amount?: number; type?: string };
+      const amount = transaction.amount || 0;
+      return sum + (transaction.type === "credit" ? amount : -amount);
+    }, 0) || 0;
 
   const handleRefresh = () => {
-    setIsRefreshing(true);
-    setTimeout(() => setIsRefreshing(false), 2000);
+    if (accounts && accounts.length > 0) {
+      // Sync the first active account as a demo
+      const activeAccount = accounts.find((acc) => acc.is_active);
+      if (activeAccount) {
+        syncAllMutation.mutate(activeAccount.id);
+      }
+    } else {
+      toast.info("No accounts to sync. Add a bank account first.");
+    }
+  };
+
+  const handleViewAccount = (accountId: string) => {
+    setSelectedAccountId(accountId);
+    setDetailsDialogOpen(true);
+  };
+
+  const handleExport = async () => {
+    if (!transactions || transactions.length === 0) {
+      toast.error("No transactions to export");
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      const timestamp = new Date().toISOString().split("T")[0];
+      const filename = `bank_transactions_${timestamp}`;
+
+      const exportData = transactions.map((txn: unknown) => {
+        const transaction = txn as {
+          transaction_date?: string;
+          description?: string;
+          amount?: number;
+          type?: string;
+          balance_after?: number;
+          reference_number?: string;
+          category?: string;
+          is_reconciled?: boolean;
+          bank_accounts?: { name?: string; bank_name?: string; account_number?: string };
+        };
+
+        return {
+          Date: transaction.transaction_date
+            ? format(new Date(transaction.transaction_date), "yyyy-MM-dd HH:mm")
+            : "N/A",
+          Account: transaction.bank_accounts?.name || "N/A",
+          Bank: transaction.bank_accounts?.bank_name || "N/A",
+          Description: transaction.description || "N/A",
+          Type: transaction.type || "N/A",
+          Amount: transaction.amount || 0,
+          "Balance After": transaction.balance_after || 0,
+          "Reference Number": transaction.reference_number || "N/A",
+          Category: transaction.category || "N/A",
+          Reconciled: transaction.is_reconciled ? "Yes" : "No",
+        };
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      XLSX.utils.book_append_sheet(wb, ws, "Transactions");
+      XLSX.writeFile(wb, `${filename}.xlsx`);
+
+      toast.success("Transactions exported successfully");
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to export";
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Failed to export bank transactions:", error);
+      toast.error(`Failed to export: ${errorMessage}`);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
@@ -101,14 +129,20 @@ const BankAccounts = () => {
         description="Manage bank accounts and view transactions"
         actions={
           <div className="flex gap-2">
-            <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
-              <RefreshCw className={`mr-2 h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
+            <Button
+              variant="outline"
+              onClick={handleRefresh}
+              disabled={syncAllMutation.isPending || !accounts?.length}
+            >
+              <RefreshCw className={`mr-2 h-4 w-4 ${syncAllMutation.isPending ? "animate-spin" : ""}`} />
               Sync
             </Button>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Account
-            </Button>
+                      <Button
+                        onClick={() => setConnectDialogOpen(true)}
+                      >
+                        <Plus className="mr-2 h-4 w-4" />
+                        Add Account
+                      </Button>
           </div>
         }
       />
@@ -120,7 +154,9 @@ const BankAccounts = () => {
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">{formatCurrency(totalBalance)}</p>
-            <p className="text-xs text-muted-foreground mt-1">Across {accounts.length} accounts</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Across {accounts?.length || 0} {accounts?.length === 1 ? "account" : "accounts"}
+            </p>
           </CardContent>
         </Card>
 
@@ -129,7 +165,7 @@ const BankAccounts = () => {
             <CardTitle className="text-sm font-medium text-muted-foreground">Active Accounts</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{accounts.filter(a => a.status === "active").length}</p>
+            <p className="text-2xl font-bold">{activeAccounts.length}</p>
             <p className="text-xs text-success mt-1">All synced</p>
           </CardContent>
         </Card>
@@ -139,10 +175,13 @@ const BankAccounts = () => {
             <CardTitle className="text-sm font-medium text-muted-foreground">This Month</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-success">{formatCurrency(170000)}</p>
+            <p className={`text-2xl font-bold ${thisMonthChange >= 0 ? "text-success" : "text-destructive"}`}>
+              {thisMonthChange >= 0 ? "+" : ""}
+              {formatCurrency(thisMonthChange)}
+            </p>
             <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-              <TrendingUp className="h-3 w-3" />
-              +12% from last month
+              {thisMonthChange >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+              This month
             </p>
           </CardContent>
         </Card>
@@ -152,7 +191,7 @@ const BankAccounts = () => {
             <CardTitle className="text-sm font-medium text-muted-foreground">Pending</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">3</p>
+            <p className="text-2xl font-bold">{unreconciledCount}</p>
             <p className="text-xs text-muted-foreground mt-1">Unreconciled transactions</p>
           </CardContent>
         </Card>
@@ -167,42 +206,56 @@ const BankAccounts = () => {
           <CardDescription>Your linked bank accounts</CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Account Name</TableHead>
-                <TableHead>Bank</TableHead>
-                <TableHead>Account Number</TableHead>
-                <TableHead className="text-right">Balance</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Last Sync</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {accounts.map((account) => (
-                <TableRow key={account.id}>
-                  <TableCell className="font-medium">{account.name}</TableCell>
-                  <TableCell>{account.bank}</TableCell>
-                  <TableCell className="font-mono text-sm">•••• {account.accountNumber.slice(-4)}</TableCell>
-                  <TableCell className="text-right font-semibold">
-                    {formatCurrency(account.balance)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="default" className="bg-success">
-                      {account.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {format(account.lastSync, "MMM dd, HH:mm")}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="sm">View</Button>
-                  </TableCell>
+          {isLoadingAccounts ? (
+            <div className="flex items-center justify-center py-8">
+              <LoadingSpinner />
+            </div>
+          ) : accounts && accounts.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Account Name</TableHead>
+                  <TableHead>Bank</TableHead>
+                  <TableHead>Account Number</TableHead>
+                  <TableHead className="text-right">Balance</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Last Sync</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {accounts.map((account) => (
+                  <TableRow key={account.id}>
+                    <TableCell className="font-medium">{account.name || "N/A"}</TableCell>
+                    <TableCell>{account.bank_name || "N/A"}</TableCell>
+                    <TableCell className="font-mono text-sm">
+                      •••• {account.account_number?.slice(-4) || "N/A"}
+                    </TableCell>
+                    <TableCell className="text-right font-semibold">
+                      {formatCurrency(account.balance || 0, account.currency || "KES")}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={account.is_active ? "default" : "secondary"}>
+                        {account.is_active ? "Active" : "Inactive"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {account.last_sync_at ? format(new Date(account.last_sync_at), "MMM dd, HH:mm") : "Never"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="sm" onClick={() => handleViewAccount(account.id)}>
+                        View
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <div className="text-center py-8 text-muted-foreground">
+              <p>No bank accounts found. Add an account to get started.</p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -213,9 +266,9 @@ const BankAccounts = () => {
               <CardTitle>Recent Transactions</CardTitle>
               <CardDescription>Latest bank activity across all accounts</CardDescription>
             </div>
-            <Button variant="outline" size="sm">
-              <Download className="mr-2 h-4 w-4" />
-              Export
+            <Button variant="outline" size="sm" onClick={handleExport} disabled={isExporting || !transactions?.length}>
+              <Download className={`mr-2 h-4 w-4 ${isExporting ? "animate-spin" : ""}`} />
+              {isExporting ? "Exporting..." : "Export"}
             </Button>
           </div>
         </CardHeader>
@@ -232,39 +285,95 @@ const BankAccounts = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {recentTransactions.map((txn) => (
-                <TableRow key={txn.id}>
-                  <TableCell className="text-sm">
-                    {format(txn.date, "MMM dd, yyyy")}
-                    <br />
-                    <span className="text-xs text-muted-foreground">{format(txn.date, "HH:mm")}</span>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      {txn.type === "credit" ? (
-                        <TrendingUp className="h-4 w-4 text-success" />
-                      ) : (
-                        <TrendingDown className="h-4 w-4 text-destructive" />
-                      )}
-                      <span>{txn.description}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{txn.account}</TableCell>
-                  <TableCell className="font-mono text-xs">{txn.reference}</TableCell>
-                  <TableCell className={`text-right font-semibold ${
-                    txn.type === "credit" ? "text-success" : "text-destructive"
-                  }`}>
-                    {txn.type === "credit" ? "+" : "-"}{formatCurrency(txn.amount)}
-                  </TableCell>
-                  <TableCell className="text-right font-medium">
-                    {formatCurrency(txn.balance)}
+              {isLoadingTransactions ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-8">
+                    <LoadingSpinner />
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : transactions && transactions.length > 0 ? (
+                transactions.map((txn: unknown) => {
+                  const transaction = txn as {
+                    id?: string;
+                    transaction_date?: string;
+                    description?: string;
+                    amount?: number;
+                    type?: string;
+                    balance_after?: number;
+                    reference_number?: string;
+                    bank_accounts?: { name?: string };
+                  };
+
+                  return (
+                    <TableRow key={transaction.id}>
+                      <TableCell className="text-sm">
+                        {transaction.transaction_date
+                          ? format(new Date(transaction.transaction_date), "MMM dd, yyyy")
+                          : "N/A"}
+                        <br />
+                        <span className="text-xs text-muted-foreground">
+                          {transaction.transaction_date
+                            ? format(new Date(transaction.transaction_date), "HH:mm")
+                            : ""}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          {transaction.type === "credit" ? (
+                            <TrendingUp className="h-4 w-4 text-success" />
+                          ) : (
+                            <TrendingDown className="h-4 w-4 text-destructive" />
+                          )}
+                          <span>{transaction.description || "N/A"}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {transaction.bank_accounts?.name || "N/A"}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">
+                        {transaction.reference_number || "N/A"}
+                      </TableCell>
+                      <TableCell
+                        className={`text-right font-semibold ${
+                          transaction.type === "credit" ? "text-success" : "text-destructive"
+                        }`}
+                      >
+                        {transaction.type === "credit" ? "+" : "-"}
+                        {formatCurrency(transaction.amount || 0)}
+                      </TableCell>
+                      <TableCell className="text-right font-medium">
+                        {formatCurrency(transaction.balance_after || 0)}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    <p>No transactions found.</p>
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
+
+      {/* Account Details Dialog */}
+      {selectedAccountId && (
+        <BankAccountDetailsDialog
+          open={detailsDialogOpen}
+          onOpenChange={setDetailsDialogOpen}
+          accountId={selectedAccountId}
+          accountName={accounts?.find((acc) => acc.id === selectedAccountId)?.name || "Account"}
+        />
+      )}
+
+      {/* Connect Bank Account Dialog */}
+      <ConnectBankAccountDialog
+        open={connectDialogOpen}
+        onOpenChange={setConnectDialogOpen}
+      />
     </div>
   );
 };

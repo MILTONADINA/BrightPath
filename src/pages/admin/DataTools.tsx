@@ -22,10 +22,13 @@ import { ImportWizard } from "@/components/import/ImportWizard";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { bulkImportStaff, bulkImportStudents } from "@/lib/csvParser";
 import { prodConsole } from "@/lib/production-logger";
+import { ImportDetailsDialog } from "@/components/admin/ImportDetailsDialog";
 
 export default function DataTools() {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importType, setImportType] = useState<string>("");
+  const [selectedImportId, setSelectedImportId] = useState<string | null>(null);
+  const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: recentImports, isLoading: importsLoading } = useImportHistory();
@@ -232,8 +235,8 @@ export default function DataTools() {
                           variant="ghost"
                           size="sm"
                           onClick={() => {
-                            // Navigate to import details or show dialog
-                            toast.info("Import details view coming soon");
+                            setSelectedImportId(import_.id);
+                            setDetailsDialogOpen(true);
                           }}
                         >
                           View Details
@@ -430,6 +433,15 @@ export default function DataTools() {
           </Button>
         </DialogContent>
       </Dialog>
+
+      {/* Import Details Dialog */}
+      {selectedImportId && (
+        <ImportDetailsDialog
+          importId={selectedImportId}
+          open={detailsDialogOpen}
+          onOpenChange={setDetailsDialogOpen}
+        />
+      )}
     </div>
   );
 }

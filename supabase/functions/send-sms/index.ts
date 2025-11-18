@@ -61,41 +61,93 @@ serve(withCors(async (req) => {
       throw new Error('SMS integration not configured or not enabled for this tenant');
     }
 
-    if (!settings.api_key || !settings.username) {
-      throw new Error('SMS credentials not configured');
-    }
+    const provider = settings.provider || 'africas_talking';
 
-    // Format phone numbers
+    // Format phone numbers (E.164 format)
     const recipients = Array.isArray(to) ? to : [to];
     const formattedRecipients = recipients.map(phone => {
-      // Remove any non-digit characters
-      const cleaned = phone.replace(/\D/g, '');
-      // Add country code if not present (assuming Kenya +254)
-      return cleaned.startsWith('254') ? `+${cleaned}` : `+254${cleaned}`;
-    }).join(',');
+      // Remove any non-digit characters except +
+      let cleaned = phone.replace(/[^\d+]/g, '');
+      // Ensure + prefix
+      if (!cleaned.startsWith('+')) {
+        // Add country code if not present (assuming Kenya +254 for Africa's Talking)
+        cleaned = cleaned.startsWith('254') ? `+${cleaned}` : `+254${cleaned}`;
+      }
+      return cleaned;
+    });
 
-    // Call Africa's Talking API
-    const apiUrl = `${edgeConfig.sms.apiBaseUrl}/version1/messaging`;
+    let result;
+    let response;
 
-    const response = await fetchWithTimeout(apiUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'apiKey': settings.api_key,
-        'Accept': 'application/json',
-      },
-      body: new URLSearchParams({
-        username: settings.username,
-        to: formattedRecipients,
-        message: message,
-        from: settings.sender_id || '',
-      }),
-    }, edgeConfig.timeouts.default);
+    if (provider === 'africas_talking') {
+      if (!settings.api_key || !settings.username) {
+        throw new Error('Africa\'s Talking credentials not configured');
+      }
 
-    const result = await response.json();
+      // Call Africa's Talking API
+      const apiUrl = `${edgeConfig.sms.apiBaseUrl}/version1/messaging`;
 
-    if (!response.ok) {
-      throw new Error(`SMS API error: ${JSON.stringify(result)}`);
+      response = await fetchWithTimeout(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'apiKey': settings.api_key,
+          'Accept': 'application/json',
+        },
+        body: new URLSearchParams({
+          username: settings.username,
+          to: formattedRecipients.join(','),
+          message: message,
+          from: settings.sender_id || '',
+        }),
+      }, edgeConfig.timeouts.default);
+
+      result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(`Africa's Talking API error: ${JSON.stringify(result)}`);
+      }
+    } else if (provider === 'twilio') {
+      if (!settings.account_sid || !settings.auth_token || !settings.sender_id) {
+        throw new Error('Twilio credentials not configured');
+      }
+
+      // Send SMS via Twilio API (one message per recipient)
+      const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${settings.account_sid}/Messages.json`;
+      const results = [];
+
+      for (const recipient of formattedRecipients) {
+        const authString = btoa(`${settings.account_sid}:${settings.auth_token}`);
+
+        const twilioResponse = await fetchWithTimeout(twilioUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'Authorization': `Basic ${authString}`,
+          },
+          body: new URLSearchParams({
+            From: settings.sender_id,
+            To: recipient,
+            Body: message,
+          }),
+        }, edgeConfig.timeouts.default);
+
+        const twilioResult = await twilioResponse.json();
+
+        if (!twilioResponse.ok) {
+          throw new Error(`Twilio API error: ${twilioResult.message || JSON.stringify(twilioResult)}`);
+        }
+
+        results.push(twilioResult);
+      }
+
+      result = {
+        success: true,
+        messages: results,
+        count: results.length,
+      };
+    } else {
+      throw new Error(`Unsupported SMS provider: ${provider}`);
     }
 
     // Increment SMS usage counter after successful send
@@ -124,6 +176,7 @@ serve(withCors(async (req) => {
         success: true,
         result: result,
         recipients: formattedRecipients,
+        provider: provider,
       }),
       {
         headers: { 'Content-Type': 'application/json' },

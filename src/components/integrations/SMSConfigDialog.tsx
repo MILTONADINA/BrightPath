@@ -354,7 +354,11 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
           </Button>
           <Button
             onClick={() => saveMutation.mutate()}
-            disabled={saveMutation.isPending || !formData.username || !formData.api_key}
+            disabled={
+              saveMutation.isPending ||
+              (formData.provider === "africas_talking" && (!formData.username || !formData.api_key)) ||
+              (formData.provider === "twilio" && (!formData.account_sid || !formData.auth_token || !formData.sender_id))
+            }
           >
             {saveMutation.isPending ? (
               <>

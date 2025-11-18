@@ -6,7 +6,7 @@ const corsHeaders = {
 };
 
 interface TestEmailConnectionRequest {
-  tenantId: string;
+  tenant_id: string;
   smtp_host: string;
   smtp_port: number;
   smtp_username: string;
@@ -34,7 +34,7 @@ serve(async (req) => {
 
     // Parse request body
     const {
-      tenantId,
+      tenant_id,
       smtp_host,
       smtp_port,
       smtp_username,
@@ -44,7 +44,7 @@ serve(async (req) => {
       use_ssl,
     }: TestEmailConnectionRequest = await req.json();
 
-    if (!tenantId || !smtp_host || !smtp_username || !smtp_password || !from_email) {
+    if (!tenant_id || !smtp_host || !smtp_username || !smtp_password || !from_email) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }

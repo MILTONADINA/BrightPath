@@ -26,12 +26,16 @@ export function OnboardingSuccessStep({ onNext }: OnboardingStepProps): JSX.Elem
     }
 
     // CRITICAL: Call onNext() to mark onboarding as complete (sets completed_at)
+    // The OnboardingFlow component will automatically navigate when completed_at is set
+    // via its useEffect hook, so we don't need to navigate manually here
     if (onNext) {
       await onNext();
+      // Wait a moment for the state update to propagate
+      await new Promise(resolve => setTimeout(resolve, 500));
+    } else {
+      // Fallback: if onNext is not provided, navigate manually
+      navigate("/dashboard");
     }
-
-    // Navigate after marking complete
-    navigate("/dashboard");
   };
 
   const handleStartTour = () => {

@@ -65,12 +65,12 @@ Browser automation error: "element is outside of the viewport"
 - Similar to the AlertDialog issue that was fixed, this dialog needs viewport constraints
 
 **Fix:**
-- Apply same viewport constraint fix as AlertDialog
-- Use CSS `min()` function to ensure dialog stays within viewport
-- Add mobile full-screen behavior for small screens
-- Ensure buttons are always accessible
+- Applied sticky positioning to DialogFooter to keep it within viewport
+- DialogFooter now uses `sticky bottom-0` with background color to stay visible
+- DialogContent already has viewport constraints from previous fix
+- Buttons should now always be accessible
 
-**Status:** ⏳ Needs Fix
+**Status:** ✅ Fixed (Commit: 7ad05d0e)
 
 ---
 

@@ -304,18 +304,19 @@ export function useDepartments() {
   return useQuery({
     queryKey: ["departments", profile?.school_id],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
+      if (!profile?.tenant_id || !profile?.school_id) return [];
 
       const { data, error } = await supabase
         .from("departments")
         .select("id, tenant_id, school_id, name, code, description, hod_id, is_active, created_at, updated_at")
+        .eq("tenant_id", profile.tenant_id)
         .eq("school_id", profile.school_id)
         .order("name");
 
       if (error) throw error;
       return data || [];
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.tenant_id && !!profile?.school_id,
   });
 }
 

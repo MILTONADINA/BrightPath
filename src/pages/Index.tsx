@@ -626,12 +626,9 @@ const Index = () => {
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button
                 size="lg"
+                type="button"
                 className="h-14 px-10 text-base font-semibold shadow-md hover:shadow-lg transition-all duration-200 group min-h-[56px] touch-manipulation"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  navigate("/school-admin/signup");
-                }}
+                onClick={() => navigate("/school-admin/signup")}
               >
                 Start Free Trial
                 <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
@@ -639,10 +636,9 @@ const Index = () => {
               <Button
                 size="lg"
                 variant="outline"
+                type="button"
                 className="h-14 px-10 text-base font-semibold border-2 min-h-[56px] touch-manipulation"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
+                onClick={() => {
                   const element = document.getElementById('pricing');
                   element?.scrollIntoView({ behavior: 'smooth' });
                 }}

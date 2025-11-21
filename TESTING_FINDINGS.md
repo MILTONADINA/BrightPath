@@ -81,17 +81,22 @@
 - Users without permissions now see: "You don't have permission to add students/staff. Please contact your administrator." with a button to view the directory
 **Status:** ✅ FIXED - Users now see helpful messages instead of blank content
 
-### 7. Session Expiration on Direct Navigation
+### 7. ✅ FIXED: Departments API 400 Error
+**Severity:** Medium (FIXED)
+**Description:** Departments API endpoint was returning 400 errors when querying departments. The error occurred in the browser console when loading the Enrollment page.
+**Location:** `src/hooks/useDepartments.ts` and `src/hooks/useStaff.ts`
+**Root Cause:** The queries were filtering by `school_id` only, but not by `tenant_id`. With RLS enabled on the departments table, proper tenant isolation requires filtering by `tenant_id` as well.
+**Fix Applied:**
+- Added `.eq("tenant_id", profile.tenant_id)` filter to both `useDepartments` hooks
+- Updated enabled conditions to check for both `tenant_id` and `school_id`
+- Ensures proper tenant isolation and compliance with RLS policies
+**Status:** ✅ FIXED - Departments queries now properly filter by tenant_id
+
+### 8. Session Expiration on Direct Navigation
 **Severity:** Medium
 **Description:** Direct navigation to protected routes (e.g., `/admin/enrollment`) redirects to login page, even when logged in
 **Location:** All protected routes
 **Status:** Needs investigation - may be expected behavior for security
-
-### 8. Departments API 400 Error
-**Severity:** Low
-**Description:** Console shows 400 errors when fetching departments: `Failed to load resource: the server responded with a status of 400`
-**Location:** `/rest/v1/departments?select=...&school_id=eq...`
-**Status:** Needs investigation - may be related to missing tenant_id or RLS policies
 
 ## Positive Findings
 

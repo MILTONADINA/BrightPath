@@ -79,6 +79,8 @@ npm run test:e2e
 npm run lint
 ```
 
+See [COMPREHENSIVE_TEST_REPORT.md](COMPREHENSIVE_TEST_REPORT.md) for detailed test results and findings.
+
 ## 📦 Project Structure
 
 ```

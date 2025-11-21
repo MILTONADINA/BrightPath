@@ -404,7 +404,8 @@ function SchoolAdminSignup() {
                 aria-label="Sign up with Twitter"
                 className="w-full h-11 sm:h-12 touch-manipulation"
               >
-                <FaXTwitter className="h-4 w-4 sm:h-5 sm:w-5" />
+                <FaXTwitter className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+                <span className="sr-only">Twitter</span>
               </Button>
             </div>
 

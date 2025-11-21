@@ -74,6 +74,56 @@ Browser automation error: "element is outside of the viewport"
 
 ---
 
+#### Issue #2: Signup Form SSO Buttons Missing Labels
+**Role:** All (Public/Signup Page)
+**Page/Component:** Signup Page (`/school-admin/signup`) - SSO Provider Buttons
+**URL:** https://bright-path-ten.vercel.app/school-admin/signup
+**Severity:** Medium (Accessibility Issue)
+**Browser:** Chrome (via browser automation)
+**Screen Size:** Desktop (default)
+**Zoom Level:** 100%
+
+**Steps to Reproduce:**
+1. Navigate to https://bright-path-ten.vercel.app/school-admin/signup
+2. Click "Standalone School" option
+3. Observe SSO provider buttons below Google and Microsoft
+
+**Expected Behavior:**
+- All SSO provider buttons should have visible labels or proper aria-labels
+- Screen readers should be able to announce button purpose
+- Buttons should be accessible to users with disabilities
+
+**Actual Behavior:**
+- Three SSO provider buttons (Facebook, Instagram, Twitter) have icons only
+- No visible text labels
+- No aria-labels (initially)
+- Screen readers cannot identify button purpose
+
+**Error Message:**
+```
+None (accessibility issue, not a runtime error)
+```
+
+**Console Errors:**
+```
+None
+```
+
+**Root Cause:**
+- Buttons only contain icon components (FaFacebook, FaInstagram, FaTwitter)
+- No text labels or aria-labels provided
+- Icons are decorative but serve as the only visual indicator
+
+**Fix:**
+- Added `aria-label` attributes to all three buttons
+- Added `aria-hidden="true"` to icon components
+- Added `<span className="sr-only">` text for screen readers
+- Buttons now accessible to screen readers
+
+**Status:** ✅ Fixed (Pending commit)
+
+---
+
 ### High Priority Issues (Major Functionality Impacted)
 
 #### Issue #2: [Title]

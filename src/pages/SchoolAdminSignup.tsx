@@ -379,8 +379,10 @@ function SchoolAdminSignup() {
                 variant="outline"
                 onClick={() => handleSocialSignup('facebook')}
                 className="w-full h-11 sm:h-12 touch-manipulation"
+                aria-label="Sign up with Facebook"
               >
-                <FaFacebook className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2]" />
+                <FaFacebook className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2]" aria-hidden="true" />
+                <span className="sr-only">Facebook</span>
               </Button>
               <Button
                 type="button"
@@ -390,13 +392,16 @@ function SchoolAdminSignup() {
                   description: "Instagram login will be available soon",
                 })}
                 className="w-full h-11 sm:h-12 touch-manipulation"
+                aria-label="Sign up with Instagram (Coming Soon)"
               >
-                <FaInstagram className="h-4 w-4 sm:h-5 sm:w-5 text-[#E4405F]" />
+                <FaInstagram className="h-4 w-4 sm:h-5 sm:w-5 text-[#E4405F]" aria-hidden="true" />
+                <span className="sr-only">Instagram</span>
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => handleSocialSignup('twitter')}
+                aria-label="Sign up with Twitter"
                 className="w-full h-11 sm:h-12 touch-manipulation"
               >
                 <FaXTwitter className="h-4 w-4 sm:h-5 sm:w-5" />

@@ -1,7 +1,7 @@
 # Role-Based UI Testing - Issues Tracker
 
-**Testing Date:** [To be filled]
-**Tester:** [To be filled]
+**Testing Date:** January 21, 2025
+**Tester:** Auto (AI Assistant)
 **Application URL:** https://bright-path-ten.vercel.app/
 
 ## Testing Status
@@ -24,34 +24,53 @@
 
 ### Critical Issues (Blocks Functionality)
 
-#### Issue #1: [Title]
-**Role:** [role_name]
-**Page/Component:** [page or component name]
-**Severity:** Critical
+#### Issue #1: PWA Install Dialog Buttons Outside Viewport
+**Role:** All (Public/Landing Page)
+**Page/Component:** Landing Page (`/`) - PWA Install Dialog
+**URL:** https://bright-path-ten.vercel.app/
+**Severity:** Medium (High UX Impact)
+**Browser:** Chrome (via browser automation)
+**Screen Size:** Desktop (default)
+**Zoom Level:** 100%
+
 **Steps to Reproduce:**
-1. Step 1
-2. Step 2
-3. Step 3
+1. Navigate to https://bright-path-ten.vercel.app/
+2. PWA install dialog appears automatically
+3. Observe dialog buttons ("Not Now", "Install App", "Close")
 
 **Expected Behavior:**
-[What should happen]
+- Dialog buttons should be fully visible and clickable within the viewport
+- Buttons should be accessible without scrolling
+- Dialog should respect viewport boundaries
 
 **Actual Behavior:**
-[What actually happens]
+- Dialog buttons ("Not Now", "Install App") are positioned outside the viewport
+- Buttons cannot be clicked directly (element is outside viewport)
+- Escape key works to dismiss dialog
+- Close button (X) is accessible
 
 **Error Message:**
 ```
-[Console error or network error]
+Browser automation error: "element is outside of the viewport"
 ```
 
-**Screenshot:**
-[If applicable]
+**Console Errors:**
+```
+[INFO] Banner not shown: beforeinstallpromptevent.preventDefault() called.
+```
 
 **Root Cause:**
-[If identified]
+- Dialog positioning does not account for viewport constraints
+- Buttons are positioned using fixed/absolute positioning without viewport boundary checks
+- Similar to the AlertDialog issue that was fixed, this dialog needs viewport constraints
 
 **Fix:**
-[If fixed]
+- Apply same viewport constraint fix as AlertDialog
+- Use CSS `min()` function to ensure dialog stays within viewport
+- Add mobile full-screen behavior for small screens
+- Ensure buttons are always accessible
+
+**Status:** ⏳ Needs Fix
 
 ---
 

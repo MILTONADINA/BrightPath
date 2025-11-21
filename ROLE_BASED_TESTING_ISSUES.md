@@ -1,0 +1,320 @@
+# Role-Based UI Testing - Issues Tracker
+
+**Testing Date:** [To be filled]
+**Tester:** [To be filled]
+**Application URL:** https://bright-path-ten.vercel.app/
+
+## Testing Status
+
+- [ ] platform_admin
+- [ ] owner
+- [ ] admin
+- [ ] principal
+- [ ] exam_officer
+- [ ] finance
+- [ ] hod
+- [ ] teacher
+- [ ] librarian
+- [ ] student
+- [ ] parent
+
+---
+
+## Issues Found
+
+### Critical Issues (Blocks Functionality)
+
+#### Issue #1: [Title]
+**Role:** [role_name]
+**Page/Component:** [page or component name]
+**Severity:** Critical
+**Steps to Reproduce:**
+1. Step 1
+2. Step 2
+3. Step 3
+
+**Expected Behavior:**
+[What should happen]
+
+**Actual Behavior:**
+[What actually happens]
+
+**Error Message:**
+```
+[Console error or network error]
+```
+
+**Screenshot:**
+[If applicable]
+
+**Root Cause:**
+[If identified]
+
+**Fix:**
+[If fixed]
+
+---
+
+### High Priority Issues (Major Functionality Impacted)
+
+#### Issue #2: [Title]
+**Role:** [role_name]
+**Page/Component:** [page or component name]
+**Severity:** High
+**Steps to Reproduce:**
+1. Step 1
+2. Step 2
+3. Step 3
+
+**Expected Behavior:**
+[What should happen]
+
+**Actual Behavior:**
+[What actually happens]
+
+**Error Message:**
+```
+[Console error or network error]
+```
+
+**Screenshot:**
+[If applicable]
+
+**Root Cause:**
+[If identified]
+
+**Fix:**
+[If fixed]
+
+---
+
+### Medium Priority Issues (Minor Functionality Impacted)
+
+#### Issue #3: [Title]
+**Role:** [role_name]
+**Page/Component:** [page or component name]
+**Severity:** Medium
+**Steps to Reproduce:**
+1. Step 1
+2. Step 2
+3. Step 3
+
+**Expected Behavior:**
+[What should happen]
+
+**Actual Behavior:**
+[What actually happens]
+
+**Error Message:**
+```
+[Console error or network error]
+```
+
+**Screenshot:**
+[If applicable]
+
+**Root Cause:**
+[If identified]
+
+**Fix:**
+[If fixed]
+
+---
+
+### Low Priority Issues (Cosmetic/UX)
+
+#### Issue #4: [Title]
+**Role:** [role_name]
+**Page/Component:** [page or component name]
+**Severity:** Low
+**Steps to Reproduce:**
+1. Step 1
+2. Step 2
+3. Step 3
+
+**Expected Behavior:**
+[What should happen]
+
+**Actual Behavior:**
+[What actually happens]
+
+**Error Message:**
+```
+[Console error or network error]
+```
+
+**Screenshot:**
+[If applicable]
+
+**Root Cause:**
+[If identified]
+
+**Fix:**
+[If fixed]
+
+---
+
+## Console Errors Summary
+
+### By Role
+- **platform_admin:** [count] errors
+- **owner:** [count] errors
+- **admin:** [count] errors
+- **principal:** [count] errors
+- **exam_officer:** [count] errors
+- **finance:** [count] errors
+- **hod:** [count] errors
+- **teacher:** [count] errors
+- **librarian:** [count] errors
+- **student:** [count] errors
+- **parent:** [count] errors
+
+### By Error Type
+- **JavaScript Errors:** [count]
+- **React Warnings:** [count]
+- **TypeScript Errors:** [count]
+- **Network Errors:** [count]
+- **Missing Assets:** [count]
+
+---
+
+## Network Errors Summary
+
+### By Status Code
+- **400 (Bad Request):** [count] errors
+- **401 (Unauthorized):** [count] errors
+- **403 (Forbidden):** [count] errors
+- **404 (Not Found):** [count] errors
+- **500 (Server Error):** [count] errors
+- **Other:** [count] errors
+
+### By Endpoint
+- `/rest/v1/...` - [count] errors
+- `/functions/v1/...` - [count] errors
+- Other endpoints - [count] errors
+
+---
+
+## Layout Issues Summary
+
+### By Type
+- **Overlapping Elements:** [count] issues
+- **Overflow Issues:** [count] issues
+- **Responsive Design:** [count] issues
+- **Mobile View:** [count] issues
+- **Tablet View:** [count] issues
+- **Desktop View:** [count] issues
+
+### By Component
+- **Dialogs/Modals:** [count] issues
+- **Tables:** [count] issues
+- **Forms:** [count] issues
+- **Navigation:** [count] issues
+- **Other:** [count] issues
+
+---
+
+## Missing UI Elements Summary
+
+### By Type
+- **Buttons:** [count] missing
+- **Form Labels:** [count] missing
+- **Icons:** [count] missing
+- **Tables:** [count] missing
+- **Charts/Graphs:** [count] missing
+- **Other:** [count] missing
+
+---
+
+## Fix Batches
+
+### Batch 1: Critical Console/Network Errors
+**Priority:** Critical
+**Issues:** [List issue numbers]
+**Estimated Time:** [time]
+**Status:** [ ] Not Started | [ ] In Progress | [ ] Completed
+
+### Batch 2: Critical Layout Issues
+**Priority:** Critical
+**Issues:** [List issue numbers]
+**Estimated Time:** [time]
+**Status:** [ ] Not Started | [ ] In Progress | [ ] Completed
+
+### Batch 3: High Priority Issues
+**Priority:** High
+**Issues:** [List issue numbers]
+**Estimated Time:** [time]
+**Status:** [ ] Not Started | [ ] In Progress | [ ] Completed
+
+### Batch 4: Medium Priority Issues
+**Priority:** Medium
+**Issues:** [List issue numbers]
+**Estimated Time:** [time]
+**Status:** [ ] Not Started | [ ] In Progress | [ ] Completed
+
+### Batch 5: Low Priority Issues
+**Priority:** Low
+**Issues:** [List issue numbers]
+**Estimated Time:** [time]
+**Status:** [ ] Not Started | [ ] In Progress | [ ] Completed
+
+---
+
+## Testing Notes
+
+### Test Accounts Created
+- [ ] platform_admin test account
+- [ ] owner test account
+- [ ] admin test account
+- [ ] principal test account
+- [ ] exam_officer test account
+- [ ] finance test account
+- [ ] hod test account
+- [ ] teacher test account
+- [ ] librarian test account
+- [ ] student test account
+- [ ] parent test account
+
+### Browsers Tested
+- [ ] Chrome
+- [ ] Firefox
+- [ ] Safari
+- [ ] Edge
+
+### Screen Sizes Tested
+- [ ] Mobile (320px - 640px)
+- [ ] Tablet (641px - 1024px)
+- [ ] Desktop (1025px+)
+- [ ] Large Desktop (1920px+)
+
+### Zoom Levels Tested
+- [ ] 50% zoom
+- [ ] 75% zoom
+- [ ] 100% zoom (default)
+- [ ] 125% zoom
+- [ ] 150% zoom
+- [ ] 200% zoom
+
+---
+
+## Summary
+
+**Total Issues Found:** [count]
+- Critical: [count]
+- High: [count]
+- Medium: [count]
+- Low: [count]
+
+**Total Console Errors:** [count]
+**Total Network Errors:** [count]
+**Total Layout Issues:** [count]
+**Total Missing UI Elements:** [count]
+
+**Testing Completion:** [percentage]%
+
+**Next Steps:**
+1. [Action item 1]
+2. [Action item 2]
+3. [Action item 3]
+
+

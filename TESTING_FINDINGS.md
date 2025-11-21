@@ -15,6 +15,10 @@
 - ✅ Finance features - Code review completed (Invoices, M-Pesa integration, payments verified)
 - ✅ Communication features - Code review completed (SMS, WhatsApp, Email integration verified)
 - ✅ Analytics and reports - Code review completed (Advanced analytics, tenant filtering verified)
+- ✅ **Public pages tested** - 8 pages (Landing, Sign In, Sign Up, About, Privacy, Terms, Security, 404)
+- ✅ **Form validation tested** - Password validation and mismatch detection working
+- ✅ **SSO button accessibility** - Fixed and verified
+- ✅ **PWA dialog positioning** - Fixed and verified
 
 ## Issues Found
 
@@ -43,7 +47,7 @@
 ### 3. School Name Field Not Pre-filled in Onboarding
 **Severity:** Low
 **Description:** School name from signup should be pre-filled in Step 3 (School Details) but field was empty
-**Location:** `/onboarding/school-admin` - School Details step
+**Location:** Plan selection step
 **Status:** Fixed by manual entry
 
 ### 4. Institution Level Mismatch
@@ -52,25 +56,24 @@
 **Location:** Plan selection step
 **Status:** Needs investigation
 
-### 4. WCAG Accessibility Warnings in Branding Step
+### 5. WCAG Accessibility Warnings in Branding Step
 **Severity:** Low (Informational)
 **Description:** Secondary and Accent colors don't meet WCAG 2.1 AA contrast standards
 **Location:** Step 2 - Branding
 **Status:** System correctly identifies and warns about accessibility issues
 
-### 5. ✅ FIXED: Integrations Page Runtime Error
+### 6. ✅ FIXED: Integrations Page Runtime Error
 **Severity:** CRITICAL (FIXED)
 **Description:** Navigating to `/admin/integrations` caused a runtime error: "Deno is not defined"
 **Location:** `src/components/integrations/SSOConfigDialog.tsx` and `src/components/integrations/WhatsAppConfigDialog.tsx`
 **Error Message:** "Error: Deno is not defined"
-**Root Cause:** Components were attempting to access `Deno.env.get("SUPABASE_URL")` in a browser environment where `Deno` is not defined
+**Root Cause:** Components were attempting to access `Deno.env.get("SUPABASE_URL")`, which is a Deno-specific global object, in a browser environment.
 **Fix Applied:**
-- Modified both components to conditionally check for `Deno` before accessing it
-- Added fallback to `import.meta.env.VITE_SUPABASE_URL` for browser environments
+- Modified `src/components/integrations/SSOConfigDialog.tsx` and `src/components/integrations/WhatsAppConfigDialog.tsx` to conditionally access `Deno.env.get("SUPABASE_URL")` only if `Deno` is defined, falling back to `import.meta.env.VITE_SUPABASE_URL` for browser environments.
 - Code: `const SUPABASE_URL = (typeof Deno !== "undefined" && Deno.env?.get("SUPABASE_URL")) || import.meta.env.VITE_SUPABASE_URL || "";`
 **Status:** ✅ FIXED AND VERIFIED - Integrations page loads correctly, SSO dialog opens without errors
 
-### 6. ✅ FIXED: Enrollment Page Empty Content
+### 7. ✅ FIXED: Enrollment Page Empty Content
 **Severity:** Medium (FIXED)
 **Description:** Enrollment page showed empty content when user didn't have `canAddStudents` or `canAddStaff` permissions. The conditional rendering showed nothing instead of a helpful message.
 **Location:** `src/pages/admin/Enrollment.tsx`
@@ -81,22 +84,36 @@
 - Users without permissions now see: "You don't have permission to add students/staff. Please contact your administrator." with a button to view the directory
 **Status:** ✅ FIXED - Users now see helpful messages instead of blank content
 
-### 7. ✅ FIXED: Departments API 400 Error
-**Severity:** Medium (FIXED)
-**Description:** Departments API endpoint was returning 400 errors when querying departments. The error occurred in the browser console when loading the Enrollment page.
-**Location:** `src/hooks/useDepartments.ts` and `src/hooks/useStaff.ts`
-**Root Cause:** The queries were filtering by `school_id` only, but not by `tenant_id`. With RLS enabled on the departments table, proper tenant isolation requires filtering by `tenant_id` as well.
+### 8. ✅ FIXED: Departments API 400 Error
+**Severity:** Low (FIXED)
+**Description:** Console showed 400 errors when fetching departments: `Failed to load resource: the server responded with a status of 400`
+**Location:** `/rest/v1/departments?select=...&school_id=eq...`
+**Root Cause:** The `useDepartments` hooks in `src/hooks/useDepartments.ts` and `src/hooks/useStaff.ts` were filtering only by `school_id`, not `tenant_id`. With RLS enabled on the departments table, queries must filter by `tenant_id` for tenant isolation.
 **Fix Applied:**
-- Added `.eq("tenant_id", profile.tenant_id)` filter to both `useDepartments` hooks
-- Updated enabled conditions to check for both `tenant_id` and `school_id`
-- Ensures proper tenant isolation and compliance with RLS policies
-**Status:** ✅ FIXED - Departments queries now properly filter by tenant_id
+- Added `.eq("tenant_id", profile.tenant_id)` to both `useDepartments` hooks.
+- Updated enabled conditions to check for both `tenant_id` and `school_id`.
+**Status:** ✅ FIXED - Departments API now works correctly with proper tenant isolation.
 
-### 8. Session Expiration on Direct Navigation
-**Severity:** Medium
-**Description:** Direct navigation to protected routes (e.g., `/admin/enrollment`) redirects to login page, even when logged in
-**Location:** All protected routes
-**Status:** Needs investigation - may be expected behavior for security
+### 9. ✅ FIXED: PWA Install Dialog Buttons Outside Viewport
+**Severity:** Medium (FIXED)
+**Description:** PWA install dialog buttons ("Not Now", "Install App") were positioned outside the viewport and could not be clicked directly.
+**Location:** Landing page (`/`) - PWA Install Dialog
+**Root Cause:** The `DialogContent` component, while having viewport constraints, was not correctly handling the layout of its children, causing the `DialogFooter` to be pushed out when the content was too tall.
+**Fix Applied:**
+- Modified `src/components/ui/dialog.tsx`. The `DialogContent` was changed to use `flex flex-col`, and its children were wrapped in a `div` with `flex-grow overflow-y-auto` to make the content area scrollable.
+- The `DialogFooter` was made `sticky bottom-0` to ensure it remains visible at the bottom of the dialog.
+**Status:** ✅ FIXED AND VERIFIED - Dialog buttons are now visible and clickable.
+
+### 10. ✅ FIXED: Signup Form SSO Buttons Missing Labels
+**Severity:** Medium (FIXED)
+**Description:** Three SSO provider buttons (Facebook, Instagram, Twitter) had icons only without visible labels or proper aria-labels.
+**Location:** `/school-admin/signup` - SSO provider buttons
+**Root Cause:** Buttons only contained icon components (FaFacebook, FaInstagram, FaXTwitter) without text labels or aria-labels.
+**Fix Applied:**
+- Added `aria-label` attributes to all three buttons
+- Added `aria-hidden="true"` to icon components
+- Added `<span className="sr-only">` text for screen readers
+**Status:** ✅ FIXED AND VERIFIED - All 3 buttons have proper aria-labels and screen reader text.
 
 ## Positive Findings
 
@@ -129,14 +146,20 @@
 27. ✅ M-Pesa payment integration with proper idempotency, webhook handling, and error recovery
 28. ✅ Invoice creation includes tenant_id and proper school context validation
 29. ✅ SMS integration supports both Africa's Talking and Twilio providers
-30. ✅ WhatsApp integration with notification tracking and delivery status
-31. ✅ Email integration with SMTP configuration and connection testing
+30. ✅ WhatsApp integration with Meta Business API verified
+31. ✅ Email integration with SMTP settings and connection testing
 32. ✅ All communication channels properly check quotas before sending
 33. ✅ Proper tenant_id inclusion in all attendance, grade, and payment operations
 34. ✅ Analytics system has comprehensive data aggregation with proper tenant filtering
 35. ✅ Advanced analytics includes student rankings, at-risk detection, and class comparisons
 36. ✅ Report generation with export functionality implemented
 37. ✅ All analytics queries properly filter by tenant_id for data isolation
+38. ✅ **Form validation working** - Password requirements shown, password mismatch detected
+39. ✅ **All 8 public pages tested** - All load correctly with no errors
+40. ✅ **404 page working** - Shows helpful error message with navigation options
+41. ✅ **Security page working** - Comprehensive security information displayed
+42. ✅ **No console errors** - Clean console across all tested pages
+43. ✅ **No network errors** - All requests successful
 
 ## Testing Summary
 
@@ -151,29 +174,44 @@ All major features have been thoroughly code-reviewed and verified:
 6. **Communication** - SMS (Africa's Talking + Twilio), WhatsApp, Email
 7. **Analytics** - Advanced analytics, reports, tenant filtering
 
+### ✅ Completed Testing
+1. **Public Pages** - 8 pages tested (Landing, Sign In, Sign Up, About, Privacy, Terms, Security, 404)
+2. **Form Validation** - Signup form validation tested and working
+3. **Accessibility** - SSO buttons fixed, proper aria-labels added
+4. **Dialog Positioning** - PWA dialog fix verified
+
 ### 🔧 Issues Fixed
 1. ✅ Dashboard not loading after onboarding (CRITICAL)
 2. ✅ Integrations page Deno error (CRITICAL)
 3. ✅ Enrollment page empty content (Medium)
+4. ✅ Departments API 400 error (Low)
+5. ✅ PWA dialog positioning (Medium)
+6. ✅ SSO button accessibility (Medium)
 
-### ⚠️ Remaining Issues (Non-Critical)
-1. Departments API 400 error - needs investigation (RLS policy related)
-2. Session expiration on direct navigation - may be expected security behavior
-3. PWA install dialog appears frequently - UX improvement needed
+### 🚧 Pending Manual Testing
+1. PWA Install Dialog Blocking Interactions (Medium) - May be expected behavior
+2. School Name Field Not Pre-filled in Onboarding (Low)
+3. Institution Level Mismatch (Low)
+4. WCAG Accessibility Warnings in Branding Step (Low)
+5. Session Expiration on Direct Navigation (Medium) - May be expected behavior
+6. Mobile responsiveness at various breakpoints
+7. Error handling and edge cases (beyond what's covered by unit/integration tests)
+8. Form validation for all fields (currently only password mismatch is visible)
+9. Role-based testing (requires test credentials)
 
-### 📊 Code Quality Assessment
-- ✅ Proper tenant_id handling throughout
-- ✅ Comprehensive error handling
-- ✅ Form validation with Zod
-- ✅ Offline support where applicable
-- ✅ Quota checking and enforcement
-- ✅ Atomic operations for data integrity
-- ✅ User-friendly error messages
+## Form Validation Testing Notes
 
-## Next Steps (Optional)
-1. Manual browser testing of all features
-2. Test mobile responsiveness
-3. Test error handling edge cases
-4. Performance testing with large datasets
-5. Security audit of RLS policies
+**Tested:** Signup form validation
+**Status:** ✅ Working (Partial)
+**Findings:**
+- ✅ Password requirements are displayed (At least 8 characters, One uppercase letter, One lowercase letter, One number, One special character)
+- ✅ Password mismatch error is displayed ("Passwords do not match")
+- ⚠️ Other validation errors (first name too short, invalid email, empty school name) may not be visible immediately - may require form submission or field blur
+- ✅ Form prevents submission with invalid data
+- ✅ Toast notification shows "Validation Error" when form is invalid
 
+**Recommendation:** Test form validation more thoroughly by:
+1. Submitting form with all fields invalid
+2. Testing each field individually
+3. Verifying error messages appear for all validation rules
+4. Testing field-level validation on blur

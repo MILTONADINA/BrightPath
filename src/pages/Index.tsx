@@ -220,15 +220,15 @@ const Index = () => {
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="border-t bg-background p-5 sm:p-4 md:hidden">
+          <div className="border-t bg-background p-5 sm:p-4 md:hidden relative z-50">
             <div className="flex flex-col gap-3 sm:gap-2">
-              <a href="#features" className="text-lg sm:text-sm py-4 sm:py-3 min-h-[56px] sm:min-h-[44px] flex items-center touch-manipulation">Features</a>
-              <a href="#pricing" className="text-lg sm:text-sm py-4 sm:py-3 min-h-[56px] sm:min-h-[44px] flex items-center touch-manipulation">Pricing</a>
-              <a href="#about" className="text-lg sm:text-sm py-4 sm:py-3 min-h-[56px] sm:min-h-[44px] flex items-center touch-manipulation">About</a>
-              <Button variant="ghost" size="sm" className="w-full justify-start min-h-[56px] sm:min-h-[44px] text-lg sm:text-base touch-manipulation" onClick={() => navigate("/auth")}>
+              <a href="#features" className="text-lg sm:text-sm py-4 sm:py-3 min-h-[56px] sm:min-h-[44px] flex items-center touch-manipulation" onClick={() => setMobileMenuOpen(false)}>Features</a>
+              <a href="#pricing" className="text-lg sm:text-sm py-4 sm:py-3 min-h-[56px] sm:min-h-[44px] flex items-center touch-manipulation" onClick={() => setMobileMenuOpen(false)}>Pricing</a>
+              <a href="#about" className="text-lg sm:text-sm py-4 sm:py-3 min-h-[56px] sm:min-h-[44px] flex items-center touch-manipulation" onClick={() => setMobileMenuOpen(false)}>About</a>
+              <Button variant="ghost" size="sm" className="w-full justify-start min-h-[56px] sm:min-h-[44px] text-lg sm:text-base touch-manipulation" onClick={() => { navigate("/auth"); setMobileMenuOpen(false); }}>
                 Sign in
               </Button>
-              <Button size="sm" className="w-full min-h-[56px] sm:min-h-[44px] text-lg sm:text-base touch-manipulation" onClick={() => navigate("/school-admin/signup")}>
+              <Button size="sm" className="w-full min-h-[56px] sm:min-h-[44px] text-lg sm:text-base touch-manipulation" onClick={() => { navigate("/school-admin/signup"); setMobileMenuOpen(false); }}>
                 Sign up
               </Button>
             </div>
@@ -328,8 +328,8 @@ const Index = () => {
                 }`}
                 style={{ animationDelay: `${index * 100}ms` }}
               >
-                <div className="mb-6 sm:mb-6 inline-flex items-center justify-center h-16 w-16 sm:h-14 sm:w-14 rounded-xl sm:rounded-xl bg-primary/10 text-primary transition-all duration-300 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 group-hover:rotate-3">
-                  <feature.icon className="h-8 w-8 sm:h-7 sm:w-7" />
+                <div className="mb-6 sm:mb-6 inline-flex items-center justify-center h-16 w-16 sm:h-14 sm:w-14 rounded-xl sm:rounded-xl bg-primary/10 text-primary transition-all duration-300 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 group-hover:rotate-3 pointer-events-none">
+                  <feature.icon className="h-8 w-8 sm:h-7 sm:w-7 pointer-events-none" />
                 </div>
                 <h3 className="mb-3 sm:mb-3 text-xl sm:text-lg font-semibold">{feature.title}</h3>
                 <p className="text-base sm:text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
@@ -626,8 +626,12 @@ const Index = () => {
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button
                 size="lg"
-                className="h-14 px-10 text-base font-semibold shadow-md hover:shadow-lg transition-all duration-200 group"
-                onClick={() => navigate("/school-admin/signup")}
+                className="h-14 px-10 text-base font-semibold shadow-md hover:shadow-lg transition-all duration-200 group min-h-[56px] touch-manipulation"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  navigate("/school-admin/signup");
+                }}
               >
                 Start Free Trial
                 <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
@@ -635,8 +639,10 @@ const Index = () => {
               <Button
                 size="lg"
                 variant="outline"
-                className="h-14 px-10 text-base font-semibold border-2"
-                onClick={() => {
+                className="h-14 px-10 text-base font-semibold border-2 min-h-[56px] touch-manipulation"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
                   const element = document.getElementById('pricing');
                   element?.scrollIntoView({ behavior: 'smooth' });
                 }}

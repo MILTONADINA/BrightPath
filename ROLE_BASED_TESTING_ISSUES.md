@@ -120,7 +120,14 @@ None
 - Added `<span className="sr-only">` text for screen readers
 - Buttons now accessible to screen readers
 
-**Status:** ✅ Fixed (Pending commit)
+**Status:** ✅ Fixed and Verified (Commit: dee9c221)
+**Verification:**
+- All 3 SSO buttons have proper aria-labels:
+  - "Sign up with Facebook"
+  - "Sign up with Instagram (Coming Soon)"
+  - "Sign up with Twitter"
+- All buttons have screen reader text (sr-only spans)
+- Buttons are accessible to screen readers
 
 ---
 

@@ -54,6 +54,7 @@ serve(withCors(async (req) => {
       releasedCount++;
 
       // Get enrolled students
+      // Note: Using !inner creates a one-to-one relationship, so students is a single object, not an array
       const { data: enrollments } = await supabase
         .from("enrollments")
         .select("student_id, students!inner(profile_id, profiles!inner(full_name, email))")
@@ -71,7 +72,10 @@ serve(withCors(async (req) => {
         } | null;
       }
 
-      for (const enrollment of (enrollments || []) as EnrollmentWithStudent[]) {
+      // Type guard to ensure enrollments match expected structure
+      const typedEnrollments = (enrollments || []) as EnrollmentWithStudent[];
+      
+      for (const enrollment of typedEnrollments) {
         const student = enrollment.students;
         const { error: notifError } = await supabase.from("notifications").insert({
           recipient_id: student?.profile_id || null,

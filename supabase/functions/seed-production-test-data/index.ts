@@ -6,6 +6,47 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+interface OrganizationRecord {
+  id: string;
+  name: string;
+  currency: string;
+  billing_contact_email: string;
+  billing_contact_phone: string;
+}
+
+interface SchoolRecord {
+  id: string;
+  tenant_id: string;
+  name: string;
+  code: string;
+  type: string;
+}
+
+interface TestAccount {
+  email: string;
+  password: string;
+  role: string;
+  school: string;
+  full_name: string;
+  name?: string;
+  admission_number?: string;
+  otp_channels?: string[];
+  totp_enabled?: boolean;
+}
+
+interface SeedResults {
+  organizations: OrganizationRecord[];
+  schools: SchoolRecord[];
+  test_accounts: TestAccount[];
+  summary: {
+    organizations: number;
+    schools: number;
+    accounts: number;
+    mode?: string;
+    timestamp?: string;
+  };
+}
+
 /**
  * Production Readiness Test Data Seeder
  * Creates comprehensive test dataset:
@@ -30,11 +71,15 @@ serve(async (req) => {
     const { mode } = await req.json(); // 'full' or 'smoke' (10 students)
     const studentCount = mode === 'smoke' ? 10 : 200;
 
-    const results: unknown = {
+    const results: SeedResults = {
       organizations: [],
       schools: [],
       test_accounts: [],
-      summary: {},
+      summary: {
+        organizations: 0,
+        schools: 0,
+        accounts: 0,
+      },
     };
 
     console.log(`🌱 Starting production test data seed (${mode} mode)`);
@@ -64,7 +109,7 @@ serve(async (req) => {
         org = newOrg;
       }
 
-      results.organizations.push(org);
+      results.organizations.push(org as OrganizationRecord);
       console.log(`✅ Created ${orgName}`);
     }
 
@@ -446,6 +491,7 @@ serve(async (req) => {
           role: staff.role,
           email,
           password,
+          full_name: staff.name,
           name: staff.name,
         });
       }
@@ -553,6 +599,7 @@ serve(async (req) => {
               role: 'student',
               email,
               password,
+              full_name: `Test Student ${i}`,
               name: `Test Student ${i}`,
               admission_number: admNo,
             });
@@ -625,6 +672,7 @@ serve(async (req) => {
           role: 'parent',
           email: parentEmail,
           password: parentPassword,
+          full_name: `Test Parent ${p}`,
           name: `Test Parent ${p}`,
           otp_channels: ['email', 'sms'],
         });
@@ -707,6 +755,7 @@ serve(async (req) => {
           role: 'owner',
           email: ownerEmail,
           password: ownerPassword,
+          full_name: 'System Owner',
           name: 'System Owner',
           totp_enabled: true,
         });
@@ -738,7 +787,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('❌ Seed error:', error);
     return new Response(
-      JSON.stringify({ success: false, error: error.message }),
+      JSON.stringify({ success: false, error: error instanceof Error ? error.message : 'Unknown error' }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500,

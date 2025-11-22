@@ -38,7 +38,7 @@ serve(withCors(async (req) => {
     }>();
 
     // Process attendance records
-    attendanceData?.forEach((record: unknown) => {
+    attendanceData?.forEach((record: any) => {
       if (!studentStats.has(record.student_id)) {
         studentStats.set(record.student_id, {
           total: 0,
@@ -80,7 +80,7 @@ serve(withCors(async (req) => {
           .single();
 
         if (student) {
-          const profile: unknown = student.profiles;
+          const profile: any = student.profiles;
           alerts.push({
             student_id: studentId,
             student_name: profile?.full_name || 'Unknown',
@@ -117,7 +117,7 @@ serve(withCors(async (req) => {
           .single();
 
         if (student) {
-          const profile: unknown = student.profiles;
+          const profile: any = student.profiles;
           alerts.push({
             student_id: studentId,
             student_name: profile?.full_name || 'Unknown',

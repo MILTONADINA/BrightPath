@@ -6,6 +6,69 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+interface TenantRecord {
+  id: string;
+  name: string;
+  network_id: string | null;
+  country_code: string;
+  currency: string;
+  institution_level: string;
+  organization_id?: string | null;
+}
+
+interface SchoolRecord {
+  id: string;
+  tenant_id: string;
+  name: string;
+  type: string;
+}
+
+interface NetworkRecord {
+  id: string;
+  name: string;
+  billing_contact_name: string;
+  billing_contact_email: string;
+  billing_contact_phone: string;
+  billing_address: string;
+  currency: string;
+}
+
+interface OrganizationRecord {
+  id: string;
+  name: string;
+  currency: string;
+}
+
+interface PaymentGatewayRecord {
+  id: string;
+  tenant_id: string;
+  provider: string;
+  config: any;
+  is_active: boolean;
+}
+
+interface ConsentRecord {
+  id: string;
+  user_id: string;
+  tenant_id: string;
+  channel: string;
+  opted_in: boolean;
+  opted_in_at: string;
+  source: string;
+}
+
+interface SeedResults {
+  platformAdmin: { userId: string; email: string } | null;
+  demoNetwork: NetworkRecord | null;
+  demoSchools: Array<{ 
+    tenant: TenantRecord; 
+    school: SchoolRecord;
+    organization?: OrganizationRecord;
+  }>;
+  mockPaymentGateway: PaymentGatewayRecord | null;
+  sampleConsents: ConsentRecord[];
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -23,13 +86,7 @@ serve(async (req) => {
       }
     );
 
-    const results: {
-      platformAdmin: { userId: string; email: string } | null;
-      demoNetwork: unknown;
-      demoSchools: Array<{ tenant: unknown; school: unknown }>;
-      mockPaymentGateway: unknown;
-      sampleConsents: unknown[];
-    } = {
+    const results: SeedResults = {
       platformAdmin: null,
       demoNetwork: null,
       demoSchools: [],
@@ -93,10 +150,10 @@ serve(async (req) => {
       .select()
       .single();
 
-    if (networkError && networkError.code !== '23505') { // Ignore duplicate errors
+    if (networkError && networkError.code !== '23505') {
       console.error('Network error:', networkError);
     } else if (network) {
-      results.demoNetwork = network;
+      results.demoNetwork = network as NetworkRecord;
       console.log('Created demo network:', network.id);
 
       // 3. Create two demo schools in the network
@@ -122,7 +179,8 @@ serve(async (req) => {
         }
 
         if (tenant) {
-          // Create organization
+          const typedTenant = tenant as TenantRecord;
+          
           const { data: org } = await supabaseAdmin
             .from('organizations')
             .insert({
@@ -133,18 +191,17 @@ serve(async (req) => {
             .single();
 
           if (org) {
-            // Update tenant with org_id
+            const typedOrg = org as OrganizationRecord;
             await supabaseAdmin
               .from('tenants')
-              .update({ organization_id: org.id })
-              .eq('id', tenant.id);
+              .update({ organization_id: typedOrg.id })
+              .eq('id', typedTenant.id);
           }
 
-          // Create school
           const { data: school } = await supabaseAdmin
             .from('schools')
             .insert({
-              tenant_id: tenant.id,
+              tenant_id: typedTenant.id,
               name: schoolName,
               type: 'secondary',
             })
@@ -152,8 +209,13 @@ serve(async (req) => {
             .single();
 
           if (school) {
-            results.demoSchools.push({ tenant, school });
-            console.log('Created demo school:', school.name);
+            const typedSchool = school as SchoolRecord;
+            results.demoSchools.push({ 
+              tenant: typedTenant, 
+              school: typedSchool,
+              organization: org as OrganizationRecord | undefined
+            });
+            console.log('Created demo school:', typedSchool.name);
           }
         }
       }
@@ -181,41 +243,39 @@ serve(async (req) => {
       if (gatewayError && gatewayError.code !== '23505') {
         console.error('Gateway error:', gatewayError);
       } else if (gateway) {
-        results.mockPaymentGateway = gateway;
+        results.mockPaymentGateway = gateway as PaymentGatewayRecord;
         console.log('Created mock M-Pesa gateway');
       }
     }
 
     // 5. Create sample consent records
-    if (adminUserId) {
+    if (adminUserId && results.demoSchools.length > 0) {
       const channels = ['in_app', 'email', 'sms', 'whatsapp'];
-      const firstSchoolTenantId = results.demoSchools[0]?.tenant.id;
+      const firstSchoolTenantId = results.demoSchools[0].tenant.id;
 
-      if (firstSchoolTenantId) {
-        for (const channel of channels) {
-          try {
-            const { data: consent } = await supabaseAdmin
-              .from('consents')
-              .insert({
-                user_id: adminUserId,
-                tenant_id: firstSchoolTenantId,
-                channel,
-                opted_in: true,
-                opted_in_at: new Date().toISOString(),
-                source: 'seed_data',
-              })
-              .select()
-              .single();
+      for (const channel of channels) {
+        try {
+          const { data: consent } = await supabaseAdmin
+            .from('consents')
+            .insert({
+              user_id: adminUserId,
+              tenant_id: firstSchoolTenantId,
+              channel,
+              opted_in: true,
+              opted_in_at: new Date().toISOString(),
+              source: 'seed_data',
+            })
+            .select()
+            .single();
 
-            if (consent) {
-              results.sampleConsents.push(consent);
-            }
-          } catch (err) {
-            console.log(`Failed to create consent for ${channel}`);
+          if (consent) {
+            results.sampleConsents.push(consent as ConsentRecord);
           }
+        } catch (err) {
+          console.log(`Failed to create consent for ${channel}`);
         }
-        console.log('Created sample consent records');
       }
+      console.log('Created sample consent records');
     }
 
     console.log('Phase 1 seed data complete!');

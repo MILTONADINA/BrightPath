@@ -25,7 +25,7 @@ CREATE POLICY "Allow webhook event management" ON public.stripe_webhook_events
 
 -- Also allow authenticated users with proper permissions (if needed in future)
 -- For now, service role is sufficient since only edge functions use this table
-COMMENT ON POLICY "Allow webhook event management" ON public.stripe_webhook_events IS 
+COMMENT ON POLICY "Allow webhook event management" ON public.stripe_webhook_events IS
   'Allows service role (edge functions) to insert and query webhook events for idempotency tracking';
 
 -- ============================================================================
@@ -56,7 +56,7 @@ BEGIN
   LOOP
     -- Build function signature
     func_signature := format('public.%I(%s)', func_record.function_name, func_record.function_args);
-    
+
     -- Try multiple approaches to set search_path
     BEGIN
       -- Method 1: Direct ALTER FUNCTION with signature
@@ -379,7 +379,7 @@ DECLARE
   moved_count INTEGER := 0;
 BEGIN
   FOR ext_record IN
-    SELECT 
+    SELECT
       e.extname,
       n.nspname as current_schema
     FROM pg_extension e
@@ -405,7 +405,7 @@ BEGIN
 END $$;
 
 -- Add comment to extensions schema
-COMMENT ON SCHEMA extensions IS 
+COMMENT ON SCHEMA extensions IS
   'Dedicated schema for PostgreSQL extensions. Extensions moved here from public schema for enhanced security isolation.';
 
 -- ============================================================================
@@ -422,7 +422,7 @@ BEGIN
   FROM pg_policies
   WHERE schemaname = 'public'
   AND tablename = 'stripe_webhook_events';
-  
+
   IF policy_count > 0 THEN
     RAISE NOTICE '✓ stripe_webhook_events has % policy/policies', policy_count;
   ELSE
@@ -451,7 +451,7 @@ BEGIN
   WHERE n.nspname = 'public'
   AND p.prosecdef = true
   AND (
-    p.proconfig IS NULL 
+    p.proconfig IS NULL
     OR array_to_string(p.proconfig, ',') LIKE '%search_path=%'
     OR array_to_string(p.proconfig, ',') LIKE '%search_path=''%'
   );
@@ -471,7 +471,7 @@ END $$;
 -- ============================================================================
 -- Leaked Password Protection must be enabled manually in Supabase Dashboard
 
-COMMENT ON SCHEMA public IS 
+COMMENT ON SCHEMA public IS
   'Public schema containing application tables. All SECURITY DEFINER functions have explicit search_path set to prevent SQL injection via search path manipulation. Extensions have been moved to extensions schema. Leaked password protection must be enabled manually in Supabase Dashboard: Authentication → Settings → Security → Enable "Leaked Password Protection".';
 
 -- ============================================================================

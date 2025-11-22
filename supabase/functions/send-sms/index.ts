@@ -21,9 +21,9 @@ serve(withCors(async (req) => {
 
     const { tenant_id, to, message, notification_id } = await req.json() as SendSMSRequest;
 
-    // Check SMS quota before sending
-    const recipients = Array.isArray(to) ? to : [to];
-    const messageCount = recipients.length;
+    // Normalize recipients to array format
+    const recipientList = Array.isArray(to) ? to : [to];
+    const messageCount = recipientList.length;
 
     const { data: quotaCheck, error: quotaError } = await supabase.rpc('check_quota_available', {
       p_tenant_id: tenant_id,
@@ -64,8 +64,7 @@ serve(withCors(async (req) => {
     const provider = settings.provider || 'africas_talking';
 
     // Format phone numbers (E.164 format)
-    const recipients = Array.isArray(to) ? to : [to];
-    const formattedRecipients = recipients.map(phone => {
+    const formattedRecipients = recipientList.map(phone => {
       // Remove any non-digit characters except +
       let cleaned = phone.replace(/[^\d+]/g, '');
       // Ensure + prefix

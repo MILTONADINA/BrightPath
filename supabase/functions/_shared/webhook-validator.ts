@@ -182,14 +182,13 @@ export async function processWebhook(
       `webhook-${provider}-${Date.now()}`;
 
     // 3. Idempotency Check
-    // Create a generic client for idempotency (idempotency.ts expects IdempotencyDB type)
+    // Create a client for idempotency checks
     const supabaseClientForIdempotency = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    ) as SupabaseClient<{ idempotency_keys: unknown }>;
+    );
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const idempotencyResult = await checkIdempotencyKey(supabaseClientForIdempotency as any, idempotencyKey);
+    const idempotencyResult = await checkIdempotencyKey(supabaseClientForIdempotency, idempotencyKey);
     if (idempotencyResult.exists) {
       // Return cached response if available
       if (idempotencyResult.response) {
@@ -240,8 +239,7 @@ export async function processWebhook(
     // 5. Store Idempotency Key
     const responseData = { status: "success" };
       await storeIdempotencyKey(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        supabaseClientForIdempotency as any,
+        supabaseClientForIdempotency,
       idempotencyKey,
       responseData,
       "completed"

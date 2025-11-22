@@ -148,7 +148,7 @@ jobs:
           if ! command -v license-checker &> /dev/null; then
             npm install -g license-checker || npm install --save-dev license-checker
           fi
-          
+
           npx license-checker --summary || echo "⚠️ License checker not available, skipping"
 
           # Fail on copyleft licenses in production dependencies

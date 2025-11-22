@@ -71,7 +71,7 @@ export type Database = {
           id: string
           keyboard_navigation: boolean | null
           large_text: boolean | null
-          reduced_motion: boolean | null
+          reduce_motion: boolean | null
           screen_reader_mode: boolean | null
           updated_at: string | null
           user_id: string
@@ -84,7 +84,7 @@ export type Database = {
           id?: string
           keyboard_navigation?: boolean | null
           large_text?: boolean | null
-          reduced_motion?: boolean | null
+          reduce_motion?: boolean | null
           screen_reader_mode?: boolean | null
           updated_at?: string | null
           user_id: string
@@ -97,7 +97,7 @@ export type Database = {
           id?: string
           keyboard_navigation?: boolean | null
           large_text?: boolean | null
-          reduced_motion?: boolean | null
+          reduce_motion?: boolean | null
           screen_reader_mode?: boolean | null
           updated_at?: string | null
           user_id?: string
@@ -2724,8 +2724,10 @@ export type Database = {
           notes: string | null
           paid_amount: number | null
           reminder_count: number | null
+          school_id: string | null
           status: Database["public"]["Enums"]["invoice_status"]
           student_id: string
+          tenant_id: string | null
           term_id: string
           total_amount: number
           updated_at: string
@@ -2740,8 +2742,10 @@ export type Database = {
           notes?: string | null
           paid_amount?: number | null
           reminder_count?: number | null
+          school_id?: string | null
           status?: Database["public"]["Enums"]["invoice_status"]
           student_id: string
+          tenant_id?: string | null
           term_id: string
           total_amount: number
           updated_at?: string
@@ -2756,8 +2760,10 @@ export type Database = {
           notes?: string | null
           paid_amount?: number | null
           reminder_count?: number | null
+          school_id?: string | null
           status?: Database["public"]["Enums"]["invoice_status"]
           student_id?: string
+          tenant_id?: string | null
           term_id?: string
           total_amount?: number
           updated_at?: string
@@ -2771,10 +2777,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "invoices_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "invoices_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
           {
@@ -3998,6 +4018,7 @@ export type Database = {
           processed_at: string | null
           provider: string | null
           status: Database["public"]["Enums"]["payment_status"]
+          tenant_id: string | null
           transaction_ref: string | null
           updated_at: string
           webhook_signature: string | null
@@ -4016,6 +4037,7 @@ export type Database = {
           processed_at?: string | null
           provider?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
+          tenant_id?: string | null
           transaction_ref?: string | null
           updated_at?: string
           webhook_signature?: string | null
@@ -4034,6 +4056,7 @@ export type Database = {
           processed_at?: string | null
           provider?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
+          tenant_id?: string | null
           transaction_ref?: string | null
           updated_at?: string
           webhook_signature?: string | null
@@ -4044,6 +4067,13 @@ export type Database = {
             columns: ["invoice_id"]
             isOneToOne: false
             referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -7205,6 +7235,10 @@ export type Database = {
           profile_id: string
           student_id: string
         }[]
+      }
+      generate_receipt_number: {
+        Args: { p_tenant_id: string }
+        Returns: string
       }
       get_event_attendees: {
         Args: { p_event_id: string }

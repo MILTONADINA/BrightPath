@@ -8,7 +8,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BookOpen, TrendingUp, Users, Award } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import type { AdvancedAnalyticsData } from "@/types/analytics";
+
 
 export function AcademicAnalytics() {
   const { profile } = useAuth();
@@ -28,7 +28,7 @@ export function AcademicAnalytics() {
   }
 
   const topPerformers = analyticsData?.overview?.topPerformers || 0;
-  const atRiskCount = studentsAtRisk?.length || 0;
+  const atRiskCount = (studentsAtRisk as any[] | undefined)?.length || 0;
 
   return (
     <div className="space-y-6 sm:space-y-5 md:space-y-6">

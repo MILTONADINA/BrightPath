@@ -86,7 +86,7 @@ serve(async (req) => {
     const totalMinor = toMinorUnits(invoice.total_amount);
     const paidMinor = toMinorUnits(invoice.paid_amount || 0);
     const amountMinor = totalMinor - paidMinor;
-    
+
     if (amountMinor <= 0) {
       return createErrorResponse("Invoice already paid", "INVOICE_PAID", {}, 400);
     }

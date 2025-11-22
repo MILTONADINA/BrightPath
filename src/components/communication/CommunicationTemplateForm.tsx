@@ -31,10 +31,10 @@ export function CommunicationTemplateForm() {
     createTemplate({
       ...formData,
       organization_id: null,
-      tenant_id: null,
+      tenant_id: "",
       variables: {},
       is_active: true,
-    });
+    } as any);
   };
 
   const toggleChannel = (channel: string) => {

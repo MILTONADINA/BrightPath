@@ -66,7 +66,7 @@ export function ApprovalQueue() {
                 </CardDescription>
               </div>
               <Badge variant="outline">
-                {approval.reviewer_role}
+                {(approval as any).reviewer_role}
               </Badge>
             </div>
           </CardHeader>
@@ -74,7 +74,7 @@ export function ApprovalQueue() {
             <div className="rounded-lg border p-4 bg-muted/50">
               <p className="text-sm font-medium mb-2">Message ID:</p>
               <p className="text-sm text-muted-foreground font-mono">
-                {approval.message_id}
+                {(approval as any).message_id}
               </p>
             </div>
 

@@ -26,7 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { AttendanceRecord, AttendanceSummary } from "@/types/attendance";
+import type { AttendanceSummary } from "@/types/attendance";
 import type { ClassSectionBasic, AttendanceRecordWithRelations } from "@/types/database";
 
 export function AttendanceReports() {

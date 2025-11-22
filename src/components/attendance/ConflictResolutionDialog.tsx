@@ -52,7 +52,6 @@ function mergeAttendanceRecords(
   local: AttendanceRecord[],
   server: AttendanceRecord[]
 ): AttendanceRecord[] {
-  const merged: AttendanceRecord[] = [];
   const studentMap = new Map<string, AttendanceRecord>();
 
   // First, add all server records (baseline)

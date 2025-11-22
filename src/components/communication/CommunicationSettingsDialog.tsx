@@ -99,7 +99,7 @@ export function CommunicationSettingsDialog({
   }, [settings]);
 
   const handleSave = async () => {
-    await updateSettings.mutateAsync(formData);
+    await updateSettings.mutateAsync(formData as any);
   };
 
   const roleLabels: Record<string, string> = {
@@ -130,7 +130,7 @@ export function CommunicationSettingsDialog({
     
     const relevantRoles = getRelevantRoles();
     
-    return permissions.filter((perm: unknown) => {
+    return permissions.filter((perm: any) => {
       // Filter out parent-related permissions for universities
       if (!hasParents && (perm.sender_role === "parent" || perm.recipient_role === "parent")) {
         return false;
@@ -416,7 +416,7 @@ export function CommunicationSettingsDialog({
                     <p className="text-xs mt-2">Permissions will be initialized automatically for your institution type.</p>
                   </div>
                 ) : (
-                  getRelevantPermissions().map((perm: unknown) => (
+                  getRelevantPermissions().map((perm: any) => (
                     <div
                       key={`${perm.sender_role}-${perm.recipient_role}`}
                       className="border rounded-lg p-4 space-y-3"

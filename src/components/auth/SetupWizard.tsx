@@ -120,7 +120,7 @@ export function SetupWizard() {
 
       // Extract currency from preset
       interface CurrencyInfo { code: string; symbol?: string; name?: string; }
-      const currencyInfo = (countryPreset.currency as CurrencyInfo) || null;
+      const currencyInfo = (countryPreset.currency as unknown as CurrencyInfo) || null;
       const currency = currencyInfo?.code || 'KES';
 
       // Initialize tenant and school

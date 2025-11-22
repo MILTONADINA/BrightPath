@@ -5,13 +5,12 @@ import { Progress } from "@/components/ui/progress";
 import { AlertTriangle } from "lucide-react";
 import { useStudentsAtRisk } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import type { StudentAtRisk } from "@/types/analytics";
 
 export function StudentAtRiskCard() {
   const { data: atRiskStudents, isLoading } = useStudentsAtRisk();
 
   if (isLoading) return <LoadingSpinner />;
-  if (!atRiskStudents || atRiskStudents.length === 0) {
+  if (!atRiskStudents || (atRiskStudents as any[]).length === 0) {
     return (
       <Card>
         <CardHeader>
@@ -25,7 +24,7 @@ export function StudentAtRiskCard() {
     );
   }
 
-  const topAtRisk = atRiskStudents.slice(0, 5);
+  const topAtRisk = (atRiskStudents as any[]).slice(0, 5);
 
   const getRiskColor = (level: string) => {
     switch (level) {
@@ -54,12 +53,12 @@ export function StudentAtRiskCard() {
             </CardDescription>
           </div>
           <Badge variant="destructive" className="text-2xl sm:text-xl md:text-lg px-4 sm:px-3 py-2 sm:py-1.5 shrink-0">
-            {atRiskStudents.length}
+            {(atRiskStudents as any[]).length}
           </Badge>
         </div>
       </CardHeader>
       <CardContent className="space-y-6 sm:space-y-5 md:space-y-4">
-        {topAtRisk.map((student) => (
+        {topAtRisk.map((student: any) => (
           <div key={student.id} className="border rounded-lg p-6 sm:p-5 md:p-4 space-y-4 sm:space-y-3">
             <div className="flex items-start justify-between gap-4 sm:gap-3">
               <div className="min-w-0 flex-1">
@@ -84,7 +83,7 @@ export function StudentAtRiskCard() {
             <div className="space-y-2.5 sm:space-y-2">
               <p className="text-base sm:text-sm font-medium">Risk Factors:</p>
               <div className="space-y-1.5 sm:space-y-1">
-                {student.reasons.map((reason, index) => (
+                {student.reasons.map((reason: any, index: number) => (
                   <div
                     key={`${student.id}-reason-${index}-${reason.slice(0, 20)}`}
                     className="text-base sm:text-sm text-muted-foreground"

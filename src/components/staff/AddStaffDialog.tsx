@@ -25,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useDepartments } from "@/hooks/useStaff";
+import { useDepartments, Department } from "@/hooks/useDepartments";
 import { createInvitation } from "@/lib/auth/invitations";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -336,10 +336,10 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                             No departments available
                           </SelectItem>
                         ) : (
-                          departments?.map((dept: unknown, index: number) => {
-                            const deptId = (dept as { id?: string })?.id;
-                            const deptName = (dept as { name?: string })?.name || 'Unknown';
-                            const deptCode = (dept as { code?: string })?.code || '';
+                          departments?.map((dept, index: number) => {
+                            const deptId = dept.id;
+                            const deptName = dept.name || 'Unknown';
+                            const deptCode = dept.code || '';
                             // Use deptId if available, otherwise fallback to index-based key
                             const key = deptId || `dept-${index}`;
                             const value = deptId || '';

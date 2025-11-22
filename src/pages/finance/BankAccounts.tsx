@@ -12,6 +12,7 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBankAccounts, useBankTransactions, useSyncBankAccount } from "@/hooks/useBankAccounts";
+import type { BankTransaction } from "@/types/database";
 import { BankAccountDetailsDialog } from "@/components/finance/BankAccountDetailsDialog";
 import { ConnectBankAccountDialog } from "@/components/finance/ConnectBankAccountDialog";
 import * as XLSX from "xlsx";
@@ -29,24 +30,19 @@ const BankAccounts = () => {
 
   const totalBalance = accounts?.reduce((sum, acc) => sum + (acc.balance || 0), 0) || 0;
   const activeAccounts = accounts?.filter((acc) => acc.is_active) || [];
-  const unreconciledCount = transactions?.filter((txn: unknown) => {
-    const transaction = txn as { is_reconciled?: boolean };
-    return !transaction.is_reconciled;
-  }).length || 0;
+  const unreconciledCount = transactions?.filter((txn: BankTransaction) => !txn.is_reconciled).length || 0;
 
   // Calculate this month's net change
   const thisMonthChange = transactions
-    ?.filter((txn: unknown) => {
-      const transaction = txn as { transaction_date?: string };
-      if (!transaction.transaction_date) return false;
-      const txnDate = new Date(transaction.transaction_date);
+    ?.filter((txn: BankTransaction) => {
+      if (!txn.transaction_date) return false;
+      const txnDate = new Date(txn.transaction_date);
       const now = new Date();
       return txnDate.getMonth() === now.getMonth() && txnDate.getFullYear() === now.getFullYear();
     })
-    .reduce((sum: number, txn: unknown) => {
-      const transaction = txn as { amount?: number; type?: string };
-      const amount = transaction.amount || 0;
-      return sum + (transaction.type === "credit" ? amount : -amount);
+    .reduce((sum: number, txn: BankTransaction) => {
+      const amount = txn.amount || 0;
+      return sum + (txn.type === "credit" ? amount : -amount);
     }, 0) || 0;
 
   const handleRefresh = () => {
@@ -77,32 +73,20 @@ const BankAccounts = () => {
       const timestamp = new Date().toISOString().split("T")[0];
       const filename = `bank_transactions_${timestamp}`;
 
-      const exportData = transactions.map((txn: unknown) => {
-        const transaction = txn as {
-          transaction_date?: string;
-          description?: string;
-          amount?: number;
-          type?: string;
-          balance_after?: number;
-          reference_number?: string;
-          category?: string;
-          is_reconciled?: boolean;
-          bank_accounts?: { name?: string; bank_name?: string; account_number?: string };
-        };
-
+      const exportData = transactions.map((txn: BankTransaction) => {
         return {
-          Date: transaction.transaction_date
-            ? format(new Date(transaction.transaction_date), "yyyy-MM-dd HH:mm")
+          Date: txn.transaction_date
+            ? format(new Date(txn.transaction_date), "yyyy-MM-dd HH:mm")
             : "N/A",
-          Account: transaction.bank_accounts?.name || "N/A",
-          Bank: transaction.bank_accounts?.bank_name || "N/A",
-          Description: transaction.description || "N/A",
-          Type: transaction.type || "N/A",
-          Amount: transaction.amount || 0,
-          "Balance After": transaction.balance_after || 0,
-          "Reference Number": transaction.reference_number || "N/A",
-          Category: transaction.category || "N/A",
-          Reconciled: transaction.is_reconciled ? "Yes" : "No",
+          Account: txn.bank_accounts?.name || "N/A",
+          Bank: txn.bank_accounts?.bank_name || "N/A",
+          Description: txn.description || "N/A",
+          Type: txn.type || "N/A",
+          Amount: txn.amount || 0,
+          "Balance After": txn.balance_after || 0,
+          "Reference Number": txn.reference_number || "N/A",
+          Category: txn.category || "N/A",
+          Reconciled: txn.is_reconciled ? "Yes" : "No",
         };
       });
 
@@ -292,57 +276,47 @@ const BankAccounts = () => {
                   </TableCell>
                 </TableRow>
               ) : transactions && transactions.length > 0 ? (
-                transactions.map((txn: unknown) => {
-                  const transaction = txn as {
-                    id?: string;
-                    transaction_date?: string;
-                    description?: string;
-                    amount?: number;
-                    type?: string;
-                    balance_after?: number;
-                    reference_number?: string;
-                    bank_accounts?: { name?: string };
-                  };
+                transactions.map((txn: BankTransaction) => {
 
                   return (
-                    <TableRow key={transaction.id}>
+                    <TableRow key={txn.id}>
                       <TableCell className="text-sm">
-                        {transaction.transaction_date
-                          ? format(new Date(transaction.transaction_date), "MMM dd, yyyy")
+                        {txn.transaction_date
+                          ? format(new Date(txn.transaction_date), "MMM dd, yyyy")
                           : "N/A"}
                         <br />
                         <span className="text-xs text-muted-foreground">
-                          {transaction.transaction_date
-                            ? format(new Date(transaction.transaction_date), "HH:mm")
+                          {txn.transaction_date
+                            ? format(new Date(txn.transaction_date), "HH:mm")
                             : ""}
                         </span>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          {transaction.type === "credit" ? (
+                          {txn.type === "credit" ? (
                             <TrendingUp className="h-4 w-4 text-success" />
                           ) : (
                             <TrendingDown className="h-4 w-4 text-destructive" />
                           )}
-                          <span>{transaction.description || "N/A"}</span>
+                          <span>{txn.description || "N/A"}</span>
                         </div>
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {transaction.bank_accounts?.name || "N/A"}
+                        {txn.bank_accounts?.name || "N/A"}
                       </TableCell>
                       <TableCell className="font-mono text-xs">
-                        {transaction.reference_number || "N/A"}
+                        {txn.reference_number || "N/A"}
                       </TableCell>
                       <TableCell
                         className={`text-right font-semibold ${
-                          transaction.type === "credit" ? "text-success" : "text-destructive"
+                          txn.type === "credit" ? "text-success" : "text-destructive"
                         }`}
                       >
-                        {transaction.type === "credit" ? "+" : "-"}
-                        {formatCurrency(transaction.amount || 0)}
+                        {txn.type === "credit" ? "+" : "-"}
+                        {formatCurrency(txn.amount || 0)}
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        {formatCurrency(transaction.balance_after || 0)}
+                        {formatCurrency(txn.balance_after || 0)}
                       </TableCell>
                     </TableRow>
                   );

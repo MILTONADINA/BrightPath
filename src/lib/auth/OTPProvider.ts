@@ -20,7 +20,7 @@ export class AfricasTalkingOTPProvider implements OTPProvider {
   private username: string;
   private senderId: string;
 
-  constructor(apiKey: string, username: string, senderId: string = "SchoolSync") {
+  constructor(apiKey: string, username: string, senderId: string = "SchoolHub") {
     this.apiKey = apiKey;
     this.username = username;
     this.senderId = senderId;
@@ -28,7 +28,7 @@ export class AfricasTalkingOTPProvider implements OTPProvider {
 
   async sendOTP(phoneNumber: string, code: string): Promise<{ success: boolean; error?: string }> {
     try {
-      const message = `Your SchoolSync verification code is: ${code}. Valid for 10 minutes.`;
+      const message = `Your SchoolHub verification code is: ${code}. Valid for 10 minutes.`;
 
       const response = await fetch("https://api.africastalking.com/version1/messaging", {
         method: "POST",
@@ -92,7 +92,7 @@ export class InfobipOTPProvider implements OTPProvider {
 
   async sendOTP(phoneNumber: string, code: string): Promise<{ success: boolean; error?: string }> {
     try {
-      const message = `Your SchoolSync verification code is: ${code}. Valid for 10 minutes.`;
+      const message = `Your SchoolHub verification code is: ${code}. Valid for 10 minutes.`;
 
       const response = await fetch(`${this.baseUrl}/sms/2/text/advanced`, {
         method: "POST",
@@ -104,7 +104,7 @@ export class InfobipOTPProvider implements OTPProvider {
         body: JSON.stringify({
           messages: [
             {
-              from: "SchoolSync",
+              from: "SchoolHub",
               destinations: [{ to: phoneNumber }],
               text: message,
             },

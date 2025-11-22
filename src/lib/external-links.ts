@@ -27,10 +27,10 @@ export const EXTERNAL_LINKS = {
   // Documentation
   troubleshooting: 'https://docs.lovable.dev/tips-tricks/troubleshooting',
   security: 'https://docs.lovable.dev/features/security',
-  
+
   // Support
-  support: 'mailto:support@schoolsync.app',
-  feedback: 'mailto:feedback@schoolsync.app',
+  support: 'mailto:support@schoolhub.app',
+  feedback: 'mailto:feedback@schoolhub.app',
 } as const;
 
 export type ExternalLinkCategory = keyof typeof EXTERNAL_LINKS;

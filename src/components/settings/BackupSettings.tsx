@@ -33,13 +33,13 @@ export function BackupSettings() {
         "timetable_slots",
       ];
 
-      const exportData: Record<string, unknown[]> = {};
+      const exportData: Record<string, Record<string, unknown>[]> = {};
 
       for (const table of tables) {
         // Fetch ALL rows without limit for complete backup - use batching to prevent memory issues
         // Note: For backups, we need all columns. Using SELECT_COLUMNS helper when available,
         // falling back to * for tables not yet in the mapping (should be added to db-columns.ts)
-        let allData: unknown[] = [];
+        let allData: Record<string, unknown>[] = [];
         let from = 0;
         const batchSize = 1000;
         let hasMore = true;

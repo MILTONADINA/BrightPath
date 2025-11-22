@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AttendanceRecord, AttendanceSummary } from "@/types/attendance";
+import type { ClassSectionBasic, AttendanceRecordWithRelations } from "@/types/database";
 
 export function AttendanceReports() {
   const [selectedClass, setSelectedClass] = useState<string>("all");
@@ -41,7 +42,7 @@ export function AttendanceReports() {
         .order("name");
 
       if (error) throw error;
-      return data;
+      return data as ClassSectionBasic[] | null;
     },
   });
 
@@ -75,7 +76,7 @@ export function AttendanceReports() {
 
       // Group by student for summary
       const studentStats = new Map<string, AttendanceSummary>();
-      data?.forEach((record: AttendanceRecord) => {
+      (data as AttendanceRecordWithRelations[] | null)?.forEach((record) => {
         const studentId = record.student_id;
         if (!studentStats.has(studentId)) {
           studentStats.set(studentId, {
@@ -124,9 +125,9 @@ export function AttendanceReports() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Classes</SelectItem>
-              {classes?.map((cls: unknown) => (
+              {classes?.map((cls) => (
                 <SelectItem key={cls.id} value={String(cls.id)}>
-                  {String(cls.name)}
+                  {cls.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -167,7 +168,7 @@ export function AttendanceReports() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {reportData.map((student: unknown) => (
+                {reportData.map((student) => (
                   <TableRow key={student.student_id}>
                     <TableCell className="font-medium">
                       {String(student.admission_number)}

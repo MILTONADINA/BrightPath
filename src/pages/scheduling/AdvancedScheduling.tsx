@@ -42,7 +42,7 @@ export default function AdvancedScheduling() {
   }
 
   const getScheduleForSlot = (day: number, timeSlot: string): ScheduleSlot[] | undefined => {
-    return schedules?.filter((s: unknown): s is ScheduleSlot => {
+    return schedules?.filter((s): s is ScheduleSlot => {
       const schedule = s as ScheduleSlot;
       if (!schedule || typeof schedule.day_of_week !== 'number' || !schedule.start_time || !schedule.end_time) {
         return false;

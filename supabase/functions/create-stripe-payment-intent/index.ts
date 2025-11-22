@@ -31,7 +31,7 @@ serve(withCors(async (req) => {
 
     // Get Stripe settings
     const { data: stripeSettings } = await supabase
-      .from('stripe_settings' as unknown)
+      .from('stripe_settings')
       .select('*')
       .eq('tenant_id', profile.tenant_id)
       .eq('is_enabled', true)

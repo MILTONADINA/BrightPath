@@ -25,7 +25,7 @@ CREATE POLICY "Allow webhook event management" ON public.stripe_webhook_events
 
 -- Also allow authenticated users with proper permissions (if needed in future)
 -- For now, service role is sufficient since only edge functions use this table
-COMMENT ON POLICY "Service role can manage webhook events" ON public.stripe_webhook_events IS 
+COMMENT ON POLICY "Allow webhook event management" ON public.stripe_webhook_events IS 
   'Allows service role (edge functions) to insert and query webhook events for idempotency tracking';
 
 -- ============================================================================

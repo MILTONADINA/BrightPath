@@ -104,9 +104,9 @@ export function AccessibilitySettings() {
             </div>
             <Switch
               id="reduced-motion"
-              checked={preferences.reduced_motion}
+              checked={preferences.reduce_motion}
               onCheckedChange={(checked) =>
-                updatePreference({ reduced_motion: checked })
+                updatePreference({ reduce_motion: checked })
               }
               disabled={isUpdating}
             />

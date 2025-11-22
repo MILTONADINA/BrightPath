@@ -27,10 +27,10 @@ async function logAuditEvent(supabaseClient: SupabaseClient<unknown>, event: Aud
   try {
     await supabaseClient.from("audit_logs").insert({
       tenant_id: event.tenantId,
-      user_id: event.userId,
+      user_id: event.userId || null,
       action: event.action,
       entity_type: event.entityType,
-      entity_id: event.entityId,
+      entity_id: event.entityId || null,
       metadata: event.metadata || {},
       ip_address: event.ipAddress || null,
       user_agent: event.userAgent || null,

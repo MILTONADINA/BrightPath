@@ -34,7 +34,29 @@ serve(async (req) => {
     if (profileError || !profile) throw new Error('Profile not found');
 
     const { tenant_id, school_id } = profile;
-    const summary: unknown = {};
+
+    // Demo data summary interface
+    interface DemoDataSummary {
+      academic_years?: number;
+      terms?: number;
+      departments?: number;
+      programs?: number;
+      class_sections?: number;
+      courses?: number;
+      students?: number;
+      staff?: number;
+      timetable_slots?: number;
+      assessments?: number;
+      grades?: number;
+      attendance_sessions?: number;
+      attendance_records?: number;
+      fee_profiles?: number;
+      invoices?: number;
+      payments?: number;
+      enrollments?: number;
+    }
+
+    const summary: DemoDataSummary = {};
 
     console.log(`Seeding demo data for tenant: ${tenant_id}, school: ${school_id}`);
 

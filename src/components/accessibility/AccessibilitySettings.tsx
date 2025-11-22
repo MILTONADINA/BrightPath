@@ -6,7 +6,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAccessibility } from "@/hooks/useAccessibility";
 import { Accessibility, Eye, Type, Move } from "lucide-react";
 
@@ -59,35 +58,28 @@ export function AccessibilitySettings() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Type className="h-5 w-5" />
-            Text Size
+            Large Text
           </CardTitle>
           <CardDescription>
-            Adjust the size of text throughout the interface
+            Enable larger text throughout the interface
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
-            <Label htmlFor="text-size">Text Size</Label>
-            <Select
-              value={preferences.text_size}
-              onValueChange={(value: "small" | "medium" | "large" | "xlarge") =>
-                updatePreference({ text_size: value })
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label htmlFor="large-text">Enable Large Text</Label>
+              <p className="text-sm text-muted-foreground">
+                Increases text size throughout the interface for better readability
+              </p>
+            </div>
+            <Switch
+              id="large-text"
+              checked={preferences.large_text}
+              onCheckedChange={(checked) =>
+                updatePreference({ large_text: checked })
               }
               disabled={isUpdating}
-            >
-              <SelectTrigger id="text-size">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="small">Small</SelectItem>
-                <SelectItem value="medium">Medium (Default)</SelectItem>
-                <SelectItem value="large">Large</SelectItem>
-                <SelectItem value="xlarge">Extra Large</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-sm text-muted-foreground">
-              Changes apply immediately to all text in the interface
-            </p>
+            />
           </div>
         </CardContent>
       </Card>

@@ -80,8 +80,8 @@ const configSchema = z.object({
     }).default({}),
     email: z.object({
       enabled: z.boolean().default(true),
-      fromAddress: z.string().email().default('noreply@schoolsync.app'),
-      fromName: z.string().default('SchoolSync'),
+      fromAddress: z.string().email().default('noreply@schoolhub.app'),
+      fromName: z.string().default('SchoolHub'),
     }).default({}),
   }).default({}),
 

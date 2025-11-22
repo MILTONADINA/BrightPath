@@ -21,6 +21,7 @@ import { FileText, Download, Filter } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import type { StudentWithProfile } from "@/types/database";
 
 const Reports = () => {
   const { profile } = useAuth();
@@ -43,7 +44,7 @@ const Reports = () => {
         `)
         .eq("profiles.school_id", profile?.school_id)
         .order("profiles(full_name)");
-      
+
       if (error) throw error;
       return data || [];
     },
@@ -59,7 +60,7 @@ const Reports = () => {
         .select("id, name")
         .eq("school_id", profile?.school_id)
         .order("name", { ascending: false });
-      
+
       if (error) throw error;
       return data || [];
     },
@@ -117,11 +118,14 @@ const Reports = () => {
                         <SelectValue placeholder="Select student" />
                       </SelectTrigger>
                       <SelectContent>
-                        {students?.map((student: unknown) => (
-                          <SelectItem key={student.id} value={student.id}>
-                            {student.profiles?.full_name} ({student.admission_number})
-                          </SelectItem>
-                        ))}
+                        {students?.map((student) => {
+                          const studentWithProfile = student as StudentWithProfile;
+                          return (
+                            <SelectItem key={studentWithProfile.id} value={studentWithProfile.id}>
+                              {studentWithProfile.profiles?.full_name} ({studentWithProfile.admission_number})
+                            </SelectItem>
+                          );
+                        })}
                       </SelectContent>
                     </Select>
                   </div>

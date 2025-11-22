@@ -49,7 +49,7 @@ export function useStaffImport() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: unknown[]) => {
+    mutationFn: async (data: Record<string, unknown>[]) => {
       const result = await bulkImportStaff(data);
       if (profile?.tenant_id && profile?.school_id) {
         await supabase.from("import_history").insert({
@@ -79,7 +79,7 @@ export function useStudentsImport() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: unknown[]) => {
+    mutationFn: async (data: Record<string, unknown>[]) => {
       const result = await bulkImportStudents(data);
       if (profile?.tenant_id && profile?.school_id) {
         await supabase.from("import_history").insert({

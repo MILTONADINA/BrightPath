@@ -19,6 +19,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useBankTransactions, useSyncBankAccount } from "@/hooks/useBankAccounts";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import type { BankTransaction } from "@/types/database";
 
 interface BankAccountDetailsDialogProps {
   open: boolean;
@@ -67,29 +68,19 @@ export function BankAccountDetailsDialog({
       const timestamp = new Date().toISOString().split("T")[0];
       const filename = `bank_transactions_${accountName.replace(/\s+/g, "_")}_${timestamp}`;
 
-      const exportData = transactions.map((txn: unknown) => {
-        const transaction = txn as {
-          transaction_date?: string;
-          description?: string;
-          amount?: number;
-          type?: string;
-          balance_after?: number;
-          reference_number?: string;
-          category?: string;
-          is_reconciled?: boolean;
-        };
+      const exportData = transactions.map((txn: BankTransaction) => {
 
         return {
-          Date: transaction.transaction_date
-            ? format(new Date(transaction.transaction_date), "yyyy-MM-dd HH:mm")
+          Date: txn.transaction_date
+            ? format(new Date(txn.transaction_date), "yyyy-MM-dd HH:mm")
             : "N/A",
-          Description: transaction.description || "N/A",
-          Type: transaction.type || "N/A",
-          Amount: transaction.amount || 0,
-          "Balance After": transaction.balance_after || 0,
-          "Reference Number": transaction.reference_number || "N/A",
-          Category: transaction.category || "N/A",
-          Reconciled: transaction.is_reconciled ? "Yes" : "No",
+          Description: txn.description || "N/A",
+          Type: txn.type || "N/A",
+          Amount: txn.amount || 0,
+          "Balance After": txn.balance_after || 0,
+          "Reference Number": txn.reference_number || "N/A",
+          Category: txn.category || "N/A",
+          Reconciled: txn.is_reconciled ? "Yes" : "No",
         };
       });
 
@@ -189,58 +180,48 @@ export function BankAccountDetailsDialog({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {transactions.map((txn: unknown) => {
-                        const transaction = txn as {
-                          id?: string;
-                          transaction_date?: string;
-                          description?: string;
-                          amount?: number;
-                          type?: string;
-                          balance_after?: number;
-                          reference_number?: string;
-                          is_reconciled?: boolean;
-                        };
+                      {transactions.map((txn: BankTransaction) => {
 
                         return (
-                          <TableRow key={transaction.id}>
+                          <TableRow key={txn.id}>
                             <TableCell className="text-sm">
-                              {transaction.transaction_date
-                                ? format(new Date(transaction.transaction_date), "MMM dd, yyyy")
+                              {txn.transaction_date
+                                ? format(new Date(txn.transaction_date), "MMM dd, yyyy")
                                 : "N/A"}
                               <br />
                               <span className="text-xs text-muted-foreground">
-                                {transaction.transaction_date
-                                  ? format(new Date(transaction.transaction_date), "HH:mm")
+                                {txn.transaction_date
+                                  ? format(new Date(txn.transaction_date), "HH:mm")
                                   : ""}
                               </span>
                             </TableCell>
                             <TableCell>
                               <div className="flex items-center gap-2">
-                                {transaction.type === "credit" ? (
+                                {txn.type === "credit" ? (
                                   <TrendingUp className="h-4 w-4 text-success" />
                                 ) : (
                                   <TrendingDown className="h-4 w-4 text-destructive" />
                                 )}
-                                <span>{transaction.description || "N/A"}</span>
+                                <span>{txn.description || "N/A"}</span>
                               </div>
                             </TableCell>
                             <TableCell className="font-mono text-xs">
-                              {transaction.reference_number || "N/A"}
+                              {txn.reference_number || "N/A"}
                             </TableCell>
                             <TableCell
                               className={`text-right font-semibold ${
-                                transaction.type === "credit" ? "text-success" : "text-destructive"
+                                txn.type === "credit" ? "text-success" : "text-destructive"
                               }`}
                             >
-                              {transaction.type === "credit" ? "+" : "-"}
-                              {formatCurrency(transaction.amount || 0, account.currency || "KES")}
+                              {txn.type === "credit" ? "+" : "-"}
+                              {formatCurrency(txn.amount || 0, account.currency || "KES")}
                             </TableCell>
                             <TableCell className="text-right font-medium">
-                              {formatCurrency(transaction.balance_after || 0, account.currency || "KES")}
+                              {formatCurrency(txn.balance_after || 0, account.currency || "KES")}
                             </TableCell>
                             <TableCell>
-                              <Badge variant={transaction.is_reconciled ? "default" : "outline"}>
-                                {transaction.is_reconciled ? "Reconciled" : "Pending"}
+                              <Badge variant={txn.is_reconciled ? "default" : "outline"}>
+                                {txn.is_reconciled ? "Reconciled" : "Pending"}
                               </Badge>
                             </TableCell>
                           </TableRow>

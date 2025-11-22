@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import type { PaymentWithInvoiceAndStudent, PaymentWithInvoiceRelations } from "@/types/database";
 
 const PaymentsReceipts = () => {
   const navigate = useNavigate();
@@ -279,21 +280,7 @@ const PaymentsReceipts = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {unmatchedPayments.map((payment: unknown) => {
-                        const pay = payment as {
-                          id: string;
-                          payment_reference?: string;
-                          amount?: number;
-                          status?: string;
-                          transaction_ref?: string;
-                          invoices?: {
-                            invoice_number?: string;
-                            students?: {
-                              admission_number?: string;
-                              profiles?: { full_name?: string };
-                            };
-                          };
-                        };
+                      {unmatchedPayments.map((payment: PaymentWithInvoiceAndStudent) => {
                         return (
                           <TableRow key={pay.id}>
                             <TableCell className="font-mono text-sm">{pay.payment_reference || "N/A"}</TableCell>
@@ -388,20 +375,8 @@ const PaymentsReceipts = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {recentPayments.slice(0, 10).map((payment: unknown) => {
-                        const pay = payment as {
-                          payment_reference?: string;
-                          amount?: number;
-                          transaction_ref?: string;
-                          paid_at?: string;
-                          invoices?: {
-                            invoice_number?: string;
-                            students?: {
-                              admission_number?: string;
-                              profiles?: { full_name?: string };
-                            };
-                          };
-                        };
+                      {recentPayments.slice(0, 10).map((payment) => {
+                        const pay = payment as PaymentWithInvoiceRelations;
                         return (
                           <TableRow key={pay.payment_reference}>
                             <TableCell className="font-mono text-sm">{pay.payment_reference || "N/A"}</TableCell>

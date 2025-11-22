@@ -19,7 +19,7 @@ export default function About() {
 
         <div className="space-y-12 sm:space-y-10 md:space-y-8">
           <div className="text-center space-y-6 sm:space-y-5 md:space-y-4">
-            <h1 className="text-6xl sm:text-5xl md:text-4xl font-bold tracking-tight">About SchoolSync</h1>
+            <h1 className="text-6xl sm:text-5xl md:text-4xl font-bold tracking-tight">About SchoolHub</h1>
             <p className="text-3xl sm:text-2xl md:text-xl text-muted-foreground">
               Empowering educational institutions with modern management solutions
             </p>
@@ -34,11 +34,11 @@ export default function About() {
             </CardHeader>
             <CardContent className="space-y-6 sm:space-y-5 md:space-y-4">
               <p className="text-xl sm:text-lg md:text-base text-muted-foreground leading-relaxed">
-                SchoolSync is dedicated to transforming school administration through innovative technology. 
+                SchoolHub is dedicated to transforming school administration through innovative technology.
                 We believe that educators should focus on teaching, not paperwork.
               </p>
               <p className="text-lg sm:text-base text-muted-foreground leading-relaxed">
-                Our comprehensive platform streamlines everything from student enrollment to financial management, 
+                Our comprehensive platform streamlines everything from student enrollment to financial management,
                 making school operations more efficient and transparent.
               </p>
             </CardContent>

@@ -88,9 +88,15 @@ interface InvoiceLineItem {
 interface SubscriptionInvoice {
   invoice_number: string;
   line_items?: InvoiceLineItem[];
-  total_amount?: number;
-  due_date?: string;
+  total_amount: number;
+  subtotal: number | null; // Required field (can be null)
+  tax_amount: number | null; // Required field (can be null)
+  paid_amount: number | null; // Required field (can be null)
+  due_date?: string | null;
   created_at?: string;
+  billing_period_start: string; // Required - NOT NULL in database
+  billing_period_end: string; // Required - NOT NULL in database
+  currency: string; // Required - NOT NULL in database
   plan_instances?: {
     organization_id: string;
     tenant_id?: string | null;
@@ -100,6 +106,9 @@ interface SubscriptionInvoice {
 
 interface Organization {
   name: string;
+  billing_contact_email?: string | null;
+  billing_contact_phone?: string | null;
+  currency: string; // Required - NOT NULL in database
   address?: string;
   email?: string;
 }
@@ -172,7 +181,7 @@ function generateInvoiceHTML(invoice: SubscriptionInvoice, org: Organization, te
               <tr>
                 <td>${item.description || 'N/A'}</td>
                 <td>${item.quantity || 1}</td>
-                <td style="text-align: right;">${org.currency} ${item.amount.toLocaleString()}</td>
+                <td style="text-align: right;">${org.currency || invoice.currency || 'KES'} ${item.amount.toLocaleString()}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -183,29 +192,33 @@ function generateInvoiceHTML(invoice: SubscriptionInvoice, org: Organization, te
         <table>
           <tr>
             <td>Subtotal:</td>
-            <td>${org.currency} ${invoice.subtotal.toLocaleString()}</td>
+            <td>${org.currency || invoice.currency} ${(invoice.subtotal ?? 0).toLocaleString()}</td>
           </tr>
+          ${invoice.tax_amount ? `
           <tr>
-            <td>Tax (${invoice.tax_rate}%):</td>
-            <td>${org.currency} ${invoice.tax_amount.toLocaleString()}</td>
+            <td>Tax:</td>
+            <td>${org.currency || invoice.currency} ${invoice.tax_amount.toLocaleString()}</td>
           </tr>
+          ` : ''}
           <tr class="total-row">
             <td>Total:</td>
-            <td>${org.currency} ${invoice.total_amount.toLocaleString()}</td>
+            <td>${org.currency || invoice.currency} ${invoice.total_amount.toLocaleString()}</td>
           </tr>
           <tr>
             <td>Paid:</td>
-            <td>${org.currency} ${(invoice.paid_amount || 0).toLocaleString()}</td>
+            <td>${org.currency || invoice.currency} ${(invoice.paid_amount ?? 0).toLocaleString()}</td>
           </tr>
           <tr style="font-weight: bold; color: #d9534f;">
             <td>Balance Due:</td>
-            <td>${org.currency} ${(invoice.total_amount - (invoice.paid_amount || 0)).toLocaleString()}</td>
+            <td>${org.currency || invoice.currency} ${(invoice.total_amount - (invoice.paid_amount ?? 0)).toLocaleString()}</td>
           </tr>
         </table>
       </div>
 
       <div style="margin-top: 50px; font-size: 0.9em; color: #666;">
+        ${invoice.billing_period_start && invoice.billing_period_end ? `
         <p>Billing Period: ${new Date(invoice.billing_period_start).toLocaleDateString()} - ${new Date(invoice.billing_period_end).toLocaleDateString()}</p>
+        ` : ''}
         <p>Thank you for your business!</p>
       </div>
     </body>

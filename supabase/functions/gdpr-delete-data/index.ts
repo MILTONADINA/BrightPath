@@ -5,7 +5,7 @@
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
 import { getCorsHeaders } from "../_shared/cors.ts";
 
 const AUDIT_ACTIONS = {
@@ -23,9 +23,15 @@ interface AuditEvent {
   userAgent?: string;
 }
 
-async function logAuditEvent(supabaseClient: SupabaseClient<unknown>, event: AuditEvent) {
+async function logAuditEvent<
+  Database = any,
+  SchemaName extends string & keyof Database = "public" extends keyof Database ? "public" : string & keyof Database,
+  Schema extends Database[SchemaName] = Database[SchemaName]
+>(supabaseClient: SupabaseClient<Database, SchemaName, Schema>, event: AuditEvent) {
   try {
-    await supabaseClient.from("audit_logs").insert({
+    // Type assertion needed because audit_logs table may not be in all schema types
+    const client = supabaseClient as any;
+    await client.from("audit_logs").insert({
       tenant_id: event.tenantId,
       user_id: event.userId || null,
       action: event.action,

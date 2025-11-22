@@ -132,21 +132,39 @@ FOR ALL USING (
 );
 
 -- Staff: Update "Admins view all staff" policy
+-- Note: staff table doesn't have tenant_id directly, it uses profile_id to reference profiles
 DROP POLICY IF EXISTS "Admins view all staff" ON staff;
+DROP POLICY IF EXISTS "Admins view staff in their tenant" ON staff;
 CREATE POLICY "Admins view all staff" ON staff
 FOR SELECT USING (
   auth.uid() IS NOT NULL
   AND public.has_role(auth.uid(), 'admin'::app_role)
-  AND tenant_id = public.get_user_tenant(auth.uid())
+  AND profile_id IN (
+    SELECT id FROM profiles
+    WHERE tenant_id = public.get_user_tenant(auth.uid())
+  )
 );
 
 -- Staff: Update "Admins manage staff" policy
 DROP POLICY IF EXISTS "Admins manage staff" ON staff;
+DROP POLICY IF EXISTS "Admins manage staff in their tenant" ON staff;
 CREATE POLICY "Admins manage staff" ON staff
 FOR ALL USING (
   auth.uid() IS NOT NULL
   AND public.has_role(auth.uid(), 'admin'::app_role)
-  AND tenant_id = public.get_user_tenant(auth.uid())
+  AND profile_id IN (
+    SELECT id FROM profiles
+    WHERE tenant_id = public.get_user_tenant(auth.uid())
+  )
+)
+WITH CHECK (
+  auth.uid() IS NOT NULL
+  AND public.has_role(auth.uid(), 'admin'::app_role)
+  AND EXISTS (
+    SELECT 1 FROM profiles
+    WHERE id = staff.profile_id
+    AND tenant_id = public.get_user_tenant(auth.uid())
+  )
 );
 
 -- Grades: Update "Teachers manage grades" policy
@@ -244,7 +262,7 @@ BEGIN
   LOOP
     -- Drop existing deny policy if it exists
     EXECUTE format('DROP POLICY IF EXISTS "deny_unauthenticated_%s" ON %I', table_name, table_name);
-    
+
     -- Create deny policy that requires authentication
     -- This policy will deny access if auth.uid() is NULL
     EXECUTE format('
@@ -253,7 +271,7 @@ BEGIN
       USING (auth.uid() IS NOT NULL)
       WITH CHECK (auth.uid() IS NOT NULL)
     ', table_name, table_name);
-    
+
     RAISE NOTICE 'Created deny policy for unauthenticated users on table: %', table_name;
   END LOOP;
 END $$;

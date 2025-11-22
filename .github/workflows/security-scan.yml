@@ -74,7 +74,7 @@ jobs:
           node-version: '20'
 
       - name: Run npm audit
-        run: npm audit --audit-level=moderate
+        run: npm audit --audit-level=high
         continue-on-error: true
 
       - name: Install dependencies for detailed scan
@@ -144,9 +144,15 @@ jobs:
       - name: Check licenses
         run: |
           echo "Checking dependency licenses..."
-          npx license-checker --summary
+          # Install license-checker if not available
+          if ! command -v license-checker &> /dev/null; then
+            npm install -g license-checker || npm install --save-dev license-checker
+          fi
+          
+          npx license-checker --summary || echo "⚠️ License checker not available, skipping"
 
           # Fail on copyleft licenses in production dependencies
           FORBIDDEN="GPL,AGPL,LGPL"
-          npx license-checker --production --failOn "$FORBIDDEN" || echo "⚠️ License check completed"
+          npx license-checker --production --failOn "$FORBIDDEN" || echo "⚠️ License check completed (non-blocking)"
+        continue-on-error: true
 

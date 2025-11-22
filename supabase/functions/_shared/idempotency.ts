@@ -30,7 +30,6 @@ interface IdempotencyRecord {
  * Returns cached response if found, null if new request
  */
 export async function checkIdempotencyKey(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabaseClient: SupabaseClient<any>,
   key: string
 ): Promise<{ exists: boolean; response?: unknown }> {
@@ -51,9 +50,10 @@ export async function checkIdempotencyKey(
   }
 
   if (data) {
+    const record = data as IdempotencyRecord;
     return {
       exists: true,
-      response: data.response_data,
+      response: record.response_data,
     };
   }
 
@@ -64,7 +64,6 @@ export async function checkIdempotencyKey(
  * Store idempotency key with response data
  */
 export async function storeIdempotencyKey(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabaseClient: SupabaseClient<any>,
   key: string,
   responseData: unknown,
@@ -93,7 +92,6 @@ export async function storeIdempotencyKey(
  * Cleanup expired idempotency keys (call periodically)
  */
 export async function cleanupExpiredKeys(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabaseClient: SupabaseClient<any>
 ): Promise<number> {
   const now = new Date().toISOString();

@@ -43,7 +43,7 @@ serve(withCors(async (req) => {
         }),
         {
           status: 429,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json' },
         }
       );
     }

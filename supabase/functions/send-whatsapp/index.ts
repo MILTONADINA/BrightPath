@@ -66,8 +66,7 @@ serve(withCors(async (req) => {
       throw new Error('WhatsApp credentials not configured');
     }
 
-    // Format phone numbers
-    const recipients = Array.isArray(to) ? to : [to];
+    // Format phone numbers (recipients already declared on line 26)
     const results = [];
 
     for (const phone of recipients) {
@@ -75,7 +74,20 @@ serve(withCors(async (req) => {
       const formattedPhone = phone.replace(/\D/g, '');
 
       // Prepare message payload
-      const messagePayload: unknown = {
+      interface WhatsAppMessagePayload {
+        messaging_product: string;
+        to: string;
+        type: string;
+        image?: {
+          link: string;
+          caption: string;
+        };
+        text?: {
+          body: string;
+        };
+      }
+
+      const messagePayload: WhatsAppMessagePayload = {
         messaging_product: 'whatsapp',
         to: formattedPhone,
         type: media_url ? 'image' : 'text',

@@ -185,7 +185,7 @@ serve(withCors(async (req) => {
         .in("class_section_id", classSectionIds);
 
       const allowedRecipientIds = new Set(
-        enrollments?.map((e: unknown) => e.students.profile_id) || []
+        enrollments?.map((e: any) => e.students.profile_id) || []
       );
 
       // Also allow parents of these students
@@ -266,7 +266,7 @@ serve(withCors(async (req) => {
     return new Response(
       JSON.stringify({
         allowed: false,
-        reason: error.message,
+        reason: error instanceof Error ? error.message : "Unknown error",
       }),
       {
         status: 500,

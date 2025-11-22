@@ -78,11 +78,11 @@ export default function DataTools() {
     setImportDialogOpen(true);
   };
 
-  const handleStaffImport = async (data: unknown[]) => {
+  const handleStaffImport = async (data: Record<string, unknown>[]) => {
     return await staffImportMutation.mutateAsync(data);
   };
 
-  const handleStudentsImport = async (data: unknown[]) => {
+  const handleStudentsImport = async (data: Record<string, unknown>[]) => {
     return await studentsImportMutation.mutateAsync(data);
   };
 

@@ -20,6 +20,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import * as XLSX from "xlsx";
+import type { InvoiceWithStudentRelations, PaymentWithInvoiceRelations } from "@/types/database";
 
 const FinanceReports = () => {
   const navigate = useNavigate();
@@ -125,20 +126,7 @@ const FinanceReports = () => {
       const filename = `finance_report_${timestamp}`;
 
       // Prepare invoice data
-      const invoiceData = invoices.map((inv: unknown) => {
-        const invoice = inv as {
-          invoice_number?: string;
-          total_amount?: number;
-          paid_amount?: number;
-          status?: string;
-          due_date?: string;
-          created_at?: string;
-          students?: {
-            admission_number?: string;
-            profiles?: { full_name?: string; email?: string };
-          };
-          terms?: { name?: string };
-        };
+      const invoiceData = (invoices as InvoiceWithStudentRelations[]).map((invoice) => {
         return {
           "Invoice Number": invoice.invoice_number || "N/A",
           "Student Name": invoice.students?.profiles?.full_name || "N/A",
@@ -156,21 +144,7 @@ const FinanceReports = () => {
 
       // Prepare payment data
       const paymentData =
-        payments?.map((pay: unknown) => {
-          const payment = pay as {
-            amount?: number;
-            method?: string;
-            status?: string;
-            paid_at?: string;
-            payment_reference?: string;
-            invoices?: {
-              invoice_number?: string;
-              students?: {
-                admission_number?: string;
-                profiles?: { full_name?: string };
-              };
-            };
-          };
+        (payments as PaymentWithInvoiceRelations[] | undefined)?.map((payment) => {
           return {
             "Payment Reference": payment.payment_reference || "N/A",
             "Invoice Number": payment.invoices?.invoice_number || "N/A",
@@ -191,23 +165,20 @@ const FinanceReports = () => {
           { Metric: "Total Invoices", Value: invoices.length },
           {
             Metric: "Total Expected",
-            Value: invoices.reduce((sum: number, inv: unknown) => {
-              const invoice = inv as { total_amount?: number };
-              return sum + (invoice.total_amount || 0);
+            Value: (invoices as InvoiceWithStudentRelations[]).reduce((sum, inv) => {
+              return sum + (inv.total_amount || 0);
             }, 0),
           },
           {
             Metric: "Total Collected",
-            Value: invoices.reduce((sum: number, inv: unknown) => {
-              const invoice = inv as { paid_amount?: number };
-              return sum + (invoice.paid_amount || 0);
+            Value: (invoices as InvoiceWithStudentRelations[]).reduce((sum, inv) => {
+              return sum + (inv.paid_amount || 0);
             }, 0),
           },
           {
             Metric: "Total Outstanding",
-            Value: invoices.reduce((sum: number, inv: unknown) => {
-              const invoice = inv as { total_amount?: number; paid_amount?: number };
-              return sum + ((invoice.total_amount || 0) - (invoice.paid_amount || 0));
+            Value: (invoices as InvoiceWithStudentRelations[]).reduce((sum, inv) => {
+              return sum + ((inv.total_amount || 0) - (inv.paid_amount || 0));
             }, 0),
           },
         ];
@@ -416,15 +387,7 @@ const FinanceReports = () => {
                 </tr>
               </thead>
               <tbody>
-                ${statementData.invoices.map((inv: unknown) => {
-                  const invoice = inv as {
-                    invoice_number?: string;
-                    total_amount?: number;
-                    paid_amount?: number;
-                    status?: string;
-                    due_date?: string;
-                    terms?: { name?: string };
-                  };
+                ${(statementData.invoices as InvoiceWithStudentRelations[]).map((invoice) => {
                   const outstanding = (invoice.total_amount || 0) - (invoice.paid_amount || 0);
                   return `
                     <tr>
@@ -454,15 +417,7 @@ const FinanceReports = () => {
                 </tr>
               </thead>
               <tbody>
-                ${statementData.payments.map((pay: unknown) => {
-                  const payment = pay as {
-                    payment_reference?: string;
-                    amount?: number;
-                    method?: string;
-                    status?: string;
-                    paid_at?: string;
-                    invoices?: { invoice_number?: string };
-                  };
+                ${(statementData.payments as PaymentWithInvoiceRelations[]).map((payment) => {
                   return `
                     <tr>
                       <td>${payment.payment_reference || "N/A"}</td>

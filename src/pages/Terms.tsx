@@ -35,7 +35,7 @@ export default function Terms() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-muted-foreground">
-                By accessing and using SchoolSync, you agree to be bound by these Terms of Service and all applicable laws and regulations. 
+                By accessing and using SchoolHub, you agree to be bound by these Terms of Service and all applicable laws and regulations.
                 If you do not agree with any of these terms, you are prohibited from using or accessing this platform.
               </p>
             </CardContent>
@@ -50,7 +50,7 @@ export default function Terms() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground mb-2">
-                Permission is granted to use SchoolSync for school management purposes subject to the following conditions:
+                Permission is granted to use SchoolHub for school management purposes subject to the following conditions:
               </p>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li className="flex items-start gap-2">
@@ -82,7 +82,7 @@ export default function Terms() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground mb-2">
-                You may not use SchoolSync for:
+                You may not use SchoolHub for:
               </p>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li className="flex items-start gap-2">
@@ -144,7 +144,7 @@ export default function Terms() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground mb-2">
-                Your use of SchoolSync is also governed by our Privacy Policy. Key points include:
+                Your use of SchoolHub is also governed by our Privacy Policy. Key points include:
               </p>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li className="flex items-start gap-2">
@@ -202,11 +202,11 @@ export default function Terms() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                SchoolSync and its suppliers shall not be liable for any indirect, incidental, special, consequential, or punitive damages 
+                SchoolHub and its suppliers shall not be liable for any indirect, incidental, special, consequential, or punitive damages
                 resulting from your use or inability to use the service. This includes data loss, business interruption, or lost profits.
               </p>
               <p className="text-sm text-muted-foreground">
-                Some jurisdictions do not allow limitations on implied warranties or liability for certain damages, 
+                Some jurisdictions do not allow limitations on implied warranties or liability for certain damages,
                 so these limitations may not apply to you.
               </p>
             </CardContent>
@@ -218,8 +218,8 @@ export default function Terms() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                We reserve the right to modify these terms at any time. Changes will be effective immediately upon posting to the platform. 
-                Your continued use of SchoolSync after changes constitutes acceptance of the modified terms.
+                We reserve the right to modify these terms at any time. Changes will be effective immediately upon posting to the platform.
+                Your continued use of SchoolHub after changes constitutes acceptance of the modified terms.
               </p>
             </CardContent>
           </Card>
@@ -232,7 +232,7 @@ export default function Terms() {
               <p className="text-sm text-muted-foreground mb-4">
                 Questions about the Terms of Service should be sent to:
               </p>
-              <p className="text-sm font-medium">legal@schoolsync.example.com</p>
+              <p className="text-sm font-medium">legal@schoolhub.example.com</p>
             </CardContent>
           </Card>
         </div>

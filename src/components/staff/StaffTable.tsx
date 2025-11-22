@@ -35,7 +35,14 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
       type RoleRow = { user_id: string; role: string; school_id: string };
       type ProfileRow = { id: string; full_name: string; email: string; phone: string };
 
-      let staffList: unknown[] = [];
+      type StaffMemberWithRoles = {
+        id: string;
+        full_name: string;
+        email: string;
+        phone: string;
+        roles: string[];
+      };
+      let staffList: StaffMemberWithRoles[] = [];
       if (profile?.school_id) {
         const { data: rolesData, error: rolesError } = await supabase
           .from('user_roles')
@@ -68,12 +75,12 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
 
       // Apply client-side filters to existing staff
       if (roleFilter !== 'all') {
-        staffList = staffList.filter((s: unknown) => (s.roles as string[]).includes(roleFilter));
+        staffList = staffList.filter((s) => s.roles.includes(roleFilter));
       }
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
         staffList = staffList.filter(
-          (s: unknown) =>
+          (s) =>
             (s.full_name || '').toLowerCase().includes(q) ||
             (s.email || '').toLowerCase().includes(q)
         );
@@ -171,7 +178,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-              {staff.map((member: unknown) => (
+              {staff.map((member) => (
                 <TableRow key={member.id}>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">

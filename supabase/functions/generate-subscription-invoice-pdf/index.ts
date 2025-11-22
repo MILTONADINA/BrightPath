@@ -152,7 +152,7 @@ function generateInvoiceHTML(invoice: SubscriptionInvoice, org: Organization, te
             <td>${invoice.created_at ? new Date(invoice.created_at).toLocaleDateString() : 'N/A'}</td>
           </tr>
           <tr>
-            <td>${(org as any).billing_contact_email || ''}<br>${(org as any).billing_contact_phone || ''}</td>
+            <td>${org.billing_contact_email || ''}<br>${org.billing_contact_phone || ''}</td>
             <td><strong>Due Date:</strong><br>${invoice.due_date ? new Date(invoice.due_date).toLocaleDateString() : 'N/A'}</td>
           </tr>
         </table>

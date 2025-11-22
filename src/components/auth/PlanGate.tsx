@@ -35,7 +35,7 @@ export function PlanGate({
   featureName,
   featureDescription
 }: PlanGateProps) {
-  const { hasPlan, subscription } = useEntitlements();
+  const { hasPlan, planCatalog } = useEntitlements();
   const navigate = useNavigate();
 
   if (hasPlan(plan)) {
@@ -72,7 +72,7 @@ export function PlanGate({
           {displayDescription}
         </p>
         <p className="text-sm text-muted-foreground">
-          Your current plan ({subscription?.plan_catalog?.tier_name || "Free"}) does not include this feature.
+          Your current plan ({planCatalog?.tier_name || "Free"}) does not include this feature.
           Upgrade to unlock powerful tools for your school.
         </p>
         <div className="flex gap-2">

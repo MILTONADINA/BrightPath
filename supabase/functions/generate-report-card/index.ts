@@ -7,6 +7,19 @@ const corsHeaders = {
 };
 
 // Type definitions for report card data
+interface GradeWithAssessment {
+  score: number;
+  grade?: string | null;
+  remarks?: string | null;
+  assessments?: {
+    name?: string | null;
+    total_marks?: number | null;
+    courses?: {
+      name?: string | null;
+    } | null;
+  } | null;
+}
+
 interface ReportCardData {
   student: {
     full_name: string;
@@ -199,12 +212,12 @@ serve(async (req) => {
         name: term.name,
         academic_year: term.academic_years?.name || "",
       },
-      grades: grades?.map((g: unknown) => ({
+      grades: grades?.map((g: GradeWithAssessment) => ({
         course_name: g.assessments?.courses?.name || g.assessments?.name || "Unknown",
         score: g.score,
         total_marks: g.assessments?.total_marks || 100,
-        grade: g.grade,
-        remarks: g.remarks,
+        grade: g.grade || undefined,
+        remarks: g.remarks || undefined,
       })) || [],
       school: {
         name: school?.name || "School",

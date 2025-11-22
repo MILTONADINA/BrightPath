@@ -77,8 +77,8 @@ export function AccessibilityMenu() {
             </div>
             <Switch
               id="reduced-motion"
-              checked={preferences?.reduced_motion || false}
-              onCheckedChange={() => toggleSetting('reduced_motion')}
+              checked={preferences?.reduce_motion || false}
+              onCheckedChange={() => toggleSetting('reduce_motion')}
               disabled={isUpdating}
             />
           </div>

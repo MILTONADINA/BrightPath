@@ -82,7 +82,7 @@ export function useEntitlements() {
     const tierName = planCatalog.tier_name?.toLowerCase() || "";
 
     // Map tier names to plan types
-    const planMapping: Record<string, ("free" | "pro" | "premium")[]> = {
+    const planMapping: Record<"free" | "pro" | "premium", string[]> = {
       free: ["free", "basic", "starter"],
       pro: ["pro", "professional", "standard", "growth"],
       premium: ["premium", "enterprise", "advanced", "custom"],
@@ -94,6 +94,7 @@ export function useEntitlements() {
 
   return {
     subscription,
+    planCatalog,
     entitlements: entitlements || [],
     isLoading: subscriptionLoading || entitlementsLoading,
     hasFeature,

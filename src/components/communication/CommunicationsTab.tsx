@@ -127,10 +127,10 @@ export function CommunicationsTab() {
                     <TableCell>
                       <div className="space-y-1">
                         <div className="text-sm">
-                          {communication._count?.recipients || 0} total
+                          {(communication as any)._count?.recipients || 0} total
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          {communication._count?.sent || 0} sent, {communication._count?.failed || 0} failed
+                          {(communication as any)._count?.sent || 0} sent, {(communication as any)._count?.failed || 0} failed
                         </div>
                       </div>
                     </TableCell>

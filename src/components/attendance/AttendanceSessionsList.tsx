@@ -84,11 +84,11 @@ export function AttendanceSessionsList() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {sessions.map((session: unknown) => {
-            const present = session.attendance_records?.filter(
-              (r: unknown) => r.status === "present"
-            ).length || 0;
-            const total = session.attendance_records?.length || 0;
+          {sessions.map((session: any) => {
+            const present = (session.attendance_records as any[] || []).filter(
+              (r: any) => r.status === "present"
+            ).length;
+            const total = (session.attendance_records as any[] || []).length;
 
             return (
               <TableRow key={session.id}>

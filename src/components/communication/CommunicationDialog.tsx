@@ -177,7 +177,7 @@ export function CreateCommunicationDialog({
 
       if (allRecipients.length > 0) {
         await addRecipientsMutation.mutateAsync({
-          communicationId: result.id,
+          communicationId: (result as any).id,
           recipients: allRecipients,
         });
       }

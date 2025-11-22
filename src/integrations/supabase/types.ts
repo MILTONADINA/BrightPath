@@ -757,6 +757,62 @@ export type Database = {
           },
         ]
       }
+      bank_accounts: {
+        Row: {
+          account_name: string
+          account_number: string
+          bank_name: string
+          branch: string | null
+          created_at: string | null
+          currency: string | null
+          id: string
+          is_active: boolean | null
+          is_primary: boolean | null
+          name: string | null
+          swift_code: string | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          account_name: string
+          account_number: string
+          bank_name: string
+          branch?: string | null
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_primary?: boolean | null
+          name?: string | null
+          swift_code?: string | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          bank_name?: string
+          branch?: string | null
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_primary?: boolean | null
+          name?: string | null
+          swift_code?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_accounts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       batch_operations: {
         Row: {
           completed_at: string | null
@@ -2372,6 +2428,70 @@ export type Database = {
             columns: ["verified_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guardians: {
+        Row: {
+          created_at: string | null
+          email: string | null
+          full_name: string
+          id: string
+          is_primary: boolean | null
+          phone: string | null
+          profile_id: string | null
+          relationship: string
+          student_id: string
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email?: string | null
+          full_name: string
+          id?: string
+          is_primary?: boolean | null
+          phone?: string | null
+          profile_id?: string | null
+          relationship: string
+          student_id: string
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string | null
+          full_name?: string
+          id?: string
+          is_primary?: boolean | null
+          phone?: string | null
+          profile_id?: string | null
+          relationship?: string
+          student_id?: string
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guardians_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardians_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guardians_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -4019,6 +4139,7 @@ export type Database = {
           provider: string | null
           status: Database["public"]["Enums"]["payment_status"]
           tenant_id: string | null
+          transaction_code: string | null
           transaction_ref: string | null
           updated_at: string
           webhook_signature: string | null
@@ -4038,6 +4159,7 @@ export type Database = {
           provider?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
           tenant_id?: string | null
+          transaction_code?: string | null
           transaction_ref?: string | null
           updated_at?: string
           webhook_signature?: string | null
@@ -4057,6 +4179,7 @@ export type Database = {
           provider?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
           tenant_id?: string | null
+          transaction_code?: string | null
           transaction_ref?: string | null
           updated_at?: string
           webhook_signature?: string | null

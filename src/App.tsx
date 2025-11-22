@@ -34,13 +34,6 @@ const queryClient = new QueryClient({
         return failureCount < 3;
       },
       retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
-      onError: async (error) => {
-        // Log errors for monitoring
-        if (typeof window !== 'undefined') {
-          const { prodConsole } = await import('@/lib/production-logger');
-          prodConsole.error('Query error:', error);
-        }
-      },
     },
     mutations: {
       retry: false, // Don't retry mutations by default

@@ -18,13 +18,13 @@ import {
 import { useAccessibility, AccessibilityPreferences } from "@/hooks/useAccessibility";
 
 export function AccessibilityMenu() {
-  const { preferences, updatePreferences, isUpdating } = useAccessibility();
+  const { preferences, updatePreference, isUpdating } = useAccessibility();
 
   const toggleSetting = (key: keyof AccessibilityPreferences) => {
     if (!preferences) return;
     const currentValue = preferences[key];
     if (typeof currentValue === 'boolean') {
-      updatePreferences({ [key]: !currentValue });
+      updatePreference({ [key]: !currentValue });
     }
   };
 

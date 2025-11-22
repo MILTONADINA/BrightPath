@@ -46,7 +46,7 @@ export function ManageRolesDialog({
         .eq("user_id", staffId);
 
       if (error) throw error;
-      return data.map((r: unknown) => r.role as string);
+      return (data || []).map((r) => r.role as string);
     },
     enabled: open && !!staffId,
   });

@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import type { AuditLogEntry } from "@/types/database";
 
 export default function AuditLogs() {
   const { data: logs, isLoading } = useQuery({
@@ -56,16 +57,9 @@ export default function AuditLogs() {
                   <TableCell colSpan={5} className="text-center">No audit logs found</TableCell>
                 </TableRow>
               ) : (
-                logs?.map((log: unknown) => {
+                logs?.map((log) => {
                   if (!log || typeof log !== "object") return null;
-                  const logEntry = log as {
-                    id?: string;
-                    created_at?: string;
-                    action?: string;
-                    entity_type?: string;
-                    user_id?: string;
-                    ip_address?: string;
-                  };
+                  const logEntry = log as AuditLogEntry;
                   return (
                     <TableRow key={logEntry.id || Math.random()}>
                       <TableCell className="font-mono text-sm">

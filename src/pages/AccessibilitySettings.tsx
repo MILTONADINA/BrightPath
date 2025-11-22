@@ -3,6 +3,7 @@
  * Comprehensive accessibility configuration
  */
 
+import { useState } from "react";
 import { useAccessibility } from "@/hooks/useAccessibility";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -11,15 +12,34 @@ import { Eye, Type, Zap, Focus, Keyboard, Volume2, Moon } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 export default function AccessibilitySettings() {
-  const { preferences, updatePreferences, isUpdating } = useAccessibility();
+  const { preferences, updatePreference, isUpdating } = useAccessibility();
+  const [darkModeStyle, setDarkModeStyle] = useState<'system' | 'gray' | 'amoled'>(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('dark_mode_style');
+      return (stored as 'system' | 'gray' | 'amoled') || 'system';
+    }
+    return 'system';
+  });
 
   const toggleSetting = (key: keyof typeof preferences) => {
     if (!preferences) return;
-    updatePreferences({ [key]: !preferences[key] });
+    const currentValue = preferences[key];
+    if (typeof currentValue === 'boolean') {
+      updatePreference({ [key]: !currentValue });
+    }
   };
 
   const handleDarkModeStyleChange = (value: string) => {
-    updatePreferences({ dark_mode_style: value as 'system' | 'gray' | 'amoled' });
+    // Note: dark_mode_style is not in user_accessibility_preferences table
+    // This feature is available in accessibility_preferences table only
+    // For now, we'll store it in localStorage as a workaround
+    const validValue = value as 'system' | 'gray' | 'amoled';
+    setDarkModeStyle(validValue);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('dark_mode_style', validValue);
+      // Apply the style immediately
+      document.documentElement.setAttribute('data-theme-style', validValue);
+    }
   };
 
   return (
@@ -51,7 +71,7 @@ export default function AccessibilitySettings() {
                     </p>
                   </div>
                   <RadioGroup
-                    value={preferences?.dark_mode_style || 'system'}
+                    value={darkModeStyle}
                     onValueChange={handleDarkModeStyleChange}
                     disabled={isUpdating}
                     className="space-y-3"
@@ -152,8 +172,8 @@ export default function AccessibilitySettings() {
               </div>
               <Switch
                 id="reduced-motion"
-                checked={preferences?.reduced_motion || false}
-                onCheckedChange={() => toggleSetting('reduced_motion')}
+                checked={preferences?.reduce_motion || false}
+                onCheckedChange={() => toggleSetting('reduce_motion')}
                 disabled={isUpdating}
                 className="touch-manipulation"
               />

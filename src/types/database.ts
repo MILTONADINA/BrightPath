@@ -238,6 +238,188 @@ export interface AuditLogEntry {
 }
 
 // ============================================
+// Query Result Types (with relations)
+// ============================================
+
+// Attendance with relations
+export interface AttendanceRecordWithRelations {
+  id: string;
+  student_id: string;
+  status: "absent" | "excused" | "late" | "present";
+  students: {
+    admission_number: string;
+    profiles: {
+      full_name: string;
+    } | null;
+  } | null;
+  attendance_sessions: {
+    class_section_id: string;
+    date: string;
+  } | null;
+}
+
+// Class section with basic info
+export interface ClassSectionBasic {
+  id: string;
+  name: string;
+}
+
+// Staff member with roles
+export interface StaffMemberWithRoles {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  roles: string[];
+}
+
+// Department basic info
+export interface DepartmentBasic {
+  id: string;
+  name: string;
+  code?: string;
+}
+
+// Calendar event attendee
+export interface CalendarEventAttendee {
+  id: string;
+  event_id: string;
+  user_id: string;
+  role: string;
+  status: string;
+  profiles?: {
+    full_name: string;
+    email: string;
+  } | null;
+}
+
+// Communication permission
+export interface CommunicationPermission {
+  id: string;
+  user_id: string;
+  permission_type: string;
+  can_send_sms: boolean;
+  can_send_email: boolean;
+  can_send_whatsapp: boolean;
+}
+
+// Invoice with student relations
+export interface InvoiceWithStudentRelations {
+  id: string;
+  invoice_number: string;
+  total_amount: number;
+  paid_amount?: number | null;
+  status: string;
+  due_date?: string | null;
+  created_at: string;
+  students?: {
+    id: string;
+    admission_number: string;
+    profiles?: {
+      full_name: string;
+      email?: string;
+    } | null;
+  } | null;
+  terms?: {
+    name: string;
+  } | null;
+}
+
+// Payment with invoice relations
+export interface PaymentWithInvoiceRelations {
+  id: string;
+  amount: number;
+  method: string;
+  status: string;
+  paid_at?: string | null;
+  payment_reference?: string | null;
+  transaction_ref?: string | null;
+  invoices?: {
+    invoice_number?: string;
+    students?: {
+      admission_number?: string;
+      profiles?: {
+        full_name?: string;
+      } | null;
+    } | null;
+  } | null;
+}
+
+// Audit log entry
+export interface AuditLogEntry {
+  id: string;
+  created_at: string;
+  action: string;
+  entity_type: string;
+  user_id?: string | null;
+  ip_address?: string | null;
+  metadata?: Record<string, unknown> | null;
+}
+
+// Student with profile relations
+export interface StudentWithProfile {
+  id: string;
+  admission_number: string;
+  profiles?: {
+    full_name: string;
+  } | null;
+}
+
+// Bank transaction with relations
+export interface BankTransaction {
+  id: string;
+  bank_account_id: string;
+  transaction_date: string;
+  description: string | null;
+  amount: number;
+  type: "credit" | "debit";
+  balance_after: number | null;
+  reference_number: string | null;
+  category: string | null;
+  is_reconciled: boolean;
+  bank_accounts?: {
+    id: string;
+    name: string;
+    bank_name: string | null;
+    account_number: string | null;
+  } | null;
+}
+
+// Invoice with student relations
+export interface InvoiceWithStudent {
+  id: string;
+  total_amount: number;
+  paid_amount: number | null;
+  status: string;
+  due_date: string | null;
+  student_id: string;
+  students: {
+    profiles: {
+      full_name: string;
+    } | null;
+  } | null;
+}
+
+// Payment with invoice and student relations
+export interface PaymentWithInvoiceAndStudent {
+  id: string;
+  payment_reference: string | null;
+  amount: number;
+  status: string;
+  transaction_ref: string | null;
+  paid_at: string | null;
+  invoices?: {
+    invoice_number: string;
+    students?: {
+      admission_number: string;
+      profiles?: {
+        full_name: string;
+      } | null;
+    } | null;
+  } | null;
+}
+
+// ============================================
 // Batch Operations Types
 // ============================================
 export interface BatchOperation {

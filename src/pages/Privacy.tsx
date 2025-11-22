@@ -35,7 +35,7 @@ export default function Privacy() {
             </CardHeader>
             <CardContent className="space-y-5 sm:space-y-4">
               <p className="text-lg sm:text-base text-muted-foreground">
-                SchoolSync is committed to protecting the privacy and security of your personal information. 
+                SchoolHub is committed to protecting the privacy and security of your personal information.
                 This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our platform.
               </p>
             </CardContent>
@@ -192,7 +192,7 @@ export default function Privacy() {
               <p className="text-sm text-muted-foreground mb-4">
                 If you have any questions about this Privacy Policy, please contact us at:
               </p>
-              <p className="text-sm font-medium">privacy@schoolsync.example.com</p>
+              <p className="text-sm font-medium">privacy@schoolhub.example.com</p>
             </CardContent>
           </Card>
         </div>

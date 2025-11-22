@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import type { InvoiceWithStudent } from "@/types/database";
 
 export function FinancialReportCard() {
   const { profile } = useAuth();
@@ -25,7 +26,7 @@ export function FinancialReportCard() {
         .select("id, name")
         .eq("school_id", profile.school_id)
         .order("name", { ascending: false });
-      
+
       if (error) throw error;
       return data || [];
     },
@@ -63,10 +64,10 @@ export function FinancialReportCard() {
       const totalCollected = invoices?.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0) || 0;
       const totalOutstanding = totalExpected - totalCollected;
       const collectionRate = totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
-      
+
       const paidCount = invoices?.filter(inv => inv.status === 'paid').length || 0;
       const pendingCount = invoices?.filter(inv => inv.status === 'pending').length || 0;
-      const overdueCount = invoices?.filter(inv => 
+      const overdueCount = invoices?.filter(inv =>
         inv.status === 'pending' && inv.due_date && new Date(inv.due_date) < new Date()
       ).length || 0;
 
@@ -90,13 +91,13 @@ export function FinancialReportCard() {
       return;
     }
 
-    const exportData = financialData.invoices.map((inv: unknown) => ({
+    const exportData = financialData.invoices.map((inv: InvoiceWithStudent) => ({
       Student: inv.students?.profiles?.full_name || 'N/A',
       'Total Amount': inv.total_amount,
-      'Paid Amount': inv.paid_amount,
-      'Outstanding': (inv.total_amount || 0) - (inv.paid_amount || 0),
+      'Paid Amount': inv.paid_amount || 0,
+      'Outstanding': inv.total_amount - (inv.paid_amount || 0),
       Status: inv.status,
-      'Due Date': inv.due_date
+      'Due Date': inv.due_date || 'N/A'
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(exportData);
@@ -172,9 +173,9 @@ export function FinancialReportCard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {new Intl.NumberFormat('en-US', { 
-                  style: 'currency', 
-                  currency: 'USD' 
+                {new Intl.NumberFormat('en-US', {
+                  style: 'currency',
+                  currency: 'USD'
                 }).format(financialData.totalExpected)}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
@@ -192,9 +193,9 @@ export function FinancialReportCard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-success">
-                {new Intl.NumberFormat('en-US', { 
-                  style: 'currency', 
-                  currency: 'USD' 
+                {new Intl.NumberFormat('en-US', {
+                  style: 'currency',
+                  currency: 'USD'
                 }).format(financialData.totalCollected)}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
@@ -212,9 +213,9 @@ export function FinancialReportCard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-warning">
-                {new Intl.NumberFormat('en-US', { 
-                  style: 'currency', 
-                  currency: 'USD' 
+                {new Intl.NumberFormat('en-US', {
+                  style: 'currency',
+                  currency: 'USD'
                 }).format(financialData.totalOutstanding)}
               </div>
               <p className="text-xs text-muted-foreground mt-1">

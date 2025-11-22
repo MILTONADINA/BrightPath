@@ -35,7 +35,7 @@ export default function Security() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-muted-foreground">
-                At SchoolSync, security is not an afterthought—it's built into every layer of our platform. 
+                At SchoolHub, security is not an afterthought—it's built into every layer of our platform.
                 We employ industry-leading security practices to protect your sensitive educational data.
               </p>
             </CardContent>
@@ -49,7 +49,7 @@ export default function Security() {
               </CardHeader>
               <CardContent className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  All data is encrypted both in transit (TLS 1.3) and at rest (AES-256). 
+                  All data is encrypted both in transit (TLS 1.3) and at rest (AES-256).
                   Sensitive fields receive additional encryption layers.
                 </p>
               </CardContent>
@@ -62,7 +62,7 @@ export default function Security() {
               </CardHeader>
               <CardContent className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  Role-Based Access Control (RBAC) ensures users only access data they're authorized to see. 
+                  Role-Based Access Control (RBAC) ensures users only access data they're authorized to see.
                   Multi-factor authentication available for all accounts.
                 </p>
               </CardContent>
@@ -75,7 +75,7 @@ export default function Security() {
               </CardHeader>
               <CardContent className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  Complete data isolation between institutions using Row-Level Security (RLS). 
+                  Complete data isolation between institutions using Row-Level Security (RLS).
                   Your school's data is never accessible to other tenants.
                 </p>
               </CardContent>
@@ -88,7 +88,7 @@ export default function Security() {
               </CardHeader>
               <CardContent className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  Comprehensive audit trails track all data access and modifications. 
+                  Comprehensive audit trails track all data access and modifications.
                   Sensitive operations require explicit approval and are logged.
                 </p>
               </CardContent>
@@ -162,7 +162,7 @@ export default function Security() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                SchoolSync adheres to international security standards and educational data protection regulations:
+                SchoolHub adheres to international security standards and educational data protection regulations:
               </p>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li className="flex items-start gap-2">
@@ -220,12 +220,12 @@ export default function Security() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                If you discover a security vulnerability, please report it responsibly. We appreciate the security community's efforts 
-                to help keep SchoolSync secure.
+                If you discover a security vulnerability, please report it responsibly. We appreciate the security community's efforts
+                to help keep SchoolHub secure.
               </p>
               <div className="bg-muted/50 p-4 rounded-lg">
                 <p className="text-sm font-medium mb-2">Contact our security team:</p>
-                <p className="text-sm">security@schoolsync.example.com</p>
+                <p className="text-sm">security@schoolhub.example.com</p>
                 <p className="text-xs text-muted-foreground mt-2">
                   Please include detailed steps to reproduce the issue. We aim to respond within 24 hours.
                 </p>

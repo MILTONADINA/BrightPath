@@ -79,9 +79,39 @@ Deno.serve(async (req) => {
   }
 })
 
-function generateInvoiceHTML(invoice: unknown, org: unknown, tenant: unknown) {
+interface InvoiceLineItem {
+  amount: number;
+  description?: string;
+  quantity?: number;
+}
+
+interface SubscriptionInvoice {
+  invoice_number: string;
+  line_items?: InvoiceLineItem[];
+  total_amount?: number;
+  due_date?: string;
+  created_at?: string;
+  plan_instances?: {
+    organization_id: string;
+    tenant_id?: string | null;
+    template_snapshot?: unknown;
+  };
+}
+
+interface Organization {
+  name: string;
+  address?: string;
+  email?: string;
+}
+
+interface Tenant {
+  name?: string;
+  address?: string;
+}
+
+function generateInvoiceHTML(invoice: SubscriptionInvoice, org: Organization, tenant: Tenant | null) {
   const lineItems = invoice.line_items || []
-  const subtotal = lineItems.reduce((sum: number, item: unknown) => sum + item.amount, 0)
+  const subtotal = lineItems.reduce((sum: number, item: InvoiceLineItem) => sum + (item.amount || 0), 0)
 
   return `
     <!DOCTYPE html>
@@ -119,10 +149,10 @@ function generateInvoiceHTML(invoice: unknown, org: unknown, tenant: unknown) {
           </tr>
           <tr>
             <td>${org.name}<br>${tenant?.name || ''}</td>
-            <td>${new Date(invoice.created_at).toLocaleDateString()}</td>
+            <td>${invoice.created_at ? new Date(invoice.created_at).toLocaleDateString() : 'N/A'}</td>
           </tr>
           <tr>
-            <td>${org.billing_contact_email || ''}<br>${org.billing_contact_phone || ''}</td>
+            <td>${(org as any).billing_contact_email || ''}<br>${(org as any).billing_contact_phone || ''}</td>
             <td><strong>Due Date:</strong><br>${invoice.due_date ? new Date(invoice.due_date).toLocaleDateString() : 'N/A'}</td>
           </tr>
         </table>
@@ -138,9 +168,9 @@ function generateInvoiceHTML(invoice: unknown, org: unknown, tenant: unknown) {
             </tr>
           </thead>
           <tbody>
-            ${lineItems.map((item: unknown) => `
+            ${lineItems.map((item: InvoiceLineItem) => `
               <tr>
-                <td>${item.description}</td>
+                <td>${item.description || 'N/A'}</td>
                 <td>${item.quantity || 1}</td>
                 <td style="text-align: right;">${org.currency} ${item.amount.toLocaleString()}</td>
               </tr>

@@ -28,15 +28,10 @@ interface IdempotencyRecord {
 /**
  * Check if idempotency key exists and is still valid
  * Returns cached response if found, null if new request
- * 
- * Uses generic type to accept any SupabaseClient variant
  */
-export async function checkIdempotencyKey<
-  Database = any,
-  SchemaName extends string & keyof Database = "public" extends keyof Database ? "public" : string & keyof Database,
-  Schema extends Database[SchemaName] = Database[SchemaName]
->(
-  supabaseClient: SupabaseClient<Database, SchemaName, Schema>,
+export async function checkIdempotencyKey(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabaseClient: SupabaseClient<any>,
   key: string
 ): Promise<{ exists: boolean; response?: unknown }> {
   const now = new Date().toISOString();
@@ -56,10 +51,9 @@ export async function checkIdempotencyKey<
   }
 
   if (data) {
-    const record = data as IdempotencyRecord;
     return {
       exists: true,
-      response: record.response_data,
+      response: data.response_data,
     };
   }
 
@@ -68,15 +62,10 @@ export async function checkIdempotencyKey<
 
 /**
  * Store idempotency key with response data
- * 
- * Uses generic type to accept any SupabaseClient variant
  */
-export async function storeIdempotencyKey<
-  Database = any,
-  SchemaName extends string & keyof Database = "public" extends keyof Database ? "public" : string & keyof Database,
-  Schema extends Database[SchemaName] = Database[SchemaName]
->(
-  supabaseClient: SupabaseClient<Database, SchemaName, Schema>,
+export async function storeIdempotencyKey(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabaseClient: SupabaseClient<any>,
   key: string,
   responseData: unknown,
   status: 'processing' | 'completed' = 'completed'
@@ -102,15 +91,10 @@ export async function storeIdempotencyKey<
 
 /**
  * Cleanup expired idempotency keys (call periodically)
- * 
- * Uses generic type to accept any SupabaseClient variant
  */
-export async function cleanupExpiredKeys<
-  Database = any,
-  SchemaName extends string & keyof Database = "public" extends keyof Database ? "public" : string & keyof Database,
-  Schema extends Database[SchemaName] = Database[SchemaName]
->(
-  supabaseClient: SupabaseClient<Database, SchemaName, Schema>
+export async function cleanupExpiredKeys(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabaseClient: SupabaseClient<any>
 ): Promise<number> {
   const now = new Date().toISOString();
 

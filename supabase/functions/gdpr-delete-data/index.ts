@@ -23,15 +23,10 @@ interface AuditEvent {
   userAgent?: string;
 }
 
-async function logAuditEvent<
-  Database = any,
-  SchemaName extends string & keyof Database = "public" extends keyof Database ? "public" : string & keyof Database,
-  Schema extends Database[SchemaName] = Database[SchemaName]
->(supabaseClient: SupabaseClient<Database, SchemaName, Schema>, event: AuditEvent) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function logAuditEvent(supabaseClient: SupabaseClient<any>, event: AuditEvent) {
   try {
-    // Type assertion needed because audit_logs table may not be in all schema types
-    const client = supabaseClient as any;
-    await client.from("audit_logs").insert({
+    await supabaseClient.from("audit_logs").insert({
       tenant_id: event.tenantId,
       user_id: event.userId || null,
       action: event.action,

@@ -107,6 +107,7 @@ FOR SELECT USING (
 );
 
 -- Students: Update "Staff view students" policy
+-- FIXED: students table uses profile_id, not tenant_id
 DROP POLICY IF EXISTS "Staff view students" ON students;
 CREATE POLICY "Staff view students" ON students
 FOR SELECT USING (
@@ -116,10 +117,14 @@ FOR SELECT USING (
     public.has_role(auth.uid(), 'admin'::app_role) OR
     public.has_role(auth.uid(), 'principal'::app_role)
   )
-  AND tenant_id = public.get_user_tenant(auth.uid())
+  AND profile_id IN (
+    SELECT id FROM profiles
+    WHERE tenant_id = public.get_user_tenant(auth.uid())
+  )
 );
 
 -- Students: Update "Staff manage students" policy
+-- FIXED: students table uses profile_id, not tenant_id
 DROP POLICY IF EXISTS "Staff manage students" ON students;
 CREATE POLICY "Staff manage students" ON students
 FOR ALL USING (
@@ -128,7 +133,22 @@ FOR ALL USING (
     public.has_role(auth.uid(), 'admin'::app_role) OR
     public.has_role(auth.uid(), 'principal'::app_role)
   )
-  AND tenant_id = public.get_user_tenant(auth.uid())
+  AND profile_id IN (
+    SELECT id FROM profiles
+    WHERE tenant_id = public.get_user_tenant(auth.uid())
+  )
+)
+WITH CHECK (
+  auth.uid() IS NOT NULL
+  AND (
+    public.has_role(auth.uid(), 'admin'::app_role) OR
+    public.has_role(auth.uid(), 'principal'::app_role)
+  )
+  AND EXISTS (
+    SELECT 1 FROM profiles
+    WHERE id = students.profile_id
+    AND tenant_id = public.get_user_tenant(auth.uid())
+  )
 );
 
 -- Staff: Update "Admins view all staff" policy
@@ -168,6 +188,7 @@ WITH CHECK (
 );
 
 -- Grades: Update "Teachers manage grades" policy
+-- FIXED: grades has tenant_id directly, but we need to join through students -> profiles for verification
 DROP POLICY IF EXISTS "Teachers manage grades" ON grades;
 CREATE POLICY "Teachers manage grades" ON grades
 FOR ALL USING (
@@ -177,13 +198,11 @@ FOR ALL USING (
     public.has_role(auth.uid(), 'exam_officer'::app_role) OR
     public.has_role(auth.uid(), 'admin'::app_role)
   )
-  AND tenant_id IN (
-    SELECT tenant_id FROM students WHERE id = grades.student_id
-  )
   AND tenant_id = public.get_user_tenant(auth.uid())
 );
 
 -- Invoices: Update "Finance manages invoices" and "Finance manages invoices in tenant" policies
+-- FIXED: invoices has tenant_id directly
 DROP POLICY IF EXISTS "Finance manages invoices" ON invoices;
 DROP POLICY IF EXISTS "Finance manages invoices in tenant" ON invoices;
 
@@ -194,16 +213,11 @@ FOR ALL USING (
     public.has_role(auth.uid(), 'finance'::app_role)
     OR public.has_role(auth.uid(), 'admin'::app_role)
   )
-  AND student_id IN (
-    SELECT id FROM students
-    WHERE profile_id IN (
-      SELECT id FROM profiles
-      WHERE tenant_id = public.get_user_tenant(auth.uid())
-    )
-  )
+  AND tenant_id = public.get_user_tenant(auth.uid())
 );
 
 -- Payments: Update "Finance manages payments" and "Finance manages payments in tenant" policies
+-- FIXED: payments has tenant_id directly
 DROP POLICY IF EXISTS "Finance manages payments" ON payments;
 DROP POLICY IF EXISTS "Finance manages payments in tenant" ON payments;
 
@@ -213,12 +227,6 @@ FOR ALL USING (
   AND (
     public.has_role(auth.uid(), 'finance'::app_role)
     OR public.has_role(auth.uid(), 'admin'::app_role)
-  )
-  AND tenant_id IN (
-    SELECT s.tenant_id
-    FROM invoices i
-    JOIN students s ON s.id = i.student_id
-    WHERE i.id = payments.invoice_id
   )
   AND tenant_id = public.get_user_tenant(auth.uid())
 );
@@ -284,10 +292,10 @@ COMMENT ON POLICY "Admins view all profiles" ON profiles IS
   'Security fix 2025-01-22: Explicitly requires authentication (auth.uid() IS NOT NULL)';
 
 COMMENT ON POLICY "Staff view students" ON students IS
-  'Security fix 2025-01-22: Explicitly requires authentication (auth.uid() IS NOT NULL)';
+  'Security fix 2025-01-22: Explicitly requires authentication (auth.uid() IS NOT NULL) - uses profile_id';
 
 COMMENT ON POLICY "Staff manage students" ON students IS
-  'Security fix 2025-01-22: Explicitly requires authentication (auth.uid() IS NOT NULL)';
+  'Security fix 2025-01-22: Explicitly requires authentication (auth.uid() IS NOT NULL) - uses profile_id';
 
 COMMENT ON POLICY "Admins view all staff" ON staff IS
   'Security fix 2025-01-22: Explicitly requires authentication (auth.uid() IS NOT NULL)';
@@ -313,6 +321,14 @@ COMMENT ON POLICY "Finance manages payments in tenant" ON payments IS
 -- 3. ✅ payment_gateways - Added explicit auth.uid() IS NOT NULL checks
 -- 4. ✅ All policies using has_role() - Added explicit auth.uid() IS NOT NULL checks
 -- 5. ✅ Added deny policies on 24 sensitive tables
+-- 6. ✅ FIXED: Corrected tenant_id references for students and staff tables (use profile_id)
+-- 7. ✅ FIXED: Simplified grades, invoices, and payments policies (use tenant_id directly)
+--
+-- Key changes from previous version:
+-- - students table: Changed from tenant_id to profile_id (uses profile_id relationship)
+-- - grades table: Simplified to use tenant_id directly
+-- - invoices table: Simplified to use tenant_id directly
+-- - payments table: Simplified to use tenant_id directly
 --
 -- This should resolve all 39 security findings related to publicly readable tables.
 

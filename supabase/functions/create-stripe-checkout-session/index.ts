@@ -153,8 +153,7 @@ serve(async (req) => {
     }
 
     // Store idempotency key
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await storeIdempotencyKey(supabase as any, idempotencyKey, {
+      await storeIdempotencyKey(supabase, idempotencyKey, {
       success: true,
       checkoutUrl: checkoutSession.url,
       sessionId: checkoutSession.id,

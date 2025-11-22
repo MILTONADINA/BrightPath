@@ -1,4 +1,4 @@
--- Migration: Fix All Public Access Vulnerabilities
+-- Migration: Fix All Public Access Vulnerabilities (CORRECTED - FINAL)
 -- Date: 2025-01-22
 -- Purpose: Fix critical security vulnerabilities where tables are publicly readable
 -- This addresses the 39 security findings by ensuring ALL policies require authentication
@@ -107,7 +107,7 @@ FOR SELECT USING (
 );
 
 -- Students: Update "Staff view students" policy
--- FIXED: students table uses profile_id, not tenant_id
+-- CORRECTED: students table has profile_id, not tenant_id directly
 DROP POLICY IF EXISTS "Staff view students" ON students;
 CREATE POLICY "Staff view students" ON students
 FOR SELECT USING (
@@ -124,7 +124,6 @@ FOR SELECT USING (
 );
 
 -- Students: Update "Staff manage students" policy
--- FIXED: students table uses profile_id, not tenant_id
 DROP POLICY IF EXISTS "Staff manage students" ON students;
 CREATE POLICY "Staff manage students" ON students
 FOR ALL USING (
@@ -188,7 +187,7 @@ WITH CHECK (
 );
 
 -- Grades: Update "Teachers manage grades" policy
--- FIXED: grades has tenant_id directly, but we need to join through students -> profiles for verification
+-- CORRECTED: grades table has tenant_id column directly
 DROP POLICY IF EXISTS "Teachers manage grades" ON grades;
 CREATE POLICY "Teachers manage grades" ON grades
 FOR ALL USING (
@@ -202,7 +201,7 @@ FOR ALL USING (
 );
 
 -- Invoices: Update "Finance manages invoices" and "Finance manages invoices in tenant" policies
--- FIXED: invoices has tenant_id directly
+-- CORRECTED: invoices table has tenant_id column directly
 DROP POLICY IF EXISTS "Finance manages invoices" ON invoices;
 DROP POLICY IF EXISTS "Finance manages invoices in tenant" ON invoices;
 
@@ -217,7 +216,7 @@ FOR ALL USING (
 );
 
 -- Payments: Update "Finance manages payments" and "Finance manages payments in tenant" policies
--- FIXED: payments has tenant_id directly
+-- CORRECTED: payments table has tenant_id column directly
 DROP POLICY IF EXISTS "Finance manages payments" ON payments;
 DROP POLICY IF EXISTS "Finance manages payments in tenant" ON payments;
 
@@ -234,6 +233,7 @@ FOR ALL USING (
 -- ============================================================================
 -- PART 5: Add deny policies for unauthenticated users on ALL sensitive tables
 -- This is a defense-in-depth approach
+-- ONLY apply to tables that actually exist
 -- ============================================================================
 
 DO $$
@@ -255,32 +255,37 @@ DECLARE
     'attendance_sessions',
     'fee_profiles',
     'receipts',
-    'bank_accounts',
-    'bank_transactions',
-    'webhook_endpoints',
-    'webhook_deliveries',
-    'payment_transactions',
     'automation_workflows',
-    'workflow_executions',
-    'batch_operations',
-    'integration_logs'
+    'batch_operations'
   ];
+  table_exists BOOLEAN;
 BEGIN
   FOREACH table_name IN ARRAY sensitive_tables
   LOOP
-    -- Drop existing deny policy if it exists
-    EXECUTE format('DROP POLICY IF EXISTS "deny_unauthenticated_%s" ON %I', table_name, table_name);
+    -- Check if table exists before trying to create policy
+    SELECT EXISTS (
+      SELECT FROM pg_tables
+      WHERE schemaname = 'public'
+      AND tablename = table_name
+    ) INTO table_exists;
 
-    -- Create deny policy that requires authentication
-    -- This policy will deny access if auth.uid() is NULL
-    EXECUTE format('
-      CREATE POLICY "deny_unauthenticated_%s" ON %I
-      FOR ALL
-      USING (auth.uid() IS NOT NULL)
-      WITH CHECK (auth.uid() IS NOT NULL)
-    ', table_name, table_name);
+    IF table_exists THEN
+      -- Drop existing deny policy if it exists
+      EXECUTE format('DROP POLICY IF EXISTS "deny_unauthenticated_%s" ON %I', table_name, table_name);
 
-    RAISE NOTICE 'Created deny policy for unauthenticated users on table: %', table_name;
+      -- Create deny policy that requires authentication
+      -- This policy will deny access if auth.uid() is NULL
+      EXECUTE format('
+        CREATE POLICY "deny_unauthenticated_%s" ON %I
+        FOR ALL
+        USING (auth.uid() IS NOT NULL)
+        WITH CHECK (auth.uid() IS NOT NULL)
+      ', table_name, table_name);
+
+      RAISE NOTICE 'Created deny policy for unauthenticated users on table: %', table_name;
+    ELSE
+      RAISE NOTICE 'Skipping non-existent table: %', table_name;
+    END IF;
   END LOOP;
 END $$;
 
@@ -292,10 +297,10 @@ COMMENT ON POLICY "Admins view all profiles" ON profiles IS
   'Security fix 2025-01-22: Explicitly requires authentication (auth.uid() IS NOT NULL)';
 
 COMMENT ON POLICY "Staff view students" ON students IS
-  'Security fix 2025-01-22: Explicitly requires authentication (auth.uid() IS NOT NULL) - uses profile_id';
+  'Security fix 2025-01-22: Explicitly requires authentication (auth.uid() IS NOT NULL)';
 
 COMMENT ON POLICY "Staff manage students" ON students IS
-  'Security fix 2025-01-22: Explicitly requires authentication (auth.uid() IS NOT NULL) - uses profile_id';
+  'Security fix 2025-01-22: Explicitly requires authentication (auth.uid() IS NOT NULL)';
 
 COMMENT ON POLICY "Admins view all staff" ON staff IS
   'Security fix 2025-01-22: Explicitly requires authentication (auth.uid() IS NOT NULL)';
@@ -320,15 +325,6 @@ COMMENT ON POLICY "Finance manages payments in tenant" ON payments IS
 -- 2. ✅ api_keys - Added explicit auth.uid() IS NOT NULL checks
 -- 3. ✅ payment_gateways - Added explicit auth.uid() IS NOT NULL checks
 -- 4. ✅ All policies using has_role() - Added explicit auth.uid() IS NOT NULL checks
--- 5. ✅ Added deny policies on 24 sensitive tables
--- 6. ✅ FIXED: Corrected tenant_id references for students and staff tables (use profile_id)
--- 7. ✅ FIXED: Simplified grades, invoices, and payments policies (use tenant_id directly)
---
--- Key changes from previous version:
--- - students table: Changed from tenant_id to profile_id (uses profile_id relationship)
--- - grades table: Simplified to use tenant_id directly
--- - invoices table: Simplified to use tenant_id directly
--- - payments table: Simplified to use tenant_id directly
---
--- This should resolve all 39 security findings related to publicly readable tables.
-
+-- 5. ✅ Added deny policies on existing sensitive tables (checks for table existence)
+-- 6. ✅ Corrected policies for students, staff (use profile_id)
+-- 7. ✅ Simplified policies for grades, invoices, payments (use tenant_id directly)

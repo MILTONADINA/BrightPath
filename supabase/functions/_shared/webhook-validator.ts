@@ -239,8 +239,8 @@ export async function processWebhook(
 
     // 5. Store Idempotency Key
     const responseData = { status: "success" };
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await storeIdempotencyKey(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         supabaseClientForIdempotency as any,
       idempotencyKey,
       responseData,

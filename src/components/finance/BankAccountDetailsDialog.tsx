@@ -68,7 +68,7 @@ export function BankAccountDetailsDialog({
       const timestamp = new Date().toISOString().split("T")[0];
       const filename = `bank_transactions_${accountName.replace(/\s+/g, "_")}_${timestamp}`;
 
-      const exportData = transactions.map((txn: BankTransaction) => {
+      const exportData = transactions.map((txn: any) => {
 
         return {
           Date: txn.transaction_date
@@ -129,20 +129,10 @@ export function BankAccountDetailsDialog({
                 <p className="text-lg capitalize">{account.account_type || "N/A"}</p>
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Current Balance</p>
-                <p className="text-2xl font-bold">{formatCurrency(account.balance || 0, account.currency || "KES")}</p>
-              </div>
-              <div>
                 <p className="text-sm font-medium text-muted-foreground">Status</p>
                 <Badge variant={account.is_active ? "default" : "secondary"}>
                   {account.is_active ? "Active" : "Inactive"}
                 </Badge>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Last Sync</p>
-                <p className="text-sm">
-                  {account.last_sync_at ? format(new Date(account.last_sync_at), "MMM dd, yyyy HH:mm") : "Never"}
-                </p>
               </div>
             </div>
 
@@ -180,7 +170,7 @@ export function BankAccountDetailsDialog({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {transactions.map((txn: BankTransaction) => {
+                      {transactions.map((txn: any) => {
 
                         return (
                           <TableRow key={txn.id}>

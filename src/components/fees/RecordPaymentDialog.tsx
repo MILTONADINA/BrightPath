@@ -80,7 +80,7 @@ export function RecordPaymentDialog({
     }
 
     if (formData.amount > balance) {
-      toast.error(`Payment amount cannot exceed balance of ${formatCurrency(balance, profile?.currency || "KES")}`);
+      toast.error(`Payment amount cannot exceed balance of ${formatCurrency(balance, (profile as any)?.currency || "KES")}`);
       return;
     }
 
@@ -151,7 +151,7 @@ export function RecordPaymentDialog({
           await sendSMSAsync({
             tenant_id: profile?.tenant_id || "",
             to: formData.phone_number,
-            message: `Payment Receipt: Invoice ${invoice.invoice_number}, Amount: ${formatCurrency(formData.amount, profile?.currency || "KES")}, Reference: ${paymentRef}`,
+            message: `Payment Receipt: Invoice ${invoice.invoice_number}, Amount: ${formatCurrency(formData.amount, (profile as any)?.currency || "KES")}, Reference: ${paymentRef}`,
           });
           toast.success("SMS receipt sent");
         } catch (error) {
@@ -198,16 +198,16 @@ export function RecordPaymentDialog({
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Total Amount:</span>
-                  <span className="font-medium">{formatCurrency(invoice.total_amount, profile?.currency || "KES")}</span>
+                  <span className="font-medium">{formatCurrency(invoice.total_amount, (profile as any)?.currency || "KES")}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Paid Amount:</span>
-                  <span className="font-medium">{formatCurrency(invoice.paid_amount || 0, profile?.currency || "KES")}</span>
+                  <span className="font-medium">{formatCurrency(invoice.paid_amount || 0, (profile as any)?.currency || "KES")}</span>
                 </div>
                 <Separator />
                 <div className="flex justify-between text-sm font-semibold">
                   <span>Balance Due:</span>
-                  <span className="text-primary">{formatCurrency(balance, profile?.currency || "KES")}</span>
+                  <span className="text-primary">{formatCurrency(balance, (profile as any)?.currency || "KES")}</span>
                 </div>
               </CardContent>
             </Card>
@@ -230,11 +230,11 @@ export function RecordPaymentDialog({
               />
               <div className="flex items-center justify-between text-sm">
                 <p className="text-muted-foreground">
-                  Balance due: {formatCurrency(balance, profile?.currency || "KES")}
+                  Balance due: {formatCurrency(balance, (profile as any)?.currency || "KES")}
                 </p>
                 {isPartialPayment && (
                   <Badge variant="secondary">
-                    Partial payment - {formatCurrency(remainingAfterPayment, profile?.currency || "KES")} remaining
+                    Partial payment - {formatCurrency(remainingAfterPayment, (profile as any)?.currency || "KES")} remaining
                   </Badge>
                 )}
               </div>
@@ -282,7 +282,7 @@ export function RecordPaymentDialog({
             </div>
 
             {/* Phone Number (for SMS receipt) */}
-            {(formData.method === "mpesa" || formData.method === "airtel" || formData.method === "mtn") && (
+            {(formData.method === "mpesa" || formData.method === "airtel_money" || formData.method === "mtn_momo") && (
               <div className="space-y-2">
                 <Label htmlFor="phone_number">Phone Number</Label>
                 <Input

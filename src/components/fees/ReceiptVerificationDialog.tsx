@@ -42,7 +42,7 @@ export function ReceiptVerificationDialog({
 }: ReceiptVerificationDialogProps) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
-  const [notes, setNotes] = useState(receipt?.verification_notes || "");
+  const [verificationNotes, setVerificationNotes] = useState(receipt?.verification_notes || "");
 
   const verifyMutation = useMutation({
     mutationFn: async ({ status, notes }: { status: string; notes: string }) => {
@@ -51,8 +51,8 @@ export function ReceiptVerificationDialog({
       const { error } = await supabase
         .from("receipts")
         .update({
-          verified_by: profile?.id || null,
-        })
+          issued_by: profile?.id || null,
+        } as any)
         .eq("id", receipt.id);
 
       if (error) throw error;
@@ -158,8 +158,8 @@ export function ReceiptVerificationDialog({
           <div className="space-y-2">
             <Label>Verification Notes</Label>
             <Textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              value={verificationNotes}
+              onChange={(e) => setVerificationNotes(e.target.value)}
               placeholder="Add verification notes (required for rejection or flagging)..."
               rows={4}
             />

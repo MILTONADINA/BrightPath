@@ -84,8 +84,8 @@ export default function ComposeMessageDialog() {
         body: values.body,
         priority: values.priority || "normal",
         read: false,
-        tenant_id: profile?.tenant_id || "",
-      });
+        tenant_id: user?.user_metadata?.tenant_id || "",
+      } as any);
       if (error) throw error;
     },
     onSuccess: () => {

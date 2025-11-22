@@ -63,7 +63,24 @@ serve(async (req) => {
         continue;
       }
 
-      const filteredInvoices = overdueInvoices.filter((inv: unknown) => 
+      // Type for overdue invoice from RPC
+      interface OverdueInvoice {
+        invoice_id: string;
+        tenant_id: string;
+        student_id: string;
+        total_amount: number;
+        paid_amount: number;
+        balance: number;
+        due_date: string;
+        days_past_due: number;
+        student_name: string;
+        guardian_phone: string | null;
+        guardian_email: string | null;
+        reminder_count?: number;
+        last_reminder_sent_at?: string;
+      }
+
+      const filteredInvoices = (overdueInvoices as OverdueInvoice[]).filter((inv) =>
         tenantIds.includes(inv.tenant_id)
       );
 
@@ -75,7 +92,7 @@ serve(async (req) => {
         if (invoice.last_reminder_sent_at) {
           const lastSent = new Date(invoice.last_reminder_sent_at);
           const hoursSinceLastReminder = (Date.now() - lastSent.getTime()) / (1000 * 60 * 60);
-          
+
           if (hoursSinceLastReminder < 24) {
             console.log(`Skipping invoice ${invoice.invoice_id} - reminder sent recently`);
             continue;
@@ -84,7 +101,7 @@ serve(async (req) => {
 
         for (const channel of config.channels) {
           const body = `Payment reminder: Invoice #${invoice.invoice_id} is ${invoice.days_past_due} days overdue. Amount due: ${invoice.balance}. Please settle your account.`;
-          
+
           await supabase.from("notifications").insert({
             tenant_id: invoice.tenant_id,
             recipient_id: invoice.student_id,

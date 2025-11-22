@@ -79,8 +79,14 @@ Deno.serve(async (req) => {
 
       if (shouldSendReminder && invoice.organizations) {
         // Send reminder notification
-        const org = invoice.organizations as unknown;
-        
+        interface Organization {
+          name: string;
+          billing_contact_email?: string | null;
+          billing_contact_phone?: string | null;
+        }
+
+        const org = invoice.organizations as Organization;
+
         if (org.billing_contact_email) {
           // Send email reminder with proper template
           await supabase.functions.invoke('send-email', {
@@ -117,10 +123,10 @@ Deno.serve(async (req) => {
           entity_type: 'subscription_invoice',
           entity_id: invoice.id,
           description: `${reminderType} sent for invoice ${invoice.invoice_number}`,
-          metadata: { 
+          metadata: {
             reminder_type: reminderType,
             days_past_due: daysPastDue,
-            invoice_id: invoice.id 
+            invoice_id: invoice.id
           },
         });
 
@@ -136,10 +142,10 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ 
-        success: true, 
+      JSON.stringify({
+        success: true,
         processed: processedInvoices.length,
-        invoices: processedInvoices 
+        invoices: processedInvoices
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

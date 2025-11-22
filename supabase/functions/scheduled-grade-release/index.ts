@@ -14,7 +14,7 @@ serve(withCors(async (req) => {
 
     // Find assessments scheduled for release today
     const today = new Date().toISOString().split("T")[0];
-    
+
     const { data: assessments, error: fetchError } = await supabase
       .from("assessments")
       .select(`
@@ -60,10 +60,21 @@ serve(withCors(async (req) => {
         .eq("class_section_id", assessment.class_section_id);
 
       // Send notifications to parents
-      for (const enrollment of enrollments || []) {
-        const student: unknown = enrollment.students;
+      interface EnrollmentWithStudent {
+        student_id: string;
+        students: {
+          profile_id: string;
+          profiles: {
+            full_name: string;
+            email: string;
+          } | null;
+        } | null;
+      }
+
+      for (const enrollment of (enrollments || []) as EnrollmentWithStudent[]) {
+        const student = enrollment.students;
         const { error: notifError } = await supabase.from("notifications").insert({
-          recipient_id: student?.profile_id,
+          recipient_id: student?.profile_id || null,
           subject: "Grades Released",
           body: `Grades for ${assessment.name} have been released. Please check the parent portal.`,
           channel: "email",

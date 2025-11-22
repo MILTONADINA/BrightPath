@@ -46,14 +46,14 @@ All enums must be created before tables that reference them:
 ```sql
 -- App Roles
 CREATE TYPE app_role AS ENUM (
-  'vendor', 'platform_admin', 'owner', 'admin', 'principal', 
-  'exam_officer', 'finance', 'hod', 'teacher', 'parent', 
+  'vendor', 'platform_admin', 'owner', 'admin', 'principal',
+  'exam_officer', 'finance', 'hod', 'teacher', 'parent',
   'student', 'school_admin'
 );
 
 -- Assessment Status
 CREATE TYPE assessment_status AS ENUM (
-  'draft', 'published', 'submitted', 'verified', 'released', 
+  'draft', 'published', 'submitted', 'verified', 'released',
   'hod_verified', 'exam_verified'
 );
 
@@ -63,7 +63,7 @@ CREATE TYPE billing_cycle AS ENUM ('weekly', 'monthly', 'yearly');
 
 -- Delegation Permissions
 CREATE TYPE delegation_permission AS ENUM (
-  'verify_grades', 'approve_courses', 'send_communications', 
+  'verify_grades', 'approve_courses', 'send_communications',
   'view_reports', 'manage_staff'
 );
 
@@ -72,7 +72,7 @@ CREATE TYPE feature_type AS ENUM ('capability', 'parameter', 'addon');
 
 -- Institution Levels
 CREATE TYPE institution_level AS ENUM (
-  'preschool', 'primary', 'secondary', 'tertiary', 'vocational', 
+  'preschool', 'primary', 'secondary', 'tertiary', 'vocational',
   'tvet', 'university'
 );
 
@@ -99,7 +99,7 @@ CREATE TYPE plan_status AS ENUM ('active', 'archived', 'draft');
 
 -- Plan Tiers
 CREATE TYPE plan_tier AS ENUM (
-  'free', 'basic', 'standard', 'advanced', 'starter', 'growth', 
+  'free', 'basic', 'standard', 'advanced', 'starter', 'growth',
   'enterprise', 'custom'
 );
 
@@ -699,12 +699,12 @@ DECLARE
 BEGIN
   -- Get current user ID
   v_user_id := auth.uid();
-  
+
   -- Create organization
   INSERT INTO public.organizations (name, currency)
   VALUES (p_school_name, p_currency)
   RETURNING id INTO v_org_id;
-  
+
   -- Create tenant
   INSERT INTO public.tenants (
     organization_id, name, country_code, currency, institution_level
@@ -713,20 +713,20 @@ BEGIN
     v_org_id, p_school_name, p_country_code, p_currency, p_school_type::institution_level
   )
   RETURNING id INTO v_tenant_id;
-  
+
   -- Create school
   INSERT INTO public.schools (tenant_id, name, type)
   VALUES (v_tenant_id, p_school_name, p_school_type)
   RETURNING id INTO v_school_id;
-  
+
   -- Create profile
   INSERT INTO public.profiles (id, tenant_id, school_id, full_name, email)
   VALUES (v_user_id, v_tenant_id, v_school_id, p_full_name, p_email);
-  
+
   -- Assign owner role
   INSERT INTO public.user_roles (user_id, tenant_id, school_id, role)
   VALUES (v_user_id, v_tenant_id, v_school_id, 'owner');
-  
+
   RETURN QUERY SELECT v_tenant_id, v_school_id;
 END;
 $$;
@@ -748,7 +748,7 @@ DECLARE
 BEGIN
   -- Get next sequence value
   SELECT nextval('receipt_number_seq') INTO v_next_val;
-  
+
   -- Format as REC-YYYYMMDD-XXXXX
   RETURN 'REC-' || TO_CHAR(NOW(), 'YYYYMMDD') || '-' || LPAD(v_next_val::TEXT, 5, '0');
 END;
@@ -938,7 +938,7 @@ For complete table definitions, see:
 
 ---
 
-**Document Version:** 1.0  
-**Last Updated:** January 22, 2025  
+**Document Version:** 1.0
+**Last Updated:** January 22, 2025
 **Status:** Production Ready
 

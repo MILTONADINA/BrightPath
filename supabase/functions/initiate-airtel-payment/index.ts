@@ -57,7 +57,7 @@ serve(async (req) => {
 
     // Check for duplicate idempotency key
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { exists, response } = await checkIdempotencyKey(supabase as any, idempotencyKey);
+    const { exists, response } = await checkIdempotencyKey(supabase, idempotencyKey);
     if (exists) {
       return new Response(JSON.stringify(response), {
         status: 409,
@@ -181,7 +181,7 @@ serve(async (req) => {
 
     // Store idempotency key with response
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await storeIdempotencyKey(supabase as any, idempotencyKey, successResponse);
+      await storeIdempotencyKey(supabase, idempotencyKey, successResponse);
 
     return new Response(
       JSON.stringify(successResponse),

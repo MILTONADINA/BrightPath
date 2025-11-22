@@ -188,7 +188,8 @@ export async function processWebhook(
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     ) as SupabaseClient<{ idempotency_keys: unknown }>;
 
-    const idempotencyResult = await checkIdempotencyKey(supabaseClientForIdempotency, idempotencyKey);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const idempotencyResult = await checkIdempotencyKey(supabaseClientForIdempotency as any, idempotencyKey);
     if (idempotencyResult.exists) {
       // Return cached response if available
       if (idempotencyResult.response) {
@@ -238,8 +239,9 @@ export async function processWebhook(
 
     // 5. Store Idempotency Key
     const responseData = { status: "success" };
-    await storeIdempotencyKey(
-      supabaseClientForIdempotency,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await storeIdempotencyKey(
+        supabaseClientForIdempotency as any,
       idempotencyKey,
       responseData,
       "completed"

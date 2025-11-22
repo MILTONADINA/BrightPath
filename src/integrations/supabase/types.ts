@@ -761,6 +761,7 @@ export type Database = {
         Row: {
           account_name: string
           account_number: string
+          account_type: string | null
           bank_name: string
           branch: string | null
           created_at: string | null
@@ -776,6 +777,7 @@ export type Database = {
         Insert: {
           account_name: string
           account_number: string
+          account_type?: string | null
           bank_name: string
           branch?: string | null
           created_at?: string | null
@@ -791,6 +793,7 @@ export type Database = {
         Update: {
           account_name?: string
           account_number?: string
+          account_type?: string | null
           bank_name?: string
           branch?: string | null
           created_at?: string | null
@@ -2841,6 +2844,7 @@ export type Database = {
           id: string
           invoice_number: string
           last_reminder_sent_at: string | null
+          metadata: Json | null
           notes: string | null
           paid_amount: number | null
           reminder_count: number | null
@@ -2859,6 +2863,7 @@ export type Database = {
           id?: string
           invoice_number: string
           last_reminder_sent_at?: string | null
+          metadata?: Json | null
           notes?: string | null
           paid_amount?: number | null
           reminder_count?: number | null
@@ -2877,6 +2882,7 @@ export type Database = {
           id?: string
           invoice_number?: string
           last_reminder_sent_at?: string | null
+          metadata?: Json | null
           notes?: string | null
           paid_amount?: number | null
           reminder_count?: number | null
@@ -4720,6 +4726,7 @@ export type Database = {
           address: string | null
           avatar_url: string | null
           created_at: string
+          currency: string | null
           date_of_birth: string | null
           email: string
           full_name: string
@@ -4738,6 +4745,7 @@ export type Database = {
           address?: string | null
           avatar_url?: string | null
           created_at?: string
+          currency?: string | null
           date_of_birth?: string | null
           email: string
           full_name: string
@@ -4756,6 +4764,7 @@ export type Database = {
           address?: string | null
           avatar_url?: string | null
           created_at?: string
+          currency?: string | null
           date_of_birth?: string | null
           email?: string
           full_name?: string
@@ -7568,6 +7577,16 @@ export type Database = {
         | "cash"
         | "card"
         | "bank_transfer"
+      payment_method_enum:
+        | "mpesa"
+        | "airtel_money"
+        | "airtel"
+        | "mtn_momo"
+        | "mtn"
+        | "stripe"
+        | "card"
+        | "cash"
+        | "bank_transfer"
       payment_status: "pending" | "completed" | "failed" | "refunded"
       plan_status: "active" | "archived" | "draft"
       plan_tier:
@@ -7771,6 +7790,17 @@ export const Constants = {
         "airtel_money",
         "cash",
         "card",
+        "bank_transfer",
+      ],
+      payment_method_enum: [
+        "mpesa",
+        "airtel_money",
+        "airtel",
+        "mtn_momo",
+        "mtn",
+        "stripe",
+        "card",
+        "cash",
         "bank_transfer",
       ],
       payment_status: ["pending", "completed", "failed", "refunded"],

@@ -112,18 +112,18 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
 
         // Create notification records first
         const notifications = profiles?.map(recipientProfile => ({
-          recipient_id: recipientProfile.id,
+          user_id: recipientProfile.id,
           sender_id: profile?.id,
-          subject,
+          notification_type: "whatsapp",
           body,
           channel: "whatsapp",
           status: "pending",
-          tenant_id: profile?.tenant_id,
+          tenant_id: profile?.tenant_id!,
         })) || [];
 
         const { data: insertedNotifications } = await supabase
           .from("notifications")
-          .insert(notifications)
+          .insert(notifications as any)
           .select("id");
 
         // Send WhatsApp messages
@@ -150,11 +150,13 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         // Email - create notifications
         const promises = recipientIds.map(async (recipientId) => {
           const { error } = await supabase.from("notifications").insert({
-            recipient_id: recipientId,
+            user_id: recipientId,
             body,
             channel,
-            subject,
-          });
+            notification_type: "message",
+            status: "sent",
+            tenant_id: profile?.tenant_id!,
+          } as any);
           if (error) throw error;
         });
 

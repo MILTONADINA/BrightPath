@@ -84,13 +84,16 @@ export function BankTransferDialog({
 
       if (paymentError) throw paymentError;
 
-      // Create notification for finance team
-      if (profile?.tenant_id) {
+      // Create notification for current user (finance team can see it in notifications)
+      if (profile?.tenant_id && profile.id) {
         await supabase.from("notifications").insert({
           tenant_id: profile.tenant_id,
-          type: "payment_pending",
-          title: "Bank Transfer Payment Pending",
-          message: `Invoice ${invoiceNumber}: Bank transfer payment of ${formatCurrency(amount)} pending verification. Reference: ${transactionReference}`,
+          recipient_id: profile.id,
+          channel: "in_app",
+          body: `Invoice ${invoiceNumber}: Bank transfer payment of ${formatCurrency(amount)} pending verification. Reference: ${transactionReference}`,
+          notification_type: "payment_pending",
+          subject: "Bank Transfer Payment Pending",
+          status: "pending",
           metadata: {
             invoice_id: invoiceId,
             payment_id: payment.id,

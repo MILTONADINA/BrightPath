@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle, RefreshCw, ArrowLeft, ExternalLink } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { getUserFriendlyError, type UserFriendlyError } from "@/lib/error-messages";
+import { getUserFriendlyError } from "@/lib/error-messages";
 import { cn } from "@/lib/utils";
 
 interface ErrorDisplayProps {

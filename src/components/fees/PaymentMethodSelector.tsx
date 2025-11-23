@@ -23,6 +23,8 @@ interface PaymentMethodSelectorProps {
   tenantSettings?: {
     mpesaEnabled?: boolean;
     stripeEnabled?: boolean;
+    airtelEnabled?: boolean;
+    mtnEnabled?: boolean;
   };
 }
 

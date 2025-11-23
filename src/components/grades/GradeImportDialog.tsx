@@ -76,11 +76,11 @@ export function GradeImportDialog({
   };
 
   const validateGrades = (data: unknown[]): ValidationResult => {
-    const errors: ImportError[] = [];
-    const warnings: ImportError[] = [];
-    const validData: unknown[] = [];
-
-    data.forEach((row: unknown, index) => {
+     const errors: ImportError[] = [];
+     const warnings: ImportError[] = [];
+     const validData: unknown[] = [];
+ 
+     data.forEach((row: any, index) => {
       const rowNumber = index + 2; // +2 because Excel rows start at 1 and we have header
 
       // Clean and validate admission number

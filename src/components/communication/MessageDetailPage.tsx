@@ -65,7 +65,7 @@ export function MessageDetailPage() {
     );
   }
 
-  const creator = message.profiles as { full_name: string } | null;
+  const creator = message.profiles as unknown as { full_name: string } | null;
 
   return (
     <DashboardLayout>

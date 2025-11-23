@@ -42,7 +42,7 @@ export function MessageDeliveryStatus({ messageId, channel }: MessageDeliverySta
     queryKey: ["message-delivery", messageId],
     queryFn: async () => {
       // Get the original message/broadcast
-      const { data: broadcast } = await supabase
+      const { data: _broadcast } = await supabase
         .from("broadcast_logs")
         .select("message_preview, recipient_count")
         .eq("id", messageId)

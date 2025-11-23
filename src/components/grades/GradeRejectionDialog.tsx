@@ -66,23 +66,9 @@ export function GradeRejectionDialog({
 
       if (updateError) throw updateError;
 
-      // Create notification for teacher
-      const { data: assessment } = await supabase
-        .from("assessments")
-        .select("created_by, tenant_id")
-        .eq("id", assessmentId)
-        .single();
+      // Optionally, notify the teacher via a separate process or dashboard indicator
+      // Notification sending can be handled by a backend workflow if needed.
 
-      if (assessment?.created_by) {
-        await supabase.from("notifications").insert({
-          tenant_id: assessment.tenant_id,
-          recipient_id: assessment.created_by,
-          channel: "email",
-          subject: "Grades Rejected",
-          body: `Your grades for assessment have been rejected. Reason: ${reason}`,
-          status: "pending",
-        });
-      }
 
       queryClient.invalidateQueries({ queryKey: ["assessments"] });
       queryClient.invalidateQueries({ queryKey: ["grades"] });

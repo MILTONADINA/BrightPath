@@ -28,7 +28,7 @@ import { Invoice } from "@/types/common";
 import { PaymentMethodSelector, PaymentMethod } from "./PaymentMethodSelector";
 import type { PaymentMethod as DbPaymentMethod } from "@/types/supabase-helpers";
 import { toast } from "sonner";
-import { FileText, Mail, Smartphone, Download } from "lucide-react";
+import { FileText, Mail, Smartphone } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { DuplicatePaymentDetector } from "./DuplicatePaymentDetector";
 

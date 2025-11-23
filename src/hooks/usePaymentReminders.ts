@@ -1,16 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
-interface InvoiceWithTerms {
-  term_id: string;
-  terms: {
-    tenant_id: string;
-  } | null;
-}
 
 export function usePaymentReminders() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const sendReminder = useMutation({
     mutationFn: async ({ invoiceId, method }: { invoiceId: string; method: string }) => {
@@ -47,18 +43,10 @@ export function usePaymentReminders() {
       reminderType?: string;
       daysOffset?: number;
     }) => {
-      // Get tenant_id from the invoice
-      const { data: invoice } = await supabase
-        .from("invoices")
-        .select("term_id, terms(tenant_id)")
-        .eq("id", invoiceId)
-        .maybeSingle();
-
-      if (!invoice) throw new Error("Invoice not found");
-
-      const typedInvoice = invoice as InvoiceWithTerms;
-      const tenantId = typedInvoice.terms?.tenant_id;
-      if (!tenantId) throw new Error("Tenant ID not found");
+      const tenantId = profile?.tenant_id;
+      if (!tenantId) {
+        throw new Error("Tenant context not available");
+      }
 
       const { data, error } = await supabase
         .from("reminder_schedule")

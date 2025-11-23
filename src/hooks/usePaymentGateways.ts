@@ -54,7 +54,7 @@ export function usePaymentGateways() {
       config: unknown;
       is_test_mode?: boolean;
     }) => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("payment_gateways")
         .upsert({
           provider: params.provider,

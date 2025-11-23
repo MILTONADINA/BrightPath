@@ -44,7 +44,7 @@ export function usePWAInstall() {
     };
 
     try {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from("pwa_installations")
         .insert({
           user_id: profile?.id || null,

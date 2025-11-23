@@ -31,7 +31,7 @@ export function usePaymentPlans(studentId?: string) {
   const { data: plans, isLoading } = useQuery({
     queryKey: ["payment-plans", studentId, profile?.tenant_id],
     queryFn: async () => {
-      let query = supabase
+      let query = (supabase as any)
         .from("payment_plans")
         .select("id, tenant_id, student_id, invoice_id, total_amount, installment_amount, frequency, start_date, num_installments, installments_paid, status, created_at")
         .eq("tenant_id", profile?.tenant_id ?? "")
@@ -50,7 +50,7 @@ export function usePaymentPlans(studentId?: string) {
 
   const createMutation = useMutation({
     mutationFn: async (planData: Omit<PaymentPlan, 'id' | 'created_at' | 'tenant_id' | 'installments_paid' | 'status'>) => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("payment_plans")
         .insert({
           ...planData,
@@ -80,13 +80,14 @@ export function usePaymentPlans(studentId?: string) {
 
   const recordPaymentMutation = useMutation({
     mutationFn: async ({ planId, amount }: { planId: string; amount: number }) => {
+      void amount;
       const plan = plans?.find(p => p.id === planId);
       if (!plan) throw new Error("Plan not found");
 
       const newInstallmentsPaid = plan.installments_paid + 1;
       const newStatus = newInstallmentsPaid >= plan.num_installments ? 'completed' : 'active';
 
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from("payment_plans")
         .update({
           installments_paid: newInstallmentsPaid,

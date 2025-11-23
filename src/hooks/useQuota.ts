@@ -9,7 +9,6 @@ import {
   checkQuotaAvailable,
   getCurrentUsage,
   checkAndIncrementQuota,
-  QuotaStatus
 } from "@/lib/entitlements/quotaService";
 import { useToast } from "@/hooks/use-toast";
 

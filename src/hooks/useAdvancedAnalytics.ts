@@ -731,7 +731,8 @@ export function useAdvancedAnalytics() {
           })
         );
 
-        const validRankings = rankings.filter((r): r is StudentRanking => r !== null);
+        const validRankings = rankings
+          .filter((r): r is NonNullable<(typeof rankings)[number]> => r !== null) as StudentRanking[];
         validRankings.sort((a, b) => (b?.score || 0) - (a?.score || 0));
         validRankings.forEach((ranking, index) => {
           ranking.rank = index + 1;

@@ -67,7 +67,7 @@ const STEP_TO_FEATURE_MAP: Record<string, OnboardingPromptConfig> = {
 };
 
 export function useOnboardingPrompts() {
-  const { profile, user } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [promptOpen, setPromptOpen] = useState(false);
   const [currentPrompt, setCurrentPrompt] = useState<OnboardingPromptConfig | null>(null);
@@ -89,7 +89,7 @@ export function useOnboardingPrompts() {
   });
 
   const skippedSteps = useMemo(
-    () => (onboardingState?.skipped_steps as SkippedStep[]) || [],
+    () => ((onboardingState?.skipped_steps as unknown as SkippedStep[]) || []),
     [onboardingState?.skipped_steps]
   );
 

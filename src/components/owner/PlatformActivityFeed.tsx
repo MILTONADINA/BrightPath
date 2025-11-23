@@ -112,7 +112,7 @@ export function PlatformActivityFeed() {
                           {formatDistanceToNow(new Date(activity.created_at), { addSuffix: true })}
                         </span>
                       </div>
-                      {activity.metadata?.description && typeof (activity.metadata as any).description === 'string' && (
+                      {activity.metadata && (activity.metadata as any).description && typeof (activity.metadata as any).description === 'string' && (
                         <p className="text-sm text-muted-foreground">
                           {(activity.metadata as any).description}
                         </p>

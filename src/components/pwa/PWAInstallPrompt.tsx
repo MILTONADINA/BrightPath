@@ -25,7 +25,7 @@ export function PWAInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [dismissCount, setDismissCount] = useState(0);
-  const [lastDismissTime, setLastDismissTime] = useState<number | null>(null);
+  
   const promptShownRef = useRef(false);
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
 
@@ -41,17 +41,18 @@ export function PWAInstallPrompt() {
 
     let shouldShowPrompt = true;
 
+    let dismissCountNumber = 0;
     if (storedDismissCount) {
-      setDismissCount(parseInt(storedDismissCount, 10));
+      dismissCountNumber = parseInt(storedDismissCount, 10);
+      setDismissCount(dismissCountNumber);
     }
 
     if (storedLastDismiss) {
       const lastDismiss = parseInt(storedLastDismiss, 10);
-      setLastDismissTime(lastDismiss);
 
       // Show again after 24 hours or if dismissed less than 3 times
       const hoursSinceDismiss = (Date.now() - lastDismiss) / (1000 * 60 * 60);
-      if (parseInt(storedDismissCount, 10) < 3 && hoursSinceDismiss < 24) {
+      if (dismissCountNumber < 3 && hoursSinceDismiss < 24) {
         shouldShowPrompt = false; // Don't show yet
       }
     }

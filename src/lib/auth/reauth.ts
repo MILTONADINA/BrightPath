@@ -110,7 +110,7 @@ export async function logSensitiveAction(
   actionType: 'view' | 'modify',
   entityType: string,
   entityId: string | null,
-  reauthCompleted: boolean
+  _reauthCompleted: boolean
 ): Promise<void> {
   try {
     const { data: { user } } = await supabase.auth.getUser();
@@ -120,19 +120,18 @@ export async function logSensitiveAction(
       .from('profiles')
       .select('tenant_id')
       .eq('id', userId)
-      .single();
+      .maybeSingle();
 
     if (!profile) return;
 
-    await (supabase as Record<string, unknown>)
-      .from('sensitive_action_log')
+    await supabase
+      .from('audit_logs')
       .insert({
         tenant_id: profile.tenant_id,
         user_id: userId,
-        action_type: actionType,
+        action: actionType,
         entity_type: entityType,
         entity_id: entityId,
-        last_reauth_at: new Date().toISOString(),
         reauth_method: 'password'
       });
   } catch (error) {

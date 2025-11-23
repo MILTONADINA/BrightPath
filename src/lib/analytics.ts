@@ -120,6 +120,10 @@ class AnalyticsService {
     );
   }
 
+  async trackPerformance(label: string, duration: number) {
+    await this.trackEvent("performance.metric", { label, duration_ms: duration });
+  }
+
   // Integration test events
   async trackIntegrationTestStarted(integrationType: string, correlationId: string) {
     await this.trackEvent(

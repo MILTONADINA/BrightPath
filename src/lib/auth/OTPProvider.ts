@@ -66,13 +66,13 @@ export class AfricasTalkingOTPProvider implements OTPProvider {
     }
   }
 
-  async verifyOTP(phoneNumber: string, code: string): Promise<{ success: boolean; error?: string }> {
+  async verifyOTP(_phoneNumber: string, _code: string): Promise<{ success: boolean; error?: string }> {
     // For Africa's Talking, verification is handled by comparing the sent code
     // This would typically be done server-side with stored OTP codes
     return Promise.resolve({ success: true });
   }
 
-  async getStatus(messageId: string): Promise<{ status: string; error?: string }> {
+  async getStatus(_messageId: string): Promise<{ status: string; error?: string }> {
     // Implement status checking if needed
     return Promise.resolve({ status: "delivered" });
   }
@@ -129,11 +129,11 @@ export class InfobipOTPProvider implements OTPProvider {
     }
   }
 
-  async verifyOTP(phoneNumber: string, code: string): Promise<{ success: boolean; error?: string }> {
+  async verifyOTP(_phoneNumber: string, _code: string): Promise<{ success: boolean; error?: string }> {
     return Promise.resolve({ success: true });
   }
 
-  async getStatus(messageId: string): Promise<{ status: string; error?: string }> {
+  async getStatus(_messageId: string): Promise<{ status: string; error?: string }> {
     return Promise.resolve({ status: "delivered" });
   }
 }

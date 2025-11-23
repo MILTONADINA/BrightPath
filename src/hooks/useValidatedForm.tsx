@@ -121,18 +121,18 @@ export function FieldError({ error, id }: { error?: string; id?: string }) {
 /**
  * Helper to get input props for validated fields
  */
-export function getValidatedInputProps<T>(
+export function getValidatedInputProps<T extends Record<string, any>>(
   field: keyof T,
   form: ReturnType<typeof useValidatedForm<T>>
 ) {
   // Ensure value is always a string to prevent controlled/uncontrolled switching
-  const fieldValue = form.values[field];
+  const fieldValue = form.values[field as string];
   const value = fieldValue != null ? String(fieldValue) : "";
 
   return {
     value,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      form.handleChange(field, e.target.value);
+      form.handleChange(field, e.target.value as any);
     },
     error: form.hasError(field),
     "aria-invalid": form.hasError(field),

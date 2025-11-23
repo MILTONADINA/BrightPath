@@ -5647,6 +5647,73 @@ export type Database = {
           },
         ]
       }
+      report_templates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          organization_id: string | null
+          template_data: Json
+          template_type: string
+          tenant_id: string
+          updated_at: string
+          variables: Json | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          organization_id?: string | null
+          template_data?: Json
+          template_type: string
+          tenant_id: string
+          updated_at?: string
+          variables?: Json | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          organization_id?: string | null
+          template_data?: Json
+          template_type?: string
+          tenant_id?: string
+          updated_at?: string
+          variables?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "report_templates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       role_descriptions: {
         Row: {
           created_at: string
@@ -6307,6 +6374,67 @@ export type Database = {
           },
         ]
       }
+      subscription_assignments: {
+        Row: {
+          assigned_at: string | null
+          assigned_by: string | null
+          created_at: string
+          id: string
+          institution_id: string
+          notes: string | null
+          organization_id: string
+          status: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_at?: string | null
+          assigned_by?: string | null
+          created_at?: string
+          id?: string
+          institution_id: string
+          notes?: string | null
+          organization_id: string
+          status?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_at?: string | null
+          assigned_by?: string | null
+          created_at?: string
+          id?: string
+          institution_id?: string
+          notes?: string | null
+          organization_id?: string
+          status?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_assignments_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_assignments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_assignments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscription_invoices: {
         Row: {
           billing_period_end: string
@@ -6619,6 +6747,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "system_health_metrics_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      system_metrics: {
+        Row: {
+          created_at: string
+          id: string
+          metadata: Json | null
+          metric_type: string
+          recorded_at: string
+          tenant_id: string | null
+          unit: string
+          value: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          metric_type: string
+          recorded_at?: string
+          tenant_id?: string | null
+          unit?: string
+          value: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          metric_type?: string
+          recorded_at?: string
+          tenant_id?: string | null
+          unit?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_metrics_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -6992,6 +7161,8 @@ export type Database = {
           created_at: string
           currency: string
           custom_domain: string | null
+          default_passing_percentage: number | null
+          grading_system: Json | null
           id: string
           institution_level:
             | Database["public"]["Enums"]["institution_level"]
@@ -7016,6 +7187,8 @@ export type Database = {
           created_at?: string
           currency?: string
           custom_domain?: string | null
+          default_passing_percentage?: number | null
+          grading_system?: Json | null
           id?: string
           institution_level?:
             | Database["public"]["Enums"]["institution_level"]
@@ -7040,6 +7213,8 @@ export type Database = {
           created_at?: string
           currency?: string
           custom_domain?: string | null
+          default_passing_percentage?: number | null
+          grading_system?: Json | null
           id?: string
           institution_level?:
             | Database["public"]["Enums"]["institution_level"]
@@ -7131,6 +7306,7 @@ export type Database = {
           room: string | null
           start_time: string
           teacher_id: string | null
+          tenant_id: string
           term_id: string
         }
         Insert: {
@@ -7143,6 +7319,7 @@ export type Database = {
           room?: string | null
           start_time: string
           teacher_id?: string | null
+          tenant_id: string
           term_id: string
         }
         Update: {
@@ -7155,6 +7332,7 @@ export type Database = {
           room?: string | null
           start_time?: string
           teacher_id?: string | null
+          tenant_id?: string
           term_id?: string
         }
         Relationships: [
@@ -7177,6 +7355,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timetable_slots_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
           {

@@ -128,8 +128,6 @@ export function useAccessibility() {
         const { error } = await supabase
           .from("user_accessibility_preferences")
           .upsert({
-            user_id: profile.id,
-            tenant_id: profile.tenant_id || "",
             ...newPrefs,
           });
 

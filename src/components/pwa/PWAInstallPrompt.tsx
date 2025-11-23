@@ -25,7 +25,7 @@ export function PWAInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [dismissCount, setDismissCount] = useState(0);
-  const [lastDismissTime, setLastDismissTime] = useState(0);
+  // lastDismissTime is persisted via localStorage; no in-memory state needed
   
   const promptShownRef = useRef(false);
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
@@ -123,7 +123,6 @@ export function PWAInstallPrompt() {
   const handleDismiss = () => {
     const newCount = dismissCount + 1;
     setDismissCount(newCount);
-    setLastDismissTime(Date.now());
     setShowPrompt(false);
 
     // Clear the deferred prompt - browser will show it again on next beforeinstallprompt event

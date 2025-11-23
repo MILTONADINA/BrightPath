@@ -195,7 +195,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           ? JSON.parse((countryPreset as any).currency)
           : (countryPreset as any).currency;
         const currencyObj = currencyData as { code?: string } | null;
-        const currencyCode = currencyObj?.code || "KES";
+        const currencyCode = (currencyObj as any)?.code || "KES";
 
         // Extract country code from preset ID (ID is the ISO country code)
         const countryCode = (countryPreset as any).id || "KE";

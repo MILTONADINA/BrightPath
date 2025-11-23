@@ -6,8 +6,6 @@ import type {
   StudentRanking,
   StudentAtRisk,
   ClassPerformance,
-  FeeCollectionAnalytics,
-  StudentEngagement,
   ClassComparison,
 } from "@/types/analytics";
 
@@ -490,21 +488,21 @@ export function useStudentsAtRisk() {
             admissionNumber: student.admission_number || "N/A",
             class: student.enrollments?.[0]?.class_sections?.name || "Unknown",
             riskScore: Math.min(100, riskScore),
-            riskLevel: riskScore >= 70 ? "high" : riskScore >= 50 ? "medium" : "low",
+            riskLevel: (riskScore >= 70 ? "high" : riskScore >= 50 ? "medium" : "low") as StudentAtRisk["riskLevel"],
             reasons,
             averageGrade: Math.round(avgScore),
             attendanceRate: Math.round(attendanceRate),
             interventions: reasons.map(r => {
-              if (r.includes("academic")) return "Academic tutoring";
-              if (r.includes("attendance")) return "Parent meeting";
-              if (r.includes("Declining")) return "Counseling session";
-              return "Monitoring";
+              if (r.includes("academic")) return "Academic tutoring" as const;
+              if (r.includes("attendance")) return "Parent meeting" as const;
+              if (r.includes("Declining")) return "Counseling session" as const;
+              return "Monitoring" as const;
             }),
-          };
+          } as StudentAtRisk;
         })
       );
 
-      return atRiskStudents.filter((s): s is NonNullable<typeof s> => s !== null).sort((a, b) => b.riskScore - a.riskScore);
+      return atRiskStudents.filter((s): s is NonNullable<typeof s> => s !== null).sort((a, b) => b!.riskScore - a!.riskScore) as unknown as StudentAtRisk[];
     },
     enabled: !!profile?.tenant_id,
   });

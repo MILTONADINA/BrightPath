@@ -28,7 +28,7 @@ export function useMFA() {
     queryFn: async () => {
       if (!user?.id) return [];
 
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("user_mfa")
         .select("id, user_id, method, is_verified, created_at, verified_at, last_used_at")
         .eq("user_id", user.id);
@@ -46,7 +46,7 @@ export function useMFA() {
       // Generate secret for TOTP
       const secret = method === 'totp' ? generateTOTPSecret() : undefined;
 
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("user_mfa")
         .insert({
           user_id: user.id,
@@ -77,9 +77,9 @@ export function useMFA() {
   });
 
   const verifyMutation = useMutation({
-    mutationFn: async ({ id, code }: { id: string; code: string }) => {
+    mutationFn: async ({ id }: { id: string; code: string }) => {
       // In production, verify code against secret server-side
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from("user_mfa")
         .update({
           is_verified: true,
@@ -107,7 +107,7 @@ export function useMFA() {
 
   const removeMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from("user_mfa")
         .delete()
         .eq("id", id);

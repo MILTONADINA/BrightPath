@@ -36,7 +36,7 @@ export function useOfflinePacks(classSectionId?: string) {
   const { data: packs, isLoading } = useQuery({
     queryKey: ["offline-packs", classSectionId, profile?.tenant_id],
     queryFn: async () => {
-      let query = supabase
+      let query = (supabase as any)
         .from("offline_packs")
         .select("id, tenant_id, school_id, name, description, course_id, department_id, class_section_id, term_id, manifest, size_bytes, file_count, version, is_published, published_at, download_count, created_at")
         .eq("tenant_id", profile?.tenant_id ?? "")
@@ -56,7 +56,7 @@ export function useOfflinePacks(classSectionId?: string) {
 
   const createMutation = useMutation({
     mutationFn: async (packData: Omit<OfflinePack, 'id' | 'created_at' | 'tenant_id' | 'download_count' | 'version'>) => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("offline_packs")
         .insert({
           ...packData,
@@ -86,7 +86,7 @@ export function useOfflinePacks(classSectionId?: string) {
 
   const downloadMutation = useMutation({
     mutationFn: async ({ packId, deviceInfo }: { packId: string; deviceInfo: Record<string, unknown> }) => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("offline_pack_downloads")
         .insert({
           pack_id: packId,
@@ -99,7 +99,7 @@ export function useOfflinePacks(classSectionId?: string) {
       if (error) throw error;
 
       // Increment download count
-      await supabase.rpc("increment_pack_downloads", { pack_id: packId });
+      await (supabase as any).rpc("increment_pack_downloads", { pack_id: packId });
 
       return data;
     },

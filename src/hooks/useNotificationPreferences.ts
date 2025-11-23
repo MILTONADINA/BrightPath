@@ -55,7 +55,7 @@ export function useUpdateNotificationPreferences() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      const { error } = await (supabase as Record<string, unknown>)
+      const { error } = await (supabase as any)
         .from("system_settings")
         .upsert({
           setting_key: "notification_preferences",

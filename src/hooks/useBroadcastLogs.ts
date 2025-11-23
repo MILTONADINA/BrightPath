@@ -77,10 +77,10 @@ export function useBroadcastLogs() {
           .from("broadcast_logs")
           .insert({
             message_id: `MSG-${Date.now()}`,
-            broadcast_type: params.broadcastType,
-            template_id: params.templateId,
-            message_preview: params.subject || params.content.substring(0, 100),
-            recipient_count: params.recipientCount,
+            broadcast_type: broadcastData.broadcastType,
+            template_id: broadcastData.templateId,
+            message_preview: broadcastData.subject || broadcastData.content.substring(0, 100),
+            recipient_count: broadcastData.recipientCount,
             status: 'sent' as const,
             tenant_id: profile.tenant_id,
             created_by: profile.id,

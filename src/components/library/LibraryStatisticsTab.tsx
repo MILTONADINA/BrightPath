@@ -28,13 +28,21 @@ export function LibraryStatisticsTab() {
       // Get total books
       const { data: books } = await supabase
         .from("library_books")
-        .select("id, status")
+        .select("id")
         .eq("school_id", profile.school_id);
 
       const typedBooks = (books || []) as LibraryBook[];
       const totalBooks = typedBooks.length;
-      const availableBooks = typedBooks.filter((b) => b.status === 'available').length;
-      const issuedBooks = typedBooks.filter((b) => b.status === 'issued').length;
+      
+      // Count issued books from transactions
+      const { data: issuedTransactions } = await supabase
+        .from("library_transactions")
+        .select("id")
+        .eq("school_id", profile.school_id)
+        .eq("status", "issued");
+      
+      const issuedBooks = issuedTransactions?.length || 0;
+      const availableBooks = totalBooks - issuedBooks;
 
       // Get transactions stats - MUST filter by school_id for security
       const { data: transactions } = await supabase

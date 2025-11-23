@@ -209,7 +209,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
       setIsTesting(true);
       try {
         const { error } = await supabase.auth.signInWithOAuth({
-          provider: oauthFormData.provider as "google" | "microsoft",
+          provider: oauthFormData.provider as any,
           options: {
             redirectTo: `${window.location.origin}/auth/callback`,
             skipBrowserRedirect: false,
@@ -231,7 +231,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
     }
   };
 
-  const SUPABASE_URL = (typeof Deno !== "undefined" && Deno.env?.get("SUPABASE_URL")) || import.meta.env.VITE_SUPABASE_URL || "";
+  const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "";
   const callbackUrl = `${SUPABASE_URL.replace('/rest/v1', '')}/auth/v1/callback`;
 
   return (

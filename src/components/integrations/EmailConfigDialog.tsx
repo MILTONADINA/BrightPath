@@ -17,7 +17,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { AlertCircle, CheckCircle, Loader2, Mail, Info } from "lucide-react";
+import { CheckCircle, Loader2, Mail, Info } from "lucide-react";
 
 interface EmailConfigDialogProps {
   open: boolean;
@@ -49,10 +49,11 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
       if (!profile?.tenant_id) return null;
 
       const { data, error } = await supabase
-        .from("email_settings")
+        .from("integration_settings")
         .select("*")
         .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
+        .eq("integration_type", "email")
+        .maybeSingle() as any;
 
       if (error && error.code !== "PGRST116") throw error;
       return data;
@@ -63,17 +64,18 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
   // Update form when settings load
   useEffect(() => {
     if (emailSettings) {
+      const config = (emailSettings?.config as any) || {};
       setFormData({
-        provider: emailSettings.provider || "smtp",
-        smtp_host: emailSettings.smtp_host || "",
-        smtp_port: emailSettings.smtp_port || 587,
-        smtp_username: emailSettings.smtp_username || "",
-        smtp_password: emailSettings.smtp_password || "",
-        from_email: emailSettings.from_email || "",
-        from_name: emailSettings.from_name || "",
-        use_tls: emailSettings.use_tls ?? true,
-        use_ssl: emailSettings.use_ssl ?? false,
-        is_enabled: emailSettings.is_enabled ?? false,
+        provider: config.provider || "smtp",
+        smtp_host: config.smtp_host || "",
+        smtp_port: config.smtp_port || 587,
+        smtp_username: config.smtp_username || "",
+        smtp_password: config.smtp_password || "",
+        from_email: config.from_email || "",
+        from_name: config.from_name || "",
+        use_tls: config.use_tls ?? true,
+        use_ssl: config.use_ssl ?? false,
+        is_enabled: emailSettings?.is_enabled ?? false,
       });
     } else if (open) {
       // Reset form when dialog opens and no settings exist
@@ -99,26 +101,29 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
         throw new Error("Tenant information not found");
       }
 
-      const { error } = await supabase
-        .from("email_settings")
+      const { error } = await (supabase
+        .from("integration_settings")
         .upsert(
           {
             tenant_id: profile.tenant_id,
-            provider: formData.provider,
-            smtp_host: formData.smtp_host.trim() || null,
-            smtp_port: formData.smtp_port || 587,
-            smtp_username: formData.smtp_username.trim() || null,
-            smtp_password: formData.smtp_password.trim() || null,
-            from_email: formData.from_email.trim() || null,
-            from_name: formData.from_name.trim() || null,
-            use_tls: formData.use_tls,
-            use_ssl: formData.use_ssl,
+            integration_type: "email",
+            config: {
+              provider: formData.provider,
+              smtp_host: formData.smtp_host.trim() || null,
+              smtp_port: formData.smtp_port || 587,
+              smtp_username: formData.smtp_username.trim() || null,
+              smtp_password: formData.smtp_password.trim() || null,
+              from_email: formData.from_email.trim() || null,
+              from_name: formData.from_name.trim() || null,
+              use_tls: formData.use_tls,
+              use_ssl: formData.use_ssl,
+            },
             is_enabled: formData.is_enabled,
-          },
+          } as any,
           {
-            onConflict: "tenant_id",
+            onConflict: "tenant_id,integration_type",
           }
-        );
+        ) as any);
 
       if (error) throw error;
     },

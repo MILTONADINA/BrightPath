@@ -73,13 +73,17 @@ export function useBroadcastLogs() {
     }) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("User and tenant must be defined to create a broadcast");
       try {
-        const { data, error } = await supabase
+        const { data, error} = await supabase
           .from("broadcast_logs")
           .insert({
-            message_id: broadcastData.messageId || '',
-            recipient_count: broadcastData.recipientCount || 0,
-            status: broadcastData.status || 'pending',
+            message_id: `MSG-${Date.now()}`,
+            broadcast_type: params.broadcastType,
+            template_id: params.templateId,
+            message_preview: params.subject || params.content.substring(0, 100),
+            recipient_count: params.recipientCount,
+            status: 'sent' as const,
             tenant_id: profile.tenant_id,
+            created_by: profile.id,
           } as any)
           .select()
           .single();

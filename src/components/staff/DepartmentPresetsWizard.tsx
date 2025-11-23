@@ -148,7 +148,7 @@ export function DepartmentPresetsWizard({
                     </p>
                     {preset.tags.length > 0 && (
                       <div className="flex gap-1 mt-1">
-                        {preset.tags.map((tag) => (
+                        {preset.tags.map((tag: string) => (
                           <Badge key={tag} variant="secondary" className="text-xs">
                             {tag}
                           </Badge>

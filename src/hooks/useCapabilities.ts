@@ -187,7 +187,7 @@ const ROLE_CAPABILITIES: Record<string, RoleCapabilities> = {
 };
 
 export function useCapabilities() {
-  const { roles, hasRole, hasAnyRole } = useAuth();
+  const { roles, hasRole } = useAuth();
   const { hasFeature } = useEntitlements();
 
   const capabilities = useMemo(() => {

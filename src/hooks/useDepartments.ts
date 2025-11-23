@@ -25,7 +25,7 @@ export function useDepartments() {
         .from("departments")
         .select("id, name, code, description, school_id, hod_id, created_at, updated_at")
         .eq("tenant_id", profile.tenant_id)
-        .eq("school_id", profile.school_id)
+        .eq("school_id", profile.school_id || '')
         .order("name");
 
       if (error) throw error;

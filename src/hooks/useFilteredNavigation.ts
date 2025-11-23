@@ -6,7 +6,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCapabilities } from "./useCapabilities";
-import { useEntitlements } from "./useEntitlements";
 
 export interface FilteredNavItem {
   title: string;
@@ -18,7 +17,6 @@ export interface FilteredNavItem {
 
 export function useFilteredNavigation(items: FilteredNavItem[]) {
   const { canAccessRoute, canUseFeature } = useCapabilities();
-  const { hasFeature } = useEntitlements();
 
   // Check feature access for all items with featureKey
   const featureChecks = useQuery({

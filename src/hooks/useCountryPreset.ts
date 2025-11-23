@@ -118,15 +118,18 @@ export function useCountryPreset(tenantId?: string) {
   };
 
   const getGradeScales = () => {
-    return preset?.education?.gradeScales || [];
+    const education = preset?.education as any || {};
+    return education.gradeScales || [];
   };
 
   const getEducationLevels = () => {
-    return preset?.education?.levels || [];
+    const education = preset?.education as any || {};
+    return education.levels || [];
   };
 
   const getExamBoards = () => {
-    return preset?.education?.examBoards || [];
+    const education = preset?.education as any || {};
+    return education.examBoards || [];
   };
 
   return {

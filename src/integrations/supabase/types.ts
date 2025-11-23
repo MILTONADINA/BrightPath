@@ -999,6 +999,7 @@ export type Database = {
           rejection_reason: string | null
           sent_at: string | null
           status: string
+          template_id: string | null
           tenant_id: string
           updated_at: string
         }
@@ -1014,6 +1015,7 @@ export type Database = {
           rejection_reason?: string | null
           sent_at?: string | null
           status: string
+          template_id?: string | null
           tenant_id: string
           updated_at?: string
         }
@@ -1029,6 +1031,7 @@ export type Database = {
           rejection_reason?: string | null
           sent_at?: string | null
           status?: string
+          template_id?: string | null
           tenant_id?: string
           updated_at?: string
         }
@@ -1038,6 +1041,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "broadcast_logs_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "communication_templates"
             referencedColumns: ["id"]
           },
         ]
@@ -1400,14 +1410,17 @@ export type Database = {
           allow_teacher_to_parents: boolean | null
           approval_threshold: number | null
           created_at: string | null
+          email_enabled: boolean | null
           enable_email: boolean | null
           enable_sms: boolean | null
           enable_whatsapp: boolean | null
           hod_can_broadcast_department: boolean | null
           id: string
           principal_can_broadcast: boolean | null
+          push_enabled: boolean | null
           require_approval_for_mass_messages: boolean | null
           require_principal_approval: boolean | null
+          sms_enabled: boolean | null
           tenant_id: string
           updated_at: string | null
         }
@@ -1421,14 +1434,17 @@ export type Database = {
           allow_teacher_to_parents?: boolean | null
           approval_threshold?: number | null
           created_at?: string | null
+          email_enabled?: boolean | null
           enable_email?: boolean | null
           enable_sms?: boolean | null
           enable_whatsapp?: boolean | null
           hod_can_broadcast_department?: boolean | null
           id?: string
           principal_can_broadcast?: boolean | null
+          push_enabled?: boolean | null
           require_approval_for_mass_messages?: boolean | null
           require_principal_approval?: boolean | null
+          sms_enabled?: boolean | null
           tenant_id: string
           updated_at?: string | null
         }
@@ -1442,14 +1458,17 @@ export type Database = {
           allow_teacher_to_parents?: boolean | null
           approval_threshold?: number | null
           created_at?: string | null
+          email_enabled?: boolean | null
           enable_email?: boolean | null
           enable_sms?: boolean | null
           enable_whatsapp?: boolean | null
           hod_can_broadcast_department?: boolean | null
           id?: string
           principal_can_broadcast?: boolean | null
+          push_enabled?: boolean | null
           require_approval_for_mass_messages?: boolean | null
           require_principal_approval?: boolean | null
+          sms_enabled?: boolean | null
           tenant_id?: string
           updated_at?: string | null
         }
@@ -1472,6 +1491,7 @@ export type Database = {
           id: string
           is_active: boolean | null
           name: string
+          organization_id: string | null
           subject: string | null
           tenant_id: string
           updated_at: string
@@ -1485,6 +1505,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           name: string
+          organization_id?: string | null
           subject?: string | null
           tenant_id: string
           updated_at?: string
@@ -1498,12 +1519,21 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           name?: string
+          organization_id?: string | null
           subject?: string | null
           tenant_id?: string
           updated_at?: string
           variables?: Json | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "communication_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       communications: {
         Row: {
@@ -3319,6 +3349,7 @@ export type Database = {
           requested_by: string
           reviewed_at: string | null
           reviewed_by: string | null
+          reviewer_role: Database["public"]["Enums"]["app_role"] | null
           status: string
           tenant_id: string
         }
@@ -3332,6 +3363,7 @@ export type Database = {
           requested_by: string
           reviewed_at?: string | null
           reviewed_by?: string | null
+          reviewer_role?: Database["public"]["Enums"]["app_role"] | null
           status?: string
           tenant_id: string
         }
@@ -3345,6 +3377,7 @@ export type Database = {
           requested_by?: string
           reviewed_at?: string | null
           reviewed_by?: string | null
+          reviewer_role?: Database["public"]["Enums"]["app_role"] | null
           status?: string
           tenant_id?: string
         }

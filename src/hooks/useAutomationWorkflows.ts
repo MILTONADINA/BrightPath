@@ -91,12 +91,12 @@ export function useAutomationWorkflows() {
 
   const updateWorkflow = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<AutomationWorkflow> & { id: string }) => {
-      const updateData: Record<string, Json | boolean | string> = { ...updates };
+      const updateData = { ...updates } as any;
       if (updates.trigger_config !== undefined) {
-        updateData.trigger_config = updates.trigger_config as Json;
+        updateData.trigger_config = updates.trigger_config;
       }
       if (updates.actions !== undefined) {
-        updateData.actions = updates.actions as Json;
+        updateData.actions = updates.actions;
       }
       if (updates.conditions !== undefined) {
         updateData.conditions = updates.conditions as Json;

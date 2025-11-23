@@ -174,7 +174,7 @@ function generateHistoryCSV(history: BillingHistory[]): string {
   return [headers, ...rows].map(row => row.join(',')).join('\n');
 }
 
-function generateRevenueReportCSV(invoices: Invoice[], startDate: string, endDate: string): string {
+function generateRevenueReportCSV(invoices: Invoice[], _startDate: string, _endDate: string): string {
   const headers = [
     'Period',
     'Total Invoiced',

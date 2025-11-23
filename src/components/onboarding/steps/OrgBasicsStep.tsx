@@ -167,7 +167,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
       let tenantId: string;
 
       // If no profile exists, create tenant and profile first
-      if (!profile || profileError?.code === 'PGRST116') {
+      if (!profile || (profileError as any)?.code === 'PGRST116') {
         // Get user metadata for name/email
         const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User';
         const userEmail = user.email || '';

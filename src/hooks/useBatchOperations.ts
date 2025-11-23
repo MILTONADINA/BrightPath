@@ -34,7 +34,7 @@ export function useBatchOperations() {
     }) => {
       const { data, error } = await supabase
         .from("batch_operations")
-        .insert([{ ...params, tenant_id: profile?.tenant_id || "", status: "pending" as const }])
+        .insert([{ ...params, tenant_id: profile?.tenant_id || "", status: "pending" as const }] as any)
         .select()
         .single();
 

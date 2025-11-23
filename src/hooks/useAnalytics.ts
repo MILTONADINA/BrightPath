@@ -99,7 +99,7 @@ export function useAcademicAnalytics() {
         subjectPerformance[courseCode].count += 1;
       });
 
-      const subjectPerformanceArray = Object.entries(subjectPerformance).map(([code, data]) => ({
+      const subjectPerformanceArray = Object.entries(subjectPerformance).map(([_code, data]) => ({
         subject: data.name,
         average: data.count > 0 ? data.total / data.count : 0,
         count: data.count,

@@ -72,7 +72,7 @@ export function useAuditLogs(filters?: {
 
       const { data, error } = await supabase
         .from("audit_logs")
-        .insert([eventWithCorrelation])
+        .insert([eventWithCorrelation] as any)
         .select()
         .single();
 

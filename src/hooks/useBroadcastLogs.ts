@@ -51,7 +51,7 @@ export function useBroadcastLogs() {
           }
           throw error;
         }
-        return (data as BroadcastLog[]) || [];
+        return (data as any[]) || [];
       } catch (error) {
         // Graceful fallback for any other errors
         const { prodConsole } = await import("@/lib/production-logger");
@@ -76,16 +76,11 @@ export function useBroadcastLogs() {
         const { data, error } = await supabase
           .from("broadcast_logs")
           .insert({
+            message_id: broadcastData.messageId || '',
+            recipient_count: broadcastData.recipientCount || 0,
+            status: broadcastData.status || 'pending',
             tenant_id: profile.tenant_id,
-            organization_id: null, // This should be set based on context if available
-            broadcast_type: broadcastData.broadcastType,
-            template_id: broadcastData.templateId,
-            subject: broadcastData.subject,
-            content: broadcastData.content,
-            channels: broadcastData.channels,
-            recipient_count: broadcastData.recipientCount,
-            initiated_by: profile.id,
-          })
+          } as any)
           .select()
           .single();
 

@@ -56,13 +56,12 @@ export function useCreateCommunication() {
       const { data: result, error } = await supabase
         .from("communications")
         .insert({
-          tenant_id: profile.tenant_id,
-          type: data.type,
+          sender_id: profile.id,
+          channel: data.type || 'email',
           subject: data.subject,
           body: data.body,
           status: "draft",
-          created_by: profile.id,
-        })
+        } as any)
         .select()
         .maybeSingle();
 
@@ -258,7 +257,7 @@ export function useUnreadMessages(parentProfileId: string, studentId?: string) {
         body: r.communications.body,
         created_at: r.communications.created_at,
         sent_at: r.communications.sent_at,
-        sender_name: r.communications.profiles?.full_name || "School",
+        sender_name: (r.communications as any).profiles?.full_name || "School",
       }));
     },
     enabled: !!parentProfileId,
@@ -329,7 +328,7 @@ export function useStudentAnnouncements(studentId: string) {
         body: comm.body,
         created_at: comm.created_at,
         sent_at: comm.sent_at,
-        sender_name: comm.profiles?.full_name || "School",
+        sender_name: (comm as any).profiles?.full_name || "School",
       }));
     },
     enabled: !!studentId && !!profile?.tenant_id,

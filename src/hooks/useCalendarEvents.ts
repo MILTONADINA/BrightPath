@@ -245,9 +245,11 @@ export function useAddEventAttendees() {
       const { error } = await supabase
         .from("calendar_event_attendees")
         .insert(
-          attendees.map(a => ({
-            ...a,
+          attendees.map((a: any) => ({
             event_id: eventId,
+            attendee_type: a.attendee_type || 'custom',
+            user_id: a.user_id,
+            status: a.status || 'pending',
             tenant_id: profile.tenant_id,
           }))
         );

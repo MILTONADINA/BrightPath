@@ -35,7 +35,7 @@ export function usePlanFeatures() {
           created_at,
           updated_at
         `)
-        .eq("tenant_id", profile?.tenant_id)
+        .eq("tenant_id", profile?.tenant_id as string)
         .eq("status", "active")
         .maybeSingle();
 
@@ -60,7 +60,7 @@ export function usePlanFeatures() {
           created_at,
           updated_at
         `)
-        .eq("tenant_id", profile?.tenant_id)
+        .eq("tenant_id", profile?.tenant_id as string)
         .limit(100);
 
       if (error) throw error;

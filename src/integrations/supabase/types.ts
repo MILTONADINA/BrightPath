@@ -2351,6 +2351,205 @@ export type Database = {
           },
         ]
       }
+      exam_papers: {
+        Row: {
+          assessment_id: string
+          created_at: string | null
+          created_by: string | null
+          file_path: string | null
+          id: string
+          instructions: string | null
+          paper_number: string | null
+          tenant_id: string
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          assessment_id: string
+          created_at?: string | null
+          created_by?: string | null
+          file_path?: string | null
+          id?: string
+          instructions?: string | null
+          paper_number?: string | null
+          tenant_id: string
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          assessment_id?: string
+          created_at?: string | null
+          created_by?: string | null
+          file_path?: string | null
+          id?: string
+          instructions?: string | null
+          paper_number?: string | null
+          tenant_id?: string
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_papers_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_papers_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_papers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expense_categories: {
+        Row: {
+          code: string | null
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          parent_category_id: string | null
+          requires_approval: boolean | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          code?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          parent_category_id?: string | null
+          requires_approval?: boolean | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          code?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          parent_category_id?: string | null
+          requires_approval?: boolean | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_categories_parent_category_id_fkey"
+            columns: ["parent_category_id"]
+            isOneToOne: false
+            referencedRelation: "expense_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_categories_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expenses: {
+        Row: {
+          amount: number
+          approved_at: string | null
+          approved_by: string | null
+          category_id: string | null
+          created_at: string | null
+          created_by: string | null
+          date: string
+          description: string
+          id: string
+          payment_method: string | null
+          receipt_url: string | null
+          school_id: string | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          amount: number
+          approved_at?: string | null
+          approved_by?: string | null
+          category_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          date: string
+          description: string
+          id?: string
+          payment_method?: string | null
+          receipt_url?: string | null
+          school_id?: string | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          amount?: number
+          approved_at?: string | null
+          approved_by?: string | null
+          category_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          date?: string
+          description?: string
+          id?: string
+          payment_method?: string | null
+          receipt_url?: string | null
+          school_id?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "expense_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feature_catalog: {
         Row: {
           base_price: number | null
@@ -2554,6 +2753,63 @@ export type Database = {
           },
         ]
       }
+      grade_scale_definitions: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          gpa_value: number | null
+          grade_letter: string
+          id: string
+          max_score: number
+          min_score: number
+          school_id: string | null
+          sort_order: number | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          gpa_value?: number | null
+          grade_letter: string
+          id?: string
+          max_score: number
+          min_score: number
+          school_id?: string | null
+          sort_order?: number | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          gpa_value?: number | null
+          grade_letter?: string
+          id?: string
+          max_score?: number
+          min_score?: number
+          school_id?: string | null
+          sort_order?: number | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grade_scale_definitions_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grade_scale_definitions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       grade_scale_settings: {
         Row: {
           created_at: string
@@ -2691,6 +2947,57 @@ export type Database = {
             columns: ["verified_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      grading_systems: {
+        Row: {
+          applies_to: string | null
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          min_pass_percentage: number | null
+          name: string
+          school_id: string | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          applies_to?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          min_pass_percentage?: number | null
+          name: string
+          school_id?: string | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          applies_to?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          min_pass_percentage?: number | null
+          name?: string
+          school_id?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grading_systems_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grading_systems_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -2906,7 +3213,7 @@ export type Database = {
           admin_user_id: string
           created_at: string | null
           ended_at: string | null
-          expires_at: string | null
+          expires_at: string
           id: string
           reason: string
           session_data: Json | null
@@ -2918,7 +3225,7 @@ export type Database = {
           admin_user_id: string
           created_at?: string | null
           ended_at?: string | null
-          expires_at?: string | null
+          expires_at: string
           id?: string
           reason: string
           session_data?: Json | null
@@ -2930,7 +3237,7 @@ export type Database = {
           admin_user_id?: string
           created_at?: string | null
           ended_at?: string | null
-          expires_at?: string | null
+          expires_at?: string
           id?: string
           reason?: string
           session_data?: Json | null
@@ -3413,6 +3720,74 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      library_checkouts: {
+        Row: {
+          book_id: string
+          checkout_date: string
+          created_at: string | null
+          due_date: string
+          id: string
+          return_date: string | null
+          staff_id: string | null
+          status: string | null
+          student_id: string | null
+          tenant_id: string
+        }
+        Insert: {
+          book_id: string
+          checkout_date: string
+          created_at?: string | null
+          due_date: string
+          id?: string
+          return_date?: string | null
+          staff_id?: string | null
+          status?: string | null
+          student_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          book_id?: string
+          checkout_date?: string
+          created_at?: string | null
+          due_date?: string
+          id?: string
+          return_date?: string | null
+          staff_id?: string | null
+          status?: string | null
+          student_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_checkouts_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "library_books"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_checkouts_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_checkouts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_checkouts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       library_transactions: {
         Row: {
@@ -4586,6 +4961,7 @@ export type Database = {
           id: string
           phone: string | null
           phone_number: string
+          provider: string | null
           verification_id: string | null
           verified: boolean | null
           verified_at: string | null
@@ -4599,6 +4975,7 @@ export type Database = {
           id?: string
           phone?: string | null
           phone_number: string
+          provider?: string | null
           verification_id?: string | null
           verified?: boolean | null
           verified_at?: string | null
@@ -4612,6 +4989,7 @@ export type Database = {
           id?: string
           phone?: string | null
           phone_number?: string
+          provider?: string | null
           verification_id?: string | null
           verified?: boolean | null
           verified_at?: string | null
@@ -4723,6 +5101,66 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "payment_gateways_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_schedules: {
+        Row: {
+          amount: number
+          auto_charge: boolean | null
+          created_at: string | null
+          due_date: string
+          id: string
+          invoice_id: string
+          paid_amount: number | null
+          reminder_sent: boolean | null
+          reminder_sent_at: string | null
+          status: string | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          amount: number
+          auto_charge?: boolean | null
+          created_at?: string | null
+          due_date: string
+          id?: string
+          invoice_id: string
+          paid_amount?: number | null
+          reminder_sent?: boolean | null
+          reminder_sent_at?: string | null
+          status?: string | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          amount?: number
+          auto_charge?: boolean | null
+          created_at?: string | null
+          due_date?: string
+          id?: string
+          invoice_id?: string
+          paid_amount?: number | null
+          reminder_sent?: boolean | null
+          reminder_sent_at?: string | null
+          status?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_schedules_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_schedules_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -6242,6 +6680,130 @@ export type Database = {
           },
         ]
       }
+      staff_documents: {
+        Row: {
+          created_at: string | null
+          document_type: string
+          file_path: string
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          staff_id: string
+          tenant_id: string
+          title: string
+          uploaded_at: string | null
+          uploaded_by: string | null
+          verified: boolean | null
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          document_type: string
+          file_path: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          staff_id: string
+          tenant_id: string
+          title: string
+          uploaded_at?: string | null
+          uploaded_by?: string | null
+          verified?: boolean | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          document_type?: string
+          file_path?: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          staff_id?: string
+          tenant_id?: string
+          title?: string
+          uploaded_at?: string | null
+          uploaded_by?: string | null
+          verified?: boolean | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_documents_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_documents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_documents_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_qualifications: {
+        Row: {
+          certificate_url: string | null
+          created_at: string | null
+          id: string
+          institution: string
+          qualification_type: string
+          staff_id: string
+          updated_at: string | null
+          verified: boolean | null
+          year_obtained: number | null
+        }
+        Insert: {
+          certificate_url?: string | null
+          created_at?: string | null
+          id?: string
+          institution: string
+          qualification_type: string
+          staff_id: string
+          updated_at?: string | null
+          verified?: boolean | null
+          year_obtained?: number | null
+        }
+        Update: {
+          certificate_url?: string | null
+          created_at?: string | null
+          id?: string
+          institution?: string
+          qualification_type?: string
+          staff_id?: string
+          updated_at?: string | null
+          verified?: boolean | null
+          year_obtained?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_qualifications_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stripe_settings: {
         Row: {
           created_at: string | null
@@ -6310,6 +6872,137 @@ export type Database = {
         }
         Relationships: []
       }
+      student_documents: {
+        Row: {
+          created_at: string | null
+          document_type: string
+          file_path: string
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          student_id: string
+          tenant_id: string
+          title: string
+          uploaded_at: string | null
+          uploaded_by: string | null
+          verified: boolean | null
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          document_type: string
+          file_path: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          student_id: string
+          tenant_id: string
+          title: string
+          uploaded_at?: string | null
+          uploaded_by?: string | null
+          verified?: boolean | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          document_type?: string
+          file_path?: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          student_id?: string
+          tenant_id?: string
+          title?: string
+          uploaded_at?: string | null
+          uploaded_by?: string | null
+          verified?: boolean | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_documents_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_documents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_documents_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_guardians: {
+        Row: {
+          can_pickup: boolean | null
+          created_at: string | null
+          emergency_contact: boolean | null
+          guardian_id: string
+          id: string
+          is_primary: boolean | null
+          relationship: string | null
+          student_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          can_pickup?: boolean | null
+          created_at?: string | null
+          emergency_contact?: boolean | null
+          guardian_id: string
+          id?: string
+          is_primary?: boolean | null
+          relationship?: string | null
+          student_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          can_pickup?: boolean | null
+          created_at?: string | null
+          emergency_contact?: boolean | null
+          guardian_id?: string
+          id?: string
+          is_primary?: boolean | null
+          relationship?: string | null
+          student_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_guardians_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_guardians_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_pin_verification: {
         Row: {
           created_at: string
@@ -6350,6 +7043,93 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: true
             referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_transfers: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string | null
+          from_school_id: string | null
+          id: string
+          reason: string | null
+          reason_category: string | null
+          status: string | null
+          student_id: string
+          tenant_id: string
+          to_school_id: string | null
+          transfer_date: string
+          transfer_documents: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string | null
+          from_school_id?: string | null
+          id?: string
+          reason?: string | null
+          reason_category?: string | null
+          status?: string | null
+          student_id: string
+          tenant_id: string
+          to_school_id?: string | null
+          transfer_date: string
+          transfer_documents?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string | null
+          from_school_id?: string | null
+          id?: string
+          reason?: string | null
+          reason_category?: string | null
+          status?: string | null
+          student_id?: string
+          tenant_id?: string
+          to_school_id?: string | null
+          transfer_date?: string
+          transfer_documents?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_transfers_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_transfers_from_school_id_fkey"
+            columns: ["from_school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_transfers_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_transfers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_transfers_to_school_id_fkey"
+            columns: ["to_school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
             referencedColumns: ["id"]
           },
         ]
@@ -6699,7 +7479,7 @@ export type Database = {
       }
       subscription_plans: {
         Row: {
-          annual_price: number | null
+          annual_price: number
           billing_cycle: string
           created_at: string | null
           currency: string
@@ -6707,10 +7487,10 @@ export type Database = {
           id: string
           is_active: boolean | null
           limits: Json | null
-          max_classes: number | null
-          max_students: number | null
-          max_teachers: number | null
-          monthly_price: number | null
+          max_classes: number
+          max_students: number
+          max_teachers: number
+          monthly_price: number
           name: string
           plan_name: string
           plan_tier: string
@@ -6721,7 +7501,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
-          annual_price?: number | null
+          annual_price: number
           billing_cycle?: string
           created_at?: string | null
           currency?: string
@@ -6729,10 +7509,10 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           limits?: Json | null
-          max_classes?: number | null
-          max_students?: number | null
-          max_teachers?: number | null
-          monthly_price?: number | null
+          max_classes: number
+          max_students: number
+          max_teachers: number
+          monthly_price: number
           name?: string
           plan_name: string
           plan_tier: string
@@ -6743,7 +7523,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
-          annual_price?: number | null
+          annual_price?: number
           billing_cycle?: string
           created_at?: string | null
           currency?: string
@@ -6751,10 +7531,10 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           limits?: Json | null
-          max_classes?: number | null
-          max_students?: number | null
-          max_teachers?: number | null
-          monthly_price?: number | null
+          max_classes?: number
+          max_students?: number
+          max_teachers?: number
+          monthly_price?: number
           name?: string
           plan_name?: string
           plan_tier?: string
@@ -7468,6 +8248,57 @@ export type Database = {
             columns: ["term_id"]
             isOneToOne: false
             referencedRelation: "terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      timetable_templates: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          template_data: Json
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          template_data?: Json
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          template_data?: Json
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "timetable_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timetable_templates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]

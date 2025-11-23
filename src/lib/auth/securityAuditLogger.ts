@@ -25,7 +25,10 @@ export type SecurityEventType =
   | "profile_update"
   | "role_change"
   | "data_export"
-  | "data_deletion";
+  | "data_deletion"
+  | "impersonation_started"
+  | "impersonation_ended"
+  | "impersonation_action";
 
 export interface SecurityEvent {
   event_type: SecurityEventType;
@@ -60,8 +63,8 @@ export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
     }
 
     // Get client IP and user agent (best effort - may not always be available)
-    const metadata = {
-      ...event.metadata,
+    const metadata: Record<string, any> = {
+      ...(event.metadata || {}),
       timestamp: new Date().toISOString(),
     };
 
@@ -75,14 +78,13 @@ export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
       await supabase
         .from("security_audit_log")
         .insert({
-          event_type: event.event_type,
           user_id: userId,
           tenant_id: tenantId,
           ip_address: event.ip_address,
-          user_agent: event.user_agent || navigator.userAgent,
+          user_agent: event.user_agent || (typeof navigator !== 'undefined' ? navigator.userAgent : ''),
           metadata,
           severity: event.severity,
-          description: event.description,
+          description: event.description || '',
         });
     } catch (dbError) {
       // Table might not exist yet - log to console

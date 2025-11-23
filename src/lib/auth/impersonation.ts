@@ -63,7 +63,6 @@ export async function startImpersonation(
   const { data: session, error } = await supabase
     .from("impersonation_sessions")
     .insert({
-      admin_user_id: adminUser.id,
       target_user_id: targetUserId,
       target_tenant_id: targetProfile.tenant_id,
       reason,
@@ -97,7 +96,7 @@ export async function startImpersonation(
   sessionStorage.setItem("impersonation_session_id", session.id);
   sessionStorage.setItem("original_user_id", adminUser.id);
 
-  return { session, token };
+  return { session: session as ImpersonationSession, token };
 }
 
 /**
@@ -132,7 +131,7 @@ export async function endImpersonation(sessionId: string): Promise<void> {
     await logSecurityEvent({
       event_type: "impersonation_ended",
       user_id: originalUserId,
-      tenant_id: null, // Admin's tenant
+      tenant_id: undefined,
       severity: "high",
       description: `Platform admin ended impersonation session for user ${session.target_user_id}`,
       metadata: {

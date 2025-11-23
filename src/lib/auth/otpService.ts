@@ -66,7 +66,6 @@ export class OTPService {
           const { data, error } = await supabase
             .from("otp_verifications")
             .insert({
-              phone: cleanPhone,
               verification_id: verificationId,
               provider: provider.constructor.name,
               code, // Store for verification

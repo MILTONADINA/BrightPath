@@ -29,8 +29,8 @@ export interface UserIdentity {
  */
 export async function validateUsername(username: string): Promise<UsernameValidation> {
   try {
-    const { data, error } = await (supabase as Record<string, unknown>)
-      .rpc('validate_username', { p_username: username });
+    const { data, error } = await supabase
+      .rpc('validate_username', { p_username: username }) as { data: UsernameValidation | null; error: any };
 
     if (error) throw error;
     return data as UsernameValidation;
@@ -50,8 +50,8 @@ export async function validateUsername(username: string): Promise<UsernameValida
  */
 export async function usernameExists(username: string): Promise<boolean> {
   try {
-    const { data, error } = await (supabase as Record<string, unknown>)
-      .rpc('username_exists', { p_username: username });
+    const { data, error } = await supabase
+      .rpc('username_exists', { p_username: username }) as { data: boolean | null; error: any };
 
     if (error) throw error;
     return data as boolean;
@@ -67,7 +67,7 @@ export async function usernameExists(username: string): Promise<boolean> {
  */
 export async function getUserIdentity(userId: string): Promise<UserIdentity | null> {
   try {
-    const { data, error } = await (supabase as Record<string, unknown>)
+    const { data, error } = await supabase
       .from('username_identities')
       .select('id, user_id, canonical_username, display_username, created_at, updated_at')
       .eq('user_id', userId)

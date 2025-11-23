@@ -3,6 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 
+type SubscriptionPlanInsert = Database["public"]["Tables"]["subscription_plans"]["Insert"];
+type SubscriptionPlanUpdate = Database["public"]["Tables"]["subscription_plans"]["Update"];
+
 // Subscription Plans
 export function useSubscriptionPlans() {
   return useQuery({
@@ -123,7 +126,7 @@ export function useAssignInstitutionToOrg() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ organizationId, tenantId, notes }: { organizationId: string; tenantId: string; notes?: string }) => {
+    mutationFn: async ({ organizationId: _organizationId, tenantId, notes }: { organizationId: string; tenantId: string; notes?: string }) => {
       const { data, error } = await supabase
         .from("organization_institutions")
         .insert({

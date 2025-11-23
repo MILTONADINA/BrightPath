@@ -816,6 +816,63 @@ export type Database = {
           },
         ]
       }
+      bank_transactions: {
+        Row: {
+          amount: number
+          balance_after: number | null
+          bank_account_id: string
+          created_at: string
+          description: string | null
+          id: string
+          reference_number: string | null
+          tenant_id: string
+          transaction_date: string
+          transaction_type: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          balance_after?: number | null
+          bank_account_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          reference_number?: string | null
+          tenant_id: string
+          transaction_date: string
+          transaction_type: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          balance_after?: number | null
+          bank_account_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          reference_number?: string | null
+          tenant_id?: string
+          transaction_date?: string
+          transaction_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_transactions_bank_account_id_fkey"
+            columns: ["bank_account_id"]
+            isOneToOne: false
+            referencedRelation: "bank_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_transactions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       batch_operations: {
         Row: {
           completed_at: string | null
@@ -931,11 +988,13 @@ export type Database = {
       }
       broadcast_logs: {
         Row: {
+          broadcast_type: string | null
           created_at: string
           created_by: string | null
           id: string
           message_id: string
           message_preview: string | null
+          organization_id: string | null
           recipient_count: number
           rejection_reason: string | null
           sent_at: string | null
@@ -944,11 +1003,13 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          broadcast_type?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
           message_id: string
           message_preview?: string | null
+          organization_id?: string | null
           recipient_count?: number
           rejection_reason?: string | null
           sent_at?: string | null
@@ -957,11 +1018,13 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          broadcast_type?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
           message_id?: string
           message_preview?: string | null
+          organization_id?: string | null
           recipient_count?: number
           rejection_reason?: string | null
           sent_at?: string | null
@@ -969,7 +1032,15 @@ export type Database = {
           tenant_id?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "broadcast_logs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       calendar_event_attendees: {
         Row: {
@@ -980,7 +1051,9 @@ export type Database = {
           event_id: string
           id: string
           role: Database["public"]["Enums"]["app_role"] | null
+          status: string | null
           tenant_id: string
+          updated_at: string | null
           user_id: string | null
         }
         Insert: {
@@ -991,7 +1064,9 @@ export type Database = {
           event_id: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"] | null
+          status?: string | null
           tenant_id: string
+          updated_at?: string | null
           user_id?: string | null
         }
         Update: {
@@ -1002,7 +1077,9 @@ export type Database = {
           event_id?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"] | null
+          status?: string | null
           tenant_id?: string
+          updated_at?: string | null
           user_id?: string | null
         }
         Relationships: [
@@ -1264,6 +1341,54 @@ export type Database = {
           },
         ]
       }
+      communication_recipients: {
+        Row: {
+          communication_id: string
+          created_at: string
+          delivered_at: string | null
+          error_message: string | null
+          id: string
+          read_at: string | null
+          recipient_id: string
+          status: string
+        }
+        Insert: {
+          communication_id: string
+          created_at?: string
+          delivered_at?: string | null
+          error_message?: string | null
+          id?: string
+          read_at?: string | null
+          recipient_id: string
+          status?: string
+        }
+        Update: {
+          communication_id?: string
+          created_at?: string
+          delivered_at?: string | null
+          error_message?: string | null
+          id?: string
+          read_at?: string | null
+          recipient_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_recipients_communication_id_fkey"
+            columns: ["communication_id"]
+            isOneToOne: false
+            referencedRelation: "communications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "communication_recipients_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       communication_settings: {
         Row: {
           allow_class_teacher_to_parents: boolean | null
@@ -1379,6 +1504,69 @@ export type Database = {
           variables?: Json | null
         }
         Relationships: []
+      }
+      communications: {
+        Row: {
+          body: string
+          channel: string
+          created_at: string
+          id: string
+          metadata: Json | null
+          scheduled_at: string | null
+          sender_id: string | null
+          sent_at: string | null
+          status: string
+          subject: string | null
+          tenant_id: string
+          type: string | null
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          channel: string
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          scheduled_at?: string | null
+          sender_id?: string | null
+          sent_at?: string | null
+          status?: string
+          subject?: string | null
+          tenant_id: string
+          type?: string | null
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          channel?: string
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          scheduled_at?: string | null
+          sender_id?: string | null
+          sent_at?: string | null
+          status?: string
+          subject?: string | null
+          tenant_id?: string
+          type?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communications_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "communications_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       consents: {
         Row: {

@@ -2906,6 +2906,7 @@ export type Database = {
           admin_user_id: string
           created_at: string | null
           ended_at: string | null
+          expires_at: string | null
           id: string
           reason: string
           session_data: Json | null
@@ -2917,6 +2918,7 @@ export type Database = {
           admin_user_id: string
           created_at?: string | null
           ended_at?: string | null
+          expires_at?: string | null
           id?: string
           reason: string
           session_data?: Json | null
@@ -2928,6 +2930,7 @@ export type Database = {
           admin_user_id?: string
           created_at?: string | null
           ended_at?: string | null
+          expires_at?: string | null
           id?: string
           reason?: string
           session_data?: Json | null
@@ -4577,36 +4580,39 @@ export type Database = {
         Row: {
           attempts: number | null
           code: string | null
+          code_hash: string
           created_at: string | null
           expires_at: string
           id: string
-          phone: string
-          provider: string
-          verification_id: string
+          phone: string | null
+          phone_number: string
+          verification_id: string | null
           verified: boolean | null
           verified_at: string | null
         }
         Insert: {
           attempts?: number | null
           code?: string | null
+          code_hash: string
           created_at?: string | null
           expires_at: string
           id?: string
-          phone: string
-          provider: string
-          verification_id: string
+          phone?: string | null
+          phone_number: string
+          verification_id?: string | null
           verified?: boolean | null
           verified_at?: string | null
         }
         Update: {
           attempts?: number | null
           code?: string | null
+          code_hash?: string
           created_at?: string | null
           expires_at?: string
           id?: string
-          phone?: string
-          provider?: string
-          verification_id?: string
+          phone?: string | null
+          phone_number?: string
+          verification_id?: string | null
           verified?: boolean | null
           verified_at?: string | null
         }
@@ -5402,6 +5408,7 @@ export type Database = {
           phone: string | null
           phone_verified: boolean | null
           phone_verified_at: string | null
+          role: string | null
           school_id: string | null
           tenant_id: string
           updated_at: string
@@ -5421,6 +5428,7 @@ export type Database = {
           phone?: string | null
           phone_verified?: boolean | null
           phone_verified_at?: string | null
+          role?: string | null
           school_id?: string | null
           tenant_id: string
           updated_at?: string
@@ -5440,6 +5448,7 @@ export type Database = {
           phone?: string | null
           phone_verified?: boolean | null
           phone_verified_at?: string | null
+          role?: string | null
           school_id?: string | null
           tenant_id?: string
           updated_at?: string
@@ -5589,6 +5598,30 @@ export type Database = {
           scope_type?: string
           window_end?: string
           window_start?: string
+        }
+        Relationships: []
+      }
+      reauth_sessions: {
+        Row: {
+          completed: boolean | null
+          created_at: string | null
+          expires_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          completed?: boolean | null
+          created_at?: string | null
+          expires_at: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          completed?: boolean | null
+          created_at?: string | null
+          expires_at?: string
+          id?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -5890,38 +5923,38 @@ export type Database = {
       }
       security_audit_log: {
         Row: {
-          created_at: string
-          description: string | null
+          created_at: string | null
+          description: string
           event_type: string
           id: string
           ip_address: string | null
           metadata: Json | null
           severity: string
-          tenant_id: string | null
+          tenant_id: string
           user_agent: string | null
           user_id: string | null
         }
         Insert: {
-          created_at?: string
-          description?: string | null
+          created_at?: string | null
+          description: string
           event_type: string
           id?: string
           ip_address?: string | null
           metadata?: Json | null
-          severity: string
-          tenant_id?: string | null
+          severity?: string
+          tenant_id: string
           user_agent?: string | null
           user_id?: string | null
         }
         Update: {
-          created_at?: string
-          description?: string | null
+          created_at?: string | null
+          description?: string
           event_type?: string
           id?: string
           ip_address?: string | null
           metadata?: Json | null
           severity?: string
-          tenant_id?: string | null
+          tenant_id?: string
           user_agent?: string | null
           user_id?: string | null
         }
@@ -6666,48 +6699,80 @@ export type Database = {
       }
       subscription_plans: {
         Row: {
-          annual_price: number
+          annual_price: number | null
+          billing_cycle: string
           created_at: string | null
+          currency: string
           features: Json | null
           id: string
           is_active: boolean | null
+          limits: Json | null
           max_classes: number | null
           max_students: number | null
           max_teachers: number | null
-          monthly_price: number
+          monthly_price: number | null
           name: string
+          plan_name: string
+          plan_tier: string
+          price: number
+          tenant_id: string
           tier: string
+          trial_days: number | null
           updated_at: string | null
         }
         Insert: {
-          annual_price?: number
+          annual_price?: number | null
+          billing_cycle?: string
           created_at?: string | null
+          currency?: string
           features?: Json | null
           id?: string
           is_active?: boolean | null
+          limits?: Json | null
           max_classes?: number | null
           max_students?: number | null
           max_teachers?: number | null
-          monthly_price?: number
-          name: string
-          tier: string
+          monthly_price?: number | null
+          name?: string
+          plan_name: string
+          plan_tier: string
+          price?: number
+          tenant_id: string
+          tier?: string
+          trial_days?: number | null
           updated_at?: string | null
         }
         Update: {
-          annual_price?: number
+          annual_price?: number | null
+          billing_cycle?: string
           created_at?: string | null
+          currency?: string
           features?: Json | null
           id?: string
           is_active?: boolean | null
+          limits?: Json | null
           max_classes?: number | null
           max_students?: number | null
           max_teachers?: number | null
-          monthly_price?: number
+          monthly_price?: number | null
           name?: string
+          plan_name?: string
+          plan_tier?: string
+          price?: number
+          tenant_id?: string
           tier?: string
+          trial_days?: number | null
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "subscription_plans_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       supported_locales: {
         Row: {
@@ -8020,46 +8085,26 @@ export type Database = {
       username_identities: {
         Row: {
           canonical_username: string
-          created_at: string
-          display_name: string
+          created_at: string | null
           id: string
-          last_reauth_at: string | null
-          tenant_id: string
-          updated_at: string
           user_id: string
           username: string
         }
         Insert: {
           canonical_username: string
-          created_at?: string
-          display_name: string
+          created_at?: string | null
           id?: string
-          last_reauth_at?: string | null
-          tenant_id: string
-          updated_at?: string
           user_id: string
           username: string
         }
         Update: {
           canonical_username?: string
-          created_at?: string
-          display_name?: string
+          created_at?: string | null
           id?: string
-          last_reauth_at?: string | null
-          tenant_id?: string
-          updated_at?: string
           user_id?: string
           username?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "username_identities_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       webhook_deliveries: {
         Row: {

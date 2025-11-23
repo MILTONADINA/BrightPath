@@ -20,7 +20,7 @@ import type { OnboardingStepProps } from "@/types/onboarding";
 
 export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }: OnboardingStepProps) {
   const navigate = useNavigate();
-  const [hasSetup, setHasSetup] = useState(false);
+  const [hasSetup] = useState(false);
 
   const handleSkip = () => {
     if (onSkip) {

@@ -19,7 +19,7 @@ interface ValidationError {
 }
 
 interface ParsedStaff {
-  row: number;
+  row: string;
   full_name: string;
   email: string;
   phone: string;
@@ -83,33 +83,33 @@ export function StaffImport({
     const errors: ValidationError[] = [];
 
     if (!row.full_name?.trim()) {
-      errors.push({ row: row.row, field: "full_name", message: "Full name is required" });
+      errors.push({ row: parseInt(row.row), field: "full_name", message: "Full name is required" });
     }
 
     if (!row.email?.trim()) {
-      errors.push({ row: row.row, field: "email", message: "Email is required" });
+      errors.push({ row: parseInt(row.row), field: "email", message: "Email is required" });
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
-      errors.push({ row: row.row, field: "email", message: "Invalid email format", value: row.email });
+      errors.push({ row: parseInt(row.row), field: "email", message: "Invalid email format", value: row.email });
     }
 
     if (!row.employee_number?.trim()) {
-      errors.push({ row: row.row, field: "employee_number", message: "Employee number is required" });
+      errors.push({ row: parseInt(row.row), field: "employee_number", message: "Employee number is required" });
     }
 
     if (row.hire_date && !/^\d{4}-\d{2}-\d{2}$/.test(row.hire_date)) {
-      errors.push({ row: row.row, field: "hire_date", message: "Invalid date format (use YYYY-MM-DD)", value: row.hire_date });
+      errors.push({ row: parseInt(row.row), field: "hire_date", message: "Invalid date format (use YYYY-MM-DD)", value: row.hire_date });
     }
 
     if (row.date_of_birth && !/^\d{4}-\d{2}-\d{2}$/.test(row.date_of_birth)) {
-      errors.push({ row: row.row, field: "date_of_birth", message: "Invalid date format (use YYYY-MM-DD)", value: row.date_of_birth });
+      errors.push({ row: parseInt(row.row), field: "date_of_birth", message: "Invalid date format (use YYYY-MM-DD)", value: row.date_of_birth });
     }
 
     if (row.gender && !["male", "female", "other"].includes(row.gender.toLowerCase())) {
-      errors.push({ row: row.row, field: "gender", message: "Gender must be male, female, or other", value: row.gender });
+      errors.push({ row: parseInt(row.row), field: "gender", message: "Gender must be male, female, or other", value: row.gender });
     }
 
     if (row.phone && !/^\+?[1-9]\d{1,14}$/.test(row.phone.replace(/\s/g, ""))) {
-      errors.push({ row: row.row, field: "phone", message: "Invalid phone number format", value: row.phone });
+      errors.push({ row: parseInt(row.row), field: "phone", message: "Invalid phone number format", value: row.phone });
     }
 
     return errors;
@@ -138,7 +138,7 @@ export function StaffImport({
       headers.forEach((header, i) => {
         const value = values[i]?.trim() || "";
         if (header in row) {
-          (row as Record<string, string>)[header] = value;
+          (row as any)[header] = value;
         }
       });
 
@@ -180,7 +180,7 @@ export function StaffImport({
             headers.forEach((header: string, i: number) => {
               const value = values[i] ? String(values[i]).trim() : "";
               if (header in row) {
-                (row as Record<string, string>)[header] = value;
+                (row as any)[header] = value;
               }
             });
             return row;
@@ -305,7 +305,7 @@ export function StaffImport({
 
           if (existingEmail) {
             result.errors.push({
-              row: staff.row,
+              row: parseInt(staff.row),
               field: "email",
               message: "Duplicate email",
               value: staff.email,
@@ -323,7 +323,7 @@ export function StaffImport({
 
           if (existingEmpNo) {
             result.errors.push({
-              row: staff.row,
+              row: parseInt(staff.row),
               field: "employee_number",
               message: "Duplicate employee number",
               value: staff.employee_number,
@@ -367,7 +367,7 @@ export function StaffImport({
           result.successful++;
         } catch (error: unknown) {
           result.errors.push({
-            row: staff.row,
+            row: parseInt(staff.row),
             field: "import",
             message: (error instanceof Error ? error.message : String(error)),
           });

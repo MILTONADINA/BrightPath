@@ -126,7 +126,7 @@ export function CourseUnitsImport({
           if (header === 'credits') row.credits = numValue;
           if (header === 'order_number') row.order_number = numValue;
         } else if (header in row) {
-          (row as Record<string, string | number | undefined>)[header] = value || '';
+          (row as any)[header] = value || '';
         }
       });
 
@@ -162,7 +162,7 @@ export function CourseUnitsImport({
                 if (header === 'credits') rowData.credits = numValue;
                 if (header === 'order_number') rowData.order_number = numValue;
               } else if (header in rowData) {
-                (rowData as Record<string, string | number | undefined>)[header] = value ? String(value).trim() : '';
+                (rowData as any)[header] = value ? String(value).trim() : '';
               }
             });
             return rowData;

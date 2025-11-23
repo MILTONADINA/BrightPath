@@ -129,7 +129,7 @@ export function CustomPlanBuilder() {
     interface PricingTier { min: number; max: number; price_per_unit: number; }
     const seatParam = parameters?.find((p) => p.key === "max_seats");
     if (seatParam?.pricing_tiers && config.parameters.max_seats) {
-      const tiers = (seatParam.pricing_tiers as PricingTier[]) || [];
+      const tiers = (seatParam.pricing_tiers as any) || [];
       const tier = tiers.find(
         (t) =>
           config.parameters.max_seats >= t.min &&
@@ -167,7 +167,7 @@ export function CustomPlanBuilder() {
         (r) => r.rule_type === "multi_school"
       );
       if (multiSchoolRule?.config) {
-        const multiSchoolConfig = (multiSchoolRule.config as MultiSchoolConfig) || { tiers: [] };
+        const multiSchoolConfig = (multiSchoolRule.config as any) || { tiers: [] };
         const tier = multiSchoolConfig.tiers.find(
           (t) =>
             config.numSchools >= t.min_schools &&
@@ -189,7 +189,7 @@ export function CustomPlanBuilder() {
         (r) => r.rule_type === "annual_prepay"
       );
       if (annualRule?.config) {
-        const annualConfig = (annualRule.config as AnnualConfig) || { discount_pct: 0 };
+        const annualConfig = (annualRule.config as any) || { discount_pct: 0 };
         annualPrice *= 1 - annualConfig.discount_pct / 100;
       }
     }

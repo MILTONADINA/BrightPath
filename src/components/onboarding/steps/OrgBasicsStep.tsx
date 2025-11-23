@@ -177,7 +177,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           .from("country_presets")
           .select("id, currency, formats")
           .eq("id", data.countryPresetId)
-          .maybeSingle();
+          .maybeSingle() as { data: any; error: any };
 
         if (countryPresetError) {
           const { prodConsole } = await import("@/lib/production-logger");

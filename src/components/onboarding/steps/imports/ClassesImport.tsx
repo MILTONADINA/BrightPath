@@ -112,7 +112,7 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
         if (header === 'capacity' && value) {
           row.capacity = parseInt(value) || undefined;
         } else if (header in row) {
-          (row as Record<string, string | number | undefined>)[header] = value;
+          (row as any)[header] = value;
         }
       });
 
@@ -150,7 +150,7 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
               if (header === 'capacity' && value) {
                 row.capacity = parseInt(value) || undefined;
               } else if (header in row) {
-                (row as Record<string, string | number | undefined>)[header] = value;
+                (row as any)[header] = value;
               }
             });
             return row;

@@ -19,7 +19,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useBankTransactions, useSyncBankAccount } from "@/hooks/useBankAccounts";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
-import type { BankTransaction } from "@/types/database";
 
 interface BankAccountDetailsDialogProps {
   open: boolean;

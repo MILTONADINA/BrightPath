@@ -155,7 +155,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
 
       // Format data based on options
       const exportData = filteredInvoices.map(inv => {
-        const baseData: unknown = { ...inv };
+        const baseData: any = { ...inv };
 
         if (!includeGuardianDetails && baseData.students) {
           baseData.students = {

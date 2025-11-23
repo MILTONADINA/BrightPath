@@ -8,7 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, RefreshCw, XCircle } from "lucide-react";
 import { getRecoveryStrategy, retryWithBackoff } from "@/lib/error-recovery";
-import { getErrorMessage } from "@/lib/error-utils";
+
 
 interface ErrorRecoveryProps {
   error: unknown;

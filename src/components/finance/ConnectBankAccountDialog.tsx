@@ -120,14 +120,13 @@ export function ConnectBankAccountDialog({
         .from("bank_accounts")
         .insert({
           tenant_id: profile.tenant_id,
-          name: manualFormData.name,
+          account_name: manualFormData.name,
           bank_name: manualFormData.bank_name,
           account_number: manualFormData.account_number,
           account_type: manualFormData.account_type,
           currency: manualFormData.currency,
-          balance: manualFormData.balance,
-          provider: "manual",
           is_active: true,
+          name: manualFormData.name,
         })
         .select()
         .single();

@@ -43,9 +43,9 @@ export function ReceiptVerificationDialog({
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [verificationNotes, setVerificationNotes] = useState(receipt?.verification_notes || "");
-
-  const verifyMutation = useMutation({
-    mutationFn: async ({ status, notes }: { status: string; notes: string }) => {
+ 
+   const verifyMutation = useMutation({
+     mutationFn: async ({ status }: { status: string }) => {
       if (!receipt) return;
 
       const { error } = await supabase
@@ -170,26 +170,26 @@ export function ReceiptVerificationDialog({
               Cancel
             </Button>
             <Button
-              variant="destructive"
-              onClick={() => verifyMutation.mutate({ status: 'rejected', notes })}
-              disabled={verifyMutation.isPending || !notes}
-            >
-              Reject
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => verifyMutation.mutate({ status: 'flagged', notes })}
-              disabled={verifyMutation.isPending}
-            >
-              Flag for Review
-            </Button>
-            <Button
-              onClick={() => verifyMutation.mutate({ status: 'verified', notes })}
-              disabled={verifyMutation.isPending}
-            >
-              <CheckCircle className="mr-2 h-4 w-4" />
-              Verify & Approve
-            </Button>
+               variant="destructive"
+               onClick={() => verifyMutation.mutate({ status: 'rejected' })}
+               disabled={verifyMutation.isPending || !verificationNotes.trim()}
+             >
+               Reject
+             </Button>
+             <Button
+               variant="outline"
+               onClick={() => verifyMutation.mutate({ status: 'flagged' })}
+               disabled={verifyMutation.isPending}
+             >
+               Flag for Review
+             </Button>
+             <Button
+               onClick={() => verifyMutation.mutate({ status: 'verified' })}
+               disabled={verifyMutation.isPending}
+             >
+               <CheckCircle className="mr-2 h-4 w-4" />
+               Verify & Approve
+             </Button>
           </div>
         </div>
       </DialogContent>

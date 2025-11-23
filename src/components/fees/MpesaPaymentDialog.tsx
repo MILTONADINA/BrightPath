@@ -145,7 +145,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
           </DialogDescription>
         </DialogHeader>
 
-        {paymentError && (
+        {Boolean(paymentError) && (
           <ErrorDisplay
             error={paymentError}
             context="payment"

@@ -50,13 +50,13 @@ export function PaymentHistoryTimeline({
 
       if (error) throw error;
 
-      return (data || []).map((payment: unknown) => ({
+      return (data || []).map((payment: any) => ({
         id: payment.id,
         amount: Number(payment.amount) || 0,
-        payment_method: payment.payment_method || payment.method || "unknown",
+        payment_method: payment.payment_method || (payment.method as string) || "unknown",
         payment_date: payment.paid_at || new Date().toISOString(),
         transaction_id: payment.transaction_id || payment.payment_reference || payment.id,
-        status: payment.status || "completed",
+        status: (payment.status as string) || "completed",
       }));
     },
     enabled: !!(studentId || invoiceId),

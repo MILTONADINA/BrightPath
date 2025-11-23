@@ -133,27 +133,27 @@ export function OnboardingSuccessStep({ onNext }: OnboardingStepProps): JSX.Elem
             {
               target: '[data-tour="dashboard"]',
               title: "Welcome to Your Dashboard",
-              description: "This is your main control center. Here you'll see key metrics, recent activity, and quick actions.",
+              content: "This is your main control center. Here you'll see key metrics, recent activity, and quick actions.",
             },
             {
               target: '[data-tour="students"]',
               title: "Manage Students",
-              description: "Add, view, and manage all your students. You can import in bulk or add individually.",
+              content: "Add, view, and manage all your students. You can import in bulk or add individually.",
             },
             {
               target: '[data-tour="attendance"]',
               title: "Mark Attendance",
-              description: "Take attendance quickly and easily. Works offline too!",
+              content: "Take attendance quickly and easily. Works offline too!",
             },
             {
               target: '[data-tour="grades"]',
               title: "Enter Grades",
-              description: "Record student grades and assessments. Grades go through verification before release.",
+              content: "Record student grades and assessments. Grades go through verification before release.",
             },
             {
               target: '[data-tour="finance"]',
               title: "Manage Finances",
-              description: "Create invoices, record payments, and track fee collection.",
+              content: "Create invoices, record payments, and track fee collection.",
             },
           ]}
           onComplete={() => handleComplete(true)}

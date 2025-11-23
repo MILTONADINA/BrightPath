@@ -48,12 +48,12 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
 
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("integration_settings")
         .select("*")
         .eq("tenant_id", profile.tenant_id)
         .eq("integration_type", "email")
-        .maybeSingle() as any;
+        .maybeSingle();
 
       if (error && error.code !== "PGRST116") throw error;
       return data;
@@ -101,7 +101,7 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
         throw new Error("Tenant information not found");
       }
 
-      const { error } = await (supabase
+      const { error } = await (supabase as any)
         .from("integration_settings")
         .upsert(
           {

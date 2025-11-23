@@ -56,13 +56,12 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
 export function BottomNavigation() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { profile } = useAuth();
+  const { profile, roles } = useAuth();
 
   // Filter nav items based on user role
   const visibleItems = PRIMARY_NAV_ITEMS.filter((item) => {
-    if (!item.roles) return true;
-    if (!profile?.role) return false;
-    return item.roles.includes(profile.role);
+    if (!item.roles || !roles || roles.length === 0) return true;
+    return item.roles.some((role) => roles.includes(role));
   });
 
   const isActive = (path: string) => {

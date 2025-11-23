@@ -119,7 +119,7 @@ export function CourseImport({
         if (header === 'credits' && value) {
           row.credits = parseFloat(value);
         } else if (header in row) {
-          (row as Record<string, string | number | undefined>)[header] = value;
+          (row as any)[header] = value;
         }
       });
 
@@ -159,7 +159,7 @@ export function CourseImport({
               if (header === 'credits' && value) {
                 row.credits = parseFloat(value);
               } else if (header in row) {
-                (row as Record<string, string | number | undefined>)[header] = value;
+                (row as any)[header] = value;
               }
             });
             return row;

@@ -19,7 +19,7 @@ interface ValidationError {
 }
 
 interface ParsedStudent {
-  row: number;
+  row: string;
   full_name: string;
   email: string;
   phone: string;
@@ -85,35 +85,35 @@ export function StudentImport({
     const errors: ValidationError[] = [];
 
     if (!row.full_name?.trim()) {
-      errors.push({ row: row.row, field: "full_name", message: "Full name is required" });
+      errors.push({ row: parseInt(row.row), field: "full_name", message: "Full name is required" });
     }
 
     if (!row.email?.trim()) {
-      errors.push({ row: row.row, field: "email", message: "Email is required" });
+      errors.push({ row: parseInt(row.row), field: "email", message: "Email is required" });
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
-      errors.push({ row: row.row, field: "email", message: "Invalid email format", value: row.email });
+      errors.push({ row: parseInt(row.row), field: "email", message: "Invalid email format", value: row.email });
     }
 
     if (!row.admission_number?.trim()) {
-      errors.push({ row: row.row, field: "admission_number", message: "Admission number is required" });
+      errors.push({ row: parseInt(row.row), field: "admission_number", message: "Admission number is required" });
     }
 
     if (!row.date_of_birth) {
-      errors.push({ row: row.row, field: "date_of_birth", message: "Date of birth is required" });
+      errors.push({ row: parseInt(row.row), field: "date_of_birth", message: "Date of birth is required" });
     } else if (!/^\d{4}-\d{2}-\d{2}$/.test(row.date_of_birth)) {
-      errors.push({ row: row.row, field: "date_of_birth", message: "Invalid date format (use YYYY-MM-DD)", value: row.date_of_birth });
+      errors.push({ row: parseInt(row.row), field: "date_of_birth", message: "Invalid date format (use YYYY-MM-DD)", value: row.date_of_birth });
     }
 
     if (row.gender && !["male", "female", "other"].includes(row.gender.toLowerCase())) {
-      errors.push({ row: row.row, field: "gender", message: "Gender must be male, female, or other", value: row.gender });
+      errors.push({ row: parseInt(row.row), field: "gender", message: "Gender must be male, female, or other", value: row.gender });
     }
 
     if (row.phone && !/^\+?[1-9]\d{1,14}$/.test(row.phone.replace(/\s/g, ""))) {
-      errors.push({ row: row.row, field: "phone", message: "Invalid phone number format", value: row.phone });
+      errors.push({ row: parseInt(row.row), field: "phone", message: "Invalid phone number format", value: row.phone });
     }
 
     if (row.guardian_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.guardian_email)) {
-      errors.push({ row: row.row, field: "guardian_email", message: "Invalid guardian email format", value: row.guardian_email });
+      errors.push({ row: parseInt(row.row), field: "guardian_email", message: "Invalid guardian email format", value: row.guardian_email });
     }
 
     return errors;
@@ -144,7 +144,7 @@ export function StudentImport({
       headers.forEach((header, i) => {
         const value = values[i]?.trim() || "";
         if (header in row) {
-          (row as Record<string, string>)[header] = value;
+          (row as any)[header] = value;
         }
       });
 
@@ -188,7 +188,7 @@ export function StudentImport({
             headers.forEach((header: string, i: number) => {
               const value = values[i] ? String(values[i]).trim() : "";
               if (header in row) {
-                (row as Record<string, string>)[header] = value;
+                (row as any)[header] = value;
               }
             });
             return row;
@@ -314,7 +314,7 @@ export function StudentImport({
 
           if (existing) {
             result.errors.push({
-              row: student.row,
+              row: parseInt(student.row),
               field: "admission_number",
               message: "Duplicate admission number",
               value: student.admission_number,
@@ -360,7 +360,7 @@ export function StudentImport({
           result.successful++;
         } catch (error: unknown) {
           result.errors.push({
-            row: student.row,
+            row: parseInt(student.row),
             field: "import",
             message: (error instanceof Error ? error.message : String(error)),
           });

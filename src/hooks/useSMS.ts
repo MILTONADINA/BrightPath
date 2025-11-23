@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -13,6 +13,7 @@ interface SendSMSParams {
 
 export function useSMS() {
   const { profile } = useAuth();
+  const queryClient = useQueryClient();
 
   const sendSMS = useMutation({
     mutationFn: async (params: SendSMSParams) => {
@@ -40,7 +41,6 @@ export function useSMS() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["security-events"] });
     },
-  });
     onError: (error: Error) => {
       toast.error(`Failed to send SMS: ${error.message}`);
     },

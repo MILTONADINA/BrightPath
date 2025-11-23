@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
  * Hook for form validation with Zod schemas
  * Provides type-safe form handling with client-side validation
  */
-export function useValidatedForm<T extends Record<string, unknown>>({
+export function useValidatedForm<T extends Record<string, any>>({
   schema,
   onSubmit,
   initialValues,

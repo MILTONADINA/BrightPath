@@ -4,10 +4,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Database } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
-import type { StaffMember, StaffDepartment } from "@/types/common";
+import type { StaffMember } from "@/types/common";
 
 type Staff = Database["public"]["Tables"]["staff"]["Row"];
-type StaffInsert = Database["public"]["Tables"]["staff"]["Insert"];
 
 export function useStaff() {
   const { profile } = useAuth();
@@ -120,7 +119,7 @@ export function useCreateStaff() {
         throw new Error("User not authenticated");
       }
 
-      const { checkQuotaAvailable, incrementUsage } = await import("@/lib/entitlements/quotaService");
+      const { checkQuotaAvailable } = await import("@/lib/entitlements/quotaService");
       const quotaCheck = await checkQuotaAvailable(profile.tenant_id, "max_staff", 1);
 
       if (!quotaCheck.allowed) {
@@ -132,25 +131,25 @@ export function useCreateStaff() {
           p_full_name: data.full_name,
           p_email: data.email,
           p_phone: data.phone,
-          p_department_id: data.department_id,
+          p_department_id: data.department_id ?? null,
           p_hire_date: data.hire_date,
         })
         .single();
 
       if (error) {
         // Log to database for debugging
-        await supabase.from("error_logs").insert({
-          tenant_id: profile?.tenant_id || null,
-          user_id: profile?.id || null,
+        await supabase.from("error_logs").insert([{
+          tenant_id: profile?.tenant_id ?? null,
+          user_id: profile?.id ?? null,
           error_type: "staff_creation_failed",
-          severity: "high" as const,
+          severity: "high",
           message: error.message,
-          stack_trace: error.stack || null,
+          stack_trace: error.stack ?? null,
           context: {
             function: "create_staff_with_profile",
             data: { full_name: data.full_name, email: data.email },
-          } as Record<string, unknown>,
-        }).then(({ error: logError }) => {
+          },
+        }]).then(({ error: logError }) => {
           if (logError) prodConsole.error("Failed to log error:", logError);
         });
 

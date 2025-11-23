@@ -54,53 +54,28 @@ export function useOfflineSync() {
     try {
       for (const operation of queuedOperations) {
         try {
-          // Check for conflicts by fetching current data
-          let conflict = false;
-          if (operation.type === "update" || operation.type === "delete") {
-            const { data: currentData } = await supabase
-              .from(operation.table)
-              .select("updated_at")
-              .eq("id", (operation.data as { id?: string })?.id)
-              .maybeSingle();
-
-            // Simple conflict detection: if record was updated after we queued this operation
-            if (currentData && operation.timestamp) {
-              const currentUpdated = new Date(currentData.updated_at || 0).getTime();
-              const queuedTime = operation.timestamp;
-              if (currentUpdated > queuedTime) {
-                conflict = true;
-                // For now, we'll skip conflicted operations and log them
-                // In a production system, you'd implement merge strategies
-                failed.push({
-                  ...operation,
-                  data: { ...operation.data, _conflict: true, _reason: "Data was modified on server" },
-                });
-                continue;
-              }
-            }
-          }
-
-          // Execute the operation
+          // Execute the operation based on type
           if (operation.type === "create") {
             const { error } = await supabase
-              .from(operation.table)
-              .insert(operation.data);
+              .from(operation.table as any)
+              .insert(operation.data as any);
 
             if (error) throw error;
           } else if (operation.type === "update") {
-            const { id, ...updateData } = operation.data as { id: string };
+            const opData = operation.data as any;
+            const { id, ...updateData } = opData;
             const { error } = await supabase
-              .from(operation.table)
+              .from(operation.table as any)
               .update(updateData)
               .eq("id", id);
 
             if (error) throw error;
           } else if (operation.type === "delete") {
-            const { id } = operation.data as { id: string };
+            const opData = operation.data as any;
             const { error } = await supabase
-              .from(operation.table)
+              .from(operation.table as any)
               .delete()
-              .eq("id", id);
+              .eq("id", opData.id);
 
             if (error) throw error;
           }

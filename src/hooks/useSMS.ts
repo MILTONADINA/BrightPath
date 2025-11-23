@@ -37,9 +37,10 @@ export function useSMS() {
 
       return data;
     },
-    onSuccess: (data) => {
-      toast.success('SMS sent successfully');
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["security-events"] });
     },
+  });
     onError: (error: Error) => {
       toast.error(`Failed to send SMS: ${error.message}`);
     },

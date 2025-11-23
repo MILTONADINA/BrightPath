@@ -157,7 +157,7 @@ export function useCreateStudent() {
         throw new Error("User not authenticated");
       }
 
-      const { checkQuotaAvailable, incrementUsage } = await import("@/lib/entitlements/quotaService");
+      const { checkQuotaAvailable } = await import("@/lib/entitlements/quotaService");
       const quotaCheck = await checkQuotaAvailable(profile.tenant_id, "max_students", 1);
 
       if (!quotaCheck.allowed) {
@@ -167,35 +167,35 @@ export function useCreateStudent() {
       // Use RPC function to create student with profile atomically
       const { data, error } = await supabase.rpc('create_student_with_profile', {
         p_full_name: studentData.full_name,
-        p_email: studentData.email,
-        p_phone: studentData.phone,
-        p_date_of_birth: studentData.date_of_birth,
-        p_gender: studentData.gender,
+        p_email: studentData.email || '',
+        p_phone: studentData.phone || '',
+        p_date_of_birth: studentData.date_of_birth || null,
+        p_gender: studentData.gender || '',
         p_admission_number: studentData.admission_number,
-        p_admission_date: studentData.admission_date,
-        p_guardian_name: studentData.guardian_name,
-        p_guardian_phone: studentData.guardian_phone,
-        p_guardian_email: studentData.guardian_email,
-        p_guardian_relationship: studentData.guardian_relationship,
-        p_medical_info: studentData.medical_info,
+        p_admission_date: studentData.admission_date || null,
+        p_guardian_name: studentData.guardian_name || '',
+        p_guardian_phone: studentData.guardian_phone || '',
+        p_guardian_email: studentData.guardian_email || '',
+        p_guardian_relationship: studentData.guardian_relationship || '',
+        p_medical_info: studentData.medical_info || '',
       });
 
       if (error) {
         prodConsole.error("Student creation error:", error);
 
         // Log to database for debugging
-        await supabase.from("error_logs").insert({
-          tenant_id: profile?.tenant_id || null,
-          user_id: profile?.id || null,
+        await supabase.from("error_logs").insert([{
+          tenant_id: profile?.tenant_id ?? null,
+          user_id: profile?.id ?? null,
           error_type: "student_creation_failed",
-          severity: "high" as const,
+          severity: "high",
           message: error.message,
-          stack_trace: error.stack || null,
+          stack_trace: error.stack ?? null,
           context: {
             function: "create_student_with_profile",
             data: { full_name: studentData.full_name, email: studentData.email, admission_number: studentData.admission_number },
-          } as Record<string, unknown>,
-        }).then(({ error: logError }) => {
+          },
+        }]).then(({ error: logError }) => {
           if (logError) prodConsole.error("Failed to log error:", logError);
         });
 

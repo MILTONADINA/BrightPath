@@ -11,7 +11,7 @@ import { useEntitlements } from "@/hooks/useEntitlements";
 import {
   LayoutDashboard, Users, Settings, BookOpen, Calendar,
   FileText, DollarSign, BarChart3, MessageSquare, Building2,
-  School, UserCog, Shield, Flag, Package, Activity,
+  School, UserCog, Flag, Package, Activity,
   GraduationCap, ClipboardCheck, FolderKanban, Database
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -36,7 +36,6 @@ export interface DashboardTile {
 export function useRoleNavigation() {
   const { roles, profile } = useAuth();
   const { canAccessRoute, getHomeRoute } = useCapabilities();
-  const { subscription } = useEntitlements();
 
   const primaryRole = useMemo(() => {
     // Determine primary role based on hierarchy

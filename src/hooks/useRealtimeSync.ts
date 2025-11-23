@@ -34,7 +34,7 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
           } else if (payload.eventType === "UPDATE") {
             queryClient.setQueryData(queryKey, (oldData: unknown) => {
               if (Array.isArray(oldData)) {
-                return oldData.map((item: unknown) =>
+                return oldData.map((item: any) =>
                   item.id === payload.new.id ? payload.new : item
                 );
               }
@@ -43,7 +43,7 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
           } else if (payload.eventType === "DELETE") {
             queryClient.setQueryData(queryKey, (oldData: unknown) => {
               if (Array.isArray(oldData)) {
-                return oldData.filter((item: unknown) => item.id !== payload.old.id);
+                return oldData.filter((item: any) => item.id !== payload.old.id);
               }
               return oldData;
             });

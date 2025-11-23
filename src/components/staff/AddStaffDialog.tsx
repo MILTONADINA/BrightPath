@@ -25,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useDepartments, Department } from "@/hooks/useDepartments";
+import { useDepartments } from "@/hooks/useDepartments";
 import { createInvitation } from "@/lib/auth/invitations";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";

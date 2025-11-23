@@ -55,7 +55,7 @@ export function ResendInvitationDialog({
       newExpiresAt.setDate(newExpiresAt.getDate() + 7); // 7 days from now
 
       const { error: updateError } = await supabase
-        .from("user_invitations")
+        .from("user_invitations" as any)
         .update({
           temporary_password_hash: tempPassword, // In production, this should be hashed
           expires_at: newExpiresAt.toISOString(),

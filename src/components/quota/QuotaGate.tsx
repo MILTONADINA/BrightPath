@@ -43,7 +43,6 @@ export function QuotaGate({
   const navigate = useNavigate();
   const [dialogOpen, setDialogOpen] = useState(false);
   const isAtLimit = currentUsage >= limit;
-  const remaining = limit - currentUsage;
 
   const handleAction = () => {
     if (isAtLimit) {

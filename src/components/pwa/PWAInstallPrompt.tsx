@@ -25,6 +25,7 @@ export function PWAInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [dismissCount, setDismissCount] = useState(0);
+  const [lastDismissTime, setLastDismissTime] = useState(0);
   
   const promptShownRef = useRef(false);
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);

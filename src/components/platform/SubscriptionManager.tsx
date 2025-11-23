@@ -21,7 +21,6 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import type { Database } from "@/integrations/supabase/types";
 
 type SubscriptionPlan = Database['public']['Tables']['subscription_plans']['Row'];
-type AddonCatalog = Database['public']['Tables']['addon_catalog']['Row'];
 
 export function SubscriptionManager() {
   const [createPlanOpen, setCreatePlanOpen] = useState(false);

@@ -934,15 +934,14 @@ export function useStudentAssignments(studentId: string) {
       if (error) throw error;
 
       // Transform to assignment format
-      return (assessments || []).map(assessment => ({
-        id: assessment.id,
-        title: assessment.name,
-        description: assessment.description || "",
-        due_date: assessment.due_date || assessment.date,
-        total_marks: assessment.total_marks || 100,
-        course_name: assessment.courses?.name || "Unknown",
-        course_code: assessment.courses?.code || "",
-        status: assessment.workflow_status,
+      return (assessments || []).map((assessment: any) => ({
+        id: assessment.id || '',
+        title: assessment.name || '',
+        dueDate: assessment.date || '',
+        totalMarks: assessment.total_marks || 100,
+        courseName: assessment.courses?.name || "Unknown",
+        courseCode: assessment.courses?.code || "",
+        status: assessment.workflow_status || 'draft',
       }));
     },
     enabled: !!studentId && !!profile?.tenant_id,

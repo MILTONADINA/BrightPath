@@ -1,5 +1,4 @@
 import { toast } from "sonner";
-import * as XLSX from "xlsx";
 import { checkRateLimit, recordUsage } from "@/lib/rate-limiting/rateLimitService";
 
 export interface ExportData {

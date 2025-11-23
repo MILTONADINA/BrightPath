@@ -398,20 +398,6 @@ export function useStudentsAtRisk() {
 
       if (!students) return [];
 
-      interface StudentWithProfile {
-        id: string;
-        admission_number: string;
-        profile: {
-          full_name: string;
-          tenant_id: string;
-        };
-        enrollments: Array<{
-          class_sections: {
-            name: string;
-          } | null;
-        }>;
-      }
-
       const atRiskStudents = await Promise.all(
         (students || []).map(async (student: any) => {
           // Get recent grades
@@ -745,10 +731,10 @@ export function useAdvancedAnalytics() {
           })
         );
 
-        const validRankings = rankings.filter((r: any): r is StudentRanking => r !== null);
-        validRankings.sort((a: any, b: any) => (b?.score || 0) - (a?.score || 0));
-        validRankings.forEach((ranking: any, index: number) => {
-          if (ranking) ranking.rank = index + 1;
+        const validRankings: StudentRanking[] = rankings.filter((r: any): r is StudentRanking => r !== null);
+        validRankings.sort((a, b) => (b?.score || 0) - (a?.score || 0));
+        validRankings.forEach((ranking, index) => {
+          ranking.rank = index + 1;
         });
         studentRankings.push(...validRankings.slice(0, 10)); // Top 10
 

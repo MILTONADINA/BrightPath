@@ -44,7 +44,7 @@ export const useErrorLogs = (tenantId?: string) => {
     mutationFn: async (errorLog: Omit<ErrorLog, "id" | "created_at" | "resolved" | "resolved_at" | "resolved_by">) => {
       const { data, error } = await supabase
         .from("error_logs")
-        .insert(errorLog)
+        .insert([errorLog] as any)
         .select()
         .single();
 

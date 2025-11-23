@@ -115,12 +115,12 @@ export function useRecentAlerts() {
 
       // Get low attendance students (sample)
       const config = getConfig();
-      const { data: lowAttendance } = await supabase
+      const { data: _lowAttendance } = await supabase
         .from("attendance_records")
         .select("student_id, status")
         .range(0, config.database.queryLimit - 1);
 
-      const alerts = [];
+      const alerts: Array<{id: string; type: string; severity: string; message: string; studentId: string}> = [];
 
       // Add overdue invoice alerts
       overdueInvoices?.forEach((invoice) => {

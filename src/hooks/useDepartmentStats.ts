@@ -72,7 +72,7 @@ export function useDepartmentStats(departmentId?: string) {
 
       let passRate = 0;
       if (gradeData.length > 0) {
-        const passingGrades = gradeData.filter(g => g.score >= 50).length;
+        const passingGrades = gradeData.filter((g: any) => (g.score || 0) >= 50).length;
         passRate = Math.round((passingGrades / gradeData.length) * 100);
       }
 

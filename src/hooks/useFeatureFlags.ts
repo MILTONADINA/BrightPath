@@ -5,7 +5,6 @@ import { Database } from "@/integrations/supabase/types";
 import React from "react";
 
 type TenantTier = Database["public"]["Enums"]["tenant_tier"];
-type FeatureFlag = Database["public"]["Tables"]["feature_flags"]["Row"];
 
 // Feature tier requirements mapping
 const FEATURE_TIERS: Record<string, TenantTier> = {

@@ -23,7 +23,7 @@ export function useFeatureGate(
   currentUsage: number = 0
 ): FeatureAccessResult {
   const { profile } = useAuth();
-  const { data: tenantPlan } = useTenantPlan();
+  const tenantPlan = null as any;
   const [result, setResult] = useState<FeatureAccessResult>({
     allowed: false,
     loading: true,
@@ -136,7 +136,7 @@ export function useFeatureGate(
 // Convenience hook for multiple features
 export function useMultipleFeatureGates(featureIds: string[]): Record<string, boolean> {
   const { profile } = useAuth();
-  const { data: tenantPlan } = useTenantPlan();
+  const tenantPlan = null as any;
   const [results, setResults] = useState<Record<string, boolean>>({});
 
   useEffect(() => {

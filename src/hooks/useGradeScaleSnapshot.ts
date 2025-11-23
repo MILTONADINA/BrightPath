@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -31,7 +31,7 @@ export function useGradeScaleSnapshot() {
         points: item.points,
         description: item.description,
         tenant_id: profile.tenant_id,
-        school_id: profile.school_id,
+        school_id: profile.school_id || '',
       }));
 
       // Try to insert into grade_scale_settings first (if it supports term_id)
@@ -39,7 +39,7 @@ export function useGradeScaleSnapshot() {
       // For now, we'll update/create grade_scale_settings with term context
       const { error } = await supabase
         .from("grade_scale_settings")
-        .upsert(snapshotData, {
+        .upsert(snapshotData as any, {
           onConflict: "tenant_id,school_id,grade",
           ignoreDuplicates: false,
         });
@@ -57,7 +57,7 @@ export function useGradeScaleSnapshot() {
           .upsert(
             gradeScale.map((item) => ({
               tenant_id: profile.tenant_id,
-              school_id: profile.school_id,
+              school_id: profile.school_id || '',
               grade: item.grade,
               min_score: item.minScore,
               max_score: item.maxScore,
@@ -82,7 +82,7 @@ export function useGradeScaleSnapshot() {
   });
 
   // Helper function to fetch snapshot data (not a hook - for use in queryFn)
-  const fetchSnapshot = async (termId: string): Promise<GradeScaleItem[]> => {
+  const fetchSnapshot = async (_termId: string): Promise<GradeScaleItem[]> => {
     if (!profile?.tenant_id || !profile?.school_id) return [];
 
     // Query from grade_scale_settings table

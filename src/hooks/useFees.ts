@@ -620,7 +620,7 @@ export function useRecentInvoices(limit: number = 10) {
         .limit(limit);
 
       if (error) throw error;
-      return (data || []) as InvoiceWithDetails[];
+      return (data || []) as any[];
     },
     enabled: !!profile?.school_id,
   });
@@ -706,7 +706,7 @@ export function useStudentInvoices(studentId: string) {
       return (data || []).map((inv) => ({
         ...inv,
         balance: (inv.total_amount || 0) - (inv.paid_amount || 0),
-      })) as InvoiceWithDetails[];
+      })) as any[];
     },
     enabled: !!studentId && !!profile?.tenant_id,
   });

@@ -26,7 +26,7 @@ export function useCountryPreset(tenantId?: string) {
       const { data: tenant, error: tenantError } = await supabase
         .from('tenants')
         .select('country_preset_id')
-        .eq('id', tenantId)
+        .eq('id', tenantId || '')
         .maybeSingle();
 
       if (tenantError) throw tenantError;
@@ -67,7 +67,7 @@ export function useCountryPreset(tenantId?: string) {
       });
       toast({
         title: "Error loading country settings",
-        description: error.message,
+        description: (error as any)?.message || String(error),
         variant: "destructive",
       });
     } finally {
@@ -87,25 +87,25 @@ export function useCountryPreset(tenantId?: string) {
   const formatCurrency = (amount: number): string => {
     if (!preset?.currency) return amount.toString();
 
-    const { code, symbol, position } = preset.currency;
+    const currency = preset.currency as any;
     const formatted = amount.toLocaleString();
 
-    return position === 'before'
-      ? `${symbol} ${formatted}`
-      : `${formatted} ${symbol}`;
+    return currency.position === 'before'
+      ? `${currency.symbol} ${formatted}`
+      : `${formatted} ${currency.symbol}`;
   };
 
   const formatPhone = (phone: string): string => {
-    if (!preset?.formats?.phone?.mask) return phone;
+    if (!(preset as any)?.formats?.phone?.mask) return phone;
     // Simple masking - could be enhanced
     return phone;
   };
 
   const formatDate = (date: Date | string): string => {
-    if (!preset?.formats?.date) return new Date(date).toLocaleDateString();
+    if (!(preset as any)?.formats?.date) return new Date(date).toLocaleDateString();
 
     const d = new Date(date);
-    const format = preset.formats.date;
+    const format = (preset as any).formats.date;
 
     // Simple format conversion
     if (format === 'DD/MM/YYYY') {

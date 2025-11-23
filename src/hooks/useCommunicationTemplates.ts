@@ -28,7 +28,7 @@ export function useCommunicationTemplates() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return (data || []) as CommunicationTemplate[];
+      return (data || []) as any[];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -44,7 +44,7 @@ export function useCommunicationTemplates() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return (data || []) as MessageApproval[];
+      return (data || []) as any[];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -54,9 +54,9 @@ export function useCommunicationTemplates() {
       const { data, error } = await supabase
         .from("communication_templates")
         .insert({
-          ...templateData,
-          created_by: profile?.id || "",
-        })
+          ...(templateData as any),
+          tenant_id: profile?.tenant_id || "",
+        } as any)
         .select()
         .single();
 
@@ -84,12 +84,10 @@ export function useCommunicationTemplates() {
       const { error } = await supabase
         .from("message_approvals")
         .insert({
-          tenant_id: profile?.tenant_id || "",
-          message_id: approvalData.messageId,
-          requested_by: profile?.id || "",
-          reviewer_role: approvalData.reviewerRole,
-          expires_at: approvalData.expiresAt || new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
-        });
+          communication_id: approvalData.messageId,
+          approver_id: profile?.id || "",
+          status: 'pending',
+        } as any);
 
       if (error) throw error;
     },

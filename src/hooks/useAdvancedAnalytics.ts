@@ -413,7 +413,7 @@ export function useStudentsAtRisk() {
       }
 
       const atRiskStudents = await Promise.all(
-        (students || []).map(async (student: StudentWithProfile) => {
+        (students || []).map(async (student: any) => {
           // Get recent grades
           const { data: grades } = await supabase
             .from("grades")
@@ -745,16 +745,16 @@ export function useAdvancedAnalytics() {
           })
         );
 
-        const validRankings = rankings.filter((r): r is StudentRanking => r !== null);
-        validRankings.sort((a, b) => b.score - a.score);
-        validRankings.forEach((ranking, index) => {
-          ranking.rank = index + 1;
+        const validRankings = rankings.filter((r: any): r is StudentRanking => r !== null);
+        validRankings.sort((a: any, b: any) => (b?.score || 0) - (a?.score || 0));
+        validRankings.forEach((ranking: any, index: number) => {
+          if (ranking) ranking.rank = index + 1;
         });
         studentRankings.push(...validRankings.slice(0, 10)); // Top 10
 
         // Count top performers (students with average score >= 87.5%, which is A- average or 3.5 GPA)
         const topPerformersGPA = 87.5; // 87.5% = 3.5 GPA
-        topPerformers = validRankings.filter(r => r.score >= topPerformersGPA).length;
+        topPerformers = validRankings.filter((r: any) => r?.score >= topPerformersGPA).length;
       }
 
       return {

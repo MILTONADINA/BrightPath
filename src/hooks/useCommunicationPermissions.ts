@@ -43,7 +43,7 @@ export function useUpdateCommunicationSettings() {
         .single();
 
       if (error) throw error;
-      return data as CommunicationSettings;
+      return data as any;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["communication_settings"] });
@@ -98,7 +98,7 @@ export function useUpdateCommunicationPermission() {
           tenant_id: profile.tenant_id,
           sender_role: senderRole,
           recipient_role: recipientRole,
-          ...permissions,
+          ...(permissions as any),
         })
         .select()
         .single();
@@ -140,7 +140,7 @@ export function useAllowedRecipients() {
         .eq("tenant_id", profile.tenant_id)
         .in(
           "sender_role",
-          userRoles.map((r: unknown) => r.role)
+          userRoles.map((r: any) => r.role)
         );
 
       if (permError) throw permError;

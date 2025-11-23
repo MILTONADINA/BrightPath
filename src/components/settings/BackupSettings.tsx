@@ -59,7 +59,7 @@ export function BackupSettings() {
           if (!data || data.length === 0) {
             hasMore = false;
           } else {
-            allData = allData.concat(data);
+            allData = allData.concat(data as any[]);
             from += batchSize;
             hasMore = data.length === batchSize;
           }

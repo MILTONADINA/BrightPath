@@ -91,7 +91,7 @@ export function FinancialReportCard() {
       return;
     }
 
-    const exportData = financialData.invoices.map((inv: InvoiceWithStudent) => ({
+    const exportData = (financialData.invoices as any[]).map((inv: any) => ({
       Student: inv.students?.profiles?.full_name || 'N/A',
       'Total Amount': inv.total_amount,
       'Paid Amount': inv.paid_amount || 0,

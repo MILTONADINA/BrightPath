@@ -178,7 +178,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-              {staff.map((member) => (
+              {staff.map((member: any) => (
                 <TableRow key={member.id}>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">

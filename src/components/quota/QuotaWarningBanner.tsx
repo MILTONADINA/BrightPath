@@ -40,7 +40,6 @@ export function QuotaWarningBanner({
     isAtWarning95,
     isAtWarning80,
     shouldShowWarning,
-    warningLevel,
     remaining,
     resetDate,
   } = warningState;

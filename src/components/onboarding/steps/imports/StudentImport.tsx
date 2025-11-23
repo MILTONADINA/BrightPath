@@ -333,7 +333,7 @@ export function StudentImport({
           if (student.gender) profileInsert.gender = student.gender;
 
           // @ts-expect-error - profiles insert uses dynamic fields not fully typed in Supabase types
-          const { error: profileError, data: profileData } = await (supabase as any)
+          const { error: profileError, data: profileData } = await supabase
             .from("profiles")
             .insert([profileInsert as any])
             .select()

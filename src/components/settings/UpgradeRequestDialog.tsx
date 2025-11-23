@@ -68,7 +68,7 @@ export function UpgradeRequestDialog({
   const submitRequest = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("upgrade_requests").insert({
-        organization_id: profile?.tenant_id || '',
+        tenant_id: profile?.tenant_id || '',
         requested_by: profile?.id || '',
         current_plan_id: currentPlan?.id || null,
         requested_template_id: selectedTemplate || null,

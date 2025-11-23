@@ -59,8 +59,8 @@ export function useSecuritySettings() {
       }
 
       try {
-        const { data, error } = await (supabase as Record<string, unknown>)
-          .from("user_security_settings")
+        const { data, error } = await supabase
+          .from("user_security_settings" as any)
           .select(`
             id,
             user_id,
@@ -101,8 +101,8 @@ export function useSecuritySettings() {
         throw new Error("User not authenticated");
       }
 
-      const { data, error } = await (supabase as Record<string, unknown>)
-        .from("user_security_settings")
+      const { data, error } = await supabase
+        .from("user_security_settings" as any)
         .upsert({
           user_id: user.id,
           tenant_id: profile.tenant_id,

@@ -58,20 +58,18 @@ export function useRoleHierarchy() {
     queryFn: async () => {
       if (!user?.id) return [];
 
-      // @ts-expect-error - New columns not in types yet
       const { data, error } = await supabase
         .from("user_roles")
         .select(`
           role,
           school_id,
           tenant_id,
-          department_id,
-          is_hod
+          department_id
         `)
         .eq("user_id", user.id);
 
       if (error) throw error;
-      return data;
+      return data as Array<{ role: string; school_id: string; tenant_id: string; department_id?: string }>;
     },
     enabled: !!user?.id,
     staleTime: 300000,
@@ -88,14 +86,21 @@ export function useRoleHierarchy() {
    * Check if user has specific role
    */
   const hasRole = (role: string): boolean => {
-    return userRoles?.some((r: { role: string }) => r.role === role) || false;
+    return userRoles?.some((r: any) => r.role === role) || false;
+  };
+
+  /**
+   * Get HOD departments
+   */
+  const getHODDepartments = (): string[] => {
+    return userRoles?.filter((r: any) => r.role === 'hod').map((r: any) => r.department_id).filter(Boolean) || [];
   };
 
   /**
    * Check if user is HOD of any department
    */
   const isHOD = (): boolean => {
-    return userRoles?.some((r: { is_hod?: boolean }) => r.is_hod) || false;
+    return userRoles?.some((r: any) => r.role === 'hod') || false;
   };
 
   /**
@@ -104,7 +109,7 @@ export function useRoleHierarchy() {
   const isHODOfDepartment = (departmentId: string): boolean => {
     return (
       userRoles?.some(
-        (r: { is_hod?: boolean; department_id?: string }) => r.is_hod && r.department_id === departmentId
+        (r: any) => r.role === 'hod' && r.department_id === departmentId
       ) || false
     );
   };
@@ -144,6 +149,7 @@ export function useRoleHierarchy() {
     isLoading: isLoadingLevel,
     hasMinLevel,
     hasRole,
+    getHODDepartments,
     isHOD,
     isHODOfDepartment,
     getRoleLevel,

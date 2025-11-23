@@ -33,7 +33,7 @@ export function useReportTemplates() {
     queryKey: ["report-templates", profile?.tenant_id],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("report_templates")
+        .from("report_templates" as any)
         .select("id, tenant_id, organization_id, name, description, report_type, query_config, visualization_config, filters, is_public, created_by, created_at, updated_at")
         .eq("tenant_id", profile?.tenant_id ?? "")
         .order("created_at", { ascending: false });
@@ -47,7 +47,7 @@ export function useReportTemplates() {
   const createMutation = useMutation({
     mutationFn: async (templateData: Omit<ReportTemplate, 'id' | 'created_at' | 'updated_at' | 'tenant_id' | 'created_by'>) => {
       const { data, error } = await supabase
-        .from("report_templates")
+        .from("report_templates" as any)
         .insert({
           ...templateData,
           tenant_id: profile?.tenant_id ?? "",
@@ -78,7 +78,7 @@ export function useReportTemplates() {
   const updateMutation = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<ReportTemplate> & { id: string }) => {
       const { error } = await supabase
-        .from("report_templates")
+        .from("report_templates" as any)
         .update(updates)
         .eq("id", id);
 
@@ -102,7 +102,7 @@ export function useReportTemplates() {
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from("report_templates")
+        .from("report_templates" as any)
         .delete()
         .eq("id", id);
 

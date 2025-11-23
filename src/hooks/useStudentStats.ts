@@ -97,8 +97,9 @@ export function useStudentStats(studentId: string, classId?: string, termId?: st
       const averagePercentage = (totalScore / totalPossible) * 100;
 
       // Calculate pass rate
+      const passingMarks = g.assessments.passing_marks ?? (g.assessments.total_marks ? g.assessments.total_marks * 0.4 : 0);
       const passedCount = grades.filter(
-        (g) => Number(g.score) >= Number(g.assessments.passing_marks || g.assessments.total_marks * 0.4)
+        (g) => Number(g.score) >= Number(passingMarks)
       ).length;
       const passRate = (passedCount / totalAssessments) * 100;
 
@@ -167,7 +168,7 @@ export function useStudentStats(studentId: string, classId?: string, termId?: st
           totalMarks: Number(g.assessments.total_marks),
           percentage: Math.round(percentage * 10) / 10,
           grade: g.grade || calculateGrade(percentage),
-          date: g.assessments.date || g.submitted_at,
+          date: g.assessments.date || g.submitted_at || '',
           courseName: g.assessments.courses?.name || "Unknown",
         };
       });

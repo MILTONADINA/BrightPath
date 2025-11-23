@@ -23,7 +23,7 @@ export interface UserSession {
 }
 
 export function useSessionManagement() {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
 
   // Fetch active sessions
@@ -35,8 +35,8 @@ export function useSessionManagement() {
       }
 
       try {
-        const { data, error } = await (supabase as Record<string, unknown>)
-          .from("user_sessions")
+        const { data, error } = await supabase
+          .from("user_sessions" as any)
           .select(`
             id,
             user_id,
@@ -99,7 +99,7 @@ export function useSessionManagement() {
   const revokeSession = useMutation({
     mutationFn: async (sessionId: string) => {
       try {
-        const { data, error } = await (supabase as Record<string, unknown>).rpc('revoke_user_session', {
+        const { data, error } = await supabase.rpc('revoke_user_session' as any, {
           p_session_id: sessionId,
           p_reason: 'User requested'
         });
@@ -132,7 +132,7 @@ export function useSessionManagement() {
   const revokeAllOtherSessions = useMutation({
     mutationFn: async (currentSessionToken: string) => {
       try {
-        const { data, error } = await (supabase as Record<string, unknown>).rpc('revoke_all_other_sessions', {
+        const { data, error } = await supabase.rpc('revoke_all_other_sessions' as any, {
           p_current_session_token: currentSessionToken
         });
 

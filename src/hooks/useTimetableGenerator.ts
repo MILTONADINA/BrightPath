@@ -93,8 +93,8 @@ export function useValidateTimetable() {
         assignment: {
           classId: slot.class_section_id,
           courseId: slot.course_id,
-          teacherId: slot.teacher_id,
-          room: slot.room,
+          teacherId: slot.teacher_id || '',
+          room: slot.room || '',
         },
       }));
 

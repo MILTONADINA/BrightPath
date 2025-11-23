@@ -3,10 +3,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 
-type SubscriptionPlan = Database['public']['Tables']['subscription_plans']['Row'];
-type SubscriptionPlanInsert = Database['public']['Tables']['subscription_plans']['Insert'];
-type SubscriptionPlanUpdate = Database['public']['Tables']['subscription_plans']['Update'];
-
 // Subscription Plans
 export function useSubscriptionPlans() {
   return useQuery({
@@ -131,10 +127,10 @@ export function useAssignInstitutionToOrg() {
       const { data, error } = await supabase
         .from("organization_institutions")
         .insert({
-          organization_id: organizationId,
           tenant_id: tenantId,
-          notes,
-        })
+          institution_id: tenantId,
+          notes: notes || null,
+        } as any)
         .select()
         .single();
 
@@ -223,8 +219,8 @@ export function useCreateAddon() {
   return useMutation({
     mutationFn: async (addon: Record<string, unknown>) => {
       const { data, error } = await supabase
-        .from("subscription_addons")
-        .insert(addon)
+        .from("tenant_addons")
+        .insert([addon] as any)
         .select()
         .single();
 
@@ -258,9 +254,10 @@ export function useAvailableTenants(organizationId?: string) {
       if (error) throw error;
 
       // Filter out tenants already assigned to this organization
-      return data.filter((tenant: { organization_institutions?: Array<{ organization_id?: string }> | null }) =>
-        !tenant.organization_institutions?.some(
-          (inst: { organization_id?: string }) => inst.organization_id === organizationId
+      return (data || []).filter((tenant: any) =>
+        !tenant.organization_institutions || tenant.organization_institutions.length === 0 ||
+        !tenant.organization_institutions.some(
+          (inst: any) => inst?.organization_id === organizationId
         )
       );
     },

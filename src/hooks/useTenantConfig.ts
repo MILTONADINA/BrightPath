@@ -133,12 +133,12 @@ export function useTenantConfig() {
       }
 
       // Merge with defaults to ensure all fields present
-      const cfg = data.config as Record<string, unknown>;
+      const cfg = (data.config as Record<string, any>) || {};
       return {
-        currency: { ...DEFAULT_CONFIG.currency, ...cfg.currency },
-        phone: { ...DEFAULT_CONFIG.phone, ...cfg.phone },
-        locale: { ...DEFAULT_CONFIG.locale, ...cfg.locale },
-        grading: { ...DEFAULT_CONFIG.grading, ...cfg.grading },
+        currency: { ...DEFAULT_CONFIG.currency, ...(cfg.currency || {}) },
+        phone: { ...DEFAULT_CONFIG.phone, ...(cfg.phone || {}) },
+        locale: { ...DEFAULT_CONFIG.locale, ...(cfg.locale || {}) },
+        grading: { ...DEFAULT_CONFIG.grading, ...(cfg.grading || {}) },
       };
     },
     staleTime: 1000 * 60 * 60, // 1 hour
@@ -184,7 +184,7 @@ export function useTenantConfig() {
   const getGradeLabel = (score: number): string => {
     const cfg = config?.grading || DEFAULT_CONFIG.grading;
     const grade = cfg.grade_labels.find(
-      (g) => score >= g.min && score <= g.max
+      (grade: any) => score >= grade.min && score <= grade.max
     );
     return grade?.label || "N/A";
   };

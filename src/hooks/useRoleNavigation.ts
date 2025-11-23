@@ -7,7 +7,6 @@
 import { useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
-import { useEntitlements } from "@/hooks/useEntitlements";
 import {
   LayoutDashboard, Users, Settings, BookOpen, Calendar,
   FileText, DollarSign, BarChart3, MessageSquare, Building2,

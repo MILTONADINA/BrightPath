@@ -2901,6 +2901,50 @@ export type Database = {
         }
         Relationships: []
       }
+      impersonation_sessions: {
+        Row: {
+          admin_user_id: string
+          created_at: string | null
+          ended_at: string | null
+          id: string
+          reason: string
+          session_data: Json | null
+          started_at: string
+          target_tenant_id: string
+          target_user_id: string
+        }
+        Insert: {
+          admin_user_id: string
+          created_at?: string | null
+          ended_at?: string | null
+          id?: string
+          reason: string
+          session_data?: Json | null
+          started_at?: string
+          target_tenant_id: string
+          target_user_id: string
+        }
+        Update: {
+          admin_user_id?: string
+          created_at?: string | null
+          ended_at?: string | null
+          id?: string
+          reason?: string
+          session_data?: Json | null
+          started_at?: string
+          target_tenant_id?: string
+          target_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "impersonation_sessions_target_tenant_id_fkey"
+            columns: ["target_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       import_audit_log: {
         Row: {
           completed_at: string | null
@@ -6382,7 +6426,6 @@ export type Database = {
           id: string
           institution_id: string
           notes: string | null
-          organization_id: string
           status: string | null
           tenant_id: string
           updated_at: string
@@ -6394,7 +6437,6 @@ export type Database = {
           id?: string
           institution_id: string
           notes?: string | null
-          organization_id: string
           status?: string | null
           tenant_id: string
           updated_at?: string
@@ -6406,7 +6448,6 @@ export type Database = {
           id?: string
           institution_id?: string
           notes?: string | null
-          organization_id?: string
           status?: string | null
           tenant_id?: string
           updated_at?: string
@@ -6417,13 +6458,6 @@ export type Database = {
             columns: ["assigned_by"]
             isOneToOne: false
             referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "subscription_assignments_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
@@ -6887,7 +6921,7 @@ export type Database = {
           ends_at: string | null
           id: string
           is_active: boolean
-          limit_value: number | null
+          limit_value: number
           metadata: Json | null
           price: number
           starts_at: string
@@ -6900,7 +6934,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           is_active?: boolean
-          limit_value?: number | null
+          limit_value?: number
           metadata?: Json | null
           price?: number
           starts_at?: string
@@ -6913,7 +6947,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           is_active?: boolean
-          limit_value?: number | null
+          limit_value?: number
           metadata?: Json | null
           price?: number
           starts_at?: string
@@ -7306,7 +7340,7 @@ export type Database = {
           room: string | null
           start_time: string
           teacher_id: string | null
-          tenant_id: string
+          tenant_id: string | null
           term_id: string
         }
         Insert: {
@@ -7319,7 +7353,7 @@ export type Database = {
           room?: string | null
           start_time: string
           teacher_id?: string | null
-          tenant_id: string
+          tenant_id?: string | null
           term_id: string
         }
         Update: {
@@ -7332,7 +7366,7 @@ export type Database = {
           room?: string | null
           start_time?: string
           teacher_id?: string | null
-          tenant_id?: string
+          tenant_id?: string | null
           term_id?: string
         }
         Relationships: [

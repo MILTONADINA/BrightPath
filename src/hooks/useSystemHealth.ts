@@ -42,7 +42,7 @@ export const useSystemHealth = (tenantId?: string) => {
     mutationFn: async (metric: Omit<SystemHealthMetric, "id" | "created_at">) => {
       const { data, error } = await supabase
         .from("system_health_metrics")
-        .insert({ ...metric, tenant_id: metric.tenant_id || profile?.tenant_id || "" })
+        .insert([{ ...metric, tenant_id: metric.tenant_id || profile?.tenant_id || "", metadata: metric.metadata as any }] as any)
         .select()
         .single();
 

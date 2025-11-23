@@ -93,7 +93,7 @@ export function useUsageTracking() {
     enabled: !!profile?.tenant_id,
   });
 
-  const trackUsage = async (metric: "sms" | "whatsapp" | "api_call") => {
+  const trackUsage = async (_metric: "sms" | "whatsapp" | "api_call") => {
     // This could be expanded to track real-time usage increments
   };
 

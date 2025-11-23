@@ -4378,6 +4378,42 @@ export type Database = {
           },
         ]
       }
+      organization_institutions: {
+        Row: {
+          created_at: string
+          id: string
+          institution_id: string
+          organization_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          institution_id: string
+          organization_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          institution_id?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_institutions_institution_id_fkey"
+            columns: ["institution_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_institutions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organizations: {
         Row: {
           billing_contact_email: string | null
@@ -6198,6 +6234,50 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscription_addons: {
+        Row: {
+          addon_key: string
+          created_at: string
+          ends_at: string | null
+          id: string
+          is_active: boolean
+          limit_value: number | null
+          starts_at: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          addon_key: string
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          limit_value?: number | null
+          starts_at?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          addon_key?: string
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          limit_value?: number | null
+          starts_at?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_addons_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]

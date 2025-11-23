@@ -28,7 +28,7 @@ export function useAssignHOD() {
 
       return result;
     },
-    onSuccess: (_, variables) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["departments"] });
       queryClient.invalidateQueries({ queryKey: ["hod-assignments"] });
       queryClient.invalidateQueries({ queryKey: ["user-roles"] });
@@ -48,7 +48,7 @@ export function useHODAssignments(schoolId?: string) {
     queryFn: async () => {
       if (!schoolId) return [];
 
-      const { data, error } = await (supabase as Record<string, unknown>)
+      const { data, error } = await supabase
         .from("hod_assignments")
         .select(`
           *,

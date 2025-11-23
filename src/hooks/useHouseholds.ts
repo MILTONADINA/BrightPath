@@ -28,7 +28,7 @@ export function useHouseholds() {
   const { data: households, isLoading } = useQuery({
     queryKey: ["households", profile?.tenant_id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("households")
         .select("id, tenant_id, school_id, primary_guardian_id, household_name, phone, email, address, created_at")
         .eq("tenant_id", profile?.tenant_id ?? "")

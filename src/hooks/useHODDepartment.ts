@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
  * Returns null if user is not an HOD or has no department assigned
  */
 export function useHODDepartment() {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
 
   return useQuery({
     queryKey: ["hod-department", user?.id],

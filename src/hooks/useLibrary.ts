@@ -66,7 +66,7 @@ export function useLibraryBooks() {
           created_at,
           updated_at
         `)
-        .eq("tenant_id", profile?.tenant_id)
+        .eq("tenant_id", profile?.tenant_id ?? "")
         .order("title")
         .limit(1000);
 
@@ -88,7 +88,7 @@ export function useAddBook() {
         .insert({
           ...book,
           tenant_id: profile?.tenant_id,
-        })
+        } as any)
         .select()
         .maybeSingle();
 
@@ -170,7 +170,7 @@ export function useLibraryTransactions() {
             profile:profiles(*)
           )
         `)
-        .eq("tenant_id", profile?.tenant_id)
+        .eq("tenant_id", profile?.tenant_id ?? "")
         .order("issue_date", { ascending: false });
 
       if (error) throw error;
@@ -219,7 +219,7 @@ export function useIssueBook() {
           due_date: dueDate,
           notes,
           status: "issued",
-        })
+        } as any)
         .select()
         .maybeSingle();
 

@@ -21,7 +21,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, UserCog } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { startImpersonation } from "@/lib/auth/impersonation";
-import { supabase } from "@/integrations/supabase/client";
 
 interface ImpersonateUserDialogProps {
   open: boolean;
@@ -29,7 +28,6 @@ interface ImpersonateUserDialogProps {
   targetUserId: string;
   targetUserName?: string;
   targetTenantName?: string;
-  onImpersonate?: () => void;
 }
 
 export function ImpersonateUserDialog({
@@ -38,7 +36,6 @@ export function ImpersonateUserDialog({
   targetUserId,
   targetUserName,
   targetTenantName,
-  onImpersonate,
 }: ImpersonateUserDialogProps) {
   const [reason, setReason] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -56,7 +53,7 @@ export function ImpersonateUserDialog({
 
     setIsLoading(true);
     try {
-      const { session } = await startImpersonation(targetUserId, reason.trim(), {
+      await startImpersonation(targetUserId, reason.trim(), {
         target_user_name: targetUserName,
         target_tenant_name: targetTenantName,
       });

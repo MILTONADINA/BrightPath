@@ -19,7 +19,7 @@ export function PlatformActivityFeed() {
         .limit(20);
 
       if (error) throw error;
-      return (data || []).map((log: unknown) => ({
+      return (data || []).map((log: any) => ({
         id: log.id,
         action: log.action,
         entity_type: log.entity_type,
@@ -112,9 +112,9 @@ export function PlatformActivityFeed() {
                           {formatDistanceToNow(new Date(activity.created_at), { addSuffix: true })}
                         </span>
                       </div>
-                      {activity.metadata?.description && typeof activity.metadata.description === 'string' && (
+                      {activity.metadata?.description && typeof (activity.metadata as any).description === 'string' && (
                         <p className="text-sm text-muted-foreground">
-                          {activity.metadata.description}
+                          {(activity.metadata as any).description}
                         </p>
                       )}
                       {activity.tenant_id && (

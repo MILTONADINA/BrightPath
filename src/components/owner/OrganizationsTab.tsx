@@ -173,7 +173,7 @@ export function OrganizationsTab() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {organizations?.map((org: unknown) => (
+            {organizations?.map((org: any) => (
               <TableRow key={org.id}>
                 <TableCell>
                   <div className="flex items-center gap-2">

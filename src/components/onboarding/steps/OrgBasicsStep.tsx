@@ -191,14 +191,14 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
 
         // Extract currency code from JSONB currency object
         // Handle both string (JSON) and object formats
-        const currencyData = typeof countryPreset.currency === 'string'
-          ? JSON.parse(countryPreset.currency)
-          : countryPreset.currency;
+        const currencyData = typeof (countryPreset as any).currency === 'string'
+          ? JSON.parse((countryPreset as any).currency)
+          : (countryPreset as any).currency;
         const currencyObj = currencyData as { code?: string } | null;
         const currencyCode = currencyObj?.code || "KES";
 
         // Extract country code from preset ID (ID is the ISO country code)
-        const countryCode = countryPreset.id || "KE";
+        const countryCode = (countryPreset as any).code || (countryPreset as any).id || "KE";
 
         // Initialize tenant and profile using RPC function
         const { data: initData, error: initError } = await supabase.rpc(

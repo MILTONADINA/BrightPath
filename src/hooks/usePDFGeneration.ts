@@ -47,7 +47,7 @@ export function usePDFGeneration() {
     }
   };
 
-  const generateInvoice = async (invoiceId: string) => {
+  const generateInvoice = async (_invoiceId: string) => {
     try {
       toast({
         title: "Invoice Generated",
@@ -62,7 +62,7 @@ export function usePDFGeneration() {
     }
   };
 
-  const generateTimetable = async (classId: string, options?: PDFOptions) => {
+  const generateTimetable = async (_classId: string, _options?: PDFOptions) => {
     try {
       toast({
         title: "Timetable Generated",
@@ -77,7 +77,7 @@ export function usePDFGeneration() {
     }
   };
 
-  const generateAttendanceReport = async (startDate: string, endDate: string) => {
+  const generateAttendanceReport = async (_startDate: string, _endDate: string) => {
     try {
       toast({
         title: "Report Generated",
@@ -92,7 +92,7 @@ export function usePDFGeneration() {
     }
   };
 
-  const generateTranscript = async (studentId: string) => {
+  const generateTranscript = async (_studentId: string) => {
     try {
       toast({
         title: "Transcript Generated",
@@ -107,7 +107,7 @@ export function usePDFGeneration() {
     }
   };
 
-  const generateBulkReportCards = async (classId: string, termId: string) => {
+  const generateBulkReportCards = async (_classId: string, _termId: string) => {
     try {
       toast({
         title: "Reports Generated",

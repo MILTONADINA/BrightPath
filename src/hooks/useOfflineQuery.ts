@@ -3,25 +3,19 @@
  * Integrates IndexedDB offline storage with React Query
  */
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useQuery, UseQueryOptions, UseQueryResult } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { offlineStorage, STORES } from "@/lib/offlineStorage";
-import { isOffline, useIsOnline } from "@/lib/offlineMode";
+import { isOffline } from "@/lib/offlineMode";
 import { prodConsole } from "@/lib/production-logger";
 import { toast } from "sonner";
-import { openDB } from "idb";
-
-// IndexedDB configuration for mutations
-const DB_NAME = "offlineAppDB";
-const DB_VERSION = 1;
-const MUTATIONS_STORE = "mutations";
 
 // In-memory queue for quick access
 const offlineQueue: Array<{
   id: string;
-  fn: (variables: unknown) => Promise<unknown>;
-  variables: unknown;
+  fn: (variables: any) => Promise<any>;
+  variables: any;
   timestamp: number;
   retries: number;
 }> = [];
@@ -93,9 +87,9 @@ export function useOfflineQuery<TData = unknown>({
         // Cache data in IndexedDB for offline use
         try {
           if (Array.isArray(data)) {
-            await offlineStorage.setMany(storeName, data);
+            await offlineStorage.setMany(storeName, data as any[]);
           } else if (data && typeof data === "object" && "id" in data) {
-            await offlineStorage.set(storeName, data);
+            await offlineStorage.set(storeName, data as any);
           }
         } catch (cacheError) {
           // Non-critical error - don't fail the query
@@ -134,7 +128,7 @@ export function useOfflineQuery<TData = unknown>({
     },
     enabled: enabled && !!profile,
     // Add retry logic with exponential backoff
-    retry: (failureCount, error) => {
+    retry: (failureCount, _error) => {
       // Don't retry if offline
       if (isOffline()) return false;
       // Retry up to 3 times
@@ -159,7 +153,20 @@ export function useOfflineMutation<TData = unknown, TVariables = unknown>(
 ) {
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  const isOnline = useIsOnline();
+  const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
 
   const mutate = useCallback(
     async (variables: TVariables) => {
@@ -171,17 +178,13 @@ export function useOfflineMutation<TData = unknown, TVariables = unknown>(
           // Queue mutation for later sync
           const queuedMutation = {
             id: crypto.randomUUID(),
-            fn: mutationFn,
-            variables,
+            fn: mutationFn as (vars: any) => Promise<any>,
+            variables: variables as any,
             timestamp: Date.now(),
             retries: 0,
           };
 
-          // Store in IndexedDB for persistence
-          const db = await openDB(DB_NAME, DB_VERSION);
-          await db.add(MUTATIONS_STORE, queuedMutation);
-
-          // Also store in memory queue
+          // Store in in-memory queue
           const queue = getOfflineQueue();
           queue.push(queuedMutation);
 

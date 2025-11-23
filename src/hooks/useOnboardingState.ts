@@ -55,12 +55,7 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
       if (existingState) {
         // Resume existing onboarding state (profile may be created during onboarding)
         if (!isMountedRef || isMountedRef.current) {
-          setState({
-            ...existingState,
-            completed_steps: (existingState.completed_steps as number[]) || [],
-            skipped_steps: (existingState.skipped_steps as SkippedStep[]) || [],
-            metadata: (existingState.metadata as Record<string, unknown>) || {},
-          } as OnboardingState);
+          setState(existingState as unknown as OnboardingState);
         }
 
         const hoursSinceStart =
@@ -111,7 +106,7 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
           .select()
           .single();
         if (insertResult.error) throw insertResult.error;
-        createdState = insertResult.data as OnboardingState;
+        createdState = insertResult.data as unknown as OnboardingState;
       } catch (err: unknown) {
         // If another process created it concurrently, load it instead of erroring
         const isDuplicate = (err as { code?: string; message?: string })?.code === "23505" || String((err as { message?: string })?.message || "").includes("duplicate key value");
@@ -123,19 +118,18 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
             .eq("persona", newState.persona)
             .single();
           if (refetchErr) throw refetchErr;
-          createdState = concurrentState;
+          createdState = concurrentState as unknown as OnboardingState;
         } else {
           throw err;
         }
       }
 
+      if (!createdState) {
+        throw new Error("Failed to initialize onboarding state");
+      }
+
       if (!isMountedRef || isMountedRef.current) {
-        setState({
-          ...createdState,
-          completed_steps: (createdState.completed_steps as number[]) || [],
-          skipped_steps: (createdState.skipped_steps as SkippedStep[]) || [],
-          metadata: (createdState.metadata as Record<string, unknown>) || {},
-        } as OnboardingState);
+        setState(createdState);
       }
 
       await Analytics.trackOnboardingStarted(persona, correlationId, "direct");
@@ -189,7 +183,7 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
     try {
       const { error } = await supabase
         .from("onboarding_state")
-        .update(updates as Partial<OnboardingState>)
+        .update(updates as any)
         .eq("id", state.id);
 
       if (error) throw error;

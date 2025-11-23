@@ -117,13 +117,13 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
               from_name: formData.from_name.trim() || null,
               use_tls: formData.use_tls,
               use_ssl: formData.use_ssl,
-            },
+            } as any,
             is_enabled: formData.is_enabled,
-          } as any,
+          },
           {
             onConflict: "tenant_id,integration_type",
           }
-        ) as any);
+        );
 
       if (error) throw error;
     },

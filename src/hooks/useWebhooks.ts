@@ -45,7 +45,7 @@ export function useWebhooks() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return (data || []) as WebhookEndpoint[];
+      return (data || []) as unknown as WebhookEndpoint[];
     },
   });
 

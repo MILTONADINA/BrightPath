@@ -61,7 +61,7 @@ export function useSessionManagement() {
           return [];
         }
 
-        return ((data || []) as Array<{
+        return ((data || []) as unknown as Array<{
           id: string;
           user_id: string;
           device_info?: { type?: string; name?: string; location?: { country?: string; city?: string } };

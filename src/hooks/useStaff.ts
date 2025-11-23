@@ -130,8 +130,8 @@ export function useCreateStaff() {
         .rpc("create_staff_with_profile", {
           p_full_name: data.full_name,
           p_email: data.email,
-          p_phone: data.phone,
-          p_department_id: data.department_id ?? null,
+          p_phone: data.phone || '',
+          p_department_id: data.department_id || '',
           p_hire_date: data.hire_date,
         })
         .single();

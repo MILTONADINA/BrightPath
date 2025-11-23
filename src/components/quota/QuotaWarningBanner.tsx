@@ -30,7 +30,7 @@ export function QuotaWarningBanner({
   showUpgradeButton = true,
 }: QuotaWarningBannerProps) {
   const navigate = useNavigate();
-  const warningState = useQuotaWarning(featureKey, label);
+  const warningState = useQuotaWarning(featureKey);
 
   const {
     currentUsage,

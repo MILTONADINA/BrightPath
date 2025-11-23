@@ -97,9 +97,9 @@ export function useStudentStats(studentId: string, classId?: string, termId?: st
       const averagePercentage = (totalScore / totalPossible) * 100;
 
       // Calculate pass rate
-      const passingMarks = g.assessments.passing_marks ?? (g.assessments.total_marks ? g.assessments.total_marks * 0.4 : 0);
+      const passingMarks = grades[0]?.assessments?.passing_marks ?? (grades[0]?.assessments?.total_marks ? grades[0].assessments.total_marks * 0.4 : 0);
       const passedCount = grades.filter(
-        (g) => Number(g.score) >= Number(passingMarks)
+        (grade) => Number(grade.score) >= Number(passingMarks)
       ).length;
       const passRate = (passedCount / totalAssessments) * 100;
 

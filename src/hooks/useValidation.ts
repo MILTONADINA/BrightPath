@@ -60,7 +60,7 @@ export function useUpdateValidationRules() {
     const { data: profile } = await supabase
       .from("profiles")
       .select("tenant_id")
-      .eq("id", (await supabase.auth.getUser()).data.user?.id)
+      .eq("id", (await supabase.auth.getUser()).data.user?.id || '')
       .maybeSingle();
 
     if (!profile?.tenant_id) throw new Error("Tenant not found");

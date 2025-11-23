@@ -67,7 +67,7 @@ export const useTenantFeatureFlags = (tenantId?: string) => {
     mutationFn: async (flag: Omit<TenantFeatureFlag, "id" | "created_at" | "updated_at">) => {
       const { data, error } = await supabase
         .from("tenant_feature_flags")
-        .insert(flag)
+        .insert([{ ...flag, metadata: flag.metadata as any }] as any)
         .select()
         .single();
 

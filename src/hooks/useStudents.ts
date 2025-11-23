@@ -171,7 +171,7 @@ export function useCreateStudent() {
         p_phone: studentData.phone || '',
         p_date_of_birth: studentData.date_of_birth || null,
         p_gender: studentData.gender || '',
-        p_admission_number: studentData.admission_number,
+        p_admission_number: studentData.admission_number || '',
         p_admission_date: studentData.admission_date || null,
         p_guardian_name: studentData.guardian_name || '',
         p_guardian_phone: studentData.guardian_phone || '',

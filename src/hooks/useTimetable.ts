@@ -5,8 +5,6 @@ import { toast } from "sonner";
 import {
   TimetableSlotWithDetails,
   TimetableSlotFormData,
-  DAYS_OF_WEEK,
-  STANDARD_PERIODS,
 } from "@/types/timetable";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -61,7 +59,7 @@ export function useTimetableSlots(
       const { data, error } = await query.order("day_of_week").order("start_time");
 
       if (error) throw error;
-      return data as TimetableSlotWithDetails[];
+      return (data || []) as unknown as TimetableSlotWithDetails[];
     },
     enabled: !!profile?.school_id,
   });
@@ -71,7 +69,7 @@ export function useTimetableSlots(
  * Get timetable for a specific class (weekly view)
  */
 export function useClassTimetable(classSectionId: string) {
-  const { profile } = useAuth();
+  const { profile: _profile } = useAuth();
 
   return useQuery({
     queryKey: ["class_timetable", classSectionId],
@@ -238,7 +236,10 @@ export function useUpdateTimetableSlot() {
 
       const { data: result, error } = await supabase
         .from("timetable_slots")
-        .update(data)
+        .update({
+          ...data,
+          course_id: data.course_id || undefined,
+        } as any)
         .eq("id", id)
         .select()
         .maybeSingle();

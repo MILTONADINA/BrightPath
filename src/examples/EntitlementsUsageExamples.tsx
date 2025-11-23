@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Lock, Zap, Shield, MessageSquare } from "lucide-react";
 
 export function EntitlementsUsageExamples() {
-  const { subscription, hasFeature, checkAccess, isLoading } = useEntitlements();
+  const { subscription, checkAccess } = useEntitlements();
   const {
     isVerifying,
     pendingAction,
@@ -73,7 +73,7 @@ export function EntitlementsUsageExamples() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <FeatureGate featureKey="analytics_dashboard" showUpgradeCTA>
+          <FeatureGate featureKey="analytics_dashboard">
             <Button onClick={handleAnalyticsClick}>
               <Zap className="mr-2 h-4 w-4" />
               Open Analytics Dashboard

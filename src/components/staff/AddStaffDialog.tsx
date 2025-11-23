@@ -132,7 +132,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         p_full_name: data.full_name,
         p_email: (data.email && data.email.trim()) || `${username}-${Date.now()}@temp.local`,
         p_phone: data.phone || '',
-        p_role: data.role,
+        p_role: data.role as any,
         p_department_id: data.department_id || '',
         p_hire_date: data.hire_date
       });
@@ -192,7 +192,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
           display_name: data.full_name,
           email: data.email || undefined,
           phone: data.phone || undefined,
-          role: data.role,
+          role: data.role as any,
           department_id: data.department_id || undefined,
           tenant_note: `Staff member - Hire date: ${data.hire_date}`
         });

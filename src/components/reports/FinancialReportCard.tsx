@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
-import type { InvoiceWithStudent } from "@/types/database";
+
 
 export function FinancialReportCard() {
   const { profile } = useAuth();

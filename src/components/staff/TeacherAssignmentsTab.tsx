@@ -98,7 +98,7 @@ export function TeacherAssignmentsTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {assignments.map((assignment: unknown) => (
+                {assignments.map((assignment: any) => (
                   <TableRow key={assignment.id}>
                     <TableCell>
                       <div className="flex items-center gap-2">

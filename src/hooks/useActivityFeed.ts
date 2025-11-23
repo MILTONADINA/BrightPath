@@ -107,8 +107,8 @@ export function useRecentTeacherActivity(teacherId: string, limit: number = 10) 
           ? activity.metadata as { description?: string; [key: string]: unknown }
           : null,
         profiles: activity.profiles ? {
-          full_name: activity.profiles.full_name,
-          avatar_url: activity.profiles.avatar_url,
+          full_name: (activity.profiles as any).full_name,
+          avatar_url: (activity.profiles as any).avatar_url,
         } : null,
       }));
     },

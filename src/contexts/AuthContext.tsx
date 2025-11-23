@@ -287,7 +287,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // If username, look up email
     if (!isEmail) {
       try {
-        const { data: identity } = await supabase
+        const { data: identity } = await (supabase as any)
           .from('user_identity')
           .select('user_id')
           .eq('canonical_username', identifier.toLowerCase())
@@ -323,7 +323,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          await supabase
+          await (supabase as any)
             .from('user_identity')
             .update({ last_reauth_at: new Date().toISOString() })
             .eq('user_id', user.id);

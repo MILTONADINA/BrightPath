@@ -178,7 +178,7 @@ export function StudentsTable({
             <div className="p-2">
               <StudentCard
                 key={student.id}
-                student={student}
+                student={student as any}
                 isSelected={localSelected.includes(student.id)}
                 onSelect={handleSelect}
                 onDelete={(id) => deleteMutation.mutate(id)}
@@ -194,7 +194,7 @@ export function StudentsTable({
         {studentsList.map((student) => (
           <StudentCard
             key={student.id}
-            student={student}
+            student={student as any}
             isSelected={localSelected.includes(student.id)}
             onSelect={handleSelect}
             onDelete={(id) => deleteMutation.mutate(id)}

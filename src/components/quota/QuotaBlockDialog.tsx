@@ -13,9 +13,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-  import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
-import { AlertTriangle, TrendingUp, Mail, Phone } from "lucide-react";
+import { AlertTriangle, TrendingUp, Phone } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 

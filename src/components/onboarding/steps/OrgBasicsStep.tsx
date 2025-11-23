@@ -198,7 +198,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         const currencyCode = currencyObj?.code || "KES";
 
         // Extract country code from preset ID (ID is the ISO country code)
-        const countryCode = (countryPreset as any).code || (countryPreset as any).id || "KE";
+        const countryCode = (countryPreset as any).id || "KE";
 
         // Initialize tenant and profile using RPC function
         const { data: initData, error: initError } = await supabase.rpc(

@@ -20,10 +20,6 @@ import {
 import {
   Cloud,
   CloudOff,
-  CheckCircle2,
-  AlertCircle,
-  RefreshCw,
-  X,
   Loader2,
 } from "lucide-react";
 import { useOfflineSync } from "@/hooks/useOfflineSync";

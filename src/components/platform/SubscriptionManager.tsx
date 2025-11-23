@@ -165,7 +165,7 @@ export function SubscriptionManager() {
     setSelectedPlan(plan);
     setFormData({
       name: plan.name,
-      description: plan.description || "",
+      description: (plan as any).description || "",
       tier: plan.tier,
       base_price: plan.monthly_price.toString(),
       currency: "KES",
@@ -238,7 +238,7 @@ export function SubscriptionManager() {
                       </CardHeader>
                       <CardContent className="pt-4">
                         <p className="text-sm text-muted-foreground mb-4">
-                          {plan.description || ""}
+                          {(plan as any).description || ""}
                         </p>
                         <div className="space-y-2 text-sm">
                           <div className="flex justify-between">
@@ -288,7 +288,7 @@ export function SubscriptionManager() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {addons && addons.length > 0 ? (
-                  addons.map((addon: AddonCatalog) => (
+                  (addons || []).map((addon: any) => (
                     <Card key={addon.id}>
                       <CardHeader>
                         <CardTitle className="text-lg">{addon.name}</CardTitle>

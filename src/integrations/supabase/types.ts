@@ -4380,22 +4380,40 @@ export type Database = {
       }
       organization_institutions: {
         Row: {
+          assigned_at: string | null
+          assigned_by: string | null
           created_at: string
           id: string
           institution_id: string
+          notes: string | null
           organization_id: string
+          status: string | null
+          tenant_id: string
+          updated_at: string | null
         }
         Insert: {
+          assigned_at?: string | null
+          assigned_by?: string | null
           created_at?: string
           id?: string
           institution_id: string
+          notes?: string | null
           organization_id: string
+          status?: string | null
+          tenant_id: string
+          updated_at?: string | null
         }
         Update: {
+          assigned_at?: string | null
+          assigned_by?: string | null
           created_at?: string
           id?: string
           institution_id?: string
+          notes?: string | null
           organization_id?: string
+          status?: string | null
+          tenant_id?: string
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -4410,6 +4428,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_institutions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -7159,6 +7184,47 @@ export type Database = {
             columns: ["term_id"]
             isOneToOne: false
             referencedRelation: "terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      translations: {
+        Row: {
+          context: string | null
+          created_at: string
+          id: string
+          locale_code: string
+          tenant_id: string
+          translation_key: string
+          translation_value: string
+          updated_at: string
+        }
+        Insert: {
+          context?: string | null
+          created_at?: string
+          id?: string
+          locale_code: string
+          tenant_id: string
+          translation_key: string
+          translation_value: string
+          updated_at?: string
+        }
+        Update: {
+          context?: string | null
+          created_at?: string
+          id?: string
+          locale_code?: string
+          tenant_id?: string
+          translation_key?: string
+          translation_value?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "translations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]

@@ -35,7 +35,7 @@ export async function checkQuotaAvailable(
     throw error;
   }
 
-  return data as QuotaStatus;
+  return data as unknown as QuotaStatus;
 }
 
 /**
@@ -63,7 +63,7 @@ export async function incrementUsage(
 
   if (existing) {
     // Update existing counter
-    const existingData = existing as { id: string; current_value: number };
+    const existingData = existing as any;
     const { error } = await supabase
       .from("usage_counters")
       .update({

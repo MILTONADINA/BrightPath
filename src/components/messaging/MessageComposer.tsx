@@ -69,8 +69,7 @@ export function MessageComposer({
     try {
       const result = await consentService.checkConsentWithFallback(
         recipientId,
-        channel,
-        profile.tenant_id
+        channel
       );
       setConsentStatus(result);
     } catch (error) {

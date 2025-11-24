@@ -4,9 +4,6 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
-import { getFeature, isFeatureAllowedForRole, type AppRole } from "@/lib/features/featureRegistry";
-import { getPlan, isPlanFeatureIncluded, type PlanCode } from "@/lib/features/planMatrix";
-import { checkQuota, type QuotaCheckResult } from "@/lib/features/usageTracking";
 
 export interface Entitlement {
   feature_key: string;
@@ -76,10 +73,9 @@ export async function logEntitlementDenial(
   requestedAction?: string,
   metadata?: Record<string, unknown>
 ): Promise<void> {
-  const { error } = await supabase
+  const { error } = await (supabase as any)
     .from("entitlement_denials")
     .insert({
-      tenant_id: tenantId,
       user_id: userId,
       feature_key: featureKey,
       denial_reason: denialReason,

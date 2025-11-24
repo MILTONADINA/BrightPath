@@ -87,7 +87,7 @@ export async function getUserIdentity(userId: string): Promise<UserIdentity | nu
  */
 export async function getUserIdentityByUsername(username: string): Promise<UserIdentity | null> {
   try {
-    const { data, error } = await (supabase as Record<string, unknown>)
+    const { data, error } = await (supabase as any)
       .from('username_identities')
       .select('id, user_id, canonical_username, display_username, created_at, updated_at')
       .eq('canonical_username', username.toLowerCase())
@@ -113,7 +113,7 @@ export async function setUsername(userId: string, username: string, displayName?
       return { success: false, error: validation.error };
     }
 
-    const { error } = await (supabase as Record<string, unknown>)
+    const { error } = await (supabase as any)
       .from('username_identities')
       .upsert({
         user_id: userId,
@@ -141,7 +141,7 @@ export async function setUsername(userId: string, username: string, displayName?
  */
 export async function updateLastReauth(userId: string): Promise<void> {
   try {
-    await (supabase as Record<string, unknown>)
+    await (supabase as any)
       .from('username_identities')
       .update({ last_reauth_at: new Date().toISOString() })
       .eq('user_id', userId);

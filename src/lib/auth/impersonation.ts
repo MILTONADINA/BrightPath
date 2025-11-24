@@ -60,7 +60,7 @@ export async function startImpersonation(
   const expiresAt = new Date();
   expiresAt.setMinutes(expiresAt.getMinutes() + 30); // 30-minute session
 
-  const { data: session, error } = await supabase
+  const { data: session, error } = await (supabase as any)
     .from("impersonation_sessions")
     .insert({
       admin_user_id: adminUser.id,

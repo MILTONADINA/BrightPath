@@ -2510,6 +2510,7 @@ export type Database = {
         Row: {
           code: string
           completion_rate: number | null
+          course_code: string | null
           created_at: string
           credits: number | null
           department_id: string | null
@@ -2535,6 +2536,7 @@ export type Database = {
         Insert: {
           code: string
           completion_rate?: number | null
+          course_code?: string | null
           created_at?: string
           credits?: number | null
           department_id?: string | null
@@ -2560,6 +2562,7 @@ export type Database = {
         Update: {
           code?: string
           completion_rate?: number | null
+          course_code?: string | null
           created_at?: string
           credits?: number | null
           department_id?: string | null
@@ -8446,7 +8449,7 @@ export type Database = {
           metadata: Json | null
           screen_resolution: string | null
           severity: string
-          tenant_id: string
+          tenant_id: string | null
           url: string | null
           user_agent: string | null
           user_id: string | null
@@ -8460,7 +8463,7 @@ export type Database = {
           metadata?: Json | null
           screen_resolution?: string | null
           severity?: string
-          tenant_id: string
+          tenant_id?: string | null
           url?: string | null
           user_agent?: string | null
           user_id?: string | null
@@ -8474,7 +8477,7 @@ export type Database = {
           metadata?: Json | null
           screen_resolution?: string | null
           severity?: string
-          tenant_id?: string
+          tenant_id?: string | null
           url?: string | null
           user_agent?: string | null
           user_id?: string | null
@@ -10113,7 +10116,7 @@ export type Database = {
           plan_name: string
           plan_tier: string
           price: number
-          tenant_id: string
+          tenant_id: string | null
           tier: string
           trial_days: number | null
           updated_at: string | null
@@ -10136,7 +10139,7 @@ export type Database = {
           plan_name: string
           plan_tier: string
           price?: number
-          tenant_id: string
+          tenant_id?: string | null
           tier?: string
           trial_days?: number | null
           updated_at?: string | null
@@ -10159,7 +10162,7 @@ export type Database = {
           plan_name?: string
           plan_tier?: string
           price?: number
-          tenant_id?: string
+          tenant_id?: string | null
           tier?: string
           trial_days?: number | null
           updated_at?: string | null
@@ -11731,29 +11734,44 @@ export type Database = {
         Row: {
           canonical_username: string
           created_at: string | null
+          display_name: string | null
+          display_username: string | null
+          has_custom_password: boolean | null
           id: string
+          last_reauth_at: string | null
           last_used_at: string | null
           login_count: number | null
           user_id: string
           username: string
+          username_set_at: string | null
         }
         Insert: {
           canonical_username: string
           created_at?: string | null
+          display_name?: string | null
+          display_username?: string | null
+          has_custom_password?: boolean | null
           id?: string
+          last_reauth_at?: string | null
           last_used_at?: string | null
           login_count?: number | null
           user_id: string
           username: string
+          username_set_at?: string | null
         }
         Update: {
           canonical_username?: string
           created_at?: string | null
+          display_name?: string | null
+          display_username?: string | null
+          has_custom_password?: boolean | null
           id?: string
+          last_reauth_at?: string | null
           last_used_at?: string | null
           login_count?: number | null
           user_id?: string
           username?: string
+          username_set_at?: string | null
         }
         Relationships: []
       }

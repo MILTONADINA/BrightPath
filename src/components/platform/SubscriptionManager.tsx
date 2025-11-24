@@ -81,7 +81,7 @@ export function SubscriptionManager() {
       tenant_id: null, // Platform-level plans have null tenant_id
     };
 
-    createPlan.mutate(planData, {
+    createPlan.mutate(planData as any, {
       onSuccess: () => {
         setCreatePlanOpen(false);
         resetForm();

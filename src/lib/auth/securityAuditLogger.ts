@@ -75,7 +75,7 @@ export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
 
     // Log to database (if security_audit_log table exists)
     try {
-      await supabase
+      await (supabase as any)
         .from("security_audit_log")
         .insert({
           event_type: event.event_type,

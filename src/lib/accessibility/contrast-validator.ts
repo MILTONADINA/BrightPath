@@ -195,7 +195,7 @@ export class ContrastValidator {
   private adjustForContrast(
     foreground: ParsedColor,
     background: ParsedColor,
-    requiredRatio: number
+    _requiredRatio: number
   ): string {
     // Convert to HSL for easier adjustment
     const fgLum = this.getLuminance(foreground);

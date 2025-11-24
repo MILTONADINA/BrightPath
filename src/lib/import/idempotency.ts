@@ -91,9 +91,10 @@ export function generateErrorsCsv(
   const csvHeaders = [...headers, "Error Reason"].join(",");
   const csvRows = errorRows
     .map((row) => {
+      const rowData = row as Record<string, unknown>;
       return [...headers, "__error"]
         .map((key) => {
-          const value = row[key] || "";
+          const value = rowData[key] || "";
           // Escape quotes and wrap in quotes if contains comma
           return value.toString().includes(",")
             ? `"${value.toString().replace(/"/g, '""')}"`

@@ -100,7 +100,7 @@ export function mapOneRosterUserToStaff(user: OneRosterUser): {
 
   return {
     full_name: `${user.givenName} ${user.familyName}`.trim(),
-    email: user.email,
+    email: user.email || `${user.sourcedId}@placeholder.local`,
     phone: user.sms || user.phone || null,
     role: mapOneRosterRoleToAppRole(user.role),
     external_system_id: user.sourcedId,
@@ -344,22 +344,23 @@ export function getOneRosterMapping(entityType: OneRosterEntityType): Record<str
  */
 export function validateOneRosterData(row: unknown, entityType: OneRosterEntityType): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
+  const r = row as Record<string, unknown>;
 
   if (entityType === 'users') {
-    if (!row.sourcedId && !row.sourcedid) errors.push('Missing required field: sourcedId');
-    if (!row.givenName && !row.givenname) errors.push('Missing required field: givenName');
-    if (!row.familyName && !row.familyname) errors.push('Missing required field: familyName');
-    if (!row.role) errors.push('Missing required field: role');
+    if (!r.sourcedId && !r.sourcedid) errors.push('Missing required field: sourcedId');
+    if (!r.givenName && !r.givenname) errors.push('Missing required field: givenName');
+    if (!r.familyName && !r.familyname) errors.push('Missing required field: familyName');
+    if (!r.role) errors.push('Missing required field: role');
   } else if (entityType === 'classes') {
-    if (!row.sourcedId && !row.sourcedid) errors.push('Missing required field: sourcedId');
-    if (!row.title) errors.push('Missing required field: title');
-    if (!row.classType && !row.classtype) errors.push('Missing required field: classType');
-    if (!row.schoolSourcedId && !row.schoolsourcedid) errors.push('Missing required field: schoolSourcedId');
+    if (!r.sourcedId && !r.sourcedid) errors.push('Missing required field: sourcedId');
+    if (!r.title) errors.push('Missing required field: title');
+    if (!r.classType && !r.classtype) errors.push('Missing required field: classType');
+    if (!r.schoolSourcedId && !r.schoolsourcedid) errors.push('Missing required field: schoolSourcedId');
   } else if (entityType === 'enrollments') {
-    if (!row.sourcedId && !row.sourcedid) errors.push('Missing required field: sourcedId');
-    if (!row.classSourcedId && !row.classsourcedid) errors.push('Missing required field: classSourcedId');
-    if (!row.userSourcedId && !row.usersourcedid) errors.push('Missing required field: userSourcedId');
-    if (!row.role) errors.push('Missing required field: role');
+    if (!r.sourcedId && !r.sourcedid) errors.push('Missing required field: sourcedId');
+    if (!r.classSourcedId && !r.classsourcedid) errors.push('Missing required field: classSourcedId');
+    if (!r.userSourcedId && !r.usersourcedid) errors.push('Missing required field: userSourcedId');
+    if (!r.role) errors.push('Missing required field: role');
   }
 
   return {

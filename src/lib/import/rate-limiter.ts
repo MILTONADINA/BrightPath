@@ -98,9 +98,9 @@ export async function getTenantRateLimits(tenantId: string): Promise<RateLimitCo
 
   if (!entitlements) return DEFAULT_CONFIG;
 
-  const invitesPerHour = entitlements.find((e: unknown) => e.feature_key === 'invites_per_hour')?.limit_value || DEFAULT_CONFIG.maxInvitesPerHour;
-  const invitesPerDay = entitlements.find((e: unknown) => e.feature_key === 'invites_per_day')?.limit_value || DEFAULT_CONFIG.maxInvitesPerDay;
-  const bulkSize = entitlements.find((e: unknown) => e.feature_key === 'bulk_import_size')?.limit_value || DEFAULT_CONFIG.maxBulkInviteSize;
+  const invitesPerHour = entitlements.find((e: { feature_key?: string; limit_value?: number }) => e.feature_key === 'invites_per_hour')?.limit_value || DEFAULT_CONFIG.maxInvitesPerHour;
+  const invitesPerDay = entitlements.find((e: { feature_key?: string; limit_value?: number }) => e.feature_key === 'invites_per_day')?.limit_value || DEFAULT_CONFIG.maxInvitesPerDay;
+  const bulkSize = entitlements.find((e: { feature_key?: string; limit_value?: number }) => e.feature_key === 'bulk_import_size')?.limit_value || DEFAULT_CONFIG.maxBulkInviteSize;
 
   return {
     maxInvitesPerHour: invitesPerHour,

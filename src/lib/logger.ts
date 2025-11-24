@@ -120,10 +120,10 @@ class Logger {
       this.logToDatabase(message, error, errorContext);
 
       // Send to Sentry if available with correlation ID
-      if (typeof window !== 'undefined' && 'Sentry' in window) {
+      if (typeof window !== 'undefined' && 'Sentry' in window && error) {
         const sentry = (window as { Sentry?: { captureException: (error: Error, options?: { tags?: Record<string, string>; extra?: Record<string, unknown> }) => void } }).Sentry;
         if (sentry) {
-          sentry.captureException(error, {
+          sentry.captureException(error instanceof Error ? error : new Error(String(error)), {
             tags: { correlationId },
             extra: this.sanitizeContext(context),
           });
@@ -146,8 +146,7 @@ class Logger {
     }
 
     const { error: dbError } = await supabase.from('error_logs').insert({
-      tenant_id: context?.tenantId,
-      user_id: context?.userId,
+      user_id: context?.userId || null,
       error_type: errorType,
       severity,
       message: `${message}: ${errorMessage}`,

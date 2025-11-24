@@ -772,7 +772,7 @@ export async function bulkImportCourses(
       const { error: courseError } = await supabase
         .from('courses')
         .insert({
-          code: validatedRow.code.trim().toUpperCase(),
+          course_code: validatedRow.code.trim().toUpperCase(),
           name: validatedRow.name.trim(),
           program_id: programId,
           department_id: departmentId,

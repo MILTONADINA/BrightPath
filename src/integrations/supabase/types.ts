@@ -6893,6 +6893,7 @@ export type Database = {
           provider_transaction_id: string | null
           status: string
           tenant_id: string
+          updated_at: string | null
           webhook_payload: Json | null
         }
         Insert: {
@@ -6910,6 +6911,7 @@ export type Database = {
           provider_transaction_id?: string | null
           status: string
           tenant_id: string
+          updated_at?: string | null
           webhook_payload?: Json | null
         }
         Update: {
@@ -6927,6 +6929,7 @@ export type Database = {
           provider_transaction_id?: string | null
           status?: string
           tenant_id?: string
+          updated_at?: string | null
           webhook_payload?: Json | null
         }
         Relationships: [

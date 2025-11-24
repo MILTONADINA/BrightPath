@@ -167,13 +167,15 @@ export default function AcceptInvitation() {
       // Create profile
       const { error: profileError } = await supabase
         .from("profiles")
-        .insert([{
-          id: authData.user.id,
-          tenant_id: invitation.tenant_id,
-          full_name: invitation.display_name,
-          email: invitation.email || undefined,
-          phone: invitation.phone || undefined,
-        }]);
+        .insert([
+          {
+            id: authData.user.id,
+            tenant_id: invitation.tenant_id,
+            full_name: invitation.display_name,
+            email: invitation.email ?? null,
+            phone: invitation.phone ?? null,
+          } as any,
+        ]);
 
       if (profileError) {
         const { prodConsole } = await import("@/lib/production-logger");

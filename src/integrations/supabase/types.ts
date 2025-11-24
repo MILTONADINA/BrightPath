@@ -1099,6 +1099,83 @@ export type Database = {
           },
         ]
       }
+      bank_transfers: {
+        Row: {
+          amount: number
+          bank_account_id: string | null
+          created_at: string
+          currency: string
+          id: string
+          notes: string | null
+          payment_id: string | null
+          reference_number: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          amount: number
+          bank_account_id?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          notes?: string | null
+          payment_id?: string | null
+          reference_number: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          amount?: number
+          bank_account_id?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          notes?: string | null
+          payment_id?: string | null
+          reference_number?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_transfers_bank_account_id_fkey"
+            columns: ["bank_account_id"]
+            isOneToOne: false
+            referencedRelation: "bank_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_transfers_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_transfers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_transfers_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       batch_operations: {
         Row: {
           completed_at: string | null
@@ -6813,8 +6890,10 @@ export type Database = {
           metadata: Json | null
           payment_gateway_id: string
           payment_method: string | null
+          provider_transaction_id: string | null
           status: string
           tenant_id: string
+          webhook_payload: Json | null
         }
         Insert: {
           amount: number
@@ -6828,8 +6907,10 @@ export type Database = {
           metadata?: Json | null
           payment_gateway_id: string
           payment_method?: string | null
+          provider_transaction_id?: string | null
           status: string
           tenant_id: string
+          webhook_payload?: Json | null
         }
         Update: {
           amount?: number
@@ -6843,8 +6924,10 @@ export type Database = {
           metadata?: Json | null
           payment_gateway_id?: string
           payment_method?: string | null
+          provider_transaction_id?: string | null
           status?: string
           tenant_id?: string
+          webhook_payload?: Json | null
         }
         Relationships: [
           {
@@ -6863,6 +6946,53 @@ export type Database = {
           },
           {
             foreignKeyName: "payment_transactions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_webhooks: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          event_type: string
+          id: string
+          payload: Json
+          processed: boolean | null
+          processed_at: string | null
+          provider: string
+          signature: string | null
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          event_type: string
+          id?: string
+          payload: Json
+          processed?: boolean | null
+          processed_at?: string | null
+          provider: string
+          signature?: string | null
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          event_type?: string
+          id?: string
+          payload?: Json
+          processed?: boolean | null
+          processed_at?: string | null
+          provider?: string
+          signature?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_webhooks_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -6896,6 +7026,7 @@ export type Database = {
           phone_number: string | null
           processed_at: string | null
           provider: string | null
+          provider_response: Json | null
           reconciled: boolean | null
           reconciled_at: string | null
           reconciled_by: string | null
@@ -6913,6 +7044,7 @@ export type Database = {
           transaction_fee: number | null
           transaction_ref: string | null
           updated_at: string
+          verification_status: string | null
           verified_at: string | null
           verified_by: string | null
           webhook_signature: string | null
@@ -6942,6 +7074,7 @@ export type Database = {
           phone_number?: string | null
           processed_at?: string | null
           provider?: string | null
+          provider_response?: Json | null
           reconciled?: boolean | null
           reconciled_at?: string | null
           reconciled_by?: string | null
@@ -6959,6 +7092,7 @@ export type Database = {
           transaction_fee?: number | null
           transaction_ref?: string | null
           updated_at?: string
+          verification_status?: string | null
           verified_at?: string | null
           verified_by?: string | null
           webhook_signature?: string | null
@@ -6988,6 +7122,7 @@ export type Database = {
           phone_number?: string | null
           processed_at?: string | null
           provider?: string | null
+          provider_response?: Json | null
           reconciled?: boolean | null
           reconciled_at?: string | null
           reconciled_by?: string | null
@@ -7005,6 +7140,7 @@ export type Database = {
           transaction_fee?: number | null
           transaction_ref?: string | null
           updated_at?: string
+          verification_status?: string | null
           verified_at?: string | null
           verified_by?: string | null
           webhook_signature?: string | null
@@ -7571,6 +7707,7 @@ export type Database = {
           full_name: string
           gender: string | null
           id: string
+          institution_id: string | null
           last_login_at: string | null
           last_seen_at: string | null
           locale: string | null
@@ -7610,6 +7747,7 @@ export type Database = {
           full_name: string
           gender?: string | null
           id: string
+          institution_id?: string | null
           last_login_at?: string | null
           last_seen_at?: string | null
           locale?: string | null
@@ -7649,6 +7787,7 @@ export type Database = {
           full_name?: string
           gender?: string | null
           id?: string
+          institution_id?: string | null
           last_login_at?: string | null
           last_seen_at?: string | null
           locale?: string | null

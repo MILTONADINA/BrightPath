@@ -1,9 +1,8 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useCommunications } from "@/hooks/useCommunication";
 import { CommunicationsTab } from "@/components/communication/CommunicationsTab";
-import { TemplatesTab } from "@/components/communication/TemplatesTab";
 import { RecipientsTab } from "@/components/communication/RecipientsTab";
 import { MessageTemplates } from "@/components/communication/MessageTemplates";
 import { CommunicationSettingsDialog } from "@/components/communication/CommunicationSettingsDialog";
@@ -18,9 +17,9 @@ const Communication = () => {
   const { canPerformAction } = useCapabilities();
   const canManageSettings = canPerformAction("manage_system_settings");
 
-  const totalSent = communications?.reduce((sum, comm) => sum + (comm._count?.sent || 0), 0) || 0;
-  const totalFailed = communications?.reduce((sum, comm) => sum + (comm._count?.failed || 0), 0) || 0;
-  const totalRecipients = communications?.reduce((sum, comm) => sum + (comm._count?.recipients || 0), 0) || 0;
+  const totalSent = communications?.length ?? 0;
+  const totalFailed = communications?.filter((comm) => comm.status === "failed").length ?? 0;
+  const totalRecipients = communications?.length ?? 0;
 
   return (
     <>

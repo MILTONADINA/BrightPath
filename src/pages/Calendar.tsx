@@ -6,7 +6,7 @@ import { Calendar as CalendarUI } from "@/components/ui/calendar";
 import { CalendarEventDialog } from "@/components/calendar/CalendarEventDialog";
 import { useCalendarEvents, useCalendarSettings, useDeleteCalendarEvent, CalendarEvent } from "@/hooks/useCalendarEvents";
 import { useAuth } from "@/contexts/AuthContext";
-import { format, startOfMonth, endOfMonth, isSameDay, isWeekend } from "date-fns";
+import { format, startOfMonth, endOfMonth } from "date-fns";
 import { Plus, Calendar as CalendarIcon, Trash2, Edit, Globe } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
@@ -107,9 +107,9 @@ const Calendar = () => {
                 Select a date to view events. {calendarSettings && (
                   <span className="flex items-center gap-2 sm:gap-1 mt-2 sm:mt-1">
                     <Globe className="h-4 w-4 sm:h-3 sm:w-3" />
-                    Weekends: {calendarSettings.weekend_days.map(d => 
-                      ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]
-                    ).join(", ")}
+                    Weekends: {(calendarSettings?.weekend_days ?? [0, 6])
+                      .map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d])
+                      .join(", ")}
                   </span>
                 )}
               </CardDescription>

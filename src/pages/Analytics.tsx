@@ -1,5 +1,5 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { AnalyticsOverview } from "@/components/analytics/AnalyticsOverview";
 import { StudentAnalytics } from "@/components/analytics/StudentAnalytics";
 import { AcademicAnalytics } from "@/components/analytics/AcademicAnalytics";

@@ -263,7 +263,7 @@ export function exportAssessmentGrades(
 export function exportStudentReport(
   studentName: string,
   grades: unknown[],
-  stats?: Record<string, unknown>
+  _stats?: Record<string, unknown>
 ) {
   const data = (grades as Array<{
     assessments?: {

@@ -29,7 +29,7 @@ export function sanitizeFormData(formData: Record<string, unknown>): SanitizedFo
         typeof item === 'string' ? sanitizeHtml(item) : item
       );
     } else if (value !== null && typeof value === 'object') {
-      sanitized[key] = sanitizeFormData(value);
+      sanitized[key] = sanitizeFormData(value as Record<string, unknown>);
     } else {
       sanitized[key] = value;
     }

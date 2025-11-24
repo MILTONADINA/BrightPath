@@ -63,7 +63,7 @@ class FeatureFlagsService {
       if (error) throw error;
 
       const value = (data as { value?: boolean | Record<string, unknown> })?.value;
-      const enabled = typeof value === "boolean" ? value : value === true;
+      const enabled = typeof value === "boolean" ? value : false;
 
       // Update cache
       this.cache.set(key, {

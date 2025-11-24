@@ -18,8 +18,8 @@ export interface DedupResult {
  */
 export async function checkStaffDuplicate(
   email: string,
-  externalSystemId?: string,
-  tenantId?: string
+  _externalSystemId?: string,
+  _tenantId?: string
 ): Promise<DedupResult> {
   // Check by email first (normalized)
   const { data: byEmail } = await supabase
@@ -55,8 +55,8 @@ export async function checkStudentDuplicate(
   admissionNumber: string,
   fullName?: string,
   dateOfBirth?: string,
-  externalSystemId?: string,
-  tenantId?: string
+  _externalSystemId?: string,
+  _tenantId?: string
 ): Promise<DedupResult> {
   // Check by admission number (tenant-unique)
   const { data: byAdmission } = await supabase
@@ -107,9 +107,9 @@ export async function checkStudentDuplicate(
  * Note: Guardian table support requires schema migration
  */
 export async function checkGuardianDuplicate(
-  email?: string,
-  phone?: string,
-  tenantId?: string
+  _email?: string,
+  _phone?: string,
+  _tenantId?: string
 ): Promise<DedupResult> {
   // Guardian table not yet in schema - skip dedup for now
   // Will be enabled after guardian migration
@@ -123,7 +123,7 @@ export async function checkGuardianDuplicate(
 /**
  * Normalize phone to E.164 format (basic implementation)
  */
-function normalizePhone(phone: string): string {
+function _normalizePhone(phone: string): string {
   // Remove all non-digit characters
   const digits = phone.replace(/\D/g, '');
   
@@ -150,7 +150,7 @@ export async function batchCheckDuplicates(
   const results = new Map<number, DedupResult>();
 
   for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
+    const row = rows[i] as any;
     let result: DedupResult;
 
     if (entityType === 'students') {

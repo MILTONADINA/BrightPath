@@ -19,9 +19,10 @@ export function useFormattingOptions(): FormattingOptions {
   const { profile } = useAuth();
 
   return useMemo(() => {
-    const locale = profile?.locale || navigator.language || 'en-US';
-    const timezone = profile?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const currency = profile?.currency || 'KES';
+    const profilePrefs = profile as unknown as { locale?: string; timezone?: string; currency?: string } | null;
+    const locale = profilePrefs?.locale || navigator.language || 'en-US';
+    const timezone = profilePrefs?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const currency = profilePrefs?.currency || 'KES';
 
     return { locale, timezone, currency };
   }, [profile]);

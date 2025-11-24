@@ -123,7 +123,7 @@ export async function checkGuardianDuplicate(
 /**
  * Normalize phone to E.164 format (basic implementation)
  */
-function _normalizePhone(phone: string): string {
+function normalizePhone(phone: string): string {
   // Remove all non-digit characters
   const digits = phone.replace(/\D/g, '');
   

@@ -3,12 +3,6 @@
  * Error monitoring with DSN per environment, user/tenant tags, and PII scrubbing
  */
 
-interface SentryConfig {
-  dsn: string;
-  environment: string;
-  enabled: boolean;
-}
-
 /**
  * Initialize Sentry with environment-specific configuration
  */
@@ -47,7 +41,7 @@ export async function initSentry(): Promise<void> {
       tracesSampleRate: 0.1, // 10% of transactions
       replaysSessionSampleRate: 0.1, // 10% of sessions
       replaysOnErrorSampleRate: 1.0, // 100% of error sessions
-      beforeSend(event, hint) {
+      beforeSend(event) {
         // Scrub PII from events
         if (event.user) {
           // Remove email, phone, etc.
@@ -63,10 +57,13 @@ export async function initSentry(): Promise<void> {
         // Scrub sensitive data from contexts
         if (event.contexts) {
           Object.keys(event.contexts).forEach(key => {
-            if (typeof event.contexts[key] === 'object' && event.contexts[key] !== null) {
-              const context = event.contexts[key] as Record<string, unknown>;
+            const ctx = event.contexts?.[key];
+            if (typeof ctx === 'object' && ctx !== null) {
+              const context = ctx as Record<string, unknown>;
               if (context.email || context.phone || context.password) {
-                event.contexts[key] = { ...context, email: '[REDACTED]', phone: '[REDACTED]', password: '[REDACTED]' };
+                if (event.contexts) {
+                  event.contexts[key] = { ...context, email: '[REDACTED]', phone: '[REDACTED]', password: '[REDACTED]' };
+                }
               }
             }
           });

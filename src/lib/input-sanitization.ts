@@ -4,7 +4,7 @@
  */
 
 import { z } from 'zod';
-import { sanitizeString, isValidEmail, isValidPhone, sanitizeUrl, escapeSQLWildcards } from './security';
+import { sanitizeString, isValidEmail, sanitizeUrl, escapeSQLWildcards } from './security';
 
 /**
  * Sanitize user input by removing potentially harmful content
@@ -97,13 +97,19 @@ export function validateNumber(value: unknown, options?: {
  * Validate and sanitize date
  */
 export function validateDate(date: unknown): { valid: boolean; sanitized: Date | null; error?: string } {
-  const d = new Date(date);
-  
-  if (isNaN(d.getTime())) {
-    return { valid: false, sanitized: null, error: 'Invalid date' };
+  if (date instanceof Date) {
+    return { valid: !isNaN(date.getTime()), sanitized: date };
   }
   
-  return { valid: true, sanitized: d };
+  if (typeof date === 'string' || typeof date === 'number') {
+    const d = new Date(String(date));
+    if (isNaN(d.getTime())) {
+      return { valid: false, sanitized: null, error: 'Invalid date' };
+    }
+    return { valid: true, sanitized: d };
+  }
+  
+  return { valid: false, sanitized: null, error: 'Invalid date type' };
 }
 
 /**

@@ -20,7 +20,7 @@ export function sanitizeObject(obj: Record<string, unknown>): Record<string, unk
         typeof item === 'string' ? sanitizeHtml(item) : item
       );
     } else if (value !== null && typeof value === 'object') {
-      sanitized[key] = sanitizeObject(value);
+      sanitized[key] = sanitizeObject(value as Record<string, unknown>);
     } else {
       sanitized[key] = value;
     }

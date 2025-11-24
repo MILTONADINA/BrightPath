@@ -221,7 +221,7 @@ class MonitoringService {
       if (context?.user) {
         Bugsnag.default.setUser(context.user.id, context.user.email, context.user.name);
       }
-      Bugsnag.default.notify(error, (event: unknown) => {
+      Bugsnag.default.notify(error, (event: { addMetadata: (key: string, value: Record<string, unknown>) => void }) => {
         if (context?.tags) {
           event.addMetadata("tags", context.tags);
         }

@@ -5,17 +5,61 @@
 
 import { prodConsole } from "@/lib/production-logger";
 import { supabase } from "@/integrations/supabase/client";
-import { handlePaymentError, InitiationError } from "./errors";
+import { handlePaymentError, InitiationError, VerificationError, WebhookError } from "./errors";
+
+// Common Types
+export interface PaymentInitiateRequest {
+  amount: number;
+  currency: string;
+  phoneNumber: string;
+  reference: string;
+  description?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface PaymentInitiateResponse {
+  success: boolean;
+  transactionId?: string;
+  error?: string;
+  provider: string;
+}
+
+export interface PaymentStatusResponse {
+  status: 'pending' | 'success' | 'failed';
+  transactionId: string;
+  amount?: number;
+  paidAt?: string;
+  error?: string;
+}
+
+export interface WebhookPayload {
+  provider: string;
+  transactionId: string;
+  status: string;
+  amount: number;
+  currency: string;
+  reference: string;
+  timestamp: string;
+  raw: Record<string, unknown>;
+}
+
+// Payment Provider Interface
+export interface PaymentProvider {
+  name: string;
+  initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse>;
+  getStatus(transactionId: string): Promise<PaymentStatusResponse>;
+  verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null>;
+}
 
 //== Provider Implementations ==//
 
 export class MPesaProvider implements PaymentProvider {
   name = "mpesa";
-  private _consumerKey: string;
-  private _consumerSecret: string;
-  private _shortcode: string;
-  private _passkey: string;
-  private _isSandbox: boolean;
+  private consumerKey: string;
+  private consumerSecret: string;
+  private shortcode: string;
+  private passkey: string;
+  private isSandbox: boolean;
 
   constructor(config: {
     consumerKey: string;
@@ -24,11 +68,11 @@ export class MPesaProvider implements PaymentProvider {
     passkey: string;
     isSandbox?: boolean;
   }) {
-    this._consumerKey = config.consumerKey;
-    this._consumerSecret = config.consumerSecret;
-    this._shortcode = config.shortcode;
-    this._passkey = config.passkey;
-    this._isSandbox = config.isSandbox || false;
+    this.consumerKey = config.consumerKey;
+    this.consumerSecret = config.consumerSecret;
+    this.shortcode = config.shortcode;
+    this.passkey = config.passkey;
+    this.isSandbox = config.isSandbox || false;
   }
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
@@ -49,51 +93,49 @@ export class MPesaProvider implements PaymentProvider {
       });
 
       if (error) {
-        throw new InitiationError(error.message || "Failed to initiate M-Pesa payment", this.name);
+        throw new InitiationError(error.message || "M-Pesa STK Push failed", this.name);
       }
 
-      if (data?.error) {
-        throw new InitiationError(data.error || "M-Pesa payment initiation failed", this.name);
+      if (!data || !data.success) {
+        return {
+          success: false,
+          error: data?.error || "Unknown M-Pesa error",
+          provider: this.name,
+        };
       }
 
       return {
         success: true,
-        transactionId: data?.CheckoutRequestID || `MPESA_${Date.now()}`,
+        transactionId: data.checkout_request_id,
         provider: this.name,
       };
     } catch (error) {
-      return handlePaymentError(error, this.name, "M-Pesa Initiation");
+      prodConsole.error("M-Pesa initiation error:", error);
+      return handlePaymentError(error, this.name, "initiate");
     }
   }
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
-      // Query payment status from database
-      const { data: payment, error } = await supabase
-        .from("payments")
-        .select("status, amount, paid_at, metadata")
-        .or(`transaction_id.eq.${transactionId},metadata->>CheckoutRequestID.eq.${transactionId}`)
-        .maybeSingle();
+      const { data, error } = await supabase
+        .from("payment_transactions")
+        .select("status, amount, updated_at")
+        .eq("provider_transaction_id", transactionId)
+        .single();
 
-      if (error || !payment) {
-        throw new VerificationError("Payment not found", this.name);
+      if (error) {
+        throw new VerificationError("Failed to fetch M-Pesa status", this.name);
       }
 
-      const statusMap: Record<string, "pending" | "success" | "failed" | "cancelled"> = {
-        pending: "pending",
-        completed: "success",
-        failed: "failed",
-        cancelled: "cancelled",
-      };
+      const status = data.status === "completed" ? "success" : data.status === "failed" ? "failed" : "pending";
 
       return {
-        status: statusMap[payment.status] || "pending",
+        status,
         transactionId,
-        amount: payment.amount || undefined,
-        paidAt: payment.paid_at || undefined,
+        amount: data.amount,
+        paidAt: data.status === "completed" ? data.updated_at : undefined,
       };
     } catch (error) {
-      prodConsole.error("M-Pesa status check exception:", error);
       const message = error instanceof Error ? error.message : "Unknown error";
       return {
         status: "failed",
@@ -103,7 +145,7 @@ export class MPesaProvider implements PaymentProvider {
     }
   }
 
-  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
     try {
       // Verify webhook signature using HMAC
       // The signature should match the HMAC of the payload using the passkey
@@ -128,15 +170,15 @@ export class MPesaProvider implements PaymentProvider {
       }
 
       let amount = 0;
-      let _phoneNumber = "";
-      let _mpesaReceiptNumber = "";
+      let phoneNumber = "";
+      let mpesaReceiptNumber = "";
       let transactionDate = "";
 
       if (stkCallback.CallbackMetadata?.Item) {
         stkCallback.CallbackMetadata.Item.forEach((item) => {
           if (item.Name === "Amount") amount = Number(item.Value);
-          if (item.Name === "MpesaReceiptNumber") _mpesaReceiptNumber = String(item.Value);
-          if (item.Name === "PhoneNumber") _phoneNumber = String(item.Value);
+          if (item.Name === "MpesaReceiptNumber") mpesaReceiptNumber = String(item.Value);
+          if (item.Name === "PhoneNumber") phoneNumber = String(item.Value);
           if (item.Name === "TransactionDate") transactionDate = String(item.Value);
         });
       }
@@ -147,8 +189,8 @@ export class MPesaProvider implements PaymentProvider {
         status: "success",
         amount,
         currency: "KES",
-        reference: stkCallback.CheckoutRequestID || "",
-        timestamp: transactionDate || new Date().toISOString(),
+        reference: mpesaReceiptNumber,
+        timestamp: transactionDate,
         raw: payload,
       };
     } catch (error) {
@@ -170,7 +212,7 @@ export class MTNMoMoProvider implements PaymentProvider {
     reference: string;
   }): Promise<PaymentInitiateResponse> {
     if (!params.phoneNumber) {
-      return { success: false, error: "Phone number is required for MTN MoMo" };
+      return { success: false, error: "Phone number is required for MTN MoMo", provider: this.name };
     }
     return { success: true, transactionId: "test-ref-id", provider: this.name };
   }
@@ -187,7 +229,7 @@ export class MTNMoMoProvider implements PaymentProvider {
     return { status: "success", amount: 10000, transactionId };
   }
 
-  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
     try {
       // MTN MoMo webhook payload structure
       // Note: Actual verification should include signature validation based on MTN docs
@@ -234,29 +276,24 @@ export class MTNMoMoProvider implements PaymentProvider {
 
 export class AirtelMoneyProvider implements PaymentProvider {
   name = "airtel_money";
-  private _clientId: string;
-  private _clientSecret: string;
+  private clientId: string;
+  private clientSecret: string;
 
   constructor(config: { clientId: string; clientSecret: string }) {
-    this._clientId = config.clientId;
-    this._clientSecret = config.clientSecret;
+    this.clientId = config.clientId;
+    this.clientSecret = config.clientSecret;
   }
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
     try {
-      if (!request.phoneNumber) {
-        throw new InitiationError("Phone number is required for Airtel Money", this.name);
-      }
+      const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
 
-      // Generate idempotency key
-      const idempotencyKey = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
-
-      // Call Supabase Edge Function for Airtel Money payment
       const { data, error } = await supabase.functions.invoke("initiate-airtel-payment", {
         body: {
-          invoiceId: request.reference,
-          phoneNumber: request.phoneNumber,
-          currency: request.currency || "UGX",
+          invoice_id: request.reference,
+          phone_number: request.phoneNumber,
+          amount: request.amount,
+          currency: request.currency || "KES",
         },
         headers: {
           "idempotency-key": idempotencyKey,
@@ -264,51 +301,49 @@ export class AirtelMoneyProvider implements PaymentProvider {
       });
 
       if (error) {
-        throw new InitiationError(error.message || "Failed to initiate Airtel Money payment", this.name);
+        throw new InitiationError(error.message || "Airtel Money payment failed", this.name);
       }
 
-      if (data?.error) {
-        throw new InitiationError(data.error || "Airtel Money payment initiation failed", this.name);
+      if (!data || !data.success) {
+        return {
+          success: false,
+          error: data?.error || "Unknown Airtel error",
+          provider: this.name,
+        };
       }
 
       return {
         success: true,
-        transactionId: data?.transactionId || `AIRTEL_${Date.now()}`,
+        transactionId: data.transaction_id,
         provider: this.name,
       };
     } catch (error) {
-      return handlePaymentError(error, this.name, "Airtel Money Initiation");
+      prodConsole.error("Airtel Money initiation error:", error);
+      return handlePaymentError(error, this.name, "initiate");
     }
   }
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
-      // Query payment status from database
-      const { data: payment, error } = await supabase
-        .from("payments")
-        .select("status, amount, paid_at, metadata")
-        .or(`transaction_id.eq.${transactionId},payment_reference.ilike.%${transactionId}%,metadata->>transactionId.eq.${transactionId}`)
-        .maybeSingle();
+      const { data, error } = await supabase
+        .from("payment_transactions")
+        .select("status, amount, updated_at")
+        .eq("provider_transaction_id", transactionId)
+        .single();
 
-      if (error || !payment) {
-        throw new VerificationError("Payment not found", this.name);
+      if (error) {
+        throw new VerificationError("Failed to fetch Airtel status", this.name);
       }
 
-      const statusMap: Record<string, "pending" | "success" | "failed" | "cancelled"> = {
-        pending: "pending",
-        completed: "success",
-        failed: "failed",
-        cancelled: "cancelled",
-      };
+      const status = data.status === "completed" ? "success" : data.status === "failed" ? "failed" : "pending";
 
       return {
-        status: statusMap[payment.status] || "pending",
+        status,
         transactionId,
-        amount: payment.amount || undefined,
-        paidAt: payment.paid_at || undefined,
+        amount: data.amount,
+        paidAt: data.status === "completed" ? data.updated_at : undefined,
       };
     } catch (error) {
-      prodConsole.error("Airtel Money status check exception:", error);
       const message = error instanceof Error ? error.message : "Unknown error";
       return {
         status: "failed",
@@ -320,27 +355,24 @@ export class AirtelMoneyProvider implements PaymentProvider {
 
   async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
     try {
-      // Airtel Money webhook payload structure
-      const data = payload as {
-        transaction?: {
-          id?: string;
-          status?: string;
-          amount?: string;
-          currency?: string;
-          airtel_money_id?: string;
-        };
+      // Airtel Money webhook structure
+      const transaction = payload.transaction as {
+        id?: string;
+        status_code?: string;
+        status?: string;
+        amount?: string;
+        currency?: string;
+        reference?: string;
       };
 
-      if (!data.transaction?.id || !data.transaction?.status) {
+      if (!transaction?.id || !transaction.status) {
         throw new WebhookError("Invalid webhook payload", this.name);
       }
 
-      // Map Airtel status to our internal status
       let status: string;
-      const airtelStatus = data.transaction.status.toUpperCase();
-      if (airtelStatus === "SUCCESS" || airtelStatus === "COMPLETED") {
+      if (transaction.status_code === "TS" || transaction.status === "SUCCESS") {
         status = "success";
-      } else if (airtelStatus === "FAILED" || airtelStatus === "REJECTED") {
+      } else if (transaction.status_code === "TF" || transaction.status === "FAILED") {
         status = "failed";
       } else {
         status = "pending";
@@ -348,11 +380,11 @@ export class AirtelMoneyProvider implements PaymentProvider {
 
       return {
         provider: this.name,
-        transactionId: data.transaction.id,
+        transactionId: transaction.id,
         status,
-        amount: parseFloat(data.transaction.amount || "0"),
-        currency: data.transaction.currency || "UGX",
-        reference: data.transaction.airtel_money_id || data.transaction.id,
+        amount: parseFloat(transaction.amount || "0"),
+        currency: transaction.currency || "KES",
+        reference: transaction.reference || transaction.id,
         timestamp: new Date().toISOString(),
         raw: payload,
       };
@@ -368,15 +400,14 @@ export class CardProvider implements PaymentProvider {
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
     try {
-      // SECURITY: Generate idempotency key using crypto.randomUUID for uniqueness and security
       const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
 
-      // Call Supabase Edge Function for card payment (Stripe)
       const { data, error } = await supabase.functions.invoke("initiate-card-payment", {
         body: {
-          invoiceId: request.reference,
-          email: request.email,
+          invoice_id: request.reference,
+          amount: request.amount,
           currency: request.currency || "USD",
+          description: request.description,
         },
         headers: {
           "idempotency-key": idempotencyKey,
@@ -384,52 +415,49 @@ export class CardProvider implements PaymentProvider {
       });
 
       if (error) {
-        throw new InitiationError(error.message || "Failed to initiate card payment", this.name);
+        throw new InitiationError(error.message || "Card payment failed", this.name);
       }
 
-      if (data?.error) {
-        throw new InitiationError(data.error || "Card payment initiation failed", this.name);
+      if (!data || !data.success) {
+        return {
+          success: false,
+          error: data?.error || "Unknown card payment error",
+          provider: this.name,
+        };
       }
 
       return {
         success: true,
-        transactionId: data?.paymentIntentId || `CARD_${Date.now()}`,
-        checkoutUrl: data?.clientSecret, // Client secret for Stripe Elements
+        transactionId: data.payment_intent_id,
         provider: this.name,
       };
     } catch (error) {
-      return handlePaymentError(error, this.name, "Card Payment Initiation");
+      prodConsole.error("Card payment initiation error:", error);
+      return handlePaymentError(error, this.name, "initiate");
     }
   }
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
-      // Query payment status from database
-      const { data: payment, error } = await supabase
-        .from("payments")
-        .select("status, amount, paid_at, metadata")
-        .or(`transaction_id.eq.${transactionId},payment_reference.ilike.%${transactionId}%,metadata->>paymentIntentId.eq.${transactionId}`)
-        .maybeSingle();
+      const { data, error } = await supabase
+        .from("payment_transactions")
+        .select("status, amount, updated_at")
+        .eq("provider_transaction_id", transactionId)
+        .single();
 
-      if (error || !payment) {
-        throw new VerificationError("Payment not found", this.name);
+      if (error) {
+        throw new VerificationError("Failed to fetch card payment status", this.name);
       }
 
-      const statusMap: Record<string, "pending" | "success" | "failed" | "cancelled"> = {
-        pending: "pending",
-        completed: "success",
-        failed: "failed",
-        cancelled: "cancelled",
-      };
+      const status = data.status === "completed" ? "success" : data.status === "failed" ? "failed" : "pending";
 
       return {
-        status: statusMap[payment.status] || "pending",
+        status,
         transactionId,
-        amount: payment.amount || undefined,
-        paidAt: payment.paid_at || undefined,
+        amount: data.amount,
+        paidAt: data.status === "completed" ? data.updated_at : undefined,
       };
     } catch (error) {
-      prodConsole.error("Card payment status check exception:", error);
       const message = error instanceof Error ? error.message : "Unknown error";
       return {
         status: "failed",
@@ -439,41 +467,29 @@ export class CardProvider implements PaymentProvider {
     }
   }
 
-  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
     try {
-      // Stripe webhook payload structure
-      const event = payload as {
-        id?: string;
-        type?: string;
-        data?: {
-          object?: {
-            id?: string;
-            amount?: number;
-            currency?: string;
-            status?: string;
-            metadata?: Record<string, string>;
+      // Stripe webhook structure
+      const data = payload.data as {
+        object?: {
+          id?: string;
+          status?: string;
+          amount?: number;
+          currency?: string;
+          metadata?: {
+            invoice_id?: string;
           };
         };
       };
 
-      if (!event.type || !event.data?.object) {
+      if (!data?.object?.id || !data.object.status) {
         throw new WebhookError("Invalid webhook payload", this.name);
       }
 
-      // Note: In production, verify signature using Stripe's webhook secret
-      // const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
-      // const stripe = new Stripe(stripeSecretKey);
-      // const verifiedEvent = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
-
-      const paymentIntent = event.data.object;
-
-      // Map Stripe status to our internal status
       let status: string;
-      if (paymentIntent.status === "succeeded") {
+      if (data.object.status === "succeeded") {
         status = "success";
-      } else if (paymentIntent.status === "canceled") {
-        status = "cancelled";
-      } else if (paymentIntent.status === "failed") {
+      } else if (data.object.status === "failed" || data.object.status === "canceled") {
         status = "failed";
       } else {
         status = "pending";
@@ -481,11 +497,11 @@ export class CardProvider implements PaymentProvider {
 
       return {
         provider: this.name,
-        transactionId: paymentIntent.id || "",
+        transactionId: data.object.id,
         status,
-        amount: (paymentIntent.amount || 0) / 100, // Stripe uses cents
-        currency: (paymentIntent.currency || "USD").toUpperCase(),
-        reference: paymentIntent.metadata?.invoice_number || paymentIntent.id || "",
+        amount: (data.object.amount || 0) / 100, // Stripe amounts are in cents
+        currency: (data.object.currency || "USD").toUpperCase(),
+        reference: data.object.metadata?.invoice_id || data.object.id,
         timestamp: new Date().toISOString(),
         raw: payload,
       };
@@ -496,121 +512,10 @@ export class CardProvider implements PaymentProvider {
   }
 }
 
-export class BankProvider implements PaymentProvider {
-  name = "bank";
-
-  async initiate(params: {
-    amount: number;
-    currency: string;
-    reference: string;
-    description: string;
-    metadata?: Record<string, unknown>;
-  }): Promise<PaymentInitiateResponse> {
-    if (!params.metadata?.tenant_id) {
-       return handlePaymentError(new InitiationError("Tenant ID is required for bank transfers."), this.name, params.reference);
-    }
-    return { success: true, transactionId: `bank-${params.reference}`, provider: this.name };
-  }
-
-  async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
-    return { status: "pending", transactionId };
-  }
-
-  async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
-    try {
-      // Bank webhooks are typically custom per bank integration
-      // This is a generic implementation that can be customized
-      const data = payload as {
-        transactionId?: string;
-        reference?: string;
-        status?: string;
-        amount?: number;
-        currency?: string;
-        timestamp?: string;
-      };
-
-      if (!data.transactionId || !data.status) {
-        throw new WebhookError("Invalid webhook payload", this.name);
-      }
-
-      // Map bank status to our internal status
-      let status: string;
-      const bankStatus = data.status.toUpperCase();
-      if (bankStatus === "SUCCESS" || bankStatus === "COMPLETED" || bankStatus === "VERIFIED") {
-        status = "success";
-      } else if (bankStatus === "FAILED" || bankStatus === "REJECTED") {
-        status = "failed";
-      } else {
-        status = "pending";
-      }
-
-      return {
-        provider: this.name,
-        transactionId: data.transactionId,
-        status,
-        amount: data.amount || 0,
-        currency: data.currency || "USD",
-        reference: data.reference || data.transactionId,
-        timestamp: data.timestamp || new Date().toISOString(),
-        raw: payload,
-      };
-    } catch (error) {
-      prodConsole.error("Bank transfer webhook verification error:", error);
-      return null;
-    }
-  }
-}
-
-/**
- * Payment Manager - Routes to correct provider
- */
-export class PaymentManager {
-  private providers = new Map<string, PaymentProvider>();
-
-  registerProvider(provider: PaymentProvider): void {
-    this.providers.set(provider.name, provider);
-  }
-
-  async initiate(
-    providerName: string,
-    request: PaymentInitiateRequest
-  ): Promise<PaymentInitiateResponse> {
-    const provider = this.providers.get(providerName);
-    if (!provider) {
-      return handlePaymentError(new InitiationError(`Provider ${providerName} not found`, providerName), providerName, "Payment Initiation");
-    }
-
-    return await provider.initiate(request);
-  }
-
-  async getStatus(providerName: string, transactionId: string): Promise<PaymentStatusResponse> {
-    const provider = this.providers.get(providerName);
-    if (!provider) {
-      return {
-        status: "failed",
-        transactionId,
-        error: `Provider ${providerName} not found`,
-      };
-    }
-
-    return await provider.getStatus(transactionId);
-  }
-
-  async verifyWebhook(
-    providerName: string,
-    payload: Record<string, unknown>,
-    signature: string
-  ): Promise<WebhookPayload | null> {
-    const provider = this.providers.get(providerName);
-    if (!provider) return null;
-
-    return await provider.verifyWebhook(payload, signature);
-  }
-}
-
-export {
-  MPesaProvider,
-  MTNMoMoProvider,
-  CardProvider,
-  BankProvider
+// Export all providers
+export const paymentProviders = {
+  mpesa: MPesaProvider,
+  mtn_momo: MTNMoMoProvider,
+  airtel_money: AirtelMoneyProvider,
+  card: CardProvider,
 };

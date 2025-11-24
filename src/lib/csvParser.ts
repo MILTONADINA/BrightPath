@@ -777,7 +777,7 @@ export async function bulkImportCourses(
           program_id: programId || null,
           department_id: departmentId || null,
           credits: validatedRow.credits || null,
-        }]);
+        } as any]);
 
       if (courseError) {
         throw new Error(courseError.message || 'Failed to create course');

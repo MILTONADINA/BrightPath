@@ -72,7 +72,7 @@ export interface CreateOptionGroupData {
  * Get all subjects in catalog
  */
 export async function getSubjectCatalog(): Promise<SubjectCatalog[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
+  const { data, error } = await (supabase as any)
     .from('subject_catalog')
     .select('id, tenant_id, subject_code, name, department_id, is_core, optional_group_id, applicable_levels, weighting, credits, description, created_at, updated_at')
     .order('name');
@@ -88,7 +88,7 @@ export async function getClassSubjects(
   classId: string,
   level: string
 ): Promise<SubjectCatalog[]> {
-  const { data, error } = await (supabase as Record<string, unknown>).rpc('get_class_subjects', {
+  const { data, error } = await (supabase as any).rpc('get_class_subjects', {
     p_class_id: classId,
     p_level: level
   });
@@ -109,7 +109,7 @@ export async function createSubject(
       return { success: false, error: 'Not authenticated' };
     }
 
-    const { data: profile } = await (supabase as Record<string, unknown>)
+    const { data: profile } = await (supabase as any)
       .from('profiles')
       .select('tenant_id')
       .eq('id', user.id)
@@ -119,7 +119,7 @@ export async function createSubject(
       return { success: false, error: 'User profile not found' };
     }
 
-    const { data, error } = await (supabase as Record<string, unknown>)
+    const { data, error } = await (supabase as any)
       .from('subject_catalog')
       .insert({
         ...subjectData,
@@ -146,7 +146,7 @@ export async function updateSubject(
   updates: Partial<CreateSubjectData>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as Record<string, unknown>)
+    const { error } = await (supabase as any)
       .from('subject_catalog')
       .update(updates)
       .eq('id', subjectId);
@@ -168,7 +168,7 @@ export async function deleteSubject(
   subjectId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as Record<string, unknown>)
+    const { error } = await (supabase as any)
       .from('subject_catalog')
       .delete()
       .eq('id', subjectId);
@@ -187,7 +187,7 @@ export async function deleteSubject(
  * Get all option groups
  */
 export async function getOptionGroups(): Promise<SubjectOptionGroup[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
+  const { data, error } = await (supabase as any)
     .from('subject_option_groups')
     .select('id, tenant_id, name, description, min_selections, max_selections, created_at, updated_at')
     .order('name');
@@ -208,7 +208,7 @@ export async function createOptionGroup(
       return { success: false, error: 'Not authenticated' };
     }
 
-    const { data: profile } = await (supabase as Record<string, unknown>)
+    const { data: profile } = await (supabase as any)
       .from('profiles')
       .select('tenant_id')
       .eq('id', user.id)
@@ -218,7 +218,7 @@ export async function createOptionGroup(
       return { success: false, error: 'User profile not found' };
     }
 
-    const { data, error } = await (supabase as Record<string, unknown>)
+    const { data, error } = await (supabase as any)
       .from('subject_option_groups')
       .insert({
         ...groupData,
@@ -243,7 +243,7 @@ export async function createOptionGroup(
 export async function getStudentSubjectEnrollments(
   studentId: string
 ): Promise<StudentSubjectEnrollment[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
+  const { data, error } = await (supabase as any)
     .from('student_subject_enrollment')
     .select('id, student_id, subject_catalog_id, enrolled_at, withdrawn_at, created_at, updated_at')
     .eq('student_id', studentId)
@@ -268,7 +268,7 @@ export async function enrollStudentInSubject(
       return { success: false, error: 'Not authenticated' };
     }
 
-    const { data: profile } = await (supabase as Record<string, unknown>)
+    const { data: profile } = await (supabase as any)
       .from('profiles')
       .select('tenant_id')
       .eq('id', user.id)
@@ -278,7 +278,7 @@ export async function enrollStudentInSubject(
       return { success: false, error: 'User profile not found' };
     }
 
-    const { data, error } = await (supabase as Record<string, unknown>)
+    const { data, error } = await (supabase as any)
       .from('student_subject_enrollment')
       .insert({
         student_id: studentId,
@@ -312,7 +312,7 @@ export async function withdrawStudentFromSubject(
       return { success: false, error: 'Not authenticated' };
     }
 
-    const { error } = await (supabase as Record<string, unknown>)
+    const { error } = await (supabase as any)
       .from('student_subject_enrollment')
       .update({
         withdrawn_at: new Date().toISOString(),
@@ -341,7 +341,7 @@ export async function validateOptionGroupSelections(
   valid: boolean;
   errors?: Array<{ field: string; message: string }>;
 }> {
-  const { data, error } = await (supabase as Record<string, unknown>).rpc('validate_option_group_selections', {
+  const { data, error } = await (supabase as any).rpc('validate_option_group_selections', {
     p_student_id: studentId,
     p_group_id: groupId
   });
@@ -358,7 +358,7 @@ export async function autoEnrollCoreSubjects(
   classId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as Record<string, unknown>).rpc('auto_enroll_core_subjects', {
+    const { error } = await (supabase as any).rpc('auto_enroll_core_subjects', {
       p_student_id: studentId,
       p_class_id: classId
     });

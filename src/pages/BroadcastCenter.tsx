@@ -21,12 +21,19 @@ export default function BroadcastCenter() {
   const { logs, isLoading, createBroadcast } = useBroadcastLogs();
   const { templates } = useCommunicationTemplates();
   const [selectedTab, setSelectedTab] = useState("compose");
-  const [formData, setFormData] = useState({
-    broadcast_type: "single_tenant" as const,
+  const [formData, setFormData] = useState<{
+    broadcast_type: "single_tenant" | "multi_tenant" | "organization_wide";
+    template_id: string;
+    subject: string;
+    content: string;
+    channels: string[];
+    recipient_count: number;
+  }>({
+    broadcast_type: "single_tenant",
     template_id: "",
     subject: "",
     content: "",
-    channels: [] as string[],
+    channels: [],
     recipient_count: 0,
   });
 
@@ -51,7 +58,7 @@ export default function BroadcastCenter() {
     });
   };
 
-  const getStatusIcon = (log: unknown) => {
+  const getStatusIcon = (log: any) => {
     if (log.sent_at) {
       const successRate = log.delivered_count / log.sent_count;
       if (successRate > 0.9) return <CheckCircle2 className="h-4 w-4 text-green-500" />;

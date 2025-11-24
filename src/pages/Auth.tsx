@@ -31,11 +31,15 @@ function Auth() {
     if (!user || isLoading) return;
 
     try {
+      const state = location.state as { from?: { pathname?: string } | string } | null;
+      const from =
+        typeof state?.from === "string"
+          ? state.from
+          : state?.from?.pathname;
+
       // Owner role: redirect to owner console
       if (hasRole("owner")) {
-        const s: unknown = location.state || {};
-        const from = s?.from?.pathname || s?.from;
-        if (from && typeof from === "string" && from.startsWith("/owner")) {
+        if (from && from.startsWith("/owner")) {
           navigate(from, { replace: true });
         } else {
           navigate("/owner/console", { replace: true });
@@ -44,8 +48,6 @@ function Auth() {
       }
 
       // Check if redirected from a protected route
-      const s: unknown = location.state || {};
-      const from = s?.from?.pathname || s?.from;
       if (from && typeof from === "string") {
         navigate(from, { replace: true });
         return;
@@ -63,9 +65,11 @@ function Auth() {
       }
     } catch (error) {
       // Silently handle navigation errors to prevent console errors
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.error('[Auth] Navigation error:', error);
-      }).catch(() => {});
+      import("@/lib/production-logger")
+        .then(({ prodConsole }) => {
+          prodConsole.error('[Auth] Navigation error:', error);
+        })
+        .catch(() => {});
     }
   }, [user, isLoading, hasRole, navigate, location.state]);
 

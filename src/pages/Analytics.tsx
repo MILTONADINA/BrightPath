@@ -9,7 +9,7 @@ import { AttendanceAlertsCard } from "@/components/analytics/AttendanceAlertsCar
 import { PerformanceTrendsCard } from "@/components/analytics/PerformanceTrendsCard";
 import { FeeCollectionCard } from "@/components/analytics/FeeCollectionCard";
 import { FeatureGate } from "@/components/ui/FeatureGate";
-import { BarChart3, TrendingUp, Users, BookOpen, CreditCard, Calendar } from "lucide-react";
+import { Users, BookOpen, CreditCard, Calendar } from "lucide-react";
 
 const Analytics = () => {
   return (

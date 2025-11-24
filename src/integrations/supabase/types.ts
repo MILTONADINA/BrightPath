@@ -4525,11 +4525,11 @@ export type Database = {
       }
       impersonation_sessions: {
         Row: {
+          admin_user_id: string | null
           created_at: string | null
           ended_at: string | null
           expires_at: string
           id: string
-          impersonator_id: string | null
           metadata: Json | null
           reason: string
           session_data: Json | null
@@ -4538,11 +4538,11 @@ export type Database = {
           target_user_id: string
         }
         Insert: {
+          admin_user_id?: string | null
           created_at?: string | null
           ended_at?: string | null
           expires_at: string
           id?: string
-          impersonator_id?: string | null
           metadata?: Json | null
           reason: string
           session_data?: Json | null
@@ -4551,11 +4551,11 @@ export type Database = {
           target_user_id: string
         }
         Update: {
+          admin_user_id?: string | null
           created_at?: string | null
           ended_at?: string | null
           expires_at?: string
           id?: string
-          impersonator_id?: string | null
           metadata?: Json | null
           reason?: string
           session_data?: Json | null

@@ -284,7 +284,7 @@ export async function bulkImportStudents(
         p_phone: validatedRow.phone || '',
         p_date_of_birth: validatedRow.date_of_birth || null,
         p_gender: validatedRow.gender || 'male',
-        p_admission_number: validatedRow.admission_number,
+        p_admission_number: validatedRow.admission_number || '',
         p_admission_date: validatedRow.admission_date || new Date().toISOString().split('T')[0],
         p_guardian_name: validatedRow.guardian_name || '',
         p_guardian_phone: validatedRow.guardian_phone || '',
@@ -522,8 +522,8 @@ export async function bulkImportStaff(
         p_full_name: validatedRow.full_name,
         p_email: validatedRow.email || `${validatedRow.full_name.toLowerCase().replace(/\s+/g, '.')}@temp.local`,
         p_phone: validatedRow.phone || '',
-        p_role: normalizedRole,
-        p_department_id: departmentId,
+        p_role: normalizedRole as Database['public']['Enums']['app_role'],
+        p_department_id: departmentId || '',
         p_hire_date: validatedRow.hire_date || new Date().toISOString().split('T')[0]
       });
 
@@ -573,7 +573,7 @@ export async function bulkImportStaff(
       result.errors.push({
         row: rowNum,
         error: sanitizeErrorMessage(error),
-        data: { name: '[REDACTED]', email: '[REDACTED]', role: validatedRow?.role || '[REDACTED]' }
+        data: { full_name: '[REDACTED]', email: '[REDACTED]', role: validatedRow?.role || '[REDACTED]' }
       });
     }
 
@@ -605,7 +605,7 @@ function normalizeCourseRow(row: Record<string, unknown>): CourseCSVRow {
     else normalized[key] = value;
   });
 
-  return normalized as CourseCSVRow;
+  return normalized as unknown as CourseCSVRow;
 }
 
 /**
@@ -772,7 +772,7 @@ export async function bulkImportCourses(
       const { error: courseError } = await supabase
         .from('courses')
         .insert({
-          code: validatedRow.code.trim().toUpperCase(),
+          course_code: validatedRow.code.trim().toUpperCase(),
           name: validatedRow.name.trim(),
           program_id: programId,
           department_id: departmentId,
@@ -791,7 +791,7 @@ export async function bulkImportCourses(
       result.errors.push({
         row: rowNum,
         error: sanitizeErrorMessage(error),
-        data: { code: validatedRow?.code || '[REDACTED]', name: validatedRow?.name || '[REDACTED]' }
+        data: { course_code: (validatedRow as any)?.code || '[REDACTED]', course_name: (validatedRow as any)?.name || '[REDACTED]' }
       });
     }
 
@@ -824,7 +824,7 @@ function normalizeFeeStructureRow(row: Record<string, unknown>): FeeStructureCSV
     else normalized[key] = value;
   });
 
-  return normalized as FeeStructureCSVRow;
+  return normalized as unknown as FeeStructureCSVRow;
 }
 
 /**
@@ -902,7 +902,7 @@ export async function bulkImportFeeStructures(
       result.errors.push({
         row: rowNum,
         error: sanitizeErrorMessage(error),
-        data: { name: row.name, amount: row.amount }
+        data: { fee_name: (row as any).name, fee_amount: (row as any).amount }
       });
     }
 

@@ -78,9 +78,10 @@ export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
       await supabase
         .from("security_audit_log")
         .insert({
-          user_id: userId,
-          tenant_id: tenantId,
-          ip_address: event.ip_address,
+          event_type: event.event_type,
+          user_id: userId || null,
+          tenant_id: tenantId || null,
+          ip_address: event.ip_address || null,
           user_agent: event.user_agent || (typeof navigator !== 'undefined' ? navigator.userAgent : ''),
           metadata,
           severity: event.severity,

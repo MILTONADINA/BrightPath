@@ -2889,6 +2889,76 @@ export type Database = {
           },
         ]
       }
+      enrollment_history: {
+        Row: {
+          class_section_id: string
+          created_at: string
+          enrolled_at: string
+          exit_reason: string | null
+          exited_at: string | null
+          house: string | null
+          id: string
+          is_repeat: boolean
+          is_transfer: boolean
+          student_id: string
+          tenant_id: string
+          transfer_from_class_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          class_section_id: string
+          created_at?: string
+          enrolled_at?: string
+          exit_reason?: string | null
+          exited_at?: string | null
+          house?: string | null
+          id?: string
+          is_repeat?: boolean
+          is_transfer?: boolean
+          student_id: string
+          tenant_id: string
+          transfer_from_class_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          class_section_id?: string
+          created_at?: string
+          enrolled_at?: string
+          exit_reason?: string | null
+          exited_at?: string | null
+          house?: string | null
+          id?: string
+          is_repeat?: boolean
+          is_transfer?: boolean
+          student_id?: string
+          tenant_id?: string
+          transfer_from_class_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enrollment_history_class_section_id_fkey"
+            columns: ["class_section_id"]
+            isOneToOne: false
+            referencedRelation: "class_sections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrollment_history_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrollment_history_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       enrollments: {
         Row: {
           academic_year_id: string
@@ -4455,11 +4525,11 @@ export type Database = {
       }
       impersonation_sessions: {
         Row: {
-          admin_user_id: string
           created_at: string | null
           ended_at: string | null
           expires_at: string
           id: string
+          impersonator_id: string | null
           metadata: Json | null
           reason: string
           session_data: Json | null
@@ -4468,11 +4538,11 @@ export type Database = {
           target_user_id: string
         }
         Insert: {
-          admin_user_id: string
           created_at?: string | null
           ended_at?: string | null
           expires_at: string
           id?: string
+          impersonator_id?: string | null
           metadata?: Json | null
           reason: string
           session_data?: Json | null
@@ -4481,11 +4551,11 @@ export type Database = {
           target_user_id: string
         }
         Update: {
-          admin_user_id?: string
           created_at?: string | null
           ended_at?: string | null
           expires_at?: string
           id?: string
+          impersonator_id?: string | null
           metadata?: Json | null
           reason?: string
           session_data?: Json | null
@@ -6464,12 +6534,12 @@ export type Database = {
         Insert: {
           attempts?: number
           code?: string | null
-          code_hash: string
+          code_hash?: string
           created_at?: string | null
           expires_at: string
           id?: string
           phone?: string | null
-          phone_number: string
+          phone_number?: string
           provider?: string | null
           verification_id?: string | null
           verified?: boolean | null
@@ -10035,6 +10105,7 @@ export type Database = {
           is_active: boolean | null
           limits: Json | null
           max_classes: number
+          max_storage_gb: number | null
           max_students: number
           max_teachers: number
           monthly_price: number
@@ -10048,7 +10119,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
-          annual_price: number
+          annual_price?: number
           billing_cycle?: string
           created_at?: string | null
           currency?: string
@@ -10056,10 +10127,11 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           limits?: Json | null
-          max_classes: number
-          max_students: number
-          max_teachers: number
-          monthly_price: number
+          max_classes?: number
+          max_storage_gb?: number | null
+          max_students?: number
+          max_teachers?: number
+          monthly_price?: number
           name?: string
           plan_name: string
           plan_tier: string
@@ -10079,6 +10151,7 @@ export type Database = {
           is_active?: boolean | null
           limits?: Json | null
           max_classes?: number
+          max_storage_gb?: number | null
           max_students?: number
           max_teachers?: number
           monthly_price?: number
@@ -12014,6 +12087,7 @@ export type Database = {
         Args: { p_tenant_id: string }
         Returns: string
       }
+      get_current_class: { Args: { p_student_id: string }; Returns: string }
       get_event_attendees: {
         Args: { p_event_id: string }
         Returns: {

@@ -76,7 +76,7 @@ export async function createTestStudents(count: number, onProgress?: (current: n
     try {
       const studentData = generateTestStudent(i);
 
-      const { data, error } = await supabase.rpc('create_student_with_profile', {
+      const { error } = await supabase.rpc('create_student_with_profile', {
         p_full_name: studentData.full_name,
         p_email: studentData.email,
         p_phone: studentData.phone,
@@ -88,7 +88,7 @@ export async function createTestStudents(count: number, onProgress?: (current: n
         p_guardian_phone: studentData.guardian_phone,
         p_guardian_email: studentData.guardian_email,
         p_guardian_relationship: studentData.guardian_relationship,
-        p_medical_info: null,
+        p_medical_info: null as unknown as string,
       });
 
       if (error) throw error;

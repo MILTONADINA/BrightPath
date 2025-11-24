@@ -111,7 +111,7 @@ if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker
         .register("/sw.js")
-        .then((registration) => {
+        .then(() => {
           // Don't auto-reload - let UpdateNotification component handle it
           // registration.onupdatefound = () => {
           //   const installingWorker = registration.installing;

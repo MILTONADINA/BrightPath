@@ -24,7 +24,7 @@ export interface TenantInfo {
 
 class TenantResolverService {
   private cache: Map<string, TenantInfo> = new Map();
-  private cacheTTL = 300000; // 5 minutes
+  private _cacheTTL = 300000; // 5 minutes - Reserved for future cache invalidation logic
 
   /**
    * Resolve tenant to schema

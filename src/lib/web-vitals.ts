@@ -44,14 +44,14 @@ function sendToAnalytics(metric: WebVitalMetric) {
     }
 
     // Capture as transaction with performance data
-    if (metric.rating === 'poor') {
+    if (metric.rating === 'poor' && Sentry.captureMessage) {
       // Only send poor metrics to Sentry to reduce noise
       Sentry.captureMessage(`Poor Web Vital: ${metric.name}`, {
         level: 'warning',
         tags: {
           metric_name: metric.name,
-          metric_rating: metric.rating,
-          web_vital: true,
+          metric_rating: metric.rating as string,
+          web_vital: 'true',
         },
         extra: {
           value: metric.value,

@@ -170,56 +170,59 @@ export function parseOneRosterRow(row: Record<string, unknown>, entityType: OneR
 }
 
 function parseOneRosterUser(row: Record<string, unknown>): OneRosterUser {
+  const r = row as any;
   return {
-    sourcedId: row.sourcedId || row.sourcedid,
-    status: row.status,
-    dateLastModified: row.dateLastModified || row.datelastmodified,
-    enabledUser: row.enabledUser || row.enableduser,
-    givenName: row.givenName || row.givenname,
-    familyName: row.familyName || row.familyname,
-    middleName: row.middleName || row.middlename,
-    identifier: row.identifier,
-    email: row.email,
-    sms: row.sms,
-    phone: row.phone,
-    role: (row.role || '').toLowerCase(),
-    username: row.username,
-    userIds: row.userIds || row.userids,
-    grades: row.grades,
-    password: row.password
+    sourcedId: (r.sourcedId || r.sourcedid) as string,
+    status: (r.status as OneRosterUser['status']) ?? 'active',
+    dateLastModified: (r.dateLastModified || r.datelastmodified) as string,
+    enabledUser: (r.enabledUser || r.enableduser) as OneRosterUser['enabledUser'],
+    givenName: (r.givenName || r.givenname) as string,
+    familyName: (r.familyName || r.familyname) as string,
+    middleName: (r.middleName || r.middlename) as string | undefined,
+    identifier: r.identifier as string | undefined,
+    email: r.email as string | undefined,
+    sms: r.sms as string | undefined,
+    phone: r.phone as string | undefined,
+    role: String(r.role || '').toLowerCase() as OneRosterUser['role'],
+    username: r.username as string | undefined,
+    userIds: (r.userIds || r.userids) as string | undefined,
+    grades: r.grades as string | undefined,
+    password: r.password as string | undefined,
   };
 }
 
 function parseOneRosterClass(row: Record<string, unknown>): OneRosterClass {
+  const r = row as any;
   return {
-    sourcedId: row.sourcedId || row.sourcedid,
-    status: row.status,
-    dateLastModified: row.dateLastModified || row.datelastmodified,
-    title: row.title,
-    classCode: row.classCode || row.classcode,
-    classType: row.classType || row.classtype,
-    location: row.location,
-    grades: row.grades,
-    subjects: row.subjects,
-    courseSourcedId: row.courseSourcedId || row.coursesourcedid,
-    schoolSourcedId: row.schoolSourcedId || row.schoolsourcedid,
-    termSourcedIds: row.termSourcedIds || row.termsourcedids,
-    periods: row.periods
+    sourcedId: (r.sourcedId || r.sourcedid) as string,
+    status: (r.status as OneRosterClass['status']) ?? 'active',
+    dateLastModified: (r.dateLastModified || r.datelastmodified) as string,
+    title: r.title as string,
+    classCode: (r.classCode || r.classcode) as string | undefined,
+    classType: (r.classType || r.classtype) as OneRosterClass['classType'],
+    location: r.location as string | undefined,
+    grades: r.grades as string | undefined,
+    subjects: r.subjects as string | undefined,
+    courseSourcedId: (r.courseSourcedId || r.coursesourcedid) as string | undefined,
+    schoolSourcedId: (r.schoolSourcedId || r.schoolsourcedid) as string,
+    termSourcedIds: (r.termSourcedIds || r.termsourcedids) as string | undefined,
+    periods: r.periods as string | undefined,
   };
 }
 
 function parseOneRosterEnrollment(row: Record<string, unknown>): OneRosterEnrollment {
+  const r = row as any;
   return {
-    sourcedId: row.sourcedId || row.sourcedid,
-    status: row.status,
-    dateLastModified: row.dateLastModified || row.datelastmodified,
-    classSourcedId: row.classSourcedId || row.classsourcedid,
-    schoolSourcedId: row.schoolSourcedId || row.schoolsourcedid,
-    userSourcedId: row.userSourcedId || row.usersourcedid,
-    role: row.role,
-    primary: row.primary,
-    beginDate: row.beginDate || row.begindate,
-    endDate: row.endDate || row.enddate
+    sourcedId: (r.sourcedId || r.sourcedid) as string,
+    status: (r.status as OneRosterEnrollment['status']) ?? 'active',
+    dateLastModified: (r.dateLastModified || r.datelastmodified) as string,
+    classSourcedId: (r.classSourcedId || r.classsourcedid) as string,
+    schoolSourcedId: (r.schoolSourcedId || r.schoolsourcedid) as string,
+    userSourcedId: (r.userSourcedId || r.usersourcedid) as string,
+    role: r.role as OneRosterEnrollment['role'],
+    primary: r.primary as OneRosterEnrollment['primary'],
+    beginDate: (r.beginDate || r.begindate) as string | undefined,
+    endDate: (r.endDate || r.enddate) as string | undefined,
   };
 }
 

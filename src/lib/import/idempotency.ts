@@ -18,7 +18,7 @@ export interface ImportResult {
  */
 export async function checkStudentExists(
   admissionNumber: string,
-  tenantId: string
+  _tenantId: string
 ): Promise<{ exists: boolean; id?: string }> {
   const { data, error } = await supabase
     .from("students")
@@ -81,7 +81,7 @@ export function generateErrorsCsv(
   errors: Array<{ row: number; error: string; data?: Record<string, unknown> }>
 ): string {
   const errorRows = errors.map((err) => {
-    const row = rows[err.row] || {};
+    const row = (rows[err.row] || {}) as Record<string, unknown>;
     return {
       ...row,
       __error: err.error,

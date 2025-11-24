@@ -76,6 +76,7 @@ export async function logEntitlementDenial(
   const { error } = await (supabase as any)
     .from("entitlement_denials")
     .insert({
+      tenant_id: tenantId,
       user_id: userId,
       feature_key: featureKey,
       denial_reason: denialReason,

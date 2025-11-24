@@ -152,7 +152,7 @@ export async function incrementUsage(
     return { success: true };
   }
 
-  const { start, end } = getPeriodBoundaries(limitDef.period);
+  // Period boundaries are enforced at the database level for this RPC.
 
   try {
     // Check for idempotency (avoid double counting)
@@ -172,7 +172,7 @@ export async function incrementUsage(
     }
 
     // Use RPC function to increment atomically
-    const { data, error: rpcError } = await (supabase as Record<string, unknown>).rpc(
+    const { data, error: rpcError } = await (supabase as any).rpc(
       "increment_usage_counter",
       {
         p_tenant_id: tenantId,
@@ -189,12 +189,12 @@ export async function incrementUsage(
 
     // Log event for idempotency
     if (requestId) {
-      await supabase.from("usage_events").insert({
+      await (supabase as any).from("usage_events").insert({
         tenant_id: tenantId,
         feature_key: featureKey,
         request_id: requestId,
         increment,
-      } as Record<string, unknown>);
+      });
     }
 
     return { success: true };

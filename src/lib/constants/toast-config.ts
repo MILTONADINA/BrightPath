@@ -3,7 +3,7 @@
  * Standardized toast duration and placement
  */
 
-import { getConfig } from "@/lib/config";
+
 
 // Get toast duration from config (default: 5000ms)
 export const TOAST_DURATION = 5000;

@@ -165,7 +165,7 @@ export function useCreateStudent() {
       }
 
       // Use RPC function to create student with profile atomically
-      const { data, error } = await supabase.rpc('create_student_with_profile', {
+      const { data, error } = await (supabase as any).rpc('create_student_with_profile', {
         p_full_name: studentData.full_name,
         p_email: studentData.email || '',
         p_phone: studentData.phone || '',

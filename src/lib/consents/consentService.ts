@@ -37,8 +37,7 @@ export class ConsentService {
    */
   async checkConsentWithFallback(
     userId: string,
-    preferredChannel: MessageChannel,
-    tenantId: string
+    preferredChannel: MessageChannel
   ): Promise<ConsentCheck> {
     // Check preferred channel
     const hasPreferred = await this.hasConsent(userId, preferredChannel);

@@ -99,7 +99,7 @@ export interface FeeStructureCSVRow {
 export interface ImportResult {
   success: number;
   failed: number;
-  errors: Array<{ row: number; error: string; data: Partial<StudentCSVRow | StaffCSVRow> }>;
+  errors: Array<{ row: number; error: string; data: Record<string, unknown> }>;
   credentials?: Array<{
     email: string;
     name: string;
@@ -278,7 +278,7 @@ export async function bulkImportStudents(
 
       safeLogger.logRow(rowNum, 'processing', 'Creating profile');
       // Call RPC function with validated data
-      const { data: created, error } = await supabase.rpc('create_student_with_profile', {
+      const { error } = await (supabase as any).rpc('create_student_with_profile', {
         p_full_name: validatedRow.full_name,
         p_email: (validatedRow.email && validatedRow.email.trim()) || `${validatedRow.admission_number}@students.local`,
         p_phone: validatedRow.phone || '',
@@ -498,7 +498,7 @@ export async function bulkImportStaff(
             departmentId = deptCache[key];
           } else {
             // Last resort lookup
-            const { data: dept, error: deptError } = await supabase
+            const { data: dept } = await supabase
               .from('departments')
               .select('id')
               .eq('school_id', profile.school_id)
@@ -518,11 +518,11 @@ export async function bulkImportStaff(
       }
 
       // Step 1: Create staff in DB first (DB-first approach)
-      const { data: dbResult, error: dbError } = await supabase.rpc('create_staff_member_atomic', {
+      const { data: dbResult, error: dbError } = await (supabase as any).rpc('create_staff_member_atomic', {
         p_full_name: validatedRow.full_name,
         p_email: validatedRow.email || `${validatedRow.full_name.toLowerCase().replace(/\s+/g, '.')}@temp.local`,
         p_phone: validatedRow.phone || '',
-        p_role: normalizedRole as Database['public']['Enums']['app_role'],
+        p_role: normalizedRole as any,
         p_department_id: departmentId || '',
         p_hire_date: validatedRow.hire_date || new Date().toISOString().split('T')[0]
       });
@@ -573,7 +573,7 @@ export async function bulkImportStaff(
       result.errors.push({
         row: rowNum,
         error: sanitizeErrorMessage(error),
-        data: { full_name: '[REDACTED]', email: '[REDACTED]', role: validatedRow?.role || '[REDACTED]' }
+        data: { full_name: '[REDACTED]', email: '[REDACTED]' }
       });
     }
 
@@ -772,7 +772,7 @@ export async function bulkImportCourses(
       const { error: courseError } = await supabase
         .from('courses')
         .insert({
-          course_code: validatedRow.code.trim().toUpperCase(),
+          code: validatedRow.code.trim().toUpperCase(),
           name: validatedRow.name.trim(),
           program_id: programId,
           department_id: departmentId,
@@ -791,7 +791,7 @@ export async function bulkImportCourses(
       result.errors.push({
         row: rowNum,
         error: sanitizeErrorMessage(error),
-        data: { course_code: (validatedRow as any)?.code || '[REDACTED]', course_name: (validatedRow as any)?.name || '[REDACTED]' }
+        data: { course_code: (row as any)?.code || '[REDACTED]', course_name: (row as any)?.name || '[REDACTED]' }
       });
     }
 

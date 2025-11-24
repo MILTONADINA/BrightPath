@@ -23,8 +23,8 @@ export async function initializeAxe() {
     const ReactDOM = await import('react-dom');
 
     // Delay to allow page to fully render before checking
-    // @ts-expect-error - axe-core types
-    axe.default(React, ReactDOM, 2000);
+    // axe-core types are not fully typed in this dynamic import
+    ;(axe as any).default(React, ReactDOM, 2000);
 
     // Axe is dev-only, console.warn is acceptable here
     if (import.meta.env.DEV) {

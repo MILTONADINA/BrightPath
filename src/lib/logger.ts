@@ -137,6 +137,10 @@ class Logger {
     const stackTrace = error instanceof Error ? error.stack : undefined;
     const errorType = error instanceof Error ? error.name : 'UnknownError';
 
+    // Get tenant_id and user_id from context or session
+    const tenantId = context?.tenantId;
+    const userId = context?.userId;
+
     // Determine severity based on error type
     let severity: 'low' | 'medium' | 'high' | 'critical' = 'medium';
     if (errorType.includes('Auth') || errorType.includes('Permission')) {
@@ -145,15 +149,16 @@ class Logger {
       severity = 'critical';
     }
 
-    const { error: dbError } = await supabase.from('error_logs').insert({
-      user_id: context?.userId || null,
+    const { error: dbError } = await supabase.from('error_logs').insert([{
+      tenant_id: tenantId || null,
+      user_id: userId || null,
       error_type: errorType,
       severity,
       message: `${message}: ${errorMessage}`,
       stack_trace: stackTrace,
-      context: this.sanitizeContext(context),
+      context: this.sanitizeContext(context) as Json,
       resolved: false,
-    });
+    }]);
 
     if (dbError) {
       console.error('Failed to log error to database:', dbError);

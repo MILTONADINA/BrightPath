@@ -253,7 +253,7 @@ export class ProductionValidator {
       const { data: { session } } = await supabase.auth.getSession();
 
       // Check if auth is configured
-      const authConfigured = session !== null || true; // Auth system exists
+      const _authConfigured = session !== null || true; // Auth system exists
 
       this.addResult({
         category: 'Authentication',

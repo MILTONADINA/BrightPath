@@ -55,11 +55,11 @@ export interface PaymentProvider {
 
 export class MPesaProvider implements PaymentProvider {
   name = "mpesa";
-  private consumerKey: string;
-  private consumerSecret: string;
-  private shortcode: string;
-  private passkey: string;
-  private isSandbox: boolean;
+  private readonly consumerKey: string;
+  private readonly consumerSecret: string;
+  private readonly shortcode: string;
+  private readonly passkey: string;
+  private readonly isSandbox: boolean;
 
   constructor(config: {
     consumerKey: string;
@@ -276,8 +276,8 @@ export class MTNMoMoProvider implements PaymentProvider {
 
 export class AirtelMoneyProvider implements PaymentProvider {
   name = "airtel_money";
-  private clientId: string;
-  private clientSecret: string;
+  private readonly clientId: string;
+  private readonly clientSecret: string;
 
   constructor(config: { clientId: string; clientSecret: string }) {
     this.clientId = config.clientId;

@@ -771,13 +771,13 @@ export async function bulkImportCourses(
       // Create course
       const { error: courseError } = await supabase
         .from('courses')
-        .insert({
-          course_code: validatedRow.code.trim().toUpperCase(),
+        .insert([{
+          code: validatedRow.code.trim().toUpperCase(),
           name: validatedRow.name.trim(),
           program_id: programId,
           department_id: departmentId,
           credits: validatedRow.credits || null,
-        });
+        }]);
 
       if (courseError) {
         throw new Error(courseError.message || 'Failed to create course');

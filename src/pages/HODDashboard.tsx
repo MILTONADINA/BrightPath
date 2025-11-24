@@ -1,7 +1,7 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { HODDashboard } from "@/components/department-head/HODDashboard";
 import { DepartmentAnalytics } from "@/components/department-head/DepartmentAnalytics";
-import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
+
 import { BookOpen, TrendingUp, Users, BarChart3 } from "lucide-react";
 
 const HODDashboardPage = () => {

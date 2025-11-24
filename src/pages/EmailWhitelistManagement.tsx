@@ -61,7 +61,7 @@ export default function EmailWhitelistManagement() {
   const addEmailMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       if (!profile?.tenant_id) {
-        toast.error("Unable to add email: Missing tenant information");
+        toast({ variant: "destructive", title: "Unable to add email: Missing tenant information" });
         return;
       }
 

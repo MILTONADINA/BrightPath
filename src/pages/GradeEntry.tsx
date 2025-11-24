@@ -14,7 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, CheckCircle2, Calculator, FileUp, Download, Send, Clock, ShieldCheck, WifiOff, Cloud } from "lucide-react";
+import { Check, X, Save, Upload, Download, AlertCircle, Info, FileText } from "lucide-react";
 import {
   useAssessment,
   useAssessmentGrades,
@@ -26,7 +26,7 @@ import {
 import { calculateGrade } from "@/lib/grades/autoCalculate";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
-import { Textarea } from "@/components/ui/textarea";
+
 import { GradeImportDialog } from "@/components/grades/GradeImportDialog";
 import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
 import { exportAssessmentGrades } from "@/lib/exportUtils";
@@ -57,7 +57,7 @@ const GradeEntry = () => {
     >
   >({});
   const [importDialogOpen, setImportDialogOpen] = useState(false);
-  const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
+  const [autoSaveEnabled] = useState(true);
 
   // Initialize grades from existing data or enrollments
   useEffect(() => {
@@ -298,7 +298,7 @@ const GradeEntry = () => {
         toast.error("No grades to export");
         return;
       }
-      exportAssessmentGrades(existingGrades, assessment, stats);
+      exportAssessmentGrades(existingGrades, assessment as any, stats);
       toast.success("Grades exported successfully");
     } catch (error) {
       toast.error("Failed to export grades");
@@ -459,9 +459,9 @@ const GradeEntry = () => {
                 {assessment.workflow_status !== "released" && (
                   <GradeWorkflowActions
                     assessmentId={assessmentId!}
-                    currentStatus={assessment.workflow_status as GradeStatus}
+                    currentStatus={assessment.workflow_status as any}
                     courseId={assessment.course_id || ""}
-                    departmentId={assessment.courses?.department_id}
+                    departmentId={(assessment as any).courses?.department_id}
                   />
                 )}
               </div>
@@ -626,7 +626,7 @@ const GradeEntry = () => {
         assessmentId={assessmentId!}
         totalMarks={assessment?.total_marks || 100}
         passingMarks={assessment?.passing_marks}
-        students={students}
+        students={students as any}
         onImportSuccess={handleImportSuccess}
       />
     </DashboardLayout>

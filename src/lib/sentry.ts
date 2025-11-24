@@ -27,8 +27,6 @@ if (import.meta.env.PROD && import.meta.env.VITE_SENTRY_DSN) {
     replaysOnErrorSampleRate: 1.0,
     // Release tracking for better error correlation
     release: import.meta.env.VITE_APP_VERSION || undefined,
-    // Performance monitoring
-    enableTracing: true,
     beforeSend(event) {
       // Redact sensitive data
       if (event.request?.cookies) {

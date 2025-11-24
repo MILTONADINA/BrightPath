@@ -1,9 +1,8 @@
 /**
  * Staff Assignments Service
- * Phase 2.1: Class, subject, and homeroom assignments
+ * DEPRECATED: staff_assignments table and related RPC functions do not exist in database
+ * This file is kept for backwards compatibility but should not be used
  */
-
-import { supabase } from "@/integrations/supabase/client";
 
 export interface StaffAssignment {
   id: string;
@@ -28,185 +27,88 @@ export interface CreateStaffAssignmentData {
 }
 
 /**
- * Get staff assignments for a user
+ * @deprecated - staff_assignments table does not exist in database
  */
 export async function getUserStaffAssignments(
-  userId: string
+  _userId: string
 ): Promise<StaffAssignment[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('staff_assignments')
-    .select('id, user_id, tenant_id, class_section_id, is_homeroom_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
-    .eq('user_id', userId)
-    .order('effective_from', { ascending: false });
-
-  if (error) throw error;
-  return data || [];
+  console.warn('getUserStaffAssignments: staff_assignments table does not exist');
+  return [];
 }
 
 /**
- * Get current assignments for a user
+ * @deprecated - staff_assignments table does not exist in database
  */
 export async function getCurrentStaffAssignments(
-  userId: string
+  _userId: string
 ): Promise<StaffAssignment[]> {
-  const now = new Date().toISOString();
-
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('staff_assignments')
-    .select('id, user_id, tenant_id, class_section_id, is_homeroom_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
-    .eq('user_id', userId)
-    .lte('effective_from', now)
-    .or(`effective_to.is.null,effective_to.gt.${now}`)
-    .order('effective_from', { ascending: false });
-
-  if (error) throw error;
-  return data || [];
+  console.warn('getCurrentStaffAssignments: staff_assignments table does not exist');
+  return [];
 }
 
 /**
- * Get assignments for a class
+ * @deprecated - staff_assignments table does not exist in database
  */
 export async function getClassStaffAssignments(
-  classId: string
+  _classId: string
 ): Promise<StaffAssignment[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('staff_assignments')
-    .select('id, user_id, tenant_id, class_section_id, is_homeroom_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
-    .eq('class_section_id', classId)
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-  return data || [];
+  console.warn('getClassStaffAssignments: staff_assignments table does not exist');
+  return [];
 }
 
 /**
- * Check if user is homeroom teacher for a class
+ * @deprecated - staff_assignments table does not exist in database
  */
 export async function isHomeroomTeacher(
-  userId: string,
-  classId: string
+  _userId: string,
+  _classId: string
 ): Promise<boolean> {
-  const { data, error } = await (supabase as Record<string, unknown>).rpc('is_homeroom_teacher', {
-    p_user_id: userId,
-    p_class_id: classId
-  });
-
-  if (error) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Check homeroom teacher error:', error);
-    return false;
-  }
-
-  return data || false;
+  console.warn('isHomeroomTeacher: staff_assignments table does not exist');
+  return false;
 }
 
 /**
- * Create a staff assignment
+ * @deprecated - staff_assignments table does not exist in database
  */
 export async function createStaffAssignment(
-  assignmentData: CreateStaffAssignmentData
+  _assignmentData: CreateStaffAssignmentData
 ): Promise<{ success: boolean; assignment?: StaffAssignment; error?: string }> {
-  try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { success: false, error: 'Not authenticated' };
-    }
-
-    const { data: profile } = await (supabase as Record<string, unknown>)
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile) {
-      return { success: false, error: 'User profile not found' };
-    }
-
-    const { data, error } = await (supabase as Record<string, unknown>)
-      .from('staff_assignments')
-      .insert({
-        ...assignmentData,
-        tenant_id: profile.tenant_id
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    return { success: true, assignment: data };
-  } catch (error: unknown) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Create staff assignment error:', error);
-    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
-  }
+  return { success: false, error: 'staff_assignments table does not exist in database' };
 }
 
 /**
- * Update a staff assignment
+ * @deprecated - staff_assignments table does not exist in database
  */
 export async function updateStaffAssignment(
-  assignmentId: string,
-  updates: Partial<CreateStaffAssignmentData>
+  _assignmentId: string,
+  _updates: Partial<CreateStaffAssignmentData>
 ): Promise<{ success: boolean; error?: string }> {
-  try {
-    const { error } = await (supabase as Record<string, unknown>)
-      .from('staff_assignments')
-      .update(updates)
-      .eq('id', assignmentId);
-
-    if (error) throw error;
-
-    return { success: true };
-  } catch (error: unknown) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Update staff assignment error:', error);
-    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
-  }
+  return { success: false, error: 'staff_assignments table does not exist in database' };
 }
 
 /**
- * End a staff assignment
+ * @deprecated - staff_assignments table does not exist in database
  */
 export async function endStaffAssignment(
-  assignmentId: string,
-  endDate?: string
+  _assignmentId: string,
+  _endDate?: string
 ): Promise<{ success: boolean; error?: string }> {
-  return updateStaffAssignment(assignmentId, {
-    effective_to: endDate || new Date().toISOString()
-  });
+  return { success: false, error: 'staff_assignments table does not exist in database' };
 }
 
 /**
- * Delete a staff assignment
+ * @deprecated - staff_assignments table does not exist in database
  */
 export async function deleteStaffAssignment(
-  assignmentId: string
+  _assignmentId: string
 ): Promise<{ success: boolean; error?: string }> {
-  try {
-    const { error } = await (supabase as Record<string, unknown>)
-      .from('staff_assignments')
-      .delete()
-      .eq('id', assignmentId);
-
-    if (error) throw error;
-
-    return { success: true };
-  } catch (error: unknown) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Delete staff assignment error:', error);
-    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
-  }
+  return { success: false, error: 'staff_assignments table does not exist in database' };
 }
 
 /**
- * List all staff assignments for tenant
+ * @deprecated - staff_assignments table does not exist in database
  */
 export async function listTenantStaffAssignments(): Promise<StaffAssignment[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('staff_assignments')
-    .select('id, user_id, tenant_id, class_section_id, is_homeroom_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-  return data || [];
+  console.warn('listTenantStaffAssignments: staff_assignments table does not exist');
+  return [];
 }

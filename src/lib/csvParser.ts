@@ -774,8 +774,8 @@ export async function bulkImportCourses(
         .insert([{
           code: validatedRow.code.trim().toUpperCase(),
           name: validatedRow.name.trim(),
-          program_id: programId,
-          department_id: departmentId,
+          program_id: programId || null,
+          department_id: departmentId || null,
           credits: validatedRow.credits || null,
         }]);
 

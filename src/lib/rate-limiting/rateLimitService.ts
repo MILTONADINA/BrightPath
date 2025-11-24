@@ -98,7 +98,7 @@ export async function recordUsage(
 
     const { data: counter } = await supabase
       .from('usage_counters')
-      .select('id, tenant_id, counter_key, count_value, period_start, period_end, created_at, updated_at')
+      .select('id, tenant_id, counter_key, current_value, period_start, period_end, created_at, updated_at')
       .eq('tenant_id', profile.tenant_id)
       .eq('counter_key', operation)
       .gte('period_end', now.toISOString())

@@ -18,8 +18,8 @@ export abstract class BaseRepository<T = unknown> {
   /**
    * Get table reference
    */
-  protected table(): unknown{
-    return this.client.from(this.tableName);
+  protected table(): any {
+    return (this.client as any).from(this.tableName);
   }
 
   /**

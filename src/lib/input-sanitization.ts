@@ -155,7 +155,7 @@ export function validateFile(file: File, options?: {
  * Sanitize object by applying sanitization to all string values
  */
 export function sanitizeObject<T extends Record<string, unknown>>(obj: T): T {
-  const sanitized: unknown = {};
+  const sanitized = {} as Record<string, unknown>;
   
   for (const [key, value] of Object.entries(obj)) {
     if (typeof value === 'string') {
@@ -165,7 +165,7 @@ export function sanitizeObject<T extends Record<string, unknown>>(obj: T): T {
         typeof item === 'string' ? sanitizeInput(item) : item
       );
     } else if (typeof value === 'object' && value !== null) {
-      sanitized[key] = sanitizeObject(value);
+      sanitized[key] = sanitizeObject(value as Record<string, unknown>);
     } else {
       sanitized[key] = value;
     }

@@ -17,7 +17,7 @@ import {
   BarChart3,
   Shield,
   Globe,
-  Zap,
+  
   CheckCircle2,
   ArrowRight,
   Menu,
@@ -141,7 +141,7 @@ const Index = () => {
           .order('pricing->base_monthly', { ascending: true });
 
         if (templatesError) throw templatesError;
-        setPlanTemplates(templates || []);
+        setPlanTemplates((templates || []).map(t => ({ ...t, version: String(t.version) })));
 
         // Set group pricing from centralized constants
         const pricingMap: Record<string, number> = {
@@ -380,9 +380,9 @@ const Index = () => {
                   </AccordionTrigger>
                   <AccordionContent className="px-6 pb-6">
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
-                      {standalonePlans.map((plan, idx) => {
+                      {standalonePlans.map((plan) => {
                          const planKey = plan.name.toLowerCase() as keyof typeof STANDALONE_BASE_PRICES;
-                         const standalonePrice = planKey === 'free'
+                         const standalonePrice = planKey === 'bronze'
                            ? 0
                            : (STANDALONE_BASE_PRICES[planKey] ?? 0);
                          return (
@@ -464,7 +464,7 @@ const Index = () => {
                       <strong>Group pricing shown.</strong> Volume discounts available for multiple schools. Contact sales for custom quotes.
                     </div>
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
-                       {groupPlans.map((plan, idx) => {
+                       {groupPlans.map((plan) => {
                         const planKey = plan.name.toLowerCase();
                         const groupPrice = groupPricing[planKey] || 0;
                         return (

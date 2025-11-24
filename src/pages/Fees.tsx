@@ -71,25 +71,25 @@ const Fees = () => {
         {/* Tabs */}
         <Tabs defaultValue="search" className="space-y-6 sm:space-y-5 md:space-y-6">
           <TabsList className="w-full sm:w-auto flex-wrap h-auto gap-2 sm:gap-1 p-2 sm:p-1.5 md:p-1">
-            <FeatureGate permission="view_financial_data">
+            <FeatureGate action="view_financial_data">
               <TabsTrigger value="search" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
                 <span className="hidden sm:inline">Search Student</span>
                 <span className="sm:hidden">Search</span>
               </TabsTrigger>
             </FeatureGate>
-            <FeatureGate permission="view_financial_data">
+            <FeatureGate action="view_financial_data">
               <TabsTrigger value="invoices" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">Invoices</TabsTrigger>
             </FeatureGate>
-            <FeatureGate permission="view_financial_data">
+            <FeatureGate action="view_financial_data">
               <TabsTrigger value="payments" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">Payments</TabsTrigger>
             </FeatureGate>
-            <FeatureGate permission="manage_fee_profiles">
+            <FeatureGate action="manage_fee_profiles">
               <TabsTrigger value="fee-profiles" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
                 <span className="hidden sm:inline">Fee Profiles</span>
                 <span className="sm:hidden">Profiles</span>
               </TabsTrigger>
             </FeatureGate>
-            <FeatureGate permission="view_own_fees">
+            <FeatureGate action="view_own_fees">
               <TabsTrigger value="my-fees" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
                 <span className="hidden sm:inline">My Fees</span>
                 <span className="sm:hidden">Fees</span>
@@ -97,31 +97,31 @@ const Fees = () => {
             </FeatureGate>
           </TabsList>
 
-          <FeatureGate permission="view_financial_data">
+          <FeatureGate action="view_financial_data">
             <TabsContent value="search">
               <StudentFeeSearch />
             </TabsContent>
           </FeatureGate>
 
-          <FeatureGate permission="view_financial_data">
+          <FeatureGate action="view_financial_data">
             <TabsContent value="invoices">
               <InvoicesTab />
             </TabsContent>
           </FeatureGate>
 
-          <FeatureGate permission="view_financial_data">
+          <FeatureGate action="view_financial_data">
             <TabsContent value="payments">
               <PaymentsTab />
             </TabsContent>
           </FeatureGate>
 
-          <FeatureGate permission="manage_fee_profiles">
+          <FeatureGate action="manage_fee_profiles">
             <TabsContent value="fee-profiles">
               <FeeProfilesTab />
             </TabsContent>
           </FeatureGate>
 
-          <FeatureGate permission="view_own_fees">
+          <FeatureGate action="view_own_fees">
             <TabsContent value="my-fees">
               <StudentFeesView />
             </TabsContent>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,12 +22,11 @@ const InstitutionManagement = () => {
   const [selectedTenant, setSelectedTenant] = useState("");
   const [notes, setNotes] = useState("");
 
-  // Get organization from profile
-  // @ts-expect-error - organization_id will be added to profile type
-  const organizationId = (profile as { organization_id?: string | null })?.organization_id;
+  const profile = useProfile();
+  const organizationId = (profile as any)?.organization_id;
 
-  const { data: institutions, isLoading } = useOrganizationInstitutions(organizationId);
-  const { data: availableTenants } = useAvailableTenants(organizationId);
+  const { data: institutions, isLoading } = useOrganizationInstitutions(organizationId ?? "");
+  const { data: availableTenants } = useAvailableTenants(organizationId ?? "");
   const assignInstitution = useAssignInstitutionToOrg();
   const removeInstitution = useRemoveInstitutionFromOrg();
   const updateStatus = useUpdateInstitutionStatus();

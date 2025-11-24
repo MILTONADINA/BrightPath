@@ -148,7 +148,7 @@ export async function retryWithBackoff<T>(
  * Handle quota exceeded error with user-friendly message
  */
 export function handleQuotaExceeded(
-  error: unknown,
+  _error: unknown,
   featureName?: string
 ): void {
   const message = featureName
@@ -170,7 +170,7 @@ export function handleQuotaExceeded(
  * Handle payment timeout with recovery options
  */
 export function handlePaymentTimeout(
-  error: unknown,
+  _error: unknown,
   transactionId?: string
 ): void {
   toast.error("Payment request timed out. Please check your phone or try again.", {

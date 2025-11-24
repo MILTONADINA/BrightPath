@@ -208,8 +208,8 @@ export function setupGlobalErrorHandlers(): void {
       errorMessage.includes('safari-extension://') ||
       errorMessage.includes('contentScript') ||
       errorMessage.includes('No resume URL') || // Specific to LinkedIn extension
-      errorStack.includes('chrome-extension://') ||
-      errorStack.includes('contentScript')
+      errorStack?.includes('chrome-extension://') ||
+      errorStack?.includes('contentScript')
     ) {
       event.preventDefault(); // Suppress browser extension errors
       return;
@@ -233,8 +233,8 @@ export function setupGlobalErrorHandlers(): void {
       errorMessage.includes('safari-extension://') ||
       errorMessage.includes('contentScript') ||
       errorMessage.includes('ERR_FILE_NOT_FOUND') ||
-      errorStack.includes('chrome-extension://') ||
-      errorStack.includes('contentScript') ||
+      errorStack?.includes('chrome-extension://') ||
+      errorStack?.includes('contentScript') ||
       // Network errors from extensions
       (errorMessage.includes('ERR_FILE_NOT_FOUND') && isExtensionSource(errorSource))
     ) {

@@ -65,12 +65,12 @@ export default function CSVManagement() {
             gender
           )
         `)
-        .eq("profiles.school_id", profile?.school_id);
+        .eq("profiles.school_id", profile?.school_id as string);
       
       if (error) throw error;
       
       // Flatten the data
-      return (data || []).map((s: unknown) => ({
+      return (data || []).map((s: any) => ({
         full_name: s.profiles?.full_name || null,
         email: s.profiles?.email || null,
         phone: s.profiles?.phone || null,
@@ -108,18 +108,18 @@ export default function CSVManagement() {
             role
           )
         `)
-        .eq("profiles.school_id", profile?.school_id);
+        .eq("profiles.school_id", profile?.school_id as string);
       
       if (error) throw error;
       
       // Flatten the data
-      return (data || []).map((s: unknown) => ({
+      return (data || []).map((s: any) => ({
         full_name: s.profiles?.full_name || null,
         email: s.profiles?.email || null,
         phone: s.profiles?.phone || null,
         employee_number: s.employee_number,
         hire_date: s.hire_date,
-        role: s.user_roles?.[0]?.role || 'N/A'
+        role: s.user_roles?.[0]?.role || "N/A"
       }));
     },
     enabled: !!profile?.school_id && exportType === "staff"

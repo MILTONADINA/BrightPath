@@ -239,8 +239,8 @@ export default function AccessibilitySettings() {
               </div>
               <Switch
                 id="screen-reader"
-                checked={preferences?.screen_reader_mode || false}
-                onCheckedChange={() => toggleSetting('screen_reader_mode')}
+                checked={preferences?.screen_reader_optimized || false}
+                onCheckedChange={() => toggleSetting('screen_reader_optimized')}
                 disabled={isUpdating}
                 className="touch-manipulation"
               />

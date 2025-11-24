@@ -111,13 +111,13 @@ export default function CommunicationHub() {
                     <p className="text-base sm:text-sm text-muted-foreground mb-4 sm:mb-3">
                       {template.subject_template}
                     </p>
-                    <div className="flex flex-wrap gap-2 sm:gap-1">
-                      {template.default_channels.map((channel) => (
-                        <Badge key={channel} variant="secondary" className="text-sm sm:text-xs">
-                          {channel}
-                        </Badge>
-                      ))}
-                    </div>
+                     <div className="flex flex-wrap gap-2 sm:gap-1">
+                       {template.default_channels.map((channel: string) => (
+                         <Badge key={channel} variant="secondary" className="text-sm sm:text-xs">
+                           {channel}
+                         </Badge>
+                       ))}
+                     </div>
                     {template.requires_approval && (
                       <Badge variant="outline" className="mt-3 sm:mt-2 text-sm sm:text-xs">
                         Requires Approval

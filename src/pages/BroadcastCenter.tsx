@@ -103,7 +103,12 @@ export default function BroadcastCenter() {
                   <Label htmlFor="broadcast_type">Broadcast Scope</Label>
                   <Select
                     value={formData.broadcast_type}
-                    onValueChange={(value: unknown) => setFormData({ ...formData, broadcast_type: value })}
+                    onValueChange={(value) =>
+                      setFormData({
+                        ...formData,
+                        broadcast_type: value as "single_tenant" | "multi_tenant" | "organization_wide",
+                      })
+                    }
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -175,14 +180,14 @@ export default function BroadcastCenter() {
                 <div className="space-y-3 sm:space-y-2">
                   <Label>Channels</Label>
                   <div className="flex flex-wrap gap-3 sm:gap-2">
-                    {['email', 'sms', 'in_app', 'push'].map((channel) => (
+                    {["email", "sms", "in_app", "push"].map((channel: string) => (
                       <Badge
                         key={channel}
                         variant={formData.channels.includes(channel) ? "default" : "outline"}
                         className="cursor-pointer touch-manipulation min-h-[48px] sm:min-h-[36px] px-5 sm:px-3 text-base sm:text-sm"
                         onClick={() => toggleChannel(channel)}
                       >
-                        {channel.toUpperCase().replace('_', ' ')}
+                        {channel.toUpperCase().replace("_", " ")}
                       </Badge>
                     ))}
                   </div>
@@ -194,7 +199,9 @@ export default function BroadcastCenter() {
                     id="recipient_count"
                     type="number"
                     value={formData.recipient_count}
-                    onChange={(e) => setFormData({ ...formData, recipient_count: parseInt(e.target.value) })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, recipient_count: parseInt(e.target.value, 10) || 0 })
+                    }
                     min="1"
                     required
                   />
@@ -262,7 +269,7 @@ export default function BroadcastCenter() {
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2 sm:gap-1">
-                      {log.channels.map((channel) => (
+                      {log.channels.map((channel: string) => (
                         <Badge key={channel} variant="secondary" className="text-sm sm:text-xs">
                           {channel}
                         </Badge>

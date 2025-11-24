@@ -64,7 +64,13 @@ export function SubscriptionManager() {
 
   const handleCreatePlan = () => {
     const planData = {
-      ...formData,
+      plan_name: formData.name,
+      plan_tier: formData.tier,
+      name: formData.name,
+      description: formData.description,
+      tier: formData.tier,
+      currency: formData.currency,
+      billing_cycle: formData.billing_cycle,
       base_price: parseFloat(formData.base_price),
       max_institutions: parseInt(formData.max_institutions),
       max_students: parseInt(formData.max_students),
@@ -72,6 +78,7 @@ export function SubscriptionManager() {
       max_storage_gb: parseInt(formData.max_storage_gb),
       base_countries: formData.base_countries.split(",").map(c => c.trim()),
       pricing_tiers: JSON.parse(formData.pricing_tiers),
+      tenant_id: null, // Platform-level plans have null tenant_id
     };
 
     createPlan.mutate(planData, {

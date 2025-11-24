@@ -63,6 +63,7 @@ export async function startImpersonation(
   const { data: session, error } = await supabase
     .from("impersonation_sessions")
     .insert({
+      admin_user_id: adminUser.id,
       target_user_id: targetUserId,
       target_tenant_id: targetProfile.tenant_id,
       reason,
@@ -199,8 +200,8 @@ export async function logImpersonationAction(
   // Also log to security audit
   await logSecurityEvent({
     event_type: "impersonation_action",
-    user_id: session.admin_user_id,
-    tenant_id: session.target_tenant_id,
+    user_id: session.admin_user_id || undefined,
+    tenant_id: session.target_tenant_id || undefined,
     severity: "medium",
     description: `Action performed during impersonation: ${action} on ${resource}`,
     metadata: {

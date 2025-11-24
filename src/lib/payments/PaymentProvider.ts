@@ -56,15 +56,7 @@ export interface PaymentProvider {
 export class MPesaProvider implements PaymentProvider {
   name = "mpesa";
 
-  constructor(
-    private config: {
-      consumerKey: string;
-      consumerSecret: string;
-      shortcode: string;
-      passkey: string;
-      isSandbox?: boolean;
-    }
-  ) {}
+  constructor() {}
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
     try {
@@ -110,7 +102,7 @@ export class MPesaProvider implements PaymentProvider {
     try {
       const { data, error } = await supabase
         .from("payment_transactions")
-        .select("status, amount, updated_at")
+        .select("status, amount, completed_at")
         .eq("provider_transaction_id", transactionId)
         .single();
 
@@ -124,7 +116,7 @@ export class MPesaProvider implements PaymentProvider {
         status,
         transactionId,
         amount: Number(data.amount),
-        paidAt: data.status === "completed" ? data.updated_at || undefined : undefined,
+        paidAt: data.status === "completed" ? data.completed_at || undefined : undefined,
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";
@@ -192,7 +184,7 @@ export class MPesaProvider implements PaymentProvider {
 export class MTNMoMoProvider implements PaymentProvider {
   name = "mtn_momo";
 
-  constructor(private _config: { apiKey: string; apiUser: string; subscriptionKey: string }) {}
+  constructor() {}
 
   async initiate(params: {
     amount: number;
@@ -266,7 +258,7 @@ export class MTNMoMoProvider implements PaymentProvider {
 export class AirtelMoneyProvider implements PaymentProvider {
   name = "airtel_money";
 
-  constructor(private _config: { clientId: string; clientSecret: string }) {}
+  constructor() {}
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
     try {
@@ -311,7 +303,7 @@ export class AirtelMoneyProvider implements PaymentProvider {
     try {
       const { data, error } = await supabase
         .from("payment_transactions")
-        .select("status, amount, updated_at")
+        .select("status, amount, completed_at")
         .eq("provider_transaction_id", transactionId)
         .single();
 
@@ -325,7 +317,7 @@ export class AirtelMoneyProvider implements PaymentProvider {
         status,
         transactionId,
         amount: Number(data.amount),
-        paidAt: data.status === "completed" ? data.updated_at || undefined : undefined,
+        paidAt: data.status === "completed" ? data.completed_at || undefined : undefined,
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";
@@ -425,7 +417,7 @@ export class CardProvider implements PaymentProvider {
     try {
       const { data, error } = await supabase
         .from("payment_transactions")
-        .select("status, amount, updated_at")
+        .select("status, amount, completed_at")
         .eq("provider_transaction_id", transactionId)
         .single();
 
@@ -439,7 +431,7 @@ export class CardProvider implements PaymentProvider {
         status,
         transactionId,
         amount: Number(data.amount),
-        paidAt: data.status === "completed" ? data.updated_at || undefined : undefined,
+        paidAt: data.status === "completed" ? data.completed_at || undefined : undefined,
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";

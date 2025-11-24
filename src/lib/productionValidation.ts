@@ -257,7 +257,7 @@ export class ProductionValidator {
 
       this.addResult({
         category: 'Authentication',
-        status: isConfigured ? 'pass' : 'warn',
+        status: isConfigured ? 'pass' : 'warning',
         message: isConfigured ? 'Auth system configured' : 'Auth system not fully configured',
         details: { hasSession: !!session }
       });

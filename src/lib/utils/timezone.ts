@@ -13,7 +13,9 @@ export function useTenantTimezone(): string {
   const { profile } = useAuth();
 
   return useMemo(() => {
-    return profile?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    // Note: 'timezone' property may not exist on Profile type yet
+    // This is prepared for future schema updates
+    return (profile as any)?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
   }, [profile]);
 }
 

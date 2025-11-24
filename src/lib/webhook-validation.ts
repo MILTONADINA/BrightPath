@@ -120,7 +120,7 @@ export function validateMpesaCallback(
   }
 
   // Validate amount is positive
-  const amount = parseFloat(payload.TransAmount);
+  const amount = parseFloat(String(payload.TransAmount));
   if (isNaN(amount) || amount <= 0) {
     return { valid: false, error: 'Invalid transaction amount' };
   }

@@ -71,11 +71,10 @@ export interface GenerationResult {
 
 class TimetableGenerator {
   private config: GenerationConfig;
-  private classSections: unknown[] = [];
-  private courses: unknown[] = [];
-  private teachers: unknown[] = [];
+  private classSections: any[] = [];
+  private courses: any[] = [];
+  private teachers: any[] = [];
   private rooms: string[] = [];
-  private existingSlots: Map<string, Set<string>> = new Map();
   
   constructor(config: GenerationConfig) {
     this.config = config;
@@ -175,7 +174,7 @@ class TimetableGenerator {
     const requirements = this.createRequirements();
 
     // Sort requirements by priority (hard to schedule first)
-    requirements.sort((a, b) => b.priority - a.priority);
+    requirements.sort((a: any, b: any) => b.priority - a.priority);
 
     // Try to assign each requirement
     for (const req of requirements) {
@@ -183,7 +182,7 @@ class TimetableGenerator {
       
       if (!assigned) {
         conflicts.push(
-          `Failed to assign ${req.courseName} to ${req.className} - no suitable slots found`
+          `Failed to assign ${(req as any).courseName} to ${(req as any).className} - no suitable slots found`
         );
       }
     }
@@ -207,22 +206,22 @@ class TimetableGenerator {
   }
 
   private createRequirements() {
-    const requirements: unknown[] = [];
+    const requirements: any[] = [];
 
     for (const classSection of this.classSections) {
       for (const course of this.courses) {
         // Check if this course is for this class's program
-        if (course.program_id === classSection.program_id) {
-          const hoursPerWeek = this.config.subjectHoursPerWeek[course.id] || 4;
+        if ((course as any).program_id === (classSection as any).program_id) {
+          const hoursPerWeek = this.config.subjectHoursPerWeek[(course as any).id] || 4;
           
           requirements.push({
-            classSectionId: classSection.id,
-            className: classSection.name,
-            courseId: course.id,
-            courseName: course.name,
+            classSectionId: (classSection as any).id,
+            className: (classSection as any).name,
+            courseId: (course as any).id,
+            courseName: (course as any).name,
             hoursNeeded: hoursPerWeek,
             priority: this.calculatePriority(course),
-            classSize: classSection.enrollments?.[0]?.count || 0
+            classSize: (classSection as any).enrollments?.[0]?.count || 0
           });
         }
       }
@@ -231,7 +230,7 @@ class TimetableGenerator {
     return requirements;
   }
 
-  private calculatePriority(course: unknown): number {
+  private calculatePriority(course: any): number {
     // Higher priority for:
     // 1. Lab subjects (need specific rooms)
     // 2. Core subjects
@@ -245,7 +244,7 @@ class TimetableGenerator {
   }
 
   private assignRequirement(
-    req: unknown, 
+    req: any, 
     availableSlots: TimeSlot[], 
     existingAssignments: Assignment[]
   ): boolean {
@@ -276,7 +275,7 @@ class TimetableGenerator {
   }
 
   private findBestSlot(
-    req: unknown,
+    req: any,
     slots: TimeSlot[],
     existing: Assignment[],
     attemptNumber: number
@@ -302,7 +301,7 @@ class TimetableGenerator {
 
   private scoreSlot(
     slot: TimeSlot,
-    req: unknown,
+    req: any,
     existing: Assignment[],
     attemptNumber: number
   ): number {
@@ -361,7 +360,7 @@ class TimetableGenerator {
   }
 
   private findAvailableTeacher(
-    courseId: string,
+    _courseId: string,
     slot: TimeSlot,
     existing: Assignment[]
   ): string {
@@ -371,23 +370,23 @@ class TimetableGenerator {
     
     for (const teacher of this.teachers) {
       const isAvailable = !existing.some(a =>
-        a.teacherId === teacher.profile_id &&
+        a.teacherId === (teacher as any).profile_id &&
         a.slot.day === slot.day &&
         a.slot.startTime === slot.startTime
       );
       
       if (isAvailable) {
-        return teacher.profile_id;
+        return (teacher as any).profile_id;
       }
     }
 
-    return this.teachers[0]?.profile_id || "";
+    return (this.teachers[0] as any)?.profile_id || "";
   }
 
   private findAvailableRoom(
     slot: TimeSlot,
     existing: Assignment[],
-    classSize: number
+    _classSize: number
   ): string {
     for (const room of this.rooms) {
       const isAvailable = !existing.some(a =>
@@ -412,8 +411,6 @@ class TimetableGenerator {
     const teacherSlots = new Map<string, Set<string>>();
     
     for (const assignment of assignments) {
-      const key = `${assignment.teacherId}-${assignment.slot.day}-${assignment.slot.startTime}`;
-      
       if (!teacherSlots.has(assignment.teacherId)) {
         teacherSlots.set(assignment.teacherId, new Set());
       }

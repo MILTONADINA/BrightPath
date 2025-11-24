@@ -53,8 +53,8 @@ export default function AcceptInvitation() {
     try {
       const { data, error } = await supabase
         .from("user_invitations_v2")
-        .select("id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, invitation_token, expires_at, accepted_at, created_at, tenant_note")
-        .eq("invitation_token", token)
+        .select("*")
+        .eq("invitation_token", token || '')
         .eq("status", "pending")
         .single();
 
@@ -71,7 +71,24 @@ export default function AcceptInvitation() {
         return;
       }
 
-      setInvitation(data);
+      setInvitation({
+        id: data.id,
+        tenant_id: data.tenant_id,
+        invited_by: data.invited_by || '',
+        username: data.username,
+        display_name: data.display_name,
+        email: data.email,
+        phone: data.phone,
+        role: data.role,
+        department_id: data.department_id,
+        class_id: data.class_id,
+        status: data.status,
+        invitation_token: data.invitation_token,
+        expires_at: data.expires_at,
+        accepted_at: data.accepted_at,
+        created_at: data.created_at,
+        tenant_note: data.tenant_note,
+      });
       setLoading(false);
     } catch (err: unknown) {
       setError("Failed to load invitation");
@@ -112,9 +129,15 @@ export default function AcceptInvitation() {
     setSubmitting(true);
 
     try {
+      if (!invitation) {
+        setError("Invalid invitation data");
+        setSubmitting(false);
+        return;
+      }
+
       // Sign up the user
       const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email: invitation.email,
+        email: invitation.email || '',
         password: password,
         options: {
           data: {
@@ -144,14 +167,13 @@ export default function AcceptInvitation() {
       // Create profile
       const { error: profileError } = await supabase
         .from("profiles")
-        .insert({
+        .insert([{
           id: authData.user.id,
           tenant_id: invitation.tenant_id,
-          school_id: invitation.school_id,
           full_name: invitation.display_name,
-          email: invitation.email,
-          phone: invitation.phone,
-        });
+          email: invitation.email || undefined,
+          phone: invitation.phone || undefined,
+        }]);
 
       if (profileError) {
         const { prodConsole } = await import("@/lib/production-logger");
@@ -161,12 +183,11 @@ export default function AcceptInvitation() {
       // Assign role
       const { error: roleError } = await supabase
         .from("user_roles")
-        .insert({
+        .insert([{
           user_id: authData.user.id,
           tenant_id: invitation.tenant_id,
-          school_id: invitation.school_id,
-          role: invitation.role,
-        });
+          role: invitation.role as 'admin' | 'exam_officer' | 'finance' | 'hod' | 'owner' | 'parent' | 'platform_admin' | 'principal' | 'school_admin' | 'student' | 'teacher' | 'vendor',
+        }]);
 
       if (roleError) {
         const { prodConsole } = await import("@/lib/production-logger");
@@ -186,7 +207,7 @@ export default function AcceptInvitation() {
 
       // Sign in the user
       await supabase.auth.signInWithPassword({
-        email: invitation.email,
+        email: invitation.email || '',
         password: password,
       });
 
@@ -195,7 +216,8 @@ export default function AcceptInvitation() {
         navigate("/");
       }, 1000);
     } catch (err: unknown) {
-      setError(err.message || "Failed to accept invitation");
+      const errorMessage = err instanceof Error ? err.message : "Failed to accept invitation";
+      setError(errorMessage);
       setSubmitting(false);
     }
   };
@@ -247,22 +269,22 @@ export default function AcceptInvitation() {
             Complete Your Account Setup
           </CardTitle>
           <CardDescription>
-            You've been invited to join as <strong>{invitation.role.replace('_', ' ')}</strong>
+            You've been invited to join as <strong>{invitation?.role?.replace('_', ' ') || 'member'}</strong>
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4 mb-6 p-4 bg-muted rounded-lg">
             <div>
               <p className="text-sm text-muted-foreground">Name</p>
-              <p className="font-medium">{invitation.display_name}</p>
+              <p className="font-medium">{invitation?.display_name}</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Email</p>
-              <p className="font-medium">{invitation.email}</p>
+              <p className="font-medium">{invitation?.email}</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Username</p>
-              <p className="font-medium">{invitation.username}</p>
+              <p className="font-medium">{invitation?.username}</p>
             </div>
           </div>
 

@@ -181,14 +181,12 @@ class TimetableGenerator {
    */
   optimizeSchedule(): ScheduledSlot[] {
     // Sort by day and time
-    const sorted = [...this.schedule].sort((a, b) => {
+    return [...this.schedule].sort((a, b) => {
       if (a.dayOfWeek !== b.dayOfWeek) {
         return a.dayOfWeek - b.dayOfWeek;
       }
       return a.startTime.localeCompare(b.startTime);
     });
-
-    return sorted;
   }
 }
 
@@ -199,8 +197,7 @@ export async function generateTimetable(
   config: GenerationConfig
 ): Promise<ScheduledSlot[]> {
   const generator = new TimetableGenerator(config);
-  const schedule = await generator.generate();
-  return generator.optimizeSchedule();
+  return await generator.generate();
 }
 
 /**

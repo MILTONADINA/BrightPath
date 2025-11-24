@@ -38,7 +38,7 @@ export function exportTimetableToCSV(
 
   // Get unique time slots
   const timeSlots = Array.from(
-    new Set(timetable.map((s) => `${s.start_time}-${s.end_time}`))
+    new Set((timetable as TimetableSlot[]).map((s) => `${s.start_time}-${s.end_time}`))
   ).sort();
 
   // Build CSV content

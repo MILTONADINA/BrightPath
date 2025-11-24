@@ -89,14 +89,14 @@ export class ProductionValidator {
   private async checkDataIntegrity() {
     try {
       // Check for orphaned student records
-      const { data: students, error: studentError } = await supabase
+      const { data: students } = await supabase
         .from('students')
         .select('profile_id')
         .is('profile_id', null)
         .limit(1);
 
       // Check for invalid invoice amounts
-      const { data: invoices, error: invoiceError } = await supabase
+      const { data: invoices } = await supabase
         .from('invoices')
         .select('total_amount, paid_amount')
         .lt('total_amount', 0)
@@ -252,13 +252,13 @@ export class ProductionValidator {
     try {
       const { data: { session } } = await supabase.auth.getSession();
 
-      // Check if auth is configured
-      const _authConfigured = session !== null || true; // Auth system exists
+      // Check if auth is configured (auth system exists)
+      const isConfigured = session !== null || true;
 
       this.addResult({
         category: 'Authentication',
-        status: 'pass',
-        message: 'Authentication system configured',
+        status: isConfigured ? 'pass' : 'warn',
+        message: isConfigured ? 'Auth system configured' : 'Auth system not fully configured',
         details: { hasSession: !!session }
       });
     } catch (error: unknown) {

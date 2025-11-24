@@ -1,9 +1,8 @@
 /**
  * Role Context Service
- * Phase 2.1: Multi-role support with department/title context
+ * DEPRECATED: role_context table and get_effective_roles RPC do not exist in database
+ * This file is kept for backwards compatibility but should not be used
  */
-
-import { supabase } from "@/integrations/supabase/client";
 
 export interface RoleContext {
   id: string;
@@ -32,143 +31,66 @@ export interface CreateRoleContextData {
 }
 
 /**
- * Get effective roles for a user
+ * @deprecated - role_context table does not exist in database
  */
 export async function getEffectiveRoles(
-  userId: string,
-  atTime?: string
+  _userId: string,
+  _atTime?: string
 ): Promise<RoleContext[]> {
-  const { data, error } = await (supabase as Record<string, unknown>).rpc('get_effective_roles', {
-    p_user_id: userId,
-    p_at_time: atTime || new Date().toISOString()
-  });
-
-  if (error) throw error;
-  return data || [];
+  console.warn('getEffectiveRoles: role_context table does not exist');
+  return [];
 }
 
 /**
- * Get all role contexts for a user
+ * @deprecated - role_context table does not exist in database
  */
-export async function getUserRoleContexts(userId: string): Promise<RoleContext[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('role_context')
-    .select('id, user_id, tenant_id, role, department_id, title, is_acting, effective_from, effective_to, reports_to, created_at, updated_at')
-    .eq('user_id', userId)
-    .order('effective_from', { ascending: false });
-
-  if (error) throw error;
-  return data || [];
+export async function getUserRoleContexts(_userId: string): Promise<RoleContext[]> {
+  console.warn('getUserRoleContexts: role_context table does not exist');
+  return [];
 }
 
 /**
- * Create a new role context
+ * @deprecated - role_context table does not exist in database
  */
 export async function createRoleContext(
-  roleData: CreateRoleContextData
+  _roleData: CreateRoleContextData
 ): Promise<{ success: boolean; roleContext?: RoleContext; error?: string }> {
-  try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { success: false, error: 'Not authenticated' };
-    }
-
-    // Get current user's tenant
-    const { data: profile } = await (supabase as Record<string, unknown>)
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile) {
-      return { success: false, error: 'User profile not found' };
-    }
-
-    const { data, error } = await (supabase as Record<string, unknown>)
-      .from('role_context')
-      .insert({
-        ...roleData,
-        tenant_id: profile.tenant_id
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    return { success: true, roleContext: data };
-  } catch (error: unknown) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Create role context error:', error);
-    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
-  }
+  return { success: false, error: 'role_context table does not exist in database' };
 }
 
 /**
- * Update a role context
+ * @deprecated - role_context table does not exist in database
  */
 export async function updateRoleContext(
-  roleContextId: string,
-  updates: Partial<CreateRoleContextData>
+  _roleContextId: string,
+  _updates: Partial<CreateRoleContextData>
 ): Promise<{ success: boolean; error?: string }> {
-  try {
-    const { error } = await (supabase as Record<string, unknown>)
-      .from('role_context')
-      .update(updates)
-      .eq('id', roleContextId);
-
-    if (error) throw error;
-
-    return { success: true };
-  } catch (error: unknown) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Update role context error:', error);
-    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
-  }
+  return { success: false, error: 'role_context table does not exist in database' };
 }
 
 /**
- * End a role context (set effective_to)
+ * @deprecated - role_context table does not exist in database
  */
 export async function endRoleContext(
-  roleContextId: string,
-  endDate?: string
+  _roleContextId: string,
+  _endDate?: string
 ): Promise<{ success: boolean; error?: string }> {
-  return updateRoleContext(roleContextId, {
-    effective_to: endDate || new Date().toISOString()
-  });
+  return { success: false, error: 'role_context table does not exist in database' };
 }
 
 /**
- * Delete a role context
+ * @deprecated - role_context table does not exist in database
  */
 export async function deleteRoleContext(
-  roleContextId: string
+  _roleContextId: string
 ): Promise<{ success: boolean; error?: string }> {
-  try {
-    const { error } = await (supabase as Record<string, unknown>)
-      .from('role_context')
-      .delete()
-      .eq('id', roleContextId);
-
-    if (error) throw error;
-
-    return { success: true };
-  } catch (error: unknown) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Delete role context error:', error);
-    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
-  }
+  return { success: false, error: 'role_context table does not exist in database' };
 }
 
 /**
- * List role contexts for tenant
+ * @deprecated - role_context table does not exist in database
  */
 export async function listTenantRoleContexts(): Promise<RoleContext[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('role_context')
-    .select('id, user_id, tenant_id, role, department_id, title, is_acting, effective_from, effective_to, reports_to, created_at, updated_at')
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-  return data || [];
+  console.warn('listTenantRoleContexts: role_context table does not exist');
+  return [];
 }

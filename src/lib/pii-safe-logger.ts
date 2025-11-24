@@ -34,7 +34,7 @@ export function redactPII<T extends Record<string, unknown>>(obj: T): T {
 
     // Recursively redact nested objects
     if (value && typeof value === 'object' && !Array.isArray(value)) {
-      redacted[key] = redactPII(value);
+      redacted[key] = redactPII(value as Record<string, unknown>) as T[Extract<keyof T, string>];
     }
 
     // Redact arrays of objects
@@ -65,7 +65,7 @@ export function redactPIIFromText(text: string): string {
 export const safeLogger = {
   log: (...args: unknown[]) => {
     const redacted = args.map(arg =>
-      typeof arg === 'object' ? redactPII(arg) : redactPIIFromText(String(arg))
+      typeof arg === 'object' && arg !== null ? redactPII(arg as Record<string, unknown>) : redactPIIFromText(String(arg))
     );
     // eslint-disable-next-line no-console
     console.log('[SAFE]', ...redacted);
@@ -73,14 +73,14 @@ export const safeLogger = {
 
   error: (...args: unknown[]) => {
     const redacted = args.map(arg =>
-      typeof arg === 'object' ? redactPII(arg) : redactPIIFromText(String(arg))
+      typeof arg === 'object' && arg !== null ? redactPII(arg as Record<string, unknown>) : redactPIIFromText(String(arg))
     );
     console.error('[SAFE]', ...redacted);
   },
 
   warn: (...args: unknown[]) => {
     const redacted = args.map(arg =>
-      typeof arg === 'object' ? redactPII(arg) : redactPIIFromText(String(arg))
+      typeof arg === 'object' && arg !== null ? redactPII(arg as Record<string, unknown>) : redactPIIFromText(String(arg))
     );
     console.warn('[SAFE]', ...redacted);
   },

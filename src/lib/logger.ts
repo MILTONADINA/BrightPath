@@ -1,9 +1,6 @@
-/**
- * Production-safe logging utility
- * Prevents sensitive data leakage and provides structured logging
- * Includes correlation IDs for distributed tracing
- */
+import { prodConsole } from './production-logger';
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 
 // SECURITY: Lightweight ID generator using crypto.randomUUID for security
 // Used for correlation IDs in error tracking and audit logs

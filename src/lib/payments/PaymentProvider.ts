@@ -55,25 +55,16 @@ export interface PaymentProvider {
 
 export class MPesaProvider implements PaymentProvider {
   name = "mpesa";
-  private readonly consumerKey: string;
-  private readonly consumerSecret: string;
-  private readonly shortcode: string;
-  private readonly passkey: string;
-  private readonly isSandbox: boolean;
 
-  constructor(config: {
-    consumerKey: string;
-    consumerSecret: string;
-    shortcode: string;
-    passkey: string;
-    isSandbox?: boolean;
-  }) {
-    this.consumerKey = config.consumerKey;
-    this.consumerSecret = config.consumerSecret;
-    this.shortcode = config.shortcode;
-    this.passkey = config.passkey;
-    this.isSandbox = config.isSandbox || false;
-  }
+  constructor(
+    private config: {
+      consumerKey: string;
+      consumerSecret: string;
+      shortcode: string;
+      passkey: string;
+      isSandbox?: boolean;
+    }
+  ) {}
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
     try {
@@ -127,13 +118,13 @@ export class MPesaProvider implements PaymentProvider {
         throw new VerificationError("Failed to fetch M-Pesa status", this.name);
       }
 
-      const status = data.status === "completed" ? "success" : data.status === "failed" ? "failed" : "pending";
+      const status = (data.status === "completed" ? "success" : data.status === "failed" ? "failed" : "pending") as 'pending' | 'success' | 'failed';
 
       return {
         status,
         transactionId,
-        amount: data.amount,
-        paidAt: data.status === "completed" ? data.updated_at : undefined,
+        amount: Number(data.amount),
+        paidAt: data.status === "completed" ? data.updated_at || undefined : undefined,
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";
@@ -170,7 +161,6 @@ export class MPesaProvider implements PaymentProvider {
       }
 
       let amount = 0;
-      let phoneNumber = "";
       let mpesaReceiptNumber = "";
       let transactionDate = "";
 
@@ -178,7 +168,6 @@ export class MPesaProvider implements PaymentProvider {
         stkCallback.CallbackMetadata.Item.forEach((item) => {
           if (item.Name === "Amount") amount = Number(item.Value);
           if (item.Name === "MpesaReceiptNumber") mpesaReceiptNumber = String(item.Value);
-          if (item.Name === "PhoneNumber") phoneNumber = String(item.Value);
           if (item.Name === "TransactionDate") transactionDate = String(item.Value);
         });
       }
@@ -203,7 +192,7 @@ export class MPesaProvider implements PaymentProvider {
 export class MTNMoMoProvider implements PaymentProvider {
   name = "mtn_momo";
 
-  constructor(private config: { apiKey: string; apiUser: string; subscriptionKey: string }) {}
+  constructor(private _config: { apiKey: string; apiUser: string; subscriptionKey: string }) {}
 
   async initiate(params: {
     amount: number;
@@ -276,13 +265,8 @@ export class MTNMoMoProvider implements PaymentProvider {
 
 export class AirtelMoneyProvider implements PaymentProvider {
   name = "airtel_money";
-  private readonly clientId: string;
-  private readonly clientSecret: string;
 
-  constructor(config: { clientId: string; clientSecret: string }) {
-    this.clientId = config.clientId;
-    this.clientSecret = config.clientSecret;
-  }
+  constructor(private _config: { clientId: string; clientSecret: string }) {}
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
     try {
@@ -335,13 +319,13 @@ export class AirtelMoneyProvider implements PaymentProvider {
         throw new VerificationError("Failed to fetch Airtel status", this.name);
       }
 
-      const status = data.status === "completed" ? "success" : data.status === "failed" ? "failed" : "pending";
+      const status = (data.status === "completed" ? "success" : data.status === "failed" ? "failed" : "pending") as 'pending' | 'success' | 'failed';
 
       return {
         status,
         transactionId,
-        amount: data.amount,
-        paidAt: data.status === "completed" ? data.updated_at : undefined,
+        amount: Number(data.amount),
+        paidAt: data.status === "completed" ? data.updated_at || undefined : undefined,
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";
@@ -449,13 +433,13 @@ export class CardProvider implements PaymentProvider {
         throw new VerificationError("Failed to fetch card payment status", this.name);
       }
 
-      const status = data.status === "completed" ? "success" : data.status === "failed" ? "failed" : "pending";
+      const status = (data.status === "completed" ? "success" : data.status === "failed" ? "failed" : "pending") as 'pending' | 'success' | 'failed';
 
       return {
         status,
         transactionId,
-        amount: data.amount,
-        paidAt: data.status === "completed" ? data.updated_at : undefined,
+        amount: Number(data.amount),
+        paidAt: data.status === "completed" ? data.updated_at || undefined : undefined,
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";

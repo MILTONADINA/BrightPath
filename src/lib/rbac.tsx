@@ -1,6 +1,3 @@
-import { ReactNode } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-
 // Role hierarchy for permission checks
 export const ROLE_HIERARCHY = {
   vendor: 11,  // Highest: Controls all tenants
@@ -91,4 +88,3 @@ export const FEATURE_PERMISSIONS = {
   manage_notification_settings: ["admin"],
   view_settings: ["admin", "principal", "teacher"],
 };
-

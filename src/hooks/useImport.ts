@@ -62,7 +62,7 @@ export function useImport() {
           // Create profile first using RPC or service role
           // For now, we'll use the auth to create a user first
           const tempEmail = student.email || `${student.admission_number}@temp.edu`;
-          
+
           const { data: authData, error: authError } = await supabase.auth.admin.createUser({
             email: tempEmail,
             password: Math.random().toString(36),
@@ -95,6 +95,8 @@ export function useImport() {
               guardian_phone: student.guardian_phone,
               guardian_email: student.guardian_email,
               guardian_relationship: student.guardian_relationship,
+              tenant_id: profile.tenant_id,
+              school_id: profile.school_id,
             });
 
           if (studentError) throw studentError;
@@ -124,13 +126,13 @@ export function useImport() {
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
-      
+
       const { data: profile } = await supabase
         .from("profiles")
         .select("tenant_id")
         .eq("id", user.id)
         .single();
-      
+
       if (!profile) throw new Error("Profile not found");
 
       const results = await Promise.allSettled(

@@ -139,7 +139,19 @@ export function useCreateEnrollment() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: EnrollmentInsert) => {
+    mutationFn: async (data: Omit<EnrollmentInsert, "tenant_id">) => {
+      // Get tenant_id from authenticated user
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+
+      if (!profile?.tenant_id) throw new Error("User profile is not fully loaded");
+
       // Check if student is already enrolled in this class for this academic year
       const { data: existing, error: checkError } = await supabase
         .from("enrollments")
@@ -175,10 +187,13 @@ export function useCreateEnrollment() {
         }
       }
 
-      // Create enrollment
+      // Create enrollment - ensure tenant_id is included
       const { data: result, error } = await supabase
         .from("enrollments")
-        .insert(data)
+        .insert({
+          ...data,
+          tenant_id: profile.tenant_id,
+        })
         .select()
         .maybeSingle();
 

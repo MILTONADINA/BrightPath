@@ -52,14 +52,13 @@ export function EnrollStudentDialog({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Note: tenant_id is auto-populated by database trigger (but required by TS)
+    // tenant_id is automatically added by useCreateEnrollment hook
     await createEnrollment.mutateAsync({
       student_id: studentId,
       class_section_id: formData.class_section_id,
       academic_year_id: formData.academic_year_id || currentYear?.id || "",
       enrollment_date: formData.enrollment_date,
       status: "active",
-      tenant_id: profile?.tenant_id || "",
     });
 
     // Reset and close

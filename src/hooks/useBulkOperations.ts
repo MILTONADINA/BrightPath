@@ -17,13 +17,13 @@ export function useBulkEnrollStudents() {
     }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
-      
+
       const { data: profile } = await supabase
         .from("profiles")
         .select("tenant_id")
         .eq("id", user.id)
         .single();
-      
+
       if (!profile) throw new Error("Profile not found");
 
       const enrollments = studentIds.map((studentId) => ({
@@ -68,6 +68,20 @@ export function useBulkGenerateInvoices() {
       feeProfileIds: string[];
       dueDate: string;
     }) => {
+      // Get authenticated user's tenant and school
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id, school_id")
+        .eq("id", user.id)
+        .single();
+
+      if (!profile?.tenant_id || !profile?.school_id) {
+        throw new Error("Profile not found or incomplete");
+      }
+
       // Fetch fee profiles
       const { data: feeProfiles, error: feeError } = await supabase
         .from("fee_profiles")
@@ -102,6 +116,8 @@ export function useBulkGenerateInvoices() {
         paid_amount: 0,
         status: "pending" as const,
         due_date: dueDate,
+        tenant_id: profile.tenant_id,
+        school_id: profile.school_id,
       }));
 
       const { data: invoicesData, error: invoiceError } = await supabase
@@ -157,13 +173,13 @@ export function useBulkUpdateGrades() {
     }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
-      
+
       const { data: profile } = await supabase
         .from("profiles")
         .select("tenant_id")
         .eq("id", user.id)
         .single();
-      
+
       if (!profile) throw new Error("Profile not found");
 
       // Separate new grades from updates
@@ -251,13 +267,13 @@ export function useBulkPromoteStudents() {
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
-      
+
       const { data: profile } = await supabase
         .from("profiles")
         .select("tenant_id")
         .eq("id", user.id)
         .single();
-      
+
       if (!profile) throw new Error("Profile not found");
 
       // Create new enrollments

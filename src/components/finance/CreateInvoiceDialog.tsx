@@ -84,6 +84,20 @@ export default function CreateInvoiceDialog() {
 
   const createMutation = useMutation({
     mutationFn: async (values: InvoiceFormData) => {
+      // Get authenticated user's tenant and school
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id, school_id")
+        .eq("id", user.id)
+        .single();
+
+      if (!profile?.tenant_id || !profile?.school_id) {
+        throw new Error("Profile not found or incomplete");
+      }
+
       const invoiceNumber = `INV-${Date.now()}`;
       const { error } = await supabase.from("invoices").insert({
         invoice_number: invoiceNumber,
@@ -94,6 +108,8 @@ export default function CreateInvoiceDialog() {
         due_date: values.due_date,
         notes: values.description,
         status: "pending",
+        tenant_id: profile.tenant_id,
+        school_id: profile.school_id,
       });
       if (error) throw error;
     },

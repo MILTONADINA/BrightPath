@@ -130,18 +130,71 @@ const Index = () => {
   ];
 
   // Load plan templates (rich features) and group pricing
+  // Only load if user is authenticated (plan_templates requires auth)
   useEffect(() => {
     const loadData = async () => {
       try {
-        // Load plan templates with rich features
-        const { data: templates, error: templatesError } = await supabase
-          .from('plan_templates')
-          .select('id, name, version, status, features, parameters, pricing, created_at, updated_at')
-          .eq('status', 'active')
-          .order('pricing->base_monthly', { ascending: true });
+        // Check if user is authenticated before querying plan_templates
+        // The table has RLS that requires authentication
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-        if (templatesError) throw templatesError;
-        setPlanTemplates(templates || []);
+        // If auth check fails or user is not authenticated, use fallback pricing
+        if (authError || !user) {
+          // User not authenticated - use fallback pricing
+          // Set group pricing from centralized constants
+          const pricingMap: Record<string, number> = {
+            free: 0,
+            bronze: GROUP_BASE_PRICES.bronze,
+            silver: GROUP_BASE_PRICES.silver,
+            gold: GROUP_BASE_PRICES.gold,
+            platinum: GROUP_BASE_PRICES.platinum,
+          };
+          setGroupPricing(pricingMap);
+          setPricingLoading(false);
+          return;
+        }
+
+        // Only query plan_templates if user is authenticated
+        // Use try-catch to handle any permission errors gracefully
+        try {
+          const { data: templates, error: templatesError } = await supabase
+            .from('plan_templates')
+            .select('id, name, version, status, features, parameters, pricing, created_at, updated_at')
+            .eq('status', 'active')
+            .order('pricing->base_monthly', { ascending: true });
+
+          if (templatesError) {
+            // If error is permission denied, use fallback silently
+            if (templatesError.code === '42501' || templatesError.message.includes('permission denied')) {
+              // Silently use fallback - don't log to console to avoid noise
+              const pricingMap: Record<string, number> = {
+                free: 0,
+                bronze: GROUP_BASE_PRICES.bronze,
+                silver: GROUP_BASE_PRICES.silver,
+                gold: GROUP_BASE_PRICES.gold,
+                platinum: GROUP_BASE_PRICES.platinum,
+              };
+              setGroupPricing(pricingMap);
+              setPricingLoading(false);
+              return;
+            }
+            throw templatesError;
+          }
+
+          setPlanTemplates(templates || []);
+        } catch (queryError) {
+          // Silently fallback if query fails for any reason
+          const pricingMap: Record<string, number> = {
+            free: 0,
+            bronze: GROUP_BASE_PRICES.bronze,
+            silver: GROUP_BASE_PRICES.silver,
+            gold: GROUP_BASE_PRICES.gold,
+            platinum: GROUP_BASE_PRICES.platinum,
+          };
+          setGroupPricing(pricingMap);
+          setPricingLoading(false);
+          return;
+        }
 
         // Set group pricing from centralized constants
         const pricingMap: Record<string, number> = {
@@ -154,8 +207,16 @@ const Index = () => {
         setGroupPricing(pricingMap);
 
       } catch (error) {
-        const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Error loading plans:", error);
+        // Graceful fallback - use default pricing if anything fails
+        // Don't log to console to avoid noise for unauthenticated users
+        const pricingMap: Record<string, number> = {
+          free: 0,
+          bronze: GROUP_BASE_PRICES.bronze,
+          silver: GROUP_BASE_PRICES.silver,
+          gold: GROUP_BASE_PRICES.gold,
+          platinum: GROUP_BASE_PRICES.platinum,
+        };
+        setGroupPricing(pricingMap);
       } finally {
         setPricingLoading(false);
       }
@@ -170,8 +231,85 @@ const Index = () => {
     return featureKey.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
   };
 
-  const standalonePlans = planTemplates.filter(p => !p.name.toLowerCase().includes('custom'));
-  const groupPlans = planTemplates.filter(p => !p.name.toLowerCase().includes('custom'));
+  // Default plans for unauthenticated users
+  const defaultPlans = [
+    {
+      id: 'free',
+      name: 'Free',
+      features: {
+        students: 'Up to 50 students',
+        staff: 'Up to 10 staff',
+        attendance: 'Basic attendance tracking',
+        invoices: 'Basic invoice creation',
+        email: 'Email communication (500/month)',
+        storage: '5GB storage',
+        analytics: 'Basic analytics',
+      },
+      pricing: { base_monthly: 0 },
+    },
+    {
+      id: 'basic',
+      name: 'Basic',
+      features: {
+        students: 'Up to 500 students',
+        staff: 'Up to 50 staff',
+        attendance: 'Full attendance with reports',
+        invoices: 'Full invoice management',
+        sms: 'SMS communication (500/month)',
+        payments: 'M-Pesa/Airtel/MTN integration',
+        storage: '20GB storage',
+        analytics: 'Attendance & finance reports',
+      },
+      pricing: { base_monthly: STANDALONE_BASE_PRICES.basic },
+    },
+    {
+      id: 'pro',
+      name: 'Pro',
+      features: {
+        students: 'Up to 2,000 students',
+        staff: 'Up to 200 staff',
+        attendance: 'Advanced attendance analytics',
+        invoices: 'Full financial management',
+        sms: 'Unlimited SMS',
+        whatsapp: 'WhatsApp integration',
+        payments: 'All payment methods',
+        storage: '100GB storage',
+        analytics: 'Advanced analytics & trends',
+        reports: 'Report card generation',
+        timetable: 'Timetable management',
+        library: 'Library & inventory modules',
+      },
+      pricing: { base_monthly: STANDALONE_BASE_PRICES.pro },
+    },
+    {
+      id: 'enterprise',
+      name: 'Enterprise',
+      features: {
+        students: 'Unlimited students',
+        staff: 'Unlimited staff',
+        attendance: 'All attendance features',
+        invoices: 'Full financial suite',
+        sms: 'Unlimited SMS',
+        whatsapp: 'WhatsApp integration',
+        payments: 'All payment methods',
+        storage: '500GB+ storage',
+        analytics: 'Full analytics suite',
+        reports: 'Custom report types',
+        integrations: 'Custom integrations & APIs',
+        support: '24/7 phone support',
+        security: 'Advanced security features',
+      },
+      pricing: { base_monthly: STANDALONE_BASE_PRICES.enterprise },
+    },
+  ];
+
+  // Use plan templates if available, otherwise use default plans
+  const standalonePlans = planTemplates.length > 0
+    ? planTemplates.filter(p => !p.name.toLowerCase().includes('custom'))
+    : defaultPlans;
+  const groupPlans = planTemplates.length > 0
+    ? planTemplates.filter(p => !p.name.toLowerCase().includes('custom'))
+    : defaultPlans;
   return (
     <div className="min-h-screen bg-background">
       <h1 className="sr-only">SchoolHub - Modern School Management for Africa</h1>

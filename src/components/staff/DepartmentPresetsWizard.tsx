@@ -53,6 +53,7 @@ export function DepartmentPresetsWizard({
       const { error } = await supabase.from("departments").insert(
         selectedPresets.map((preset) => ({
           school_id: profile.school_id!,
+          tenant_id: profile.tenant_id!,
           name: preset.name,
           code: preset.code,
           description: preset.description,

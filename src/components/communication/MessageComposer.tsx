@@ -148,12 +148,16 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         toast.success(`WhatsApp message sent to ${phoneNumbers.length} recipients`);
       } else {
         // Email - create notifications
+        if (!profile?.tenant_id) {
+          throw new Error("User profile not fully loaded");
+        }
         const promises = recipientIds.map(async (recipientId) => {
           const { error } = await supabase.from("notifications").insert({
             recipient_id: recipientId,
             body,
             channel,
             subject,
+            tenant_id: profile.tenant_id,
           });
           if (error) throw error;
         });

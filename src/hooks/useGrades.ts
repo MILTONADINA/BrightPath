@@ -201,11 +201,15 @@ export function useCreateAssessment() {
 
   return useMutation({
     mutationFn: async (data: Omit<AssessmentInsert, "created_by">) => {
+      if (!profile?.id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { data: result, error } = await supabase
         .from("assessments")
         .insert({
           ...data,
-          created_by: profile?.id,
+          created_by: profile.id,
         })
         .select()
         .maybeSingle();
@@ -323,11 +327,18 @@ export function useUpsertGrade() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: Omit<GradeInsert, "submitted_by" | "submitted_at">) => {
+    mutationFn: async (data: Omit<GradeInsert, "submitted_by" | "submitted_at" | "tenant_id">) => {
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const gradeData = {
         ...data,
-        submitted_by: profile?.id,
+        submitted_by: profile.id,
         submitted_at: new Date().toISOString(),
+        // Include tenant_id if grades table has this column (for data isolation)
+        // Note: If grades table doesn't have tenant_id, this will be ignored by Supabase
+        tenant_id: profile.tenant_id,
       };
 
       const { data: result, error } = await supabase

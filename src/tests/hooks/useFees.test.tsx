@@ -107,23 +107,24 @@ describe('useFees Hooks', () => {
       const mockPaymentInsert = {
         insert: vi.fn().mockReturnThis(),
         select: vi.fn().mockResolvedValue({
-          data: [{ id: 'payment1' }],
+          data: [{ id: 'payment1', tenant_id: 'tenant1' }],
           error: null
         }),
       };
 
-      // Mock invoice select chain
-      const mockInvoiceSelect = {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: { paid_amount: 0, total_amount: 1000 },
-          error: null
+      // Mock invoice - needs both select and update methods
+      let invoiceSelectCalled = false;
+      const mockInvoice = {
+        select: vi.fn().mockImplementation(() => {
+          invoiceSelectCalled = true;
+          return {
+            eq: vi.fn().mockReturnThis(),
+            single: vi.fn().mockResolvedValue({
+              data: { tenant_id: 'tenant1', paid_amount: 0, total_amount: 1000 },
+              error: null
+            }),
+          };
         }),
-      };
-
-      // Mock invoice update chain
-      const mockInvoiceUpdate = {
         update: vi.fn().mockReturnThis(),
         eq: vi.fn().mockResolvedValue({ error: null }),
       };
@@ -132,15 +133,11 @@ describe('useFees Hooks', () => {
       const mockReceiptInsert = {
         insert: vi.fn().mockResolvedValue({ error: null }),
       };
-
+      
       // Mock supabase.from to return different mocks based on table name
       vi.mocked(supabase.from).mockImplementation((table: string) => {
         if (table === 'payments') return mockPaymentInsert as ReturnType<typeof supabase.from>;
-        if (table === 'invoices') {
-          // Alternate between select and update mock
-          const callCount = vi.mocked(supabase.from).mock.calls.filter(([t]) => t === 'invoices').length;
-          return callCount === 1 ? mockInvoiceSelect as ReturnType<typeof supabase.from> : mockInvoiceUpdate as ReturnType<typeof supabase.from>;
-        }
+        if (table === 'invoices') return mockInvoice as ReturnType<typeof supabase.from>;
         if (table === 'receipts') return mockReceiptInsert as ReturnType<typeof supabase.from>;
         return {} as ReturnType<typeof supabase.from>;
       });
@@ -157,7 +154,8 @@ describe('useFees Hooks', () => {
       });
 
       expect(mockPaymentInsert.insert).toHaveBeenCalled();
-      expect(mockInvoiceSelect.select).toHaveBeenCalled();
+      expect(mockInvoice.select).toHaveBeenCalled();
+      expect(mockInvoice.update).toHaveBeenCalled();
     });
 
     it('should calculate invoice balance correctly', () => {

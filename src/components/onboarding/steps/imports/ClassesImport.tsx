@@ -324,6 +324,8 @@ export function ClassesImport({ onComplete, correlationId }: ClassesImportProps)
             program_id: programId,
             capacity: classData.capacity ? Number(classData.capacity) : null,
             academic_year_id: academicYearId,
+            tenant_id: profile.tenant_id,
+            school_id: profile.school_id,
           });
 
           if (insertError) throw insertError;

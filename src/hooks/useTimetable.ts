@@ -167,11 +167,16 @@ export function useStudentTimetable(studentId: string) {
  */
 export function useCreateTimetableSlot() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: TimetableSlotInsert) => {
+    mutationFn: async (data: Omit<TimetableSlotInsert, "tenant_id">) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       // Check for conflicts before creating
-      const conflicts = await checkSlotConflicts(data);
+      const conflicts = await checkSlotConflicts(data as TimetableSlotInsert);
 
       if (conflicts.length > 0) {
         throw new Error(`Conflict detected: ${conflicts[0]}`);
@@ -179,7 +184,10 @@ export function useCreateTimetableSlot() {
 
       const { data: result, error } = await supabase
         .from("timetable_slots")
-        .insert(data)
+        .insert({
+          ...data,
+          tenant_id: profile.tenant_id,
+        } as TimetableSlotInsert)
         .select()
         .maybeSingle();
 
@@ -291,20 +299,31 @@ export function useDeleteTimetableSlot() {
  */
 export function useBulkCreateTimetableSlots() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (slots: TimetableSlotInsert[]) => {
+    mutationFn: async (slots: Omit<TimetableSlotInsert, "tenant_id">[]) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       // Check all slots for conflicts
       for (const slot of slots) {
-        const conflicts = await checkSlotConflicts(slot);
+        const conflicts = await checkSlotConflicts(slot as TimetableSlotInsert);
         if (conflicts.length > 0) {
           throw new Error(`Conflict in slot: ${conflicts[0]}`);
         }
       }
 
+      // Add tenant_id to all slots
+      const slotsWithTenant = slots.map(slot => ({
+        ...slot,
+        tenant_id: profile.tenant_id,
+      })) as TimetableSlotInsert[];
+
       const { data, error } = await supabase
         .from("timetable_slots")
-        .insert(slots)
+        .insert(slotsWithTenant)
         .select();
 
       if (error) throw error;

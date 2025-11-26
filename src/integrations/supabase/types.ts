@@ -16,34 +16,64 @@ export type Database = {
     Tables: {
       academic_years: {
         Row: {
+          actual_enrollment: number | null
+          actual_expenses: number | null
+          actual_revenue: number | null
+          budget: number | null
+          configuration: Json | null
           created_at: string
+          description: string | null
           end_date: string
+          enrollment_target: number | null
+          graduation_date: string | null
           id: string
           is_current: boolean | null
           name: string
           school_id: string
           start_date: string
+          status: string | null
           tenant_id: string
+          year_code: string | null
         }
         Insert: {
+          actual_enrollment?: number | null
+          actual_expenses?: number | null
+          actual_revenue?: number | null
+          budget?: number | null
+          configuration?: Json | null
           created_at?: string
+          description?: string | null
           end_date: string
+          enrollment_target?: number | null
+          graduation_date?: string | null
           id?: string
           is_current?: boolean | null
           name: string
           school_id: string
           start_date: string
+          status?: string | null
           tenant_id: string
+          year_code?: string | null
         }
         Update: {
+          actual_enrollment?: number | null
+          actual_expenses?: number | null
+          actual_revenue?: number | null
+          budget?: number | null
+          configuration?: Json | null
           created_at?: string
+          description?: string | null
           end_date?: string
+          enrollment_target?: number | null
+          graduation_date?: string | null
           id?: string
           is_current?: boolean | null
           name?: string
           school_id?: string
           start_date?: string
+          status?: string | null
           tenant_id?: string
+          year_code?: string | null
         }
         Relationships: [
           {
@@ -64,7 +94,7 @@ export type Database = {
       }
       accessibility_preferences: {
         Row: {
-          created_at: string | null
+          created_at: string
           dark_mode_style: string | null
           focus_indicators: boolean | null
           high_contrast: boolean | null
@@ -73,11 +103,11 @@ export type Database = {
           large_text: boolean | null
           reduce_motion: boolean | null
           screen_reader_mode: boolean | null
-          updated_at: string | null
+          updated_at: string
           user_id: string
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
           dark_mode_style?: string | null
           focus_indicators?: boolean | null
           high_contrast?: boolean | null
@@ -86,11 +116,11 @@ export type Database = {
           large_text?: boolean | null
           reduce_motion?: boolean | null
           screen_reader_mode?: boolean | null
-          updated_at?: string | null
+          updated_at?: string
           user_id: string
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
           dark_mode_style?: string | null
           focus_indicators?: boolean | null
           high_contrast?: boolean | null
@@ -99,10 +129,18 @@ export type Database = {
           large_text?: boolean | null
           reduce_motion?: boolean | null
           screen_reader_mode?: boolean | null
-          updated_at?: string | null
+          updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "accessibility_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       activities: {
         Row: {
@@ -203,32 +241,32 @@ export type Database = {
         Row: {
           counter_current: number | null
           counter_start: number | null
-          created_at: string | null
+          created_at: string
           format_pattern: string
           id: string
           level_prefix: Json | null
           tenant_id: string
-          updated_at: string | null
+          updated_at: string
         }
         Insert: {
           counter_current?: number | null
           counter_start?: number | null
-          created_at?: string | null
+          created_at?: string
           format_pattern: string
           id?: string
           level_prefix?: Json | null
           tenant_id: string
-          updated_at?: string | null
+          updated_at?: string
         }
         Update: {
           counter_current?: number | null
           counter_start?: number | null
-          created_at?: string | null
+          created_at?: string
           format_pattern?: string
           id?: string
           level_prefix?: Json | null
           tenant_id?: string
-          updated_at?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
@@ -271,15 +309,7 @@ export type Database = {
           tenant_id?: string | null
           user_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "analytics_events_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       api_keys: {
         Row: {
@@ -324,48 +354,40 @@ export type Database = {
           rate_limit?: number | null
           tenant_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "api_keys_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       assessment_coverage: {
         Row: {
-          completed_assessments: number
+          completed_assessments: number | null
           coverage_percentage: number | null
           created_at: string
           department_id: string
           id: string
-          planned_assessments: number
+          planned_assessments: number | null
           subject_code: string
           tenant_id: string
           term_id: string
           updated_at: string
         }
         Insert: {
-          completed_assessments?: number
+          completed_assessments?: number | null
           coverage_percentage?: number | null
           created_at?: string
           department_id: string
           id?: string
-          planned_assessments?: number
+          planned_assessments?: number | null
           subject_code: string
           tenant_id: string
           term_id: string
           updated_at?: string
         }
         Update: {
-          completed_assessments?: number
+          completed_assessments?: number | null
           coverage_percentage?: number | null
           created_at?: string
           department_id?: string
           id?: string
-          planned_assessments?: number
+          planned_assessments?: number | null
           subject_code?: string
           tenant_id?: string
           term_id?: string
@@ -403,22 +425,17 @@ export type Database = {
           created_at: string
           created_by: string | null
           date: string | null
-          exam_comments: string | null
-          exam_verified_at: string | null
-          exam_verified_by: string | null
-          hod_comments: string | null
-          hod_verified_at: string | null
-          hod_verified_by: string | null
+          description: string | null
+          duration_minutes: number | null
           id: string
+          instructions: string | null
           name: string
           passing_marks: number | null
-          release_comments: string | null
-          released_at: string | null
-          released_by: string | null
-          status: Database["public"]["Enums"]["assessment_status"]
+          status: Database["public"]["Enums"]["assessment_status"] | null
           term_id: string
           total_marks: number | null
           updated_at: string
+          weight: number | null
           workflow_status: string | null
         }
         Insert: {
@@ -428,22 +445,17 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           date?: string | null
-          exam_comments?: string | null
-          exam_verified_at?: string | null
-          exam_verified_by?: string | null
-          hod_comments?: string | null
-          hod_verified_at?: string | null
-          hod_verified_by?: string | null
+          description?: string | null
+          duration_minutes?: number | null
           id?: string
+          instructions?: string | null
           name: string
           passing_marks?: number | null
-          release_comments?: string | null
-          released_at?: string | null
-          released_by?: string | null
-          status?: Database["public"]["Enums"]["assessment_status"]
+          status?: Database["public"]["Enums"]["assessment_status"] | null
           term_id: string
           total_marks?: number | null
           updated_at?: string
+          weight?: number | null
           workflow_status?: string | null
         }
         Update: {
@@ -453,22 +465,17 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           date?: string | null
-          exam_comments?: string | null
-          exam_verified_at?: string | null
-          exam_verified_by?: string | null
-          hod_comments?: string | null
-          hod_verified_at?: string | null
-          hod_verified_by?: string | null
+          description?: string | null
+          duration_minutes?: number | null
           id?: string
+          instructions?: string | null
           name?: string
           passing_marks?: number | null
-          release_comments?: string | null
-          released_at?: string | null
-          released_by?: string | null
-          status?: Database["public"]["Enums"]["assessment_status"]
+          status?: Database["public"]["Enums"]["assessment_status"] | null
           term_id?: string
           total_marks?: number | null
           updated_at?: string
+          weight?: number | null
           workflow_status?: string | null
         }
         Relationships: [
@@ -504,33 +511,97 @@ export type Database = {
       }
       attendance_records: {
         Row: {
+          attendance_mode: string | null
+          biometric_id: string | null
+          card_number: string | null
+          check_in_time: string | null
+          check_out_time: string | null
           created_at: string
+          device_info: Json | null
+          geolocation: unknown
+          gps_coordinates: unknown
+          health_screening_notes: string | null
+          health_screening_passed: boolean | null
           id: string
+          ip_address: string | null
+          late_minutes: number | null
+          marked_by: string | null
           notes: string | null
+          photo_url: string | null
           session_id: string
           status: string
           student_id: string
+          temperature: number | null
           tenant_id: string
+          user_agent: string | null
+          verified: boolean | null
+          verified_at: string | null
+          verified_by: string | null
         }
         Insert: {
+          attendance_mode?: string | null
+          biometric_id?: string | null
+          card_number?: string | null
+          check_in_time?: string | null
+          check_out_time?: string | null
           created_at?: string
+          device_info?: Json | null
+          geolocation?: unknown
+          gps_coordinates?: unknown
+          health_screening_notes?: string | null
+          health_screening_passed?: boolean | null
           id?: string
+          ip_address?: string | null
+          late_minutes?: number | null
+          marked_by?: string | null
           notes?: string | null
+          photo_url?: string | null
           session_id: string
           status: string
           student_id: string
+          temperature?: number | null
           tenant_id: string
+          user_agent?: string | null
+          verified?: boolean | null
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Update: {
+          attendance_mode?: string | null
+          biometric_id?: string | null
+          card_number?: string | null
+          check_in_time?: string | null
+          check_out_time?: string | null
           created_at?: string
+          device_info?: Json | null
+          geolocation?: unknown
+          gps_coordinates?: unknown
+          health_screening_notes?: string | null
+          health_screening_passed?: boolean | null
           id?: string
+          ip_address?: string | null
+          late_minutes?: number | null
+          marked_by?: string | null
           notes?: string | null
+          photo_url?: string | null
           session_id?: string
           status?: string
           student_id?: string
+          temperature?: number | null
           tenant_id?: string
+          user_agent?: string | null
+          verified?: boolean | null
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "attendance_records_marked_by_fkey"
+            columns: ["marked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "attendance_records_session_id_fkey"
             columns: ["session_id"]
@@ -552,35 +623,93 @@ export type Database = {
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "attendance_records_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       attendance_sessions: {
         Row: {
+          absent_count: number | null
+          attendance_type: string | null
           class_section_id: string
           course_id: string | null
           created_at: string
+          created_by: string | null
           date: string
+          end_time: string | null
+          excused_count: number | null
           id: string
+          late_count: number | null
+          location: string | null
+          notes: string | null
+          period_number: number | null
+          present_count: number | null
+          school_id: string | null
           session_type: string | null
+          start_time: string | null
+          submitted: boolean | null
+          submitted_at: string | null
           taken_by: string | null
+          tenant_id: string | null
+          total_students: number | null
+          updated_at: string
         }
         Insert: {
+          absent_count?: number | null
+          attendance_type?: string | null
           class_section_id: string
           course_id?: string | null
           created_at?: string
+          created_by?: string | null
           date: string
+          end_time?: string | null
+          excused_count?: number | null
           id?: string
+          late_count?: number | null
+          location?: string | null
+          notes?: string | null
+          period_number?: number | null
+          present_count?: number | null
+          school_id?: string | null
           session_type?: string | null
+          start_time?: string | null
+          submitted?: boolean | null
+          submitted_at?: string | null
           taken_by?: string | null
+          tenant_id?: string | null
+          total_students?: number | null
+          updated_at?: string
         }
         Update: {
+          absent_count?: number | null
+          attendance_type?: string | null
           class_section_id?: string
           course_id?: string | null
           created_at?: string
+          created_by?: string | null
           date?: string
+          end_time?: string | null
+          excused_count?: number | null
           id?: string
+          late_count?: number | null
+          location?: string | null
+          notes?: string | null
+          period_number?: number | null
+          present_count?: number | null
+          school_id?: string | null
           session_type?: string | null
+          start_time?: string | null
+          submitted?: boolean | null
+          submitted_at?: string | null
           taken_by?: string | null
+          tenant_id?: string | null
+          total_students?: number | null
+          updated_at?: string
         }
         Relationships: [
           {
@@ -598,10 +727,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "attendance_sessions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_sessions_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "attendance_sessions_taken_by_fkey"
             columns: ["taken_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_sessions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -700,15 +850,7 @@ export type Database = {
           trigger_type?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "automation_workflows_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       backup_logs: {
         Row: {
@@ -747,12 +889,161 @@ export type Database = {
           status?: string
           tenant_id?: string | null
         }
+        Relationships: []
+      }
+      bank_accounts: {
+        Row: {
+          account_name: string
+          account_number: string
+          account_type: string | null
+          bank_name: string
+          branch: string | null
+          created_at: string | null
+          currency: string | null
+          id: string
+          is_active: boolean | null
+          is_primary: boolean | null
+          name: string | null
+          swift_code: string | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          account_name: string
+          account_number: string
+          account_type?: string | null
+          bank_name: string
+          branch?: string | null
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_primary?: boolean | null
+          name?: string | null
+          swift_code?: string | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          account_type?: string | null
+          bank_name?: string
+          branch?: string | null
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_primary?: boolean | null
+          name?: string | null
+          swift_code?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      bank_transactions: {
+        Row: {
+          amount: number
+          balance_after: number | null
+          bank_account_id: string
+          created_at: string
+          description: string | null
+          id: string
+          reference_number: string | null
+          tenant_id: string
+          transaction_date: string
+          transaction_type: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          balance_after?: number | null
+          bank_account_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          reference_number?: string | null
+          tenant_id: string
+          transaction_date: string
+          transaction_type: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          balance_after?: number | null
+          bank_account_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          reference_number?: string | null
+          tenant_id?: string
+          transaction_date?: string
+          transaction_type?: string
+          updated_at?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "backup_logs_tenant_id_fkey"
-            columns: ["tenant_id"]
+            foreignKeyName: "bank_transactions_bank_account_id_fkey"
+            columns: ["bank_account_id"]
             isOneToOne: false
-            referencedRelation: "tenants"
+            referencedRelation: "bank_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bank_transfers: {
+        Row: {
+          amount: number
+          bank_account_id: string | null
+          created_at: string
+          currency: string
+          id: string
+          notes: string | null
+          payment_id: string | null
+          reference_number: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          amount: number
+          bank_account_id?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          notes?: string | null
+          payment_id?: string | null
+          reference_number: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          amount?: number
+          bank_account_id?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          notes?: string | null
+          payment_id?: string | null
+          reference_number?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_transfers_bank_account_id_fkey"
+            columns: ["bank_account_id"]
+            isOneToOne: false
+            referencedRelation: "bank_accounts"
             referencedColumns: ["id"]
           },
         ]
@@ -809,15 +1100,7 @@ export type Database = {
           tenant_id?: string
           total_records?: number
         }
-        Relationships: [
-          {
-            foreignKeyName: "batch_operations_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       billing_history: {
         Row: {
@@ -853,64 +1136,66 @@ export type Database = {
           organization_id?: string | null
           tenant_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "billing_history_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "billing_history_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       broadcast_logs: {
         Row: {
+          broadcast_type: string | null
           created_at: string
           created_by: string | null
           id: string
           message_id: string
           message_preview: string | null
+          organization_id: string | null
           recipient_count: number
           rejection_reason: string | null
           sent_at: string | null
           status: string
+          template_id: string | null
           tenant_id: string
           updated_at: string
         }
         Insert: {
+          broadcast_type?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
           message_id: string
           message_preview?: string | null
+          organization_id?: string | null
           recipient_count?: number
           rejection_reason?: string | null
           sent_at?: string | null
           status: string
+          template_id?: string | null
           tenant_id: string
           updated_at?: string
         }
         Update: {
+          broadcast_type?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
           message_id?: string
           message_preview?: string | null
+          organization_id?: string | null
           recipient_count?: number
           rejection_reason?: string | null
           sent_at?: string | null
           status?: string
+          template_id?: string | null
           tenant_id?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "broadcast_logs_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "communication_templates"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       calendar_event_attendees: {
         Row: {
@@ -920,8 +1205,9 @@ export type Database = {
           department_id: string | null
           event_id: string
           id: string
-          role: Database["public"]["Enums"]["app_role"] | null
+          status: string | null
           tenant_id: string
+          updated_at: string | null
           user_id: string | null
         }
         Insert: {
@@ -931,8 +1217,9 @@ export type Database = {
           department_id?: string | null
           event_id: string
           id?: string
-          role?: Database["public"]["Enums"]["app_role"] | null
+          status?: string | null
           tenant_id: string
+          updated_at?: string | null
           user_id?: string | null
         }
         Update: {
@@ -942,37 +1229,17 @@ export type Database = {
           department_id?: string | null
           event_id?: string
           id?: string
-          role?: Database["public"]["Enums"]["app_role"] | null
+          status?: string | null
           tenant_id?: string
+          updated_at?: string | null
           user_id?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "calendar_event_attendees_class_section_id_fkey"
-            columns: ["class_section_id"]
-            isOneToOne: false
-            referencedRelation: "class_sections"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "calendar_event_attendees_department_id_fkey"
-            columns: ["department_id"]
-            isOneToOne: false
-            referencedRelation: "departments"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "calendar_event_attendees_event_id_fkey"
             columns: ["event_id"]
             isOneToOne: false
             referencedRelation: "calendar_events"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "calendar_event_attendees_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1013,17 +1280,15 @@ export type Database = {
             referencedRelation: "calendar_events"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "calendar_event_reminders_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
         ]
       }
       calendar_events: {
         Row: {
+          all_day: boolean | null
+          attendee_count: number | null
+          cancellation_reason: string | null
+          cancelled: boolean | null
+          cancelled_at: string | null
           class_section_id: string | null
           color: string | null
           country_code: string | null
@@ -1035,18 +1300,30 @@ export type Database = {
           id: string
           is_public_holiday: boolean | null
           is_recurring: boolean | null
+          location: string | null
+          max_attendees: number | null
           meeting_platform: string | null
           meeting_url: string | null
+          organizer_id: string | null
+          recurrence_end_date: string | null
           recurrence_rule: string | null
+          registration_deadline: string | null
+          registration_required: boolean | null
           reminder_enabled: boolean | null
           reminder_hours_before: number | null
           start_date: string
           sync_to_calendar: boolean | null
           tenant_id: string
+          timezone: string | null
           title: string
           updated_at: string | null
         }
         Insert: {
+          all_day?: boolean | null
+          attendee_count?: number | null
+          cancellation_reason?: string | null
+          cancelled?: boolean | null
+          cancelled_at?: string | null
           class_section_id?: string | null
           color?: string | null
           country_code?: string | null
@@ -1058,18 +1335,30 @@ export type Database = {
           id?: string
           is_public_holiday?: boolean | null
           is_recurring?: boolean | null
+          location?: string | null
+          max_attendees?: number | null
           meeting_platform?: string | null
           meeting_url?: string | null
+          organizer_id?: string | null
+          recurrence_end_date?: string | null
           recurrence_rule?: string | null
+          registration_deadline?: string | null
+          registration_required?: boolean | null
           reminder_enabled?: boolean | null
           reminder_hours_before?: number | null
           start_date: string
           sync_to_calendar?: boolean | null
           tenant_id: string
+          timezone?: string | null
           title: string
           updated_at?: string | null
         }
         Update: {
+          all_day?: boolean | null
+          attendee_count?: number | null
+          cancellation_reason?: string | null
+          cancelled?: boolean | null
+          cancelled_at?: string | null
           class_section_id?: string | null
           color?: string | null
           country_code?: string | null
@@ -1081,65 +1370,143 @@ export type Database = {
           id?: string
           is_public_holiday?: boolean | null
           is_recurring?: boolean | null
+          location?: string | null
+          max_attendees?: number | null
           meeting_platform?: string | null
           meeting_url?: string | null
+          organizer_id?: string | null
+          recurrence_end_date?: string | null
           recurrence_rule?: string | null
+          registration_deadline?: string | null
+          registration_required?: boolean | null
           reminder_enabled?: boolean | null
           reminder_hours_before?: number | null
           start_date?: string
           sync_to_calendar?: boolean | null
           tenant_id?: string
+          timezone?: string | null
           title?: string
           updated_at?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "calendar_events_class_section_id_fkey"
-            columns: ["class_section_id"]
-            isOneToOne: false
-            referencedRelation: "class_sections"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "calendar_events_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "calendar_events_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
+      }
+      certificate_templates: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          id: string
+          is_default: boolean | null
+          name: string
+          orientation: string | null
+          page_size: string | null
+          template_html: string
+          template_type: string
+          tenant_id: string
+          updated_at: string | null
+          variables: Json | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_default?: boolean | null
+          name: string
+          orientation?: string | null
+          page_size?: string | null
+          template_html: string
+          template_type: string
+          tenant_id: string
+          updated_at?: string | null
+          variables?: Json | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_default?: boolean | null
+          name?: string
+          orientation?: string | null
+          page_size?: string | null
+          template_html?: string
+          template_type?: string
+          tenant_id?: string
+          updated_at?: string | null
+          variables?: Json | null
+        }
+        Relationships: []
       }
       class_sections: {
         Row: {
+          academic_level: string | null
           academic_year_id: string | null
+          average_age: number | null
+          building: string | null
           capacity: number | null
+          class_teacher_id: string | null
           created_at: string
+          equipment: Json | null
+          floor: string | null
+          gender_ratio: Json | null
           id: string
           name: string
           program_id: string
+          room_number: string | null
+          school_id: string | null
+          section_code: string | null
+          shift: string | null
+          status: string | null
+          stream: string | null
+          subjects_offered: string[] | null
+          tenant_id: string | null
+          timetable_id: string | null
         }
         Insert: {
+          academic_level?: string | null
           academic_year_id?: string | null
+          average_age?: number | null
+          building?: string | null
           capacity?: number | null
+          class_teacher_id?: string | null
           created_at?: string
+          equipment?: Json | null
+          floor?: string | null
+          gender_ratio?: Json | null
           id?: string
           name: string
           program_id: string
+          room_number?: string | null
+          school_id?: string | null
+          section_code?: string | null
+          shift?: string | null
+          status?: string | null
+          stream?: string | null
+          subjects_offered?: string[] | null
+          tenant_id?: string | null
+          timetable_id?: string | null
         }
         Update: {
+          academic_level?: string | null
           academic_year_id?: string | null
+          average_age?: number | null
+          building?: string | null
           capacity?: number | null
+          class_teacher_id?: string | null
           created_at?: string
+          equipment?: Json | null
+          floor?: string | null
+          gender_ratio?: Json | null
           id?: string
           name?: string
           program_id?: string
+          room_number?: string | null
+          school_id?: string | null
+          section_code?: string | null
+          shift?: string | null
+          status?: string | null
+          stream?: string | null
+          subjects_offered?: string[] | null
+          tenant_id?: string | null
+          timetable_id?: string | null
         }
         Relationships: [
           {
@@ -1150,13 +1517,85 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "class_sections_class_teacher_id_fkey"
+            columns: ["class_teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "class_sections_program_id_fkey"
             columns: ["program_id"]
             isOneToOne: false
             referencedRelation: "programs"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "class_sections_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_sections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      clubs: {
+        Row: {
+          category: string | null
+          code: string
+          created_at: string | null
+          current_members: number | null
+          description: string | null
+          id: string
+          max_members: number | null
+          meeting_schedule: string | null
+          name: string
+          patron_id: string | null
+          school_id: string
+          status: string | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          category?: string | null
+          code: string
+          created_at?: string | null
+          current_members?: number | null
+          description?: string | null
+          id?: string
+          max_members?: number | null
+          meeting_schedule?: string | null
+          name: string
+          patron_id?: string | null
+          school_id: string
+          status?: string | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string | null
+          code?: string
+          created_at?: string | null
+          current_members?: number | null
+          description?: string | null
+          id?: string
+          max_members?: number | null
+          meeting_schedule?: string | null
+          name?: string
+          patron_id?: string | null
+          school_id?: string
+          status?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       communication_permissions: {
         Row: {
@@ -1164,10 +1603,10 @@ export type Database = {
           can_send_direct: boolean | null
           created_at: string | null
           id: string
-          recipient_role: Database["public"]["Enums"]["app_role"]
+          recipient_role: string | null
           requires_approval: boolean | null
           scope_restriction: string | null
-          sender_role: Database["public"]["Enums"]["app_role"]
+          sender_role: string | null
           tenant_id: string
           updated_at: string | null
         }
@@ -1176,10 +1615,10 @@ export type Database = {
           can_send_direct?: boolean | null
           created_at?: string | null
           id?: string
-          recipient_role: Database["public"]["Enums"]["app_role"]
+          recipient_role?: string | null
           requires_approval?: boolean | null
           scope_restriction?: string | null
-          sender_role: Database["public"]["Enums"]["app_role"]
+          sender_role?: string | null
           tenant_id: string
           updated_at?: string | null
         }
@@ -1188,19 +1627,94 @@ export type Database = {
           can_send_direct?: boolean | null
           created_at?: string | null
           id?: string
-          recipient_role?: Database["public"]["Enums"]["app_role"]
+          recipient_role?: string | null
           requires_approval?: boolean | null
           scope_restriction?: string | null
-          sender_role?: Database["public"]["Enums"]["app_role"]
+          sender_role?: string | null
           tenant_id?: string
           updated_at?: string | null
         }
+        Relationships: []
+      }
+      communication_quota_usage: {
+        Row: {
+          channel: string
+          created_at: string | null
+          id: string
+          overage_count: number | null
+          period_end: string
+          period_start: string
+          period_type: string | null
+          quota_limit: number | null
+          tenant_id: string
+          updated_at: string | null
+          usage_count: number | null
+        }
+        Insert: {
+          channel: string
+          created_at?: string | null
+          id?: string
+          overage_count?: number | null
+          period_end: string
+          period_start: string
+          period_type?: string | null
+          quota_limit?: number | null
+          tenant_id: string
+          updated_at?: string | null
+          usage_count?: number | null
+        }
+        Update: {
+          channel?: string
+          created_at?: string | null
+          id?: string
+          overage_count?: number | null
+          period_end?: string
+          period_start?: string
+          period_type?: string | null
+          quota_limit?: number | null
+          tenant_id?: string
+          updated_at?: string | null
+          usage_count?: number | null
+        }
+        Relationships: []
+      }
+      communication_recipients: {
+        Row: {
+          communication_id: string
+          created_at: string
+          delivered_at: string | null
+          error_message: string | null
+          id: string
+          read_at: string | null
+          recipient_id: string
+          status: string
+        }
+        Insert: {
+          communication_id: string
+          created_at?: string
+          delivered_at?: string | null
+          error_message?: string | null
+          id?: string
+          read_at?: string | null
+          recipient_id: string
+          status?: string
+        }
+        Update: {
+          communication_id?: string
+          created_at?: string
+          delivered_at?: string | null
+          error_message?: string | null
+          id?: string
+          read_at?: string | null
+          recipient_id?: string
+          status?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "communication_permissions_tenant_id_fkey"
-            columns: ["tenant_id"]
+            foreignKeyName: "communication_recipients_communication_id_fkey"
+            columns: ["communication_id"]
             isOneToOne: false
-            referencedRelation: "tenants"
+            referencedRelation: "communications"
             referencedColumns: ["id"]
           },
         ]
@@ -1216,14 +1730,17 @@ export type Database = {
           allow_teacher_to_parents: boolean | null
           approval_threshold: number | null
           created_at: string | null
+          email_enabled: boolean | null
           enable_email: boolean | null
           enable_sms: boolean | null
           enable_whatsapp: boolean | null
           hod_can_broadcast_department: boolean | null
           id: string
           principal_can_broadcast: boolean | null
+          push_enabled: boolean | null
           require_approval_for_mass_messages: boolean | null
           require_principal_approval: boolean | null
+          sms_enabled: boolean | null
           tenant_id: string
           updated_at: string | null
         }
@@ -1237,14 +1754,17 @@ export type Database = {
           allow_teacher_to_parents?: boolean | null
           approval_threshold?: number | null
           created_at?: string | null
+          email_enabled?: boolean | null
           enable_email?: boolean | null
           enable_sms?: boolean | null
           enable_whatsapp?: boolean | null
           hod_can_broadcast_department?: boolean | null
           id?: string
           principal_can_broadcast?: boolean | null
+          push_enabled?: boolean | null
           require_approval_for_mass_messages?: boolean | null
           require_principal_approval?: boolean | null
+          sms_enabled?: boolean | null
           tenant_id: string
           updated_at?: string | null
         }
@@ -1258,26 +1778,21 @@ export type Database = {
           allow_teacher_to_parents?: boolean | null
           approval_threshold?: number | null
           created_at?: string | null
+          email_enabled?: boolean | null
           enable_email?: boolean | null
           enable_sms?: boolean | null
           enable_whatsapp?: boolean | null
           hod_can_broadcast_department?: boolean | null
           id?: string
           principal_can_broadcast?: boolean | null
+          push_enabled?: boolean | null
           require_approval_for_mass_messages?: boolean | null
           require_principal_approval?: boolean | null
+          sms_enabled?: boolean | null
           tenant_id?: string
           updated_at?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "communication_settings_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: true
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       communication_templates: {
         Row: {
@@ -1288,6 +1803,7 @@ export type Database = {
           id: string
           is_active: boolean | null
           name: string
+          organization_id: string | null
           subject: string | null
           tenant_id: string
           updated_at: string
@@ -1301,6 +1817,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           name: string
+          organization_id?: string | null
           subject?: string | null
           tenant_id: string
           updated_at?: string
@@ -1314,10 +1831,128 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           name?: string
+          organization_id?: string | null
           subject?: string | null
           tenant_id?: string
           updated_at?: string
           variables?: Json | null
+        }
+        Relationships: []
+      }
+      communications: {
+        Row: {
+          approval_requested_at: string | null
+          approval_status: string | null
+          approved_at: string | null
+          approved_by: string | null
+          attachment_urls: string[] | null
+          body: string
+          cancellation_reason: string | null
+          cancelled: boolean | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          channel: string
+          created_at: string
+          delivery_count: number | null
+          failed_count: number | null
+          id: string
+          last_retry_at: string | null
+          metadata: Json | null
+          parent_communication_id: string | null
+          priority: string | null
+          read_count: number | null
+          recurrence_pattern: string | null
+          recurring: boolean | null
+          rejection_reason: string | null
+          retry_count: number | null
+          scheduled_at: string | null
+          scheduled_by: string | null
+          scheduled_for: string | null
+          send_immediately: boolean | null
+          sender_id: string | null
+          sent_at: string | null
+          status: string
+          subject: string | null
+          template_id: string | null
+          tenant_id: string
+          type: string | null
+          updated_at: string
+        }
+        Insert: {
+          approval_requested_at?: string | null
+          approval_status?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          attachment_urls?: string[] | null
+          body: string
+          cancellation_reason?: string | null
+          cancelled?: boolean | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          channel: string
+          created_at?: string
+          delivery_count?: number | null
+          failed_count?: number | null
+          id?: string
+          last_retry_at?: string | null
+          metadata?: Json | null
+          parent_communication_id?: string | null
+          priority?: string | null
+          read_count?: number | null
+          recurrence_pattern?: string | null
+          recurring?: boolean | null
+          rejection_reason?: string | null
+          retry_count?: number | null
+          scheduled_at?: string | null
+          scheduled_by?: string | null
+          scheduled_for?: string | null
+          send_immediately?: boolean | null
+          sender_id?: string | null
+          sent_at?: string | null
+          status?: string
+          subject?: string | null
+          template_id?: string | null
+          tenant_id: string
+          type?: string | null
+          updated_at?: string
+        }
+        Update: {
+          approval_requested_at?: string | null
+          approval_status?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          attachment_urls?: string[] | null
+          body?: string
+          cancellation_reason?: string | null
+          cancelled?: boolean | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          channel?: string
+          created_at?: string
+          delivery_count?: number | null
+          failed_count?: number | null
+          id?: string
+          last_retry_at?: string | null
+          metadata?: Json | null
+          parent_communication_id?: string | null
+          priority?: string | null
+          read_count?: number | null
+          recurrence_pattern?: string | null
+          recurring?: boolean | null
+          rejection_reason?: string | null
+          retry_count?: number | null
+          scheduled_at?: string | null
+          scheduled_by?: string | null
+          scheduled_for?: string | null
+          send_immediately?: boolean | null
+          sender_id?: string | null
+          sent_at?: string | null
+          status?: string
+          subject?: string | null
+          template_id?: string | null
+          tenant_id?: string
+          type?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -1358,15 +1993,7 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "consents_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       contract_overrides: {
         Row: {
@@ -1405,15 +2032,7 @@ export type Database = {
           tenant_id?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "contract_overrides_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       country_calendar_settings: {
         Row: {
@@ -1446,15 +2065,7 @@ export type Database = {
           weekend_days?: number[] | null
           work_week_start?: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "country_calendar_settings_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: true
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       country_presets: {
         Row: {
@@ -1491,63 +2102,51 @@ export type Database = {
       }
       course_materials: {
         Row: {
-          category: string
+          category: string | null
           class_section_id: string | null
-          course_id: string | null
-          created_at: string | null
+          course_id: string
+          created_at: string
           description: string | null
-          download_count: number | null
-          file_name: string
-          file_path: string
-          file_size: number
-          file_type: string
+          file_name: string | null
+          file_size: number | null
+          file_type: string | null
+          file_url: string | null
           id: string
           is_published: boolean | null
-          published_at: string | null
-          tenant_id: string
-          term_id: string | null
           title: string
-          updated_at: string | null
+          type: string
           uploaded_by: string | null
         }
         Insert: {
-          category: string
+          category?: string | null
           class_section_id?: string | null
-          course_id?: string | null
-          created_at?: string | null
+          course_id: string
+          created_at?: string
           description?: string | null
-          download_count?: number | null
-          file_name: string
-          file_path: string
-          file_size: number
-          file_type: string
+          file_name?: string | null
+          file_size?: number | null
+          file_type?: string | null
+          file_url?: string | null
           id?: string
           is_published?: boolean | null
-          published_at?: string | null
-          tenant_id: string
-          term_id?: string | null
           title: string
-          updated_at?: string | null
+          type: string
           uploaded_by?: string | null
         }
         Update: {
-          category?: string
+          category?: string | null
           class_section_id?: string | null
-          course_id?: string | null
-          created_at?: string | null
+          course_id?: string
+          created_at?: string
           description?: string | null
-          download_count?: number | null
-          file_name?: string
-          file_path?: string
-          file_size?: number
-          file_type?: string
+          file_name?: string | null
+          file_size?: number | null
+          file_type?: string | null
+          file_url?: string | null
           id?: string
           is_published?: boolean | null
-          published_at?: string | null
-          tenant_id?: string
-          term_id?: string | null
           title?: string
-          updated_at?: string | null
+          type?: string
           uploaded_by?: string | null
         }
         Relationships: [
@@ -1566,20 +2165,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "course_materials_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "course_materials_term_id_fkey"
-            columns: ["term_id"]
-            isOneToOne: false
-            referencedRelation: "terms"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "course_materials_uploaded_by_fkey"
             columns: ["uploaded_by"]
             isOneToOne: false
@@ -1592,38 +2177,26 @@ export type Database = {
         Row: {
           course_id: string
           created_at: string
-          credits: number | null
           description: string | null
           id: string
-          order_number: number | null
-          tenant_id: string
-          unit_code: string
-          unit_name: string
-          updated_at: string
+          name: string
+          unit_number: number
         }
         Insert: {
           course_id: string
           created_at?: string
-          credits?: number | null
           description?: string | null
           id?: string
-          order_number?: number | null
-          tenant_id: string
-          unit_code: string
-          unit_name: string
-          updated_at?: string
+          name: string
+          unit_number: number
         }
         Update: {
           course_id?: string
           created_at?: string
-          credits?: number | null
           description?: string | null
           id?: string
-          order_number?: number | null
-          tenant_id?: string
-          unit_code?: string
-          unit_name?: string
-          updated_at?: string
+          name?: string
+          unit_number?: number
         }
         Relationships: [
           {
@@ -1641,27 +2214,33 @@ export type Database = {
           created_at: string
           credits: number | null
           department_id: string | null
+          description: string | null
           id: string
           name: string
-          program_id: string
+          program_id: string | null
+          school_id: string
         }
         Insert: {
           code: string
           created_at?: string
           credits?: number | null
           department_id?: string | null
+          description?: string | null
           id?: string
           name: string
-          program_id: string
+          program_id?: string | null
+          school_id: string
         }
         Update: {
           code?: string
           created_at?: string
           credits?: number | null
           department_id?: string | null
+          description?: string | null
           id?: string
           name?: string
-          program_id?: string
+          program_id?: string | null
+          school_id?: string
         }
         Relationships: [
           {
@@ -1678,52 +2257,58 @@ export type Database = {
             referencedRelation: "programs"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "courses_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
         ]
       }
       department_delegations: {
         Row: {
           created_at: string
-          delegate_id: string
-          delegator_id: string
+          delegated_by: string
+          delegated_to: string
           department_id: string
           expires_at: string | null
-          granted_at: string
           id: string
-          notes: string | null
           permission: Database["public"]["Enums"]["delegation_permission"]
-          revoked_at: string | null
-          tenant_id: string
-          updated_at: string
         }
         Insert: {
           created_at?: string
-          delegate_id: string
-          delegator_id: string
+          delegated_by: string
+          delegated_to: string
           department_id: string
           expires_at?: string | null
-          granted_at?: string
           id?: string
-          notes?: string | null
           permission: Database["public"]["Enums"]["delegation_permission"]
-          revoked_at?: string | null
-          tenant_id: string
-          updated_at?: string
         }
         Update: {
           created_at?: string
-          delegate_id?: string
-          delegator_id?: string
+          delegated_by?: string
+          delegated_to?: string
           department_id?: string
           expires_at?: string | null
-          granted_at?: string
           id?: string
-          notes?: string | null
           permission?: Database["public"]["Enums"]["delegation_permission"]
-          revoked_at?: string | null
-          tenant_id?: string
-          updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "department_delegations_delegated_by_fkey"
+            columns: ["delegated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "department_delegations_delegated_to_fkey"
+            columns: ["delegated_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "department_delegations_department_id_fkey"
             columns: ["department_id"]
@@ -1733,43 +2318,82 @@ export type Database = {
           },
         ]
       }
-      departments: {
+      department_presets: {
         Row: {
           code: string
+          created_at: string | null
+          description: string | null
+          id: string
+          institution_level: string
+          name: string
+          sort_order: number | null
+          tags: string[] | null
+          type: string
+          updated_at: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          institution_level: string
+          name: string
+          sort_order?: number | null
+          tags?: string[] | null
+          type: string
+          updated_at?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          institution_level?: string
+          name?: string
+          sort_order?: number | null
+          tags?: string[] | null
+          type?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      departments: {
+        Row: {
+          code: string | null
           created_at: string
           description: string | null
           hod_id: string | null
           id: string
           name: string
           school_id: string
-          updated_at: string
+          tenant_id: string
         }
         Insert: {
-          code: string
+          code?: string | null
           created_at?: string
           description?: string | null
           hod_id?: string | null
           id?: string
           name: string
           school_id: string
-          updated_at?: string
+          tenant_id: string
         }
         Update: {
-          code?: string
+          code?: string | null
           created_at?: string
           description?: string | null
           hod_id?: string | null
           id?: string
           name?: string
           school_id?: string
-          updated_at?: string
+          tenant_id?: string
         }
         Relationships: [
           {
             foreignKeyName: "departments_hod_id_fkey"
             columns: ["hod_id"]
             isOneToOne: false
-            referencedRelation: "staff"
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -1777,6 +2401,13 @@ export type Database = {
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "departments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -1819,6 +2450,59 @@ export type Database = {
           version?: string
         }
         Relationships: []
+      }
+      email_settings: {
+        Row: {
+          created_at: string | null
+          from_email: string | null
+          from_name: string | null
+          id: string
+          is_enabled: boolean | null
+          provider: string | null
+          smtp_host: string | null
+          smtp_password: string | null
+          smtp_port: number | null
+          smtp_username: string | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          from_email?: string | null
+          from_name?: string | null
+          id?: string
+          is_enabled?: boolean | null
+          provider?: string | null
+          smtp_host?: string | null
+          smtp_password?: string | null
+          smtp_port?: number | null
+          smtp_username?: string | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          from_email?: string | null
+          from_name?: string | null
+          id?: string
+          is_enabled?: boolean | null
+          provider?: string | null
+          smtp_host?: string | null
+          smtp_password?: string | null
+          smtp_port?: number | null
+          smtp_username?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       email_whitelist: {
         Row: {
@@ -1866,46 +2550,83 @@ export type Database = {
           used_at?: string | null
           user_type?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "email_whitelist_approved_by_fkey"
-            columns: ["approved_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
+      }
+      enrollment_history: {
+        Row: {
+          class_section_id: string
+          created_at: string
+          enrolled_at: string
+          exit_reason: string | null
+          exited_at: string | null
+          house: string | null
+          id: string
+          is_repeat: boolean
+          is_transfer: boolean
+          student_id: string
+          tenant_id: string
+          transfer_from_class_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          class_section_id: string
+          created_at?: string
+          enrolled_at?: string
+          exit_reason?: string | null
+          exited_at?: string | null
+          house?: string | null
+          id?: string
+          is_repeat?: boolean
+          is_transfer?: boolean
+          student_id: string
+          tenant_id: string
+          transfer_from_class_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          class_section_id?: string
+          created_at?: string
+          enrolled_at?: string
+          exit_reason?: string | null
+          exited_at?: string | null
+          house?: string | null
+          id?: string
+          is_repeat?: boolean
+          is_transfer?: boolean
+          student_id?: string
+          tenant_id?: string
+          transfer_from_class_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       enrollments: {
         Row: {
           academic_year_id: string
           class_section_id: string
           created_at: string
-          enrollment_date: string | null
+          enrollment_date: string
           id: string
           status: string | null
           student_id: string
-          tenant_id: string
         }
         Insert: {
           academic_year_id: string
           class_section_id: string
           created_at?: string
-          enrollment_date?: string | null
+          enrollment_date: string
           id?: string
           status?: string | null
           student_id: string
-          tenant_id: string
         }
         Update: {
           academic_year_id?: string
           class_section_id?: string
           created_at?: string
-          enrollment_date?: string | null
+          enrollment_date?: string
           id?: string
           status?: string | null
           student_id?: string
-          tenant_id?: string
         }
         Relationships: [
           {
@@ -1927,13 +2648,6 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "enrollments_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -1969,15 +2683,7 @@ export type Database = {
           tenant_id?: string
           user_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "entitlement_denials_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       error_logs: {
         Row: {
@@ -2022,12 +2728,146 @@ export type Database = {
           tenant_id?: string | null
           user_id?: string | null
         }
+        Relationships: []
+      }
+      exam_papers: {
+        Row: {
+          assessment_id: string
+          created_at: string | null
+          created_by: string | null
+          file_path: string | null
+          id: string
+          instructions: string | null
+          paper_number: string | null
+          tenant_id: string
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          assessment_id: string
+          created_at?: string | null
+          created_by?: string | null
+          file_path?: string | null
+          id?: string
+          instructions?: string | null
+          paper_number?: string | null
+          tenant_id: string
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          assessment_id?: string
+          created_at?: string | null
+          created_by?: string | null
+          file_path?: string | null
+          id?: string
+          instructions?: string | null
+          paper_number?: string | null
+          tenant_id?: string
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      expense_categories: {
+        Row: {
+          code: string | null
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          parent_category_id: string | null
+          requires_approval: boolean | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          code?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          parent_category_id?: string | null
+          requires_approval?: boolean | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          code?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          parent_category_id?: string | null
+          requires_approval?: boolean | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "error_logs_tenant_id_fkey"
-            columns: ["tenant_id"]
+            foreignKeyName: "expense_categories_parent_category_id_fkey"
+            columns: ["parent_category_id"]
             isOneToOne: false
-            referencedRelation: "tenants"
+            referencedRelation: "expense_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expenses: {
+        Row: {
+          amount: number
+          approved_at: string | null
+          approved_by: string | null
+          category_id: string | null
+          created_at: string | null
+          created_by: string | null
+          date: string
+          description: string
+          id: string
+          payment_method: string | null
+          receipt_url: string | null
+          school_id: string | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          amount: number
+          approved_at?: string | null
+          approved_by?: string | null
+          category_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          date: string
+          description: string
+          id?: string
+          payment_method?: string | null
+          receipt_url?: string | null
+          school_id?: string | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          amount?: number
+          approved_at?: string | null
+          approved_by?: string | null
+          category_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          date?: string
+          description?: string
+          id?: string
+          payment_method?: string | null
+          receipt_url?: string | null
+          school_id?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "expense_categories"
             referencedColumns: ["id"]
           },
         ]
@@ -2038,7 +2878,6 @@ export type Database = {
           created_at: string
           dependencies: string[] | null
           description: string | null
-          feature_type: Database["public"]["Enums"]["feature_type"]
           id: string
           key: string
           name: string
@@ -2048,7 +2887,6 @@ export type Database = {
           created_at?: string
           dependencies?: string[] | null
           description?: string | null
-          feature_type?: Database["public"]["Enums"]["feature_type"]
           id?: string
           key: string
           name: string
@@ -2058,7 +2896,6 @@ export type Database = {
           created_at?: string
           dependencies?: string[] | null
           description?: string | null
-          feature_type?: Database["public"]["Enums"]["feature_type"]
           id?: string
           key?: string
           name?: string
@@ -2069,25 +2906,39 @@ export type Database = {
         Row: {
           created_at: string
           description: string | null
-          id: string
-          name: string
-          tier_required: Database["public"]["Enums"]["tenant_tier"]
+          key: string
+          notes: string | null
+          updated_at: string
+          updated_by: string | null
+          value: Json
         }
         Insert: {
           created_at?: string
           description?: string | null
-          id?: string
-          name: string
-          tier_required: Database["public"]["Enums"]["tenant_tier"]
+          key: string
+          notes?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          value: Json
         }
         Update: {
           created_at?: string
           description?: string | null
-          id?: string
-          name?: string
-          tier_required?: Database["public"]["Enums"]["tenant_tier"]
+          key?: string
+          notes?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "feature_flags_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       feature_levels: {
         Row: {
@@ -2119,48 +2970,44 @@ export type Database = {
       fee_profiles: {
         Row: {
           amount: number
-          class_section_id: string | null
+          billing_cycle: Database["public"]["Enums"]["billing_cycle"] | null
           created_at: string
+          currency: string | null
           description: string | null
+          frequency: string | null
           id: string
-          is_mandatory: boolean | null
+          is_active: boolean | null
           name: string
           school_id: string
           tenant_id: string
-          term_id: string | null
         }
         Insert: {
           amount: number
-          class_section_id?: string | null
+          billing_cycle?: Database["public"]["Enums"]["billing_cycle"] | null
           created_at?: string
+          currency?: string | null
           description?: string | null
+          frequency?: string | null
           id?: string
-          is_mandatory?: boolean | null
+          is_active?: boolean | null
           name: string
           school_id: string
           tenant_id: string
-          term_id?: string | null
         }
         Update: {
           amount?: number
-          class_section_id?: string | null
+          billing_cycle?: Database["public"]["Enums"]["billing_cycle"] | null
           created_at?: string
+          currency?: string | null
           description?: string | null
+          frequency?: string | null
           id?: string
-          is_mandatory?: boolean | null
+          is_active?: boolean | null
           name?: string
           school_id?: string
           tenant_id?: string
-          term_id?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "fee_profiles_class_section_id_fkey"
-            columns: ["class_section_id"]
-            isOneToOne: false
-            referencedRelation: "class_sections"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "fee_profiles_school_id_fkey"
             columns: ["school_id"]
@@ -2175,48 +3022,199 @@ export type Database = {
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      fee_structures: {
+        Row: {
+          academic_year_id: string | null
+          amount: number
+          billing_frequency: string | null
+          created_at: string | null
+          currency: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          program_id: string | null
+          school_id: string
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          academic_year_id?: string | null
+          amount: number
+          billing_frequency?: string | null
+          created_at?: string | null
+          currency?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          program_id?: string | null
+          school_id: string
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          academic_year_id?: string | null
+          amount?: number
+          billing_frequency?: string | null
+          created_at?: string | null
+          currency?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          program_id?: string | null
+          school_id?: string
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      fee_types: {
+        Row: {
+          applies_to_levels: string[] | null
+          category: string | null
+          code: string
+          created_at: string | null
+          default_amount: number | null
+          description: string | null
+          id: string
+          is_mandatory: boolean | null
+          is_recurring: boolean | null
+          name: string
+          school_id: string
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          applies_to_levels?: string[] | null
+          category?: string | null
+          code: string
+          created_at?: string | null
+          default_amount?: number | null
+          description?: string | null
+          id?: string
+          is_mandatory?: boolean | null
+          is_recurring?: boolean | null
+          name: string
+          school_id: string
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          applies_to_levels?: string[] | null
+          category?: string | null
+          code?: string
+          created_at?: string | null
+          default_amount?: number | null
+          description?: string | null
+          id?: string
+          is_mandatory?: boolean | null
+          is_recurring?: boolean | null
+          name?: string
+          school_id?: string
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      fee_waivers: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string | null
+          fee_type_id: string | null
+          id: string
+          reason: string
+          status: string | null
+          student_id: string
+          tenant_id: string
+          updated_at: string | null
+          valid_from: string
+          valid_until: string | null
+          waiver_amount: number | null
+          waiver_percentage: number | null
+          waiver_type: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string | null
+          fee_type_id?: string | null
+          id?: string
+          reason: string
+          status?: string | null
+          student_id: string
+          tenant_id: string
+          updated_at?: string | null
+          valid_from: string
+          valid_until?: string | null
+          waiver_amount?: number | null
+          waiver_percentage?: number | null
+          waiver_type: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string | null
+          fee_type_id?: string | null
+          id?: string
+          reason?: string
+          status?: string | null
+          student_id?: string
+          tenant_id?: string
+          updated_at?: string | null
+          valid_from?: string
+          valid_until?: string | null
+          waiver_amount?: number | null
+          waiver_percentage?: number | null
+          waiver_type?: string
+        }
+        Relationships: [
           {
-            foreignKeyName: "fee_profiles_term_id_fkey"
-            columns: ["term_id"]
+            foreignKeyName: "fee_waivers_fee_type_id_fkey"
+            columns: ["fee_type_id"]
             isOneToOne: false
-            referencedRelation: "terms"
+            referencedRelation: "fee_types"
             referencedColumns: ["id"]
           },
         ]
       }
       grade_audits: {
         Row: {
-          changed_at: string
           changed_by: string
+          created_at: string
           grade_id: string
           id: string
           new_grade: string | null
           new_score: number | null
           old_grade: string | null
           old_score: number | null
-          reason: string
+          reason: string | null
         }
         Insert: {
-          changed_at?: string
           changed_by: string
+          created_at?: string
           grade_id: string
           id?: string
           new_grade?: string | null
           new_score?: number | null
           old_grade?: string | null
           old_score?: number | null
-          reason: string
+          reason?: string | null
         }
         Update: {
-          changed_at?: string
           changed_by?: string
+          created_at?: string
           grade_id?: string
           id?: string
           new_grade?: string | null
           new_score?: number | null
           old_grade?: string | null
           old_score?: number | null
-          reason?: string
+          reason?: string | null
         }
         Relationships: [
           {
@@ -2235,54 +3233,104 @@ export type Database = {
           },
         ]
       }
+      grade_distribution: {
+        Row: {
+          assessment_id: string
+          created_at: string | null
+          grade_letter: string
+          id: string
+          percentage: number | null
+          student_count: number | null
+          tenant_id: string
+        }
+        Insert: {
+          assessment_id: string
+          created_at?: string | null
+          grade_letter: string
+          id?: string
+          percentage?: number | null
+          student_count?: number | null
+          tenant_id: string
+        }
+        Update: {
+          assessment_id?: string
+          created_at?: string | null
+          grade_letter?: string
+          id?: string
+          percentage?: number | null
+          student_count?: number | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      grade_scale_definitions: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          gpa_value: number | null
+          grade_letter: string
+          id: string
+          max_score: number
+          min_score: number
+          school_id: string | null
+          sort_order: number | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          gpa_value?: number | null
+          grade_letter: string
+          id?: string
+          max_score: number
+          min_score: number
+          school_id?: string | null
+          sort_order?: number | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          gpa_value?: number | null
+          grade_letter?: string
+          id?: string
+          max_score?: number
+          min_score?: number
+          school_id?: string | null
+          sort_order?: number | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       grade_scale_settings: {
         Row: {
           created_at: string
-          description: string | null
-          grade: string
           id: string
-          is_active: boolean | null
-          max_score: number
-          min_score: number
-          points: number
-          school_id: string
+          is_default: boolean | null
+          name: string
+          scale_data: Json
           tenant_id: string
-          updated_at: string
         }
         Insert: {
           created_at?: string
-          description?: string | null
-          grade: string
           id?: string
-          is_active?: boolean | null
-          max_score: number
-          min_score: number
-          points: number
-          school_id: string
+          is_default?: boolean | null
+          name: string
+          scale_data: Json
           tenant_id: string
-          updated_at?: string
         }
         Update: {
           created_at?: string
-          description?: string | null
-          grade?: string
           id?: string
-          is_active?: boolean | null
-          max_score?: number
-          min_score?: number
-          points?: number
-          school_id?: string
+          is_default?: boolean | null
+          name?: string
+          scale_data?: Json
           tenant_id?: string
-          updated_at?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "grade_scale_settings_school_id_fkey"
-            columns: ["school_id"]
-            isOneToOne: false
-            referencedRelation: "schools"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "grade_scale_settings_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -2298,45 +3346,33 @@ export type Database = {
           created_at: string
           grade: string | null
           id: string
+          recorded_at: string
+          recorded_by: string | null
           remarks: string | null
-          score: number
+          score: number | null
           student_id: string
-          submitted_at: string | null
-          submitted_by: string | null
-          tenant_id: string
-          updated_at: string
-          verified_at: string | null
-          verified_by: string | null
         }
         Insert: {
           assessment_id: string
           created_at?: string
           grade?: string | null
           id?: string
+          recorded_at?: string
+          recorded_by?: string | null
           remarks?: string | null
-          score: number
+          score?: number | null
           student_id: string
-          submitted_at?: string | null
-          submitted_by?: string | null
-          tenant_id: string
-          updated_at?: string
-          verified_at?: string | null
-          verified_by?: string | null
         }
         Update: {
           assessment_id?: string
           created_at?: string
           grade?: string | null
           id?: string
+          recorded_at?: string
+          recorded_by?: string | null
           remarks?: string | null
-          score?: number
+          score?: number | null
           student_id?: string
-          submitted_at?: string | null
-          submitted_by?: string | null
-          tenant_id?: string
-          updated_at?: string
-          verified_at?: string | null
-          verified_by?: string | null
         }
         Relationships: [
           {
@@ -2347,34 +3383,340 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "grades_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "grades_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      grading_rubrics: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          max_points: number | null
+          name: string
+          rubric_data: Json
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          max_points?: number | null
+          name: string
+          rubric_data: Json
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          max_points?: number | null
+          name?: string
+          rubric_data?: Json
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      grading_systems: {
+        Row: {
+          applies_to: string | null
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          min_pass_percentage: number | null
+          name: string
+          school_id: string | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          applies_to?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          min_pass_percentage?: number | null
+          name: string
+          school_id?: string | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          applies_to?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          min_pass_percentage?: number | null
+          name?: string
+          school_id?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      guardians: {
+        Row: {
+          address: string | null
+          alternate_email: string | null
+          city: string | null
+          country: string | null
+          created_at: string | null
+          email: string | null
+          employer: string | null
+          full_name: string
+          id: string
+          is_primary: boolean | null
+          occupation: string | null
+          phone: string | null
+          postal_code: string | null
+          profile_id: string | null
+          relationship: string
+          student_id: string
+          tenant_id: string
+          updated_at: string | null
+          work_phone: string | null
+        }
+        Insert: {
+          address?: string | null
+          alternate_email?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string | null
+          email?: string | null
+          employer?: string | null
+          full_name: string
+          id?: string
+          is_primary?: boolean | null
+          occupation?: string | null
+          phone?: string | null
+          postal_code?: string | null
+          profile_id?: string | null
+          relationship: string
+          student_id: string
+          tenant_id: string
+          updated_at?: string | null
+          work_phone?: string | null
+        }
+        Update: {
+          address?: string | null
+          alternate_email?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string | null
+          email?: string | null
+          employer?: string | null
+          full_name?: string
+          id?: string
+          is_primary?: boolean | null
+          occupation?: string | null
+          phone?: string | null
+          postal_code?: string | null
+          profile_id?: string | null
+          relationship?: string
+          student_id?: string
+          tenant_id?: string
+          updated_at?: string | null
+          work_phone?: string | null
+        }
+        Relationships: []
+      }
+      hod_assignments: {
+        Row: {
+          assigned_at: string | null
+          assigned_by: string
+          created_at: string | null
+          department_id: string
+          id: string
+          new_hod_id: string
+          old_hod_id: string | null
+          reason: string | null
+          school_id: string
+          tenant_id: string
+        }
+        Insert: {
+          assigned_at?: string | null
+          assigned_by: string
+          created_at?: string | null
+          department_id: string
+          id?: string
+          new_hod_id: string
+          old_hod_id?: string | null
+          reason?: string | null
+          school_id: string
+          tenant_id: string
+        }
+        Update: {
+          assigned_at?: string | null
+          assigned_by?: string
+          created_at?: string | null
+          department_id?: string
+          id?: string
+          new_hod_id?: string
+          old_hod_id?: string | null
+          reason?: string | null
+          school_id?: string
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      hostel_blocks: {
+        Row: {
+          block_code: string
+          block_name: string
+          capacity: number
+          created_at: string | null
+          facilities: string[] | null
+          gender: string | null
+          id: string
+          occupied: number | null
+          school_id: string
+          status: string | null
+          tenant_id: string
+          updated_at: string | null
+          warden_name: string | null
+          warden_phone: string | null
+        }
+        Insert: {
+          block_code: string
+          block_name: string
+          capacity: number
+          created_at?: string | null
+          facilities?: string[] | null
+          gender?: string | null
+          id?: string
+          occupied?: number | null
+          school_id: string
+          status?: string | null
+          tenant_id: string
+          updated_at?: string | null
+          warden_name?: string | null
+          warden_phone?: string | null
+        }
+        Update: {
+          block_code?: string
+          block_name?: string
+          capacity?: number
+          created_at?: string | null
+          facilities?: string[] | null
+          gender?: string | null
+          id?: string
+          occupied?: number | null
+          school_id?: string
+          status?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+          warden_name?: string | null
+          warden_phone?: string | null
+        }
+        Relationships: []
+      }
+      hostel_rooms: {
+        Row: {
+          amenities: string[] | null
+          block_id: string
+          capacity: number
+          created_at: string | null
+          floor_number: number | null
+          id: string
+          occupied: number | null
+          room_number: string
+          room_type: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          amenities?: string[] | null
+          block_id: string
+          capacity: number
+          created_at?: string | null
+          floor_number?: number | null
+          id?: string
+          occupied?: number | null
+          room_number: string
+          room_type?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          amenities?: string[] | null
+          block_id?: string
+          capacity?: number
+          created_at?: string | null
+          floor_number?: number | null
+          id?: string
+          occupied?: number | null
+          room_number?: string
+          room_type?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
           {
-            foreignKeyName: "grades_submitted_by_fkey"
-            columns: ["submitted_by"]
+            foreignKeyName: "hostel_rooms_block_id_fkey"
+            columns: ["block_id"]
             isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "grades_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "grades_verified_by_fkey"
-            columns: ["verified_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
+            referencedRelation: "hostel_blocks"
             referencedColumns: ["id"]
           },
         ]
+      }
+      households: {
+        Row: {
+          address: string | null
+          created_at: string | null
+          household_name: string
+          id: string
+          notes: string | null
+          primary_contact_email: string | null
+          primary_contact_name: string | null
+          primary_contact_phone: string | null
+          school_id: string
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string | null
+          household_name: string
+          id?: string
+          notes?: string | null
+          primary_contact_email?: string | null
+          primary_contact_name?: string | null
+          primary_contact_phone?: string | null
+          school_id: string
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          created_at?: string | null
+          household_name?: string
+          id?: string
+          notes?: string | null
+          primary_contact_email?: string | null
+          primary_contact_name?: string | null
+          primary_contact_phone?: string | null
+          school_id?: string
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       idempotency_keys: {
         Row: {
@@ -2399,6 +3741,67 @@ export type Database = {
           status?: string
         }
         Relationships: []
+      }
+      impersonation_sessions: {
+        Row: {
+          admin_user_id: string
+          created_at: string
+          ended_at: string | null
+          expires_at: string
+          id: string
+          metadata: Json | null
+          reason: string
+          started_at: string
+          target_tenant_id: string
+          target_user_id: string
+        }
+        Insert: {
+          admin_user_id: string
+          created_at?: string
+          ended_at?: string | null
+          expires_at: string
+          id?: string
+          metadata?: Json | null
+          reason: string
+          started_at?: string
+          target_tenant_id: string
+          target_user_id: string
+        }
+        Update: {
+          admin_user_id?: string
+          created_at?: string
+          ended_at?: string | null
+          expires_at?: string
+          id?: string
+          metadata?: Json | null
+          reason?: string
+          started_at?: string
+          target_tenant_id?: string
+          target_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "impersonation_sessions_admin_user_id_fkey"
+            columns: ["admin_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "impersonation_sessions_target_tenant_id_fkey"
+            columns: ["target_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "impersonation_sessions_target_user_id_fkey"
+            columns: ["target_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       import_audit_log: {
         Row: {
@@ -2506,22 +3909,7 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "import_history_school_id_fkey"
-            columns: ["school_id"]
-            isOneToOne: false
-            referencedRelation: "schools"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "import_history_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       import_idempotency_keys: {
         Row: {
@@ -2608,15 +3996,7 @@ export type Database = {
           school_id?: string | null
           tenant_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "institutional_domains_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       integration_logs: {
         Row: {
@@ -2661,9 +4041,48 @@ export type Database = {
           status_code?: number | null
           tenant_id?: string
         }
+        Relationships: []
+      }
+      integration_settings: {
+        Row: {
+          configuration: Json | null
+          created_at: string | null
+          credentials_encrypted: string | null
+          id: string
+          integration_type: string
+          is_enabled: boolean | null
+          last_sync_at: string | null
+          tenant_id: string
+          test_mode: boolean | null
+          updated_at: string | null
+        }
+        Insert: {
+          configuration?: Json | null
+          created_at?: string | null
+          credentials_encrypted?: string | null
+          id?: string
+          integration_type: string
+          is_enabled?: boolean | null
+          last_sync_at?: string | null
+          tenant_id: string
+          test_mode?: boolean | null
+          updated_at?: string | null
+        }
+        Update: {
+          configuration?: Json | null
+          created_at?: string | null
+          credentials_encrypted?: string | null
+          id?: string
+          integration_type?: string
+          is_enabled?: boolean | null
+          last_sync_at?: string | null
+          tenant_id?: string
+          test_mode?: boolean | null
+          updated_at?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "integration_logs_tenant_id_fkey"
+            foreignKeyName: "integration_settings_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -2679,6 +4098,7 @@ export type Database = {
           fee_profile_id: string | null
           id: string
           invoice_id: string
+          quantity: number | null
         }
         Insert: {
           amount: number
@@ -2687,6 +4107,7 @@ export type Database = {
           fee_profile_id?: string | null
           id?: string
           invoice_id: string
+          quantity?: number | null
         }
         Update: {
           amount?: number
@@ -2695,6 +4116,7 @@ export type Database = {
           fee_profile_id?: string | null
           id?: string
           invoice_id?: string
+          quantity?: number | null
         }
         Relationships: [
           {
@@ -2713,22 +4135,60 @@ export type Database = {
           },
         ]
       }
+      invoice_templates: {
+        Row: {
+          created_at: string | null
+          footer_text: string | null
+          id: string
+          is_default: boolean | null
+          logo_url: string | null
+          name: string
+          template_html: string
+          tenant_id: string
+          terms_and_conditions: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          footer_text?: string | null
+          id?: string
+          is_default?: boolean | null
+          logo_url?: string | null
+          name: string
+          template_html: string
+          tenant_id: string
+          terms_and_conditions?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          footer_text?: string | null
+          id?: string
+          is_default?: boolean | null
+          logo_url?: string | null
+          name?: string
+          template_html?: string
+          tenant_id?: string
+          terms_and_conditions?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       invoices: {
         Row: {
           created_at: string
           created_by: string | null
           due_date: string | null
           id: string
+          invoice_date: string | null
           invoice_number: string
-          last_reminder_sent_at: string | null
           notes: string | null
           paid_amount: number | null
-          reminder_count: number | null
-          school_id: string | null
-          status: Database["public"]["Enums"]["invoice_status"]
+          school_id: string
+          status: Database["public"]["Enums"]["invoice_status"] | null
           student_id: string
-          tenant_id: string | null
-          term_id: string
+          tenant_id: string
+          term_id: string | null
           total_amount: number
           updated_at: string
         }
@@ -2737,16 +4197,15 @@ export type Database = {
           created_by?: string | null
           due_date?: string | null
           id?: string
+          invoice_date?: string | null
           invoice_number: string
-          last_reminder_sent_at?: string | null
           notes?: string | null
           paid_amount?: number | null
-          reminder_count?: number | null
-          school_id?: string | null
-          status?: Database["public"]["Enums"]["invoice_status"]
+          school_id: string
+          status?: Database["public"]["Enums"]["invoice_status"] | null
           student_id: string
-          tenant_id?: string | null
-          term_id: string
+          tenant_id: string
+          term_id?: string | null
           total_amount: number
           updated_at?: string
         }
@@ -2755,16 +4214,15 @@ export type Database = {
           created_by?: string | null
           due_date?: string | null
           id?: string
+          invoice_date?: string | null
           invoice_number?: string
-          last_reminder_sent_at?: string | null
           notes?: string | null
           paid_amount?: number | null
-          reminder_count?: number | null
-          school_id?: string | null
-          status?: Database["public"]["Enums"]["invoice_status"]
+          school_id?: string
+          status?: Database["public"]["Enums"]["invoice_status"] | null
           student_id?: string
-          tenant_id?: string | null
-          term_id?: string
+          tenant_id?: string
+          term_id?: string | null
           total_amount?: number
           updated_at?: string
         }
@@ -2863,6 +4321,53 @@ export type Database = {
         }
         Relationships: []
       }
+      library_checkouts: {
+        Row: {
+          book_id: string
+          checkout_date: string
+          created_at: string | null
+          due_date: string
+          id: string
+          return_date: string | null
+          staff_id: string | null
+          status: string | null
+          student_id: string | null
+          tenant_id: string
+        }
+        Insert: {
+          book_id: string
+          checkout_date: string
+          created_at?: string | null
+          due_date: string
+          id?: string
+          return_date?: string | null
+          staff_id?: string | null
+          status?: string | null
+          student_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          book_id?: string
+          checkout_date?: string
+          created_at?: string | null
+          due_date?: string
+          id?: string
+          return_date?: string | null
+          staff_id?: string | null
+          status?: string | null
+          student_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_checkouts_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "library_books"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       library_transactions: {
         Row: {
           book_id: string
@@ -2920,76 +4425,36 @@ export type Database = {
             referencedRelation: "library_books"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "library_transactions_issued_by_fkey"
-            columns: ["issued_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "library_transactions_returned_by_fkey"
-            columns: ["returned_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "library_transactions_student_id_fkey"
-            columns: ["student_id"]
-            isOneToOne: false
-            referencedRelation: "students"
-            referencedColumns: ["id"]
-          },
         ]
       }
       mean_score_cache: {
         Row: {
-          computed_at: string
-          created_at: string
+          assessment_id: string
+          calculated_at: string
           id: string
-          mean_value: number
-          scope: string
-          scope_id: string
-          subject_code: string | null
-          tenant_id: string
-          term_id: string
+          mean_score: number
+          student_count: number
         }
         Insert: {
-          computed_at?: string
-          created_at?: string
+          assessment_id: string
+          calculated_at?: string
           id?: string
-          mean_value: number
-          scope: string
-          scope_id: string
-          subject_code?: string | null
-          tenant_id: string
-          term_id: string
+          mean_score: number
+          student_count: number
         }
         Update: {
-          computed_at?: string
-          created_at?: string
+          assessment_id?: string
+          calculated_at?: string
           id?: string
-          mean_value?: number
-          scope?: string
-          scope_id?: string
-          subject_code?: string | null
-          tenant_id?: string
-          term_id?: string
+          mean_score?: number
+          student_count?: number
         }
         Relationships: [
           {
-            foreignKeyName: "mean_score_cache_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "mean_score_cache_term_id_fkey"
-            columns: ["term_id"]
-            isOneToOne: false
-            referencedRelation: "terms"
+            foreignKeyName: "mean_score_cache_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: true
+            referencedRelation: "assessments"
             referencedColumns: ["id"]
           },
         ]
@@ -3003,8 +4468,11 @@ export type Database = {
           recipient_count: number
           rejection_reason: string | null
           requested_by: string
+          requested_by_profile: Json | null
           reviewed_at: string | null
           reviewed_by: string | null
+          reviewed_by_profile: Json | null
+          reviewer_role: string | null
           status: string
           tenant_id: string
         }
@@ -3016,8 +4484,11 @@ export type Database = {
           recipient_count: number
           rejection_reason?: string | null
           requested_by: string
+          requested_by_profile?: Json | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          reviewed_by_profile?: Json | null
+          reviewer_role?: string | null
           status?: string
           tenant_id: string
         }
@@ -3029,8 +4500,11 @@ export type Database = {
           recipient_count?: number
           rejection_reason?: string | null
           requested_by?: string
+          requested_by_profile?: Json | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          reviewed_by_profile?: Json | null
+          reviewer_role?: string | null
           status?: string
           tenant_id?: string
         }
@@ -3042,28 +4516,118 @@ export type Database = {
             referencedRelation: "notifications"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "message_approvals_requested_by_fkey"
-            columns: ["requested_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "message_approvals_reviewed_by_fkey"
-            columns: ["reviewed_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "message_approvals_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
         ]
+      }
+      message_channels: {
+        Row: {
+          channel_type: string
+          configuration: Json | null
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          provider: string | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          channel_type: string
+          configuration?: Json | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          provider?: string | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          channel_type?: string
+          configuration?: Json | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          provider?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      message_deliveries: {
+        Row: {
+          channel_type: string
+          created_at: string | null
+          delivered_at: string | null
+          error_message: string | null
+          id: string
+          message_id: string
+          recipient_id: string
+          sent_at: string | null
+          status: string
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          channel_type: string
+          created_at?: string | null
+          delivered_at?: string | null
+          error_message?: string | null
+          id?: string
+          message_id: string
+          recipient_id: string
+          sent_at?: string | null
+          status: string
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          channel_type?: string
+          created_at?: string | null
+          delivered_at?: string | null
+          error_message?: string | null
+          id?: string
+          message_id?: string
+          recipient_id?: string
+          sent_at?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      message_opt_ins: {
+        Row: {
+          channel_type: string
+          consented_at: string | null
+          created_at: string | null
+          id: string
+          opted_in: boolean | null
+          revoked_at: string | null
+          tenant_id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          channel_type: string
+          consented_at?: string | null
+          created_at?: string | null
+          id?: string
+          opted_in?: boolean | null
+          revoked_at?: string | null
+          tenant_id: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          channel_type?: string
+          consented_at?: string | null
+          created_at?: string | null
+          id?: string
+          opted_in?: boolean | null
+          revoked_at?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       messages: {
         Row: {
@@ -3102,56 +4666,78 @@ export type Database = {
           tenant_id?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "messages_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
+      }
+      mfa_settings: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_enabled: boolean | null
+          method: string
+          phone_number: string | null
+          tenant_id: string
+          updated_at: string | null
+          user_id: string
+          verified_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_enabled?: boolean | null
+          method: string
+          phone_number?: string | null
+          tenant_id: string
+          updated_at?: string | null
+          user_id: string
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_enabled?: boolean | null
+          method?: string
+          phone_number?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+          user_id?: string
+          verified_at?: string | null
+        }
+        Relationships: []
       }
       mpesa_settings: {
         Row: {
-          callback_url: string | null
-          consumer_key: string | null
-          consumer_secret: string | null
+          consumer_key: string
+          consumer_secret: string
           created_at: string
+          environment: string | null
           id: string
-          is_enabled: boolean
-          is_sandbox: boolean
-          passkey: string | null
-          provider: string
-          shortcode: string | null
+          is_active: boolean | null
+          passkey: string
+          shortcode: string
           tenant_id: string
           updated_at: string
         }
         Insert: {
-          callback_url?: string | null
-          consumer_key?: string | null
-          consumer_secret?: string | null
+          consumer_key: string
+          consumer_secret: string
           created_at?: string
+          environment?: string | null
           id?: string
-          is_enabled?: boolean
-          is_sandbox?: boolean
-          passkey?: string | null
-          provider?: string
-          shortcode?: string | null
+          is_active?: boolean | null
+          passkey: string
+          shortcode: string
           tenant_id: string
           updated_at?: string
         }
         Update: {
-          callback_url?: string | null
-          consumer_key?: string | null
-          consumer_secret?: string | null
+          consumer_key?: string
+          consumer_secret?: string
           created_at?: string
+          environment?: string | null
           id?: string
-          is_enabled?: boolean
-          is_sandbox?: boolean
-          passkey?: string | null
-          provider?: string
-          shortcode?: string | null
+          is_active?: boolean | null
+          passkey?: string
+          shortcode?: string
           tenant_id?: string
           updated_at?: string
         }
@@ -3167,7 +4753,6 @@ export type Database = {
       }
       network_users: {
         Row: {
-          added_by: string | null
           created_at: string
           id: string
           network_id: string
@@ -3175,7 +4760,6 @@ export type Database = {
           user_id: string
         }
         Insert: {
-          added_by?: string | null
           created_at?: string
           id?: string
           network_id: string
@@ -3183,7 +4767,6 @@ export type Database = {
           user_id: string
         }
         Update: {
-          added_by?: string | null
           created_at?: string
           id?: string
           network_id?: string
@@ -3198,61 +4781,46 @@ export type Database = {
             referencedRelation: "networks"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "network_users_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       networks: {
         Row: {
-          billing_address: string | null
-          billing_contact_email: string | null
-          billing_contact_name: string | null
-          billing_contact_phone: string | null
           created_at: string
-          created_by: string | null
-          currency: string
+          description: string | null
           id: string
-          invoice_cadence: string
-          metadata: Json | null
           name: string
-          plan_id: string | null
-          status: string
-          tax_id: string | null
-          updated_at: string
+          organization_id: string
         }
         Insert: {
-          billing_address?: string | null
-          billing_contact_email?: string | null
-          billing_contact_name?: string | null
-          billing_contact_phone?: string | null
           created_at?: string
-          created_by?: string | null
-          currency?: string
+          description?: string | null
           id?: string
-          invoice_cadence?: string
-          metadata?: Json | null
           name: string
-          plan_id?: string | null
-          status?: string
-          tax_id?: string | null
-          updated_at?: string
+          organization_id: string
         }
         Update: {
-          billing_address?: string | null
-          billing_contact_email?: string | null
-          billing_contact_name?: string | null
-          billing_contact_phone?: string | null
           created_at?: string
-          created_by?: string | null
-          currency?: string
+          description?: string | null
           id?: string
-          invoice_cadence?: string
-          metadata?: Json | null
           name?: string
-          plan_id?: string | null
-          status?: string
-          tax_id?: string | null
-          updated_at?: string
+          organization_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "networks_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notification_preferences: {
         Row: {
@@ -3309,15 +4877,7 @@ export type Database = {
           user_id?: string
           whatsapp_enabled?: boolean | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "notification_preferences_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       notification_templates: {
         Row: {
@@ -3350,85 +4910,120 @@ export type Database = {
           tenant_id?: string
           variables?: Json | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "notification_templates_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       notifications: {
         Row: {
+          action_completed: boolean | null
+          action_completed_at: string | null
+          action_required: boolean | null
           action_url: string | null
           body: string
+          category: string | null
           channel: string
+          click_count: number | null
           created_at: string
+          dismissed: boolean | null
+          dismissed_at: string | null
           error: string | null
+          expires_at: string | null
+          first_clicked_at: string | null
+          group_key: string | null
+          grouped_notification_id: string | null
           id: string
+          image_url: string | null
+          is_read: boolean | null
+          last_clicked_at: string | null
           metadata: Json | null
           notification_type: string | null
+          priority: string | null
+          read_at: string | null
           recipient_id: string
+          recipient_profile: Json | null
           sent_at: string | null
+          sound: string | null
           status: string | null
           subject: string | null
           template_id: string | null
           tenant_id: string
+          vibrate: boolean | null
         }
         Insert: {
+          action_completed?: boolean | null
+          action_completed_at?: string | null
+          action_required?: boolean | null
           action_url?: string | null
           body: string
+          category?: string | null
           channel: string
+          click_count?: number | null
           created_at?: string
+          dismissed?: boolean | null
+          dismissed_at?: string | null
           error?: string | null
+          expires_at?: string | null
+          first_clicked_at?: string | null
+          group_key?: string | null
+          grouped_notification_id?: string | null
           id?: string
+          image_url?: string | null
+          is_read?: boolean | null
+          last_clicked_at?: string | null
           metadata?: Json | null
           notification_type?: string | null
+          priority?: string | null
+          read_at?: string | null
           recipient_id: string
+          recipient_profile?: Json | null
           sent_at?: string | null
+          sound?: string | null
           status?: string | null
           subject?: string | null
           template_id?: string | null
           tenant_id: string
+          vibrate?: boolean | null
         }
         Update: {
+          action_completed?: boolean | null
+          action_completed_at?: string | null
+          action_required?: boolean | null
           action_url?: string | null
           body?: string
+          category?: string | null
           channel?: string
+          click_count?: number | null
           created_at?: string
+          dismissed?: boolean | null
+          dismissed_at?: string | null
           error?: string | null
+          expires_at?: string | null
+          first_clicked_at?: string | null
+          group_key?: string | null
+          grouped_notification_id?: string | null
           id?: string
+          image_url?: string | null
+          is_read?: boolean | null
+          last_clicked_at?: string | null
           metadata?: Json | null
           notification_type?: string | null
+          priority?: string | null
+          read_at?: string | null
           recipient_id?: string
+          recipient_profile?: Json | null
           sent_at?: string | null
+          sound?: string | null
           status?: string | null
           subject?: string | null
           template_id?: string | null
           tenant_id?: string
+          vibrate?: boolean | null
         }
         Relationships: [
-          {
-            foreignKeyName: "notifications_recipient_id_fkey"
-            columns: ["recipient_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "notifications_template_id_fkey"
             columns: ["template_id"]
             isOneToOne: false
             referencedRelation: "notification_templates"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "notifications_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -3473,29 +5068,7 @@ export type Database = {
           tenant_id?: string
           updated_at?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "offline_packs_course_id_fkey"
-            columns: ["course_id"]
-            isOneToOne: false
-            referencedRelation: "courses"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "offline_packs_department_id_fkey"
-            columns: ["department_id"]
-            isOneToOne: false
-            referencedRelation: "departments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "offline_packs_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       offline_sync_queue: {
         Row: {
@@ -3543,63 +5116,37 @@ export type Database = {
           tenant_id?: string
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "offline_sync_queue_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       onboarding_state: {
         Row: {
           completed_at: string | null
-          completed_steps: Json
-          correlation_id: string
           created_at: string
-          current_step: number
+          current_step: string | null
           id: string
-          last_updated_at: string
-          metadata: Json | null
-          persona: string
-          skipped_steps: Json
-          started_at: string
-          tenant_id: string
-          total_steps: number
+          steps_completed: Json | null
+          tenant_id: string | null
+          updated_at: string
           user_id: string
         }
         Insert: {
           completed_at?: string | null
-          completed_steps?: Json
-          correlation_id?: string
           created_at?: string
-          current_step?: number
+          current_step?: string | null
           id?: string
-          last_updated_at?: string
-          metadata?: Json | null
-          persona: string
-          skipped_steps?: Json
-          started_at?: string
-          tenant_id: string
-          total_steps?: number
+          steps_completed?: Json | null
+          tenant_id?: string | null
+          updated_at?: string
           user_id: string
         }
         Update: {
           completed_at?: string | null
-          completed_steps?: Json
-          correlation_id?: string
           created_at?: string
-          current_step?: number
+          current_step?: string | null
           id?: string
-          last_updated_at?: string
-          metadata?: Json | null
-          persona?: string
-          skipped_steps?: Json
-          started_at?: string
-          tenant_id?: string
-          total_steps?: number
+          steps_completed?: Json | null
+          tenant_id?: string | null
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
@@ -3608,6 +5155,13 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_state_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3640,6 +5194,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_users_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3675,47 +5236,68 @@ export type Database = {
           tenant_id?: string | null
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "organization_billing_contacts_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "organization_billing_contacts_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: true
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
+      }
+      organization_institutions: {
+        Row: {
+          assigned_at: string | null
+          assigned_by: string | null
+          created_at: string
+          id: string
+          institution_id: string
+          notes: string | null
+          organization_id: string
+          status: string | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_at?: string | null
+          assigned_by?: string | null
+          created_at?: string
+          id?: string
+          institution_id: string
+          notes?: string | null
+          organization_id: string
+          status?: string | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_at?: string | null
+          assigned_by?: string | null
+          created_at?: string
+          id?: string
+          institution_id?: string
+          notes?: string | null
+          organization_id?: string
+          status?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       organizations: {
         Row: {
-          billing_contact_email: string | null
-          billing_contact_phone: string | null
+          country_code: string | null
           created_at: string
-          currency: string
+          currency: string | null
           id: string
           name: string
           updated_at: string
         }
         Insert: {
-          billing_contact_email?: string | null
-          billing_contact_phone?: string | null
+          country_code?: string | null
           created_at?: string
-          currency?: string
+          currency?: string | null
           id?: string
           name: string
           updated_at?: string
         }
         Update: {
-          billing_contact_email?: string | null
-          billing_contact_phone?: string | null
+          country_code?: string | null
           created_at?: string
-          currency?: string
+          currency?: string | null
           id?: string
           name?: string
           updated_at?: string
@@ -3784,38 +5366,44 @@ export type Database = {
       }
       otp_verifications: {
         Row: {
-          attempts: number | null
+          attempts: number
           code: string | null
+          code_hash: string
           created_at: string | null
           expires_at: string
           id: string
-          phone: string
-          provider: string
-          verification_id: string
+          phone: string | null
+          phone_number: string
+          provider: string | null
+          verification_id: string | null
           verified: boolean | null
           verified_at: string | null
         }
         Insert: {
-          attempts?: number | null
+          attempts?: number
           code?: string | null
+          code_hash?: string
           created_at?: string | null
           expires_at: string
           id?: string
-          phone: string
-          provider: string
-          verification_id: string
+          phone?: string | null
+          phone_number?: string
+          provider?: string | null
+          verification_id?: string | null
           verified?: boolean | null
           verified_at?: string | null
         }
         Update: {
-          attempts?: number | null
+          attempts?: number
           code?: string | null
+          code_hash?: string
           created_at?: string | null
           expires_at?: string
           id?: string
-          phone?: string
-          provider?: string
-          verification_id?: string
+          phone?: string | null
+          phone_number?: string
+          provider?: string | null
+          verification_id?: string | null
           verified?: boolean | null
           verified_at?: string | null
         }
@@ -3858,9 +5446,8 @@ export type Database = {
           id: string
           parent_id: string
           student_id: string
-          verification_method: string
+          verification_code: string
           verified_at: string | null
-          verified_ip: string | null
         }
         Insert: {
           created_at?: string
@@ -3868,9 +5455,8 @@ export type Database = {
           id?: string
           parent_id: string
           student_id: string
-          verification_method: string
+          verification_code: string
           verified_at?: string | null
-          verified_ip?: string | null
         }
         Update: {
           created_at?: string
@@ -3878,49 +5464,51 @@ export type Database = {
           id?: string
           parent_id?: string
           student_id?: string
-          verification_method?: string
+          verification_code?: string
           verified_at?: string | null
-          verified_ip?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "parent_verifications_student_id_fkey"
-            columns: ["student_id"]
+            foreignKeyName: "parent_verifications_parent_id_fkey"
+            columns: ["parent_id"]
             isOneToOne: false
-            referencedRelation: "students"
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
       }
       payment_gateways: {
         Row: {
-          config: Json
+          configuration: Json | null
           created_at: string
           id: string
-          is_active: boolean
-          is_test_mode: boolean
+          is_active: boolean | null
           provider: string
+          supported_currencies: string[] | null
           tenant_id: string
+          test_mode: boolean | null
           updated_at: string
         }
         Insert: {
-          config: Json
+          configuration?: Json | null
           created_at?: string
           id?: string
-          is_active?: boolean
-          is_test_mode?: boolean
+          is_active?: boolean | null
           provider: string
+          supported_currencies?: string[] | null
           tenant_id: string
+          test_mode?: boolean | null
           updated_at?: string
         }
         Update: {
-          config?: Json
+          configuration?: Json | null
           created_at?: string
           id?: string
-          is_active?: boolean
-          is_test_mode?: boolean
+          is_active?: boolean | null
           provider?: string
+          supported_currencies?: string[] | null
           tenant_id?: string
+          test_mode?: boolean | null
           updated_at?: string
         }
         Relationships: [
@@ -3933,65 +5521,136 @@ export type Database = {
           },
         ]
       }
+      payment_reconciliation: {
+        Row: {
+          bank_reference: string | null
+          bank_statement_date: string | null
+          created_at: string | null
+          discrepancy_amount: number | null
+          discrepancy_notes: string | null
+          id: string
+          payment_id: string
+          reconciled_at: string | null
+          reconciled_by: string | null
+          status: string | null
+          tenant_id: string
+        }
+        Insert: {
+          bank_reference?: string | null
+          bank_statement_date?: string | null
+          created_at?: string | null
+          discrepancy_amount?: number | null
+          discrepancy_notes?: string | null
+          id?: string
+          payment_id: string
+          reconciled_at?: string | null
+          reconciled_by?: string | null
+          status?: string | null
+          tenant_id: string
+        }
+        Update: {
+          bank_reference?: string | null
+          bank_statement_date?: string | null
+          created_at?: string | null
+          discrepancy_amount?: number | null
+          discrepancy_notes?: string | null
+          id?: string
+          payment_id?: string
+          reconciled_at?: string | null
+          reconciled_by?: string | null
+          status?: string | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      payment_schedules: {
+        Row: {
+          amount: number
+          auto_charge: boolean | null
+          created_at: string | null
+          due_date: string
+          id: string
+          invoice_id: string
+          paid_amount: number | null
+          reminder_sent: boolean | null
+          reminder_sent_at: string | null
+          status: string | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          amount: number
+          auto_charge?: boolean | null
+          created_at?: string | null
+          due_date: string
+          id?: string
+          invoice_id: string
+          paid_amount?: number | null
+          reminder_sent?: boolean | null
+          reminder_sent_at?: string | null
+          status?: string | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          amount?: number
+          auto_charge?: boolean | null
+          created_at?: string | null
+          due_date?: string
+          id?: string
+          invoice_id?: string
+          paid_amount?: number | null
+          reminder_sent?: boolean | null
+          reminder_sent_at?: string | null
+          status?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       payment_transactions: {
         Row: {
           amount: number
-          completed_at: string | null
           created_at: string
-          currency: string
-          error_message: string | null
-          external_transaction_id: string | null
+          currency: string | null
           id: string
-          invoice_id: string | null
-          metadata: Json | null
-          payment_gateway_id: string
-          payment_method: string | null
+          payment_id: string
+          provider: string
+          provider_transaction_id: string | null
+          response_data: Json | null
           status: string
           tenant_id: string
         }
         Insert: {
           amount: number
-          completed_at?: string | null
           created_at?: string
-          currency?: string
-          error_message?: string | null
-          external_transaction_id?: string | null
+          currency?: string | null
           id?: string
-          invoice_id?: string | null
-          metadata?: Json | null
-          payment_gateway_id: string
-          payment_method?: string | null
+          payment_id: string
+          provider: string
+          provider_transaction_id?: string | null
+          response_data?: Json | null
           status: string
           tenant_id: string
         }
         Update: {
           amount?: number
-          completed_at?: string | null
           created_at?: string
-          currency?: string
-          error_message?: string | null
-          external_transaction_id?: string | null
+          currency?: string | null
           id?: string
-          invoice_id?: string | null
-          metadata?: Json | null
-          payment_gateway_id?: string
-          payment_method?: string | null
+          payment_id?: string
+          provider?: string
+          provider_transaction_id?: string | null
+          response_data?: Json | null
           status?: string
           tenant_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "payment_transactions_invoice_id_fkey"
-            columns: ["invoice_id"]
+            foreignKeyName: "payment_transactions_payment_id_fkey"
+            columns: ["payment_id"]
             isOneToOne: false
-            referencedRelation: "invoices"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "payment_transactions_payment_gateway_id_fkey"
-            columns: ["payment_gateway_id"]
-            isOneToOne: false
-            referencedRelation: "payment_gateways"
+            referencedRelation: "payments"
             referencedColumns: ["id"]
           },
           {
@@ -4003,63 +5662,84 @@ export type Database = {
           },
         ]
       }
+      payment_webhooks: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          event_type: string
+          id: string
+          payload: Json
+          processed: boolean | null
+          processed_at: string | null
+          provider: string
+          signature: string | null
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          event_type: string
+          id?: string
+          payload: Json
+          processed?: boolean | null
+          processed_at?: string | null
+          provider: string
+          signature?: string | null
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          event_type?: string
+          id?: string
+          payload?: Json
+          processed?: boolean | null
+          processed_at?: string | null
+          provider?: string
+          signature?: string | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
       payments: {
         Row: {
           amount: number
           created_at: string
           id: string
-          idempotency_key: string | null
           invoice_id: string
           metadata: Json | null
-          method: Database["public"]["Enums"]["payment_method"]
-          paid_at: string | null
-          payment_reference: string
-          phone_number: string | null
-          processed_at: string | null
-          provider: string | null
-          status: Database["public"]["Enums"]["payment_status"]
-          tenant_id: string | null
-          transaction_ref: string | null
-          updated_at: string
-          webhook_signature: string | null
+          payment_date: string
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          reference: string | null
+          status: Database["public"]["Enums"]["payment_status"] | null
+          tenant_id: string
+          transaction_id: string | null
         }
         Insert: {
           amount: number
           created_at?: string
           id?: string
-          idempotency_key?: string | null
           invoice_id: string
           metadata?: Json | null
-          method: Database["public"]["Enums"]["payment_method"]
-          paid_at?: string | null
-          payment_reference: string
-          phone_number?: string | null
-          processed_at?: string | null
-          provider?: string | null
-          status?: Database["public"]["Enums"]["payment_status"]
-          tenant_id?: string | null
-          transaction_ref?: string | null
-          updated_at?: string
-          webhook_signature?: string | null
+          payment_date?: string
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          reference?: string | null
+          status?: Database["public"]["Enums"]["payment_status"] | null
+          tenant_id: string
+          transaction_id?: string | null
         }
         Update: {
           amount?: number
           created_at?: string
           id?: string
-          idempotency_key?: string | null
           invoice_id?: string
           metadata?: Json | null
-          method?: Database["public"]["Enums"]["payment_method"]
-          paid_at?: string | null
-          payment_reference?: string
-          phone_number?: string | null
-          processed_at?: string | null
-          provider?: string | null
-          status?: Database["public"]["Enums"]["payment_status"]
-          tenant_id?: string | null
-          transaction_ref?: string | null
-          updated_at?: string
-          webhook_signature?: string | null
+          payment_date?: string
+          payment_method?: Database["public"]["Enums"]["payment_method"]
+          reference?: string | null
+          status?: Database["public"]["Enums"]["payment_status"] | null
+          tenant_id?: string
+          transaction_id?: string | null
         }
         Relationships: [
           {
@@ -4109,15 +5789,7 @@ export type Database = {
           user_agent?: string | null
           value?: number
         }
-        Relationships: [
-          {
-            foreignKeyName: "performance_metrics_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       plan_builder_catalog: {
         Row: {
@@ -4203,7 +5875,6 @@ export type Database = {
           metadata: Json | null
           monthly_price: number | null
           name: string
-          tier: Database["public"]["Enums"]["plan_tier"]
           updated_at: string
           yearly_price: number | null
         }
@@ -4215,7 +5886,6 @@ export type Database = {
           metadata?: Json | null
           monthly_price?: number | null
           name: string
-          tier: Database["public"]["Enums"]["plan_tier"]
           updated_at?: string
           yearly_price?: number | null
         }
@@ -4227,7 +5897,6 @@ export type Database = {
           metadata?: Json | null
           monthly_price?: number | null
           name?: string
-          tier?: Database["public"]["Enums"]["plan_tier"]
           updated_at?: string
           yearly_price?: number | null
         }
@@ -4241,7 +5910,6 @@ export type Database = {
           is_enabled: boolean | null
           limit_value: number | null
           metadata: Json | null
-          plan_tier: Database["public"]["Enums"]["plan_tier"]
         }
         Insert: {
           created_at?: string
@@ -4250,7 +5918,6 @@ export type Database = {
           is_enabled?: boolean | null
           limit_value?: number | null
           metadata?: Json | null
-          plan_tier: Database["public"]["Enums"]["plan_tier"]
         }
         Update: {
           created_at?: string
@@ -4259,7 +5926,6 @@ export type Database = {
           is_enabled?: boolean | null
           limit_value?: number | null
           metadata?: Json | null
-          plan_tier?: Database["public"]["Enums"]["plan_tier"]
         }
         Relationships: []
       }
@@ -4307,14 +5973,12 @@ export type Database = {
       plan_instances: {
         Row: {
           annual_price: number | null
-          cadence: Database["public"]["Enums"]["billing_cadence"]
           created_at: string
           effective_date: string
           end_date: string | null
           id: string
           monthly_price: number
           organization_id: string
-          status: Database["public"]["Enums"]["subscription_status"]
           template_id: string | null
           template_snapshot: Json
           tenant_id: string | null
@@ -4322,14 +5986,12 @@ export type Database = {
         }
         Insert: {
           annual_price?: number | null
-          cadence?: Database["public"]["Enums"]["billing_cadence"]
           created_at?: string
           effective_date?: string
           end_date?: string | null
           id?: string
           monthly_price: number
           organization_id: string
-          status?: Database["public"]["Enums"]["subscription_status"]
           template_id?: string | null
           template_snapshot: Json
           tenant_id?: string | null
@@ -4337,14 +5999,12 @@ export type Database = {
         }
         Update: {
           annual_price?: number | null
-          cadence?: Database["public"]["Enums"]["billing_cadence"]
           created_at?: string
           effective_date?: string
           end_date?: string | null
           id?: string
           monthly_price?: number
           organization_id?: string
-          status?: Database["public"]["Enums"]["subscription_status"]
           template_id?: string | null
           template_snapshot?: Json
           tenant_id?: string | null
@@ -4352,24 +6012,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "plan_instances_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "plan_instances_template_id_fkey"
             columns: ["template_id"]
             isOneToOne: false
             referencedRelation: "plan_templates"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "plan_instances_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -4382,7 +6028,6 @@ export type Database = {
           name: string
           parameters: Json
           pricing: Json
-          status: Database["public"]["Enums"]["plan_status"]
           updated_at: string
           version: number
         }
@@ -4393,7 +6038,6 @@ export type Database = {
           name: string
           parameters?: Json
           pricing?: Json
-          status?: Database["public"]["Enums"]["plan_status"]
           updated_at?: string
           version?: number
         }
@@ -4404,7 +6048,6 @@ export type Database = {
           name?: string
           parameters?: Json
           pricing?: Json
-          status?: Database["public"]["Enums"]["plan_status"]
           updated_at?: string
           version?: number
         }
@@ -4418,7 +6061,6 @@ export type Database = {
           end_date: string | null
           id: string
           name: string
-          rule_type: Database["public"]["Enums"]["pricing_rule_type"]
         }
         Insert: {
           config: Json
@@ -4427,7 +6069,6 @@ export type Database = {
           end_date?: string | null
           id?: string
           name: string
-          rule_type: Database["public"]["Enums"]["pricing_rule_type"]
         }
         Update: {
           config?: Json
@@ -4436,7 +6077,6 @@ export type Database = {
           end_date?: string | null
           id?: string
           name?: string
-          rule_type?: Database["public"]["Enums"]["pricing_rule_type"]
         }
         Relationships: []
       }
@@ -4554,7 +6194,6 @@ export type Database = {
           new_email: string
           reason: string | null
           requested_by: string
-          status: Database["public"]["Enums"]["transfer_status"]
           tenant_id: string
           updated_at: string
         }
@@ -4566,7 +6205,6 @@ export type Database = {
           new_email: string
           reason?: string | null
           requested_by: string
-          status?: Database["public"]["Enums"]["transfer_status"]
           tenant_id: string
           updated_at?: string
         }
@@ -4578,73 +6216,55 @@ export type Database = {
           new_email?: string
           reason?: string | null
           requested_by?: string
-          status?: Database["public"]["Enums"]["transfer_status"]
           tenant_id?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "principal_transfer_requests_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       profiles: {
         Row: {
-          address: string | null
           avatar_url: string | null
           created_at: string
           date_of_birth: string | null
-          email: string
-          full_name: string
+          email: string | null
+          full_name: string | null
           gender: string | null
           id: string
+          metadata: Json | null
           must_change_password: boolean | null
-          password_changed_at: string | null
           phone: string | null
-          phone_verified: boolean | null
-          phone_verified_at: string | null
           school_id: string | null
-          tenant_id: string
+          tenant_id: string | null
           updated_at: string
         }
         Insert: {
-          address?: string | null
           avatar_url?: string | null
           created_at?: string
           date_of_birth?: string | null
-          email: string
-          full_name: string
+          email?: string | null
+          full_name?: string | null
           gender?: string | null
           id: string
+          metadata?: Json | null
           must_change_password?: boolean | null
-          password_changed_at?: string | null
           phone?: string | null
-          phone_verified?: boolean | null
-          phone_verified_at?: string | null
           school_id?: string | null
-          tenant_id: string
+          tenant_id?: string | null
           updated_at?: string
         }
         Update: {
-          address?: string | null
           avatar_url?: string | null
           created_at?: string
           date_of_birth?: string | null
-          email?: string
-          full_name?: string
+          email?: string | null
+          full_name?: string | null
           gender?: string | null
           id?: string
+          metadata?: Json | null
           must_change_password?: boolean | null
-          password_changed_at?: string | null
           phone?: string | null
-          phone_verified?: boolean | null
-          phone_verified_at?: string | null
           school_id?: string | null
-          tenant_id?: string
+          tenant_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -4667,6 +6287,7 @@ export type Database = {
       programs: {
         Row: {
           created_at: string
+          description: string | null
           duration_years: number | null
           id: string
           level: string
@@ -4675,6 +6296,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          description?: string | null
           duration_years?: number | null
           id?: string
           level: string
@@ -4683,6 +6305,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          description?: string | null
           duration_years?: number | null
           id?: string
           level?: string
@@ -4795,25 +6418,109 @@ export type Database = {
         }
         Relationships: []
       }
+      reauth_sessions: {
+        Row: {
+          completed: boolean | null
+          created_at: string | null
+          expires_at: string
+          id: string
+          ip_address: string | null
+          metadata: Json | null
+          reason: string | null
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          completed?: boolean | null
+          created_at?: string | null
+          expires_at: string
+          id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          reason?: string | null
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          completed?: boolean | null
+          created_at?: string | null
+          expires_at?: string
+          id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          reason?: string | null
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      receipt_templates: {
+        Row: {
+          created_at: string | null
+          footer_text: string | null
+          id: string
+          include_barcode: boolean | null
+          include_qr_code: boolean | null
+          is_default: boolean | null
+          logo_url: string | null
+          name: string
+          template_html: string
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          footer_text?: string | null
+          id?: string
+          include_barcode?: boolean | null
+          include_qr_code?: boolean | null
+          is_default?: boolean | null
+          logo_url?: string | null
+          name: string
+          template_html: string
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          footer_text?: string | null
+          id?: string
+          include_barcode?: boolean | null
+          include_qr_code?: boolean | null
+          is_default?: boolean | null
+          logo_url?: string | null
+          name?: string
+          template_html?: string
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       receipts: {
         Row: {
+          created_at: string
           id: string
           issued_at: string
           issued_by: string | null
+          issued_to: string | null
           payment_id: string
           receipt_number: string
         }
         Insert: {
+          created_at?: string
           id?: string
           issued_at?: string
           issued_by?: string | null
+          issued_to?: string | null
           payment_id: string
           receipt_number: string
         }
         Update: {
+          created_at?: string
           id?: string
           issued_at?: string
           issued_by?: string | null
+          issued_to?: string | null
           payment_id?: string
           receipt_number?: string
         }
@@ -4837,45 +6544,33 @@ export type Database = {
       reminder_schedule: {
         Row: {
           created_at: string
-          days_offset: number
-          error_message: string | null
           id: string
           invoice_id: string
-          method: string
           reminder_type: string
-          scheduled_date: string
+          scheduled_at: string
           sent_at: string | null
-          status: string
+          status: string | null
           tenant_id: string
-          updated_at: string
         }
         Insert: {
           created_at?: string
-          days_offset: number
-          error_message?: string | null
           id?: string
           invoice_id: string
-          method: string
           reminder_type: string
-          scheduled_date: string
+          scheduled_at: string
           sent_at?: string | null
-          status?: string
+          status?: string | null
           tenant_id: string
-          updated_at?: string
         }
         Update: {
           created_at?: string
-          days_offset?: number
-          error_message?: string | null
           id?: string
           invoice_id?: string
-          method?: string
           reminder_type?: string
-          scheduled_date?: string
+          scheduled_at?: string
           sent_at?: string | null
-          status?: string
+          status?: string | null
           tenant_id?: string
-          updated_at?: string
         }
         Relationships: [
           {
@@ -4893,6 +6588,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      report_templates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          layout: string | null
+          name: string
+          organization_id: string | null
+          template_data: Json
+          template_type: string
+          tenant_id: string
+          updated_at: string
+          variables: Json | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          layout?: string | null
+          name: string
+          organization_id?: string | null
+          template_data?: Json
+          template_type: string
+          tenant_id: string
+          updated_at?: string
+          variables?: Json | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          layout?: string | null
+          name?: string
+          organization_id?: string | null
+          template_data?: Json
+          template_type?: string
+          tenant_id?: string
+          updated_at?: string
+          variables?: Json | null
+        }
+        Relationships: []
       }
       role_descriptions: {
         Row: {
@@ -4927,7 +6670,6 @@ export type Database = {
           created_at: string
           id: string
           resource: string
-          role: Database["public"]["Enums"]["app_role"]
           tenant_id: string
           updated_at: string
         }
@@ -4936,7 +6678,6 @@ export type Database = {
           created_at?: string
           id?: string
           resource: string
-          role: Database["public"]["Enums"]["app_role"]
           tenant_id: string
           updated_at?: string
         }
@@ -4945,64 +6686,109 @@ export type Database = {
           created_at?: string
           id?: string
           resource?: string
-          role?: Database["public"]["Enums"]["app_role"]
           tenant_id?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "role_permissions_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
+      }
+      scholarships: {
+        Row: {
+          coverage_amount: number | null
+          coverage_percentage: number | null
+          created_at: string | null
+          criteria: Json | null
+          description: string | null
+          id: string
+          name: string
+          scholarship_type: string
+          school_id: string
+          slots_available: number | null
+          slots_awarded: number | null
+          status: string | null
+          tenant_id: string
+          updated_at: string | null
+          valid_from: string
+          valid_until: string | null
+        }
+        Insert: {
+          coverage_amount?: number | null
+          coverage_percentage?: number | null
+          created_at?: string | null
+          criteria?: Json | null
+          description?: string | null
+          id?: string
+          name: string
+          scholarship_type: string
+          school_id: string
+          slots_available?: number | null
+          slots_awarded?: number | null
+          status?: string | null
+          tenant_id: string
+          updated_at?: string | null
+          valid_from: string
+          valid_until?: string | null
+        }
+        Update: {
+          coverage_amount?: number | null
+          coverage_percentage?: number | null
+          created_at?: string | null
+          criteria?: Json | null
+          description?: string | null
+          id?: string
+          name?: string
+          scholarship_type?: string
+          school_id?: string
+          slots_available?: number | null
+          slots_awarded?: number | null
+          status?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+          valid_from?: string
+          valid_until?: string | null
+        }
+        Relationships: []
       }
       schools: {
         Row: {
-          address: string | null
           code: string | null
           created_at: string
-          email: string | null
           id: string
-          logo_url: string | null
+          institution_level:
+            | Database["public"]["Enums"]["institution_level"]
+            | null
           motto: string | null
           name: string
-          phone: string | null
-          region: string | null
           tenant_id: string
-          type: string
+          type: string | null
+          updated_at: string
           website: string | null
         }
         Insert: {
-          address?: string | null
           code?: string | null
           created_at?: string
-          email?: string | null
           id?: string
-          logo_url?: string | null
+          institution_level?:
+            | Database["public"]["Enums"]["institution_level"]
+            | null
           motto?: string | null
           name: string
-          phone?: string | null
-          region?: string | null
           tenant_id: string
-          type: string
+          type?: string | null
+          updated_at?: string
           website?: string | null
         }
         Update: {
-          address?: string | null
           code?: string | null
           created_at?: string
-          email?: string | null
           id?: string
-          logo_url?: string | null
+          institution_level?:
+            | Database["public"]["Enums"]["institution_level"]
+            | null
           motto?: string | null
           name?: string
-          phone?: string | null
-          region?: string | null
           tenant_id?: string
-          type?: string
+          type?: string | null
+          updated_at?: string
           website?: string | null
         }
         Relationships: [
@@ -5017,50 +6803,48 @@ export type Database = {
       }
       security_audit_log: {
         Row: {
-          created_at: string
-          description: string | null
+          created_at: string | null
+          description: string
           event_type: string
           id: string
           ip_address: string | null
           metadata: Json | null
+          screen_resolution: string | null
           severity: string
           tenant_id: string | null
+          url: string | null
           user_agent: string | null
           user_id: string | null
         }
         Insert: {
-          created_at?: string
-          description?: string | null
+          created_at?: string | null
+          description: string
           event_type: string
           id?: string
           ip_address?: string | null
           metadata?: Json | null
-          severity: string
+          screen_resolution?: string | null
+          severity?: string
           tenant_id?: string | null
+          url?: string | null
           user_agent?: string | null
           user_id?: string | null
         }
         Update: {
-          created_at?: string
-          description?: string | null
+          created_at?: string | null
+          description?: string
           event_type?: string
           id?: string
           ip_address?: string | null
           metadata?: Json | null
+          screen_resolution?: string | null
           severity?: string
           tenant_id?: string | null
+          url?: string | null
           user_agent?: string | null
           user_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "security_audit_log_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       security_settings: {
         Row: {
@@ -5180,15 +6964,7 @@ export type Database = {
           updated_at?: string
           username?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "sms_settings_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: true
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       sso_settings: {
         Row: {
@@ -5239,60 +7015,64 @@ export type Database = {
           tenant_id?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "sso_settings_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: true
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       staff: {
         Row: {
           created_at: string
-          department_id: string | null
-          employee_number: string
+          email: string | null
+          employee_id: string
+          first_name: string
           hire_date: string | null
           id: string
+          last_name: string
+          phone: string | null
           profile_id: string
-          qualification: string | null
-          specialization: string | null
+          school_id: string
+          status: string | null
+          updated_at: string
         }
         Insert: {
           created_at?: string
-          department_id?: string | null
-          employee_number: string
+          email?: string | null
+          employee_id: string
+          first_name: string
           hire_date?: string | null
           id?: string
+          last_name: string
+          phone?: string | null
           profile_id: string
-          qualification?: string | null
-          specialization?: string | null
+          school_id: string
+          status?: string | null
+          updated_at?: string
         }
         Update: {
           created_at?: string
-          department_id?: string | null
-          employee_number?: string
+          email?: string | null
+          employee_id?: string
+          first_name?: string
           hire_date?: string | null
           id?: string
+          last_name?: string
+          phone?: string | null
           profile_id?: string
-          qualification?: string | null
-          specialization?: string | null
+          school_id?: string
+          status?: string | null
+          updated_at?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "staff_department_id_fkey"
-            columns: ["department_id"]
-            isOneToOne: false
-            referencedRelation: "departments"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "staff_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
             referencedColumns: ["id"]
           },
         ]
@@ -5336,38 +7116,125 @@ export type Database = {
           },
         ]
       }
-      stripe_settings: {
+      staff_documents: {
         Row: {
           created_at: string | null
+          document_type: string
+          file_path: string
+          file_size: number | null
           id: string
-          is_enabled: boolean | null
-          is_test_mode: boolean | null
-          publishable_key: string
-          secret_key: string
+          mime_type: string | null
+          staff_id: string
           tenant_id: string
-          updated_at: string | null
-          webhook_secret: string | null
+          title: string
+          uploaded_at: string | null
+          uploaded_by: string | null
+          verified: boolean | null
+          verified_at: string | null
+          verified_by: string | null
         }
         Insert: {
           created_at?: string | null
+          document_type: string
+          file_path: string
+          file_size?: number | null
           id?: string
-          is_enabled?: boolean | null
-          is_test_mode?: boolean | null
-          publishable_key: string
-          secret_key: string
+          mime_type?: string | null
+          staff_id: string
           tenant_id: string
-          updated_at?: string | null
-          webhook_secret?: string | null
+          title: string
+          uploaded_at?: string | null
+          uploaded_by?: string | null
+          verified?: boolean | null
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Update: {
           created_at?: string | null
+          document_type?: string
+          file_path?: string
+          file_size?: number | null
           id?: string
-          is_enabled?: boolean | null
-          is_test_mode?: boolean | null
+          mime_type?: string | null
+          staff_id?: string
+          tenant_id?: string
+          title?: string
+          uploaded_at?: string | null
+          uploaded_by?: string | null
+          verified?: boolean | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: []
+      }
+      staff_qualifications: {
+        Row: {
+          certificate_url: string | null
+          created_at: string | null
+          id: string
+          institution: string
+          qualification_type: string
+          staff_id: string
+          updated_at: string | null
+          verified: boolean | null
+          year_obtained: number | null
+        }
+        Insert: {
+          certificate_url?: string | null
+          created_at?: string | null
+          id?: string
+          institution: string
+          qualification_type: string
+          staff_id: string
+          updated_at?: string | null
+          verified?: boolean | null
+          year_obtained?: number | null
+        }
+        Update: {
+          certificate_url?: string | null
+          created_at?: string | null
+          id?: string
+          institution?: string
+          qualification_type?: string
+          staff_id?: string
+          updated_at?: string | null
+          verified?: boolean | null
+          year_obtained?: number | null
+        }
+        Relationships: []
+      }
+      stripe_settings: {
+        Row: {
+          created_at: string
+          environment: string | null
+          id: string
+          is_active: boolean | null
+          publishable_key: string
+          secret_key: string
+          tenant_id: string
+          updated_at: string
+          webhook_secret: string | null
+        }
+        Insert: {
+          created_at?: string
+          environment?: string | null
+          id?: string
+          is_active?: boolean | null
+          publishable_key: string
+          secret_key: string
+          tenant_id: string
+          updated_at?: string
+          webhook_secret?: string | null
+        }
+        Update: {
+          created_at?: string
+          environment?: string | null
+          id?: string
+          is_active?: boolean | null
           publishable_key?: string
           secret_key?: string
           tenant_id?: string
-          updated_at?: string | null
+          updated_at?: string
           webhook_secret?: string | null
         }
         Relationships: [
@@ -5404,6 +7271,278 @@ export type Database = {
         }
         Relationships: []
       }
+      student_attendance_summary: {
+        Row: {
+          absent_days: number | null
+          attendance_rate: number | null
+          created_at: string | null
+          excused_days: number | null
+          id: string
+          late_days: number | null
+          present_days: number | null
+          student_id: string
+          tenant_id: string
+          term_id: string
+          total_days: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          absent_days?: number | null
+          attendance_rate?: number | null
+          created_at?: string | null
+          excused_days?: number | null
+          id?: string
+          late_days?: number | null
+          present_days?: number | null
+          student_id: string
+          tenant_id: string
+          term_id: string
+          total_days?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          absent_days?: number | null
+          attendance_rate?: number | null
+          created_at?: string | null
+          excused_days?: number | null
+          id?: string
+          late_days?: number | null
+          present_days?: number | null
+          student_id?: string
+          tenant_id?: string
+          term_id?: string
+          total_days?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      student_clubs: {
+        Row: {
+          club_id: string
+          created_at: string | null
+          id: string
+          join_date: string
+          position: string | null
+          status: string | null
+          student_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          club_id: string
+          created_at?: string | null
+          id?: string
+          join_date: string
+          position?: string | null
+          status?: string | null
+          student_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          club_id?: string
+          created_at?: string | null
+          id?: string
+          join_date?: string
+          position?: string | null
+          status?: string | null
+          student_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_clubs_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_documents: {
+        Row: {
+          created_at: string | null
+          document_type: string
+          file_path: string
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          student_id: string
+          tenant_id: string
+          title: string
+          uploaded_at: string | null
+          uploaded_by: string | null
+          verified: boolean | null
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          document_type: string
+          file_path: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          student_id: string
+          tenant_id: string
+          title: string
+          uploaded_at?: string | null
+          uploaded_by?: string | null
+          verified?: boolean | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          document_type?: string
+          file_path?: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          student_id?: string
+          tenant_id?: string
+          title?: string
+          uploaded_at?: string | null
+          uploaded_by?: string | null
+          verified?: boolean | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: []
+      }
+      student_fees: {
+        Row: {
+          academic_year_id: string | null
+          amount: number
+          created_at: string | null
+          discount_amount: number | null
+          fee_type_id: string
+          id: string
+          status: string | null
+          student_id: string
+          term_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          academic_year_id?: string | null
+          amount: number
+          created_at?: string | null
+          discount_amount?: number | null
+          fee_type_id: string
+          id?: string
+          status?: string | null
+          student_id: string
+          term_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          academic_year_id?: string | null
+          amount?: number
+          created_at?: string | null
+          discount_amount?: number | null
+          fee_type_id?: string
+          id?: string
+          status?: string | null
+          student_id?: string
+          term_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_fees_fee_type_id_fkey"
+            columns: ["fee_type_id"]
+            isOneToOne: false
+            referencedRelation: "fee_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_guardians: {
+        Row: {
+          can_pickup: boolean | null
+          created_at: string | null
+          emergency_contact: boolean | null
+          guardian_id: string
+          id: string
+          is_primary: boolean | null
+          relationship: string | null
+          student_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          can_pickup?: boolean | null
+          created_at?: string | null
+          emergency_contact?: boolean | null
+          guardian_id: string
+          id?: string
+          is_primary?: boolean | null
+          relationship?: string | null
+          student_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          can_pickup?: boolean | null
+          created_at?: string | null
+          emergency_contact?: boolean | null
+          guardian_id?: string
+          id?: string
+          is_primary?: boolean | null
+          relationship?: string | null
+          student_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_guardians_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_hostel: {
+        Row: {
+          bed_number: string | null
+          check_in_date: string
+          check_out_date: string | null
+          created_at: string | null
+          id: string
+          room_id: string
+          status: string | null
+          student_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          bed_number?: string | null
+          check_in_date: string
+          check_out_date?: string | null
+          created_at?: string | null
+          id?: string
+          room_id: string
+          status?: string | null
+          student_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          bed_number?: string | null
+          check_in_date?: string
+          check_out_date?: string | null
+          created_at?: string | null
+          id?: string
+          room_id?: string
+          status?: string | null
+          student_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_hostel_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "hostel_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_pin_verification: {
         Row: {
           created_at: string
@@ -5438,60 +7577,228 @@ export type Database = {
           student_id?: string
           updated_at?: string
         }
+        Relationships: []
+      }
+      student_scholarships: {
+        Row: {
+          awarded_by: string | null
+          awarded_date: string
+          created_at: string | null
+          end_date: string | null
+          id: string
+          notes: string | null
+          scholarship_id: string
+          start_date: string
+          status: string | null
+          student_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          awarded_by?: string | null
+          awarded_date: string
+          created_at?: string | null
+          end_date?: string | null
+          id?: string
+          notes?: string | null
+          scholarship_id: string
+          start_date: string
+          status?: string | null
+          student_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          awarded_by?: string | null
+          awarded_date?: string
+          created_at?: string | null
+          end_date?: string | null
+          id?: string
+          notes?: string | null
+          scholarship_id?: string
+          start_date?: string
+          status?: string | null
+          student_id?: string
+          updated_at?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "student_pin_verification_student_id_fkey"
-            columns: ["student_id"]
-            isOneToOne: true
-            referencedRelation: "students"
+            foreignKeyName: "student_scholarships_scholarship_id_fkey"
+            columns: ["scholarship_id"]
+            isOneToOne: false
+            referencedRelation: "scholarships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_transfers: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string | null
+          from_school_id: string | null
+          id: string
+          reason: string | null
+          reason_category: string | null
+          status: string | null
+          student_id: string
+          tenant_id: string
+          to_school_id: string | null
+          transfer_date: string
+          transfer_documents: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string | null
+          from_school_id?: string | null
+          id?: string
+          reason?: string | null
+          reason_category?: string | null
+          status?: string | null
+          student_id: string
+          tenant_id: string
+          to_school_id?: string | null
+          transfer_date: string
+          transfer_documents?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string | null
+          from_school_id?: string | null
+          id?: string
+          reason?: string | null
+          reason_category?: string | null
+          status?: string | null
+          student_id?: string
+          tenant_id?: string
+          to_school_id?: string | null
+          transfer_date?: string
+          transfer_documents?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      student_transport: {
+        Row: {
+          created_at: string | null
+          end_date: string | null
+          id: string
+          pickup_point: string
+          route_id: string
+          start_date: string
+          status: string | null
+          student_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          end_date?: string | null
+          id?: string
+          pickup_point: string
+          route_id: string
+          start_date: string
+          status?: string | null
+          student_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          end_date?: string | null
+          id?: string
+          pickup_point?: string
+          route_id?: string
+          start_date?: string
+          status?: string | null
+          student_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_transport_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "transport_routes"
             referencedColumns: ["id"]
           },
         ]
       }
       students: {
         Row: {
-          admission_date: string | null
+          address: string | null
           admission_number: string
           created_at: string
+          date_of_birth: string | null
+          enrollment_date: string | null
+          first_name: string
+          gender: string | null
+          graduation_date: string | null
           guardian_email: string | null
           guardian_name: string | null
           guardian_phone: string | null
-          guardian_relationship: string | null
+          household_id: string | null
           id: string
+          last_name: string
           medical_info: string | null
-          profile_id: string
-          status: Database["public"]["Enums"]["student_status"]
+          metadata: Json | null
+          profile_id: string | null
+          school_id: string
+          status: Database["public"]["Enums"]["student_status"] | null
           updated_at: string
         }
         Insert: {
-          admission_date?: string | null
+          address?: string | null
           admission_number: string
           created_at?: string
+          date_of_birth?: string | null
+          enrollment_date?: string | null
+          first_name: string
+          gender?: string | null
+          graduation_date?: string | null
           guardian_email?: string | null
           guardian_name?: string | null
           guardian_phone?: string | null
-          guardian_relationship?: string | null
+          household_id?: string | null
           id?: string
+          last_name: string
           medical_info?: string | null
-          profile_id: string
-          status?: Database["public"]["Enums"]["student_status"]
+          metadata?: Json | null
+          profile_id?: string | null
+          school_id: string
+          status?: Database["public"]["Enums"]["student_status"] | null
           updated_at?: string
         }
         Update: {
-          admission_date?: string | null
+          address?: string | null
           admission_number?: string
           created_at?: string
+          date_of_birth?: string | null
+          enrollment_date?: string | null
+          first_name?: string
+          gender?: string | null
+          graduation_date?: string | null
           guardian_email?: string | null
           guardian_name?: string | null
           guardian_phone?: string | null
-          guardian_relationship?: string | null
+          household_id?: string | null
           id?: string
+          last_name?: string
           medical_info?: string | null
-          profile_id?: string
-          status?: Database["public"]["Enums"]["student_status"]
+          metadata?: Json | null
+          profile_id?: string | null
+          school_id?: string
+          status?: Database["public"]["Enums"]["student_status"] | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "students_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "students_profile_id_fkey"
             columns: ["profile_id"]
@@ -5499,7 +7806,86 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "students_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      subscription_addons: {
+        Row: {
+          addon_key: string
+          created_at: string
+          ends_at: string | null
+          id: string
+          is_active: boolean
+          limit_value: number | null
+          starts_at: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          addon_key: string
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          limit_value?: number | null
+          starts_at?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          addon_key?: string
+          created_at?: string
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          limit_value?: number | null
+          starts_at?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      subscription_assignments: {
+        Row: {
+          assigned_at: string | null
+          assigned_by: string | null
+          created_at: string
+          id: string
+          institution_id: string
+          notes: string | null
+          status: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_at?: string | null
+          assigned_by?: string | null
+          created_at?: string
+          id?: string
+          institution_id: string
+          notes?: string | null
+          status?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_at?: string | null
+          assigned_by?: string | null
+          created_at?: string
+          id?: string
+          institution_id?: string
+          notes?: string | null
+          status?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       subscription_invoices: {
         Row: {
@@ -5576,24 +7962,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "subscription_invoices_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "subscription_invoices_plan_instance_id_fkey"
             columns: ["plan_instance_id"]
             isOneToOne: false
             referencedRelation: "plan_instances"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "subscription_invoices_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -5638,13 +8010,6 @@ export type Database = {
             columns: ["invoice_id"]
             isOneToOne: false
             referencedRelation: "subscription_invoices"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "subscription_line_items_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -5699,85 +8064,108 @@ export type Database = {
       subscription_plans: {
         Row: {
           annual_price: number
+          billing_cadence: Database["public"]["Enums"]["billing_cadence"] | null
+          billing_cycle: string
           created_at: string | null
+          currency: string
           features: Json | null
           id: string
           is_active: boolean | null
-          max_classes: number | null
-          max_students: number | null
-          max_teachers: number | null
+          limits: Json | null
+          max_classes: number
+          max_storage_gb: number | null
+          max_students: number
+          max_teachers: number
           monthly_price: number
           name: string
+          plan_name: string
+          plan_tier: string
+          price: number
+          tenant_id: string | null
           tier: string
+          trial_days: number | null
           updated_at: string | null
         }
         Insert: {
           annual_price?: number
+          billing_cadence?:
+            | Database["public"]["Enums"]["billing_cadence"]
+            | null
+          billing_cycle?: string
           created_at?: string | null
+          currency?: string
           features?: Json | null
           id?: string
           is_active?: boolean | null
-          max_classes?: number | null
-          max_students?: number | null
-          max_teachers?: number | null
+          limits?: Json | null
+          max_classes?: number
+          max_storage_gb?: number | null
+          max_students?: number
+          max_teachers?: number
           monthly_price?: number
-          name: string
-          tier: string
+          name?: string
+          plan_name: string
+          plan_tier: string
+          price?: number
+          tenant_id?: string | null
+          tier?: string
+          trial_days?: number | null
           updated_at?: string | null
         }
         Update: {
           annual_price?: number
+          billing_cadence?:
+            | Database["public"]["Enums"]["billing_cadence"]
+            | null
+          billing_cycle?: string
           created_at?: string | null
+          currency?: string
           features?: Json | null
           id?: string
           is_active?: boolean | null
-          max_classes?: number | null
-          max_students?: number | null
-          max_teachers?: number | null
+          limits?: Json | null
+          max_classes?: number
+          max_storage_gb?: number | null
+          max_students?: number
+          max_teachers?: number
           monthly_price?: number
           name?: string
+          plan_name?: string
+          plan_tier?: string
+          price?: number
+          tenant_id?: string | null
           tier?: string
+          trial_days?: number | null
           updated_at?: string | null
         }
         Relationships: []
       }
       supported_locales: {
         Row: {
-          created_at: string | null
+          code: string
+          created_at: string
           id: string
           is_active: boolean | null
-          is_default: boolean | null
-          locale_code: string
-          locale_name: string
-          tenant_id: string | null
+          name: string
+          native_name: string | null
         }
         Insert: {
-          created_at?: string | null
+          code: string
+          created_at?: string
           id?: string
           is_active?: boolean | null
-          is_default?: boolean | null
-          locale_code: string
-          locale_name: string
-          tenant_id?: string | null
+          name: string
+          native_name?: string | null
         }
         Update: {
-          created_at?: string | null
+          code?: string
+          created_at?: string
           id?: string
           is_active?: boolean | null
-          is_default?: boolean | null
-          locale_code?: string
-          locale_name?: string
-          tenant_id?: string | null
+          name?: string
+          native_name?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "supported_locales_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       system_health_metrics: {
         Row: {
@@ -5810,15 +8198,40 @@ export type Database = {
           unit?: string
           value?: number
         }
-        Relationships: [
-          {
-            foreignKeyName: "system_health_metrics_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
+      }
+      system_metrics: {
+        Row: {
+          created_at: string
+          id: string
+          metadata: Json | null
+          metric_type: string
+          recorded_at: string
+          tenant_id: string | null
+          unit: string
+          value: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          metric_type: string
+          recorded_at?: string
+          tenant_id?: string | null
+          unit?: string
+          value: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          metric_type?: string
+          recorded_at?: string
+          tenant_id?: string | null
+          unit?: string
+          value?: number
+        }
+        Relationships: []
       }
       system_notifications: {
         Row: {
@@ -5860,21 +8273,14 @@ export type Database = {
           tenant_id?: string | null
           title?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "system_notifications_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       system_settings: {
         Row: {
           created_at: string
           id: string
           setting_key: string
+          setting_type: string | null
           setting_value: Json
           tenant_id: string
           updated_at: string
@@ -5883,6 +8289,7 @@ export type Database = {
           created_at?: string
           id?: string
           setting_key: string
+          setting_type?: string | null
           setting_value: Json
           tenant_id: string
           updated_at?: string
@@ -5891,19 +8298,12 @@ export type Database = {
           created_at?: string
           id?: string
           setting_key?: string
+          setting_type?: string | null
           setting_value?: Json
           tenant_id?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "system_settings_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       tenant_addons: {
         Row: {
@@ -5912,7 +8312,7 @@ export type Database = {
           ends_at: string | null
           id: string
           is_active: boolean
-          limit_value: number | null
+          limit_value: number
           metadata: Json | null
           price: number
           starts_at: string
@@ -5925,7 +8325,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           is_active?: boolean
-          limit_value?: number | null
+          limit_value?: number
           metadata?: Json | null
           price?: number
           starts_at?: string
@@ -5938,26 +8338,19 @@ export type Database = {
           ends_at?: string | null
           id?: string
           is_active?: boolean
-          limit_value?: number | null
+          limit_value?: number
           metadata?: Json | null
           price?: number
           starts_at?: string
           tenant_id?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "tenant_addons_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       tenant_config: {
         Row: {
           config: Json
+          config_value: string | null
           created_at: string
           id: string
           tenant_id: string
@@ -5965,6 +8358,7 @@ export type Database = {
         }
         Insert: {
           config?: Json
+          config_value?: string | null
           created_at?: string
           id?: string
           tenant_id: string
@@ -5972,20 +8366,13 @@ export type Database = {
         }
         Update: {
           config?: Json
+          config_value?: string | null
           created_at?: string
           id?: string
           tenant_id?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "tenant_config_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: true
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       tenant_feature_flags: {
         Row: {
@@ -6018,15 +8405,7 @@ export type Database = {
           tenant_id?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "tenant_feature_flags_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       tenant_feature_overrides: {
         Row: {
@@ -6056,15 +8435,7 @@ export type Database = {
           tenant_id?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "tenant_feature_overrides_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       tenant_plans: {
         Row: {
@@ -6073,7 +8444,6 @@ export type Database = {
           expires_at: string | null
           id: string
           metadata: Json | null
-          plan_tier: Database["public"]["Enums"]["plan_tier"]
           started_at: string
           status: string
           tenant_id: string
@@ -6085,7 +8455,6 @@ export type Database = {
           expires_at?: string | null
           id?: string
           metadata?: Json | null
-          plan_tier: Database["public"]["Enums"]["plan_tier"]
           started_at?: string
           status?: string
           tenant_id: string
@@ -6097,21 +8466,12 @@ export type Database = {
           expires_at?: string | null
           id?: string
           metadata?: Json | null
-          plan_tier?: Database["public"]["Enums"]["plan_tier"]
           started_at?: string
           status?: string
           tenant_id?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "tenant_plans_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       tenant_subscription: {
         Row: {
@@ -6167,103 +8527,49 @@ export type Database = {
             referencedRelation: "plan_catalog"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "tenant_subscription_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: true
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
         ]
       }
       tenants: {
         Row: {
-          active: boolean | null
-          billing_cycle: Database["public"]["Enums"]["billing_cycle"]
-          communication_sandbox_mode: boolean | null
-          country_code: string
+          country_code: string | null
           country_preset_id: string | null
           created_at: string
-          currency: string
-          custom_domain: string | null
+          currency: string | null
           id: string
           institution_level:
             | Database["public"]["Enums"]["institution_level"]
             | null
           name: string
-          network_id: string | null
-          organization_id: string
-          region: string | null
-          sandbox_approved_at: string | null
-          sandbox_approved_by: string | null
-          subdomain: string | null
-          tier: Database["public"]["Enums"]["tenant_tier"]
-          trial_ends_at: string | null
+          organization_id: string | null
           updated_at: string
         }
         Insert: {
-          active?: boolean | null
-          billing_cycle?: Database["public"]["Enums"]["billing_cycle"]
-          communication_sandbox_mode?: boolean | null
-          country_code: string
+          country_code?: string | null
           country_preset_id?: string | null
           created_at?: string
-          currency?: string
-          custom_domain?: string | null
+          currency?: string | null
           id?: string
           institution_level?:
             | Database["public"]["Enums"]["institution_level"]
             | null
           name: string
-          network_id?: string | null
-          organization_id: string
-          region?: string | null
-          sandbox_approved_at?: string | null
-          sandbox_approved_by?: string | null
-          subdomain?: string | null
-          tier?: Database["public"]["Enums"]["tenant_tier"]
-          trial_ends_at?: string | null
+          organization_id?: string | null
           updated_at?: string
         }
         Update: {
-          active?: boolean | null
-          billing_cycle?: Database["public"]["Enums"]["billing_cycle"]
-          communication_sandbox_mode?: boolean | null
-          country_code?: string
+          country_code?: string | null
           country_preset_id?: string | null
           created_at?: string
-          currency?: string
-          custom_domain?: string | null
+          currency?: string | null
           id?: string
           institution_level?:
             | Database["public"]["Enums"]["institution_level"]
             | null
           name?: string
-          network_id?: string | null
-          organization_id?: string
-          region?: string | null
-          sandbox_approved_at?: string | null
-          sandbox_approved_by?: string | null
-          subdomain?: string | null
-          tier?: Database["public"]["Enums"]["tenant_tier"]
-          trial_ends_at?: string | null
+          organization_id?: string | null
           updated_at?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "tenants_country_preset_id_fkey"
-            columns: ["country_preset_id"]
-            isOneToOne: false
-            referencedRelation: "country_presets"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "tenants_network_id_fkey"
-            columns: ["network_id"]
-            isOneToOne: false
-            referencedRelation: "networks"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "tenants_organization_id_fkey"
             columns: ["organization_id"]
@@ -6325,6 +8631,7 @@ export type Database = {
           room: string | null
           start_time: string
           teacher_id: string | null
+          tenant_id: string | null
           term_id: string
         }
         Insert: {
@@ -6337,6 +8644,7 @@ export type Database = {
           room?: string | null
           start_time: string
           teacher_id?: string | null
+          tenant_id?: string | null
           term_id: string
         }
         Update: {
@@ -6349,38 +8657,133 @@ export type Database = {
           room?: string | null
           start_time?: string
           teacher_id?: string | null
+          tenant_id?: string | null
           term_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "timetable_slots_class_section_id_fkey"
-            columns: ["class_section_id"]
-            isOneToOne: false
-            referencedRelation: "class_sections"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "timetable_slots_course_id_fkey"
-            columns: ["course_id"]
-            isOneToOne: false
-            referencedRelation: "courses"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "timetable_slots_teacher_id_fkey"
-            columns: ["teacher_id"]
-            isOneToOne: false
-            referencedRelation: "staff"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "timetable_slots_term_id_fkey"
-            columns: ["term_id"]
-            isOneToOne: false
-            referencedRelation: "terms"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
+      }
+      timetable_templates: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          template_data: Json
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          template_data?: Json
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          template_data?: Json
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      translations: {
+        Row: {
+          context: string | null
+          created_at: string
+          id: string
+          locale_code: string
+          tenant_id: string
+          translation_key: string
+          translation_value: string
+          updated_at: string
+        }
+        Insert: {
+          context?: string | null
+          created_at?: string
+          id?: string
+          locale_code: string
+          tenant_id: string
+          translation_key: string
+          translation_value: string
+          updated_at?: string
+        }
+        Update: {
+          context?: string | null
+          created_at?: string
+          id?: string
+          locale_code?: string
+          tenant_id?: string
+          translation_key?: string
+          translation_value?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      transport_routes: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          driver_name: string | null
+          driver_phone: string | null
+          id: string
+          monthly_fee: number | null
+          pickup_points: Json | null
+          route_code: string
+          route_name: string
+          school_id: string
+          status: string | null
+          tenant_id: string
+          updated_at: string | null
+          vehicle_capacity: number | null
+          vehicle_number: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          driver_name?: string | null
+          driver_phone?: string | null
+          id?: string
+          monthly_fee?: number | null
+          pickup_points?: Json | null
+          route_code: string
+          route_name: string
+          school_id: string
+          status?: string | null
+          tenant_id: string
+          updated_at?: string | null
+          vehicle_capacity?: number | null
+          vehicle_number?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          driver_name?: string | null
+          driver_phone?: string | null
+          id?: string
+          monthly_fee?: number | null
+          pickup_points?: Json | null
+          route_code?: string
+          route_name?: string
+          school_id?: string
+          status?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+          vehicle_capacity?: number | null
+          vehicle_number?: string | null
+        }
+        Relationships: []
       }
       upgrade_requests: {
         Row: {
@@ -6393,7 +8796,6 @@ export type Database = {
           requested_by: string
           requested_features: Json | null
           requested_template_id: string | null
-          status: Database["public"]["Enums"]["request_status"]
           tenant_id: string
           updated_at: string
         }
@@ -6407,7 +8809,6 @@ export type Database = {
           requested_by: string
           requested_features?: Json | null
           requested_template_id?: string | null
-          status?: Database["public"]["Enums"]["request_status"]
           tenant_id: string
           updated_at?: string
         }
@@ -6421,7 +8822,6 @@ export type Database = {
           requested_by?: string
           requested_features?: Json | null
           requested_template_id?: string | null
-          status?: Database["public"]["Enums"]["request_status"]
           tenant_id?: string
           updated_at?: string
         }
@@ -6438,13 +8838,6 @@ export type Database = {
             columns: ["requested_template_id"]
             isOneToOne: false
             referencedRelation: "plan_templates"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "upgrade_requests_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -6483,15 +8876,7 @@ export type Database = {
           tenant_id?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "usage_counters_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       usage_events: {
         Row: {
@@ -6518,15 +8903,7 @@ export type Database = {
           quantity?: number
           tenant_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "usage_events_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       usage_snapshots_daily: {
         Row: {
@@ -6562,62 +8939,54 @@ export type Database = {
           tenant_id?: string
           whatsapp_sent?: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "usage_snapshots_daily_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       user_accessibility_preferences: {
         Row: {
-          created_at: string | null
+          created_at: string
+          dark_mode_style: string | null
           focus_indicators: boolean | null
           high_contrast: boolean | null
           id: string
           keyboard_navigation: boolean | null
           large_text: boolean | null
           reduce_motion: boolean | null
-          screen_reader_optimized: boolean | null
-          tenant_id: string | null
-          updated_at: string | null
+          screen_reader_mode: boolean | null
+          updated_at: string
           user_id: string
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
+          dark_mode_style?: string | null
           focus_indicators?: boolean | null
           high_contrast?: boolean | null
           id?: string
           keyboard_navigation?: boolean | null
           large_text?: boolean | null
           reduce_motion?: boolean | null
-          screen_reader_optimized?: boolean | null
-          tenant_id?: string | null
-          updated_at?: string | null
+          screen_reader_mode?: boolean | null
+          updated_at?: string
           user_id: string
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
+          dark_mode_style?: string | null
           focus_indicators?: boolean | null
           high_contrast?: boolean | null
           id?: string
           keyboard_navigation?: boolean | null
           large_text?: boolean | null
           reduce_motion?: boolean | null
-          screen_reader_optimized?: boolean | null
-          tenant_id?: string | null
-          updated_at?: string | null
+          screen_reader_mode?: boolean | null
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "user_accessibility_preferences_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
+            foreignKeyName: "user_accessibility_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -6625,80 +8994,40 @@ export type Database = {
       user_invitations_v2: {
         Row: {
           accepted_at: string | null
-          class_id: string | null
           created_at: string
-          department_id: string | null
-          display_name: string
-          email: string | null
+          email: string
           expires_at: string
           id: string
-          invitation_token: string
-          invited_by: string | null
-          phone: string | null
+          invited_by: string
           role: Database["public"]["Enums"]["app_role"]
-          status: string
-          temp_password: string | null
-          temp_password_hash: string
           tenant_id: string
-          tenant_note: string | null
-          updated_at: string
-          username: string
         }
         Insert: {
           accepted_at?: string | null
-          class_id?: string | null
           created_at?: string
-          department_id?: string | null
-          display_name: string
-          email?: string | null
+          email: string
           expires_at: string
           id?: string
-          invitation_token: string
-          invited_by?: string | null
-          phone?: string | null
+          invited_by: string
           role: Database["public"]["Enums"]["app_role"]
-          status?: string
-          temp_password?: string | null
-          temp_password_hash: string
           tenant_id: string
-          tenant_note?: string | null
-          updated_at?: string
-          username: string
         }
         Update: {
           accepted_at?: string | null
-          class_id?: string | null
           created_at?: string
-          department_id?: string | null
-          display_name?: string
-          email?: string | null
+          email?: string
           expires_at?: string
           id?: string
-          invitation_token?: string
-          invited_by?: string | null
-          phone?: string | null
+          invited_by?: string
           role?: Database["public"]["Enums"]["app_role"]
-          status?: string
-          temp_password?: string | null
-          temp_password_hash?: string
           tenant_id?: string
-          tenant_note?: string | null
-          updated_at?: string
-          username?: string
         }
         Relationships: [
           {
-            foreignKeyName: "user_invitations_v2_class_id_fkey"
-            columns: ["class_id"]
+            foreignKeyName: "user_invitations_v2_invited_by_fkey"
+            columns: ["invited_by"]
             isOneToOne: false
-            referencedRelation: "class_sections"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "user_invitations_v2_department_id_fkey"
-            columns: ["department_id"]
-            isOneToOne: false
-            referencedRelation: "departments"
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -6712,90 +9041,113 @@ export type Database = {
       }
       user_locale_preferences: {
         Row: {
-          created_at: string | null
+          created_at: string
           date_format: string | null
           id: string
           locale_code: string
-          tenant_id: string | null
           time_format: string | null
           timezone: string | null
-          updated_at: string | null
+          updated_at: string
           user_id: string
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
           date_format?: string | null
           id?: string
-          locale_code?: string
-          tenant_id?: string | null
+          locale_code: string
           time_format?: string | null
           timezone?: string | null
-          updated_at?: string | null
+          updated_at?: string
           user_id: string
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
           date_format?: string | null
           id?: string
           locale_code?: string
-          tenant_id?: string | null
           time_format?: string | null
           timezone?: string | null
-          updated_at?: string | null
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "user_locale_preferences_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
+            foreignKeyName: "user_locale_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
       }
+      user_mfa: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_verified: boolean | null
+          method: string
+          phone_number: string | null
+          secret: string | null
+          tenant_id: string
+          updated_at: string | null
+          user_id: string
+          verified_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_verified?: boolean | null
+          method: string
+          phone_number?: string | null
+          secret?: string | null
+          tenant_id: string
+          updated_at?: string | null
+          user_id: string
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_verified?: boolean | null
+          method?: string
+          phone_number?: string | null
+          secret?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+          user_id?: string
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
-          assigned_at: string
-          created_at: string | null
-          created_by: string | null
+          created_at: string
           department_id: string | null
           id: string
           role: Database["public"]["Enums"]["app_role"]
           school_id: string | null
-          tenant_id: string
+          tenant_id: string | null
           user_id: string
         }
         Insert: {
-          assigned_at?: string
-          created_at?: string | null
-          created_by?: string | null
+          created_at?: string
           department_id?: string | null
           id?: string
           role: Database["public"]["Enums"]["app_role"]
           school_id?: string | null
-          tenant_id: string
+          tenant_id?: string | null
           user_id: string
         }
         Update: {
-          assigned_at?: string
-          created_at?: string | null
-          created_by?: string | null
+          created_at?: string
           department_id?: string | null
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           school_id?: string | null
-          tenant_id?: string
+          tenant_id?: string | null
           user_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "user_roles_department_id_fkey"
-            columns: ["department_id"]
-            isOneToOne: false
-            referencedRelation: "departments"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "user_roles_school_id_fkey"
             columns: ["school_id"]
@@ -6810,34 +9162,35 @@ export type Database = {
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "user_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_schools: {
         Row: {
-          added_at: string | null
-          added_by: string | null
+          created_at: string
           id: string
           is_primary: boolean | null
           school_id: string
-          tenant_id: string
           user_id: string
         }
         Insert: {
-          added_at?: string | null
-          added_by?: string | null
+          created_at?: string
           id?: string
           is_primary?: boolean | null
           school_id: string
-          tenant_id: string
           user_id: string
         }
         Update: {
-          added_at?: string | null
-          added_by?: string | null
+          created_at?: string
           id?: string
           is_primary?: boolean | null
           school_id?: string
-          tenant_id?: string
           user_id?: string
         }
         Relationships: [
@@ -6849,10 +9202,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "user_schools_tenant_id_fkey"
-            columns: ["tenant_id"]
+            foreignKeyName: "user_schools_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "tenants"
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -6863,23 +9216,21 @@ export type Database = {
           device_info: Json | null
           expires_at: string
           id: string
-          ip_address: string | null
-          last_activity: string
+          last_activity_at: string | null
           revoked_at: string | null
-          tenant_id: string
-          user_agent: string | null
+          started_at: string
+          tenant_id: string | null
           user_id: string
         }
         Insert: {
           created_at?: string
           device_info?: Json | null
-          expires_at?: string
+          expires_at: string
           id?: string
-          ip_address?: string | null
-          last_activity?: string
+          last_activity_at?: string | null
           revoked_at?: string | null
-          tenant_id: string
-          user_agent?: string | null
+          started_at?: string
+          tenant_id?: string | null
           user_id: string
         }
         Update: {
@@ -6887,11 +9238,10 @@ export type Database = {
           device_info?: Json | null
           expires_at?: string
           id?: string
-          ip_address?: string | null
-          last_activity?: string
+          last_activity_at?: string | null
           revoked_at?: string | null
-          tenant_id?: string
-          user_agent?: string | null
+          started_at?: string
+          tenant_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -6902,48 +9252,43 @@ export type Database = {
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "user_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       username_identities: {
         Row: {
-          canonical_username: string
+          canonical_username: string | null
           created_at: string
-          display_name: string
           id: string
-          last_reauth_at: string | null
-          tenant_id: string
-          updated_at: string
           user_id: string
           username: string
         }
         Insert: {
-          canonical_username: string
+          canonical_username?: string | null
           created_at?: string
-          display_name: string
           id?: string
-          last_reauth_at?: string | null
-          tenant_id: string
-          updated_at?: string
           user_id: string
           username: string
         }
         Update: {
-          canonical_username?: string
+          canonical_username?: string | null
           created_at?: string
-          display_name?: string
           id?: string
-          last_reauth_at?: string | null
-          tenant_id?: string
-          updated_at?: string
           user_id?: string
           username?: string
         }
         Relationships: [
           {
-            foreignKeyName: "username_identities_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
+            foreignKeyName: "username_identities_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -7001,6 +9346,7 @@ export type Database = {
       webhook_endpoints: {
         Row: {
           created_at: string
+          event_types: string[] | null
           events: string[]
           id: string
           is_active: boolean
@@ -7013,6 +9359,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          event_types?: string[] | null
           events: string[]
           id?: string
           is_active?: boolean
@@ -7025,6 +9372,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          event_types?: string[] | null
           events?: string[]
           id?: string
           is_active?: boolean
@@ -7035,15 +9383,37 @@ export type Database = {
           updated_at?: string
           url?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "webhook_endpoints_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
+      }
+      webhook_logs: {
+        Row: {
+          created_at: string | null
+          event_type: string
+          id: string
+          payload: Json
+          processed: boolean | null
+          provider: string
+          tenant_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          event_type: string
+          id?: string
+          payload: Json
+          processed?: boolean | null
+          provider: string
+          tenant_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          event_type?: string
+          id?: string
+          payload?: Json
+          processed?: boolean | null
+          provider?: string
+          tenant_id?: string | null
+        }
+        Relationships: []
       }
       whatsapp_settings: {
         Row: {
@@ -7085,15 +9455,7 @@ export type Database = {
           updated_at?: string
           webhook_verify_token?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "whatsapp_settings_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: true
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       workflow_executions: {
         Row: {
@@ -7154,14 +9516,6 @@ export type Database = {
         }
         Returns: Json
       }
-      can_send_message: {
-        Args: {
-          p_is_bulk?: boolean
-          p_recipient_role: Database["public"]["Enums"]["app_role"]
-          p_sender_id: string
-        }
-        Returns: boolean
-      }
       check_quota_available: {
         Args: {
           p_counter_key: string
@@ -7189,17 +9543,6 @@ export type Database = {
           p_notes: string
           p_student_id: string
           p_term_id: string
-        }
-        Returns: Json
-      }
-      create_staff_member_atomic: {
-        Args: {
-          p_department_id: string
-          p_email: string
-          p_full_name: string
-          p_hire_date: string
-          p_phone: string
-          p_role: Database["public"]["Enums"]["app_role"]
         }
         Returns: Json
       }
@@ -7240,6 +9583,7 @@ export type Database = {
         Args: { p_tenant_id: string }
         Returns: string
       }
+      get_current_class: { Args: { p_student_id: string }; Returns: string }
       get_event_attendees: {
         Args: { p_event_id: string }
         Returns: {
@@ -7297,14 +9641,6 @@ export type Database = {
         }[]
       }
       get_user_tenant: { Args: { _user_id: string }; Returns: string }
-      has_delegated_permission: {
-        Args: {
-          p_department_id: string
-          p_permission: Database["public"]["Enums"]["delegation_permission"]
-          p_user_id: string
-        }
-        Returns: boolean
-      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -7400,17 +9736,17 @@ export type Database = {
     }
     Enums: {
       app_role:
+        | "vendor"
+        | "platform_admin"
+        | "owner"
         | "admin"
         | "principal"
         | "exam_officer"
         | "finance"
-        | "teacher"
-        | "student"
-        | "parent"
-        | "owner"
-        | "vendor"
         | "hod"
-        | "platform_admin"
+        | "teacher"
+        | "parent"
+        | "student"
         | "school_admin"
       assessment_status:
         | "draft"
@@ -7437,13 +9773,23 @@ export type Database = {
         | "overdue"
         | "cancelled"
         | "partial"
-      org_role: "org_admin" | "org_billing" | "school_admin"
+      org_role: "org_admin" | "org_billing"
       payment_method:
         | "mpesa"
         | "mtn_momo"
         | "airtel_money"
         | "cash"
         | "card"
+        | "bank_transfer"
+      payment_method_enum:
+        | "mpesa"
+        | "airtel_money"
+        | "airtel"
+        | "mtn_momo"
+        | "mtn"
+        | "stripe"
+        | "card"
+        | "cash"
         | "bank_transfer"
       payment_status: "pending" | "completed" | "failed" | "refunded"
       plan_status: "active" | "archived" | "draft"
@@ -7600,17 +9946,17 @@ export const Constants = {
   public: {
     Enums: {
       app_role: [
+        "vendor",
+        "platform_admin",
+        "owner",
         "admin",
         "principal",
         "exam_officer",
         "finance",
-        "teacher",
-        "student",
-        "parent",
-        "owner",
-        "vendor",
         "hod",
-        "platform_admin",
+        "teacher",
+        "parent",
+        "student",
         "school_admin",
       ],
       assessment_status: [
@@ -7641,13 +9987,24 @@ export const Constants = {
         "cancelled",
         "partial",
       ],
-      org_role: ["org_admin", "org_billing", "school_admin"],
+      org_role: ["org_admin", "org_billing"],
       payment_method: [
         "mpesa",
         "mtn_momo",
         "airtel_money",
         "cash",
         "card",
+        "bank_transfer",
+      ],
+      payment_method_enum: [
+        "mpesa",
+        "airtel_money",
+        "airtel",
+        "mtn_momo",
+        "mtn",
+        "stripe",
+        "card",
+        "cash",
         "bank_transfer",
       ],
       payment_status: ["pending", "completed", "failed", "refunded"],

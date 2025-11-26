@@ -43,19 +43,13 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detailed architecture docum
 
 ## 📚 Documentation
 
-All documentation is organized in the [`docs/`](docs/) directory:
-
-- **[Documentation Index](docs/README.md)** - Complete documentation guide
-- **[Architecture](docs/ARCHITECTURE.md)** - System architecture and design
-- **[Database Schema](docs/DATABASE_SCHEMA.md)** - Complete database reference
-- **[Project Status](docs/PROJECT_STATUS.md)** - Current status and completion report
-- **[Deployment](docs/operations/DEPLOYMENT_CHECKLIST.md)** - Production deployment guide
+All documentation is organized in the [`docs/`](docs/) directory. See [docs/README.md](docs/README.md) for the complete documentation index.
 
 ## 🔧 Configuration
 
 ### Environment Variables
 
-Copy `env.example.txt` to `.env` and configure:
+Copy `.env.example` to `.env` and configure:
 
 - Supabase credentials
 - Payment provider keys (M-Pesa, Airtel, MTN, Stripe)
@@ -64,7 +58,7 @@ Copy `env.example.txt` to `.env` and configure:
 
 ### Database Setup
 
-The database is managed through Supabase migrations. See [docs/MIGRATIONS.md](docs/MIGRATIONS.md) for details.
+The database is managed through Supabase migrations. See [docs/MIGRATIONS.md](docs/MIGRATIONS.md) for migration guidelines.
 
 ## 🧪 Testing
 
@@ -79,7 +73,7 @@ npm run test:e2e
 npm run lint
 ```
 
-See [COMPREHENSIVE_TEST_REPORT.md](COMPREHENSIVE_TEST_REPORT.md) for detailed test results and findings.
+For detailed test results, see the test reports in the `e2e/` directory.
 
 ## 📦 Project Structure
 

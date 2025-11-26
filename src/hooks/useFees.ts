@@ -239,18 +239,23 @@ export function useCreateInvoice() {
       sendEmail = false,
       sendSMS = false,
     }: {
-      invoice: Omit<InvoiceInsert, "created_by">;
+      invoice: Omit<InvoiceInsert, "created_by" | "tenant_id">;
       items: Array<{ description: string; amount: number; fee_profile_id?: string }>;
       sendNotification?: boolean;
       sendEmail?: boolean;
       sendSMS?: boolean;
     }) => {
-      // Create invoice
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      // Create invoice - ensure tenant_id is included
       const { data: newInvoice, error: invoiceError } = await supabase
         .from("invoices")
         .insert({
           ...invoice,
-          created_by: profile?.id,
+          tenant_id: profile.tenant_id,
+          created_by: profile.id,
         })
         .select(`
           *,
@@ -267,7 +272,8 @@ export function useCreateInvoice() {
       if (invoiceError) throw invoiceError;
       if (!newInvoice) throw new Error("Failed to create invoice");
 
-      // Create invoice items
+      // Create invoice items - get tenant_id from invoice if table requires it
+      // Note: invoice_items may not have tenant_id column, but we'll get it from invoice if needed
       const invoiceItems = items.map((item) => ({
         invoice_id: newInvoice.id,
         description: item.description,
@@ -434,14 +440,22 @@ export function usePayments(invoiceId?: string) {
 
 export function useRecordPayment() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: PaymentInsert) => {
+    mutationFn: async (data: Omit<PaymentInsert, "tenant_id">) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       try {
-        // 1. Insert payment record
+        // 1. Insert payment record - ensure tenant_id is included
         const { data: paymentDataArray, error: paymentError } = await supabase
           .from("payments")
-          .insert(data)
+          .insert({
+            ...data,
+            tenant_id: profile.tenant_id,
+          })
           .select();
 
         if (paymentError) throw paymentError;
@@ -476,10 +490,25 @@ export function useRecordPayment() {
         if (data.status === "completed") {
           const receiptNumber = `REC-${new Date().getFullYear()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
 
-          await supabase.from("receipts").insert({
+          // Get tenant_id from invoice if receipts table requires it
+          const { data: invoiceForReceipt } = await supabase
+            .from("invoices")
+            .select("tenant_id")
+            .eq("id", data.invoice_id)
+            .single();
+
+          const receiptData: Record<string, unknown> = {
             receipt_number: receiptNumber,
             payment_id: paymentData.id,
-          });
+            issued_by: profile?.id || null,
+          };
+
+          // Add tenant_id if receipts table has this column (check via try-catch or type check)
+          if (invoiceForReceipt?.tenant_id) {
+            receiptData.tenant_id = invoiceForReceipt.tenant_id;
+          }
+
+          await supabase.from("receipts").insert(receiptData);
         }
 
         return paymentData;

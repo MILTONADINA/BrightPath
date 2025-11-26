@@ -332,6 +332,8 @@ export function CourseImport({
               program_id: programQuery.data.id,
               department_id: departmentId,
               credits: course.credits || null,
+              tenant_id: profile.tenant_id,
+              school_id: profile.school_id,
             });
 
           if (courseError) throw courseError;

@@ -326,6 +326,8 @@ export function StudentImport({
           // Create profile and student
           const profileInsert: Record<string, unknown> = {
             full_name: student.full_name,
+            tenant_id: profile.tenant_id,
+            school_id: profile.school_id,
           };
           if (student.email) profileInsert.email = student.email;
           if (student.phone) profileInsert.phone = student.phone;
@@ -353,6 +355,8 @@ export function StudentImport({
               guardian_email: student.guardian_email || null,
               guardian_relationship: student.guardian_relationship || null,
               medical_info: student.medical_info || null,
+              tenant_id: profile.tenant_id,
+              school_id: profile.school_id,
             });
 
           if (studentError) throw studentError;

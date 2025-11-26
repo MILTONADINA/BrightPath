@@ -335,6 +335,8 @@ export function StaffImport({
           // Create profile
           const profileInsert: Record<string, unknown> = {
             full_name: staff.full_name,
+            tenant_id: profile.tenant_id,
+            school_id: profile.school_id,
           };
           if (staff.email) profileInsert.email = staff.email;
           if (staff.phone) profileInsert.phone = staff.phone;
@@ -360,6 +362,8 @@ export function StaffImport({
               specialization: staff.specialization || null,
               qualification: staff.qualification || null,
               hire_date: staff.hire_date || null,
+              tenant_id: profile.tenant_id,
+              school_id: profile.school_id,
             });
 
           if (staffError) throw staffError;

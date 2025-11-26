@@ -91,12 +91,20 @@ export function BackupSettings() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+
+      if (!profile?.tenant_id) throw new Error('Profile not found');
+
       const { error } = await supabase
         .from("system_settings")
         .upsert({
           setting_key: "backup_frequency",
           setting_value: toJson({ frequency: backupFrequency }),
-          tenant_id: user.id,
+          tenant_id: profile.tenant_id,
         });
 
       if (error) throw error;

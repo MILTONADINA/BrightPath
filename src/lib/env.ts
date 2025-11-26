@@ -83,13 +83,18 @@ const envSchema = z.object({
 ).refine(
   (data) => {
     // Validate publishable key format (basic check)
-    if (data.VITE_SUPABASE_PUBLISHABLE_KEY && !data.VITE_SUPABASE_PUBLISHABLE_KEY.startsWith('eyJ')) {
-      return false;
+    // Accept both old JWT format (eyJ...) and new format (sb_publishable_...)
+    if (data.VITE_SUPABASE_PUBLISHABLE_KEY) {
+      const key = data.VITE_SUPABASE_PUBLISHABLE_KEY;
+      const isValidFormat = key.startsWith('eyJ') || key.startsWith('sb_publishable_');
+      if (!isValidFormat) {
+        return false;
+      }
     }
     return true;
   },
   {
-    message: "VITE_SUPABASE_PUBLISHABLE_KEY appears to be invalid (should start with eyJ)",
+    message: "VITE_SUPABASE_PUBLISHABLE_KEY appears to be invalid (should start with eyJ or sb_publishable_)",
     path: ['VITE_SUPABASE_PUBLISHABLE_KEY'],
   }
 );

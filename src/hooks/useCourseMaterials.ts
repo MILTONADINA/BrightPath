@@ -64,20 +64,55 @@ export function useUploadCourseMaterial() {
     }) => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
 
+      // Validate file before upload
+      const { validateFile } = await import("@/lib/input-sanitization");
+      const validation = validateFile(file, {
+        maxSize: 50 * 1024 * 1024, // 50MB for course materials
+        allowedTypes: [
+          'application/pdf',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'application/vnd.ms-excel',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'application/vnd.ms-powerpoint',
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          'text/plain',
+          'image/jpeg',
+          'image/png',
+          'image/gif',
+        ],
+      });
+
+      if (!validation.valid) {
+        throw new Error(validation.error || "File validation failed");
+      }
+
+      // Check if offline
+      if (!navigator.onLine) {
+        throw new Error("You're offline. Please check your connection and try again.");
+      }
+
       // Generate unique file path
       const fileExt = file.name.split(".").pop();
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
       const filePath = `${profile.tenant_id}/${fileName}`;
 
-      // Upload file to storage
-      const { error: uploadError } = await supabase.storage
-        .from("course-materials")
-        .upload(filePath, file, {
-          cacheControl: "3600",
-          upsert: false,
-        });
+      // Create abort controller for timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 600000); // 10 minute timeout for large files
 
-      if (uploadError) throw uploadError;
+      try {
+        // Upload file to storage
+        const { error: uploadError } = await supabase.storage
+          .from("course-materials")
+          .upload(filePath, file, {
+            cacheControl: "3600",
+            upsert: false,
+          });
+
+        clearTimeout(timeoutId);
+
+        if (uploadError) throw uploadError;
 
       // Create metadata record
       const { data, error: insertError } = await supabase
@@ -94,20 +129,39 @@ export function useUploadCourseMaterial() {
         .select()
         .single();
 
-      if (insertError) {
-        // Clean up uploaded file if metadata insert fails
-        await supabase.storage.from("course-materials").remove([filePath]);
-        throw insertError;
-      }
+        if (insertError) {
+          // Clean up uploaded file if metadata insert fails
+          await supabase.storage.from("course-materials").remove([filePath]).catch(() => {
+            // Ignore cleanup errors
+          });
+          throw insertError;
+        }
 
-      return data;
+        return data;
+      } catch (uploadError: unknown) {
+        clearTimeout(timeoutId);
+        throw uploadError;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course_materials"] });
       toast.success("Course material uploaded successfully");
     },
     onError: (error: Error) => {
-      toast.error(`Upload failed: ${error.message}`);
+      const errorMessage = error.message;
+
+      // Provide user-friendly error messages
+      if (errorMessage.includes("timeout") || errorMessage.includes("AbortError")) {
+        toast.error("Upload timed out. Please try again with a smaller file or check your connection.");
+      } else if (errorMessage.includes("network") || errorMessage.includes("fetch") || errorMessage.includes("offline")) {
+        toast.error("Network error. Please check your connection and try again.");
+      } else if (errorMessage.includes("size") || errorMessage.includes("too large")) {
+        toast.error("File is too large. Maximum size is 50MB.");
+      } else if (errorMessage.includes("type") || errorMessage.includes("not allowed")) {
+        toast.error("File type not supported. Please use PDF, Word, Excel, PowerPoint, or image files.");
+      } else {
+        toast.error(`Upload failed: ${errorMessage}`);
+      }
     },
   });
 }

@@ -1,11 +1,11 @@
 ﻿-- ============================================================================
 -- COMPLETE DATABASE SETUP SCRIPT FOR BRIGHTPATH SCHOOLHUB
 -- ============================================================================
--- 
+--
 -- This script contains ALL database migrations combined into a single file.
 -- Generated from: 189 migration files
 -- Generated on: 2025-11-25 20:35:08
--- 
+--
 -- IMPORTANT:
 -- 1. This script should be run on a FRESH database
 -- 2. Run this script in a transaction to ensure atomicity
@@ -5479,14 +5479,14 @@ FOR SELECT USING (profile_id = auth.uid());
 
 CREATE POLICY "Staff view students" ON students
 FOR SELECT USING (
-  public.has_role(auth.uid(), 'teacher') OR 
-  public.has_role(auth.uid(), 'admin') OR 
+  public.has_role(auth.uid(), 'teacher') OR
+  public.has_role(auth.uid(), 'admin') OR
   public.has_role(auth.uid(), 'principal')
 );
 
 CREATE POLICY "Staff manage students" ON students
 FOR ALL USING (
-  public.has_role(auth.uid(), 'admin') OR 
+  public.has_role(auth.uid(), 'admin') OR
   public.has_role(auth.uid(), 'principal')
 );
 
@@ -5500,7 +5500,7 @@ FOR SELECT USING (
 
 CREATE POLICY "Teachers manage grades" ON grades
 FOR ALL USING (
-  public.has_role(auth.uid(), 'teacher') OR 
+  public.has_role(auth.uid(), 'teacher') OR
   public.has_role(auth.uid(), 'exam_officer') OR
   public.has_role(auth.uid(), 'admin')
 );
@@ -5515,7 +5515,7 @@ FOR SELECT USING (
 
 CREATE POLICY "Finance manages invoices" ON invoices
 FOR ALL USING (
-  public.has_role(auth.uid(), 'finance') OR 
+  public.has_role(auth.uid(), 'finance') OR
   public.has_role(auth.uid(), 'admin')
 );
 
@@ -5531,7 +5531,7 @@ FOR SELECT USING (
 
 CREATE POLICY "Finance manages payments" ON payments
 FOR ALL USING (
-  public.has_role(auth.uid(), 'finance') OR 
+  public.has_role(auth.uid(), 'finance') OR
   public.has_role(auth.uid(), 'admin')
 );
 
@@ -5605,8 +5605,8 @@ FOR SELECT USING (
 
 CREATE POLICY "Teachers manage courses" ON courses
 FOR ALL USING (
-  public.has_role(auth.uid(), 'teacher') OR 
-  public.has_role(auth.uid(), 'admin') OR 
+  public.has_role(auth.uid(), 'teacher') OR
+  public.has_role(auth.uid(), 'admin') OR
   public.has_role(auth.uid(), 'principal')
 );
 
@@ -5631,8 +5631,8 @@ FOR SELECT USING (
 
 CREATE POLICY "Staff view enrollments" ON enrollments
 FOR SELECT USING (
-  public.has_role(auth.uid(), 'teacher') OR 
-  public.has_role(auth.uid(), 'admin') OR 
+  public.has_role(auth.uid(), 'teacher') OR
+  public.has_role(auth.uid(), 'admin') OR
   public.has_role(auth.uid(), 'principal')
 );
 
@@ -5652,22 +5652,22 @@ FOR ALL USING (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(
 -- Assessments: Teachers and exam officers manage
 CREATE POLICY "Staff view assessments" ON assessments
 FOR SELECT USING (
-  public.has_role(auth.uid(), 'teacher') OR 
-  public.has_role(auth.uid(), 'exam_officer') OR 
+  public.has_role(auth.uid(), 'teacher') OR
+  public.has_role(auth.uid(), 'exam_officer') OR
   public.has_role(auth.uid(), 'admin')
 );
 
 CREATE POLICY "Teachers manage assessments" ON assessments
 FOR ALL USING (
-  public.has_role(auth.uid(), 'teacher') OR 
-  public.has_role(auth.uid(), 'exam_officer') OR 
+  public.has_role(auth.uid(), 'teacher') OR
+  public.has_role(auth.uid(), 'exam_officer') OR
   public.has_role(auth.uid(), 'admin')
 );
 
 -- Grade Audits: Exam officers and admins view
 CREATE POLICY "Exam officers view grade audits" ON grade_audits
 FOR SELECT USING (
-  public.has_role(auth.uid(), 'exam_officer') OR 
+  public.has_role(auth.uid(), 'exam_officer') OR
   public.has_role(auth.uid(), 'admin')
 );
 
@@ -5680,7 +5680,7 @@ FOR SELECT USING (tenant_id = public.get_user_tenant(auth.uid()));
 
 CREATE POLICY "Finance manage fee profiles" ON fee_profiles
 FOR ALL USING (
-  public.has_role(auth.uid(), 'finance') OR 
+  public.has_role(auth.uid(), 'finance') OR
   public.has_role(auth.uid(), 'admin')
 );
 
@@ -5696,13 +5696,13 @@ FOR SELECT USING (
 
 CREATE POLICY "Finance view invoice items" ON invoice_items
 FOR SELECT USING (
-  public.has_role(auth.uid(), 'finance') OR 
+  public.has_role(auth.uid(), 'finance') OR
   public.has_role(auth.uid(), 'admin')
 );
 
 CREATE POLICY "Finance manage invoice items" ON invoice_items
 FOR ALL USING (
-  public.has_role(auth.uid(), 'finance') OR 
+  public.has_role(auth.uid(), 'finance') OR
   public.has_role(auth.uid(), 'admin')
 );
 
@@ -5720,26 +5720,26 @@ FOR SELECT USING (
 
 CREATE POLICY "Finance view receipts" ON receipts
 FOR SELECT USING (
-  public.has_role(auth.uid(), 'finance') OR 
+  public.has_role(auth.uid(), 'finance') OR
   public.has_role(auth.uid(), 'admin')
 );
 
 CREATE POLICY "Finance manage receipts" ON receipts
 FOR ALL USING (
-  public.has_role(auth.uid(), 'finance') OR 
+  public.has_role(auth.uid(), 'finance') OR
   public.has_role(auth.uid(), 'admin')
 );
 
 -- Attendance Sessions: Teachers manage
 CREATE POLICY "Staff view attendance sessions" ON attendance_sessions
 FOR SELECT USING (
-  public.has_role(auth.uid(), 'teacher') OR 
+  public.has_role(auth.uid(), 'teacher') OR
   public.has_role(auth.uid(), 'admin')
 );
 
 CREATE POLICY "Teachers manage attendance sessions" ON attendance_sessions
 FOR ALL USING (
-  public.has_role(auth.uid(), 'teacher') OR 
+  public.has_role(auth.uid(), 'teacher') OR
   public.has_role(auth.uid(), 'admin')
 );
 
@@ -5751,21 +5751,21 @@ FOR SELECT USING (
 
 CREATE POLICY "Staff view attendance records" ON attendance_records
 FOR SELECT USING (
-  public.has_role(auth.uid(), 'teacher') OR 
+  public.has_role(auth.uid(), 'teacher') OR
   public.has_role(auth.uid(), 'admin')
 );
 
 CREATE POLICY "Teachers manage attendance records" ON attendance_records
 FOR ALL USING (
-  public.has_role(auth.uid(), 'teacher') OR 
+  public.has_role(auth.uid(), 'teacher') OR
   public.has_role(auth.uid(), 'admin')
 );
 
 -- Timetable Slots: Staff view, admins manage
 CREATE POLICY "Staff view timetable" ON timetable_slots
 FOR SELECT USING (
-  public.has_role(auth.uid(), 'teacher') OR 
-  public.has_role(auth.uid(), 'student') OR 
+  public.has_role(auth.uid(), 'teacher') OR
+  public.has_role(auth.uid(), 'student') OR
   public.has_role(auth.uid(), 'admin')
 );
 
@@ -5876,28 +5876,28 @@ DROP POLICY IF EXISTS "Admins manage tenants" ON public.tenants;
 DROP POLICY IF EXISTS "Users view own tenant" ON public.tenants;
 
 -- Owners can manage all tenants
-CREATE POLICY "Owners manage all tenants" 
-ON public.tenants 
-FOR ALL 
+CREATE POLICY "Owners manage all tenants"
+ON public.tenants
+FOR ALL
 USING (has_role(auth.uid(), 'owner'::app_role))
 WITH CHECK (has_role(auth.uid(), 'owner'::app_role));
 
 -- Admins view own tenant
-CREATE POLICY "Admins view own tenant" 
-ON public.tenants 
-FOR SELECT 
+CREATE POLICY "Admins view own tenant"
+ON public.tenants
+FOR SELECT
 USING (has_role(auth.uid(), 'admin'::app_role) AND id = get_user_tenant(auth.uid()));
 
 -- Users view own tenant
-CREATE POLICY "Users view own tenant" 
-ON public.tenants 
-FOR SELECT 
+CREATE POLICY "Users view own tenant"
+ON public.tenants
+FOR SELECT
 USING (id = get_user_tenant(auth.uid()));
 
 -- Update schools RLS for owner access
-CREATE POLICY "Owners manage all schools" 
-ON public.schools 
-FOR ALL 
+CREATE POLICY "Owners manage all schools"
+ON public.schools
+FOR ALL
 USING (has_role(auth.uid(), 'owner'::app_role))
 WITH CHECK (has_role(auth.uid(), 'owner'::app_role));
 
@@ -5953,7 +5953,7 @@ BEGIN
 
   -- Assign both owner and admin roles
   INSERT INTO public.user_roles (user_id, role, school_id)
-  VALUES 
+  VALUES
     (v_user_id, 'owner'::app_role, v_school_id),
     (v_user_id, 'admin'::app_role, v_school_id);
 
@@ -5995,14 +5995,14 @@ CREATE POLICY "Admins view feature flags" ON public.feature_flags
 
 -- 3. Add proper cascade delete for student profiles
 ALTER TABLE public.students DROP CONSTRAINT IF EXISTS students_profile_id_fkey;
-ALTER TABLE public.students 
-  ADD CONSTRAINT students_profile_id_fkey 
+ALTER TABLE public.students
+  ADD CONSTRAINT students_profile_id_fkey
   FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
 
 -- 4. Ensure user_roles has proper constraints
 ALTER TABLE public.user_roles DROP CONSTRAINT IF EXISTS user_roles_user_id_fkey;
-ALTER TABLE public.user_roles 
-  ADD CONSTRAINT user_roles_user_id_fkey 
+ALTER TABLE public.user_roles
+  ADD CONSTRAINT user_roles_user_id_fkey
   FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 
@@ -6125,7 +6125,7 @@ USING (tenant_id = get_user_tenant(auth.uid()));
 
 -- Insert default validation settings
 INSERT INTO public.system_settings (tenant_id, setting_key, setting_value)
-SELECT 
+SELECT
   t.id,
   'validation_rules',
   jsonb_build_object(
@@ -6152,14 +6152,14 @@ ON CONFLICT (tenant_id, setting_key) DO NOTHING;
 -- ============================================================================
 
 -- Step 1: Add missing roles to app_role enum (must be separate transaction)
-DO $$ 
+DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_enum WHERE enumlabel = 'vendor' AND enumtypid = 'app_role'::regtype) THEN
     ALTER TYPE app_role ADD VALUE 'vendor';
   END IF;
 END $$;
 
-DO $$ 
+DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_enum WHERE enumlabel = 'hod' AND enumtypid = 'app_role'::regtype) THEN
     ALTER TYPE app_role ADD VALUE 'hod';
@@ -6202,8 +6202,8 @@ CREATE TABLE public.principal_transfer_requests (
 CREATE INDEX idx_principal_transfer_tenant_status ON public.principal_transfer_requests(tenant_id, status);
 
 -- Enforce only one PENDING request per tenant
-CREATE UNIQUE INDEX uniq_pending_principal_request 
-ON public.principal_transfer_requests(tenant_id) 
+CREATE UNIQUE INDEX uniq_pending_principal_request
+ON public.principal_transfer_requests(tenant_id)
 WHERE status = 'PENDING';
 
 -- Enable RLS
@@ -6214,7 +6214,7 @@ CREATE POLICY "Admins view own tenant requests"
 ON public.principal_transfer_requests
 FOR SELECT
 USING (
-  has_role(auth.uid(), 'admin'::app_role) 
+  has_role(auth.uid(), 'admin'::app_role)
   AND tenant_id = get_user_tenant(auth.uid())
 );
 
@@ -6265,7 +6265,7 @@ EXECUTE FUNCTION public.update_updated_at_column();
 
 -- Fix search_path security warning for update_updated_at function
 CREATE OR REPLACE FUNCTION public.update_updated_at_column()
-RETURNS TRIGGER 
+RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
@@ -6323,7 +6323,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT 
+  SELECT
     i.id as invoice_id,
     i.student_id,
     p.tenant_id,
@@ -6356,15 +6356,15 @@ COMMENT ON FUNCTION get_overdue_invoices IS 'Returns invoices that are overdue b
 -- Insert notification templates for new features
 
 -- Principal Transfer Templates
-INSERT INTO notification_templates (tenant_id, name, channel, subject, body, variables) 
-SELECT 
+INSERT INTO notification_templates (tenant_id, name, channel, subject, body, variables)
+SELECT
   t.id,
   'principal_transfer_approved',
   'email',
   'You are now Principal of {{school_name}}',
   'Dear {{recipient_name}},
 
-You have been appointed as the new Principal of {{school_name}}. 
+You have been appointed as the new Principal of {{school_name}}.
 
 Your account is now active with full principal privileges. Please log in to access your dashboard and review the school operations.
 
@@ -6377,7 +6377,7 @@ FROM tenants t
 ON CONFLICT DO NOTHING;
 
 INSERT INTO notification_templates (tenant_id, name, channel, subject, body, variables)
-SELECT 
+SELECT
   t.id,
   'principal_transfer_demoted',
   'email',
@@ -6398,7 +6398,7 @@ ON CONFLICT DO NOTHING;
 
 -- Grade Release Templates
 INSERT INTO notification_templates (tenant_id, name, channel, subject, body, variables)
-SELECT 
+SELECT
   t.id,
   'grades_released',
   'sms',
@@ -6409,7 +6409,7 @@ FROM tenants t
 ON CONFLICT DO NOTHING;
 
 INSERT INTO notification_templates (tenant_id, name, channel, subject, body, variables)
-SELECT 
+SELECT
   t.id,
   'grades_released_email',
   'email',
@@ -6433,7 +6433,7 @@ ON CONFLICT DO NOTHING;
 
 -- Invoice Overdue Templates
 INSERT INTO notification_templates (tenant_id, name, channel, subject, body, variables)
-SELECT 
+SELECT
   t.id,
   'invoice_overdue_reminder',
   'email',
@@ -6457,7 +6457,7 @@ ON CONFLICT DO NOTHING;
 
 -- Assessment Rejection Template
 INSERT INTO notification_templates (tenant_id, name, channel, subject, body, variables)
-SELECT 
+SELECT
   t.id,
   'assessment_rejected',
   'email',
@@ -6555,7 +6555,7 @@ CREATE TABLE IF NOT EXISTS public.assessment_coverage (
   planned_assessments INTEGER NOT NULL DEFAULT 0,
   completed_assessments INTEGER NOT NULL DEFAULT 0,
   coverage_percentage NUMERIC GENERATED ALWAYS AS (
-    CASE WHEN planned_assessments > 0 
+    CASE WHEN planned_assessments > 0
     THEN (completed_assessments::NUMERIC / planned_assessments::NUMERIC * 100)
     ELSE 0 END
   ) STORED,
@@ -6568,7 +6568,7 @@ CREATE INDEX idx_assessment_coverage_dept ON public.assessment_coverage(departme
 CREATE INDEX idx_assessment_coverage_term ON public.assessment_coverage(term_id);
 
 -- Communication sandbox mode settings
-ALTER TABLE public.tenants 
+ALTER TABLE public.tenants
 ADD COLUMN IF NOT EXISTS communication_sandbox_mode BOOLEAN DEFAULT true,
 ADD COLUMN IF NOT EXISTS sandbox_approved_by UUID REFERENCES auth.users(id),
 ADD COLUMN IF NOT EXISTS sandbox_approved_at TIMESTAMP WITH TIME ZONE;
@@ -6603,13 +6603,13 @@ CREATE INDEX idx_offline_queue_tenant ON public.offline_sync_queue(tenant_id);
 
 -- Add grade workflow state to assessments
 ALTER TABLE public.assessments
-ADD COLUMN IF NOT EXISTS workflow_status TEXT DEFAULT 'draft' 
+ADD COLUMN IF NOT EXISTS workflow_status TEXT DEFAULT 'draft'
   CHECK (workflow_status IN ('draft', 'submitted', 'hod_verified', 'exam_verified', 'released'));
 
 -- Update existing assessments based on their status
-UPDATE public.assessments 
-SET workflow_status = 
-  CASE 
+UPDATE public.assessments
+SET workflow_status =
+  CASE
     WHEN released_at IS NOT NULL THEN 'released'
     WHEN exam_verified_at IS NOT NULL THEN 'exam_verified'
     WHEN hod_verified_at IS NOT NULL THEN 'hod_verified'
@@ -6626,7 +6626,7 @@ ALTER TABLE public.offline_sync_queue ENABLE ROW LEVEL SECURITY;
 -- Mean score cache policies
 CREATE POLICY "Staff view mean scores" ON public.mean_score_cache
   FOR SELECT USING (
-    has_role(auth.uid(), 'teacher'::app_role) OR 
+    has_role(auth.uid(), 'teacher'::app_role) OR
     has_role(auth.uid(), 'admin'::app_role) OR
     has_role(auth.uid(), 'principal'::app_role)
   );
@@ -6674,7 +6674,7 @@ CREATE TABLE IF NOT EXISTS public.user_sessions (
 );
 
 CREATE INDEX idx_user_sessions_user ON public.user_sessions(user_id);
-CREATE INDEX idx_user_sessions_active ON public.user_sessions(user_id, revoked_at) 
+CREATE INDEX idx_user_sessions_active ON public.user_sessions(user_id, revoked_at)
   WHERE revoked_at IS NULL;
 
 ALTER TABLE public.user_sessions ENABLE ROW LEVEL SECURITY;
@@ -6695,7 +6695,7 @@ AS $$
 BEGIN
   -- Compute department means
   INSERT INTO public.mean_score_cache (tenant_id, scope, scope_id, subject_code, term_id, mean_value)
-  SELECT 
+  SELECT
     d.tenant_id,
     'department'::TEXT,
     d.id,
@@ -6712,7 +6712,7 @@ BEGIN
 
   -- Compute class means
   INSERT INTO public.mean_score_cache (tenant_id, scope, scope_id, subject_code, term_id, mean_value)
-  SELECT 
+  SELECT
     cs.tenant_id,
     'class'::TEXT,
     cs.id,
@@ -6876,7 +6876,7 @@ CREATE POLICY "Staff view books" ON public.library_books
 
 CREATE POLICY "Librarians manage books" ON public.library_books
   FOR ALL USING (
-    has_role(auth.uid(), 'admin'::app_role) OR 
+    has_role(auth.uid(), 'admin'::app_role) OR
     has_role(auth.uid(), 'principal'::app_role)
   );
 
@@ -6895,7 +6895,7 @@ CREATE POLICY "Students view own transactions" ON public.library_transactions
 
 CREATE POLICY "Librarians manage transactions" ON public.library_transactions
   FOR ALL USING (
-    has_role(auth.uid(), 'admin'::app_role) OR 
+    has_role(auth.uid(), 'admin'::app_role) OR
     has_role(auth.uid(), 'principal'::app_role)
   );
 
@@ -6950,7 +6950,7 @@ CREATE TABLE public.organizations (
 );
 
 -- 3. MODIFY TENANTS TABLE (add org link + new fields)
-ALTER TABLE public.tenants 
+ALTER TABLE public.tenants
   ADD COLUMN IF NOT EXISTS organization_id UUID REFERENCES public.organizations(id) ON DELETE CASCADE,
   ADD COLUMN IF NOT EXISTS institution_level institution_level DEFAULT 'secondary'::institution_level,
   ADD COLUMN IF NOT EXISTS region TEXT DEFAULT 'af-south-1',
@@ -6958,7 +6958,7 @@ ALTER TABLE public.tenants
 
 -- Backfill: create default org for each existing tenant
 INSERT INTO public.organizations (name, currency, created_at)
-SELECT name, currency, created_at 
+SELECT name, currency, created_at
 FROM public.tenants
 WHERE organization_id IS NULL;
 
@@ -6966,12 +6966,12 @@ WHERE organization_id IS NULL;
 UPDATE public.tenants t
 SET organization_id = o.id
 FROM public.organizations o
-WHERE t.organization_id IS NULL 
-  AND t.name = o.name 
+WHERE t.organization_id IS NULL
+  AND t.name = o.name
   AND t.currency = o.currency;
 
 -- Now make organization_id required
-ALTER TABLE public.tenants 
+ALTER TABLE public.tenants
   ALTER COLUMN organization_id SET NOT NULL;
 
 -- 4. ORG-LEVEL USERS
@@ -7162,7 +7162,7 @@ CREATE POLICY "Org admins view own org"
 ON public.organizations FOR SELECT
 USING (
   id IN (
-    SELECT organization_id FROM public.org_users 
+    SELECT organization_id FROM public.org_users
     WHERE user_id = auth.uid()
   )
   OR id = (SELECT organization_id FROM public.tenants WHERE id = get_user_tenant(auth.uid()))
@@ -7179,7 +7179,7 @@ CREATE POLICY "Org admins view org users"
 ON public.org_users FOR SELECT
 USING (
   organization_id IN (
-    SELECT organization_id FROM public.org_users 
+    SELECT organization_id FROM public.org_users
     WHERE user_id = auth.uid()
   )
   OR has_role(auth.uid(), 'vendor'::app_role)
@@ -7203,7 +7203,7 @@ CREATE POLICY "Org admins view own plans"
 ON public.plan_instances FOR SELECT
 USING (
   organization_id IN (
-    SELECT organization_id FROM public.org_users 
+    SELECT organization_id FROM public.org_users
     WHERE user_id = auth.uid()
   )
   OR tenant_id = get_user_tenant(auth.uid())
@@ -7246,7 +7246,7 @@ CREATE POLICY "Org billing views invoices"
 ON public.subscription_invoices FOR SELECT
 USING (
   organization_id IN (
-    SELECT organization_id FROM public.org_users 
+    SELECT organization_id FROM public.org_users
     WHERE user_id = auth.uid() AND role = 'org_billing'::org_role
   )
   OR has_role(auth.uid(), 'vendor'::app_role)
@@ -7258,7 +7258,7 @@ USING (
   invoice_id IN (
     SELECT id FROM public.subscription_invoices
     WHERE organization_id IN (
-      SELECT organization_id FROM public.org_users 
+      SELECT organization_id FROM public.org_users
       WHERE user_id = auth.uid()
     )
   )
@@ -7307,7 +7307,7 @@ USING (has_role(auth.uid(), 'vendor'::app_role));
 CREATE POLICY "Everyone views active pricing"
 ON public.pricing_rules FOR SELECT
 USING (
-  effective_date <= CURRENT_DATE 
+  effective_date <= CURRENT_DATE
   AND (end_date IS NULL OR end_date >= CURRENT_DATE)
 );
 
@@ -7325,7 +7325,7 @@ USING (tenant_id = get_user_tenant(auth.uid()) OR has_role(auth.uid(), 'vendor':
 CREATE POLICY "Tenants cancel pending requests"
 ON public.upgrade_requests FOR UPDATE
 USING (
-  tenant_id = get_user_tenant(auth.uid()) 
+  tenant_id = get_user_tenant(auth.uid())
   AND status = 'pending'::request_status
   AND requested_by = auth.uid()
 )
@@ -7400,7 +7400,7 @@ CREATE INDEX idx_upgrade_requests_tenant_status ON public.upgrade_requests(tenan
 -- =====================================================
 
 INSERT INTO public.plan_templates (name, version, status, features, parameters, pricing) VALUES
-('Free', 1, 'active', 
+('Free', 1, 'active',
  '{"core_sis": true, "basic_exams": true, "basic_library": true, "email_comms": true}'::jsonb,
  '{"max_seats": 200, "institution_level": "primary", "storage_gb": 5, "sms_quota": 0}'::jsonb,
  '{"base_monthly": 0, "base_annual": 0}'::jsonb
@@ -7459,7 +7459,7 @@ INSERT INTO public.feature_catalog (key, name, description, feature_type, base_p
 -- =====================================================
 
 INSERT INTO public.parameter_catalog (key, name, description, unit, pricing_tiers) VALUES
-('max_seats', 'Student Seats', 'Maximum number of active students', 'seats', 
+('max_seats', 'Student Seats', 'Maximum number of active students', 'seats',
  '[{"min": 0, "max": 200, "price_per_unit": 0}, {"min": 201, "max": 500, "price_per_unit": 10}, {"min": 501, "max": 2000, "price_per_unit": 8}, {"min": 2001, "max": 10000, "price_per_unit": 6}, {"min": 10001, "max": 999999, "price_per_unit": 4}]'::jsonb
 ),
 ('storage_gb', 'Storage', 'File storage capacity', 'GB',
@@ -7492,15 +7492,15 @@ INSERT INTO public.addon_catalog (key, name, description, unit, price) VALUES
 -- =====================================================
 
 INSERT INTO public.pricing_rules (rule_type, name, config, effective_date) VALUES
-('multi_school', 'Multi-School Discount Tiers', 
+('multi_school', 'Multi-School Discount Tiers',
  '{"tiers": [{"min_schools": 2, "max_schools": 4, "discount_pct": 5}, {"min_schools": 5, "max_schools": 9, "discount_pct": 10}, {"min_schools": 10, "max_schools": 999, "discount_pct": 15}], "applies_to": "seat_component"}'::jsonb,
  CURRENT_DATE
 ),
-('annual_prepay', 'Annual Prepayment Discount', 
+('annual_prepay', 'Annual Prepayment Discount',
  '{"discount_pct": 15, "applies_to": "total"}'::jsonb,
  CURRENT_DATE
 ),
-('institution_multiplier', 'Institution Level Multipliers', 
+('institution_multiplier', 'Institution Level Multipliers',
  '{"primary": 1.00, "secondary": 1.05, "tvet": 1.10, "university": 1.20}'::jsonb,
  CURRENT_DATE
 );
@@ -7521,7 +7521,7 @@ INSERT INTO public.plan_builder_catalog (section_name, display_order, feature_ke
 -- ADD VENDOR ROLE TO ENUM IF NOT EXISTS
 -- =====================================================
 
-DO $$ 
+DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_enum e ON t.oid = e.enumtypid WHERE t.typname = 'app_role' AND e.enumlabel = 'vendor') THEN
     ALTER TYPE app_role ADD VALUE 'vendor';
@@ -7596,7 +7596,7 @@ CREATE POLICY "Finance manage reminders"
   ON public.reminder_schedule
   FOR ALL
   USING (
-    has_role(auth.uid(), 'finance'::app_role) OR 
+    has_role(auth.uid(), 'finance'::app_role) OR
     has_role(auth.uid(), 'admin'::app_role)
   );
 
@@ -7630,7 +7630,7 @@ CREATE POLICY "Admins manage grade scales"
   ON public.grade_scale_settings
   FOR ALL
   USING (
-    has_role(auth.uid(), 'admin'::app_role) OR 
+    has_role(auth.uid(), 'admin'::app_role) OR
     has_role(auth.uid(), 'principal'::app_role) OR
     has_role(auth.uid(), 'exam_officer'::app_role)
   );
@@ -7793,7 +7793,7 @@ CREATE POLICY "Vendors manage country presets"
 -- Seed country presets for 10 African countries
 INSERT INTO public.country_presets (id, name, currency, education, formats, messaging) VALUES
 -- Kenya
-('KE', 'Kenya', 
+('KE', 'Kenya',
 '{"code": "KES", "symbol": "KSh", "decimals": 2, "format": "1,234.56"}'::jsonb,
 '{"levels": [{"key": "primary", "label": "Primary School", "gradeSystem": [{"grade": "A", "points": 12, "maxScore": 100, "minScore": 80}, {"grade": "A-", "points": 11, "maxScore": 79, "minScore": 75}, {"grade": "B+", "points": 10, "maxScore": 74, "minScore": 70}, {"grade": "B", "points": 9, "maxScore": 69, "minScore": 65}, {"grade": "B-", "points": 8, "maxScore": 64, "minScore": 60}, {"grade": "C+", "points": 7, "maxScore": 59, "minScore": 55}, {"grade": "C", "points": 6, "maxScore": 54, "minScore": 50}, {"grade": "C-", "points": 5, "maxScore": 49, "minScore": 45}, {"grade": "D+", "points": 4, "maxScore": 44, "minScore": 40}, {"grade": "D", "points": 3, "maxScore": 39, "minScore": 35}, {"grade": "D-", "points": 2, "maxScore": 34, "minScore": 30}, {"grade": "E", "points": 1, "maxScore": 29, "minScore": 0}]}, {"key": "secondary", "label": "Secondary School (Form 1-4)", "gradeSystem": [{"grade": "A", "points": 12, "maxScore": 100, "minScore": 80}, {"grade": "A-", "points": 11, "maxScore": 79, "minScore": 75}, {"grade": "B+", "points": 10, "maxScore": 74, "minScore": 70}, {"grade": "B", "points": 9, "maxScore": 69, "minScore": 65}, {"grade": "B-", "points": 8, "maxScore": 64, "minScore": 60}, {"grade": "C+", "points": 7, "maxScore": 59, "minScore": 55}, {"grade": "C", "points": 6, "maxScore": 54, "minScore": 50}, {"grade": "C-", "points": 5, "maxScore": 49, "minScore": 45}, {"grade": "D+", "points": 4, "maxScore": 44, "minScore": 40}, {"grade": "D", "points": 3, "maxScore": 39, "minScore": 35}, {"grade": "D-", "points": 2, "maxScore": 34, "minScore": 30}, {"grade": "E", "points": 1, "maxScore": 29, "minScore": 0}]}], "examBoards": [{"name": "Kenya National Examinations Council", "acronym": "KNEC", "website": "https://www.knec.ac.ke"}], "defaultCalendar": {"terms": [{"end": "03-31", "name": "Term 1", "start": "01-04"}, {"end": "08-15", "name": "Term 2", "start": "05-01"}, {"end": "11-30", "name": "Term 3", "start": "09-01"}], "yearEnd": "11-30", "yearStart": "01-04"}}'::jsonb,
 '{"date": "DD/MM/YYYY", "time": "12h", "phone": "+254XXXXXXXXX"}'::jsonb,
@@ -7806,7 +7806,7 @@ INSERT INTO public.country_presets (id, name, currency, education, formats, mess
 '{"date": "DD/MM/YYYY", "time": "12h", "phone": "+234XXXXXXXXXX"}'::jsonb,
 '{"providers": ["MTN Nigeria", "Glo", "Airtel Nigeria", "9mobile"], "smsConstraints": "https://docs.schoolhub.africa/messaging/nigeria-sms", "whatsappGuidelines": "https://docs.schoolhub.africa/messaging/nigeria-whatsapp"}'::jsonb),
 
--- Ghana  
+-- Ghana
 ('GH', 'Ghana',
 '{"code": "GHS", "symbol": "GH₵", "decimals": 2, "format": "1,234.56"}'::jsonb,
 '{"levels": [{"key": "primary", "label": "Primary School", "gradeSystem": [{"grade": "1", "points": 5, "maxScore": 100, "minScore": 80, "description": "Highest"}, {"grade": "2", "points": 4, "maxScore": 79, "minScore": 70, "description": "Higher"}, {"grade": "3", "points": 3, "maxScore": 69, "minScore": 60, "description": "High"}, {"grade": "4", "points": 2, "maxScore": 59, "minScore": 55, "description": "High Average"}, {"grade": "5", "points": 1, "maxScore": 54, "minScore": 50, "description": "Average"}, {"grade": "6", "points": 0, "maxScore": 49, "minScore": 45, "description": "Low Average"}, {"grade": "7", "points": 0, "maxScore": 44, "minScore": 40, "description": "Low"}, {"grade": "8", "points": 0, "maxScore": 39, "minScore": 35, "description": "Lower"}, {"grade": "9", "points": 0, "maxScore": 34, "minScore": 0, "description": "Lowest"}]}, {"key": "jhs", "label": "Junior High School (JHS 1-3)", "gradeSystem": [{"grade": "A1", "points": 9, "maxScore": 100, "minScore": 80}, {"grade": "B2", "points": 8, "maxScore": 79, "minScore": 70}, {"grade": "B3", "points": 7, "maxScore": 69, "minScore": 65}, {"grade": "C4", "points": 6, "maxScore": 64, "minScore": 60}, {"grade": "C5", "points": 5, "maxScore": 59, "minScore": 55}, {"grade": "C6", "points": 4, "maxScore": 54, "minScore": 50}, {"grade": "D7", "points": 3, "maxScore": 49, "minScore": 45}, {"grade": "E8", "points": 2, "maxScore": 44, "minScore": 40}, {"grade": "F9", "points": 1, "maxScore": 39, "minScore": 0}]}, {"key": "shs", "label": "Senior High School (SHS 1-3)", "gradeSystem": [{"grade": "A1", "points": 9, "maxScore": 100, "minScore": 80}, {"grade": "B2", "points": 8, "maxScore": 79, "minScore": 70}, {"grade": "B3", "points": 7, "maxScore": 69, "minScore": 65}, {"grade": "C4", "points": 6, "maxScore": 64, "minScore": 60}, {"grade": "C5", "points": 5, "maxScore": 59, "minScore": 55}, {"grade": "C6", "points": 4, "maxScore": 54, "minScore": 50}, {"grade": "D7", "points": 3, "maxScore": 49, "minScore": 45}, {"grade": "E8", "points": 2, "maxScore": 44, "minScore": 40}, {"grade": "F9", "points": 1, "maxScore": 39, "minScore": 0}]}], "examBoards": [{"name": "West African Examinations Council", "acronym": "WAEC", "website": "https://www.waecgh.org"}], "defaultCalendar": {"terms": [{"end": "12-20", "name": "First Term", "start": "09-01"}, {"end": "04-10", "name": "Second Term", "start": "01-10"}, {"end": "07-31", "name": "Third Term", "start": "04-25"}], "yearEnd": "07-31", "yearStart": "09-01"}}'::jsonb,
@@ -7882,7 +7882,7 @@ ON CONFLICT (id) DO NOTHING;
 -- ============================================================================
 
 -- Add country_preset_id reference to tenants table
-ALTER TABLE tenants 
+ALTER TABLE tenants
 ADD COLUMN IF NOT EXISTS country_preset_id text REFERENCES country_presets(id);
 
 
@@ -8086,7 +8086,7 @@ BEGIN
 
   -- Assign both owner and admin roles
   INSERT INTO public.user_roles (user_id, role, school_id)
-  VALUES 
+  VALUES
     (v_user_id, 'owner'::app_role, v_school_id),
     (v_user_id, 'admin'::app_role, v_school_id);
 
@@ -8212,7 +8212,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $function$
-  SELECT 
+  SELECT
     i.id as invoice_id,
     i.student_id,
     p.tenant_id,
@@ -8244,7 +8244,7 @@ AS $function$
 BEGIN
   -- Compute department means
   INSERT INTO public.mean_score_cache (tenant_id, scope, scope_id, subject_code, term_id, mean_value)
-  SELECT 
+  SELECT
     d.tenant_id,
     'department'::TEXT,
     d.id,
@@ -8261,7 +8261,7 @@ BEGIN
 
   -- Compute class means
   INSERT INTO public.mean_score_cache (tenant_id, scope, scope_id, subject_code, term_id, mean_value)
-  SELECT 
+  SELECT
     cs.tenant_id,
     'class'::TEXT,
     cs.id,
@@ -8345,7 +8345,7 @@ CREATE INDEX IF NOT EXISTS idx_profiles_tenant_id ON profiles(tenant_id);
 CREATE INDEX IF NOT EXISTS idx_profiles_school_id ON profiles(school_id);
 
 -- Add unique constraint for payment reference (drop first if exists)
-DO $$ 
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint WHERE conname = 'payments_payment_reference_unique'
@@ -8355,14 +8355,14 @@ BEGIN
 END $$;
 
 -- Add check constraints for positive amounts
-DO $$ 
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint WHERE conname = 'payments_amount_positive'
   ) THEN
     ALTER TABLE payments ADD CONSTRAINT payments_amount_positive CHECK (amount > 0);
   END IF;
-  
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint WHERE conname = 'invoices_total_amount_positive'
   ) THEN
@@ -8386,9 +8386,9 @@ FROM public.profiles p
 WHERE ur.user_id = p.id AND ur.tenant_id IS NULL;
 
 -- Make tenant_id NOT NULL and add foreign key
-ALTER TABLE public.user_roles 
+ALTER TABLE public.user_roles
   ALTER COLUMN tenant_id SET NOT NULL,
-  ADD CONSTRAINT user_roles_tenant_id_fkey 
+  ADD CONSTRAINT user_roles_tenant_id_fkey
     FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
 
 -- Add created_by column
@@ -8417,7 +8417,7 @@ ON public.user_roles
 FOR SELECT
 TO authenticated
 USING (
-  tenant_id = get_user_tenant(auth.uid()) 
+  tenant_id = get_user_tenant(auth.uid())
   AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'owner'::app_role))
 );
 
@@ -8426,11 +8426,11 @@ ON public.user_roles
 FOR ALL
 TO authenticated
 USING (
-  tenant_id = get_user_tenant(auth.uid()) 
+  tenant_id = get_user_tenant(auth.uid())
   AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'owner'::app_role))
 )
 WITH CHECK (
-  tenant_id = get_user_tenant(auth.uid()) 
+  tenant_id = get_user_tenant(auth.uid())
   AND (has_role(auth.uid(), 'admin'::app_role) OR has_role(auth.uid(), 'owner'::app_role))
 );
 
@@ -8546,10 +8546,10 @@ BEGIN
   END IF;
 
   -- Verify PIN and DOB
-  IF v_pin_hash IS NOT NULL AND 
+  IF v_pin_hash IS NOT NULL AND
      crypt(p_pin, v_pin_hash) = v_pin_hash AND
      EXISTS(SELECT 1 FROM profiles WHERE id = (SELECT profile_id FROM students WHERE id = v_student_id) AND date_of_birth = p_date_of_birth) THEN
-    
+
     -- Reset failed attempts on success
     UPDATE student_pin_verification
     SET failed_attempts = 0,
@@ -8561,14 +8561,14 @@ BEGIN
   ELSE
     -- Increment failed attempts
     v_failed_attempts := COALESCE(v_failed_attempts, 0) + 1;
-    
+
     IF v_failed_attempts >= 5 THEN
       -- Lock account for 15 minutes
       UPDATE student_pin_verification
       SET failed_attempts = v_failed_attempts,
           locked_until = now() + interval '15 minutes'
       WHERE student_id = v_student_id;
-      
+
       RETURN jsonb_build_object(
         'success', false,
         'error', 'Too many failed attempts. Account locked for 15 minutes',
@@ -8578,7 +8578,7 @@ BEGIN
       UPDATE student_pin_verification
       SET failed_attempts = v_failed_attempts
       WHERE student_id = v_student_id;
-      
+
       RETURN jsonb_build_object(
         'success', false,
         'error', 'Invalid PIN or date of birth',
@@ -8599,35 +8599,35 @@ CREATE INDEX IF NOT EXISTS idx_activities_user_created ON public.activities(user
 CREATE INDEX IF NOT EXISTS idx_notifications_recipient_status ON public.notifications(recipient_id, status);
 
 -- 4. Add missing foreign key constraints with proper ON DELETE actions (DATA-001)
-DO $$ 
+DO $$
 BEGIN
   -- assessments -> courses (SET NULL to preserve historical data)
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.table_constraints 
+    SELECT 1 FROM information_schema.table_constraints
     WHERE constraint_name = 'assessments_course_id_fkey'
   ) THEN
-    ALTER TABLE public.assessments 
-    ADD CONSTRAINT assessments_course_id_fkey 
+    ALTER TABLE public.assessments
+    ADD CONSTRAINT assessments_course_id_fkey
     FOREIGN KEY (course_id) REFERENCES public.courses(id) ON DELETE SET NULL;
   END IF;
 
   -- assessments -> class_sections
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.table_constraints 
+    SELECT 1 FROM information_schema.table_constraints
     WHERE constraint_name = 'assessments_class_section_id_fkey'
   ) THEN
-    ALTER TABLE public.assessments 
-    ADD CONSTRAINT assessments_class_section_id_fkey 
+    ALTER TABLE public.assessments
+    ADD CONSTRAINT assessments_class_section_id_fkey
     FOREIGN KEY (class_section_id) REFERENCES public.class_sections(id) ON DELETE CASCADE;
   END IF;
 
   -- assessments -> academic_years (via term_id)
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.table_constraints 
+    SELECT 1 FROM information_schema.table_constraints
     WHERE constraint_name = 'assessments_term_id_fkey'
   ) THEN
-    ALTER TABLE public.assessments 
-    ADD CONSTRAINT assessments_term_id_fkey 
+    ALTER TABLE public.assessments
+    ADD CONSTRAINT assessments_term_id_fkey
     FOREIGN KEY (term_id) REFERENCES public.academic_years(id) ON DELETE CASCADE;
   END IF;
 END $$;
@@ -8651,7 +8651,7 @@ CREATE TRIGGER update_student_pin_verification_updated_at
 -- ============================================================================
 
 -- Add missing columns to subscription_invoices
-ALTER TABLE public.subscription_invoices 
+ALTER TABLE public.subscription_invoices
   ADD COLUMN IF NOT EXISTS tenant_id UUID REFERENCES public.tenants(id),
   ADD COLUMN IF NOT EXISTS plan_instance_id UUID REFERENCES public.plan_instances(id),
   ADD COLUMN IF NOT EXISTS subtotal NUMERIC DEFAULT 0,
@@ -8677,7 +8677,7 @@ CREATE TABLE IF NOT EXISTS public.subscription_payments (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Create billing_history table  
+-- Create billing_history table
 CREATE TABLE IF NOT EXISTS public.billing_history (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id UUID REFERENCES public.tenants(id),
@@ -8713,7 +8713,7 @@ CREATE POLICY "Org admins view subscription payments"
   ON public.subscription_payments FOR SELECT
   USING (
     subscription_invoice_id IN (
-      SELECT id FROM public.subscription_invoices 
+      SELECT id FROM public.subscription_invoices
       WHERE organization_id IN (
         SELECT organization_id FROM public.org_users WHERE user_id = auth.uid()
       )
@@ -8834,7 +8834,7 @@ BEGIN
 
   -- Update invoice
   UPDATE invoices
-  SET 
+  SET
     paid_amount = v_new_paid,
     status = v_new_status,
     updated_at = now()
@@ -8890,7 +8890,7 @@ CREATE TABLE IF NOT EXISTS public.idempotency_keys (
 );
 
 -- Index for cleanup of expired keys
-CREATE INDEX IF NOT EXISTS idx_idempotency_keys_expires_at 
+CREATE INDEX IF NOT EXISTS idx_idempotency_keys_expires_at
   ON public.idempotency_keys(expires_at);
 
 -- Enable RLS
@@ -9034,16 +9034,16 @@ BEGIN
 
   -- Create tenant with organization_id
   INSERT INTO public.tenants (
-    name, 
-    organization_id, 
-    country_code, 
-    currency, 
+    name,
+    organization_id,
+    country_code,
+    currency,
     institution_level
   )
   VALUES (
-    p_school_name, 
-    v_organization_id, 
-    p_country_code, 
+    p_school_name,
+    v_organization_id,
+    p_country_code,
     p_currency,
     p_school_type::institution_level
   )
@@ -9064,7 +9064,7 @@ BEGIN
 
   -- Assign both owner and admin roles
   INSERT INTO public.user_roles (user_id, role, school_id)
-  VALUES 
+  VALUES
     (v_user_id, 'owner'::app_role, v_school_id),
     (v_user_id, 'admin'::app_role, v_school_id);
 
@@ -9084,30 +9084,30 @@ $$;
 CREATE TABLE IF NOT EXISTS public.communication_settings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id UUID NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  
+
   -- Direct communication settings
   allow_teacher_to_parents BOOLEAN DEFAULT true,
   allow_parents_to_teachers BOOLEAN DEFAULT true,
   require_principal_approval BOOLEAN DEFAULT false,
   allow_parent_to_parent BOOLEAN DEFAULT false,
-  
+
   -- Student communication (varies by institution level)
   allow_student_messaging BOOLEAN DEFAULT false,
-  
+
   -- Department communication
   allow_cross_department_communication BOOLEAN DEFAULT true,
-  
+
   -- Broadcasting
   principal_can_broadcast BOOLEAN DEFAULT true,
   hod_can_broadcast_department BOOLEAN DEFAULT true,
-  
+
   -- Approval workflows
   require_approval_for_mass_messages BOOLEAN DEFAULT true,
   approval_threshold INTEGER DEFAULT 50, -- messages to more than X people need approval
-  
+
   created_at TIMESTAMPTZ DEFAULT now(),
   updated_at TIMESTAMPTZ DEFAULT now(),
-  
+
   UNIQUE(tenant_id)
 );
 
@@ -9115,24 +9115,24 @@ CREATE TABLE IF NOT EXISTS public.communication_settings (
 CREATE TABLE IF NOT EXISTS public.communication_permissions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id UUID NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  
+
   -- Who can send
   sender_role app_role NOT NULL,
-  
+
   -- Who can receive
   recipient_role app_role NOT NULL,
-  
+
   -- Permission settings
   can_send_direct BOOLEAN DEFAULT false,
   can_send_bulk BOOLEAN DEFAULT false,
   requires_approval BOOLEAN DEFAULT false,
-  
+
   -- Scope restrictions
   scope_restriction TEXT, -- 'department', 'class', 'own_students', 'own_class', NULL for unrestricted
-  
+
   created_at TIMESTAMPTZ DEFAULT now(),
   updated_at TIMESTAMPTZ DEFAULT now(),
-  
+
   UNIQUE(tenant_id, sender_role, recipient_role)
 );
 
@@ -9140,20 +9140,20 @@ CREATE TABLE IF NOT EXISTS public.communication_permissions (
 CREATE TABLE IF NOT EXISTS public.message_approvals (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id UUID NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  
+
   message_id UUID NOT NULL REFERENCES public.notifications(id) ON DELETE CASCADE,
   requested_by UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  
+
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
   reviewed_by UUID REFERENCES public.profiles(id),
   reviewed_at TIMESTAMPTZ,
   rejection_reason TEXT,
-  
+
   recipient_count INTEGER NOT NULL,
   message_preview TEXT,
-  
+
   created_at TIMESTAMPTZ DEFAULT now(),
-  
+
   UNIQUE(message_id)
 );
 
@@ -9167,7 +9167,7 @@ CREATE POLICY "Admins manage communication settings"
   ON public.communication_settings
   FOR ALL
   USING (
-    has_role(auth.uid(), 'admin'::app_role) OR 
+    has_role(auth.uid(), 'admin'::app_role) OR
     has_role(auth.uid(), 'owner'::app_role) OR
     has_role(auth.uid(), 'principal'::app_role)
   );
@@ -9182,7 +9182,7 @@ CREATE POLICY "Admins manage communication permissions"
   ON public.communication_permissions
   FOR ALL
   USING (
-    has_role(auth.uid(), 'admin'::app_role) OR 
+    has_role(auth.uid(), 'admin'::app_role) OR
     has_role(auth.uid(), 'owner'::app_role) OR
     has_role(auth.uid(), 'principal'::app_role)
   );
@@ -9207,7 +9207,7 @@ CREATE POLICY "Admins manage approvals"
   ON public.message_approvals
   FOR ALL
   USING (
-    has_role(auth.uid(), 'admin'::app_role) OR 
+    has_role(auth.uid(), 'admin'::app_role) OR
     has_role(auth.uid(), 'principal'::app_role)
   );
 
@@ -9231,15 +9231,15 @@ BEGIN
   SELECT tenant_id INTO v_tenant_id
   FROM profiles
   WHERE id = p_sender_id;
-  
+
   SELECT ARRAY_AGG(role) INTO v_sender_roles
   FROM user_roles
   WHERE user_id = p_sender_id;
-  
+
   -- Check permissions for each sender role
   FOR i IN 1..array_length(v_sender_roles, 1) LOOP
-    SELECT 
-      CASE 
+    SELECT
+      CASE
         WHEN p_is_bulk THEN can_send_bulk
         ELSE can_send_direct
       END INTO v_can_send
@@ -9247,12 +9247,12 @@ BEGIN
     WHERE tenant_id = v_tenant_id
       AND sender_role = v_sender_roles[i]
       AND recipient_role = p_recipient_role;
-    
+
     IF v_can_send THEN
       RETURN true;
     END IF;
   END LOOP;
-  
+
   RETURN false;
 END;
 $$;
@@ -9269,10 +9269,10 @@ BEGIN
   INSERT INTO communication_settings (tenant_id)
   VALUES (p_tenant_id)
   ON CONFLICT (tenant_id) DO NOTHING;
-  
+
   -- Principal/Admin to everyone
   INSERT INTO communication_permissions (tenant_id, sender_role, recipient_role, can_send_direct, can_send_bulk)
-  VALUES 
+  VALUES
     (p_tenant_id, 'principal', 'teacher', true, true),
     (p_tenant_id, 'principal', 'parent', true, true),
     (p_tenant_id, 'principal', 'student', true, true),
@@ -9280,23 +9280,23 @@ BEGIN
     (p_tenant_id, 'admin', 'parent', true, true),
     (p_tenant_id, 'admin', 'student', true, true)
   ON CONFLICT (tenant_id, sender_role, recipient_role) DO NOTHING;
-  
+
   -- Teachers to their students and parents
   INSERT INTO communication_permissions (tenant_id, sender_role, recipient_role, can_send_direct, can_send_bulk, scope_restriction)
-  VALUES 
+  VALUES
     (p_tenant_id, 'teacher', 'student', true, true, 'own_students'),
     (p_tenant_id, 'teacher', 'parent', true, true, 'own_students')
   ON CONFLICT (tenant_id, sender_role, recipient_role) DO NOTHING;
-  
+
   -- HOD to teachers in department
   INSERT INTO communication_permissions (tenant_id, sender_role, recipient_role, can_send_direct, can_send_bulk, scope_restriction)
-  VALUES 
+  VALUES
     (p_tenant_id, 'hod', 'teacher', true, true, 'department')
   ON CONFLICT (tenant_id, sender_role, recipient_role) DO NOTHING;
-  
+
   -- Parents to class teacher and principal (requires settings check)
   INSERT INTO communication_permissions (tenant_id, sender_role, recipient_role, can_send_direct, can_send_bulk)
-  VALUES 
+  VALUES
     (p_tenant_id, 'parent', 'teacher', true, false),
     (p_tenant_id, 'parent', 'principal', true, false)
   ON CONFLICT (tenant_id, sender_role, recipient_role) DO NOTHING;
@@ -9400,7 +9400,7 @@ CREATE POLICY "Students can view published materials for their classes"
   USING (
     is_published = true AND
     class_section_id IN (
-      SELECT class_section_id FROM enrollments 
+      SELECT class_section_id FROM enrollments
       WHERE student_id IN (
         SELECT id FROM students WHERE profile_id = auth.uid()
       )
@@ -9438,10 +9438,10 @@ CREATE POLICY "Students can download published materials"
   USING (
     bucket_id = 'course-materials' AND
     name IN (
-      SELECT file_path FROM course_materials 
+      SELECT file_path FROM course_materials
       WHERE is_published = true AND
       class_section_id IN (
-        SELECT class_section_id FROM enrollments 
+        SELECT class_section_id FROM enrollments
         WHERE student_id IN (
           SELECT id FROM students WHERE profile_id = auth.uid()
         )
@@ -9561,7 +9561,7 @@ CREATE INDEX idx_calendar_events_class ON calendar_events(class_section_id);
 
 -- Insert default public holidays for Kenya (example)
 INSERT INTO public.calendar_events (tenant_id, title, event_type, start_date, end_date, is_public_holiday, country_code, color)
-SELECT 
+SELECT
   t.id,
   'New Year''s Day',
   'holiday',
@@ -9576,7 +9576,7 @@ ON CONFLICT DO NOTHING;
 
 -- Common Kenyan holidays for 2025
 INSERT INTO public.calendar_events (tenant_id, title, event_type, start_date, end_date, is_public_holiday, country_code, color)
-SELECT 
+SELECT
   t.id,
   holiday.title,
   'holiday',
@@ -9587,7 +9587,7 @@ SELECT
   '#EF4444'
 FROM tenants t
 CROSS JOIN (
-  VALUES 
+  VALUES
     ('Good Friday', '2025-04-18'),
     ('Easter Monday', '2025-04-21'),
     ('Labour Day', '2025-05-01'),
@@ -9716,7 +9716,7 @@ BEGIN
     EXISTS (
       SELECT 1 FROM calendar_event_attendees ea
       INNER JOIN user_roles ur ON ur.user_id = p.id
-      WHERE ea.event_id = p_event_id 
+      WHERE ea.event_id = p_event_id
       AND ea.attendee_type = 'department'
       AND ea.department_id IS NOT NULL
     )
@@ -9739,8 +9739,8 @@ BEGIN
     -- Custom individual
     EXISTS (
       SELECT 1 FROM calendar_event_attendees ea
-      WHERE ea.event_id = p_event_id 
-      AND ea.attendee_type = 'custom' 
+      WHERE ea.event_id = p_event_id
+      AND ea.attendee_type = 'custom'
       AND ea.user_id = p.id
     )
   );
@@ -9798,7 +9798,7 @@ CREATE TABLE IF NOT EXISTS email_whitelist (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   expires_at TIMESTAMPTZ,
   CONSTRAINT valid_institutional_email CHECK (
-    user_type = 'parent' OR 
+    user_type = 'parent' OR
     (email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}$')
   )
 );
@@ -9840,20 +9840,20 @@ BEGIN
       'message', 'Parent emails do not require pre-approval'
     );
   END IF;
-  
+
   -- Check if email exists in whitelist
   SELECT * INTO v_whitelist_record
   FROM email_whitelist
   WHERE email = p_email
   AND user_type = p_user_type;
-  
+
   IF NOT FOUND THEN
     RETURN jsonb_build_object(
       'whitelisted', false,
       'message', 'This email has not been pre-approved by your institution. Contact your IT department.'
     );
   END IF;
-  
+
   -- Check if already used
   IF v_whitelist_record.used THEN
     RETURN jsonb_build_object(
@@ -9861,7 +9861,7 @@ BEGIN
       'message', 'This email has already been used to create an account'
     );
   END IF;
-  
+
   -- Check if expired
   IF v_whitelist_record.expires_at IS NOT NULL AND v_whitelist_record.expires_at < NOW() THEN
     RETURN jsonb_build_object(
@@ -9869,7 +9869,7 @@ BEGIN
       'message', 'This email invitation has expired. Request a new one from your IT department.'
     );
   END IF;
-  
+
   -- Email is valid and available
   RETURN jsonb_build_object(
     'whitelisted', true,
@@ -10145,13 +10145,13 @@ BEGIN
 
   -- Return entitlements with overrides applied
   RETURN QUERY
-  SELECT 
+  SELECT
     COALESCE(co.feature_key, pe.feature_key) as feature_key,
     COALESCE(co.override_value, pe.limit_value) as limit_value,
     COALESCE(co.is_enabled, pe.is_enabled) as is_enabled
   FROM plan_entitlements pe
-  LEFT JOIN contract_overrides co 
-    ON co.tenant_id = p_tenant_id 
+  LEFT JOIN contract_overrides co
+    ON co.tenant_id = p_tenant_id
     AND co.feature_key = pe.feature_key
     AND (co.expires_at IS NULL OR co.expires_at > now())
   WHERE pe.plan_tier = v_plan_tier;
@@ -10374,7 +10374,7 @@ CREATE POLICY "Admins view webhook deliveries"
   TO authenticated
   USING (
     webhook_endpoint_id IN (
-      SELECT id FROM public.webhook_endpoints 
+      SELECT id FROM public.webhook_endpoints
       WHERE tenant_id = get_user_tenant(auth.uid())
     )
   );
@@ -10437,7 +10437,7 @@ CREATE POLICY "Admins view workflow executions"
   TO authenticated
   USING (
     workflow_id IN (
-      SELECT id FROM public.automation_workflows 
+      SELECT id FROM public.automation_workflows
       WHERE tenant_id = get_user_tenant(auth.uid())
     )
   );
@@ -10759,26 +10759,26 @@ ALTER TABLE public.signup_intents ENABLE ROW LEVEL SECURITY;
 -- ============================================================================
 
 -- Add status column to signup_intents and update existing records
-DO $$ 
+DO $$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.columns 
-    WHERE table_schema = 'public' 
-    AND table_name = 'signup_intents' 
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+    AND table_name = 'signup_intents'
     AND column_name = 'status'
   ) THEN
     -- Add status column
-    ALTER TABLE public.signup_intents 
+    ALTER TABLE public.signup_intents
     ADD COLUMN status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'expired'));
-    
+
     -- Update existing records based on used column
-    UPDATE public.signup_intents 
-    SET status = CASE 
+    UPDATE public.signup_intents
+    SET status = CASE
       WHEN used = true THEN 'confirmed'
       WHEN expires_at < now() THEN 'expired'
       ELSE 'pending'
     END;
-    
+
     -- Drop the used column as it's now redundant
     ALTER TABLE public.signup_intents DROP COLUMN IF EXISTS used;
   END IF;
@@ -10809,7 +10809,7 @@ CREATE TABLE IF NOT EXISTS public.user_invitations (
 );
 
 -- Add password change tracking to profiles
-ALTER TABLE public.profiles 
+ALTER TABLE public.profiles
 ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN DEFAULT FALSE,
 ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ;
 
@@ -10842,7 +10842,7 @@ FOR ALL
 TO authenticated
 USING (
   tenant_id = get_user_tenant(auth.uid()) AND
-  (has_role(auth.uid(), 'admin'::app_role) OR 
+  (has_role(auth.uid(), 'admin'::app_role) OR
    has_role(auth.uid(), 'principal'::app_role) OR
    has_role(auth.uid(), 'owner'::app_role))
 );
@@ -10866,7 +10866,7 @@ FOR ALL
 TO authenticated
 USING (
   tenant_id = get_user_tenant(auth.uid()) AND
-  (has_role(auth.uid(), 'admin'::app_role) OR 
+  (has_role(auth.uid(), 'admin'::app_role) OR
    has_role(auth.uid(), 'principal'::app_role) OR
    has_role(auth.uid(), 'owner'::app_role))
 );
@@ -10892,14 +10892,14 @@ BEGIN
   WHERE email = p_email
     AND used = FALSE
     AND expires_at > NOW();
-    
+
   IF NOT FOUND THEN
     RETURN jsonb_build_object(
       'success', FALSE,
       'error', 'No valid invitation found for this email'
     );
   END IF;
-  
+
   -- Verify temporary password
   IF NOT (crypt(p_temporary_password, v_invitation.temporary_password_hash) = v_invitation.temporary_password_hash) THEN
     RETURN jsonb_build_object(
@@ -10907,7 +10907,7 @@ BEGIN
       'error', 'Invalid temporary password'
     );
   END IF;
-  
+
   -- Create user account with new password
   -- Note: This should be called from an edge function with admin privileges
   RETURN jsonb_build_object(
@@ -10967,7 +10967,7 @@ BEGIN
     p_invited_by
   )
   RETURNING id INTO v_invitation_id;
-  
+
   RETURN v_invitation_id;
 END;
 $$;
@@ -10999,14 +10999,14 @@ BEGIN
   WHERE email = p_email
     AND used = FALSE
     AND expires_at > NOW();
-    
+
   IF NOT FOUND THEN
     RETURN jsonb_build_object(
       'success', FALSE,
       'error', 'No valid invitation found for this email'
     );
   END IF;
-  
+
   -- Verify temporary password
   IF NOT (crypt(p_temporary_password, v_invitation.temporary_password_hash) = v_invitation.temporary_password_hash) THEN
     RETURN jsonb_build_object(
@@ -11014,7 +11014,7 @@ BEGIN
       'error', 'Invalid temporary password'
     );
   END IF;
-  
+
   -- Create user account with new password
   -- Note: This should be called from an edge function with admin privileges
   RETURN jsonb_build_object(
@@ -11086,16 +11086,16 @@ BEGIN
 
   -- Create tenant with organization_id
   INSERT INTO public.tenants (
-    name, 
-    organization_id, 
-    country_code, 
-    currency, 
+    name,
+    organization_id,
+    country_code,
+    currency,
     institution_level
   )
   VALUES (
-    p_school_name, 
-    v_organization_id, 
-    p_country_code, 
+    p_school_name,
+    v_organization_id,
+    p_country_code,
     p_currency,
     p_school_type::institution_level
   )
@@ -11116,7 +11116,7 @@ BEGIN
 
   -- Assign both owner and admin roles
   INSERT INTO public.user_roles (user_id, role, school_id)
-  VALUES 
+  VALUES
     (v_user_id, 'owner'::app_role, v_school_id),
     (v_user_id, 'admin'::app_role, v_school_id);
 
@@ -11198,7 +11198,7 @@ BEGIN
 
   -- Assign both owner and admin roles WITH tenant_id populated (fixes NOT NULL violation)
   INSERT INTO public.user_roles (user_id, tenant_id, school_id, role)
-  VALUES 
+  VALUES
     (v_user_id, v_tenant_id, v_school_id, 'owner'::app_role),
     (v_user_id, v_tenant_id, v_school_id, 'admin'::app_role);
 
@@ -11284,7 +11284,7 @@ BEGIN
 
   -- Assign both owner and admin roles WITH tenant_id populated (fixes NOT NULL violation)
   INSERT INTO public.user_roles (user_id, tenant_id, school_id, role)
-  VALUES 
+  VALUES
     (v_user_id, v_tenant_id, v_school_id, 'owner'::app_role),
     (v_user_id, v_tenant_id, v_school_id, 'admin'::app_role);
 
@@ -11374,7 +11374,7 @@ BEGIN
   -- CRITICAL FIX: Give admin + principal roles for standalone school
   -- NOT owner role (owner is for Group Owners only)
   INSERT INTO public.user_roles (user_id, tenant_id, school_id, role)
-  VALUES 
+  VALUES
     (v_user_id, v_tenant_id, v_school_id, 'admin'::app_role),
     (v_user_id, v_tenant_id, v_school_id, 'principal'::app_role);
 
@@ -11392,12 +11392,12 @@ $$;
 -- The constraint is rejecting "school_admin" but that's what we need for standalone school signups
 
 -- First, drop the old constraint
-ALTER TABLE public.onboarding_state 
+ALTER TABLE public.onboarding_state
 DROP CONSTRAINT IF EXISTS onboarding_state_persona_check;
 
 -- Add the correct constraint with both valid persona types
 ALTER TABLE public.onboarding_state
-ADD CONSTRAINT onboarding_state_persona_check 
+ADD CONSTRAINT onboarding_state_persona_check
 CHECK (persona IN ('school_admin', 'end_user'));
 
 
@@ -11753,7 +11753,7 @@ ON CONFLICT (key) DO NOTHING;
 -- ========================================
 
 INSERT INTO platform.plan_catalog (name, display_name, tier, is_group_plan, monthly_price, annual_price, features, parameters) VALUES
-  ('free', 'Free', 'free', false, 0, 0, 
+  ('free', 'Free', 'free', false, 0, 0,
    '{"in_app_messaging": true, "email_messaging": true, "assignments": true, "basic_grading": true, "manual_fees": true, "csv_import": true, "offline_reading": true}'::jsonb,
    '{"max_students": 200, "language_packs": 1}'::jsonb),
   ('basic', 'Basic', 'basic', false, 2500, 25000,
@@ -11839,7 +11839,7 @@ CREATE INDEX idx_otp_verifications_phone ON public.otp_verifications(phone);
 CREATE INDEX idx_otp_verifications_verification_id ON public.otp_verifications(verification_id);
 
 -- Add phone verification fields to profiles
-ALTER TABLE public.profiles 
+ALTER TABLE public.profiles
 ADD COLUMN IF NOT EXISTS phone_verified BOOLEAN DEFAULT FALSE,
 ADD COLUMN IF NOT EXISTS phone_verified_at TIMESTAMPTZ;
 
@@ -12088,7 +12088,7 @@ CREATE POLICY "Owners can view their invitations"
       SELECT tenant_id FROM public.profiles WHERE id = auth.uid()
     )
     AND (
-      has_role(auth.uid(), 'owner'::app_role) OR 
+      has_role(auth.uid(), 'owner'::app_role) OR
       has_role(auth.uid(), 'admin'::app_role)
     )
   );
@@ -12102,7 +12102,7 @@ CREATE POLICY "Owners can create invitations"
       SELECT tenant_id FROM public.profiles WHERE id = auth.uid()
     )
     AND (
-      has_role(auth.uid(), 'owner'::app_role) OR 
+      has_role(auth.uid(), 'owner'::app_role) OR
       has_role(auth.uid(), 'admin'::app_role)
     )
   );
@@ -12116,7 +12116,7 @@ CREATE POLICY "Owners can update invitations"
       SELECT tenant_id FROM public.profiles WHERE id = auth.uid()
     )
     AND (
-      has_role(auth.uid(), 'owner'::app_role) OR 
+      has_role(auth.uid(), 'owner'::app_role) OR
       has_role(auth.uid(), 'admin'::app_role)
     )
   );
@@ -12160,7 +12160,7 @@ ALTER TABLE public.course_units ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Admins manage course units" ON public.course_units
 FOR ALL
 USING (
-  has_role(auth.uid(), 'admin'::app_role) OR 
+  has_role(auth.uid(), 'admin'::app_role) OR
   has_role(auth.uid(), 'principal'::app_role)
 );
 
@@ -12208,7 +12208,7 @@ ON public.audit_logs
 FOR SELECT
 TO authenticated
 USING (
-  tenant_id = get_user_tenant(auth.uid()) 
+  tenant_id = get_user_tenant(auth.uid())
   AND (has_role(auth.uid(), 'admin') OR has_role(auth.uid(), 'owner'))
 );
 
@@ -12246,9 +12246,9 @@ $$;
 
 -- Insert group plan pricing tiers with JSON format
 INSERT INTO pricing_tiers (name, display_name, price_monthly, price_annual, max_students, features, currency, is_active, display_order)
-VALUES 
-  ('group_silver', 'Group Silver', 12000, 120000, 500, 
-   '["Up to 500 students per school", "3-5 schools", "Centralized reporting", "Shared resources", "Priority support"]'::jsonb, 
+VALUES
+  ('group_silver', 'Group Silver', 12000, 120000, 500,
+   '["Up to 500 students per school", "3-5 schools", "Centralized reporting", "Shared resources", "Priority support"]'::jsonb,
    'KES', true, 10),
   ('group_gold', 'Group Gold', 28000, 280000, 2000,
    '["Up to 2,000 students per school", "6-10 schools", "Advanced analytics", "Custom integrations", "Dedicated support"]'::jsonb,
@@ -12663,7 +12663,7 @@ RETURNS TABLE(
   feature_key TEXT,
   is_enabled BOOLEAN,
   limit_value INTEGER
-) 
+)
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
@@ -12678,21 +12678,21 @@ BEGIN
   FROM tenant_subscription ts
   WHERE ts.tenant_id = p_tenant_id
   AND ts.status IN ('trial', 'active', 'grace');
-  
+
   -- If no active plan, return empty (no entitlements)
   IF v_plan_id IS NULL THEN
     RETURN;
   END IF;
-  
+
   -- Return plan features + addon adjustments
   RETURN QUERY
-  SELECT 
+  SELECT
     pf.feature_key,
     pf.is_enabled,
     COALESCE(pf.limit_value, 0) + COALESCE(SUM(ta.limit_value), 0) AS limit_value
   FROM plan_features pf
-  LEFT JOIN tenant_addons ta 
-    ON ta.tenant_id = p_tenant_id 
+  LEFT JOIN tenant_addons ta
+    ON ta.tenant_id = p_tenant_id
     AND ta.addon_key = pf.feature_key
     AND ta.is_active = true
     AND (ta.ends_at IS NULL OR ta.ends_at > now())
@@ -12722,7 +12722,7 @@ BEGIN
   SELECT limit_value INTO v_limit
   FROM get_tenant_entitlements_v2(p_tenant_id)
   WHERE feature_key = p_counter_key;
-  
+
   -- No limit found = unlimited
   IF v_limit IS NULL OR v_limit = 0 THEN
     RETURN jsonb_build_object(
@@ -12730,7 +12730,7 @@ BEGIN
       'unlimited', true
     );
   END IF;
-  
+
   -- Get current usage for this period
   SELECT COALESCE(current_value, 0) INTO v_current
   FROM usage_counters
@@ -12740,10 +12740,10 @@ BEGIN
     AND period_end > now()
   ORDER BY period_start DESC
   LIMIT 1;
-  
+
   v_current := COALESCE(v_current, 0);
   v_available := v_limit - v_current;
-  
+
   -- Check if allowed
   IF v_current + p_increment <= v_limit THEN
     RETURN jsonb_build_object(
@@ -12956,7 +12956,7 @@ BEGIN
   FROM public.staff s
   INNER JOIN public.profiles p ON p.id = s.profile_id
   WHERE p.school_id = v_user_school_id;
-  
+
   v_employee_number := 'EMP-' || to_char(CURRENT_DATE, 'YYYYMMDD') || '-' || LPAD(v_counter::text, 3, '0');
 
   -- Generate UUID for profile
@@ -13020,7 +13020,7 @@ CREATE INDEX IF NOT EXISTS idx_staff_departments_department_id ON public.staff_d
 
 -- 2. Migrate existing department data from staff table
 INSERT INTO public.staff_departments (staff_id, department_id, is_primary)
-SELECT 
+SELECT
   s.id,
   d.id,
   true
@@ -13044,7 +13044,7 @@ CREATE TABLE IF NOT EXISTS public.role_descriptions (
 
 -- Insert role definitions based on USER_ROLES_GUIDE.md
 INSERT INTO public.role_descriptions (role, display_name, description, hierarchy_level, permissions) VALUES
-  ('platform_admin', 'Platform Admin (Vendor)', 'System-wide administration and tenant management', 11, 
+  ('platform_admin', 'Platform Admin (Vendor)', 'System-wide administration and tenant management', 11,
    '["manage_all_tenants", "approve_principal_transfers", "view_all_tenant_requests", "system_admin"]'::jsonb),
   ('owner', 'Owner (Tenant Owner)', 'Organization or school group owner', 10,
    '["manage_tenants", "view_tenant_settings", "request_principal_transfer", "manage_system_settings"]'::jsonb),
@@ -13117,7 +13117,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT 
+  SELECT
     d.id,
     d.name,
     d.code,
@@ -13141,7 +13141,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT EXISTS (
-    SELECT 1 
+    SELECT 1
     FROM public.user_roles ur
     INNER JOIN public.staff s ON s.profile_id = ur.user_id
     INNER JOIN public.staff_departments sd ON sd.staff_id = s.id
@@ -13212,7 +13212,7 @@ BEGIN
   END LOOP;
 
   -- Generate invoice number
-  v_invoice_number := 'INV-' || to_char(CURRENT_DATE, 'YYYYMMDD') || '-' || 
+  v_invoice_number := 'INV-' || to_char(CURRENT_DATE, 'YYYYMMDD') || '-' ||
                       LPAD((SELECT COUNT(*) + 1 FROM invoices WHERE tenant_id = v_tenant_id)::text, 4, '0');
 
   -- Create invoice
@@ -13277,15 +13277,15 @@ ALTER TYPE app_role ADD VALUE IF NOT EXISTS 'platform_admin';
 -- Phase 8.2: Add metadata to user_invitations for department tracking
 
 -- Add metadata column to store additional invitation data (like departments)
-ALTER TABLE public.user_invitations 
+ALTER TABLE public.user_invitations
 ADD COLUMN IF NOT EXISTS metadata JSONB DEFAULT '{}'::jsonb;
 
 -- Add comment for documentation
-COMMENT ON COLUMN public.user_invitations.metadata IS 
+COMMENT ON COLUMN public.user_invitations.metadata IS
 'Stores additional invitation metadata like department_ids: {"department_ids": ["uuid1", "uuid2"]}';
 
 -- Create index for metadata queries
-CREATE INDEX IF NOT EXISTS idx_user_invitations_metadata 
+CREATE INDEX IF NOT EXISTS idx_user_invitations_metadata
 ON public.user_invitations USING gin(metadata);
 
 
@@ -13297,7 +13297,7 @@ ON public.user_invitations USING gin(metadata);
 -- Payment Gateway Settings Tables (conditional creation)
 
 -- M-Pesa Settings table (if doesn't exist)
-DO $$ 
+DO $$
 BEGIN
   IF NOT EXISTS (SELECT FROM pg_tables WHERE schemaname = 'public' AND tablename = 'mpesa_settings') THEN
     CREATE TABLE public.mpesa_settings (
@@ -13329,7 +13329,7 @@ BEGIN
 END $$;
 
 -- Stripe Settings table (if doesn't exist)
-DO $$ 
+DO $$
 BEGIN
   IF NOT EXISTS (SELECT FROM pg_tables WHERE schemaname = 'public' AND tablename = 'stripe_settings') THEN
     CREATE TABLE public.stripe_settings (
@@ -13564,7 +13564,7 @@ CREATE POLICY "Users view own signup intent with token"
 ON public.signup_intents
 FOR SELECT
 USING (
-  token IS NOT NULL 
+  token IS NOT NULL
   AND expires_at > now()
 );
 
@@ -13582,7 +13582,7 @@ ON public.signup_intents
 FOR SELECT
 TO authenticated
 USING (
-  has_role(auth.uid(), 'admin'::app_role) 
+  has_role(auth.uid(), 'admin'::app_role)
   OR has_role(auth.uid(), 'owner'::app_role)
 );
 
@@ -13650,16 +13650,16 @@ DROP POLICY IF EXISTS "Owners manage all tenants" ON public.tenants;
 DROP POLICY IF EXISTS "Vendors manage all tenants" ON public.tenants;
 
 -- Vendors (Platform Admins) have full access to all tenants
-CREATE POLICY "Vendors manage all tenants" 
-ON public.tenants 
-FOR ALL 
+CREATE POLICY "Vendors manage all tenants"
+ON public.tenants
+FOR ALL
 USING (has_role(auth.uid(), 'vendor'::app_role))
 WITH CHECK (has_role(auth.uid(), 'vendor'::app_role));
 
 -- Keep owner policy for backward compatibility
-CREATE POLICY "Owners manage all tenants" 
-ON public.tenants 
-FOR ALL 
+CREATE POLICY "Owners manage all tenants"
+ON public.tenants
+FOR ALL
 USING (has_role(auth.uid(), 'owner'::app_role))
 WITH CHECK (has_role(auth.uid(), 'owner'::app_role));
 
@@ -13704,7 +13704,7 @@ ON public.profiles
 FOR SELECT
 USING (has_role(auth.uid(), 'vendor'::app_role));
 
-COMMENT ON POLICY "Vendors manage all tenants" ON public.tenants 
+COMMENT ON POLICY "Vendors manage all tenants" ON public.tenants
 IS 'Platform Admin (vendor) has system-wide access to manage all tenants';
 
 COMMENT ON POLICY "Vendors view all schools" ON public.schools
@@ -13743,31 +13743,31 @@ CREATE TABLE IF NOT EXISTS public.user_invitations_v2 (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id UUID NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
   invited_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
-  
+
   -- Username-based identity
   username TEXT NOT NULL,
   display_name TEXT NOT NULL,
   email TEXT,
   phone TEXT,
-  
+
   -- Role and assignment
   role app_role NOT NULL,
   department_id UUID REFERENCES public.departments(id) ON DELETE SET NULL,
   class_id UUID REFERENCES public.class_sections(id) ON DELETE SET NULL,
-  
+
   -- Security
   temp_password_hash TEXT NOT NULL,
   invitation_token TEXT NOT NULL UNIQUE,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'cancelled', 'expired')),
-  
+
   -- Timestamps
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   expires_at TIMESTAMPTZ NOT NULL,
   accepted_at TIMESTAMPTZ,
-  
+
   -- Metadata
   tenant_note TEXT,
-  
+
   -- Indexes for performance
   CONSTRAINT unique_username_per_tenant UNIQUE (tenant_id, username)
 );
@@ -13786,9 +13786,9 @@ CREATE POLICY "Admins can view invitations in their tenant"
   ON public.user_invitations_v2
   FOR SELECT
   USING (
-    tenant_id = get_user_tenant(auth.uid()) 
+    tenant_id = get_user_tenant(auth.uid())
     AND (
-      has_role(auth.uid(), 'admin'::app_role) 
+      has_role(auth.uid(), 'admin'::app_role)
       OR has_role(auth.uid(), 'principal'::app_role)
       OR has_role(auth.uid(), 'owner'::app_role)
     )
@@ -13798,9 +13798,9 @@ CREATE POLICY "Admins can create invitations"
   ON public.user_invitations_v2
   FOR INSERT
   WITH CHECK (
-    tenant_id = get_user_tenant(auth.uid()) 
+    tenant_id = get_user_tenant(auth.uid())
     AND (
-      has_role(auth.uid(), 'admin'::app_role) 
+      has_role(auth.uid(), 'admin'::app_role)
       OR has_role(auth.uid(), 'principal'::app_role)
       OR has_role(auth.uid(), 'owner'::app_role)
     )
@@ -13810,9 +13810,9 @@ CREATE POLICY "Admins can update invitations in their tenant"
   ON public.user_invitations_v2
   FOR UPDATE
   USING (
-    tenant_id = get_user_tenant(auth.uid()) 
+    tenant_id = get_user_tenant(auth.uid())
     AND (
-      has_role(auth.uid(), 'admin'::app_role) 
+      has_role(auth.uid(), 'admin'::app_role)
       OR has_role(auth.uid(), 'principal'::app_role)
       OR has_role(auth.uid(), 'owner'::app_role)
     )
@@ -13823,7 +13823,7 @@ CREATE POLICY "Anyone can view invitation by valid token"
   ON public.user_invitations_v2
   FOR SELECT
   USING (
-    status = 'pending' 
+    status = 'pending'
     AND expires_at > NOW()
   );
 
@@ -13837,7 +13837,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Add updated_at column
-ALTER TABLE public.user_invitations_v2 
+ALTER TABLE public.user_invitations_v2
 ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 CREATE TRIGGER trigger_update_user_invitations_v2_timestamp
@@ -13968,7 +13968,7 @@ BEGIN
   -- Check availability
   v_canonical := lower(p_username);
   SELECT EXISTS (
-    SELECT 1 FROM username_identities 
+    SELECT 1 FROM username_identities
     WHERE canonical_username = v_canonical
   ) INTO v_exists;
 
@@ -13998,7 +13998,7 @@ DECLARE
 BEGIN
   v_canonical := lower(p_username);
   RETURN EXISTS (
-    SELECT 1 FROM username_identities 
+    SELECT 1 FROM username_identities
     WHERE canonical_username = v_canonical
   );
 END;
@@ -14026,23 +14026,23 @@ BEGIN
   IF EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'archive_expired_invitations') THEN
     ALTER FUNCTION public.archive_expired_invitations() SET search_path = public;
   END IF;
-  
+
   IF EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'cleanup_old_audit_logs') THEN
     ALTER FUNCTION public.cleanup_old_audit_logs() SET search_path = public;
   END IF;
-  
+
   IF EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'trigger_initialize_communication_permissions') THEN
     ALTER FUNCTION public.trigger_initialize_communication_permissions() SET search_path = public;
   END IF;
-  
+
   IF EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'update_last_updated_at_column') THEN
     ALTER FUNCTION public.update_last_updated_at_column() SET search_path = public;
   END IF;
-  
+
   IF EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'update_updated_at_column') THEN
     ALTER FUNCTION public.update_updated_at_column() SET search_path = public;
   END IF;
-  
+
   IF EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'update_user_invitations_v2_updated_at') THEN
     ALTER FUNCTION public.update_user_invitations_v2_updated_at() SET search_path = public;
   END IF;
@@ -14209,11 +14209,11 @@ BEGIN
   -- Get calling user's context
   SELECT tenant_id, school_id INTO v_tenant_id, v_school_id
   FROM profiles WHERE id = auth.uid();
-  
+
   IF v_tenant_id IS NULL OR v_school_id IS NULL THEN
     RETURN jsonb_build_object('success', false, 'error', 'User context (tenant/school) not found');
   END IF;
-  
+
   -- Enforce principal uniqueness
   IF p_role = 'principal' THEN
     IF EXISTS (
@@ -14223,46 +14223,46 @@ BEGIN
       RETURN jsonb_build_object('success', false, 'error', 'A principal already exists for this school');
     END IF;
   END IF;
-  
+
   -- Enforce HOD department requirement
   IF p_role = 'hod' AND p_department_id IS NULL THEN
     RETURN jsonb_build_object('success', false, 'error', 'HOD must have a department assigned');
   END IF;
-  
+
   -- Generate employee number
   SELECT COALESCE(MAX(CAST(SUBSTRING(employee_number FROM '\d+$') AS INTEGER)), 0) + 1
   INTO v_counter
   FROM staff s
   JOIN profiles p ON p.id = s.profile_id
   WHERE p.school_id = v_school_id;
-  
+
   v_employee_number := 'EMP-' || TO_CHAR(CURRENT_DATE, 'YYYYMMDD') || '-' || LPAD(v_counter::TEXT, 3, '0');
-  
+
   -- Check for duplicate email
   IF EXISTS (SELECT 1 FROM profiles WHERE email = p_email) THEN
     RETURN jsonb_build_object('success', false, 'error', 'Email already exists');
   END IF;
-  
+
   -- Create profile
   v_profile_id := gen_random_uuid();
   INSERT INTO profiles (id, tenant_id, school_id, full_name, email, phone)
   VALUES (v_profile_id, v_tenant_id, v_school_id, p_full_name, p_email, p_phone);
-  
+
   -- Create staff record
   INSERT INTO staff (profile_id, employee_number, hire_date)
   VALUES (v_profile_id, v_employee_number, p_hire_date)
   RETURNING id INTO v_staff_id;
-  
+
   -- Assign role
   INSERT INTO user_roles (user_id, tenant_id, school_id, role)
   VALUES (v_profile_id, v_tenant_id, v_school_id, p_role);
-  
+
   -- Link to department if provided
   IF p_department_id IS NOT NULL THEN
     INSERT INTO staff_departments (staff_id, department_id, is_primary)
     VALUES (v_staff_id, p_department_id, true);
   END IF;
-  
+
   RETURN jsonb_build_object(
     'success', true,
     'staff_id', v_staff_id,
@@ -14314,7 +14314,7 @@ FOR SELECT
 TO public
 USING (
   profile_id IN (
-    SELECT id FROM public.profiles 
+    SELECT id FROM public.profiles
     WHERE tenant_id = get_user_tenant(auth.uid())
   )
   AND (
@@ -14332,7 +14332,7 @@ FOR ALL
 TO public
 USING (
   profile_id IN (
-    SELECT id FROM public.profiles 
+    SELECT id FROM public.profiles
     WHERE tenant_id = get_user_tenant(auth.uid())
   )
   AND (
@@ -14342,8 +14342,8 @@ USING (
 )
 WITH CHECK (
   EXISTS (
-    SELECT 1 FROM public.profiles 
-    WHERE id = staff.profile_id 
+    SELECT 1 FROM public.profiles
+    WHERE id = staff.profile_id
     AND tenant_id = get_user_tenant(auth.uid())
   )
   AND (
@@ -14370,31 +14370,31 @@ DROP POLICY IF EXISTS "Staff view students" ON public.students;
 DROP POLICY IF EXISTS "Staff manage students" ON public.students;
 
 -- Students must be filtered by tenant through profiles
-CREATE POLICY "Staff view students in their tenant" 
-ON public.students 
-FOR SELECT 
+CREATE POLICY "Staff view students in their tenant"
+ON public.students
+FOR SELECT
 USING (
   profile_id IN (
-    SELECT id FROM public.profiles 
+    SELECT id FROM public.profiles
     WHERE tenant_id = get_user_tenant(auth.uid())
   )
   AND (
-    has_role(auth.uid(), 'teacher'::app_role) 
-    OR has_role(auth.uid(), 'admin'::app_role) 
+    has_role(auth.uid(), 'teacher'::app_role)
+    OR has_role(auth.uid(), 'admin'::app_role)
     OR has_role(auth.uid(), 'principal'::app_role)
   )
 );
 
-CREATE POLICY "Admins manage students in their tenant" 
-ON public.students 
-FOR ALL 
+CREATE POLICY "Admins manage students in their tenant"
+ON public.students
+FOR ALL
 USING (
   profile_id IN (
-    SELECT id FROM public.profiles 
+    SELECT id FROM public.profiles
     WHERE tenant_id = get_user_tenant(auth.uid())
   )
   AND (
-    has_role(auth.uid(), 'admin'::app_role) 
+    has_role(auth.uid(), 'admin'::app_role)
     OR has_role(auth.uid(), 'principal'::app_role)
   )
 );
@@ -14404,31 +14404,31 @@ USING (
 -- =============================================================================
 
 -- Add tenant_id to attendance_records if not exists
-DO $$ 
+DO $$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.columns 
+    SELECT 1 FROM information_schema.columns
     WHERE table_name = 'attendance_records' AND column_name = 'tenant_id'
   ) THEN
     ALTER TABLE public.attendance_records ADD COLUMN tenant_id UUID;
-    
+
     -- Populate tenant_id from student's profile
     UPDATE public.attendance_records ar
     SET tenant_id = (
-      SELECT p.tenant_id 
+      SELECT p.tenant_id
       FROM public.students s
       JOIN public.profiles p ON s.profile_id = p.id
       WHERE s.id = ar.student_id
     );
-    
+
     -- Make it NOT NULL after populating
     ALTER TABLE public.attendance_records ALTER COLUMN tenant_id SET NOT NULL;
-    
+
     -- Add foreign key
-    ALTER TABLE public.attendance_records 
-    ADD CONSTRAINT attendance_records_tenant_id_fkey 
+    ALTER TABLE public.attendance_records
+    ADD CONSTRAINT attendance_records_tenant_id_fkey
     FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-    
+
     -- Add index for performance
     CREATE INDEX idx_attendance_records_tenant ON public.attendance_records(tenant_id);
   END IF;
@@ -14438,24 +14438,24 @@ END $$;
 DROP POLICY IF EXISTS "Staff view attendance records" ON public.attendance_records;
 DROP POLICY IF EXISTS "Teachers manage attendance records" ON public.attendance_records;
 
-CREATE POLICY "Staff view attendance in their tenant" 
-ON public.attendance_records 
-FOR SELECT 
+CREATE POLICY "Staff view attendance in their tenant"
+ON public.attendance_records
+FOR SELECT
 USING (
   tenant_id = get_user_tenant(auth.uid())
   AND (
-    has_role(auth.uid(), 'teacher'::app_role) 
+    has_role(auth.uid(), 'teacher'::app_role)
     OR has_role(auth.uid(), 'admin'::app_role)
   )
 );
 
-CREATE POLICY "Teachers manage attendance in their tenant" 
-ON public.attendance_records 
-FOR ALL 
+CREATE POLICY "Teachers manage attendance in their tenant"
+ON public.attendance_records
+FOR ALL
 USING (
   tenant_id = get_user_tenant(auth.uid())
   AND (
-    has_role(auth.uid(), 'teacher'::app_role) 
+    has_role(auth.uid(), 'teacher'::app_role)
     OR has_role(auth.uid(), 'admin'::app_role)
   )
 );
@@ -14464,29 +14464,29 @@ USING (
 -- 3. FIX ENROLLMENTS - Add tenant_id column and proper isolation
 -- =============================================================================
 
-DO $$ 
+DO $$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.columns 
+    SELECT 1 FROM information_schema.columns
     WHERE table_name = 'enrollments' AND column_name = 'tenant_id'
   ) THEN
     ALTER TABLE public.enrollments ADD COLUMN tenant_id UUID;
-    
+
     -- Populate tenant_id from student's profile
     UPDATE public.enrollments e
     SET tenant_id = (
-      SELECT p.tenant_id 
+      SELECT p.tenant_id
       FROM public.students s
       JOIN public.profiles p ON s.profile_id = p.id
       WHERE s.id = e.student_id
     );
-    
+
     ALTER TABLE public.enrollments ALTER COLUMN tenant_id SET NOT NULL;
-    
-    ALTER TABLE public.enrollments 
-    ADD CONSTRAINT enrollments_tenant_id_fkey 
+
+    ALTER TABLE public.enrollments
+    ADD CONSTRAINT enrollments_tenant_id_fkey
     FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-    
+
     CREATE INDEX idx_enrollments_tenant ON public.enrollments(tenant_id);
   END IF;
 END $$;
@@ -14495,25 +14495,25 @@ END $$;
 DROP POLICY IF EXISTS "Staff view enrollments" ON public.enrollments;
 DROP POLICY IF EXISTS "Admins manage enrollments" ON public.enrollments;
 
-CREATE POLICY "Staff view enrollments in their tenant" 
-ON public.enrollments 
-FOR SELECT 
+CREATE POLICY "Staff view enrollments in their tenant"
+ON public.enrollments
+FOR SELECT
 USING (
   tenant_id = get_user_tenant(auth.uid())
   AND (
-    has_role(auth.uid(), 'teacher'::app_role) 
-    OR has_role(auth.uid(), 'admin'::app_role) 
+    has_role(auth.uid(), 'teacher'::app_role)
+    OR has_role(auth.uid(), 'admin'::app_role)
     OR has_role(auth.uid(), 'principal'::app_role)
   )
 );
 
-CREATE POLICY "Admins manage enrollments in their tenant" 
-ON public.enrollments 
-FOR ALL 
+CREATE POLICY "Admins manage enrollments in their tenant"
+ON public.enrollments
+FOR ALL
 USING (
   tenant_id = get_user_tenant(auth.uid())
   AND (
-    has_role(auth.uid(), 'admin'::app_role) 
+    has_role(auth.uid(), 'admin'::app_role)
     OR has_role(auth.uid(), 'principal'::app_role)
   )
 );
@@ -14522,29 +14522,29 @@ USING (
 -- 4. FIX GRADES - Add tenant_id column and proper isolation
 -- =============================================================================
 
-DO $$ 
+DO $$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.columns 
+    SELECT 1 FROM information_schema.columns
     WHERE table_name = 'grades' AND column_name = 'tenant_id'
   ) THEN
     ALTER TABLE public.grades ADD COLUMN tenant_id UUID;
-    
+
     -- Populate tenant_id from student's profile
     UPDATE public.grades g
     SET tenant_id = (
-      SELECT p.tenant_id 
+      SELECT p.tenant_id
       FROM public.students s
       JOIN public.profiles p ON s.profile_id = p.id
       WHERE s.id = g.student_id
     );
-    
+
     ALTER TABLE public.grades ALTER COLUMN tenant_id SET NOT NULL;
-    
-    ALTER TABLE public.grades 
-    ADD CONSTRAINT grades_tenant_id_fkey 
+
+    ALTER TABLE public.grades
+    ADD CONSTRAINT grades_tenant_id_fkey
     FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-    
+
     CREATE INDEX idx_grades_tenant ON public.grades(tenant_id);
   END IF;
 END $$;
@@ -14553,27 +14553,27 @@ END $$;
 DROP POLICY IF EXISTS "Staff view grades" ON public.grades;
 DROP POLICY IF EXISTS "Teachers manage grades" ON public.grades;
 
-CREATE POLICY "Staff view grades in their tenant" 
-ON public.grades 
-FOR SELECT 
+CREATE POLICY "Staff view grades in their tenant"
+ON public.grades
+FOR SELECT
 USING (
   tenant_id = get_user_tenant(auth.uid())
   AND (
-    has_role(auth.uid(), 'teacher'::app_role) 
-    OR has_role(auth.uid(), 'admin'::app_role) 
+    has_role(auth.uid(), 'teacher'::app_role)
+    OR has_role(auth.uid(), 'admin'::app_role)
     OR has_role(auth.uid(), 'principal'::app_role)
     OR has_role(auth.uid(), 'exam_officer'::app_role)
   )
 );
 
-CREATE POLICY "Teachers manage grades in their tenant" 
-ON public.grades 
-FOR ALL 
+CREATE POLICY "Teachers manage grades in their tenant"
+ON public.grades
+FOR ALL
 USING (
   tenant_id = get_user_tenant(auth.uid())
   AND (
-    has_role(auth.uid(), 'teacher'::app_role) 
-    OR has_role(auth.uid(), 'admin'::app_role) 
+    has_role(auth.uid(), 'teacher'::app_role)
+    OR has_role(auth.uid(), 'admin'::app_role)
     OR has_role(auth.uid(), 'exam_officer'::app_role)
   )
 );
@@ -14585,36 +14585,36 @@ USING (
 DROP POLICY IF EXISTS "Staff view attendance sessions" ON public.attendance_sessions;
 DROP POLICY IF EXISTS "Teachers manage attendance sessions" ON public.attendance_sessions;
 
-CREATE POLICY "Staff view attendance sessions in their tenant" 
-ON public.attendance_sessions 
-FOR SELECT 
+CREATE POLICY "Staff view attendance sessions in their tenant"
+ON public.attendance_sessions
+FOR SELECT
 USING (
   class_section_id IN (
-    SELECT cs.id 
+    SELECT cs.id
     FROM public.class_sections cs
     JOIN public.programs p ON cs.program_id = p.id
     JOIN public.schools s ON p.school_id = s.id
     WHERE s.tenant_id = get_user_tenant(auth.uid())
   )
   AND (
-    has_role(auth.uid(), 'teacher'::app_role) 
+    has_role(auth.uid(), 'teacher'::app_role)
     OR has_role(auth.uid(), 'admin'::app_role)
   )
 );
 
-CREATE POLICY "Teachers manage attendance sessions in their tenant" 
-ON public.attendance_sessions 
-FOR ALL 
+CREATE POLICY "Teachers manage attendance sessions in their tenant"
+ON public.attendance_sessions
+FOR ALL
 USING (
   class_section_id IN (
-    SELECT cs.id 
+    SELECT cs.id
     FROM public.class_sections cs
     JOIN public.programs p ON cs.program_id = p.id
     JOIN public.schools s ON p.school_id = s.id
     WHERE s.tenant_id = get_user_tenant(auth.uid())
   )
   AND (
-    has_role(auth.uid(), 'teacher'::app_role) 
+    has_role(auth.uid(), 'teacher'::app_role)
     OR has_role(auth.uid(), 'admin'::app_role)
   )
 );
@@ -14626,9 +14626,9 @@ USING (
 DROP POLICY IF EXISTS "Anyone can view invitation by valid token" ON public.user_invitations_v2;
 
 -- Users can only view their own invitation by token (when accepting)
-CREATE POLICY "Users view own invitation by token" 
-ON public.user_invitations_v2 
-FOR SELECT 
+CREATE POLICY "Users view own invitation by token"
+ON public.user_invitations_v2
+FOR SELECT
 USING (
   status = 'pending'
   AND expires_at > now()
@@ -14640,8 +14640,8 @@ USING (
     (
       tenant_id = get_user_tenant(auth.uid())
       AND (
-        has_role(auth.uid(), 'admin'::app_role) 
-        OR has_role(auth.uid(), 'principal'::app_role) 
+        has_role(auth.uid(), 'admin'::app_role)
+        OR has_role(auth.uid(), 'principal'::app_role)
         OR has_role(auth.uid(), 'owner'::app_role)
       )
     )
@@ -14737,18 +14737,18 @@ ADD COLUMN IF NOT EXISTS department_id UUID REFERENCES public.departments(id) ON
 CREATE INDEX IF NOT EXISTS idx_user_roles_department ON public.user_roles(department_id) WHERE role = 'hod';
 
 -- Improve notifications table for HOD assignment tracking
-DO $$ 
+DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'notifications' AND column_name = 'notification_type') THEN
     ALTER TABLE public.notifications
     ADD COLUMN notification_type TEXT DEFAULT 'general';
   END IF;
-  
+
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'notifications' AND column_name = 'metadata') THEN
     ALTER TABLE public.notifications
     ADD COLUMN metadata JSONB DEFAULT '{}'::jsonb;
   END IF;
-  
+
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'notifications' AND column_name = 'action_url') THEN
     ALTER TABLE public.notifications
     ADD COLUMN action_url TEXT;
@@ -14777,9 +14777,9 @@ BEGIN
   IF p_old_hod_id IS NOT NULL THEN
     SELECT full_name INTO v_old_hod_name FROM profiles WHERE id = p_old_hod_id;
   END IF;
-  
+
   SELECT full_name INTO v_new_hod_name FROM profiles WHERE id = p_new_hod_id;
-  
+
   -- Notify old HOD (removal)
   IF p_old_hod_id IS NOT NULL THEN
     INSERT INTO notifications (
@@ -14804,7 +14804,7 @@ BEGIN
       '/hod/dashboard'
     );
   END IF;
-  
+
   -- Notify new HOD (assignment)
   INSERT INTO notifications (
     tenant_id,
@@ -14827,7 +14827,7 @@ BEGIN
     jsonb_build_object('department_id', p_department_id, 'department_name', p_department_name),
     '/hod/dashboard'
   );
-  
+
   -- Notify assigner (confirmation)
   INSERT INTO notifications (
     tenant_id,
@@ -14876,21 +14876,21 @@ BEGIN
   INTO v_tenant_id, v_school_id, v_department_name, v_old_hod_id
   FROM departments
   WHERE id = p_department_id;
-  
+
   IF v_tenant_id IS NULL THEN
     RETURN jsonb_build_object('success', false, 'error', 'Department not found');
   END IF;
-  
+
   -- Get assigner name
   SELECT full_name INTO v_assigner_name FROM profiles WHERE id = auth.uid();
-  
+
   -- Get staff record for new HOD
   SELECT id INTO v_staff_id FROM staff WHERE profile_id = p_new_hod_id;
-  
+
   IF v_staff_id IS NULL THEN
     RETURN jsonb_build_object('success', false, 'error', 'Staff record not found for new HOD');
   END IF;
-  
+
   -- Remove old HOD role (with department_id filter)
   IF v_old_hod_id IS NOT NULL THEN
     DELETE FROM user_roles
@@ -14898,24 +14898,24 @@ BEGIN
     AND role = 'hod'
     AND department_id = p_department_id;
   END IF;
-  
+
   -- Add new HOD role with department_id
   INSERT INTO user_roles (user_id, tenant_id, school_id, role, department_id)
   VALUES (p_new_hod_id, v_tenant_id, v_school_id, 'hod', p_department_id)
   ON CONFLICT (user_id, tenant_id, school_id, role, COALESCE(department_id, '00000000-0000-0000-0000-000000000000'::uuid))
   DO UPDATE SET department_id = p_department_id;
-  
+
   -- Link staff to department (primary)
   INSERT INTO staff_departments (staff_id, department_id, is_primary)
   VALUES (v_staff_id, p_department_id, true)
   ON CONFLICT (staff_id, department_id)
   DO UPDATE SET is_primary = true;
-  
+
   -- Update department hod_id
   UPDATE departments
   SET hod_id = p_new_hod_id, updated_at = NOW()
   WHERE id = p_department_id;
-  
+
   -- Log assignment
   INSERT INTO hod_assignments (
     tenant_id, school_id, department_id,
@@ -14924,13 +14924,13 @@ BEGIN
     v_tenant_id, v_school_id, p_department_id,
     v_old_hod_id, p_new_hod_id, auth.uid(), p_reason
   );
-  
+
   -- Send notifications
   PERFORM notify_hod_assignment(
     v_tenant_id, v_school_id, p_department_id, v_department_name,
     v_old_hod_id, p_new_hod_id, v_assigner_name
   );
-  
+
   RETURN jsonb_build_object(
     'success', true,
     'old_hod_id', v_old_hod_id,
@@ -14941,7 +14941,7 @@ $$;
 
 -- Add unique constraint for user_roles with department_id
 DROP INDEX IF EXISTS idx_user_roles_unique;
-CREATE UNIQUE INDEX idx_user_roles_unique_with_dept 
+CREATE UNIQUE INDEX idx_user_roles_unique_with_dept
 ON public.user_roles (user_id, tenant_id, school_id, role, COALESCE(department_id, '00000000-0000-0000-0000-000000000000'::uuid));
 
 COMMENT ON COLUMN user_roles.department_id IS 'Optional department scope for HOD role';
@@ -14957,7 +14957,7 @@ COMMENT ON FUNCTION assign_hod IS 'Assigns HOD with proper scope, notifications,
 -- ============================================================================
 -- SECURITY FIX: Move hard-coded API keys to Supabase Vault
 -- ============================================================================
--- 
+--
 -- CRITICAL: This migration fixes a security vulnerability where Supabase
 -- API keys were hard-coded in pg_cron scheduled jobs. Keys are now stored
 -- in Vault and accessed at runtime.
@@ -14997,8 +14997,8 @@ SELECT cron.schedule(
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'Authorization', 'Bearer ' || (
-        SELECT decrypted_secret 
-        FROM vault.decrypted_secrets 
+        SELECT decrypted_secret
+        FROM vault.decrypted_secrets
         WHERE name = 'EDGE_ANON_KEY'
       )
     ),
@@ -15017,8 +15017,8 @@ SELECT cron.schedule(
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'Authorization', 'Bearer ' || (
-        SELECT decrypted_secret 
-        FROM vault.decrypted_secrets 
+        SELECT decrypted_secret
+        FROM vault.decrypted_secrets
         WHERE name = 'EDGE_ANON_KEY'
       )
     ),
@@ -15037,8 +15037,8 @@ SELECT cron.schedule(
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'Authorization', 'Bearer ' || (
-        SELECT decrypted_secret 
-        FROM vault.decrypted_secrets 
+        SELECT decrypted_secret
+        FROM vault.decrypted_secrets
         WHERE name = 'EDGE_ANON_KEY'
       )
     ),
@@ -15057,8 +15057,8 @@ SELECT cron.schedule(
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'Authorization', 'Bearer ' || (
-        SELECT decrypted_secret 
-        FROM vault.decrypted_secrets 
+        SELECT decrypted_secret
+        FROM vault.decrypted_secrets
         WHERE name = 'EDGE_ANON_KEY'
       )
     ),
@@ -15077,8 +15077,8 @@ SELECT cron.schedule(
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'Authorization', 'Bearer ' || (
-        SELECT decrypted_secret 
-        FROM vault.decrypted_secrets 
+        SELECT decrypted_secret
+        FROM vault.decrypted_secrets
         WHERE name = 'EDGE_ANON_KEY'
       )
     ),
@@ -15088,7 +15088,7 @@ SELECT cron.schedule(
 );
 
 -- Add audit entry for key rotation reminder
-COMMENT ON EXTENSION supabase_vault IS 
+COMMENT ON EXTENSION supabase_vault IS
   'SECURITY: API keys moved to Vault. Remember to rotate exposed keys immediately!';
 
 
@@ -15147,7 +15147,7 @@ CREATE TRIGGER update_tenant_config_updated_at
 
 -- Insert default configs for existing tenants
 INSERT INTO public.tenant_config (tenant_id, config)
-SELECT 
+SELECT
   id,
   jsonb_build_object(
     'currency', jsonb_build_object(
@@ -15267,8 +15267,8 @@ CREATE SCHEMA IF NOT EXISTS extensions;
 DO $$
 BEGIN
   IF EXISTS (
-    SELECT 1 FROM pg_extension 
-    WHERE extname = 'pgcrypto' 
+    SELECT 1 FROM pg_extension
+    WHERE extname = 'pgcrypto'
     AND extnamespace = (SELECT oid FROM pg_namespace WHERE nspname = 'public')
   ) THEN
     ALTER EXTENSION pgcrypto SET SCHEMA extensions;
@@ -15388,8 +15388,8 @@ BEGIN
   NEW.updated_at = now();
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql 
-SECURITY DEFINER 
+$$ LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = public;
 
 
@@ -15556,13 +15556,13 @@ BEGIN
   -- Clean up expired locks first
   DELETE FROM import_locks
   WHERE expires_at < now();
-  
+
   -- Check for existing lock
   SELECT * INTO v_existing_lock
   FROM import_locks
   WHERE tenant_id = p_tenant_id
     AND entity_type = p_entity_type;
-  
+
   IF FOUND THEN
     RETURN jsonb_build_object(
       'success', false,
@@ -15571,11 +15571,11 @@ BEGIN
       'locked_at', v_existing_lock.locked_at
     );
   END IF;
-  
+
   -- Acquire lock
   INSERT INTO import_locks (tenant_id, entity_type, locked_by)
   VALUES (p_tenant_id, p_entity_type, p_user_id);
-  
+
   RETURN jsonb_build_object('success', true);
 END;
 $$;
@@ -15596,19 +15596,19 @@ BEGIN
   WHERE tenant_id = p_tenant_id
     AND entity_type = p_entity_type
     AND locked_by = p_user_id;
-  
+
   RETURN FOUND;
 END;
 $$;
 
 -- Indexes for performance
-CREATE INDEX IF NOT EXISTS idx_import_idempotency_keys_tenant_key 
+CREATE INDEX IF NOT EXISTS idx_import_idempotency_keys_tenant_key
   ON public.import_idempotency_keys(tenant_id, idempotency_key);
 
-CREATE INDEX IF NOT EXISTS idx_import_audit_log_tenant_entity 
+CREATE INDEX IF NOT EXISTS idx_import_audit_log_tenant_entity
   ON public.import_audit_log(tenant_id, entity_type, created_at DESC);
 
-CREATE INDEX IF NOT EXISTS idx_import_locks_tenant_entity 
+CREATE INDEX IF NOT EXISTS idx_import_locks_tenant_entity
   ON public.import_locks(tenant_id, entity_type);
 
 COMMENT ON TABLE public.import_idempotency_keys IS 'Stores import results for idempotency (prevents duplicate imports)';
@@ -15653,7 +15653,7 @@ CREATE TABLE IF NOT EXISTS public.rate_limit_usage (
 );
 
 -- Index for fast lookups
-CREATE INDEX IF NOT EXISTS idx_rate_limit_usage_lookup 
+CREATE INDEX IF NOT EXISTS idx_rate_limit_usage_lookup
   ON public.rate_limit_usage(endpoint_key, scope_type, scope_id, window_end);
 
 -- Function to check and record rate limit
@@ -15679,7 +15679,7 @@ BEGIN
   FROM rate_limit_configs
   WHERE endpoint_key = p_endpoint_key
   AND enabled = true;
-  
+
   IF NOT FOUND THEN
     -- No config means unlimited
     RETURN jsonb_build_object(
@@ -15687,11 +15687,11 @@ BEGIN
       'unlimited', true
     );
   END IF;
-  
+
   -- Calculate current window
   v_window_start := date_trunc('hour', v_now);
   v_window_end := v_window_start + (v_config.window_seconds || ' seconds')::interval;
-  
+
   -- Get or create usage record
   SELECT * INTO v_usage
   FROM rate_limit_usage
@@ -15701,13 +15701,13 @@ BEGIN
   AND window_end > v_now
   ORDER BY window_start DESC
   LIMIT 1;
-  
+
   IF FOUND THEN
     v_current_count := v_usage.request_count;
   ELSE
     v_current_count := 0;
   END IF;
-  
+
   -- Check if limit exceeded
   IF v_current_count >= v_config.max_requests THEN
     RETURN jsonb_build_object(
@@ -15718,7 +15718,7 @@ BEGIN
       'message', 'Rate limit exceeded for ' || p_endpoint_key
     );
   END IF;
-  
+
   -- Increment counter
   IF v_usage.id IS NOT NULL THEN
     UPDATE rate_limit_usage
@@ -15734,7 +15734,7 @@ BEGIN
       1, v_window_start, v_window_end
     );
   END IF;
-  
+
   RETURN jsonb_build_object(
     'allowed', true,
     'limit', v_config.max_requests,
@@ -15746,7 +15746,7 @@ $$;
 
 -- Insert default rate limit configs
 INSERT INTO public.rate_limit_configs (endpoint_key, max_requests, window_seconds, scope)
-VALUES 
+VALUES
   ('auth_login', 10, 900, 'ip'),           -- 10 login attempts per 15 min per IP
   ('auth_signup', 5, 3600, 'ip'),          -- 5 signups per hour per IP
   ('invite_send', 100, 3600, 'tenant'),    -- 100 invites per hour per tenant
@@ -15865,9 +15865,9 @@ ON public.user_invitations_v2
 FOR ALL
 TO authenticated
 USING (
-  tenant_id = get_user_tenant(auth.uid()) 
+  tenant_id = get_user_tenant(auth.uid())
   AND (
-    has_role(auth.uid(), 'admin'::app_role) 
+    has_role(auth.uid(), 'admin'::app_role)
     OR has_role(auth.uid(), 'principal'::app_role)
   )
 );
@@ -16635,8 +16635,8 @@ COMMENT ON FUNCTION public.cleanup_old_audit_logs() IS 'Removes audit logs older
 -- Prevents data anomalies and improves reliability
 
 -- Constraint 1: Paid amount cannot exceed total amount on invoices
-ALTER TABLE invoices 
-ADD CONSTRAINT check_paid_amount_not_exceeds_total 
+ALTER TABLE invoices
+ADD CONSTRAINT check_paid_amount_not_exceeds_total
 CHECK (paid_amount <= total_amount);
 
 -- Constraint 2: Balance must equal total minus paid
@@ -16647,7 +16647,7 @@ BEGIN
   IF NEW.balance IS NOT NULL THEN
     -- Allow small rounding differences (1 cent/unit)
     IF ABS(NEW.balance - (NEW.total_amount - COALESCE(NEW.paid_amount, 0))) > 0.01 THEN
-      RAISE EXCEPTION 'Invoice balance (%) does not match total (%) minus paid (%)', 
+      RAISE EXCEPTION 'Invoice balance (%) does not match total (%) minus paid (%)',
         NEW.balance, NEW.total_amount, COALESCE(NEW.paid_amount, 0);
     END IF;
   END IF;
@@ -16686,12 +16686,12 @@ BEGIN
   FROM academic_years ay
   JOIN class_sections cs ON cs.academic_year_id = ay.id
   WHERE cs.id = NEW.class_section_id;
-  
+
   IF NEW.enrollment_date < ay_start OR NEW.enrollment_date > ay_end THEN
-    RAISE EXCEPTION 'Enrollment date (%) must be within academic year (% to %)', 
+    RAISE EXCEPTION 'Enrollment date (%) must be within academic year (% to %)',
       NEW.enrollment_date, ay_start, ay_end;
   END IF;
-  
+
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -16702,7 +16702,7 @@ CREATE TRIGGER validate_enrollment_date
   EXECUTE FUNCTION check_enrollment_date_in_academic_year();
 
 -- Constraint 7: Ensure unique receipt numbers (add index if not exists)
-CREATE UNIQUE INDEX IF NOT EXISTS idx_receipts_receipt_number_unique 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_receipts_receipt_number_unique
   ON receipts(receipt_number);
 
 -- Constraint 8: Prevent negative fee amounts
@@ -16711,7 +16711,7 @@ ADD CONSTRAINT check_fee_amount_positive
 CHECK (amount >= 0);
 
 -- Comment on migration
-COMMENT ON CONSTRAINT check_paid_amount_not_exceeds_total ON invoices IS 
+COMMENT ON CONSTRAINT check_paid_amount_not_exceeds_total ON invoices IS
 'Prevents overpayment: paid_amount must not exceed total_amount';
 
 COMMENT ON CONSTRAINT check_payment_amount_positive ON payments IS
@@ -16722,12 +16722,12 @@ DO $$
 BEGIN
   -- Verify invoice constraint
   IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint 
+    SELECT 1 FROM pg_constraint
     WHERE conname = 'check_paid_amount_not_exceeds_total'
   ) THEN
     RAISE EXCEPTION 'Invoice payment constraint not created';
   END IF;
-  
+
   -- Verify payment constraint
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -16735,7 +16735,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Payment amount constraint not created';
   END IF;
-  
+
   RAISE NOTICE 'All data integrity constraints successfully applied';
 END $$;
 
@@ -17579,30 +17579,30 @@ CREATE TABLE IF NOT EXISTS public.user_roles (
 -- ============================================================================
 
 -- Drop existing policies if they exist
-DO $$ 
+DO $$
 BEGIN
   -- Organizations
   DROP POLICY IF EXISTS "Users can view their organization" ON public.organizations;
   DROP POLICY IF EXISTS "Org owners and admins can manage organizations" ON public.organizations;
-  
+
   -- Tenants
   DROP POLICY IF EXISTS "Users can view their tenant" ON public.tenants;
   DROP POLICY IF EXISTS "Org users can manage tenants" ON public.tenants;
-  
+
   -- Schools
   DROP POLICY IF EXISTS "Users can view schools in their tenant" ON public.schools;
   DROP POLICY IF EXISTS "Users can manage schools" ON public.schools;
-  
+
   -- Profiles
   DROP POLICY IF EXISTS "Users can view their own profile" ON public.profiles;
   DROP POLICY IF EXISTS "Users can view profiles in their tenant" ON public.profiles;
   DROP POLICY IF EXISTS "Users can update their own profile" ON public.profiles;
   DROP POLICY IF EXISTS "Users can manage profiles in their tenant" ON public.profiles;
-  
+
   -- Org users
   DROP POLICY IF EXISTS "Users can view org users in their organization" ON public.org_users;
   DROP POLICY IF EXISTS "Users can manage org users in their organization" ON public.org_users;
-  
+
   -- User roles
   DROP POLICY IF EXISTS "Users can view their own roles" ON public.user_roles;
   DROP POLICY IF EXISTS "Users can view roles in their tenant" ON public.user_roles;
@@ -17622,7 +17622,7 @@ CREATE POLICY "Org owners and admins can manage organizations"
   ON public.organizations FOR ALL
   USING (
     id IN (
-      SELECT organization_id FROM public.org_users 
+      SELECT organization_id FROM public.org_users
       WHERE user_id = auth.uid()
     )
   );
@@ -17877,8 +17877,8 @@ BEGIN
       v_organization_id,
       p_country_code,
       p_currency,
-      CASE 
-        WHEN p_school_type::text IN ('primary', 'secondary', 'tertiary', 'mixed') 
+      CASE
+        WHEN p_school_type::text IN ('primary', 'secondary', 'tertiary', 'mixed')
         THEN p_school_type::institution_level
         ELSE 'secondary'::institution_level
       END
@@ -17917,7 +17917,7 @@ BEGIN
   -- Assign both owner and admin roles WITH tenant_id populated
   BEGIN
     INSERT INTO public.user_roles (user_id, tenant_id, school_id, role)
-    VALUES 
+    VALUES
       (v_user_id, v_tenant_id, v_school_id, 'owner'::app_role),
       (v_user_id, v_tenant_id, v_school_id, 'admin'::app_role)
     ON CONFLICT DO NOTHING;
@@ -18445,18 +18445,18 @@ BEGIN
   RAISE NOTICE 'DIAGNOSTIC: Database State';
   RAISE NOTICE '========================================';
   RAISE NOTICE 'Total profiles: %', profile_count;
-  
+
   -- Count all user_roles
   SELECT COUNT(*) INTO role_count FROM public.user_roles;
   RAISE NOTICE 'Total user_roles: %', role_count;
-  
+
   -- Find profiles without roles
   SELECT COUNT(DISTINCT p.id) INTO user_with_no_roles
   FROM public.profiles p
   LEFT JOIN public.user_roles ur ON ur.user_id = p.id
   WHERE ur.id IS NULL
     AND p.tenant_id IS NOT NULL;
-  
+
   RAISE NOTICE 'Profiles without roles: %', user_with_no_roles;
 END $$;
 
@@ -18466,7 +18466,7 @@ END $$;
 
 -- Assign principal role
 INSERT INTO public.user_roles (user_id, tenant_id, school_id, role)
-SELECT 
+SELECT
   p.id,
   p.tenant_id,
   p.school_id,
@@ -18475,14 +18475,14 @@ FROM public.profiles p
 WHERE p.tenant_id IS NOT NULL
   AND p.school_id IS NOT NULL
   AND NOT EXISTS (
-    SELECT 1 FROM public.user_roles ur 
-    WHERE ur.user_id = p.id 
+    SELECT 1 FROM public.user_roles ur
+    WHERE ur.user_id = p.id
     AND ur.role = 'principal'::app_role
   );
 
 -- Assign admin role
 INSERT INTO public.user_roles (user_id, tenant_id, school_id, role)
-SELECT 
+SELECT
   p.id,
   p.tenant_id,
   p.school_id,
@@ -18491,8 +18491,8 @@ FROM public.profiles p
 WHERE p.tenant_id IS NOT NULL
   AND p.school_id IS NOT NULL
   AND NOT EXISTS (
-    SELECT 1 FROM public.user_roles ur 
-    WHERE ur.user_id = p.id 
+    SELECT 1 FROM public.user_roles ur
+    WHERE ur.user_id = p.id
     AND ur.role = 'admin'::app_role
   );
 
@@ -18507,20 +18507,20 @@ BEGIN
   RAISE NOTICE '========================================';
   RAISE NOTICE 'VERIFICATION: After Role Assignment';
   RAISE NOTICE '========================================';
-  
+
   -- Count users who now have roles
   SELECT COUNT(DISTINCT user_id) INTO fixed_count FROM public.user_roles;
   RAISE NOTICE 'Users with roles: %', fixed_count;
-  
+
   -- Check if any users still have no roles
   SELECT COUNT(DISTINCT p.id) INTO remaining_without_roles
   FROM public.profiles p
   LEFT JOIN public.user_roles ur ON ur.user_id = p.id
   WHERE ur.id IS NULL
     AND p.tenant_id IS NOT NULL;
-  
+
   RAISE NOTICE 'Users still without roles: %', remaining_without_roles;
-  
+
   IF remaining_without_roles > 0 THEN
     RAISE WARNING 'Some users still have no roles! Check RLS policies or profile data.';
   ELSE
@@ -18550,7 +18550,7 @@ CREATE POLICY "Authenticated users can insert audit logs"
   FOR INSERT
   WITH CHECK (
     -- Users can only insert logs for themselves or without a specific user
-    auth.uid() IS NOT NULL 
+    auth.uid() IS NOT NULL
     AND (user_id = auth.uid() OR user_id IS NULL)
   );
 
@@ -18562,9 +18562,9 @@ BEGIN
   SELECT COUNT(*) INTO policy_count
   FROM pg_policies
   WHERE schemaname = 'public' AND tablename = 'security_audit_log';
-  
+
   RAISE NOTICE '✓ security_audit_log has % policies', policy_count;
-  
+
   IF policy_count < 4 THEN
     RAISE WARNING 'Expected at least 4 policies on security_audit_log (service_role ALL, admins SELECT, users SELECT own, authenticated INSERT)';
   ELSE
@@ -19004,11 +19004,11 @@ DECLARE
   v_user RECORD;
 BEGIN
   -- Loop through all users who have profiles but no roles
-  FOR v_user IN 
+  FOR v_user IN
     SELECT p.id, p.tenant_id, p.school_id
     FROM public.profiles p
     WHERE NOT EXISTS (
-      SELECT 1 FROM public.user_roles ur 
+      SELECT 1 FROM public.user_roles ur
       WHERE ur.user_id = p.id
     )
   LOOP
@@ -19021,7 +19021,7 @@ BEGIN
     INSERT INTO public.user_roles (user_id, tenant_id, school_id, role, department_id)
     VALUES (v_user.id, v_user.tenant_id, v_user.school_id, 'principal'::app_role, NULL)
     ON CONFLICT (user_id, tenant_id, school_id, role, department_id) DO NOTHING;
-    
+
     RAISE NOTICE 'Assigned admin and principal roles to user %', v_user.id;
   END LOOP;
 END $$;
@@ -19573,7 +19573,7 @@ BEGIN
     ALTER TABLE public.accessibility_preferences RENAME COLUMN reduced_motion TO reduce_motion;
     RAISE NOTICE 'Renamed reduced_motion to reduce_motion in accessibility_preferences';
   END IF;
-  
+
   -- Ensure dark_mode_style column exists
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
@@ -20374,21 +20374,21 @@ END $$;
 -- ============================================================================
 
 -- Verify all tables exist (should return 145+)
-SELECT 
+SELECT
     'Tables created: ' || COUNT(*)::text as verification
 FROM information_schema.tables
-WHERE table_schema = 'public' 
+WHERE table_schema = 'public'
 AND table_type = 'BASE TABLE';
 
 -- Verify all enums exist (should return 19)
-SELECT 
+SELECT
     'Enums created: ' || COUNT(*)::text as verification
-FROM pg_type 
-WHERE typtype = 'e' 
+FROM pg_type
+WHERE typtype = 'e'
 AND typnamespace = (SELECT oid FROM pg_namespace WHERE nspname = 'public');
 
 -- Verify RLS is enabled on all tables
-SELECT 
+SELECT
     'Tables with RLS: ' || COUNT(*)::text as verification
 FROM pg_tables t
 JOIN pg_class c ON c.relname = t.tablename
@@ -20396,7 +20396,7 @@ WHERE t.schemaname = 'public'
 AND c.relrowsecurity = true;
 
 -- Verify critical functions exist
-SELECT 
+SELECT
     'Critical functions: ' || COUNT(*)::text as verification
 FROM information_schema.routines
 WHERE routine_schema = 'public'
@@ -20411,20 +20411,20 @@ COMMIT;
 -- ============================================================================
 -- POST-MIGRATION INSTRUCTIONS
 -- ============================================================================
--- 
+--
 -- After running this script:
--- 
+--
 -- 1. Verify all objects were created:
 --    Run the verification queries above
--- 
+--
 -- 2. Regenerate TypeScript types:
 --    supabase gen types typescript --linked > src/integrations/supabase/types.ts
--- 
+--
 -- 3. Test database connection:
 --    npm run dev
--- 
+--
 -- 4. Verify RLS policies:
 --    Check that all tables have RLS enabled and policies created
--- 
+--
 -- ============================================================================
 

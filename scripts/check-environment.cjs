@@ -33,17 +33,17 @@ function checkEnvFile() {
   header('📁 Checking Environment Files');
 
   const envPath = path.join(process.cwd(), '.env');
-  const envExamplePath = path.join(process.cwd(), '.env.example');
+  const envExamplePath = path.join(process.cwd(), 'env.example.txt');
 
   if (fs.existsSync(envPath)) {
     log('✅ .env file found', colors.green);
     return true;
   } else {
     log('❌ .env file NOT found', colors.red);
-    log('ℹ️  Copy .env.example to .env to get started', colors.yellow);
+    log('ℹ️  Copy env.example.txt to .env to get started', colors.yellow);
 
     if (fs.existsSync(envExamplePath)) {
-      log(`   Run: cp .env.example .env`, colors.cyan);
+      log(`   Run: cp env.example.txt .env`, colors.cyan);
     }
     return false;
   }
@@ -118,7 +118,7 @@ function provideSummary(hasEnvFile, varsValid) {
 
   if (!hasEnvFile) {
     log('\n🚨 ACTION REQUIRED:', colors.red + colors.bold);
-    log('1. Create .env file: cp .env.example .env', colors.yellow);
+    log('1. Create .env file: cp env.example.txt .env', colors.yellow);
     log('2. Edit .env with your Supabase credentials', colors.yellow);
     log('3. Run: npm run dev', colors.yellow);
     log('4. App will connect to your backend\n', colors.yellow);

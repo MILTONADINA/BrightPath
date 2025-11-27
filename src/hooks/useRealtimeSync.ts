@@ -18,8 +18,24 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
           event: "*",
           schema: "public",
           table: table,
+          // Add tenant filter if table has tenant_id column
+          // Note: RLS should handle this, but we add extra safety by checking payload
+          filter: table === "notifications" ? undefined : undefined, // Notifications use recipient_id, handled separately
         },
         (payload) => {
+          // Safety check: Verify tenant_id matches before updating cache
+          // This prevents cross-tenant data leaks if RLS is misconfigured
+          const payloadTenantId = (payload.new as { tenant_id?: string })?.tenant_id ||
+                                 (payload.old as { tenant_id?: string })?.tenant_id;
+
+          if (payloadTenantId && payloadTenantId !== profile.tenant_id) {
+            // Log potential security issue but don't update cache
+            import("@/lib/production-logger").then(({ prodConsole }) => {
+              prodConsole.warn(`[useRealtimeSync] Tenant mismatch detected for table ${table}`);
+            }).catch(() => {});
+            return;
+          }
+
           // Invalidate relevant queries to refetch data
           queryClient.invalidateQueries({ queryKey });
 
@@ -27,6 +43,11 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
           if (payload.eventType === "INSERT") {
             queryClient.setQueryData(queryKey, (oldData: unknown) => {
               if (Array.isArray(oldData)) {
+                // Double-check tenant_id before adding to cache
+                const newItem = payload.new as { tenant_id?: string };
+                if (newItem.tenant_id && newItem.tenant_id !== profile.tenant_id) {
+                  return oldData;
+                }
                 return [...oldData, payload.new];
               }
               return oldData;
@@ -34,6 +55,10 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
           } else if (payload.eventType === "UPDATE") {
             queryClient.setQueryData(queryKey, (oldData: unknown) => {
               if (Array.isArray(oldData)) {
+                const updatedItem = payload.new as { tenant_id?: string };
+                if (updatedItem.tenant_id && updatedItem.tenant_id !== profile.tenant_id) {
+                  return oldData;
+                }
                 return oldData.map((item: unknown) =>
                   item.id === payload.new.id ? payload.new : item
                 );

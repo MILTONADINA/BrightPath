@@ -124,7 +124,7 @@ export function EnvironmentSetupBanner() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => window.open('/.env.example', '_blank')}
+            onClick={() => window.open('/env.example.txt', '_blank')}
           >
             View Setup Guide
           </Button>

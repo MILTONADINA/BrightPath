@@ -93,8 +93,8 @@ export function useStudentStats(studentId: string, classId?: string, termId?: st
       const totalAssessments = grades.length;
       const totalScore = grades.reduce((sum, g) => sum + Number(g.score), 0);
       const totalPossible = grades.reduce((sum, g) => sum + Number(g.assessments.total_marks), 0);
-      const averageScore = totalScore / totalAssessments;
-      const averagePercentage = (totalScore / totalPossible) * 100;
+      const averageScore = totalAssessments > 0 ? totalScore / totalAssessments : 0;
+      const averagePercentage = totalPossible > 0 ? (totalScore / totalPossible) * 100 : 0;
 
       // Calculate pass rate
       const passedCount = grades.filter(
@@ -145,7 +145,7 @@ export function useStudentStats(studentId: string, classId?: string, termId?: st
       const subjectStats = Array.from(subjectMap.values()).map((subject) => {
         const totalScore = subject.scores.reduce((sum, s) => sum + s, 0);
         const totalPossible = subject.totalMarks.reduce((sum, t) => sum + t, 0);
-        const average = (totalScore / totalPossible) * 100;
+        const average = totalPossible > 0 ? (totalScore / totalPossible) * 100 : 0;
         const grade = calculateGrade(average);
 
         return {

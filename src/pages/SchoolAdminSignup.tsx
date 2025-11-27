@@ -387,15 +387,17 @@ function SchoolAdminSignup() {
               <Button
                 type="button"
                 variant="outline"
+                disabled
                 onClick={() => toast({
                   title: "Coming Soon",
                   description: "Instagram login will be available soon",
                 })}
-                className="w-full h-11 sm:h-12 touch-manipulation"
+                className="w-full h-11 sm:h-12 touch-manipulation opacity-50 cursor-not-allowed"
                 aria-label="Sign up with Instagram (Coming Soon)"
+                title="Instagram login coming soon"
               >
                 <FaInstagram className="h-4 w-4 sm:h-5 sm:w-5 text-[#E4405F]" aria-hidden="true" />
-                <span className="sr-only">Instagram</span>
+                <span className="sr-only">Instagram (Coming Soon)</span>
               </Button>
               <Button
                 type="button"

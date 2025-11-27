@@ -220,7 +220,7 @@ export function validateEnv(failFast = true): ValidationResult {
           ...errors.map(e => `  - ${e}`),
           '',
           'Please configure all required environment variables before deploying to production.',
-          'See .env.example for details.',
+          'See env.example.txt for details.',
         ].join('\n');
 
         prodConsole.error(errorMessage);

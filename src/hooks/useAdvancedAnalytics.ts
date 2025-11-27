@@ -381,6 +381,11 @@ export function useStudentsAtRisk() {
   return useQuery<StudentAtRisk[]>({
     queryKey: ["students_at_risk", profile?.tenant_id],
     queryFn: async () => {
+      // Early return if profile or tenant_id is missing
+      if (!profile?.tenant_id) {
+        return [];
+      }
+
       // Get all students with their recent grades and attendance
       const { data: students } = await supabase
         .from("students")
@@ -395,7 +400,7 @@ export function useStudentsAtRisk() {
             class_sections(name)
           )
         `)
-        .eq("profiles.tenant_id", profile?.tenant_id || "")
+        .eq("profiles.tenant_id", profile.tenant_id)
         .eq("status", "active");
 
       if (!students) return [];

@@ -15,7 +15,7 @@ import { toast } from "sonner";
 export function StudentGradesView() {
   const { profile } = useAuth();
 
-  const { data: studentData, isLoading: studentLoading } = useQuery({
+  const { data: studentData, isLoading: studentLoading, error: studentError } = useQuery({
     queryKey: ["student-profile", profile?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -33,9 +33,11 @@ export function StudentGradesView() {
     enabled: !!profile?.id,
   });
 
-  const { data: grades, isLoading: gradesLoading } = useQuery({
+  const { data: grades, isLoading: gradesLoading, error: gradesError } = useQuery({
     queryKey: ["student-grades", studentData?.id],
     queryFn: async () => {
+      if (!studentData?.id) return [];
+
       const { data, error } = await supabase
         .from("grades")
         .select(`
@@ -60,17 +62,28 @@ export function StudentGradesView() {
             )
           )
         `)
-        .eq("student_id", studentData?.id as string)
+        .eq("student_id", studentData.id)
         .order("submitted_at", { ascending: false });
 
       if (error) throw error;
-      return data;
+      return data || [];
     },
     enabled: !!studentData?.id,
   });
 
   if (studentLoading || gradesLoading) {
     return <LoadingSpinner />;
+  }
+
+  if (studentError || gradesError) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>
+          {studentError?.message || gradesError?.message || "Failed to load grades. Please try again."}
+        </AlertDescription>
+      </Alert>
+    );
   }
 
   if (!studentData) {
@@ -82,7 +95,7 @@ export function StudentGradesView() {
     );
   }
 
-  const releasedGrades = grades?.filter(g => g?.assessments?.status === "released") || [];
+  const releasedGrades = (grades || []).filter(g => g?.assessments?.status === "released");
 
   // Group grades by term
   const gradesByTerm = releasedGrades.reduce((acc, grade) => {

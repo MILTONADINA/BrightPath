@@ -39,17 +39,23 @@ const Students = () => {
 
   const canManageStudents = visibilityFlags.canAddStudents || visibilityFlags.canImportStudents;
 
-  // Fetch students count to check if empty
+  const { profile } = useAuth();
+
+  // Fetch students count to check if empty - filtered by school_id
   const { data: studentsCount } = useQuery({
-    queryKey: ["students-count"],
+    queryKey: ["students-count", profile?.school_id],
     queryFn: async () => {
+      if (!profile?.school_id) return 0;
+
       const { count, error } = await supabase
         .from("students")
-        .select("*", { count: "exact", head: true });
+        .select("id, profiles!inner(school_id)", { count: "exact", head: true })
+        .eq("profiles.school_id", profile.school_id);
 
       if (error) throw error;
       return count || 0;
     },
+    enabled: !!profile?.school_id,
   });
 
   // Keyboard shortcuts (desktop only)

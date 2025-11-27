@@ -1,11 +1,10 @@
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { PublicPageLayout } from "@/components/layout/PublicPageLayout";
-import { Mail, Phone, MapPin, Send } from "lucide-react";
+import { Mail, Phone, MapPin, Send, ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -46,14 +45,26 @@ export default function Contact() {
     : "Get in touch with our team. We're here to help.";
 
   return (
-    <PublicPageLayout>
-      <div className="container mx-auto px-4 py-16 md:py-24 max-w-4xl">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">{pageTitle}</h1>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            {pageDescription}
-          </p>
-        </div>
+    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
+      <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-4xl">
+        <Button
+          variant="ghost"
+          className="mb-10 sm:mb-6 touch-manipulation min-h-[56px] sm:min-h-[44px]"
+          asChild
+        >
+          <Link to="/">
+            <ArrowLeft className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+            <span className="text-lg sm:text-base">Back to Home</span>
+          </Link>
+        </Button>
+
+        <div className="space-y-10 sm:space-y-8">
+          <div className="text-center space-y-5 sm:space-y-4">
+            <h1 className="text-4xl md:text-5xl font-bold mb-4">{pageTitle}</h1>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              {pageDescription}
+            </p>
+          </div>
 
         <div className="grid md:grid-cols-2 gap-8">
           <Card>
@@ -159,8 +170,9 @@ export default function Contact() {
             </CardContent>
           </Card>
         </div>
+        </div>
       </div>
-    </PublicPageLayout>
+    </div>
   );
 }
 

@@ -1,0 +1,166 @@
+import { useSearchParams } from "react-router-dom";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { PublicPageLayout } from "@/components/layout/PublicPageLayout";
+import { Mail, Phone, MapPin, Send } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+export default function Contact() {
+  const [searchParams] = useSearchParams();
+  const type = searchParams.get("type") || "general";
+
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    subject: type === "demo" ? "Demo Request" : type === "careers" ? "Career Inquiry" : "",
+    message: "",
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    // Simulate form submission
+    setTimeout(() => {
+      setIsSubmitting(false);
+      toast.success("Thank you for your message! We'll get back to you soon.");
+      setFormData({ name: "", email: "", subject: "", message: "" });
+    }, 1000);
+  };
+
+  const pageTitle = type === "demo"
+    ? "Request a Demo"
+    : type === "careers"
+    ? "Careers"
+    : "Contact Us";
+
+  const pageDescription = type === "demo"
+    ? "See SchoolHub in action. Schedule a personalized demo with our team."
+    : type === "careers"
+    ? "Join our team and help transform education across Africa."
+    : "Get in touch with our team. We're here to help.";
+
+  return (
+    <PublicPageLayout>
+      <div className="container mx-auto px-4 py-16 md:py-24 max-w-4xl">
+        <div className="text-center mb-12">
+          <h1 className="text-4xl md:text-5xl font-bold mb-4">{pageTitle}</h1>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            {pageDescription}
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-8">
+          <Card>
+            <CardHeader>
+              <CardTitle>Get in Touch</CardTitle>
+              <CardDescription>
+                We'd love to hear from you. Send us a message and we'll respond as soon as possible.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <Mail className="h-5 w-5 text-primary mt-0.5" />
+                  <div>
+                    <p className="font-semibold">Email</p>
+                    <a href="mailto:support@schoolhub.africa" className="text-muted-foreground hover:text-foreground">
+                      support@schoolhub.africa
+                    </a>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Phone className="h-5 w-5 text-primary mt-0.5" />
+                  <div>
+                    <p className="font-semibold">Phone</p>
+                    <p className="text-muted-foreground">+254 700 000 000</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <MapPin className="h-5 w-5 text-primary mt-0.5" />
+                  <div>
+                    <p className="font-semibold">Address</p>
+                    <p className="text-muted-foreground">Nairobi, Kenya</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Send us a Message</CardTitle>
+              <CardDescription>
+                Fill out the form below and we'll get back to you within 24 hours.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <Label htmlFor="name">Name *</Label>
+                  <Input
+                    id="name"
+                    type="text"
+                    required
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="Your name"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="email">Email *</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    required
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    placeholder="your.email@example.com"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="subject">Subject *</Label>
+                  <Input
+                    id="subject"
+                    type="text"
+                    required
+                    value={formData.subject}
+                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                    placeholder="What is this regarding?"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="message">Message *</Label>
+                  <Textarea
+                    id="message"
+                    required
+                    value={formData.message}
+                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                    placeholder="Tell us more..."
+                    rows={5}
+                  />
+                </div>
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <>Sending...</>
+                  ) : (
+                    <>
+                      <Send className="mr-2 h-4 w-4" />
+                      Send Message
+                    </>
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </PublicPageLayout>
+  );
+}
+

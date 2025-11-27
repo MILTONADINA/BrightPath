@@ -11,17 +11,29 @@ export function useDashboardOverview() {
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
 
-      // Parallel queries for efficiency
+      // Parallel queries for efficiency - all filtered by tenant_id
       const [
         studentsResult,
         invoicesResult,
         attendanceResult,
         assessmentsResult,
       ] = await Promise.all([
-        supabase.from("students").select("id, status", { count: "exact" }),
-        supabase.from("invoices").select("total_amount, paid_amount, status"),
-        supabase.from("attendance_records").select("status"),
-        supabase.from("assessments").select("status"),
+        supabase
+          .from("students")
+          .select("id, status, profiles!inner(tenant_id)", { count: "exact" })
+          .eq("profiles.tenant_id", profile.tenant_id),
+        supabase
+          .from("invoices")
+          .select("total_amount, paid_amount, status")
+          .eq("tenant_id", profile.tenant_id),
+        supabase
+          .from("attendance_records")
+          .select("status")
+          .eq("tenant_id", profile.tenant_id),
+        supabase
+          .from("assessments")
+          .select("status")
+          .eq("tenant_id", profile.tenant_id),
       ]);
 
       const activeStudents = studentsResult.data?.filter(s => s.status === "active").length || 0;
@@ -106,18 +118,20 @@ export function useRecentAlerts() {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      // Get overdue invoices (limited for alerts)
+      // Get overdue invoices (limited for alerts) - filtered by tenant_id
       const { data: overdueInvoices } = await supabase
         .from("invoices")
         .select("id, student_id, due_date, total_amount")
+        .eq("tenant_id", profile.tenant_id)
         .eq("status", "overdue")
         .range(0, 4); // Get 5 records
 
-      // Get low attendance students (sample)
+      // Get low attendance students (sample) - filtered by tenant_id
       const config = getConfig();
       const { data: lowAttendance } = await supabase
         .from("attendance_records")
         .select("student_id, status")
+        .eq("tenant_id", profile.tenant_id)
         .range(0, config.database.queryLimit - 1);
 
       const alerts = [];

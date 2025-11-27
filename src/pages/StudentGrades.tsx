@@ -10,7 +10,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 export default function StudentGrades() {
   const { profile } = useAuth();
 
-  const { data: studentData, isLoading: studentLoading } = useQuery({
+  const { data: studentData, isLoading: studentLoading, error: studentError } = useQuery({
     queryKey: ["student-profile", profile?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -18,7 +18,7 @@ export default function StudentGrades() {
         .select("id")
         .eq("profile_id", profile?.id)
         .maybeSingle();
-      
+
       if (error) throw error;
       if (!data) {
         throw new Error('Student record not found. This account may not be linked to a student profile.');
@@ -28,9 +28,11 @@ export default function StudentGrades() {
     enabled: !!profile?.id,
   });
 
-  const { data: grades, isLoading: gradesLoading } = useQuery({
+  const { data: grades, isLoading: gradesLoading, error: gradesError } = useQuery({
     queryKey: ["student-grades", studentData?.id],
     queryFn: async () => {
+      if (!studentData?.id) return [];
+
       const { data, error } = await supabase
         .from("grades")
         .select(`
@@ -55,11 +57,11 @@ export default function StudentGrades() {
             )
           )
         `)
-        .eq("student_id", studentData?.id)
+        .eq("student_id", studentData.id)
         .order("submitted_at", { ascending: false });
-      
+
       if (error) throw error;
-      return data;
+      return data || [];
     },
     enabled: !!studentData?.id,
   });
@@ -68,12 +70,27 @@ export default function StudentGrades() {
     return <LoadingSpinner />;
   }
 
+  if (studentError || gradesError) {
+    return (
+      <DashboardLayout>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            {studentError?.message || gradesError?.message || "Failed to load grades. Please try again."}
+          </AlertDescription>
+        </Alert>
+      </DashboardLayout>
+    );
+  }
+
   if (!studentData) {
     return (
-      <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
-        <AlertDescription>Student profile not found</AlertDescription>
-      </Alert>
+      <DashboardLayout>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>Student profile not found</AlertDescription>
+        </Alert>
+      </DashboardLayout>
     );
   }
 

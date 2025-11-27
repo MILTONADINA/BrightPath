@@ -25,6 +25,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { VirtualizedList } from "@/components/shared/VirtualizedList";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface StudentsTableProps {
   searchQuery: string;
@@ -41,22 +42,26 @@ export function StudentsTable({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
+  const { profile } = useAuth();
   const [localSelected, setLocalSelected] = useState<string[]>(selectedStudents);
 
   const { data: students, isLoading, error } = useQuery({
-    queryKey: ["students", searchQuery],
+    queryKey: ["students", profile?.school_id, searchQuery],
     queryFn: async () => {
+      if (!profile?.school_id) return [];
+
       let query = supabase
         .from("students")
         .select(`
           *,
-          profile:profiles(
+          profile:profiles!inner(
             id,
             full_name,
             email,
             phone,
             date_of_birth,
-            gender
+            gender,
+            school_id
           ),
           enrollments(
             id,
@@ -69,6 +74,7 @@ export function StudentsTable({
             )
           )
         `)
+        .eq("profile.school_id", profile.school_id)
         .order("created_at", { ascending: false });
 
       if (searchQuery && searchQuery.trim()) {
@@ -85,6 +91,7 @@ export function StudentsTable({
       if (error) throw error;
       return data || [];
     },
+    enabled: !!profile?.school_id,
     staleTime: 2 * 60 * 1000, // Cache for 2 minutes
     refetchOnWindowFocus: false,
     retry: 1,

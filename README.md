@@ -49,7 +49,7 @@ All documentation is organized in the [`docs/`](docs/) directory. See [docs/READ
 
 ### Environment Variables
 
-Copy `.env.example` to `.env` and configure:
+Copy `env.example.txt` to `.env` and configure:
 
 - Supabase credentials
 - Payment provider keys (M-Pesa, Airtel, MTN, Stripe)

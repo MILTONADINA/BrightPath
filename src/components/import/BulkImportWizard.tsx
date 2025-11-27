@@ -101,6 +101,36 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
     if (!uploadedFile) return;
 
     try {
+      // Validate file before processing
+      const { validateFile } = await import("@/lib/input-sanitization");
+      const validation = validateFile(uploadedFile, {
+        maxSize: 10 * 1024 * 1024, // 10MB for import files
+        allowedTypes: [
+          'application/vnd.ms-excel',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'text/csv',
+        ],
+      });
+
+      if (!validation.valid) {
+        toast({
+          title: "Invalid file",
+          description: validation.error || "File validation failed",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Check if offline
+      if (!navigator.onLine) {
+        toast({
+          title: "Offline",
+          description: "You're offline. Please check your connection and try again.",
+          variant: "destructive",
+        });
+        return;
+      }
+
       setIsProcessing(true);
       safeLogger.log("Parsing uploaded file:", uploadedFile.name);
 

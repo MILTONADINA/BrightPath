@@ -133,7 +133,7 @@ describe('useFees Hooks', () => {
       const mockReceiptInsert = {
         insert: vi.fn().mockResolvedValue({ error: null }),
       };
-      
+
       // Mock supabase.from to return different mocks based on table name
       vi.mocked(supabase.from).mockImplementation((table: string) => {
         if (table === 'payments') return mockPaymentInsert as ReturnType<typeof supabase.from>;

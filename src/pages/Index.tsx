@@ -506,7 +506,7 @@ const Index = () => {
               >
                 {/* Standalone Plans */}
                 <AccordionItem value="standalone" className="border rounded-lg bg-card">
-                  <AccordionTrigger className="px-6 hover:no-underline">
+                  <AccordionTrigger className="px-6 hover:no-underline" aria-label="Standalone School Plans - Perfect for individual schools">
                     <div className="flex items-center justify-between w-full pr-4">
                       <div className="text-left">
                         <h3 className="text-xl font-semibold">Standalone School Plans</h3>
@@ -587,7 +587,7 @@ const Index = () => {
 
                 {/* Group/Organization Plans */}
                 <AccordionItem value="group" className="border rounded-lg bg-card">
-                  <AccordionTrigger className="px-6 hover:no-underline">
+                  <AccordionTrigger className="px-6 hover:no-underline" aria-label="Group & Network Plans - For school groups, networks, and multi-tenant organizations">
                     <div className="flex items-center justify-between w-full pr-4">
                       <div className="text-left">
                         <h3 className="text-xl font-semibold">Group & Network Plans</h3>
@@ -669,7 +669,7 @@ const Index = () => {
 
                 {/* Custom Plans */}
                 <AccordionItem value="custom" className="border rounded-lg bg-card">
-                  <AccordionTrigger className="px-6 hover:no-underline">
+                  <AccordionTrigger className="px-6 hover:no-underline" aria-label="Enterprise & Custom Plans - Build your own plan with the features you need">
                     <div className="flex items-center justify-between w-full pr-4">
                       <div className="text-left">
                         <h3 className="text-xl font-semibold">Enterprise & Custom Plans</h3>
@@ -808,15 +808,15 @@ const Index = () => {
               <ul className="space-y-3 text-sm text-muted-foreground">
                 <li><a href="#features" className="hover:text-foreground transition-all duration-200 link-animated">Features</a></li>
                 <li><a href="#pricing" className="hover:text-foreground transition-all duration-200 link-animated">Pricing</a></li>
-                <li><a href="#features" className="hover:text-foreground transition-all duration-200 link-animated">Demo</a></li>
+                <li><a href="/contact?type=demo" className="hover:text-foreground transition-all duration-200 link-animated">Demo</a></li>
               </ul>
             </div>
             <div>
               <h4 className="mb-4 text-sm font-semibold">Company</h4>
               <ul className="space-y-3 text-sm text-muted-foreground">
                 <li><a href="/about" className="hover:text-foreground transition-all duration-200 link-animated">About</a></li>
-                <li><a href="#about" className="hover:text-foreground transition-all duration-200 link-animated">Contact</a></li>
-                <li><a href="#about" className="hover:text-foreground transition-all duration-200 link-animated">Careers</a></li>
+                <li><a href="/contact" className="hover:text-foreground transition-all duration-200 link-animated">Contact</a></li>
+                <li><a href="/contact?type=careers" className="hover:text-foreground transition-all duration-200 link-animated">Careers</a></li>
               </ul>
             </div>
             <div>

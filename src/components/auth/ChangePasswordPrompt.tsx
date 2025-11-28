@@ -110,26 +110,28 @@ export function ChangePasswordPrompt() {
         <CardContent>
           <form onSubmit={handleChangePassword} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="new-password">New Password</Label>
               <PasswordInput
                 id="new-password"
                 value={newPassword}
                 onChange={setNewPassword}
                 placeholder="Enter your new password"
                 required
+                label="New Password"
               />
               <p className="text-xs text-muted-foreground">
                 Must be at least 10 characters with uppercase, lowercase, number, and special character
               </p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="confirm-password">Confirm New Password</Label>
               <PasswordInput
                 id="confirm-password"
                 value={confirmPassword}
                 onChange={setConfirmPassword}
                 placeholder="Confirm your new password"
                 required
+                showMatchIndicator={true}
+                matchValue={newPassword}
+                label="Confirm New Password"
               />
             </div>
             <Button

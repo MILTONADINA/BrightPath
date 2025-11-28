@@ -14,6 +14,7 @@ export function useDashboardStats() {
       const { count: totalStudents, error: studentsError } = await supabase
         .from("students")
         .select("id, profiles!inner(id)", { count: "exact", head: true })
+        .eq("tenant_id", profile.tenant_id)
         .eq("profiles.school_id", profile.school_id)
         .eq("status", "active");
 
@@ -24,7 +25,8 @@ export function useDashboardStats() {
       // Get active courses count
       const { count: activeCourses, error: coursesError } = await supabase
         .from("courses")
-        .select("id", { count: "exact", head: true });
+        .select("id", { count: "exact", head: true })
+        .eq("tenant_id", profile.tenant_id);
 
       if (coursesError) {
         // Error logged via Supabase function logs
@@ -34,6 +36,7 @@ export function useDashboardStats() {
       const { data: pendingInvoices, error: feesError } = await supabase
         .from("invoices")
         .select("total_amount, paid_amount")
+        .eq("tenant_id", profile.tenant_id)
         .eq("status", "pending");
 
       if (feesError) {
@@ -49,11 +52,12 @@ export function useDashboardStats() {
       const { data: attendanceData, error: attendanceError } = await supabase
         .from("attendance_records")
         .select("status")
+        .eq("tenant_id", profile.tenant_id)
         .gte("created_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
 
       let attendancePercentage = 0;
       if (!attendanceError && attendanceData && attendanceData.length > 0) {
-        const presentCount = attendanceData.filter(record => 
+        const presentCount = attendanceData.filter(record =>
           record.status === "present" || record.status === "late"
         ).length;
         attendancePercentage = Math.round((presentCount / attendanceData.length) * 100);

@@ -41,9 +41,9 @@ export function useStudents(searchQuery?: string) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["students", profile?.school_id, searchQuery],
+    queryKey: ["students", profile?.tenant_id, profile?.school_id, searchQuery],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
+      if (!profile?.school_id || !profile?.tenant_id) return [];
 
       // Build the query with joins and limit
       let query = supabase
@@ -75,6 +75,7 @@ export function useStudents(searchQuery?: string) {
             class_sections(name)
           )
         `)
+        .eq("tenant_id", profile.tenant_id)
         .eq("profiles.school_id", profile.school_id)
         .order("admission_number", { ascending: true })
         .limit(1000);
@@ -103,9 +104,13 @@ export function useStudents(searchQuery?: string) {
 }
 
 export function useStudent(studentId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["student", studentId],
+    queryKey: ["student", studentId, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return null;
+
       const { data, error } = await supabase
         .from("students")
         .select(`
@@ -132,13 +137,14 @@ export function useStudent(studentId: string) {
           )
         `)
         .eq("id", studentId)
+        .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       if (error) throw error;
       if (!data) throw new Error("Student not found");
       return data;
     },
-    enabled: !!studentId,
+    enabled: !!studentId && !!profile?.tenant_id,
   });
 }
 

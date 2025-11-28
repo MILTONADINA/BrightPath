@@ -79,13 +79,19 @@ export function useCreateCommunication() {
 
 export function useSendCommunication() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { error } = await supabase
         .from("communications")
         .update({ status: "sending", sent_at: new Date().toISOString() })
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
       return { id };

@@ -3,7 +3,7 @@
  * Delegates to sub-routers for better organization
  */
 
-import { useRoutes, RouteObject } from "react-router-dom";
+import { useRoutes, RouteObject, Navigate } from "react-router-dom";
 import { Suspense, lazy } from "react";
 import { OnboardingGuard } from "@/components/auth/OnboardingGuard";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -173,11 +173,15 @@ function createRBACRoute(path: string, Component: React.LazyExoticComponent<() =
   );
 }
 
+
 export function AppRoutes() {
   const routesConfig: RouteObject[] = [
     // Public routes
     { path: "/", element: <PublicPageLayout><Index /></PublicPageLayout> },
     { path: "/auth", element: <PublicPageLayout><Auth /></PublicPageLayout> },
+    // Route aliases for signup/signin (redirect to /auth for backwards compatibility)
+    { path: "/signup", element: <Navigate to="/auth" replace /> },
+    { path: "/signin", element: <Navigate to="/auth" replace /> },
     { path: "/about", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><About /></Suspense></PublicPageLayout> },
     { path: "/contact", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><Contact /></Suspense></PublicPageLayout> },
     { path: "/privacy", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><Privacy /></Suspense></PublicPageLayout> },

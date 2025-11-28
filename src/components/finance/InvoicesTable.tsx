@@ -13,6 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Eye, Trash2, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { InvoiceCard } from "./InvoiceCard";
 
 interface InvoicesTableProps {
   searchQuery: string;
@@ -21,6 +23,7 @@ interface InvoicesTableProps {
 export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const isMobile = useIsMobile();
 
   const { data: invoices, isLoading } = useQuery({
     queryKey: ["invoices", searchQuery],
@@ -80,6 +83,35 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
     return <div className="text-center py-8">Loading invoices...</div>;
   }
 
+  // Mobile card view
+  if (isMobile) {
+    return (
+      <div className="space-y-3">
+        {invoices?.map((invoice) => (
+          <InvoiceCard
+            key={invoice.id}
+            invoice={invoice}
+            onView={(id) => {
+              // TODO: Implement invoice view dialog
+              // Navigate to invoice detail page or open dialog
+            }}
+            onDelete={(id) => deleteMutation.mutate(id)}
+            onDownload={(id) => {
+              // TODO: Implement invoice PDF download
+              // Generate and download PDF invoice
+            }}
+          />
+        ))}
+        {(!invoices || invoices.length === 0) && (
+          <div className="text-center py-12 border rounded-lg">
+            <p className="text-muted-foreground">No invoices found</p>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Desktop table view
   return (
     <div className="border rounded-lg overflow-hidden">
       <div className="overflow-x-auto">

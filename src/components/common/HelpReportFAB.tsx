@@ -75,8 +75,9 @@ export function HelpReportFAB() {
     <>
       <Button
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50"
+        className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 h-14 w-14 rounded-full shadow-lg z-50 touch-manipulation"
         size="icon"
+        aria-label="Help & Support"
       >
         <HelpCircle className="h-6 w-6" />
       </Button>

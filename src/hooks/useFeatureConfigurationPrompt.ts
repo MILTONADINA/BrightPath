@@ -116,14 +116,18 @@ export function useFeatureConfigurationPrompt() {
       if (!profile?.tenant_id) return { configured: false };
 
       try {
-        // Type assertion needed - table may not exist in types yet
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const { data } = await (supabase as any)
+        const { data, error } = await supabase
           .from("airtel_settings")
           .select("is_enabled")
           .eq("tenant_id", profile.tenant_id)
           .eq("is_enabled", true)
           .maybeSingle();
+
+        // If table doesn't exist, return not configured
+        if (error && (error.code === "PGRST116" || error.code === "42P01")) {
+          return { configured: false, fallback: true };
+        }
+        if (error) throw error;
 
         return { configured: !!data };
       } catch {
@@ -141,14 +145,18 @@ export function useFeatureConfigurationPrompt() {
       if (!profile?.tenant_id) return { configured: false };
 
       try {
-        // Type assertion needed - table may not exist in types yet
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const { data } = await (supabase as any)
+        const { data, error } = await supabase
           .from("mtn_settings")
           .select("is_enabled")
           .eq("tenant_id", profile.tenant_id)
           .eq("is_enabled", true)
           .maybeSingle();
+
+        // If table doesn't exist, return not configured
+        if (error && (error.code === "PGRST116" || error.code === "42P01")) {
+          return { configured: false, fallback: true };
+        }
+        if (error) throw error;
 
         return { configured: !!data };
       } catch {

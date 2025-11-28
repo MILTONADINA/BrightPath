@@ -249,7 +249,6 @@ function Auth() {
               </p>
             </div>
             <div className="space-y-2.5 sm:space-y-2">
-              <Label htmlFor="password" className="text-base sm:text-sm">Password</Label>
               <PasswordInput
                 id="password"
                 value={password}
@@ -257,6 +256,7 @@ function Auth() {
                 placeholder=""
                 required
                 showStrength={false}
+                label="Password"
               />
             </div>
             <div className="flex justify-end">

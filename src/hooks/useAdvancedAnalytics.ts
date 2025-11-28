@@ -528,6 +528,7 @@ export function useStudentEngagement() {
       const { data: students } = await supabase
         .from("students")
         .select("id")
+        .eq("tenant_id", profile.tenant_id)
         .eq("status", "active");
 
       const studentIds = students?.map(s => s.id) || [];
@@ -544,6 +545,7 @@ export function useStudentEngagement() {
       const { data: attendance } = await supabase
         .from("attendance_records")
         .select("status, created_at")
+        .eq("tenant_id", profile.tenant_id)
         .in("student_id", studentIds);
 
       const presentCount = attendance?.filter(a => a.status === "present").length || 0;
@@ -555,6 +557,7 @@ export function useStudentEngagement() {
       const { data: grades } = await supabase
         .from("grades")
         .select("created_at")
+        .eq("tenant_id", profile.tenant_id)
         .in("student_id", studentIds);
 
       const submissionRate = grades && grades.length > 0 ? 85 : 0;
@@ -594,11 +597,11 @@ export function useAdvancedAnalytics() {
 
       // Get real analytics data from database
       const [studentsData, attendanceData, gradesData, paymentsData] = await Promise.all([
-        // Total students count - students table doesn't have tenant_id, filter through profiles
+        // Total students count - using direct tenant_id (after migration)
         supabase
           .from("students")
-          .select("id, profiles!inner(tenant_id)", { count: "exact", head: true })
-          .eq("profiles.tenant_id", profile.tenant_id)
+          .select("id", { count: "exact", head: true })
+          .eq("tenant_id", profile.tenant_id)
           .eq("status", "active"),
 
         // Attendance rate
@@ -628,16 +631,11 @@ export function useAdvancedAnalytics() {
         // Collection rate (from payments and invoices)
         // Filter invoices through students -> profiles -> tenant_id relationship
         (async () => {
-          // First get student IDs for this tenant
+          // First get student IDs for this tenant (using direct tenant_id after migration)
           const { data: tenantStudents } = await supabase
             .from("students")
-            .select(`
-              id,
-              profiles!inner(
-                tenant_id
-              )
-            `)
-            .eq("profiles.tenant_id", profile.tenant_id)
+            .select("id")
+            .eq("tenant_id", profile.tenant_id)
             .eq("status", "active");
 
           if (!tenantStudents || tenantStudents.length === 0) {

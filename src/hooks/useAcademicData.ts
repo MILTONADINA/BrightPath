@@ -95,13 +95,19 @@ export function useCreateAcademicYear() {
 
 export function useUpdateAcademicYear() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<AcademicYear> }) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { data: result, error } = await supabase
         .from("academic_years")
         .update(data)
         .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
         .select(`
           id,
           tenant_id,
@@ -130,13 +136,19 @@ export function useUpdateAcademicYear() {
 
 export function useDeleteAcademicYear() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { error } = await supabase
         .from("academic_years")
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
     },
@@ -231,13 +243,19 @@ export function useCreateTerm() {
 
 export function useUpdateTerm() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<Term> }) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { data: result, error } = await supabase
         .from("terms")
         .update(data)
         .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
         .select(`
           id,
           name,
@@ -266,10 +284,19 @@ export function useUpdateTerm() {
 
 export function useDeleteTerm() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("terms").delete().eq("id", id);
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      const { error } = await supabase
+        .from("terms")
+        .delete()
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -349,13 +376,19 @@ export function useCreateProgram() {
 
 export function useUpdateProgram() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<Program> }) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { data: result, error } = await supabase
         .from("programs")
         .update(data)
         .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
         .select()
         .maybeSingle();
 
@@ -375,10 +408,19 @@ export function useUpdateProgram() {
 
 export function useDeleteProgram() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("programs").delete().eq("id", id);
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      const { error } = await supabase
+        .from("programs")
+        .delete()
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -396,10 +438,17 @@ export function useDeleteProgram() {
 // ============================================================================
 
 export function useClassSections(programId?: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["class_sections", programId],
+    queryKey: ["class_sections", profile?.tenant_id, programId],
     queryFn: async () => {
-      let query = supabase.from("class_sections").select("*, programs(name)");
+      if (!profile?.tenant_id) return [];
+
+      let query = supabase
+        .from("class_sections")
+        .select("*, programs(name)")
+        .eq("tenant_id", profile.tenant_id);
 
       if (programId) {
         query = query.eq("program_id", programId);
@@ -410,6 +459,7 @@ export function useClassSections(programId?: string) {
       if (error) throw error;
       return data;
     },
+    enabled: !!profile?.tenant_id,
   });
 }
 
@@ -446,13 +496,19 @@ export function useCreateClassSection() {
 
 export function useUpdateClassSection() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<ClassSection> }) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { data: result, error } = await supabase
         .from("class_sections")
         .update(data)
         .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
         .select()
         .maybeSingle();
 
@@ -472,10 +528,19 @@ export function useUpdateClassSection() {
 
 export function useDeleteClassSection() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("class_sections").delete().eq("id", id);
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      const { error } = await supabase
+        .from("class_sections")
+        .delete()
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -493,10 +558,17 @@ export function useDeleteClassSection() {
 // ============================================================================
 
 export function useCourses(programId?: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["courses", programId],
+    queryKey: ["courses", profile?.tenant_id, programId],
     queryFn: async () => {
-      let query = supabase.from("courses").select("*, programs(name)");
+      if (!profile?.tenant_id) return [];
+
+      let query = supabase
+        .from("courses")
+        .select("*, programs(name)")
+        .eq("tenant_id", profile.tenant_id);
 
       if (programId) {
         query = query.eq("program_id", programId);
@@ -507,6 +579,7 @@ export function useCourses(programId?: string) {
       if (error) throw error;
       return data;
     },
+    enabled: !!profile?.tenant_id,
   });
 }
 
@@ -543,13 +616,19 @@ export function useCreateCourse() {
 
 export function useUpdateCourse() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<Course> }) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { data: result, error } = await supabase
         .from("courses")
         .update(data)
         .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
         .select()
         .maybeSingle();
 
@@ -569,10 +648,19 @@ export function useUpdateCourse() {
 
 export function useDeleteCourse() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("courses").delete().eq("id", id);
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      const { error } = await supabase
+        .from("courses")
+        .delete()
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
       if (error) throw error;
     },
     onSuccess: () => {

@@ -57,15 +57,24 @@ export default function ParentHome() {
   type StudentWithProfile = {
     id: string;
     admission_number?: string | null;
-    profiles?: { full_name?: string | null } | null;
-    class_sections?: { name?: string | null } | null;
+    profiles?: {
+      id?: string;
+      full_name?: string | null;
+    } | null;
+    enrollments?: Array<{
+      id?: string;
+      class_section_id?: string | null;
+      class_sections?: {
+        name?: string | null;
+      } | null;
+    }> | null;
   };
   const children: ChildData[] = childrenData?.map((s: StudentWithProfile) => ({
     id: s.id,
     name: s.profiles?.full_name || "Unknown",
     admissionNumber: s.admission_number || "",
     class: s.enrollments?.[0]?.class_sections?.name || "Not assigned",
-    profileId: s.profiles?.id,
+    profileId: s.profiles?.id || "",
   })) || [];
 
   // Auto-select first child if only one

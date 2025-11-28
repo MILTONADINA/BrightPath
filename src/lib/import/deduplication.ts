@@ -104,16 +104,88 @@ export async function checkStudentDuplicate(
 /**
  * Check if a guardian already exists
  * Dedup strategy: email OR phone match → reuse
- * Note: Guardian table support requires schema migration
+ * Guardian table exists in schema - deduplication enabled
  */
 export async function checkGuardianDuplicate(
   email?: string,
   phone?: string,
   tenantId?: string
 ): Promise<DedupResult> {
-  // Guardian table not yet in schema - skip dedup for now
-  // Will be enabled after guardian migration
-  
+  if (!tenantId) {
+    return {
+      action: 'create',
+      confidence: 'high'
+    };
+  }
+
+  // Check by email first (case-insensitive, normalized)
+  // Guardians table references profiles, so we check profiles first
+  if (email) {
+    const normalizedEmail = email.toLowerCase().trim();
+
+    // Check profiles table for parent/guardian role with matching email
+    const { data: profileByEmail } = await supabase
+      .from('profiles')
+      .select('id, email, role')
+      .eq('email', normalizedEmail)
+      .eq('tenant_id', tenantId)
+      .in('role', ['parent', 'guardian'])
+      .maybeSingle();
+
+    if (profileByEmail) {
+      // Check if guardian record exists for this profile
+      const { data: guardian } = await supabase
+        .from('guardians')
+        .select('id, profile_id')
+        .eq('profile_id', profileByEmail.id)
+        .eq('tenant_id', tenantId)
+        .maybeSingle();
+
+      if (guardian) {
+        return {
+          action: 'update',
+          matchedId: profileByEmail.id,
+          matchReason: 'guardian profile email match',
+          confidence: 'high'
+        };
+      }
+    }
+  }
+
+  // Check by phone (normalized)
+  // Guardians table references profiles, so we check profiles first
+  if (phone) {
+    const normalizedPhone = normalizePhone(phone);
+
+    // Check profiles table for parent/guardian role with matching phone
+    const { data: profileByPhone } = await supabase
+      .from('profiles')
+      .select('id, phone, role')
+      .eq('phone', normalizedPhone)
+      .eq('tenant_id', tenantId)
+      .in('role', ['parent', 'guardian'])
+      .maybeSingle();
+
+    if (profileByPhone) {
+      // Check if guardian record exists for this profile
+      const { data: guardian } = await supabase
+        .from('guardians')
+        .select('id, profile_id')
+        .eq('profile_id', profileByPhone.id)
+        .eq('tenant_id', tenantId)
+        .maybeSingle();
+
+      if (guardian) {
+        return {
+          action: 'update',
+          matchedId: profileByPhone.id,
+          matchReason: 'guardian profile phone match',
+          confidence: 'high'
+        };
+      }
+    }
+  }
+
   return {
     action: 'create',
     confidence: 'high'
@@ -126,17 +198,17 @@ export async function checkGuardianDuplicate(
 function normalizePhone(phone: string): string {
   // Remove all non-digit characters
   const digits = phone.replace(/\D/g, '');
-  
+
   // If starts with country code, keep as is
   if (digits.startsWith('254') || digits.startsWith('+254')) {
     return '+' + digits.replace(/^\+/, '');
   }
-  
+
   // Assume Kenya if no country code
   if (digits.startsWith('0')) {
     return '+254' + digits.substring(1);
   }
-  
+
   return '+' + digits;
 }
 

@@ -5,16 +5,18 @@
 
 /**
  * Breakpoints matching Tailwind defaults
+ * Enhanced with tablet-specific breakpoints for better responsive design
  */
 export const breakpoints = {
-  sm: 640,
-  md: 768,
-  lg: 1024,
-  xl: 1280,
-  '2xl': 1536,
+  sm: 640,    // Small devices (phones)
+  md: 768,    // Medium devices (tablets portrait)
+  lg: 1024,   // Large devices (tablets landscape, small laptops)
+  xl: 1280,   // Extra large devices (desktops)
+  '2xl': 1536, // 2X large devices (large desktops)
   // Legacy aliases for backward compatibility
   mobile: 640,
   tablet: 768,
+  tabletLandscape: 1024, // New: tablet landscape orientation
   laptop: 1024,
   desktop: 1280,
 } as const;
@@ -113,6 +115,16 @@ export const isMobile = () => {
 export const isTablet = () => {
   if (typeof window === "undefined") return false;
   return window.innerWidth >= breakpoints.tablet && window.innerWidth < breakpoints.laptop;
+};
+
+export const isTabletPortrait = () => {
+  if (typeof window === "undefined") return false;
+  return window.innerWidth >= breakpoints.md && window.innerWidth < breakpoints.lg;
+};
+
+export const isTabletLandscape = () => {
+  if (typeof window === "undefined") return false;
+  return window.innerWidth >= breakpoints.lg && window.innerWidth < breakpoints.xl;
 };
 
 export const isDesktop = () => {

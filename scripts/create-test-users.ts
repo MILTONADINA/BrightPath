@@ -484,7 +484,7 @@ async function main() {
 }
 
 // Run if executed directly
-if (require.main === module) {
+if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('create-test-users.ts')) {
   main().catch(console.error);
 }
 

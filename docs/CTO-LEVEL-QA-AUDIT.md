@@ -253,3 +253,29 @@ This document tracks the comprehensive CTO-level audit and fixes for BrightPath 
 - Manual testing may be required for some flows
 - Focus on actual user-facing issues, not tool artifacts
 
+### Latest Findings (2025-01-20)
+
+#### ⚠️ Issue #6: Supabase Email Validation Error - CODE FIXED, CONFIGURATION NEEDED
+- **Error**: `email_address_invalid` (400) from Supabase Auth API
+- **Observed**: When attempting signup with various test emails (`@example.com`, `@brightpathtest.com`, etc.)
+- **Code Fix Applied**:
+  - ✅ Normalize email to lowercase and trim before all Supabase auth calls
+  - ✅ Applied normalization in `signUp`, `signInWithPassword`, and RPC calls
+  - ✅ Matches pattern used in other parts of codebase (e.g., `send-resume-email`)
+- **Files Changed**: `src/pages/SchoolAdminSignup.tsx`
+- **Status**: ⚠️ Code fix deployed, but error persists - **Likely Supabase project configuration issue**
+- **Next Steps**:
+  - Check Supabase project dashboard → Authentication → Email settings
+  - Verify email domain allowlist/blocklist configuration
+  - Check if email confirmation is required and if that's causing issues
+  - Test with a real email address to confirm if it's a test email restriction
+  - Consider if Supabase has email validation rules that need adjustment
+
+#### Summary of Fixes Applied
+1. ✅ Fixed `useCreateEnrollment` - missing `profile` from `useAuth()`
+2. ✅ Fixed `PaymentsTable` - missing `tenant_id` filter
+3. ✅ Fixed `InvoicesTable` - missing `tenant_id` filter in query and delete mutation
+4. ✅ Fixed `SchoolAdminSignup` - ensure session exists before calling `initialize_tenant_for_signup` RPC
+5. ✅ Improved error handling for `email_address_invalid` and authentication errors in signup
+6. ✅ Fixed email validation - normalize email (lowercase + trim) before sending to Supabase
+

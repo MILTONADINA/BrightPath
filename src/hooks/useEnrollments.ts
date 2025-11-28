@@ -154,10 +154,14 @@ export function useClassEnrollmentStats(classSectionId: string) {
  */
 export function useCreateEnrollment() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (data: Omit<EnrollmentInsert, "tenant_id">) => {
       // Get tenant_id from authenticated user
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
 
       // Check if student is already enrolled in this class for this academic year
       const { data: existing, error: checkError } = await supabase

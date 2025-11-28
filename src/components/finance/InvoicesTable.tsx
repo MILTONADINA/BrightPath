@@ -14,7 +14,10 @@ import { Eye, Trash2, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useNavigate } from "react-router-dom";
 import { InvoiceCard } from "./InvoiceCard";
+import { useGenerateInvoicePDF } from "@/hooks/useFees";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface InvoicesTableProps {
   searchQuery: string;
@@ -24,10 +27,15 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
+  const { profile } = useAuth();
+  const generateInvoicePDF = useGenerateInvoicePDF();
 
   const { data: invoices, isLoading } = useQuery({
-    queryKey: ["invoices", searchQuery],
+    queryKey: ["invoices", searchQuery, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+
       let query = supabase
         .from("invoices")
         .select(`
@@ -37,6 +45,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
             profiles (full_name)
           )
         `)
+        .eq("tenant_id", profile.tenant_id)
         .order("created_at", { ascending: false });
 
       if (searchQuery && searchQuery.trim()) {
@@ -50,11 +59,19 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
       if (error) throw error;
       return data;
     },
+    enabled: !!profile?.tenant_id,
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("invoices").delete().eq("id", id);
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+      const { error } = await supabase
+        .from("invoices")
+        .delete()
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -92,13 +109,25 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
             key={invoice.id}
             invoice={invoice}
             onView={(id) => {
-              // TODO: Implement invoice view dialog
-              // Navigate to invoice detail page or open dialog
+              navigate(`/invoice/${id}`);
             }}
             onDelete={(id) => deleteMutation.mutate(id)}
             onDownload={(id) => {
-              // TODO: Implement invoice PDF download
-              // Generate and download PDF invoice
+              generateInvoicePDF.mutate(id, {
+                onSuccess: () => {
+                  toast({
+                    title: "Success",
+                    description: "Invoice PDF generated successfully",
+                  });
+                },
+                onError: (error: Error) => {
+                  toast({
+                    title: "Error",
+                    description: error.message || "Failed to generate invoice PDF",
+                    variant: "destructive",
+                  });
+                },
+              });
             }}
           />
         ))}
@@ -150,10 +179,36 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
             <TableCell>{getStatusBadge(invoice.status)}</TableCell>
             <TableCell className="text-right">
               <div className="flex justify-end gap-2">
-                <Button variant="ghost" size="icon" aria-label="View invoice">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="View invoice"
+                  onClick={() => navigate(`/invoice/${invoice.id}`)}
+                >
                   <Eye className="h-4 w-4" aria-hidden="true" />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label="Download invoice">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Download invoice"
+                  onClick={() => {
+                    generateInvoicePDF.mutate(invoice.id, {
+                      onSuccess: () => {
+                        toast({
+                          title: "Success",
+                          description: "Invoice PDF generated successfully",
+                        });
+                      },
+                      onError: (error: Error) => {
+                        toast({
+                          title: "Error",
+                          description: error.message || "Failed to generate invoice PDF",
+                          variant: "destructive",
+                        });
+                      },
+                    });
+                  }}
+                >
                   <Download className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <Button

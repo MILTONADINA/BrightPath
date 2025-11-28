@@ -117,9 +117,12 @@ function SchoolAdminSignup() {
       // Combine first and last name
       const fullName = `${formData.firstName} ${formData.lastName}`.trim();
 
+      // Normalize email: lowercase and trim (Supabase requires normalized emails)
+      const normalizedEmail = formData.email.trim().toLowerCase();
+
       // Sign up the user
       const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email: formData.email,
+        email: normalizedEmail,
         password: formData.password,
         options: {
           emailRedirectTo: `${window.location.origin}/onboarding/school-admin`,
@@ -141,7 +144,7 @@ function SchoolAdminSignup() {
         if (!data.session) {
           // Try to sign in to get a session (works if email confirmation is disabled)
           const { error: loginErr } = await supabase.auth.signInWithPassword({
-            email: formData.email,
+            email: normalizedEmail,
             password: formData.password,
           });
           if (loginErr) {
@@ -181,7 +184,7 @@ function SchoolAdminSignup() {
             p_currency: 'KES', // Kenya Shilling, can be changed in onboarding
             p_school_type: 'secondary', // Default, can be changed in onboarding
             p_full_name: fullName,
-            p_email: formData.email
+            p_email: normalizedEmail
           }
         );
 
@@ -238,8 +241,9 @@ function SchoolAdminSignup() {
       // If user is already registered, try to sign them in instead
       if (errorMessage.includes("already registered") || errorMessage.includes("user already registered") || errorStatus === 422) {
         try {
+          const normalizedEmail = formData.email.trim().toLowerCase();
           const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
-            email: formData.email,
+            email: normalizedEmail,
             password: formData.password,
           });
 
@@ -254,7 +258,7 @@ function SchoolAdminSignup() {
             }, 0);
             // Redirect to login page
             setTimeout(() => {
-              navigate("/auth", { state: { email: formData.email } });
+              navigate("/auth", { state: { email: normalizedEmail } });
             }, 1500);
             return;
           }

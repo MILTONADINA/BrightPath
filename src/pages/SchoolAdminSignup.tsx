@@ -282,7 +282,7 @@ function SchoolAdminSignup() {
       let userFacingMessage = "Failed to create account. Please try again.";
       const actualErrorMessage = errorObj.message?.toLowerCase() || "";
       const errorCode = (error as { code?: string })?.code || "";
-      
+
       if (errorCode === "email_address_invalid" || actualErrorMessage.includes("email_address_invalid")) {
         userFacingMessage = "Please enter a valid email address. Make sure it's properly formatted (e.g., user@example.com).";
       } else if (actualErrorMessage.includes("invalid") || actualErrorMessage.includes("password")) {

@@ -53,9 +53,9 @@ export function useAssessments(classId?: string, termId?: string) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["assessments", profile?.school_id, classId, termId],
+    queryKey: ["assessments", profile?.tenant_id, profile?.school_id, classId, termId],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
+      if (!profile?.school_id || !profile?.tenant_id) return [];
 
       let query = supabase
         .from("assessments")
@@ -67,7 +67,8 @@ export function useAssessments(classId?: string, termId?: string) {
           ),
           courses(name, code),
           terms(name, is_current)
-        `);
+        `)
+        .eq("tenant_id", profile.tenant_id);
 
       if (classId) {
         query = query.eq("class_section_id", classId);
@@ -87,7 +88,8 @@ export function useAssessments(classId?: string, termId?: string) {
           const { count } = await supabase
             .from("grades")
             .select("id", { count: "exact", head: true })
-            .eq("assessment_id", assessment.id);
+            .eq("assessment_id", assessment.id)
+            .eq("tenant_id", profile.tenant_id);
 
           return {
             ...assessment,
@@ -106,9 +108,13 @@ export function useAssessments(classId?: string, termId?: string) {
  * Get single assessment with full details
  */
 export function useAssessment(assessmentId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["assessment", assessmentId],
+    queryKey: ["assessment", assessmentId, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return null;
+
       const { data, error } = await supabase
         .from("assessments")
         .select(`
@@ -122,6 +128,7 @@ export function useAssessment(assessmentId: string) {
           terms(name, term_number, is_current)
         `)
         .eq("id", assessmentId)
+        .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       if (error) throw error;
@@ -136,9 +143,13 @@ export function useAssessment(assessmentId: string) {
  * Get grades for an assessment
  */
 export function useAssessmentGrades(assessmentId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["grades", "assessment", assessmentId],
+    queryKey: ["grades", "assessment", assessmentId, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+
       const { data, error } = await supabase
         .from("grades")
         .select(`
@@ -149,12 +160,13 @@ export function useAssessmentGrades(assessmentId: string) {
           )
         `)
         .eq("assessment_id", assessmentId)
+        .eq("tenant_id", profile.tenant_id)
         .order("created_at", { ascending: true });
 
       if (error) throw error;
       return data as GradeWithDetails[];
     },
-    enabled: !!assessmentId,
+    enabled: !!assessmentId && !!profile?.tenant_id,
   });
 }
 
@@ -162,9 +174,13 @@ export function useAssessmentGrades(assessmentId: string) {
  * Get student grades
  */
 export function useStudentGrades(studentId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["grades", "student", studentId],
+    queryKey: ["grades", "student", studentId, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+
       const { data, error } = await supabase
         .from("grades")
         .select(`
@@ -179,12 +195,13 @@ export function useStudentGrades(studentId: string) {
           )
         `)
         .eq("student_id", studentId)
+        .eq("tenant_id", profile.tenant_id)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
       return data;
     },
-    enabled: !!studentId,
+    enabled: !!studentId && !!profile?.tenant_id,
   });
 }
 
@@ -200,8 +217,8 @@ export function useCreateAssessment() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: Omit<AssessmentInsert, "created_by">) => {
-      if (!profile?.id) {
+    mutationFn: async (data: Omit<AssessmentInsert, "created_by" | "tenant_id">) => {
+      if (!profile?.id || !profile?.tenant_id) {
         throw new Error("User profile is not fully loaded");
       }
 
@@ -209,6 +226,7 @@ export function useCreateAssessment() {
         .from("assessments")
         .insert({
           ...data,
+          tenant_id: profile.tenant_id,
           created_by: profile.id,
         })
         .select()
@@ -233,13 +251,19 @@ export function useCreateAssessment() {
  */
 export function useUpdateAssessment() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<Assessment> }) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { data: result, error } = await supabase
         .from("assessments")
         .update(data)
         .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
         .select()
         .maybeSingle();
 
@@ -263,13 +287,19 @@ export function useUpdateAssessment() {
  */
 export function useDeleteAssessment() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { error } = await supabase
         .from("assessments")
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
     },
@@ -288,6 +318,7 @@ export function useDeleteAssessment() {
  */
 export function useUpdateAssessmentStatus() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({
@@ -297,10 +328,15 @@ export function useUpdateAssessmentStatus() {
       id: string;
       status: "draft" | "published" | "submitted" | "verified" | "released";
     }) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { error } = await supabase
         .from("assessments")
         .update({ status })
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
     },
@@ -437,10 +473,16 @@ export function useVerifyGrade() {
  */
 export function useDeleteGrade() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("grades").delete().eq("id", id);
+      if (!profile?.tenant_id) throw new Error("No tenant ID");
+      const { error } = await supabase
+        .from("grades")
+        .delete()
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -481,17 +523,22 @@ export function calculateLetterGrade(score: number, totalMarks: number): string 
  * Get grade statistics for an assessment
  */
 export function useAssessmentStats(assessmentId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["assessment_stats", assessmentId],
+    queryKey: ["assessment_stats", assessmentId, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return null;
+
       const { data: grades, error } = await supabase
         .from("grades")
         .select("score")
-        .eq("assessment_id", assessmentId);
+        .eq("assessment_id", assessmentId)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
 
-      const scores = grades.map((g) => g.score);
+      const scores = grades?.map((g) => Number(g.score)) || [];
       const total = scores.length;
 
       if (total === 0) {
@@ -515,6 +562,7 @@ export function useAssessmentStats(assessmentId: string) {
         .from("assessments")
         .select("passing_marks, total_marks")
         .eq("id", assessmentId)
+        .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       const passingScore = assessment?.passing_marks || (assessment?.total_marks || 100) * 0.4;
@@ -530,7 +578,7 @@ export function useAssessmentStats(assessmentId: string) {
         failed,
       };
     },
-    enabled: !!assessmentId,
+    enabled: !!assessmentId && !!profile?.tenant_id,
   });
 }
 
@@ -538,10 +586,12 @@ export function useAssessmentStats(assessmentId: string) {
  * Get assessment statistics for a specific teacher
  */
 export function useTeacherAssessmentStats(teacherId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["teacher_assessment_stats", teacherId],
+    queryKey: ["teacher_assessment_stats", teacherId, profile?.tenant_id],
     queryFn: async () => {
-      if (!teacherId) return null;
+      if (!teacherId || !profile?.tenant_id) return null;
 
       // Get assessments assigned to this teacher
       const { data: assessments, error } = await supabase
@@ -558,6 +608,7 @@ export function useTeacherAssessmentStats(teacherId: string) {
             )
           )
         `)
+        .eq("tenant_id", profile.tenant_id)
         .eq("teacher_id", teacherId);
 
       if (error) throw error;
@@ -608,10 +659,12 @@ export function useTeacherAssessmentStats(teacherId: string) {
  * Get class performance overview for a teacher
  */
 export function useClassPerformanceOverview(teacherId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["class_performance_overview", teacherId],
+    queryKey: ["class_performance_overview", teacherId, profile?.tenant_id],
     queryFn: async () => {
-      if (!teacherId) return [];
+      if (!teacherId || !profile?.tenant_id) return [];
 
       // Get teacher's classes from timetable
       const { data: timetableSlots, error: slotsError } = await supabase
@@ -628,6 +681,7 @@ export function useClassPerformanceOverview(teacherId: string) {
             name
           )
         `)
+        .eq("tenant_id", profile.tenant_id)
         .eq("teacher_id", teacherId);
 
       if (slotsError) throw slotsError;
@@ -652,6 +706,7 @@ export function useClassPerformanceOverview(teacherId: string) {
       const { data: terms } = await supabase
         .from("terms")
         .select("id, term_number, start_date")
+        .eq("tenant_id", profile.tenant_id)
         .order("term_number", { ascending: false })
         .limit(2);
 
@@ -665,6 +720,7 @@ export function useClassPerformanceOverview(teacherId: string) {
           const currentTermQuery = supabase
             .from("assessments")
             .select("id, term_id")
+            .eq("tenant_id", profile.tenant_id)
             .eq("class_section_id", combo.classId)
             .eq("course_id", combo.courseId)
             .eq("teacher_id", teacherId)
@@ -683,6 +739,7 @@ export function useClassPerformanceOverview(teacherId: string) {
             const { data: grades } = await supabase
               .from("grades")
               .select("score, assessments!inner(total_marks)")
+              .eq("tenant_id", profile.tenant_id)
               .in("assessment_id", assessmentIds);
 
             if (grades && grades.length > 0) {
@@ -698,6 +755,7 @@ export function useClassPerformanceOverview(teacherId: string) {
             const { data: previousAssessments } = await supabase
               .from("assessments")
               .select("id")
+              .eq("tenant_id", profile.tenant_id)
               .eq("class_section_id", combo.classId)
               .eq("course_id", combo.courseId)
               .eq("teacher_id", teacherId)
@@ -709,6 +767,7 @@ export function useClassPerformanceOverview(teacherId: string) {
               const { data: grades } = await supabase
                 .from("grades")
                 .select("score, assessments!inner(total_marks)")
+                .eq("tenant_id", profile.tenant_id)
                 .in("assessment_id", assessmentIds);
 
               if (grades && grades.length > 0) {
@@ -741,7 +800,7 @@ export function useClassPerformanceOverview(teacherId: string) {
 
       return performanceData;
     },
-    enabled: !!teacherId,
+    enabled: !!teacherId && !!profile?.tenant_id,
   });
 }
 
@@ -749,16 +808,19 @@ export function useClassPerformanceOverview(teacherId: string) {
  * Get student academic performance for parent view
  */
 export function useStudentAcademicPerformance(studentId: string, termId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["student_academic_performance", studentId, termId],
+    queryKey: ["student_academic_performance", studentId, termId, profile?.tenant_id],
     queryFn: async () => {
-      if (!studentId || !termId) return null;
+      if (!studentId || !termId || !profile?.tenant_id) return null;
 
       // Get all released assessments for this student in this term
       const { data: enrollments } = await supabase
         .from("enrollments")
         .select("class_section_id")
         .eq("student_id", studentId)
+        .eq("tenant_id", profile.tenant_id)
         .eq("status", "active")
         .maybeSingle();
 
@@ -775,6 +837,7 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
             name
           )
         `)
+        .eq("tenant_id", profile.tenant_id)
         .eq("class_section_id", enrollments.class_section_id)
         .eq("term_id", termId)
         .eq("workflow_status", "released");
@@ -799,6 +862,7 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
           )
         `)
         .eq("student_id", studentId)
+        .eq("tenant_id", profile.tenant_id)
         .in("assessment_id", assessmentIds);
 
       if (!grades || grades.length === 0) return null;
@@ -837,6 +901,7 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
       const { data: classEnrollments } = await supabase
         .from("enrollments")
         .select("student_id")
+        .eq("tenant_id", profile.tenant_id)
         .eq("class_section_id", enrollments.class_section_id)
         .eq("status", "active");
 
@@ -856,6 +921,7 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
           const { data: studentAssessments } = await supabase
             .from("assessments")
             .select("id")
+            .eq("tenant_id", profile.tenant_id)
             .eq("class_section_id", enrollments.class_section_id)
             .eq("term_id", termId)
             .eq("workflow_status", "released");
@@ -869,6 +935,7 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
             .from("grades")
             .select("score, assessments!inner(total_marks)")
             .eq("student_id", enrollment.student_id)
+            .eq("tenant_id", profile.tenant_id)
             .in("assessment_id", assessmentIds);
 
           if (!studentGrades || studentGrades.length === 0) {
@@ -895,7 +962,7 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
         totalStudents: classEnrollments.length,
       };
     },
-    enabled: !!studentId && !!termId,
+    enabled: !!studentId && !!termId && !!profile?.tenant_id,
   });
 }
 

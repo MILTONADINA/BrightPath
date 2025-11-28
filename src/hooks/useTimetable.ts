@@ -63,7 +63,7 @@ export function useTimetableSlots(
       if (error) throw error;
       return data as TimetableSlotWithDetails[];
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.school_id && !!profile?.tenant_id,
   });
 }
 
@@ -74,9 +74,9 @@ export function useClassTimetable(classSectionId: string) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["class_timetable", classSectionId],
+    queryKey: ["class_timetable", classSectionId, profile?.tenant_id],
     queryFn: async () => {
-      if (!classSectionId) return [];
+      if (!classSectionId || !profile?.tenant_id) return [];
 
       const { data, error } = await supabase
         .from("timetable_slots")
@@ -86,13 +86,14 @@ export function useClassTimetable(classSectionId: string) {
           profiles(full_name, email)
         `)
         .eq("class_section_id", classSectionId)
+        .eq("tenant_id", profile.tenant_id)
         .order("day_of_week")
         .order("start_time");
 
       if (error) throw error;
       return data;
     },
-    enabled: !!classSectionId,
+    enabled: !!classSectionId && !!profile?.tenant_id,
   });
 }
 
@@ -100,10 +101,12 @@ export function useClassTimetable(classSectionId: string) {
  * Get timetable for a specific teacher
  */
 export function useTeacherTimetable(teacherId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["teacher_timetable", teacherId],
+    queryKey: ["teacher_timetable", teacherId, profile?.tenant_id],
     queryFn: async () => {
-      if (!teacherId) return [];
+      if (!teacherId || !profile?.tenant_id) return [];
 
       const { data, error } = await supabase
         .from("timetable_slots")
@@ -113,13 +116,14 @@ export function useTeacherTimetable(teacherId: string) {
           courses(name, code)
         `)
         .eq("teacher_id", teacherId)
+        .eq("tenant_id", profile.tenant_id)
         .order("day_of_week")
         .order("start_time");
 
       if (error) throw error;
       return data;
     },
-    enabled: !!teacherId,
+    enabled: !!teacherId && !!profile?.tenant_id,
   });
 }
 
@@ -127,16 +131,19 @@ export function useTeacherTimetable(teacherId: string) {
  * Get timetable for a specific student (via their class)
  */
 export function useStudentTimetable(studentId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["student_timetable", studentId],
+    queryKey: ["student_timetable", studentId, profile?.tenant_id],
     queryFn: async () => {
-      if (!studentId) return [];
+      if (!studentId || !profile?.tenant_id) return [];
 
       // Get student's class
       const { data: enrollment } = await supabase
         .from("enrollments")
         .select("class_section_id")
         .eq("student_id", studentId)
+        .eq("tenant_id", profile.tenant_id)
         .eq("status", "active")
         .maybeSingle();
 
@@ -152,13 +159,14 @@ export function useStudentTimetable(studentId: string) {
           class_sections(name)
         `)
         .eq("class_section_id", enrollment.class_section_id)
+        .eq("tenant_id", profile.tenant_id)
         .order("day_of_week")
         .order("start_time");
 
       if (error) throw error;
       return data;
     },
-    enabled: !!studentId,
+    enabled: !!studentId && !!profile?.tenant_id,
   });
 }
 
@@ -272,13 +280,19 @@ export function useUpdateTimetableSlot() {
  */
 export function useDeleteTimetableSlot() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { error } = await supabase
         .from("timetable_slots")
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
     },
@@ -447,6 +461,16 @@ export function useAvailableSlots(
         { start: "13:40", end: "14:20", name: "Period 8" },
       ];
 
+      // Get tenant_id from profile
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return [];
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+      if (!profile?.tenant_id) return [];
+
       // Get existing slots for class and teacher on this day
       const dayNum = typeof dayOfWeek === 'string' ? parseInt(dayOfWeek) : dayOfWeek;
 
@@ -454,12 +478,14 @@ export function useAvailableSlots(
         .from("timetable_slots")
         .select("start_time, end_time")
         .eq("class_section_id", classSectionId)
+        .eq("tenant_id", profile.tenant_id)
         .eq("day_of_week", dayNum);
 
       const { data: teacherSlots } = await supabase
         .from("timetable_slots")
         .select("start_time, end_time")
         .eq("teacher_id", teacherId)
+        .eq("tenant_id", profile.tenant_id)
         .eq("day_of_week", dayNum);
 
       // Filter out occupied periods

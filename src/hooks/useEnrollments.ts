@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { Database } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 
@@ -35,9 +36,13 @@ export interface EnrollmentWithDetails extends Enrollment {
  * Get all enrollments for a student
  */
 export function useStudentEnrollments(studentId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["enrollments", "student", studentId],
+    queryKey: ["enrollments", "student", studentId, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+
       const { data, error } = await supabase
         .from("enrollments")
         .select(`
@@ -50,12 +55,13 @@ export function useStudentEnrollments(studentId: string) {
           academic_years(name, is_current)
         `)
         .eq("student_id", studentId)
+        .eq("tenant_id", profile.tenant_id)
         .order("enrollment_date", { ascending: false });
 
       if (error) throw error;
       return data as EnrollmentWithDetails[];
     },
-    enabled: !!studentId,
+    enabled: !!studentId && !!profile?.tenant_id,
   });
 }
 
@@ -63,9 +69,13 @@ export function useStudentEnrollments(studentId: string) {
  * Get all enrollments for a class section
  */
 export function useClassEnrollments(classSectionId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["enrollments", "class", classSectionId],
+    queryKey: ["enrollments", "class", classSectionId, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+
       const { data, error } = await supabase
         .from("enrollments")
         .select(`
@@ -77,13 +87,14 @@ export function useClassEnrollments(classSectionId: string) {
           academic_years(name, is_current)
         `)
         .eq("class_section_id", classSectionId)
+        .eq("tenant_id", profile.tenant_id)
         .eq("status", "active")
         .order("enrollment_date", { ascending: true });
 
       if (error) throw error;
       return data as EnrollmentWithDetails[];
     },
-    enabled: !!classSectionId,
+    enabled: !!classSectionId && !!profile?.tenant_id,
   });
 }
 
@@ -91,14 +102,19 @@ export function useClassEnrollments(classSectionId: string) {
  * Get enrollment statistics for a class section
  */
 export function useClassEnrollmentStats(classSectionId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["enrollment_stats", classSectionId],
+    queryKey: ["enrollment_stats", classSectionId, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return { enrolled: 0, capacity: 0, available: 0, percentFull: 0 };
+
       // Get class capacity
       const { data: classData, error: classError } = await supabase
         .from("class_sections")
         .select("capacity")
         .eq("id", classSectionId)
+        .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       if (classError) throw classError;
@@ -108,6 +124,7 @@ export function useClassEnrollmentStats(classSectionId: string) {
         .from("enrollments")
         .select("id", { count: "exact", head: true })
         .eq("class_section_id", classSectionId)
+        .eq("tenant_id", profile.tenant_id)
         .eq("status", "active");
 
       if (countError) throw countError;
@@ -124,7 +141,7 @@ export function useClassEnrollmentStats(classSectionId: string) {
         percentFull,
       };
     },
-    enabled: !!classSectionId,
+    enabled: !!classSectionId && !!profile?.tenant_id,
   });
 }
 
@@ -141,16 +158,6 @@ export function useCreateEnrollment() {
   return useMutation({
     mutationFn: async (data: Omit<EnrollmentInsert, "tenant_id">) => {
       // Get tenant_id from authenticated user
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile?.tenant_id) throw new Error("User profile is not fully loaded");
 
       // Check if student is already enrolled in this class for this academic year
       const { data: existing, error: checkError } = await supabase
@@ -173,6 +180,7 @@ export function useCreateEnrollment() {
         .from("class_sections")
         .select("capacity")
         .eq("id", data.class_section_id)
+        .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       if (stats?.capacity) {
@@ -180,6 +188,7 @@ export function useCreateEnrollment() {
           .from("enrollments")
           .select("id", { count: "exact", head: true })
           .eq("class_section_id", data.class_section_id)
+          .eq("tenant_id", profile.tenant_id)
           .eq("status", "active");
 
         if (count && count >= stats.capacity) {
@@ -335,10 +344,22 @@ export function useWithdrawEnrollment() {
 
   return useMutation({
     mutationFn: async (enrollmentId: string) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+
+      if (!profile?.tenant_id) throw new Error("User profile is not fully loaded");
+
       const { error } = await supabase
         .from("enrollments")
         .update({ status: "withdrawn" })
-        .eq("id", enrollmentId);
+        .eq("id", enrollmentId)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
     },
@@ -359,13 +380,19 @@ export function useWithdrawEnrollment() {
  */
 export function useDeleteEnrollment() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { error } = await supabase
         .from("enrollments")
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
     },

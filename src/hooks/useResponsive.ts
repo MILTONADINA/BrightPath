@@ -21,12 +21,14 @@ export function useResponsive() {
 
   const isMobile = windowSize.width < breakpoints.md;
   const isTablet = windowSize.width >= breakpoints.md && windowSize.width < breakpoints.lg;
+  const isTabletLandscape = windowSize.width >= breakpoints.lg && windowSize.width < breakpoints.xl;
   const isDesktop = windowSize.width >= breakpoints.lg;
 
   return {
     windowSize,
     isMobile,
     isTablet,
+    isTabletLandscape,
     isDesktop,
     breakpoints,
   };

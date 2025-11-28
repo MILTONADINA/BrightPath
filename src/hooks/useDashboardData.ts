@@ -20,8 +20,8 @@ export function useDashboardOverview() {
       ] = await Promise.all([
         supabase
           .from("students")
-          .select("id, status, profiles!inner(tenant_id)", { count: "exact" })
-          .eq("profiles.tenant_id", profile.tenant_id),
+          .select("id, status", { count: "exact" })
+          .eq("tenant_id", profile.tenant_id),
         supabase
           .from("invoices")
           .select("total_amount, paid_amount, status")

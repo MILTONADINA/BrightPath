@@ -127,14 +127,14 @@ export default function ResetPassword() {
         <CardContent>
           <form onSubmit={handleResetPassword} className="space-y-6 sm:space-y-4">
             <div className="space-y-3 sm:space-y-2">
-              <Label htmlFor="new-password" className="text-base sm:text-sm">New Password</Label>
-              <PasswordInput 
-                id="new-password" 
-                placeholder="Enter new password" 
-                value={newPassword} 
-                onChange={setNewPassword} 
-                required 
+              <PasswordInput
+                id="new-password"
+                placeholder="Enter new password"
+                value={newPassword}
+                onChange={setNewPassword}
+                required
                 showStrength={true}
+                label="New Password"
               />
               <div className="text-sm sm:text-xs space-y-2 sm:space-y-1 text-muted-foreground">
                 <p className="font-medium">Password must contain:</p>
@@ -153,9 +153,9 @@ export default function ResetPassword() {
               <Input
                 id="confirm-password"
                 type="password"
-                placeholder="Re-enter your password" 
-                value={confirmPassword} 
-                onChange={e => setConfirmPassword(e.target.value)} 
+                placeholder="Re-enter your password"
+                value={confirmPassword}
+                onChange={e => setConfirmPassword(e.target.value)}
                 required
                 className="text-lg sm:text-base min-h-[56px] sm:min-h-[44px]"
               />
@@ -172,10 +172,10 @@ export default function ResetPassword() {
             </Button>
 
             <div className="text-center">
-              <Button 
-                type="button" 
-                variant="link" 
-                className="text-base sm:text-sm touch-manipulation" 
+              <Button
+                type="button"
+                variant="link"
+                className="text-base sm:text-sm touch-manipulation"
                 onClick={() => navigate("/auth")}
               >
                 Back to login

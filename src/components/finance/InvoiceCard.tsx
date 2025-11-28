@@ -1,0 +1,131 @@
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Eye, Trash2, Download, Calendar } from "lucide-react";
+import { format } from "date-fns";
+
+interface InvoiceCardProps {
+  invoice: {
+    id: string;
+    invoice_number: string;
+    total_amount: number;
+    paid_amount: number;
+    balance: number;
+    due_date?: string;
+    status: string;
+    students?: {
+      admission_number?: string;
+      profiles?: {
+        full_name?: string | null;
+      } | null;
+    } | null;
+  };
+  onView?: (id: string) => void;
+  onDelete?: (id: string) => void;
+  onDownload?: (id: string) => void;
+}
+
+export function InvoiceCard({ invoice, onView, onDelete, onDownload }: InvoiceCardProps) {
+  const studentName = invoice.students?.profiles?.full_name;
+  const admissionNumber = invoice.students?.admission_number;
+
+  const getStatusBadge = (status: string) => {
+    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+      paid: "default",
+      partial: "secondary",
+      pending: "outline",
+      overdue: "destructive",
+    };
+    return <Badge variant={variants[status] || "outline"}>{status}</Badge>;
+  };
+
+  return (
+    <Card className="p-4 sm:p-5 hover:shadow-md transition-shadow">
+      <div className="space-y-3 sm:space-y-4">
+        {/* Header */}
+        <div className="flex items-start justify-between">
+          <div className="flex-1 min-w-0">
+            <h3 className="font-semibold text-base sm:text-lg">
+              {invoice.invoice_number}
+            </h3>
+            <p className="text-lg sm:text-xl font-bold text-primary mt-1">
+              ${invoice.total_amount.toLocaleString()}
+            </p>
+          </div>
+          {getStatusBadge(invoice.status)}
+        </div>
+
+        {/* Student Info */}
+        {studentName && (
+          <div className="space-y-1">
+            <p className="font-medium text-sm sm:text-base">{studentName}</p>
+            {admissionNumber && (
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                #{admissionNumber}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Payment Details */}
+        <div className="space-y-2 text-sm">
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Paid:</span>
+            <span className="font-medium">${invoice.paid_amount.toLocaleString()}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Balance:</span>
+            <span className={`font-medium ${invoice.balance > 0 ? 'text-destructive' : 'text-success'}`}>
+              ${invoice.balance.toLocaleString()}
+            </span>
+          </div>
+        </div>
+
+        {/* Due Date */}
+        {invoice.due_date && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Calendar className="h-4 w-4 shrink-0" />
+            <span>Due: {format(new Date(invoice.due_date), "PP")}</span>
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="flex gap-2 pt-2 border-t">
+          {onView && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="flex-1 min-h-[44px] touch-manipulation"
+              onClick={() => onView(invoice.id)}
+            >
+              <Eye className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">View</span>
+            </Button>
+          )}
+          {onDownload && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="flex-1 min-h-[44px] touch-manipulation"
+              onClick={() => onDownload(invoice.id)}
+            >
+              <Download className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">Download</span>
+            </Button>
+          )}
+          {onDelete && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="min-h-[44px] touch-manipulation"
+              onClick={() => onDelete(invoice.id)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
+

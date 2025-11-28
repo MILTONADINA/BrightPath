@@ -134,6 +134,42 @@ function SchoolAdminSignup() {
       if (signUpError) throw signUpError;
       if (!authData.user) throw new Error("Failed to create account");
 
+      // Ensure we have a session before calling RPC (RPC requires authentication)
+      // If email confirmation is required, signUp might not return a session immediately
+      const getOrCreateSession = async () => {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) {
+          // Try to sign in to get a session (works if email confirmation is disabled)
+          const { error: loginErr } = await supabase.auth.signInWithPassword({
+            email: formData.email,
+            password: formData.password,
+          });
+          if (loginErr) {
+            // If sign-in fails, user might need to confirm email first
+            // In that case, we'll redirect to email verification
+            return { session: null, needsEmailConfirmation: true };
+          }
+          const { data: data2 } = await supabase.auth.getSession();
+          return { session: data2.session, needsEmailConfirmation: false };
+        }
+        return { session: data.session, needsEmailConfirmation: false };
+      };
+
+      const { session: activeSession, needsEmailConfirmation } = await getOrCreateSession();
+
+      // If email confirmation is required, redirect to verification
+      if (needsEmailConfirmation || !activeSession) {
+        setTimeout(() => {
+          toast({
+            title: "Check your email",
+            description: "Please confirm your email address to continue. We've sent you a confirmation link.",
+          });
+        }, 0);
+        // Don't redirect yet - let the user see the message
+        // The EmailVerificationGate will handle the redirect
+        return;
+      }
+
       // Only initialize tenant for standalone schools
       // Group schools will go through organization setup flow
       if (setupType === 'standalone') {
@@ -245,10 +281,16 @@ function SchoolAdminSignup() {
       // Handle other errors
       let userFacingMessage = "Failed to create account. Please try again.";
       const actualErrorMessage = errorObj.message?.toLowerCase() || "";
-      if (actualErrorMessage.includes("invalid") || actualErrorMessage.includes("password")) {
+      const errorCode = (error as { code?: string })?.code || "";
+      
+      if (errorCode === "email_address_invalid" || actualErrorMessage.includes("email_address_invalid")) {
+        userFacingMessage = "Please enter a valid email address. Make sure it's properly formatted (e.g., user@example.com).";
+      } else if (actualErrorMessage.includes("invalid") || actualErrorMessage.includes("password")) {
         userFacingMessage = "Please check your email and password.";
       } else if (actualErrorMessage.includes("email")) {
         userFacingMessage = "Please enter a valid email address.";
+      } else if (errorCode === "P0001" || actualErrorMessage.includes("user must be authenticated")) {
+        userFacingMessage = "Authentication required. Please check your email for a confirmation link and verify your account.";
       }
 
       // Defer toast to avoid render-phase update warning

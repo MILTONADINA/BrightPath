@@ -105,9 +105,24 @@ This document tracks the comprehensive CTO-level audit and fixes for BrightPath 
 
 ### Issues Found
 
-#### None Yet
-- Initial testing shows clean console and network
-- Need to test with actual user accounts and role-based flows
+#### ✅ Form Validation Working Correctly
+- **Location**: Signup form (`/school-admin/signup`)
+- **Status**: ✅ Working as expected
+- **Details**: Form shows validation errors when fields don't meet requirements
+- **Note**: React state updates require proper event handling (not just setting .value)
+
+#### ⚠️ PWA Install Dialog UX
+- **Location**: All pages
+- **Issue**: PWA install dialog can block button clicks during automation
+- **Impact**: Low - only affects automated testing, not real users
+- **Status**: Expected behavior, not a bug
+
+### Testing Status
+- ✅ Landing page: Loads correctly, no errors
+- ✅ Auth page: Loads correctly, form validation working
+- ✅ Signup page: Loads correctly, form validation working
+- ⏸️ Signup flow completion: Pending (requires manual testing due to PWA dialog)
+- ⏸️ Role-based testing: Pending (requires test accounts)
 
 ---
 

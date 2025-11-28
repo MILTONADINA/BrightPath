@@ -12,12 +12,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Eye, Download } from "lucide-react";
 import { format } from "date-fns";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { PaymentCard } from "./PaymentCard";
 
 interface PaymentsTableProps {
   searchQuery: string;
 }
 
 export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
+  const isMobile = useIsMobile();
   const { data: payments, isLoading } = useQuery({
     queryKey: ["payments", searchQuery],
     queryFn: async () => {
@@ -50,6 +53,34 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
     return <div className="text-center py-8">Loading payments...</div>;
   }
 
+  // Mobile card view
+  if (isMobile) {
+    return (
+      <div className="space-y-3">
+        {payments?.map((payment) => (
+          <PaymentCard
+            key={payment.id}
+            payment={payment}
+            onView={(id) => {
+              // TODO: Implement payment view dialog
+              // Navigate to payment detail page or open dialog
+            }}
+            onDownload={(id) => {
+              // TODO: Implement payment receipt download
+              // Generate and download PDF receipt
+            }}
+          />
+        ))}
+        {(!payments || payments.length === 0) && (
+          <div className="text-center py-12 border rounded-lg">
+            <p className="text-muted-foreground">No payments found</p>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Desktop table view
   return (
     <div className="border rounded-lg overflow-hidden">
       <div className="overflow-x-auto">

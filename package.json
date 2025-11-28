@@ -26,9 +26,6 @@
     "check:env": "node scripts/check-environment.cjs",
     "db:migrate": "node scripts/apply-migrations.js",
     "db:migrate:status": "node scripts/check-migration-status.js",
-    "fix:institution-level": "node scripts/apply-institution-level-fix.js",
-    "fix:function-only": "node scripts/apply-function-fix-only.js",
-    "verify:institution-level": "node scripts/verify-institution-level-fix-v2.js",
     "types:generate": "node scripts/generate-types-from-lovable.js",
     "prepare": "husky"
   },

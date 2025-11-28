@@ -16,6 +16,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { ManageRolesDialog } from "./ManageRolesDialog";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { StaffCard } from "./StaffCard";
 
 interface StaffTableProps {
   searchQuery: string;
@@ -27,6 +29,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
   const [isRolesDialogOpen, setIsRolesDialogOpen] = useState(false);
   const { profile } = useAuth();
+  const isMobile = useIsMobile();
 
   const { data: staff, isLoading } = useQuery({
     queryKey: ["staff", searchQuery, roleFilter],
@@ -161,6 +164,24 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
     );
   }
 
+  // Mobile card view
+  if (isMobile) {
+    return (
+      <>
+        <div className="space-y-3">
+          {staff.map((member) => (
+            <StaffCard
+              key={member.id}
+              member={member}
+              onManageRoles={handleManageRoles}
+            />
+          ))}
+        </div>
+      </>
+    );
+  }
+
+  // Desktop table view
   return (
     <>
       <div className="border rounded-lg overflow-hidden">

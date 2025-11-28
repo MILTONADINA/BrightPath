@@ -381,7 +381,7 @@ const Index = () => {
           <div className="mx-auto max-w-6xl text-center">
             <div className="space-y-6 sm:space-y-8 flex flex-col items-center">
                <h1 className="text-4xl sm:text-4xl md:text-5xl lg:text-7xl xl:text-8xl font-bold tracking-tight animate-fade-in leading-tight">
-                Modern school
+                Modern School
                 <br className="hidden sm:block" />
                 <span className="sm:inline"> </span>management for
                 <br />

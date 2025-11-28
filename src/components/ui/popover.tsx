@@ -17,7 +17,15 @@ const PopoverContent = React.forwardRef<
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        "z-[100] max-h-[min(var(--radix-popover-content-available-height,600px),600px)] w-[calc(100vw-2rem)] sm:w-80 overflow-y-auto rounded-md border bg-popover p-5 sm:p-4 text-popover-foreground shadow-lg outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+        "z-[100] max-h-[min(var(--radix-popover-content-available-height,600px),600px)]",
+        "w-[calc(100vw-2rem)] sm:w-80 md:w-96",
+        "max-w-[calc(100vw-2rem)] sm:max-w-80 md:max-w-96",
+        "overflow-y-auto rounded-md border bg-popover p-5 sm:p-4 text-popover-foreground shadow-lg outline-none",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out",
+        "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+        "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+        "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2",
+        "data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
         className,
       )}
       {...props}

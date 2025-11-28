@@ -47,14 +47,15 @@ export function useFeeProfiles(classSectionId?: string, termId?: string) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["fee_profiles", profile?.school_id, classSectionId, termId],
+    queryKey: ["fee_profiles", profile?.tenant_id, profile?.school_id, classSectionId, termId],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
+      if (!profile?.school_id || !profile?.tenant_id) return [];
 
       let query = supabase
         .from("fee_profiles")
         .select("*, class_sections(name), terms(name)")
-        .eq("school_id", profile.school_id);
+        .eq("school_id", profile.school_id)
+        .eq("tenant_id", profile.tenant_id);
 
       if (classSectionId) {
         query = query.eq("class_section_id", classSectionId);
@@ -69,7 +70,7 @@ export function useFeeProfiles(classSectionId?: string, termId?: string) {
       if (error) throw error;
       return data;
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.school_id && !!profile?.tenant_id,
   });
 }
 
@@ -109,13 +110,19 @@ export function useCreateFeeProfile() {
 
 export function useUpdateFeeProfile() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<FeeProfile> }) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { data: result, error } = await supabase
         .from("fee_profiles")
         .update(data)
         .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
         .select()
         .maybeSingle();
 
@@ -135,10 +142,19 @@ export function useUpdateFeeProfile() {
 
 export function useDeleteFeeProfile() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("fee_profiles").delete().eq("id", id);
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      const { error } = await supabase
+        .from("fee_profiles")
+        .delete()
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -198,9 +214,13 @@ export function useInvoices(studentId?: string, status?: string) {
 }
 
 export function useInvoice(invoiceId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["invoice", invoiceId],
+    queryKey: ["invoice", invoiceId, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return null;
+
       const { data, error } = await supabase
         .from("invoices")
         .select(`
@@ -217,13 +237,14 @@ export function useInvoice(invoiceId: string) {
           payments(id, amount, status, method, payment_reference, paid_at, created_at)
         `)
         .eq("id", invoiceId)
+        .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       if (error) throw error;
       if (!data) throw new Error("Invoice not found");
       return data;
     },
-    enabled: !!invoiceId,
+    enabled: !!invoiceId && !!profile?.tenant_id,
   });
 }
 
@@ -360,6 +381,7 @@ export function useCreateInvoice() {
 
 export function useUpdateInvoiceStatus() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({
@@ -369,10 +391,15 @@ export function useUpdateInvoiceStatus() {
       id: string;
       status: "draft" | "pending" | "paid" | "overdue" | "cancelled";
     }) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { error } = await supabase
         .from("invoices")
         .update({ status })
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
     },
@@ -388,10 +415,16 @@ export function useUpdateInvoiceStatus() {
 
 export function useDeleteInvoice() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("invoices").delete().eq("id", id);
+      if (!profile?.tenant_id) throw new Error("No tenant ID");
+      const { error } = await supabase
+        .from("invoices")
+        .delete()
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -409,9 +442,13 @@ export function useDeleteInvoice() {
 // ============================================================================
 
 export function usePayments(invoiceId?: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["payments", invoiceId],
+    queryKey: ["payments", invoiceId, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+
       let query = supabase
         .from("payments")
         .select(`
@@ -424,7 +461,8 @@ export function usePayments(invoiceId?: string) {
               profiles(full_name)
             )
           )
-        `);
+        `)
+        .eq("tenant_id", profile.tenant_id);
 
       if (invoiceId) {
         query = query.eq("invoice_id", invoiceId);
@@ -435,6 +473,7 @@ export function usePayments(invoiceId?: string) {
       if (error) throw error;
       return data;
     },
+    enabled: !!profile?.tenant_id,
   });
 }
 
@@ -622,9 +661,9 @@ export function useRecentInvoices(limit: number = 10) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["recent_invoices", profile?.school_id, limit],
+    queryKey: ["recent_invoices", profile?.tenant_id, profile?.school_id, limit],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
+      if (!profile?.school_id || !profile?.tenant_id) return [];
 
       const { data, error } = await supabase
         .from("invoices")
@@ -644,6 +683,7 @@ export function useRecentInvoices(limit: number = 10) {
             is_current
           )
         `)
+        .eq("tenant_id", profile.tenant_id)
         .eq("students.profiles.school_id", profile.school_id)
         .order("created_at", { ascending: false })
         .limit(limit);
@@ -651,7 +691,7 @@ export function useRecentInvoices(limit: number = 10) {
       if (error) throw error;
       return (data || []) as InvoiceWithDetails[];
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.school_id && !!profile?.tenant_id,
   });
 }
 
@@ -659,9 +699,9 @@ export function useRecentPayments(limit: number = 10) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["recent_payments", profile?.school_id, limit],
+    queryKey: ["recent_payments", profile?.tenant_id, profile?.school_id, limit],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
+      if (!profile?.school_id || !profile?.tenant_id) return [];
 
       const { data, error } = await supabase
         .from("payments")
@@ -679,6 +719,7 @@ export function useRecentPayments(limit: number = 10) {
               )
             )
         `)
+        .eq("tenant_id", profile.tenant_id)
         .eq("invoices.students.profiles.school_id", profile.school_id)
         .order("created_at", { ascending: false })
         .limit(limit);
@@ -686,7 +727,7 @@ export function useRecentPayments(limit: number = 10) {
       if (error) throw error;
       return data || [];
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.school_id && !!profile?.tenant_id,
   });
 }
 

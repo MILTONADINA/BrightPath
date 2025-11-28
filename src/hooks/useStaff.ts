@@ -47,7 +47,8 @@ export function useStaff() {
                 code
               )
             `)
-            .eq("staff_id", staffMember.id);
+            .eq("staff_id", staffMember.id)
+            .eq("tenant_id", profile.tenant_id);
 
           const departments = depts?.map(d => ({
             department_id: d.department_id,
@@ -60,7 +61,8 @@ export function useStaff() {
           const { count } = await supabase
             .from("timetable_slots")
             .select("id", { count: "exact", head: true })
-            .eq("teacher_id", staffMember.profile_id);
+            .eq("teacher_id", staffMember.profile_id)
+            .eq("tenant_id", profile.tenant_id);
 
           return {
             ...staffMember,
@@ -79,9 +81,13 @@ export function useStaff() {
 }
 
 export function useStaffMember(staffId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["staff", staffId],
+    queryKey: ["staff", staffId, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return null;
+
       const { data, error } = await supabase
         .from("staff")
         .select(`
@@ -93,13 +99,14 @@ export function useStaffMember(staffId: string) {
           )
         `)
         .eq("id", staffId)
+        .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       if (error) throw error;
       if (!data) throw new Error("Staff member not found");
       return data;
     },
-    enabled: !!staffId,
+    enabled: !!staffId && !!profile?.tenant_id,
   });
 }
 
@@ -243,10 +250,19 @@ export function useUpdateStaff() {
 
 export function useDeleteStaff() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("staff").delete().eq("id", id);
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      const { error } = await supabase
+        .from("staff")
+        .delete()
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
       if (error) throw error;
     },
     onSuccess: () => {

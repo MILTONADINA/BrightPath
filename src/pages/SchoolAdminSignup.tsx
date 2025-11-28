@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 import { FcGoogle } from "react-icons/fc";
-import { FaMicrosoft, FaFacebook, FaInstagram, FaXTwitter } from "react-icons/fa6";
+import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
 
 const createSignupSchema = (setupType: 'standalone' | 'group' | null) => {
@@ -36,8 +36,17 @@ const createSignupSchema = (setupType: 'standalone' | 'group' | null) => {
 function SchoolAdminSignup() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
 
+  // Support URL parameter to set setup type (for testing/automation)
   const [setupType, setSetupType] = useState<'standalone' | 'group' | null>(null);
+
+  useEffect(() => {
+    const typeParam = searchParams.get('type');
+    if (typeParam === 'standalone' || typeParam === 'group') {
+      setSetupType(typeParam);
+    }
+  }, [searchParams]);
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -373,7 +382,7 @@ function SchoolAdminSignup() {
               </Button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
               <Button
                 type="button"
                 variant="outline"
@@ -383,21 +392,6 @@ function SchoolAdminSignup() {
               >
                 <FaFacebook className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2]" aria-hidden="true" />
                 <span className="sr-only">Facebook</span>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled
-                onClick={() => toast({
-                  title: "Coming Soon",
-                  description: "Instagram login will be available soon",
-                })}
-                className="w-full h-11 sm:h-12 touch-manipulation opacity-50 cursor-not-allowed"
-                aria-label="Sign up with Instagram (Coming Soon)"
-                title="Instagram login coming soon"
-              >
-                <FaInstagram className="h-4 w-4 sm:h-5 sm:w-5 text-[#E4405F]" aria-hidden="true" />
-                <span className="sr-only">Instagram (Coming Soon)</span>
               </Button>
               <Button
                 type="button"

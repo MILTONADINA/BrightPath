@@ -52,9 +52,9 @@ export function useAttendanceSessions(
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["attendance_sessions", profile?.school_id, classSectionId, date],
+    queryKey: ["attendance_sessions", profile?.tenant_id, profile?.school_id, classSectionId, date],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
+      if (!profile?.school_id || !profile?.tenant_id) return [];
 
       // Get sessions directly instead of using RPC (which may not exist)
       let query = supabase
@@ -70,6 +70,7 @@ export function useAttendanceSessions(
           ),
           courses(name, code)
         `)
+        .eq("tenant_id", profile.tenant_id)
         .eq("class_sections.programs.school_id", profile.school_id);
 
       if (classSectionId) {
@@ -90,6 +91,7 @@ export function useAttendanceSessions(
           const { data: records } = await supabase
             .from("attendance_records")
             .select("status")
+            .eq("tenant_id", profile.tenant_id)
             .eq("session_id", session.id);
 
           const totalRecords = records?.length || 0;
@@ -119,9 +121,13 @@ export function useAttendanceSessions(
  * Get single attendance session
  */
 export function useAttendanceSession(sessionId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["attendance_session", sessionId],
+    queryKey: ["attendance_session", sessionId, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return null;
+
       const { data, error } = await supabase
         .from("attendance_sessions")
         .select(`
@@ -134,13 +140,14 @@ export function useAttendanceSession(sessionId: string) {
           courses(name, code)
         `)
         .eq("id", sessionId)
+        .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       if (error) throw error;
       if (!data) throw new Error("Attendance session not found");
       return data;
     },
-    enabled: !!sessionId,
+    enabled: !!sessionId && !!profile?.tenant_id,
   });
 }
 
@@ -186,13 +193,19 @@ export function useCreateAttendanceSession() {
  */
 export function useDeleteAttendanceSession() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { error } = await supabase
         .from("attendance_sessions")
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
     },
@@ -214,9 +227,13 @@ export function useDeleteAttendanceSession() {
  * Get attendance records for a session
  */
 export function useAttendanceRecords(sessionId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["attendance_records", sessionId],
+    queryKey: ["attendance_records", sessionId, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+
       const { data, error } = await supabase
         .from("attendance_records")
         .select(`
@@ -227,12 +244,13 @@ export function useAttendanceRecords(sessionId: string) {
           )
         `)
         .eq("session_id", sessionId)
+        .eq("tenant_id", profile.tenant_id)
         .order("created_at", { ascending: true });
 
       if (error) throw error;
       return (data || []) as AttendanceRecordWithDetails[];
     },
-    enabled: !!sessionId,
+    enabled: !!sessionId && !!profile?.tenant_id,
   });
 }
 
@@ -240,9 +258,13 @@ export function useAttendanceRecords(sessionId: string) {
  * Get student's attendance history
  */
 export function useStudentAttendance(studentId: string, startDate?: string, endDate?: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["student_attendance", studentId, startDate, endDate],
+    queryKey: ["student_attendance", studentId, profile?.tenant_id, startDate, endDate],
     queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+
       let query = supabase
         .from("attendance_records")
         .select(`
@@ -254,7 +276,8 @@ export function useStudentAttendance(studentId: string, startDate?: string, endD
             courses(name, code)
           )
         `)
-        .eq("student_id", studentId);
+        .eq("student_id", studentId)
+        .eq("tenant_id", profile.tenant_id);
 
       if (startDate) {
         query = query.gte("attendance_sessions.date", startDate);
@@ -324,6 +347,7 @@ export function useBulkUpsertAttendance() {
  */
 export function useUpdateAttendanceRecord() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({
@@ -335,10 +359,15 @@ export function useUpdateAttendanceRecord() {
       status: "present" | "absent" | "late" | "excused";
       remarks?: string;
     }) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       const { error } = await supabase
         .from("attendance_records")
         .update({ status, remarks: remarks || null })
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
     },
@@ -361,13 +390,18 @@ export function useUpdateAttendanceRecord() {
  * Get attendance statistics for a student
  */
 export function useStudentAttendanceStats(studentId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["attendance_stats", "student", studentId],
+    queryKey: ["attendance_stats", "student", studentId, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return null;
+
       const { data: records, error } = await supabase
         .from("attendance_records")
         .select("status")
-        .eq("student_id", studentId);
+        .eq("student_id", studentId)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
 
@@ -388,7 +422,7 @@ export function useStudentAttendanceStats(studentId: string) {
         attendanceRate: Math.round(attendanceRate * 100) / 100,
       };
     },
-    enabled: !!studentId,
+    enabled: !!studentId && !!profile?.tenant_id,
   });
 }
 
@@ -396,13 +430,18 @@ export function useStudentAttendanceStats(studentId: string) {
  * Get attendance statistics for a class
  */
 export function useClassAttendanceStats(classSectionId: string, date?: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["attendance_stats", "class", classSectionId, date],
+    queryKey: ["attendance_stats", "class", classSectionId, profile?.tenant_id, date],
     queryFn: async () => {
+      if (!profile?.tenant_id) return null;
+
       // Get sessions for this class
       let sessionsQuery = supabase
         .from("attendance_sessions")
         .select("id")
+        .eq("tenant_id", profile.tenant_id)
         .eq("class_section_id", classSectionId);
 
       if (date) {
@@ -430,6 +469,7 @@ export function useClassAttendanceStats(classSectionId: string, date?: string) {
       const { data: records, error: recordsError } = await supabase
         .from("attendance_records")
         .select("status")
+        .eq("tenant_id", profile.tenant_id)
         .in("session_id", sessionIds);
 
       if (recordsError) throw recordsError;
@@ -452,7 +492,7 @@ export function useClassAttendanceStats(classSectionId: string, date?: string) {
         attendanceRate: Math.round(attendanceRate * 100) / 100,
       };
     },
-    enabled: !!classSectionId,
+    enabled: !!classSectionId && !!profile?.tenant_id,
   });
 }
 
@@ -463,9 +503,9 @@ export function useSchoolAttendanceStats(date?: string) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["attendance_stats", "school", profile?.school_id, date],
+    queryKey: ["attendance_stats", "school", profile?.tenant_id, profile?.school_id, date],
     queryFn: async () => {
-      if (!profile?.school_id) return null;
+      if (!profile?.school_id || !profile?.tenant_id) return null;
 
       // Get today's sessions
       // Get class sections for this school first
@@ -490,6 +530,7 @@ export function useSchoolAttendanceStats(date?: string) {
       let sessionsQuery = supabase
         .from("attendance_sessions")
         .select("id")
+        .eq("tenant_id", profile.tenant_id)
         .in("class_section_id", classSectionIds);
 
       if (date) {
@@ -519,6 +560,7 @@ export function useSchoolAttendanceStats(date?: string) {
       const { data: records, error: recordsError } = await supabase
         .from("attendance_records")
         .select("status")
+        .eq("tenant_id", profile.tenant_id)
         .in("session_id", sessionIds);
 
       if (recordsError) throw recordsError;
@@ -539,7 +581,7 @@ export function useSchoolAttendanceStats(date?: string) {
         attendanceRate: Math.round(attendanceRate * 100) / 100,
       };
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.school_id && !!profile?.tenant_id,
   });
 }
 
@@ -547,15 +589,18 @@ export function useSchoolAttendanceStats(date?: string) {
  * Get attendance statistics for a specific teacher
  */
 export function useTeacherAttendanceStats(teacherId: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["teacher_attendance_stats", teacherId],
+    queryKey: ["teacher_attendance_stats", teacherId, profile?.tenant_id],
     queryFn: async () => {
-      if (!teacherId) return null;
+      if (!teacherId || !profile?.tenant_id) return null;
 
       // Get sessions where this teacher is assigned
       const { data: sessions, error: sessionsError } = await supabase
         .from("attendance_sessions")
         .select("id, date")
+        .eq("tenant_id", profile.tenant_id)
         .eq("teacher_id", teacherId)
         .gte("date", new Date(new Date().setDate(new Date().getDate() - 30)).toISOString().split("T")[0])
         .order("date", { ascending: false });
@@ -577,6 +622,7 @@ export function useTeacherAttendanceStats(teacherId: string) {
       const { data: todaySessions } = await supabase
         .from("attendance_sessions")
         .select("id")
+        .eq("tenant_id", profile.tenant_id)
         .eq("teacher_id", teacherId)
         .eq("date", today);
 
@@ -584,6 +630,7 @@ export function useTeacherAttendanceStats(teacherId: string) {
       const { data: todayRecords } = await supabase
         .from("attendance_records")
         .select("session_id")
+        .eq("tenant_id", profile.tenant_id)
         .in("session_id", todaySessionIds)
         .limit(1);
 
@@ -596,6 +643,6 @@ export function useTeacherAttendanceStats(teacherId: string) {
         attendanceRate: sessions.length > 0 ? ((sessions.length - pendingSessions) / sessions.length) * 100 : 0,
       };
     },
-    enabled: !!teacherId,
+    enabled: !!teacherId && !!profile?.tenant_id,
   });
 }

@@ -34,7 +34,7 @@ export function useBankTransactions(accountId?: string, limit = 50) {
       if (!profile?.tenant_id) return [];
 
       let query = supabase
-        .from("bank_transactions")
+        .from("bank_transfers")
         .select(`
           *,
           bank_accounts!inner(

@@ -20,6 +20,8 @@ interface Profile {
   email: string;
   phone: string | null;
   avatar_url: string | null;
+  status?: "invited" | "active" | "suspended" | "archived";
+  archived_at?: string | null;
 }
 
 interface UserRole {
@@ -47,6 +49,9 @@ interface AuthContextType {
   hasAnyRole: (roles: string[]) => boolean;
   hasPermission: (permission: string) => boolean;
   getRoleHierarchy: () => number;
+  getCurrentTenantId: () => string | null;
+  getCurrentSchoolId: () => string | null;
+  getCurrentUserRoles: () => UserRole[];
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -80,6 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           phone,
           gender,
           avatar_url,
+          status,
+          archived_at,
           created_at
         `)
         .eq("id", userId)
@@ -100,7 +107,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         // Set profile to null for new users or on error
         setProfile(null);
-      } else {
+      } else if (profileData) {
+        // Check user status - prevent suspended/archived users from accessing
+        if (profileData.status === 'suspended') {
+          prodConsole.warn('User account is suspended:', userId);
+          // Sign out suspended user
+          await supabase.auth.signOut();
+          setUser(null);
+          setSession(null);
+          setProfile(null);
+          setRoles([]);
+          navigate('/auth?error=suspended');
+          return;
+        }
+
+        if (profileData.status === 'archived') {
+          prodConsole.warn('User account is archived:', userId);
+          // Sign out archived user
+          await supabase.auth.signOut();
+          setUser(null);
+          setSession(null);
+          setProfile(null);
+          setRoles([]);
+          navigate('/auth?error=archived');
+          return;
+        }
+
+        // If status is 'invited', allow access but may need to complete activation
+        // (This is handled by ProtectedRoute checking email verification)
         setProfile(profileData);
       }
 
@@ -410,6 +444,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return Math.max(...roles.map((r) => hierarchyLevels[r.role] || 0));
   };
 
+  const getCurrentTenantId = () => {
+    return profile?.tenant_id ?? null;
+  };
+
+  const getCurrentSchoolId = () => {
+    return profile?.school_id ?? null;
+  };
+
+  const getCurrentUserRoles = () => {
+    return roles;
+  };
+
   const value = {
     user,
     session,
@@ -424,6 +470,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     hasAnyRole,
     hasPermission,
     getRoleHierarchy,
+    getCurrentTenantId,
+    getCurrentSchoolId,
+    getCurrentUserRoles,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

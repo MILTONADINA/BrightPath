@@ -10,6 +10,7 @@ export default tseslint.config(
     ignores: [
       "dist",
       "e2e/**",
+      "scripts/**/*.mjs", // ES module scripts - utility files
       // Parser has issues with these test files (false positives)
       "src/tests/hooks/useEntitlements.test.ts",
       "src/tests/hooks/useFees.test.ts",
@@ -51,18 +52,7 @@ export default tseslint.config(
       "@typescript-eslint/no-empty-interface": "off", // Allow empty interfaces in test mocks
     },
   },
-  // Override for Supabase Edge Functions - allow console and any
-  {
-    files: ["supabase/functions/**/*.ts"],
-    plugins: {
-      "@typescript-eslint": tseslint.plugin,
-    },
-    rules: {
-      "@typescript-eslint/no-explicit-any": "warn", // Edge functions often need any
-      "no-console": "off", // Console is standard in edge functions for logging
-      "@typescript-eslint/ban-ts-comment": "warn",
-    },
-  },
+  // Note: Supabase Edge Functions configuration removed (supabase/ directory removed)
   // Override for config files
   {
     files: ["*.config.{ts,js}", "**/*.config.{ts,js}"],
@@ -72,6 +62,32 @@ export default tseslint.config(
     rules: {
       "@typescript-eslint/no-require-imports": "off", // Config files often use require
       "@typescript-eslint/no-explicit-any": "warn",
+      "no-console": "off", // Allow console in config files
+    },
+  },
+  // Override for scripts directory - allow console statements
+  {
+    files: ["scripts/**/*.{ts,js,mjs}"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "module",
+    },
+    plugins: {
+      "@typescript-eslint": tseslint.plugin,
+    },
+    rules: {
+      "no-console": "off", // Scripts need console output
+      "@typescript-eslint/no-explicit-any": "warn",
+    },
+  },
+  // Override for main entry point - allow console for initialization
+  {
+    files: ["src/main.tsx"],
+    plugins: {
+      "@typescript-eslint": tseslint.plugin,
+    },
+    rules: {
+      "no-console": "off", // Main entry point may need console for initialization
     },
   },
 );

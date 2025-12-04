@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { authenticateUser, TEST_USERS } from './helpers/auth';
 
 /**
  * Visual Regression Testing Suite

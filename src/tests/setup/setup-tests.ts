@@ -11,6 +11,32 @@ if (!process.env.PLAYWRIGHT) {
 // Mock IndexedDB for offline storage tests (jsdom doesn't provide it)
 if (typeof (globalThis as { indexedDB?: IDBFactory }).indexedDB === 'undefined') {
     const stores: Record<string, Record<string, unknown>> = {};
+    // Track store versions to prevent stale writes
+    let storeVersion = 0;
+    const storeVersions: Record<string, number> = {};
+
+    // Helper to reset all stores (for test cleanup) - exposed globally for tests
+    (globalThis as { __resetIndexedDBStores?: () => void }).__resetIndexedDBStores = () => {
+      // Increment version to invalidate pending operations
+      storeVersion++;
+      // Delete all keys first, then reassign to ensure complete reset
+      Object.keys(stores).forEach(key => {
+        delete stores[key];
+        storeVersions[key] = storeVersion;
+      });
+      // Clear all store versions
+      Object.keys(storeVersions).forEach(key => {
+        storeVersions[key] = storeVersion;
+      });
+    };
+
+    // Helper to wait for all pending microtasks (for test cleanup)
+    (globalThis as { __waitForMicrotasks?: () => Promise<void> }).__waitForMicrotasks = async () => {
+      // Flush all pending microtasks by scheduling multiple microtasks
+      for (let i = 0; i < 10; i++) {
+        await new Promise(resolve => queueMicrotask(resolve));
+      }
+    };
 
     (globalThis as { indexedDB?: IDBFactory }).indexedDB = {
       open: (name: string, version: number) => {
@@ -22,147 +48,240 @@ if (typeof (globalThis as { indexedDB?: IDBFactory }).indexedDB === 'undefined')
           error: null as DOMException | null,
         };
 
-        // Simulate async open
+        // Simulate async open - use setTimeout with 0 delay to ensure proper async handling
         setTimeout(() => {
-          const db = {
-            name,
-            version,
-            objectStoreNames: {
-              contains: (storeName: string) => storeName in stores,
-              length: Object.keys(stores).length,
-            },
-            createObjectStore: (storeName: string, options?: unknown) => {
-              if (!stores[storeName]) stores[storeName] = {};
-              return {
-                name: storeName,
-                createIndex: vi.fn(),
-                keyPath: options?.keyPath,
-              };
-            },
-            transaction: (storeNames: string | string[], mode = 'readonly') => {
-              const storeList = Array.isArray(storeNames) ? storeNames : [storeNames];
-              return {
-                objectStore: (storeName: string) => {
-                  if (!stores[storeName]) stores[storeName] = {};
+          try {
+            const db = {
+              name,
+              version,
+              objectStoreNames: {
+                contains: (storeName: string) => storeName in stores,
+                length: Object.keys(stores).length,
+              },
+              createObjectStore: (storeName: string, options?: unknown) => {
+                if (!stores[storeName]) stores[storeName] = {};
+                return {
+                  name: storeName,
+                  createIndex: vi.fn(),
+                  keyPath: options?.keyPath,
+                };
+              },
+              transaction: (storeNames: string | string[], mode = 'readonly') => {
+                const storeList = Array.isArray(storeNames) ? storeNames : [storeNames];
+                return {
+                  objectStore: (storeName: string) => {
+                    if (!stores[storeName]) stores[storeName] = {};
 
-                  return {
-                    add: (value: unknown, key?: unknown) => {
-                      const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
-                      setTimeout(() => {
-                        const finalKey = key || value.id || crypto.randomUUID();
-                        stores[storeName][finalKey] = value;
-                        req.result = finalKey;
-                        req.onsuccess?.({ target: req });
-                      }, 0);
-                      return req;
-                    },
-                    put: (value: unknown, key?: unknown) => {
-                      const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
-                      setTimeout(() => {
-                        const finalKey = key || value.id;
-                        stores[storeName][finalKey] = value;
-                        req.result = finalKey;
-                        req.onsuccess?.({ target: req });
-                      }, 0);
-                      return req;
-                    },
-                    getAll: (query?: unknown) => {
-                      const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
-                      setTimeout(() => {
-                        req.result = Object.values(stores[storeName]);
-                        req.onsuccess?.({ target: req });
-                      }, 0);
-                      return req;
-                    },
-                    index: (indexName: string) => {
-                      return {
-                        getAll: (value?: unknown) => {
-                          const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
-                          setTimeout(() => {
-                            const results = Object.values(stores[storeName]).filter((item: unknown) => {
-                              if (indexName === "tenant_id" && value !== undefined) {
-                                return item.tenant_id === value;
-                              }
-                              if (indexName === "synced" && value !== undefined) {
-                                return item.synced === value;
-                              }
-                              return true;
-                            });
-                            req.result = results;
-                            req.onsuccess?.({ target: req });
-                          }, 0);
-                          return req;
-                        },
-                      };
-                    },
-                    get: (key: unknown) => {
-                      const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
-                      setTimeout(() => {
-                        req.result = stores[storeName][key] || undefined;
-                        req.onsuccess?.({ target: req });
-                      }, 0);
-                      return req;
-                    },
-                    delete: (key: unknown) => {
-                      const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null };
-                      setTimeout(() => {
-                        delete stores[storeName][key];
-                        req.onsuccess?.({ target: req });
-                      }, 0);
-                      return req;
-                    },
-                    clear: () => {
-                      const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null };
-                      setTimeout(() => {
-                        stores[storeName] = {};
-                        req.onsuccess?.({ target: req });
-                      }, 0);
-                      return req;
-                    },
-                    openCursor: () => {
-                      const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
-                      setTimeout(() => {
-                        const keys = Object.keys(stores[storeName]);
-                        let index = 0;
-
-                        const cursor = keys.length > 0 ? {
-                          key: keys[index],
-                          value: stores[storeName][keys[index]],
-                          continue: () => {
-                            index++;
-                            if (index < keys.length) {
-                              req.result = {
-                                key: keys[index],
-                                value: stores[storeName][keys[index]],
-                                continue: cursor.continue,
-                              };
-                              req.onsuccess?.({ target: req });
-                            } else {
-                              req.result = null;
-                              req.onsuccess?.({ target: req });
+                    return {
+                      add: (value: unknown, key?: unknown) => {
+                        const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
+                        // Capture the current store version when add is called
+                        if (!storeVersions[storeName]) storeVersions[storeName] = 0;
+                        const currentVersion = storeVersions[storeName];
+                        // Use setTimeout instead of queueMicrotask for better control
+                        setTimeout(() => {
+                          try {
+                            // Check if store was cleared after this add was scheduled
+                            const storeCurrentVersion = storeVersions[storeName] || 0;
+                            if (storeCurrentVersion > currentVersion) {
+                              // Store was cleared, don't add the data
+                              req.result = undefined;
+                              req.onsuccess?.({ target: req } as Event);
+                              return;
                             }
+                            const finalKey = key || (value as { id?: string })?.id || crypto.randomUUID();
+                            if (!stores[storeName]) stores[storeName] = {};
+                            stores[storeName][finalKey] = value;
+                            req.result = finalKey;
+                            req.onsuccess?.({ target: req } as Event);
+                          } catch (err) {
+                            req.onerror?.({ target: req, error: err } as unknown as Event);
+                          }
+                        }, 0);
+                        return req;
+                      },
+                      put: (value: unknown, key?: unknown) => {
+                        const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
+                        // Initialize store version if needed
+                        if (!storeVersions[storeName]) storeVersions[storeName] = 0;
+                        // Capture the current store version when put is called
+                        const currentVersion = storeVersions[storeName];
+                        setTimeout(() => {
+                          try {
+                            // Check if store was cleared after this put was scheduled
+                            const storeCurrentVersion = storeVersions[storeName] || 0;
+                            if (storeCurrentVersion > currentVersion) {
+                              // Store was cleared, don't add the data
+                              req.result = undefined;
+                              req.onsuccess?.({ target: req } as Event);
+                              return;
+                            }
+                            const finalKey = key || (value as { id?: string })?.id;
+                            if (!stores[storeName]) stores[storeName] = {};
+                            // Deep clone the value to prevent mutations from affecting stored data
+                            stores[storeName][finalKey] = JSON.parse(JSON.stringify(value));
+                            req.result = finalKey;
+                            req.onsuccess?.({ target: req } as Event);
+                          } catch (err) {
+                            req.onerror?.({ target: req, error: err } as unknown as Event);
+                          }
+                        }, 0);
+                        return req;
+                      },
+                      getAll: (query?: unknown) => {
+                        const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
+                        setTimeout(() => {
+                          try {
+                            // Ensure store exists and get current values
+                            if (!stores[storeName]) {
+                              stores[storeName] = {};
+                            }
+                            const values = Object.values(stores[storeName]);
+                            // Return clones to prevent mutations
+                            req.result = values.map(item => JSON.parse(JSON.stringify(item)));
+                            req.onsuccess?.({ target: req } as Event);
+                          } catch (err) {
+                            req.onerror?.({ target: req, error: err } as unknown as Event);
+                          }
+                        }, 0);
+                        return req;
+                      },
+                      index: (indexName: string) => {
+                        return {
+                          getAll: (value?: unknown) => {
+                            const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
+                            setTimeout(() => {
+                              try {
+                                const results = Object.values(stores[storeName]).filter((item: unknown) => {
+                                  if (indexName === "tenant_id" && value !== undefined) {
+                                    return (item as { tenant_id?: unknown })?.tenant_id === value;
+                                  }
+                                  if (indexName === "synced" && value !== undefined) {
+                                    return (item as { synced?: unknown })?.synced === value;
+                                  }
+                                  return true;
+                                });
+                                // Return clones to prevent mutations
+                                req.result = results.map(item => JSON.parse(JSON.stringify(item)));
+                                req.onsuccess?.({ target: req } as Event);
+                              } catch (err) {
+                                req.onerror?.({ target: req, error: err } as unknown as Event);
+                              }
+                            }, 0);
+                            return req;
                           },
-                        } : null;
+                        };
+                      },
+                      get: (key: unknown) => {
+                        const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
+                        setTimeout(() => {
+                          try {
+                            const stored = stores[storeName][key as string];
+                            // Return a clone to prevent mutations
+                            req.result = stored ? JSON.parse(JSON.stringify(stored)) : undefined;
+                            req.onsuccess?.({ target: req } as Event);
+                          } catch (err) {
+                            req.onerror?.({ target: req, error: err } as unknown as Event);
+                          }
+                        }, 0);
+                        return req;
+                      },
+                      delete: (key: unknown) => {
+                        const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null };
+                        setTimeout(() => {
+                          try {
+                            delete stores[storeName][key as string];
+                            req.onsuccess?.({ target: req } as Event);
+                          } catch (err) {
+                            req.onerror?.({ target: req, error: err } as unknown as Event);
+                          }
+                        }, 0);
+                        return req;
+                      },
+                      clear: () => {
+                        const req = {
+                          onsuccess: null as ((event: Event) => void) | null,
+                          onerror: null as ((event: Event) => void) | null,
+                          result: undefined as unknown,
+                        };
+                        // Increment store version to invalidate pending operations
+                        storeVersion++;
+                        storeVersions[storeName] = storeVersion;
+                        // Clear the store synchronously to ensure it happens immediately
+                        // Delete all keys to ensure complete clearing
+                        if (stores[storeName]) {
+                          Object.keys(stores[storeName]).forEach(key => {
+                            delete stores[storeName][key];
+                          });
+                        }
+                        // Also reassign to ensure it's a new empty object
+                        stores[storeName] = {};
+                        req.result = undefined;
+                        // Use setTimeout for async behavior but clear happens first
+                        setTimeout(() => {
+                          try {
+                            req.onsuccess?.({ target: req } as Event);
+                          } catch (err) {
+                            req.onerror?.({ target: req, error: err } as unknown as Event);
+                          }
+                        }, 0);
+                        return req;
+                      },
+                      openCursor: () => {
+                        const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
+                        setTimeout(() => {
+                          try {
+                            const keys = Object.keys(stores[storeName]);
+                            let index = 0;
 
-                        req.result = cursor;
-                        req.onsuccess?.({ target: req });
-                      }, 0);
-                      return req;
-                    },
-                  };
-                },
-              };
-            },
+                            const cursor = keys.length > 0 ? {
+                              key: keys[index],
+                              value: stores[storeName][keys[index]],
+                              continue: () => {
+                                index++;
+                                if (index < keys.length) {
+                                  req.result = {
+                                    key: keys[index],
+                                    value: stores[storeName][keys[index]],
+                                    continue: cursor.continue,
+                                  };
+                                  req.onsuccess?.({ target: req } as Event);
+                                } else {
+                                  req.result = null;
+                                  req.onsuccess?.({ target: req } as Event);
+                                }
+                              },
+                            } : null;
+
+                            req.result = cursor;
+                            req.onsuccess?.({ target: req } as Event);
+                          } catch (err) {
+                            req.onerror?.({ target: req, error: err } as unknown as Event);
+                          }
+                        }, 0);
+                        return req;
+                      },
+                    };
+                  },
+                };
+              },
             close: vi.fn(),
           };
 
           // Trigger upgrade if needed
           if (request.onupgradeneeded) {
-            request.onupgradeneeded({ target: { result: db } });
+            try {
+              request.onupgradeneeded({ target: { result: db } });
+            } catch (err) {
+              request.onerror?.({ target: request, error: err } as unknown as Event);
+            }
           }
 
           request.result = db;
           request.onsuccess?.({ target: request });
+          } catch (err) {
+            request.onerror?.({ target: request, error: err } as unknown as Event);
+          }
         }, 0);
 
         return request;
@@ -170,9 +289,13 @@ if (typeof (globalThis as { indexedDB?: IDBFactory }).indexedDB === 'undefined')
       deleteDatabase: (name: string) => {
         const request = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null };
         setTimeout(() => {
-          // Clear all stores for this database
-          Object.keys(stores).forEach(key => delete stores[key]);
-          request.onsuccess?.({ target: request });
+          try {
+            // Clear all stores for this database
+            Object.keys(stores).forEach(key => delete stores[key]);
+            request.onsuccess?.({ target: request });
+          } catch (err) {
+            request.onerror?.({ target: request, error: err } as unknown as Event);
+          }
         }, 0);
         return request;
       },
@@ -180,8 +303,14 @@ if (typeof (globalThis as { indexedDB?: IDBFactory }).indexedDB === 'undefined')
   }
 
 // Cleanup after each test
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  // Wait for all pending microtasks to complete
+  await new Promise(resolve => setTimeout(resolve, 0));
+  // Flush any remaining async operations
+  if (typeof (globalThis as { __waitForMicrotasks?: () => Promise<void> }).__waitForMicrotasks === 'function') {
+    await (globalThis as { __waitForMicrotasks: () => Promise<void> }).__waitForMicrotasks();
+  }
 });
 
 // Set up test environment variables using Vitest's approach

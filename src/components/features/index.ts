@@ -6,4 +6,3 @@
  * Deprecated components have been removed.
  */
 
-export { RiskyFeatureGuard } from "./RiskyFeatureGuard";

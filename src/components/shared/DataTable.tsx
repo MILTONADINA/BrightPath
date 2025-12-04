@@ -54,8 +54,12 @@ export function DataTable<T extends { id: string }>({
     <div className="space-y-4">
       {searchable && (
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <label htmlFor="data-table-search" className="sr-only">
+            Search table
+          </label>
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
           <Input
+            id="data-table-search"
             placeholder="Search..."
             value={searchTerm}
             onChange={(e) => {
@@ -63,13 +67,14 @@ export function DataTable<T extends { id: string }>({
               setCurrentPage(1);
             }}
             className="pl-10"
+            aria-label="Search table"
           />
         </div>
       )}
 
       <Card>
         <CardContent className="p-0">
-          <Table>
+          <Table role="table" aria-label="Data table">
             <TableHeader>
               <TableRow>
                 {columns.map((column) => (

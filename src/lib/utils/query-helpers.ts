@@ -77,7 +77,11 @@ export function selectColumns<T>(
   if (columns === "*") {
     // Log warning if table not found in mapping
     if (import.meta.env.DEV) {
-      console.warn(`[QueryHelper] Table "${tableName}" not in SELECT_COLUMNS mapping. Please add it.`);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.warn(`[QueryHelper] Table "${tableName}" not in SELECT_COLUMNS mapping. Please add it.`);
+      }).catch(() => {
+        // Silent fallback - should never happen
+      });
     }
   }
   // Type-safe select call on query builder

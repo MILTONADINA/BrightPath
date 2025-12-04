@@ -55,9 +55,9 @@ describe("useIdleTimeout", () => {
     );
 
     // Fast-forward to warning time and run all pending timers
-    act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(timeout - warningTime);
-      vi.runOnlyPendingTimers();
+      await vi.runAllTimersAsync();
     });
 
     // With fake timers, callbacks execute synchronously
@@ -76,9 +76,9 @@ describe("useIdleTimeout", () => {
     );
 
     // Fast-forward past timeout and run all pending timers
-    act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(timeout + 1000);
-      vi.runOnlyPendingTimers();
+      await vi.runAllTimersAsync();
     });
 
     // With fake timers, callbacks execute synchronously

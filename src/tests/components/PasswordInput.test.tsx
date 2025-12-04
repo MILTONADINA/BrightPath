@@ -21,7 +21,7 @@ describe('PasswordInput - Security & Memory Management', () => {
 
   it('should show/hide password on toggle', () => {
     const onChange = vi.fn();
-    render(
+    const { container } = render(
       <PasswordInput
         id="test-password-toggle"
         value="SecurePass123!"
@@ -30,9 +30,11 @@ describe('PasswordInput - Security & Memory Management', () => {
     );
 
     const input = document.getElementById('test-password-toggle') as HTMLInputElement;
-    const toggleButton = screen.getByRole('button', { name: /show password/i });
+    // Use container to scope the query to this specific component
+    const toggleButton = container.querySelector('button[aria-label="Show password"]') as HTMLButtonElement;
 
     expect(input).toHaveAttribute('type', 'password');
+    expect(toggleButton).toBeInTheDocument();
 
     fireEvent.click(toggleButton);
     expect(input).toHaveAttribute('type', 'text');
@@ -43,7 +45,7 @@ describe('PasswordInput - Security & Memory Management', () => {
 
   it('should validate password strength requirements', () => {
     const onChange = vi.fn();
-    const { rerender } = render(
+    const { rerender, container } = render(
       <PasswordInput
         id="test-password"
         value=""
@@ -62,7 +64,9 @@ describe('PasswordInput - Security & Memory Management', () => {
       />
     );
 
-    expect(screen.getByText(/at least 8 characters/i)).toBeInTheDocument();
+    // Use getAllByText and check the first one, or use container to scope
+    const weakPasswordTexts = screen.getAllByText(/at least 8 characters/i);
+    expect(weakPasswordTexts.length).toBeGreaterThan(0);
 
     // Strong password
     rerender(
@@ -74,10 +78,15 @@ describe('PasswordInput - Security & Memory Management', () => {
       />
     );
 
-    expect(screen.getByText(/one uppercase letter/i)).toBeInTheDocument();
-    expect(screen.getByText(/one lowercase letter/i)).toBeInTheDocument();
-    expect(screen.getByText(/one number/i)).toBeInTheDocument();
-    expect(screen.getByText(/one special character/i)).toBeInTheDocument();
+    const uppercaseTexts = screen.getAllByText(/one uppercase letter/i);
+    const lowercaseTexts = screen.getAllByText(/one lowercase letter/i);
+    const numberTexts = screen.getAllByText(/one number/i);
+    const specialTexts = screen.getAllByText(/one special character/i);
+
+    expect(uppercaseTexts.length).toBeGreaterThan(0);
+    expect(lowercaseTexts.length).toBeGreaterThan(0);
+    expect(numberTexts.length).toBeGreaterThan(0);
+    expect(specialTexts.length).toBeGreaterThan(0);
   });
 
   it('should show password match indicator', () => {

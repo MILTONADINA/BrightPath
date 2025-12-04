@@ -159,9 +159,13 @@ export function useCreateEnrollment() {
   return useMutation({
     mutationFn: async (data: Omit<EnrollmentInsert, "tenant_id">) => {
       // Get tenant_id from authenticated user
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "create", "enrollments");
 
       // Check if student is already enrolled in this class for this academic year
       const { data: existing, error: checkError } = await supabase
@@ -214,6 +218,27 @@ export function useCreateEnrollment() {
       if (!result) {
         throw new Error('Failed to create enrollment. You may not have permission to enroll students in this class.');
       }
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "create_enrollment",
+        entity_type: "enrollment",
+        entity_id: result.id,
+        description: `Student enrolled in class ${data.class_section_id}`,
+        metadata: {
+          student_id: data.student_id,
+          class_section_id: data.class_section_id,
+          academic_year_id: data.academic_year_id,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.error("Failed to log audit event:", err);
+        });
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -233,6 +258,7 @@ export function useCreateEnrollment() {
  */
 export function useUpdateEnrollment() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({
@@ -242,15 +268,54 @@ export function useUpdateEnrollment() {
       id: string;
       data: Partial<Enrollment>;
     }) => {
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "update", "enrollments", id);
+
+      // Get old values for audit log
+      const { data: oldEnrollment } = await supabase
+        .from("enrollments")
+        .select("status, student_id, class_section_id")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
       const { data: result, error } = await supabase
         .from("enrollments")
         .update(data)
         .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
         .select()
         .maybeSingle();
 
       if (error) throw error;
       if (!result) throw new Error("Enrollment not found");
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "update_enrollment",
+        entity_type: "enrollment",
+        entity_id: id,
+        description: `Enrollment updated for student ${oldEnrollment?.student_id}`,
+        old_values: oldEnrollment ? { status: oldEnrollment.status } : undefined,
+        new_values: { status: result.status },
+        metadata: {
+          student_id: oldEnrollment?.student_id,
+          class_section_id: oldEnrollment?.class_section_id,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.error("Failed to log audit event:", err);
+        });
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -270,6 +335,7 @@ export function useUpdateEnrollment() {
  */
 export function useTransferStudent() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({
@@ -279,34 +345,33 @@ export function useTransferStudent() {
       enrollmentId: string;
       newClassSectionId: string;
     }) => {
-      // Complete old enrollment
-      const { error: completeError } = await supabase
-        .from("enrollments")
-        .update({ status: "completed" })
-        .eq("id", enrollmentId);
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("User profile is not fully loaded");
+      }
 
-      if (completeError) throw completeError;
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "update", "enrollments", enrollmentId);
 
-      // Get old enrollment details
+      // Get old enrollment for audit
       const { data: oldEnrollment, error: fetchError } = await supabase
         .from("enrollments")
-        .select("student_id, academic_year_id")
+        .select("student_id, class_section_id, academic_year_id")
         .eq("id", enrollmentId)
+        .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       if (fetchError) throw fetchError;
       if (!oldEnrollment) throw new Error("Original enrollment not found");
 
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      // Complete old enrollment
+      const { error: completeError } = await supabase
+        .from("enrollments")
+        .update({ status: "completed" })
+        .eq("id", enrollmentId)
+        .eq("tenant_id", profile.tenant_id);
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile) throw new Error("Profile not found");
+      if (completeError) throw completeError;
 
       // Create new enrollment
       const { data: newEnrollment, error: createError } = await supabase
@@ -359,6 +424,18 @@ export function useWithdrawEnrollment() {
 
       if (!profile?.tenant_id) throw new Error("User profile is not fully loaded");
 
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(user.id, "update", "enrollments", enrollmentId);
+
+      // Get enrollment data for audit
+      const { data: enrollment } = await supabase
+        .from("enrollments")
+        .select("student_id, class_section_id, status")
+        .eq("id", enrollmentId)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
       const { error } = await supabase
         .from("enrollments")
         .update({ status: "withdrawn" })
@@ -366,6 +443,27 @@ export function useWithdrawEnrollment() {
         .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "withdraw_enrollment",
+        entity_type: "enrollment",
+        entity_id: enrollmentId,
+        description: `Student withdrawn from class ${enrollment?.class_section_id}`,
+        old_values: enrollment ? { status: enrollment.status } : undefined,
+        new_values: { status: "withdrawn" },
+        metadata: {
+          student_id: enrollment?.student_id,
+          class_section_id: enrollment?.class_section_id,
+        },
+        user_id: user.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.error("Failed to log audit event:", err);
+        });
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["enrollments"] });
@@ -388,9 +486,21 @@ export function useDeleteEnrollment() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "delete", "enrollments", id);
+
+      // Get enrollment data before deletion for audit
+      const { data: enrollment } = await supabase
+        .from("enrollments")
+        .select("student_id, class_section_id")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
 
       const { error } = await supabase
         .from("enrollments")
@@ -399,6 +509,25 @@ export function useDeleteEnrollment() {
         .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "delete_enrollment",
+        entity_type: "enrollment",
+        entity_id: id,
+        description: `Enrollment deleted for student ${enrollment?.student_id} from class ${enrollment?.class_section_id}`,
+        metadata: {
+          student_id: enrollment?.student_id,
+          class_section_id: enrollment?.class_section_id,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.error("Failed to log audit event:", err);
+        });
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["enrollments"] });
@@ -439,6 +568,10 @@ export function useBulkEnroll() {
 
       if (!profile) throw new Error("Profile not found");
 
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(user.id, "create", "enrollments");
+
       const enrollments = studentIds.map((studentId) => ({
         student_id: studentId,
         class_section_id: classSectionId,
@@ -454,6 +587,29 @@ export function useBulkEnroll() {
         .select();
 
       if (error) throw error;
+
+      // Log audit event
+      if (data && data.length > 0) {
+        const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+        await logAuditEvent({
+          action: "bulk_enroll_students",
+          entity_type: "enrollment",
+          description: `Bulk enrolled ${data.length} student(s) in class ${classSectionId}`,
+          metadata: {
+            enrollment_count: data.length,
+            class_section_id: classSectionId,
+            academic_year_id: academicYearId,
+            student_ids: studentIds,
+          },
+          user_id: user.id,
+          tenant_id: profile.tenant_id,
+        }).catch((err) => {
+          import("@/lib/production-logger").then(({ prodConsole }) => {
+            prodConsole.error("Failed to log audit event:", err);
+          });
+        });
+      }
+
       return data;
     },
     onSuccess: (data) => {

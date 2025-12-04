@@ -1,0 +1,99 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e2]:
+  - region "Notifications (F8)":
+    - list
+  - region "Notifications alt+T"
+  - link "Skip to main content" [ref=e3] [cursor=pointer]:
+    - /url: "#main-content"
+  - main [ref=e4]:
+    - generic [ref=e5]:
+      - button "Cleanup Test Users" [ref=e7] [cursor=pointer]:
+        - img
+        - text: Cleanup Test Users
+      - generic [ref=e8]:
+        - generic [ref=e9]:
+          - img [ref=e11]
+          - heading "Setup Your School" [level=3] [ref=e14]
+          - paragraph [ref=e15]: Create your school administrator account to get started
+        - generic [ref=e16]:
+          - generic [ref=e17]:
+            - button "← Change Setup Type" [ref=e18] [cursor=pointer]
+            - generic [ref=e19]: Standalone School
+          - generic [ref=e20]:
+            - generic [ref=e21]:
+              - button "Google" [ref=e22] [cursor=pointer]:
+                - img
+                - generic [ref=e23]: Google
+              - button "Microsoft" [ref=e24] [cursor=pointer]:
+                - img
+                - generic [ref=e25]: Microsoft
+            - generic [ref=e26]:
+              - button "Sign up with Facebook" [ref=e27] [cursor=pointer]:
+                - img
+                - generic [ref=e28]: Facebook
+              - button "Sign up with Twitter" [ref=e29] [cursor=pointer]:
+                - img
+                - generic [ref=e30]: Twitter
+            - generic [ref=e34]: Or continue with email
+          - generic [ref=e35]:
+            - generic [ref=e36]:
+              - generic [ref=e37]:
+                - text: First name *
+                - textbox "First name *" [ref=e38]:
+                  - /placeholder: John
+                  - text: Test
+              - generic [ref=e39]:
+                - text: Last name *
+                - textbox "Last name *" [ref=e40]:
+                  - /placeholder: Doe
+                  - text: User
+            - generic [ref=e41]:
+              - text: Email address *
+              - textbox "Email address *" [active] [ref=e42]:
+                - /placeholder: admin@yourschool.edu
+                - text: Test School
+            - generic [ref=e43]:
+              - text: Password *
+              - generic [ref=e44]:
+                - textbox "Password *" [ref=e45]:
+                  - /placeholder: At least 8 characters
+                  - text: TestPassword123!
+                - button "Show password" [ref=e46] [cursor=pointer]:
+                  - img [ref=e47]
+              - generic [ref=e50]:
+                - generic [ref=e51]:
+                  - img [ref=e52]
+                  - generic [ref=e54]: At least 8 characters
+                - generic [ref=e55]:
+                  - img [ref=e56]
+                  - generic [ref=e58]: One uppercase letter
+                - generic [ref=e59]:
+                  - img [ref=e60]
+                  - generic [ref=e62]: One lowercase letter
+                - generic [ref=e63]:
+                  - img [ref=e64]
+                  - generic [ref=e66]: One number
+                - generic [ref=e67]:
+                  - img [ref=e68]
+                  - generic [ref=e70]: One special character (!@#$%^&*)
+            - generic [ref=e71]:
+              - text: Confirm Password *
+              - generic [ref=e72]:
+                - textbox "Confirm Password *" [ref=e73]:
+                  - /placeholder: Re-enter your password
+                  - text: TestPassword123!
+                - button "Show password" [ref=e74] [cursor=pointer]:
+                  - img [ref=e75]
+              - generic [ref=e78]:
+                - img [ref=e79]
+                - generic [ref=e81]: Passwords match
+            - generic [ref=e82]:
+              - text: School name *
+              - textbox "School name *" [ref=e83]:
+                - /placeholder: Green Valley High School
+            - button "Create Account & Continue" [ref=e84] [cursor=pointer]
+          - button "Already have an account? Sign in" [ref=e86] [cursor=pointer]
+          - paragraph [ref=e88]: By creating an account, you agree to our Terms of Service
+```

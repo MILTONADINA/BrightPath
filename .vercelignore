@@ -10,6 +10,46 @@ lerna-debug.log*
 coverage/
 .nyc_output/
 *.lcov
+test-results/
+playwright-report/
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+src/tests/
+e2e/
+
+# Development scripts (not needed in production)
+scripts/
+
+# Documentation (not needed in production)
+docs/
+README.md
+LICENSE
+CHANGELOG.md
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+SECURITY.md
+ARCHITECTURE.md
+API-REFERENCE.md
+ENVIRONMENT-VARIABLES.md
+LOCAL-SETUP.md
+DEPLOYMENT.md
+TESTING.md
+E2E-TEST-PLAN.md
+SECURITY-MODEL.md
+OBSERVABILITY.md
+UX-GUIDELINES.md
+DESIGN-SYSTEM.md
+ONBOARDING-FOR-NEW-DEVS.md
+SYSTEM-DESIGN.md
+FRONTEND-ARCHITECTURE.md
+BACKEND-ARCHITECTURE.md
+DATABASE-SCHEMA.md
+MULTI-TENANCY.md
+RBAC-AND-ENTITLEMENTS.md
+OFFLINE-PWA.md
+PAYMENTS-INTEGRATIONS.md
 
 # Editor directories and files
 .vscode/*
@@ -24,26 +64,37 @@ coverage/
 *.sw?
 
 # Environment files (these should be set in Vercel dashboard)
+.env
 .env.local
 .env.*.local
+.env.*
+!.env.example
+!.env.local.example
 
-# Build artifacts (except what we need)
+# Build artifacts (Vercel builds from source)
 dist/
+build/
 *.local
 
-# Git
+# Git (not needed in deployment)
 .git/
 .github/
 
-# Test files
-**/*.test.ts
-**/*.test.tsx
-**/*.spec.ts
-**/*.spec.tsx
-src/tests/
-e2e/
-playwright-report/
-test-results/
+# Supabase (migrations and seed are already applied, but edge functions may be needed)
+/supabase/migrations/
+/supabase/seed.sql
+/supabase/config.toml
+/supabase/*.md
 
-# Supabase (migrations are already applied)
-/supabase/
+# Temporary files
+*.tmp
+temp_*
+build_output.txt
+lint-output.txt
+test-*.txt
+test-results*.txt
+
+# Other deployment configs (not needed, using vercel.json)
+netlify.toml
+render.yaml
+nginx.conf

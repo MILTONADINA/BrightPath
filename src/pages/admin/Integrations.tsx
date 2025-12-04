@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { Smartphone, MessageSquare, Mail, Key, DollarSign, CheckCircle, XCircle } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useAPIKeys } from "@/hooks/useAPIKeys";
@@ -25,6 +26,7 @@ import { SSOConfigDialog } from "@/components/integrations/SSOConfigDialog";
 import { EmailConfigDialog } from "@/components/integrations/EmailConfigDialog";
 
 export default function Integrations() {
+  const { t } = useTranslation();
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [isTesting, setIsTesting] = useState(false);
@@ -304,7 +306,7 @@ export default function Integrations() {
                     } else if (integration.id === 'email') {
                       setEmailDialogOpen(true);
                     } else {
-                      toast.info(`${integration.name} configuration coming soon. This will open the setup wizard.`);
+                      toast.info(t("integrations.configurationComingSoon", { name: integration.name }));
                     }
                   }}
                 >

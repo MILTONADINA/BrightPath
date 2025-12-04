@@ -14,7 +14,153 @@
     "search": "Rechercher",
     "loading": "Chargement...",
     "error": "Une erreur s'est produite",
-    "success": "Succès"
+    "success": "Succès",
+    "close": "Fermer",
+    "back": "Retour",
+    "next": "Suivant",
+    "previous": "Précédent",
+    "continue": "Continuer",
+    "finish": "Terminer",
+    "retry": "Réessayer",
+    "refresh": "Actualiser",
+    "download": "Télécharger",
+    "upload": "Téléverser",
+    "export": "Exporter",
+    "import": "Importer",
+    "view": "Voir",
+    "create": "Créer",
+    "update": "Mettre à jour",
+    "confirm": "Confirmer",
+    "yes": "Oui",
+    "no": "Non",
+    "ok": "OK",
+    "apply": "Appliquer",
+    "reset": "Réinitialiser",
+    "filter": "Filtrer",
+    "sort": "Trier",
+    "select": "Sélectionner",
+    "all": "Tous",
+    "none": "Aucun",
+    "actions": "Actions",
+    "status": "Statut",
+    "date": "Date",
+    "time": "Heure",
+    "name": "Nom",
+    "description": "Description",
+    "amount": "Montant",
+    "total": "Total",
+    "balance": "Solde",
+    "paid": "Payé",
+    "pending": "En attente",
+    "completed": "Terminé",
+    "failed": "Échoué",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "enabled": "Activé",
+    "disabled": "Désactivé"
+  },
+  "errors": {
+    "title": "Erreur",
+    "generic": "Quelque chose s'est mal passé",
+    "genericMessage": "Nous avons rencontré une erreur inattendue. Veuillez réessayer ou contacter le support si le problème persiste.",
+    "auth": {
+      "incorrectCredentials": "Email ou mot de passe incorrect",
+      "incorrectCredentialsMessage": "L'email ou le mot de passe que vous avez saisi est incorrect. Veuillez réessayer.",
+      "accountLocked": "Compte temporairement verrouillé",
+      "accountLockedMessage": "Votre compte a été temporairement verrouillé pour des raisons de sécurité. Veuillez réessayer dans 15 minutes ou contacter le support si vous avez besoin d'une assistance immédiate.",
+      "emailExists": "Email déjà enregistré",
+      "emailExistsMessage": "Cet email est déjà enregistré. Essayez de vous connecter à la place, ou utilisez une autre adresse email.",
+      "sessionExpired": "Session expirée",
+      "sessionExpiredMessage": "Votre session a expiré pour des raisons de sécurité. Veuillez vous reconnecter pour continuer."
+    },
+    "network": {
+      "connectionProblem": "Problème de connexion",
+      "connectionProblemMessage": "Nous n'avons pas pu nous connecter à nos serveurs. Veuillez vérifier votre connexion Internet et réessayer.",
+      "offline": "Vous êtes actuellement hors ligne",
+      "offlineMessage": "Vous êtes actuellement hors ligne. Veuillez vérifier votre connexion Internet et réessayer.",
+      "timeout": "Délai d'attente dépassé",
+      "timeoutMessage": "La requête a pris trop de temps à se terminer. Cela peut être dû à une connexion lente ou à une charge serveur. Veuillez réessayer."
+    },
+    "payment": {
+      "timeout": "Paiement expiré",
+      "timeoutMessage": "Votre demande de paiement a expiré. Veuillez vérifier votre téléphone pour l'invitation de paiement, ou réessayer. Si vous avez été débité, contactez le support avec votre code de transaction.",
+      "insufficientFunds": "Fonds insuffisants",
+      "insufficientFundsMessage": "Le paiement a échoué car il n'y a pas assez de fonds dans votre compte. Veuillez recharger et réessayer.",
+      "serviceUnavailable": "Service de paiement indisponible",
+      "serviceUnavailableMessage": "Notre système de paiement est temporairement indisponible. Veuillez réessayer dans quelques minutes, ou payer directement au bureau de l'école. Nous nous excusons pour le désagrément.",
+      "notConfigured": "Méthode de paiement non configurée",
+      "notConfiguredMessage": "Cette méthode de paiement n'a pas encore été configurée. Veuillez contacter l'administrateur de votre école."
+    },
+    "quota": {
+      "limitReached": "Limite atteinte",
+      "limitReachedMessage": "Vous avez atteint la limite de votre plan pour {{feature}}. Mettez à niveau votre plan pour continuer, ou attendez que votre quota se réinitialise.",
+      "smsLimit": "Limite SMS atteinte",
+      "smsLimitMessage": "Vous avez utilisé tous vos messages SMS mensuels. Mettez à niveau votre plan pour des SMS illimités, ou utilisez l'email à la place (illimité sur votre plan)."
+    },
+    "file": {
+      "tooLarge": "Fichier trop volumineux",
+      "tooLargeMessage": "Votre fichier est trop volumineux. Veuillez diviser vos données en fichiers plus petits et importer par lots, ou mettre à niveau votre plan pour la prise en charge de fichiers plus volumineux.",
+      "invalidFormat": "Format de fichier invalide",
+      "invalidFormatMessage": "Le format de fichier n'est pas pris en charge. Veuillez utiliser notre modèle ou vous assurer que votre fichier correspond au format requis.",
+      "uploadTimeout": "Téléversement expiré",
+      "uploadTimeoutMessage": "Votre téléversement de fichier a pris trop de temps. Le fichier pourrait être trop volumineux ou votre connexion est lente. Veuillez essayer un fichier plus petit ou vérifier votre connexion Internet."
+    },
+    "data": {
+      "notFound": "Élément introuvable",
+      "notFoundMessage": "Nous n'avons pas pu trouver ce que vous recherchez. Il a peut-être été supprimé ou vous n'y avez peut-être pas accès.",
+      "invoiceNotFound": "Facture introuvable",
+      "invoiceNotFoundMessage": "Nous n'avons pas pu trouver cette facture. Elle a peut-être été supprimée ou annulée. Veuillez contacter le bureau des finances pour obtenir de l'aide.",
+      "studentNotFound": "Étudiant introuvable",
+      "studentNotFoundMessage": "Nous n'avons pas pu trouver cet étudiant. Il a peut-être été archivé ou transféré. Veuillez contacter le bureau d'administration.",
+      "duplicate": "Entrée en double",
+      "duplicateMessage": "Cet élément existe déjà dans le système. Veuillez vérifier vos enregistrements ou contacter le support si vous pensez qu'il s'agit d'une erreur.",
+      "cannotDelete": "Impossible de supprimer cet élément",
+      "cannotDeleteMessage": "Cet élément ne peut pas être supprimé car il est utilisé ailleurs dans le système. Veuillez d'abord supprimer toutes les références."
+    },
+    "permission": {
+      "accessDenied": "Accès refusé",
+      "accessDeniedMessage": "Vous n'avez pas la permission d'effectuer cette action. Si vous pensez qu'il s'agit d'une erreur, veuillez contacter votre administrateur."
+    },
+    "server": {
+      "unavailable": "Service temporairement indisponible",
+      "unavailableMessage": "Quelque chose s'est mal passé de notre côté. Nous travaillons à le corriger. Veuillez réessayer dans quelques minutes.",
+      "maintenance": "Maintenance programmée",
+      "maintenanceMessage": "Le système est actuellement en maintenance programmée. Certaines fonctionnalités peuvent être temporairement indisponibles. Nous prévoyons de revenir en ligne sous peu."
+    },
+    "rateLimit": {
+      "tooManyRequests": "Trop de requêtes",
+      "tooManyRequestsMessage": "Vous avez fait trop de requêtes. Veuillez attendre {{time}} avant de réessayer."
+    },
+    "storage": {
+      "limitReached": "Limite de stockage atteinte",
+      "limitReachedMessage": "Vous avez atteint votre limite de stockage. Veuillez supprimer certains fichiers ou mettre à niveau votre plan pour continuer à téléverser."
+    }
+  },
+  "validation": {
+    "required": "Ce champ est requis",
+    "email": "Veuillez entrer une adresse email valide",
+    "minLength": "Doit contenir au moins {{min}} caractères",
+    "maxLength": "Ne doit pas dépasser {{max}} caractères",
+    "min": "Doit être au moins {{min}}",
+    "max": "Ne doit pas dépasser {{max}}",
+    "pattern": "Format invalide",
+    "number": "Doit être un nombre",
+    "integer": "Doit être un nombre entier",
+    "positive": "Doit être un nombre positif",
+    "phone": "Veuillez entrer un numéro de téléphone valide",
+    "date": "Veuillez entrer une date valide",
+    "dateRange": "La date de fin doit être après la date de début",
+    "url": "Veuillez entrer une URL valide",
+    "password": {
+      "minLength": "Le mot de passe doit contenir au moins 8 caractères",
+      "weak": "Le mot de passe est trop faible. Utilisez un mélange de lettres, de chiffres et de symboles.",
+      "mismatch": "Les mots de passe ne correspondent pas"
+    },
+    "file": {
+      "required": "Veuillez sélectionner un fichier",
+      "type": "Type de fichier invalide. Types autorisés : {{types}}",
+      "size": "La taille du fichier doit être inférieure à {{maxSize}}"
+    }
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -24,7 +170,9 @@
     "classes": "Classes",
     "attendance": "Présence",
     "grades": "Notes",
-    "fees": "Frais"
+    "fees": "Frais",
+    "recentActivity": "Activité récente",
+    "quickActions": "Actions rapides"
   },
   "auth": {
     "welcomeBack": "Bon retour",
@@ -33,7 +181,11 @@
     "noAccount": "Vous n'avez pas de compte?",
     "haveAccount": "Vous avez déjà un compte?",
     "signInWith": "Se connecter avec {{provider}}",
-    "orContinueWith": "Ou continuer avec"
+    "orContinueWith": "Ou continuer avec",
+    "resetPassword": "Réinitialiser le mot de passe",
+    "resetPasswordMessage": "Entrez votre adresse email et nous vous enverrons un lien pour réinitialiser votre mot de passe.",
+    "passwordResetSent": "Email de réinitialisation envoyé",
+    "passwordResetSentMessage": "Vérifiez votre email pour les instructions de réinitialisation de votre mot de passe."
   },
   "students": {
     "title": "Étudiants",
@@ -45,7 +197,11 @@
     "dateOfBirth": "Date de naissance",
     "guardian": "Tuteur",
     "class": "Classe",
-    "status": "Statut"
+    "status": "Statut",
+    "enrolled": "Inscrit",
+    "graduated": "Diplômé",
+    "transferred": "Transféré",
+    "archived": "Archivé"
   },
   "fees": {
     "title": "Frais",
@@ -55,7 +211,26 @@
     "totalAmount": "Montant total",
     "paidAmount": "Montant payé",
     "dueDate": "Date d'échéance",
-    "paymentHistory": "Historique des paiements"
+    "paymentHistory": "Historique des paiements",
+    "payNow": "Payer maintenant",
+    "recordPayment": "Enregistrer le paiement",
+    "generateReceipt": "Générer un reçu",
+    "sendReceipt": "Envoyer le reçu",
+    "paymentMethods": {
+      "mpesa": "M-Pesa",
+      "airtel": "Airtel Money",
+      "mtn": "MTN Mobile Money",
+      "stripe": "Paiement par carte",
+      "bank": "Virement bancaire",
+      "cash": "Espèces",
+      "cheque": "Chèque"
+    },
+    "paymentStatus": {
+      "pending": "En attente",
+      "completed": "Terminé",
+      "failed": "Échoué",
+      "refunded": "Remboursé"
+    }
   },
   "grades": {
     "title": "Notes",
@@ -65,7 +240,22 @@
     "term": "Trimestre",
     "subject": "Matière",
     "meanScore": "Score moyen",
-    "reportCard": "Bulletin"
+    "reportCard": "Bulletin",
+    "enterGrades": "Saisir les notes",
+    "submitGrades": "Soumettre les notes",
+    "verifyGrades": "Vérifier les notes"
+  },
+  "attendance": {
+    "title": "Présence",
+    "markAttendance": "Marquer la présence",
+    "present": "Présent",
+    "absent": "Absent",
+    "late": "En retard",
+    "excused": "Excusé",
+    "attendanceRate": "Taux de présence",
+    "totalDays": "Jours totaux",
+    "daysPresent": "Jours présents",
+    "daysAbsent": "Jours absents"
   },
   "settings": {
     "title": "Paramètres",
@@ -74,6 +264,53 @@
     "language": "Langue",
     "theme": "Thème",
     "notifications": "Notifications",
-    "security": "Sécurité"
+    "security": "Sécurité",
+    "integrations": "Intégrations",
+    "billing": "Facturation"
+  },
+  "offline": {
+    "title": "Vous êtes hors ligne",
+    "message": "Il semble que vous ayez perdu votre connexion. Veuillez la vérifier et réessayer.",
+    "syncing": "Synchronisation...",
+    "synced": "Synchronisé",
+    "pendingChanges": "Modifications en attente",
+    "operations": "opérations",
+    "syncNow": "Synchroniser maintenant",
+    "retryFailed": "Réessayer les échecs",
+    "clearQueue": "Vider la file",
+    "savedOffline": "Enregistré hors ligne",
+    "savedOfflineMessage": "Cette modification sera synchronisée lorsque vous serez de nouveau en ligne"
+  },
+  "payments": {
+    "initiate": "Initier le paiement",
+    "processing": "Traitement...",
+    "waiting": "En attente de confirmation...",
+    "success": "Paiement réussi !",
+    "successMessage": "Votre paiement a été traité avec succès.",
+    "failed": "Paiement échoué",
+    "failedMessage": "Le paiement n'a pas pu être traité. Veuillez réessayer ou utiliser une autre méthode de paiement.",
+    "phoneRequired": "Le numéro de téléphone est requis",
+    "enterPhone": "Entrez votre numéro de téléphone",
+    "checkPhone": "Veuillez vérifier votre téléphone pour l'invitation de paiement"
+  },
+  "onboarding": {
+    "welcome": "Bienvenue sur SchoolHub",
+    "getStarted": "Commencer",
+    "chooseType": "Choisissez le type de votre organisation",
+    "standalone": "École autonome",
+    "group": "Groupe/Réseau",
+    "skip": "Passer",
+    "next": "Suivant",
+    "back": "Retour",
+    "complete": "Terminer la configuration"
+  },
+  "success": {
+    "saved": "Enregistré avec succès",
+    "created": "Créé avec succès",
+    "updated": "Mis à jour avec succès",
+    "deleted": "Supprimé avec succès",
+    "sent": "Envoyé avec succès",
+    "uploaded": "Téléversé avec succès",
+    "imported": "Importé avec succès"
   }
 }

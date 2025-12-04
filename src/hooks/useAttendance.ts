@@ -163,6 +163,11 @@ export function useCreateAttendanceSession() {
       if (!profile?.id || !profile?.tenant_id || !profile?.school_id) {
         throw new Error("User profile is not fully loaded");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "create", "attendance");
+
       const { data: result, error } = await supabase
         .from("attendance_sessions")
         .insert({
@@ -176,6 +181,24 @@ export function useCreateAttendanceSession() {
 
       if (error) throw error;
       if (!result) throw new Error("Failed to create attendance session");
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "create_attendance_session",
+        entity_type: "attendance_session",
+        entity_id: result.id,
+        description: `Attendance session created for class ${data.class_section_id}`,
+        metadata: {
+          class_section_id: data.class_section_id,
+          date: data.date,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -197,9 +220,21 @@ export function useDeleteAttendanceSession() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "delete", "attendance_sessions", id);
+
+      // Get session data before deletion for audit
+      const { data: session } = await supabase
+        .from("attendance_sessions")
+        .select("class_section_id, date")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
 
       const { error } = await supabase
         .from("attendance_sessions")
@@ -208,6 +243,23 @@ export function useDeleteAttendanceSession() {
         .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "delete_attendance_session",
+        entity_type: "attendance_session",
+        entity_id: id,
+        description: `Attendance session deleted for class ${session?.class_section_id} on ${session?.date}`,
+        metadata: {
+          class_section_id: session?.class_section_id,
+          date: session?.date,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["attendance_sessions"] });
@@ -315,6 +367,10 @@ export function useBulkUpsertAttendance() {
 
       if (!profile) throw new Error("Profile not found");
 
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(user.id, "create", "attendance");
+
       const recordsWithTenant = records.map(r => ({
         ...r,
         tenant_id: profile.tenant_id,
@@ -328,6 +384,28 @@ export function useBulkUpsertAttendance() {
         .select();
 
       if (error) throw error;
+
+      // Log audit event for bulk attendance operation
+      if (data && data.length > 0) {
+        const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+        await logAuditEvent({
+          action: "bulk_upsert_attendance",
+          entity_type: "attendance_record",
+          description: `Bulk upserted ${data.length} attendance record(s) for session ${records[0]?.session_id || 'unknown'}`,
+          metadata: {
+            record_count: data.length,
+            session_id: records[0]?.session_id,
+            student_ids: records.map(r => r.student_id),
+          },
+          user_id: user.id,
+          tenant_id: profile.tenant_id,
+        }).catch(async (err) => {
+          // Don't fail the operation if audit logging fails
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.error("Failed to log audit event:", err);
+        });
+      }
+
       return data;
     },
     onSuccess: (data) => {

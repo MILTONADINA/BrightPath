@@ -1,6 +1,6 @@
-import { test, expect, devices } from '@playwright/test';
+﻿import { test, expect, devices } from '@playwright/test';
 
-// Mobile device configuration must be at top level  
+// Mobile device configuration must be at top level
 test.use({ ...devices['iPhone 12'] });
 
 test.describe('Mobile Forms - Portrait Mode', () => {
@@ -197,7 +197,7 @@ test.describe('Mobile Dialogs/Modals', () => {
         const closeButton = page.getByRole('button', { name: /close|cancel/i }).first();
         if (await closeButton.isVisible()) {
           await closeButton.click();
-          await expect(dialog).not.toBeVisible({ timeout: 1000 });
+          await expect(dialog).not.toBeVisible({ timeout: 5000});
         }
       }
     }

@@ -3,6 +3,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { getConfig } from "@/lib/config";
+import { useTranslation } from "react-i18next";
 
 export type PaymentMethod = "mpesa" | "stripe" | "card" | "airtel_money" | "bank_transfer" | "cash" | "mtn_momo";
 
@@ -34,6 +35,7 @@ export function PaymentMethodSelector({
   includeManualMethods = true,
   tenantSettings,
 }: PaymentMethodSelectorProps) {
+  const { t } = useTranslation();
   const config = getConfig();
 
   const paymentMethods = useMemo((): PaymentMethodOption[] => {
@@ -169,7 +171,7 @@ export function PaymentMethodSelector({
                 <SelectItem key={method.value} value={method.value} disabled>
                   <div className="flex items-center gap-2">
                     <span className="text-muted-foreground">{method.label}</span>
-                    <Badge variant="outline" className="text-xs">Coming Soon</Badge>
+                    <Badge variant="outline" className="text-xs">{t("common.comingSoon")}</Badge>
                   </div>
                 </SelectItem>
               ))}
@@ -180,7 +182,7 @@ export function PaymentMethodSelector({
 
       {comingSoonMethods.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          Additional payment methods coming soon. Contact support for early access.
+          {t("payments.additionalMethodsComingSoon")}
         </p>
       )}
     </div>

@@ -31,17 +31,19 @@ import { GradeImportDialog } from "@/components/grades/GradeImportDialog";
 import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
 import { exportAssessmentGrades } from "@/lib/exportUtils";
 import { toast } from "sonner";
+import type { GradeStatus } from "@/types/platform";
 
 const GradeEntry = () => {
   const { assessmentId } = useParams<{ assessmentId: string }>();
   const navigate = useNavigate();
 
-  const { data: assessment, isLoading: assessmentLoading } = useAssessment(assessmentId!);
-  const { data: existingGrades, isLoading: gradesLoading } = useAssessmentGrades(assessmentId!);
+  // All hooks must be called before any early returns
+  const { data: assessment, isLoading: assessmentLoading } = useAssessment(assessmentId || "");
+  const { data: existingGrades, isLoading: gradesLoading } = useAssessmentGrades(assessmentId || "");
   const { data: enrollments, isLoading: enrollmentsLoading } = useClassEnrollments(
     assessment?.class_section_id || ""
   );
-  const { data: stats } = useAssessmentStats(assessmentId!);
+  const { data: stats } = useAssessmentStats(assessmentId || "");
   const bulkUpsertMutation = useBulkUpsertGrades();
   const updateStatusMutation = useUpdateAssessmentStatus();
   const { isOnline, queueOperation, pendingCount } = useOfflineSync();
@@ -61,7 +63,7 @@ const GradeEntry = () => {
 
   // Initialize grades from existing data or enrollments
   useEffect(() => {
-    if (!enrollments || !assessment) return;
+    if (!enrollments || !assessment || !assessmentId) return;
 
     const initialGrades: typeof grades = {};
 
@@ -85,7 +87,7 @@ const GradeEntry = () => {
     });
 
     setGrades(initialGrades);
-  }, [enrollments, existingGrades, assessment]);
+  }, [enrollments, existingGrades, assessment, assessmentId]);
 
   const handleScoreChange = (studentId: string, score: string) => {
     const scoreValue = score === "" ? null : parseFloat(score);
@@ -131,14 +133,20 @@ const GradeEntry = () => {
     if (!assessmentId) return;
 
     const gradesToSave = Object.entries(grades)
-      .filter(([_, gradeData]) => gradeData.score !== null)
-      .map(([studentId, gradeData]) => ({
-        assessment_id: assessmentId,
-        student_id: studentId,
-        score: gradeData.score!,
-        grade: gradeData.grade,
-        remarks: gradeData.remarks || null,
-      }));
+      .filter(([_, gradeData]) => gradeData.score !== null && gradeData.score !== undefined)
+      .map(([studentId, gradeData]) => {
+        // Type guard to ensure score is not null
+        if (gradeData.score === null || gradeData.score === undefined) {
+          throw new Error(`Invalid score for student ${studentId}`);
+        }
+        return {
+          assessment_id: assessmentId,
+          student_id: studentId,
+          score: gradeData.score,
+          grade: gradeData.grade,
+          remarks: gradeData.remarks || null,
+        };
+      });
 
     if (gradesToSave.length === 0) {
       return; // No grades to save
@@ -198,18 +206,35 @@ const GradeEntry = () => {
     return () => clearInterval(autoSaveTimer);
   }, [grades, autoSaveEnabled, assessmentId, handleSaveDraft]);
 
+  // Early return after all hooks
+  if (!assessmentId) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Alert>
+          <AlertDescription>Assessment ID is missing. Please navigate from a valid assessment.</AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
   const handleSaveGrades = async (submitForVerification = false) => {
     if (!assessmentId) return;
 
     const gradesToSave = Object.entries(grades)
-      .filter(([_, gradeData]) => gradeData.score !== null)
-      .map(([studentId, gradeData]) => ({
-        assessment_id: assessmentId,
-        student_id: studentId,
-        score: gradeData.score!,
-        grade: gradeData.grade,
-        remarks: gradeData.remarks || null,
-      }));
+      .filter(([_, gradeData]) => gradeData.score !== null && gradeData.score !== undefined)
+      .map(([studentId, gradeData]) => {
+        // Type guard to ensure score is not null
+        if (gradeData.score === null || gradeData.score === undefined) {
+          throw new Error(`Invalid score for student ${studentId}`);
+        }
+        return {
+          assessment_id: assessmentId,
+          student_id: studentId,
+          score: gradeData.score,
+          grade: gradeData.grade,
+          remarks: gradeData.remarks || null,
+        };
+      });
 
     if (gradesToSave.length === 0) {
       toast.error("Please enter at least one grade");

@@ -1,4 +1,4 @@
-import { test, expect, devices } from '@playwright/test';
+﻿import { test, expect, devices } from '@playwright/test';
 
 // Use default device from playwright.config.ts
 // Device-specific configs removed to fix test.use() in describe block error
@@ -9,9 +9,9 @@ test.describe('PWA Installation', () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
-    // Check for manifest link
+    // Check for manifest link (in head, so check for existence, not visibility)
     const manifestLink = page.locator('link[rel="manifest"]');
-    await expect(manifestLink).toBeVisible({ timeout: 10000 });
+    await expect(manifestLink).toHaveCount(1); // Check it exists
     const manifestHref = await manifestLink.getAttribute('href');
 
     expect(manifestHref).toBeTruthy();
@@ -37,7 +37,7 @@ test.describe('PWA Installation', () => {
     await page.waitForLoadState('networkidle');
 
     const manifestLink = page.locator('link[rel="manifest"]');
-    await expect(manifestLink).toBeVisible({ timeout: 10000 });
+    await expect(manifestLink).toHaveCount(1);
     const manifestHref = await manifestLink.getAttribute('href');
 
     if (manifestHref) {
@@ -157,7 +157,7 @@ test.describe('PWA Features on Android', () => {
     await page.waitForLoadState('networkidle');
 
     const manifestLink = page.locator('link[rel="manifest"]');
-    await expect(manifestLink).toBeVisible({ timeout: 10000 });
+    await expect(manifestLink).toHaveCount(1);
     const manifestHref = await manifestLink.getAttribute('href');
 
     if (manifestHref) {
@@ -179,7 +179,7 @@ test.describe('PWA Features on Android', () => {
     await page.waitForLoadState('networkidle');
 
     const manifestLink = page.locator('link[rel="manifest"]');
-    await expect(manifestLink).toBeVisible({ timeout: 10000 });
+    await expect(manifestLink).toHaveCount(1);
     const manifestHref = await manifestLink.getAttribute('href');
 
     expect(manifestHref).toBeTruthy();
@@ -225,7 +225,7 @@ test.describe('PWA Features on iOS', () => {
 
     const appleTouchIcon = page.locator('link[rel="apple-touch-icon"]');
     if (await appleTouchIcon.count() > 0) {
-      const href = await appleTouchIcon.getAttribute('href');
+      const href = await appleTouchIcon.first().getAttribute('href'); // Use .first() to avoid strict mode violation
       expect(href).toBeTruthy();
     }
   });

@@ -80,9 +80,13 @@ export function useCreateFeeProfile() {
 
   return useMutation({
     mutationFn: async (data: Omit<FeeProfileInsert, "tenant_id" | "school_id">) => {
-      if (!profile?.tenant_id || !profile?.school_id) {
+      if (!profile?.tenant_id || !profile?.school_id || !profile?.id) {
         throw new Error("Missing tenant or school information");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "create", "fee_profiles");
 
       const { data: result, error } = await supabase
         .from("fee_profiles")
@@ -96,6 +100,24 @@ export function useCreateFeeProfile() {
 
       if (error) throw error;
       if (!result) throw new Error("Failed to create fee profile");
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "create_fee_profile",
+        entity_type: "fee_profile",
+        entity_id: result.id,
+        description: `Fee profile created: ${data.name}`,
+        metadata: {
+          name: data.name,
+          amount: data.amount,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -114,9 +136,21 @@ export function useUpdateFeeProfile() {
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<FeeProfile> }) => {
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "update", "fee_profiles", id);
+
+      // Get old values for audit log
+      const { data: oldProfile } = await supabase
+        .from("fee_profiles")
+        .select("name, amount")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
 
       const { data: result, error } = await supabase
         .from("fee_profiles")
@@ -128,6 +162,22 @@ export function useUpdateFeeProfile() {
 
       if (error) throw error;
       if (!result) throw new Error("Fee profile not found");
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "update_fee_profile",
+        entity_type: "fee_profile",
+        entity_id: id,
+        description: `Fee profile updated: ${oldProfile?.name || 'Unknown'}`,
+        old_values: oldProfile ? { name: oldProfile.name, amount: oldProfile.amount } : undefined,
+        new_values: { name: result.name, amount: result.amount },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -146,9 +196,21 @@ export function useDeleteFeeProfile() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "delete", "fee_profiles", id);
+
+      // Get fee profile data before deletion for audit
+      const { data: feeProfile } = await supabase
+        .from("fee_profiles")
+        .select("name, amount")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
 
       const { error } = await supabase
         .from("fee_profiles")
@@ -156,6 +218,23 @@ export function useDeleteFeeProfile() {
         .eq("id", id)
         .eq("tenant_id", profile.tenant_id);
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "delete_fee_profile",
+        entity_type: "fee_profile",
+        entity_id: id,
+        description: `Fee profile deleted: ${feeProfile?.name || 'Unknown'} (${feeProfile?.amount || 0} KES)`,
+        metadata: {
+          name: feeProfile?.name,
+          amount: feeProfile?.amount,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["fee_profiles"] });
@@ -175,9 +254,9 @@ export function useInvoices(studentId?: string, status?: string) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["invoices", profile?.school_id, studentId, status],
+    queryKey: ["invoices", profile?.tenant_id, profile?.school_id, studentId, status],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
+      if (!profile?.school_id || !profile?.tenant_id) return [];
 
       let query = supabase
         .from("invoices")
@@ -194,6 +273,7 @@ export function useInvoices(studentId?: string, status?: string) {
           invoice_items(description, amount),
           payments(id, amount, status, method, paid_at)
         `)
+        .eq("tenant_id", profile.tenant_id)
         .eq("students.profiles.school_id", profile.school_id);
 
       if (studentId) {
@@ -209,7 +289,7 @@ export function useInvoices(studentId?: string, status?: string) {
       if (error) throw error;
       return data as InvoiceWithDetails[];
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.school_id && !!profile?.tenant_id,
   });
 }
 
@@ -270,7 +350,12 @@ export function useCreateInvoice() {
         throw new Error("User profile is not fully loaded");
       }
 
-      // Create invoice - ensure tenant_id is included
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "create", "invoices");
+
+      // Use transaction-like behavior for atomic invoice creation
+      // First, create invoice
       const { data: newInvoice, error: invoiceError } = await supabase
         .from("invoices")
         .insert({
@@ -293,20 +378,41 @@ export function useCreateInvoice() {
       if (invoiceError) throw invoiceError;
       if (!newInvoice) throw new Error("Failed to create invoice");
 
-      // Create invoice items - get tenant_id from invoice if table requires it
-      // Note: invoice_items may not have tenant_id column, but we'll get it from invoice if needed
-      const invoiceItems = items.map((item) => ({
-        invoice_id: newInvoice.id,
-        description: item.description,
-        amount: item.amount,
-        fee_profile_id: item.fee_profile_id || null,
-      }));
+      // Create invoice items - if this fails, we need to rollback invoice
+      try {
+        const invoiceItems = items.map((item) => ({
+          invoice_id: newInvoice.id,
+          description: item.description,
+          amount: item.amount,
+          fee_profile_id: item.fee_profile_id || null,
+        }));
 
-      const { error: itemsError } = await supabase
-        .from("invoice_items")
-        .insert(invoiceItems);
+        const { error: itemsError } = await supabase
+          .from("invoice_items")
+          .insert(invoiceItems);
 
-      if (itemsError) throw itemsError;
+        if (itemsError) {
+          // Rollback: delete the invoice if items creation fails
+          await supabase
+            .from("invoices")
+            .delete()
+            .eq("id", newInvoice.id)
+            .eq("tenant_id", profile.tenant_id);
+          throw itemsError;
+        }
+      } catch (itemsError) {
+        // Ensure invoice is deleted if items creation failed
+        await supabase
+          .from("invoices")
+          .delete()
+          .eq("id", newInvoice.id)
+          .eq("tenant_id", profile.tenant_id)
+          .catch(() => {
+            // Log but don't throw - invoice deletion failure is logged
+            prodConsole.error("Failed to rollback invoice after items creation failure");
+          });
+        throw itemsError;
+      }
 
       // Send notifications if requested
       if (sendNotification && newInvoice) {
@@ -367,6 +473,25 @@ export function useCreateInvoice() {
         }
       }
 
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "create_invoice",
+        entity_type: "invoice",
+        entity_id: newInvoice.id,
+        description: `Invoice created: ${newInvoice.invoice_number} for ${items.length} item(s)`,
+        metadata: {
+          invoice_number: newInvoice.invoice_number,
+          total_amount: newInvoice.total_amount,
+          item_count: items.length,
+          student_id: invoice.student_id,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
+
       return newInvoice;
     },
     onSuccess: () => {
@@ -391,9 +516,21 @@ export function useUpdateInvoiceStatus() {
       id: string;
       status: "draft" | "pending" | "paid" | "overdue" | "cancelled";
     }) => {
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "update", "invoices", id);
+
+      // Get old values for audit log
+      const { data: oldInvoice } = await supabase
+        .from("invoices")
+        .select("status, invoice_number")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
 
       const { error } = await supabase
         .from("invoices")
@@ -402,6 +539,24 @@ export function useUpdateInvoiceStatus() {
         .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "update_invoice_status",
+        entity_type: "invoice",
+        entity_id: id,
+        description: `Invoice status changed: ${oldInvoice?.invoice_number || 'Unknown'} from ${oldInvoice?.status} to ${status}`,
+        old_values: oldInvoice ? { status: oldInvoice.status } : undefined,
+        new_values: { status },
+        metadata: {
+          invoice_number: oldInvoice?.invoice_number,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
@@ -419,13 +574,45 @@ export function useDeleteInvoice() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) throw new Error("No tenant ID");
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("No tenant ID");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "delete", "invoices", id);
+
+      // Get invoice data before deletion for audit
+      const { data: invoice } = await supabase
+        .from("invoices")
+        .select("invoice_number, total_amount")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
       const { error } = await supabase
         .from("invoices")
         .delete()
         .eq("id", id)
         .eq("tenant_id", profile.tenant_id);
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "delete_invoice",
+        entity_type: "invoice",
+        entity_id: id,
+        description: `Invoice deleted: ${invoice?.invoice_number || 'Unknown'} (${invoice?.total_amount || 0} KES)`,
+        metadata: {
+          invoice_number: invoice?.invoice_number,
+          total_amount: invoice?.total_amount,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
@@ -482,63 +669,123 @@ export function useRecordPayment() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: Omit<PaymentInsert, "tenant_id">) => {
+    mutationFn: async (paymentData: Omit<PaymentInsert, "tenant_id">) => {
       if (!profile?.tenant_id) {
         throw new Error("User profile is not fully loaded");
       }
 
       try {
-        // 1. Insert payment record - ensure tenant_id is included
-        const { data: paymentDataArray, error: paymentError } = await supabase
+        // Generate idempotency key if transaction_id provided
+        const idempotencyKey = paymentData.transaction_id
+          ? `payment_${paymentData.transaction_id}_${paymentData.invoice_id}`
+          : `payment_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+
+        // Check for duplicate payment using idempotency key
+        const { data: existingPayment } = await supabase
           .from("payments")
-          .insert({
-            ...data,
-            tenant_id: profile.tenant_id,
-          })
-          .select();
+          .select("*")
+          .eq("idempotency_key", idempotencyKey)
+          .eq("tenant_id", profile.tenant_id)
+          .maybeSingle();
 
-        if (paymentError) throw paymentError;
-        const paymentData = paymentDataArray?.[0];
-        if (!paymentData) throw new Error("Failed to create payment record.");
+        if (existingPayment) {
+          // Payment already exists (idempotent)
+          return existingPayment;
+        }
 
-        // 2. Update invoice balances
+        // Verify invoice exists and get current state
         const { data: invoice, error: invoiceError } = await supabase
           .from("invoices")
-          .select("paid_amount, total_amount")
-          .eq("id", data.invoice_id)
-          .single();
+          .select("id, total_amount, paid_amount, status, tenant_id")
+          .eq("id", paymentData.invoice_id)
+          .eq("tenant_id", profile.tenant_id)
+          .maybeSingle();
 
         if (invoiceError) throw invoiceError;
         if (!invoice) throw new Error("Invoice not found");
 
-        const newPaidAmount = (invoice.paid_amount || 0) + data.amount;
-        const newStatus =
-          newPaidAmount >= invoice.total_amount ? "paid" : "pending";
+        // Check if payment would exceed total amount
+        const newPaidAmount = (invoice.paid_amount || 0) + paymentData.amount;
+        if (newPaidAmount > invoice.total_amount) {
+          throw new Error(`Payment amount (${paymentData.amount}) would exceed remaining balance (${invoice.total_amount - (invoice.paid_amount || 0)})`);
+        }
 
+        // Create payment record with all required fields
+        const { data: newPayment, error: paymentError } = await supabase
+          .from("payments")
+          .insert({
+            invoice_id: paymentData.invoice_id,
+            amount: paymentData.amount,
+            method: paymentData.method || "unknown",
+            payment_reference: paymentData.reference || "",
+            transaction_ref: paymentData.transaction_id || null,
+            phone_number: paymentData.phone_number || null,
+            idempotency_key: idempotencyKey,
+            tenant_id: profile.tenant_id,
+            status: "completed",
+            paid_at: new Date().toISOString(),
+            processed_at: new Date().toISOString(),
+          })
+          .select("*")
+          .maybeSingle();
+
+        if (paymentError) throw paymentError;
+        if (!newPayment) throw new Error("Failed to create payment record");
+
+        // Update invoice with new paid amount
+        const updatedStatus = newPaidAmount >= invoice.total_amount ? "paid" : "pending";
         const { error: updateError } = await supabase
           .from("invoices")
           .update({
             paid_amount: newPaidAmount,
-            status: newStatus,
+            status: updatedStatus,
+            paid_at: updatedStatus === "paid" ? new Date().toISOString() : null,
           })
-          .eq("id", data.invoice_id);
+          .eq("id", paymentData.invoice_id)
+          .eq("tenant_id", profile.tenant_id);
 
-        if (updateError) throw updateError;
+        if (updateError) {
+          // Rollback: delete the payment record
+          await supabase
+            .from("payments")
+            .delete()
+            .eq("id", newPayment.id)
+            .eq("tenant_id", profile.tenant_id);
+
+          throw new Error(`Failed to update invoice: ${updateError.message}`);
+        }
+
+        const paymentResult = newPayment;
+
+        if (!paymentResult) {
+          throw new Error("Failed to retrieve payment record");
+        }
+
+        // Log audit event for payment processing
+        const { logPaymentProcessing } = await import("@/lib/audit/auditLogger");
+        await logPaymentProcessing(
+          paymentResult.id,
+          paymentData.invoice_id,
+          paymentData.amount,
+          paymentData.method || "unknown",
+          paymentData.transaction_id || paymentData.reference || undefined
+        );
 
         // Create receipt if payment is completed
-        if (data.status === "completed") {
+        if (paymentResult.status === "completed") {
           const receiptNumber = `REC-${new Date().getFullYear()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
 
           // Get tenant_id from invoice if receipts table requires it
           const { data: invoiceForReceipt } = await supabase
             .from("invoices")
             .select("tenant_id")
-            .eq("id", data.invoice_id)
+            .eq("id", paymentResult.invoice_id)
+            .eq("tenant_id", profile.tenant_id)
             .single();
 
           const receiptData: Record<string, unknown> = {
             receipt_number: receiptNumber,
-            payment_id: paymentData.id,
+            payment_id: paymentResult.id,
             issued_by: profile?.id || null,
           };
 
@@ -550,7 +797,7 @@ export function useRecordPayment() {
           await supabase.from("receipts").insert(receiptData);
         }
 
-        return paymentData;
+        return paymentResult;
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
         toast.error(`Failed to record payment: ${errorMessage}`);
@@ -615,9 +862,9 @@ export function useFeeStats() {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["fee_stats", profile?.school_id],
+    queryKey: ["fee_stats", profile?.tenant_id, profile?.school_id],
     queryFn: async () => {
-      if (!profile?.school_id) return null;
+      if (!profile?.school_id || !profile?.tenant_id) return null;
 
       // Get all invoices for the school
       const { data: invoices, error } = await supabase
@@ -628,6 +875,7 @@ export function useFeeStats() {
           status,
           students!inner(profiles!inner(school_id))
         `)
+        .eq("tenant_id", profile.tenant_id)
         .eq("students.profiles.school_id", profile.school_id);
 
       if (error) throw error;
@@ -649,7 +897,7 @@ export function useFeeStats() {
         totalInvoices: invoices.length,
       };
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.school_id && !!profile?.tenant_id,
   });
 }
 
@@ -898,8 +1146,14 @@ export function useSendReceiptEmail() {
 }
 
 export function useGenerateInvoicePDF() {
+  const { profile } = useAuth();
+
   return useMutation({
     mutationFn: async (invoiceId: string) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
       // Fetch invoice details
       const { data: invoice, error: invoiceError } = await supabase
         .from("invoices")
@@ -912,6 +1166,7 @@ export function useGenerateInvoicePDF() {
           invoice_items (*)
         `)
         .eq("id", invoiceId)
+        .eq("tenant_id", profile.tenant_id)
         .single();
 
       if (invoiceError) throw invoiceError;
@@ -971,7 +1226,24 @@ export function useGenerateInvoicePDF() {
   });
 }
 
-function generateInvoiceHTML(invoice: any): string {
+type InvoiceItem = Database["public"]["Tables"]["invoice_items"]["Row"];
+
+interface InvoiceForHTML extends Invoice {
+  invoice_number: string;
+  created_at: string;
+  due_date?: string | null;
+  total_amount: number;
+  paid_amount: number;
+  students?: {
+    admission_number: string;
+    profiles?: {
+      full_name: string;
+    } | null;
+  } | null;
+  invoice_items?: InvoiceItem[];
+}
+
+function generateInvoiceHTML(invoice: InvoiceForHTML): string {
   const studentName = invoice.students?.profiles?.full_name || "N/A";
   const admissionNumber = invoice.students?.admission_number || "N/A";
   const items = invoice.invoice_items || [];
@@ -1015,7 +1287,7 @@ function generateInvoiceHTML(invoice: any): string {
       </tr>
     </thead>
     <tbody>
-      ${items.map((item: any) => `
+      ${items.map((item: InvoiceItem) => `
         <tr>
           <td>${item.description || "N/A"}</td>
           <td>$${Number(item.amount || 0).toLocaleString()}</td>

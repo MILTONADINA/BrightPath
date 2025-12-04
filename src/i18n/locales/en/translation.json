@@ -1,20 +1,183 @@
 {
-  "common": {
-    "welcome": "Welcome",
-    "login": "Login",
-    "logout": "Logout",
-    "signup": "Sign Up",
-    "email": "Email",
-    "password": "Password",
-    "submit": "Submit",
-    "cancel": "Cancel",
-    "save": "Save",
-    "delete": "Delete",
-    "edit": "Edit",
-    "search": "Search",
-    "loading": "Loading...",
-    "error": "An error occurred",
-    "success": "Success"
+    "common": {
+      "welcome": "Welcome",
+      "login": "Login",
+      "logout": "Logout",
+      "signup": "Sign Up",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Submit",
+      "cancel": "Cancel",
+      "save": "Save",
+      "delete": "Delete",
+      "edit": "Edit",
+      "search": "Search",
+      "loading": "Loading...",
+      "error": "An error occurred",
+      "success": "Success",
+      "close": "Close",
+      "back": "Back",
+      "next": "Next",
+      "previous": "Previous",
+      "continue": "Continue",
+      "finish": "Finish",
+      "retry": "Retry",
+      "refresh": "Refresh",
+      "download": "Download",
+      "upload": "Upload",
+      "export": "Export",
+      "import": "Import",
+      "view": "View",
+      "create": "Create",
+      "update": "Update",
+      "confirm": "Confirm",
+      "yes": "Yes",
+      "no": "No",
+      "ok": "OK",
+      "apply": "Apply",
+      "reset": "Reset",
+      "filter": "Filter",
+      "sort": "Sort",
+      "select": "Select",
+      "all": "All",
+      "none": "None",
+      "actions": "Actions",
+      "status": "Status",
+      "date": "Date",
+      "time": "Time",
+      "name": "Name",
+      "description": "Description",
+      "amount": "Amount",
+      "total": "Total",
+      "balance": "Balance",
+      "paid": "Paid",
+      "pending": "Pending",
+      "completed": "Completed",
+      "failed": "Failed",
+      "active": "Active",
+      "inactive": "Inactive",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "resource": "resource",
+      "reconnect": "Reconnect"
+    },
+  "errors": {
+    "title": "Error",
+    "generic": "Something went wrong",
+    "genericMessage": "We encountered an unexpected error. Please try again, or contact support if the problem persists.",
+    "auth": {
+      "incorrectCredentials": "Incorrect email or password",
+      "incorrectCredentialsMessage": "The email or password you entered is incorrect. Please try again.",
+      "accountLocked": "Account temporarily locked",
+      "accountLockedMessage": "Your account has been temporarily locked for security reasons. Please try again in 15 minutes or contact support if you need immediate assistance.",
+      "emailExists": "Email already registered",
+      "emailExistsMessage": "This email is already registered. Try logging in instead, or use a different email address.",
+      "sessionExpired": "Session expired",
+      "sessionExpiredMessage": "Your session has expired for security reasons. Please sign in again to continue."
+    },
+    "network": {
+      "connectionProblem": "Connection problem",
+      "connectionProblemMessage": "We couldn't connect to our servers. Please check your internet connection and try again.",
+      "offline": "You're currently offline",
+      "offlineMessage": "You're currently offline. Please check your internet connection and try again.",
+      "timeout": "Request timed out",
+      "timeoutMessage": "The request took too long to complete. This might be due to a slow connection or server load. Please try again."
+    },
+    "payment": {
+      "timeout": "Payment timed out",
+      "timeoutMessage": "Your payment request timed out. Please check your phone for the payment prompt, or try again. If you were charged, contact support with your transaction code.",
+      "insufficientFunds": "Insufficient funds",
+      "insufficientFundsMessage": "Payment failed because there aren't enough funds in your account. Please top up and try again.",
+      "serviceUnavailable": "Payment service unavailable",
+      "serviceUnavailableMessage": "Our payment system is temporarily unavailable. Please try again in a few minutes, or pay directly at the school office. We apologize for the inconvenience.",
+      "notConfigured": "Payment method not configured",
+      "notConfiguredMessage": "This payment method hasn't been configured yet. Please contact your school administrator."
+    },
+    "quota": {
+      "limitReached": "Limit reached",
+      "limitReachedMessage": "You've reached your plan's limit for {{feature}}. Upgrade your plan to continue, or wait until your quota resets.",
+      "smsLimit": "SMS limit reached",
+      "smsLimitMessage": "You've used all your monthly SMS messages. Upgrade your plan for unlimited SMS, or use email instead (unlimited on your plan)."
+    },
+    "file": {
+      "tooLarge": "File too large",
+      "tooLargeMessage": "Your file is too large. Please split your data into smaller files and import in batches, or upgrade your plan for larger file support.",
+      "invalidFormat": "Invalid file format",
+      "invalidFormatMessage": "The file format is not supported. Please use our template or ensure your file matches the required format.",
+      "uploadTimeout": "Upload timed out",
+      "uploadTimeoutMessage": "Your file upload took too long. The file might be too large, or your connection is slow. Please try a smaller file or check your internet connection."
+    },
+    "data": {
+      "notFound": "Item not found",
+      "notFoundMessage": "We couldn't find what you're looking for. It may have been removed or you may not have access to it.",
+      "invoiceNotFound": "Invoice not found",
+      "invoiceNotFoundMessage": "We couldn't find this invoice. It may have been deleted or voided. Please contact the finance office for assistance.",
+      "studentNotFound": "Student not found",
+      "studentNotFoundMessage": "We couldn't find this student. They may have been archived or transferred. Please contact the administration office.",
+      "duplicate": "Duplicate entry",
+      "duplicateMessage": "This item already exists in the system. Please check your records or contact support if you believe this is an error.",
+      "cannotDelete": "Cannot delete this item",
+      "cannotDeleteMessage": "This item cannot be removed because it's being used elsewhere in the system. Please remove all references first."
+    },
+    "permission": {
+      "accessDenied": "Access denied",
+      "accessDeniedMessage": "You don't have permission to perform this action. If you believe this is an error, please contact your administrator."
+    },
+    "server": {
+      "unavailable": "Service temporarily unavailable",
+      "unavailableMessage": "Something went wrong on our end. We're working to fix it. Please try again in a few minutes.",
+      "maintenance": "Scheduled maintenance",
+      "maintenanceMessage": "The system is currently undergoing scheduled maintenance. Some features may be temporarily unavailable. We expect to be back online shortly."
+    },
+    "rateLimit": {
+      "tooManyRequests": "Too many requests",
+      "tooManyRequestsMessage": "You've made too many requests. Please wait {{time}} before trying again."
+    },
+    "storage": {
+      "limitReached": "Storage limit reached",
+      "limitReachedMessage": "You've reached your storage limit. Please delete some files or upgrade your plan to continue uploading."
+    },
+    "notFound": {
+      "title": "Not Found",
+      "message": "The {{resource}} you're looking for doesn't exist or has been removed."
+    },
+    "permission": {
+      "title": "Access Denied",
+      "message": "You don't have permission to perform this action. Contact your administrator if you believe this is an error."
+    },
+    "validation": {
+      "title": "Validation Error",
+      "multipleErrors": "Multiple validation errors occurred:",
+      "fixAndRetry": "Fix and retry",
+      "fixFollowingErrors": "Please fix the following errors"
+    },
+    "technicalDetails": "Technical details"
+  },
+  "validation": {
+    "required": "This field is required",
+    "email": "Please enter a valid email address",
+    "minLength": "Must be at least {{min}} characters",
+    "maxLength": "Must be no more than {{max}} characters",
+    "min": "Must be at least {{min}}",
+    "max": "Must be no more than {{max}}",
+    "pattern": "Invalid format",
+    "number": "Must be a number",
+    "integer": "Must be a whole number",
+    "positive": "Must be a positive number",
+    "phone": "Please enter a valid phone number",
+    "date": "Please enter a valid date",
+    "dateRange": "End date must be after start date",
+    "url": "Please enter a valid URL",
+    "password": {
+      "minLength": "Password must be at least 8 characters",
+      "weak": "Password is too weak. Use a mix of letters, numbers, and symbols.",
+      "mismatch": "Passwords do not match"
+    },
+    "file": {
+      "required": "Please select a file",
+      "type": "Invalid file type. Allowed types: {{types}}",
+      "size": "File size must be less than {{maxSize}}"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -24,7 +187,9 @@
     "classes": "Classes",
     "attendance": "Attendance",
     "grades": "Grades",
-    "fees": "Fees"
+    "fees": "Fees",
+    "recentActivity": "Recent Activity",
+    "quickActions": "Quick Actions"
   },
   "auth": {
     "welcomeBack": "Welcome back",
@@ -33,7 +198,11 @@
     "noAccount": "Don't have an account?",
     "haveAccount": "Already have an account?",
     "signInWith": "Sign in with {{provider}}",
-    "orContinueWith": "Or continue with"
+    "orContinueWith": "Or continue with",
+    "resetPassword": "Reset Password",
+    "resetPasswordMessage": "Enter your email address and we'll send you a link to reset your password.",
+    "passwordResetSent": "Password reset email sent",
+    "passwordResetSentMessage": "Check your email for instructions to reset your password."
   },
   "students": {
     "title": "Students",
@@ -45,7 +214,11 @@
     "dateOfBirth": "Date of Birth",
     "guardian": "Guardian",
     "class": "Class",
-    "status": "Status"
+    "status": "Status",
+    "enrolled": "Enrolled",
+    "graduated": "Graduated",
+    "transferred": "Transferred",
+    "archived": "Archived"
   },
   "fees": {
     "title": "Fees",
@@ -55,7 +228,26 @@
     "totalAmount": "Total Amount",
     "paidAmount": "Paid Amount",
     "dueDate": "Due Date",
-    "paymentHistory": "Payment History"
+    "paymentHistory": "Payment History",
+    "payNow": "Pay Now",
+    "recordPayment": "Record Payment",
+    "generateReceipt": "Generate Receipt",
+    "sendReceipt": "Send Receipt",
+    "paymentMethods": {
+      "mpesa": "M-Pesa",
+      "airtel": "Airtel Money",
+      "mtn": "MTN Mobile Money",
+      "stripe": "Card Payment",
+      "bank": "Bank Transfer",
+      "cash": "Cash",
+      "cheque": "Cheque"
+    },
+    "paymentStatus": {
+      "pending": "Pending",
+      "completed": "Completed",
+      "failed": "Failed",
+      "refunded": "Refunded"
+    }
   },
   "grades": {
     "title": "Grades",
@@ -65,7 +257,22 @@
     "term": "Term",
     "subject": "Subject",
     "meanScore": "Mean Score",
-    "reportCard": "Report Card"
+    "reportCard": "Report Card",
+    "enterGrades": "Enter Grades",
+    "submitGrades": "Submit Grades",
+    "verifyGrades": "Verify Grades"
+  },
+  "attendance": {
+    "title": "Attendance",
+    "markAttendance": "Mark Attendance",
+    "present": "Present",
+    "absent": "Absent",
+    "late": "Late",
+    "excused": "Excused",
+    "attendanceRate": "Attendance Rate",
+    "totalDays": "Total Days",
+    "daysPresent": "Days Present",
+    "daysAbsent": "Days Absent"
   },
   "settings": {
     "title": "Settings",
@@ -74,6 +281,57 @@
     "language": "Language",
     "theme": "Theme",
     "notifications": "Notifications",
-    "security": "Security"
+    "security": "Security",
+    "integrations": "Integrations",
+    "billing": "Billing"
+  },
+  "offline": {
+    "title": "You're Offline",
+    "message": "It looks like you've lost your connection. Please check it and try again.",
+    "syncing": "Syncing...",
+    "synced": "Synced",
+    "pendingChanges": "Pending changes",
+    "operations": "operations",
+    "syncNow": "Sync Now",
+    "retryFailed": "Retry Failed",
+    "clearQueue": "Clear Queue",
+    "savedOffline": "Saved offline",
+    "savedOfflineMessage": "This change will sync when you're back online"
+  },
+  "payments": {
+    "initiate": "Initiate Payment",
+    "processing": "Processing...",
+    "waiting": "Waiting for confirmation...",
+    "success": "Payment successful!",
+    "successMessage": "Your payment has been processed successfully.",
+    "failed": "Payment failed",
+    "failedMessage": "Payment could not be processed. Please try again or use a different payment method.",
+    "phoneRequired": "Phone number is required",
+    "enterPhone": "Enter your phone number",
+    "checkPhone": "Please check your phone for the payment prompt",
+    "additionalMethodsComingSoon": "Additional payment methods coming soon. Contact support for early access."
+  },
+  "integrations": {
+    "configurationComingSoon": "{{name}} configuration coming soon. This will open the setup wizard."
+  },
+  "onboarding": {
+    "welcome": "Welcome to SchoolHub",
+    "getStarted": "Get Started",
+    "chooseType": "Choose your organization type",
+    "standalone": "Standalone School",
+    "group": "Group/Network",
+    "skip": "Skip",
+    "next": "Next",
+    "back": "Back",
+    "complete": "Complete Setup"
+  },
+  "success": {
+    "saved": "Saved successfully",
+    "created": "Created successfully",
+    "updated": "Updated successfully",
+    "deleted": "Deleted successfully",
+    "sent": "Sent successfully",
+    "uploaded": "Uploaded successfully",
+    "imported": "Imported successfully"
   }
 }

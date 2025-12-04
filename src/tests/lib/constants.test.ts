@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ASSESSMENT_TYPES, GRADE_RANGES, PAYMENT_METHODS, STUDENT_STATUSES } from '@/lib/constants';
+import { ASSESSMENT_TYPES, GRADE_RANGES, PAYMENT_METHODS, STUDENT_STATUSES } from '@/lib/constants/enums';
 
 describe('Constants', () => {
   describe('ASSESSMENT_TYPES', () => {
@@ -44,7 +44,7 @@ describe('Constants', () => {
     it('should contain all required payment methods', () => {
       const methods = PAYMENT_METHODS.map(m => m.value);
       expect(methods).toContain('cash');
-      expect(methods).toContain('bank');
+      expect(methods).toContain('bank_transfer'); // Changed from 'bank' to 'bank_transfer'
       expect(methods).toContain('mpesa');
       expect(methods).toContain('card');
     });

@@ -159,9 +159,13 @@ export function useCreateStudent() {
   return useMutation({
     mutationFn: async (studentData: StudentFormData) => {
       // Check quota before creating student
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User not authenticated");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "create", "students");
 
       const { checkQuotaAvailable, incrementUsage } = await import("@/lib/entitlements/quotaService");
       const quotaCheck = await checkQuotaAvailable(profile.tenant_id, "max_students", 1);
@@ -225,6 +229,25 @@ export function useCreateStudent() {
         throw new Error(`Failed to create student: ${error.message}`);
       }
 
+      // Log audit event
+      if (data) {
+        const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+        await logAuditEvent({
+          action: "create_student",
+          entity_type: "student",
+          entity_id: data.id || data.student_id,
+          description: `Student created: ${studentData.full_name} (${studentData.admission_number})`,
+          metadata: {
+            admission_number: studentData.admission_number,
+            email: studentData.email,
+          },
+          user_id: profile.id,
+          tenant_id: profile.tenant_id,
+        }).catch((err) => {
+          prodConsole.error("Failed to log audit event:", err);
+        });
+      }
+
       return data;
     },
     onSuccess: () => {
@@ -247,6 +270,7 @@ export function useCreateStudent() {
 
 export function useUpdateStudent() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({
@@ -258,6 +282,22 @@ export function useUpdateStudent() {
       profileId: string;
       data: StudentFormData;
     }) => {
+      if (!profile?.id || !profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "update", "students", studentId);
+
+      // Get old values for audit log
+      const { data: oldStudent } = await supabase
+        .from("students")
+        .select("admission_number")
+        .eq("id", studentId)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
       // Update profile
       const { error: profileError } = await supabase
         .from("profiles")
@@ -287,6 +327,23 @@ export function useUpdateStudent() {
         .eq("id", studentId);
 
       if (studentError) throw studentError;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "update_student",
+        entity_type: "student",
+        entity_id: studentId,
+        description: `Student updated: ${data.full_name} (${oldStudent?.admission_number || 'Unknown'})`,
+        metadata: {
+          admission_number: oldStudent?.admission_number,
+          email: data.email,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["students"] });
@@ -301,6 +358,7 @@ export function useUpdateStudent() {
 
 export function useUpdateStudentStatus() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({
@@ -310,12 +368,46 @@ export function useUpdateStudentStatus() {
       studentId: string;
       status: "active" | "suspended" | "graduated" | "withdrawn";
     }) => {
+      if (!profile?.id || !profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "update", "students", studentId);
+
+      // Get old values for audit log
+      const { data: oldStudent } = await supabase
+        .from("students")
+        .select("status, admission_number")
+        .eq("id", studentId)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
       const { error } = await supabase
         .from("students")
         .update({ status })
         .eq("id", studentId);
 
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "update_student_status",
+        entity_type: "student",
+        entity_id: studentId,
+        description: `Student status changed: ${oldStudent?.admission_number || 'Unknown'} from ${oldStudent?.status} to ${status}`,
+        old_values: { status: oldStudent?.status },
+        new_values: { status },
+        metadata: {
+          admission_number: oldStudent?.admission_number,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["students"] });
@@ -329,9 +421,26 @@ export function useUpdateStudentStatus() {
 
 export function useDeleteStudent() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({ studentId, profileId }: { studentId: string; profileId: string }) => {
+      if (!profile?.id || !profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "delete", "students", studentId);
+
+      // Get student data before deletion for audit
+      const { data: student } = await supabase
+        .from("students")
+        .select("admission_number")
+        .eq("id", studentId)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
       // Delete student (will cascade to related records)
       const { error: studentError } = await supabase
         .from("students")
@@ -347,6 +456,22 @@ export function useDeleteStudent() {
         .eq("id", profileId);
 
       if (profileError) throw profileError;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "delete_student",
+        entity_type: "student",
+        entity_id: studentId,
+        description: `Student deleted: ${student?.admission_number || 'Unknown'}`,
+        metadata: {
+          admission_number: student?.admission_number,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["students"] });
@@ -421,6 +546,7 @@ export function useStudentStats() {
 
 /**
  * Get children (students) for a parent
+ * Uses explicit parent_student_links table for reliable relationship management
  */
 export function useChildrenForParent(parentProfileId: string) {
   return useQuery({
@@ -428,47 +554,114 @@ export function useChildrenForParent(parentProfileId: string) {
     queryFn: async () => {
       if (!parentProfileId) return [];
 
-      // Get parent's profile to find email/phone
+      // Get parent's tenant_id
       const { data: parentProfile } = await supabase
         .from("profiles")
-        .select("email, phone")
+        .select("tenant_id")
         .eq("id", parentProfileId)
         .maybeSingle();
 
-      if (!parentProfile) return [];
+      if (!parentProfile?.tenant_id) return [];
 
-      // Find students where guardian email or phone matches
-      const { data: students, error } = await supabase
-        .from("students")
+      // Find students via explicit parent_student_links table
+      const { data: links, error: linksError } = await supabase
+        .from("parent_student_links")
         .select(`
-          id,
-          admission_number,
-          status,
-          guardian_name,
-          guardian_phone,
-          guardian_email,
-          profiles!inner(
+          student_id,
+          relationship,
+          is_primary,
+          can_view_grades,
+          can_view_attendance,
+          can_view_fees,
+          can_make_payments,
+          students!inner(
             id,
-            full_name,
-            email,
-            phone,
-            date_of_birth,
-            gender
-          ),
-          enrollments(
-            id,
-            class_section_id,
-            class_sections(
-              name
+            admission_number,
+            status,
+            guardian_name,
+            guardian_phone,
+            guardian_email,
+            profiles!inner(
+              id,
+              full_name,
+              email,
+              phone,
+              date_of_birth,
+              gender
+            ),
+            enrollments(
+              id,
+              class_section_id,
+              class_sections(
+                name
+              )
             )
           )
         `)
-        .or(`guardian_email.eq.${parentProfile.email},guardian_phone.eq.${parentProfile.phone}`)
-        .eq("status", "active")
-        .order("admission_number", { ascending: true });
+        .eq("parent_id", parentProfileId)
+        .eq("tenant_id", parentProfile.tenant_id)
+        .order("is_primary", { ascending: false });
 
-      if (error) throw error;
-      return students || [];
+      if (linksError) {
+        // Fallback to legacy email/phone matching if links table doesn't exist yet
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.warn("parent_student_links table may not exist, falling back to legacy matching:", linksError);
+
+        // Legacy fallback
+        const { data: parentProfileFull } = await supabase
+          .from("profiles")
+          .select("email, phone")
+          .eq("id", parentProfileId)
+          .maybeSingle();
+
+        if (!parentProfileFull) return [];
+
+        const { data: students, error } = await supabase
+          .from("students")
+          .select(`
+            id,
+            admission_number,
+            status,
+            guardian_name,
+            guardian_phone,
+            guardian_email,
+            profiles!inner(
+              id,
+              full_name,
+              email,
+              phone,
+              date_of_birth,
+              gender
+            ),
+            enrollments(
+              id,
+              class_section_id,
+              class_sections(
+                name
+              )
+            )
+          `)
+          .or(`guardian_email.eq.${parentProfileFull.email},guardian_phone.eq.${parentProfileFull.phone}`)
+          .eq("status", "active")
+          .eq("tenant_id", parentProfile.tenant_id)
+          .order("admission_number", { ascending: true });
+
+        if (error) throw error;
+        return students || [];
+      }
+
+      // Transform links to student format
+      return (links || []).map(link => ({
+        ...link.students,
+        relationship: link.relationship,
+        is_primary: link.is_primary,
+        permissions: {
+          can_view_grades: link.can_view_grades,
+          can_view_attendance: link.can_view_attendance,
+          can_view_fees: link.can_view_fees,
+          can_make_payments: link.can_make_payments,
+        },
+      }));
     },
     enabled: !!parentProfileId,
   });

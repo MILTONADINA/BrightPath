@@ -1,7 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
-import { componentTagger } from "lovable-tagger";
 import type { OutputOptions, OutputBundle, OutputChunk, OutputAsset } from 'rollup';
 
 /**
@@ -12,7 +11,7 @@ import type { OutputOptions, OutputBundle, OutputChunk, OutputAsset } from 'roll
  *
  * Key configurations:
  * - Server: Development server settings (host, port)
- * - Plugins: React support + component tagging for Lovable
+ * - Plugins: React support
  * - Resolve: Path aliases (@/ maps to /src)
  * - Build: Production build optimizations
  * - Test: Vitest unit testing configuration
@@ -26,8 +25,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
-    mode === "development" && componentTagger(),
-  ].filter(Boolean),
+  ],
   optimizeDeps: {
     include: [
       "react",
@@ -81,8 +79,38 @@ export default defineConfig(({ mode }) => ({
         warn(warning);
       },
       output: {
-        // Let Vite handle chunking automatically for better optimization
-        manualChunks: undefined,
+        // Optimized chunking strategy for better performance
+        manualChunks: (id) => {
+          // Vendor chunks
+          if (id.includes('node_modules')) {
+            // React and core dependencies
+            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) {
+              return 'vendor-react';
+            }
+            // UI library (Radix UI)
+            if (id.includes('@radix-ui')) {
+              return 'vendor-ui';
+            }
+            // State management
+            if (id.includes('@tanstack/react-query') || id.includes('zustand')) {
+              return 'vendor-state';
+            }
+            // Form handling
+            if (id.includes('react-hook-form') || id.includes('zod')) {
+              return 'vendor-forms';
+            }
+            // Large libraries
+            if (id.includes('date-fns') || id.includes('chart') || id.includes('recharts')) {
+              return 'vendor-charts';
+            }
+            // Everything else
+            return 'vendor';
+          }
+        },
+        // Optimize chunk file names
+        chunkFileNames: 'assets/js/[name]-[hash].js',
+        entryFileNames: 'assets/js/[name]-[hash].js',
+        assetFileNames: 'assets/[ext]/[name]-[hash].[ext]',
       },
     },
     // Ensure CommonJS modules like web-vitals are properly resolved
@@ -127,7 +155,7 @@ export default defineConfig(({ mode }) => ({
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: ['./src/tests/setup.ts'],
+    setupFiles: ['./src/tests/setup/setup-tests.ts'],
     include: ['src/tests/**/*.test.{ts,tsx}'],
     exclude: ['src/tests/e2e/**/*.test.ts', 'node_modules/**', 'dist/**'],
     coverage: {

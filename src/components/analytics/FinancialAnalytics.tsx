@@ -7,6 +7,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DollarSign, TrendingUp, AlertCircle, CheckCircle } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { PlanGate } from "@/components/auth/PlanGate";
 
 export function FinancialAnalytics() {
   const { isLoading, error } = useAdvancedAnalytics();
@@ -21,9 +22,10 @@ export function FinancialAnalytics() {
   }
 
   return (
-    <div className="space-y-6 sm:space-y-5 md:space-y-6">
-      {/* Overview Stats */}
-      <div className="grid gap-5 sm:gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-4">
+    <PlanGate featureKey="advanced_analytics">
+      <div className="space-y-6 sm:space-y-5 md:space-y-6">
+        {/* Overview Stats */}
+        <div className="grid gap-5 sm:gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Total Revenue</CardTitle>
@@ -88,8 +90,9 @@ export function FinancialAnalytics() {
         <FeeCollectionCard />
       </div>
 
-      {/* Detailed Analytics */}
-      <InvoiceSummaryCard />
-    </div>
+        {/* Detailed Analytics */}
+        <InvoiceSummaryCard />
+      </div>
+    </PlanGate>
   );
 }

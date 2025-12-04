@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
-import { axe, toHaveNoViolations } from 'jest-axe';
+import { toHaveNoViolations } from 'jest-axe';
+import { axe } from './axe-helper';
 import { BrowserRouter } from 'react-router-dom';
+import React from 'react';
 
 // Extend expect with jest-axe matchers
 expect.extend(toHaveNoViolations);
@@ -11,6 +13,7 @@ const renderWithRouter = (component: React.ReactElement) => {
   return render(<BrowserRouter>{component}</BrowserRouter>);
 };
 
+// Run sequentially to avoid axe concurrency issues
 describe('Accessibility Tests', () => {
   it('should demonstrate axe setup is working', async () => {
     const { container } = render(

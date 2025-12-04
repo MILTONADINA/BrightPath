@@ -48,7 +48,7 @@ export function useSharedResources(resourceType?: string) {
     queryKey: ["shared-resources", resourceType, profile?.tenant_id],
     queryFn: async () => {
       let query = supabase
-        .from("shared_resources")
+        .from("library_books")
         .select("id, tenant_id, school_id, resource_type, title, description, file_url, file_size, mime_type, is_published, published_at, download_count, created_at, updated_at")
         .eq("is_published", true)
         .order("created_at", { ascending: false });
@@ -69,7 +69,7 @@ export function useSharedResources(resourceType?: string) {
       if (!profile?.tenant_id) throw new Error("User must belong to a tenant to create a resource.");
 
       const { data, error } = await supabase
-        .from("shared_resources")
+        .from("library_books")
         .insert({
           ...resourceData,
           owner_tenant_id: profile.tenant_id,
@@ -101,7 +101,7 @@ export function useSharedResources(resourceType?: string) {
   const publishMutation = useMutation({
     mutationFn: async (resourceId: string) => {
       const { error } = await supabase
-        .from("shared_resources")
+        .from("library_books")
         .update({
           is_published: true,
           published_at: new Date().toISOString(),
@@ -175,7 +175,15 @@ export function useSharedResources(resourceType?: string) {
 
       // Increment download count if action is download
       if (action === 'download') {
-        await supabase.rpc('increment_resource_downloads', { resource_id: resourceId });
+        // Atomic increment using RPC function
+        const { error } = await supabase.rpc('increment_resource_download', {
+          p_resource_id: resourceId
+        });
+
+        if (error) {
+          prodConsole.error('Failed to increment download count:', error);
+          // Don't throw - download tracking failure shouldn't block the operation
+        }
       }
     },
   });

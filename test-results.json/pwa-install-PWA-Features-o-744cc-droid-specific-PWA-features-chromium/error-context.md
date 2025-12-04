@@ -1,0 +1,215 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e2]:
+  - region "Notifications (F8)":
+    - list
+  - region "Notifications alt+T"
+  - link "Skip to main content" [ref=e3] [cursor=pointer]:
+    - /url: "#main-content"
+  - main [ref=e4]:
+    - generic [ref=e5]:
+      - heading "SchoolHub - Modern School Management for Africa" [level=1] [ref=e6]
+      - navigation [ref=e7]:
+        - generic [ref=e9]:
+          - generic [ref=e10]:
+            - img [ref=e12]
+            - generic [ref=e15]: SchoolHub
+          - generic [ref=e16]:
+            - link "Features" [ref=e17] [cursor=pointer]:
+              - /url: "#features"
+            - link "Pricing" [ref=e18] [cursor=pointer]:
+              - /url: "#pricing"
+            - link "About" [ref=e19] [cursor=pointer]:
+              - /url: "#about"
+            - button "Sign in" [ref=e20] [cursor=pointer]
+            - button "Sign up" [ref=e21] [cursor=pointer]
+      - generic [ref=e26]:
+        - heading "Modern School management for Africa" [level=1] [ref=e27]:
+          - text: Modern School
+          - text: management for
+          - text: Africa
+        - paragraph [ref=e28]: Complete platform for student records, academic tracking, fee management, and real-time analytics. Built for reliability, works offline.
+        - generic [ref=e29]:
+          - button "Get Started Free" [ref=e30] [cursor=pointer]:
+            - text: Get Started Free
+            - img
+          - button "Sign in" [ref=e31] [cursor=pointer]
+        - generic [ref=e32]:
+          - generic [ref=e33]:
+            - img [ref=e34]
+            - text: Free up to 50 students
+          - generic [ref=e37]:
+            - img [ref=e38]
+            - text: No credit card required
+          - generic [ref=e41]:
+            - img [ref=e42]
+            - text: Works offline
+        - generic [ref=e45]:
+          - generic [ref=e46]:
+            - generic [ref=e47]: 500+
+            - generic [ref=e48]: Schools
+          - generic [ref=e49]:
+            - generic [ref=e50]: 50K+
+            - generic [ref=e51]: Students
+          - generic [ref=e52]:
+            - generic [ref=e53]: 99.9%
+            - generic [ref=e54]: Uptime
+      - generic [ref=e56]:
+        - generic [ref=e57]:
+          - heading "Everything you need" [level=2] [ref=e58]
+          - paragraph [ref=e59]: Complete school management tools built for African institutions
+        - generic [ref=e60]:
+          - generic [ref=e61] [cursor=pointer]:
+            - generic:
+              - img
+            - heading "Student & Staff Management" [level=3] [ref=e62]
+            - paragraph [ref=e63]: Comprehensive profiles, admissions, and HR management in one place
+          - generic [ref=e64] [cursor=pointer]:
+            - generic:
+              - img
+            - heading "Academic Excellence" [level=3] [ref=e65]
+            - paragraph [ref=e66]: Grades, exams, timetables, and assignments with powerful analytics
+          - generic [ref=e67] [cursor=pointer]:
+            - generic:
+              - img
+            - heading "Smart Fee Management" [level=3] [ref=e68]
+            - paragraph [ref=e69]: M-Pesa, MTN, Airtel Money integration with automated invoicing
+          - generic [ref=e70] [cursor=pointer]:
+            - generic:
+              - img
+            - heading "Advanced Analytics" [level=3] [ref=e71]
+            - paragraph [ref=e72]: Real-time insights into performance, attendance, and finances
+          - generic [ref=e73] [cursor=pointer]:
+            - generic:
+              - img
+            - heading "Enterprise Security" [level=3] [ref=e74]
+            - paragraph [ref=e75]: Bank-level encryption, 2FA, and role-based access control
+          - generic [ref=e76] [cursor=pointer]:
+            - generic:
+              - img
+            - heading "Works Offline" [level=3] [ref=e77]
+            - paragraph [ref=e78]: PWA technology ensures access even with poor connectivity
+      - generic [ref=e80]:
+        - generic [ref=e81]:
+          - heading "Pricing" [level=2] [ref=e82]
+          - paragraph [ref=e83]: Simple, transparent pricing that scales with your school
+        - generic [ref=e85]:
+          - heading "Standalone School Plans - Perfect for individual schools" [level=3] [ref=e87]:
+            - button "Standalone School Plans - Perfect for individual schools" [ref=e88] [cursor=pointer]:
+              - generic [ref=e90]:
+                - heading "Standalone School Plans" [level=3] [ref=e91]
+                - paragraph [ref=e92]: Perfect for individual schools
+              - img [ref=e93]
+          - heading "Group & Network Plans - For school groups, networks, and multi-tenant organizations" [level=3] [ref=e96]:
+            - button "Group & Network Plans - For school groups, networks, and multi-tenant organizations" [ref=e97] [cursor=pointer]:
+              - generic [ref=e99]:
+                - heading "Group & Network Plans" [level=3] [ref=e100]
+                - paragraph [ref=e101]: For school groups, networks, and multi-tenant organizations
+              - img [ref=e102]
+          - heading "Enterprise & Custom Plans - Build your own plan with the features you need" [level=3] [ref=e105]:
+            - button "Enterprise & Custom Plans - Build your own plan with the features you need" [ref=e106] [cursor=pointer]:
+              - generic [ref=e108]:
+                - heading "Enterprise & Custom Plans" [level=3] [ref=e109]
+                - paragraph [ref=e110]: Build your own plan with the features you need
+              - img [ref=e111]
+      - generic [ref=e114]:
+        - generic [ref=e115]:
+          - heading "Trusted by schools across Africa" [level=2] [ref=e116]
+          - paragraph [ref=e117]: See what educators are saying about SchoolHub
+        - generic [ref=e118]:
+          - generic [ref=e119]:
+            - generic [ref=e120]:
+              - img [ref=e121]
+              - img [ref=e123]
+              - img [ref=e125]
+              - img [ref=e127]
+              - img [ref=e129]
+            - paragraph [ref=e131]: "\"SchoolHub transformed how we manage our 800+ students. The offline capability is a game-changer for our region.\""
+            - generic [ref=e132]:
+              - generic [ref=e134]: DAO
+              - generic [ref=e135]:
+                - generic [ref=e136]: Dr. Amina Okafor
+                - generic [ref=e137]: Principal, Lagos International School
+          - generic [ref=e138]:
+            - generic [ref=e139]:
+              - img [ref=e140]
+              - img [ref=e142]
+              - img [ref=e144]
+              - img [ref=e146]
+              - img [ref=e148]
+            - paragraph [ref=e150]: "\"The fee management with M-Pesa integration saved us countless hours. Student tracking is seamless and intuitive.\""
+            - generic [ref=e151]:
+              - generic [ref=e153]: JK
+              - generic [ref=e154]:
+                - generic [ref=e155]: John Kamau
+                - generic [ref=e156]: Administrator, Nairobi Academy
+          - generic [ref=e157]:
+            - generic [ref=e158]:
+              - img [ref=e159]
+              - img [ref=e161]
+              - img [ref=e163]
+              - img [ref=e165]
+              - img [ref=e167]
+            - paragraph [ref=e169]: "\"Best investment we've made. The analytics help us make data-driven decisions. Support team is exceptional.\""
+            - generic [ref=e170]:
+              - generic [ref=e172]: SN
+              - generic [ref=e173]:
+                - generic [ref=e174]: Sarah Ndlovu
+                - generic [ref=e175]: Finance Director, Cape Town College
+      - generic [ref=e178]:
+        - generic [ref=e179]:
+          - img [ref=e180]
+          - text: Join 500+ schools already using SchoolHub
+        - heading "Ready to transform your school?" [level=2] [ref=e183]
+        - paragraph [ref=e184]: Start free today. No credit card required. Set up in minutes.
+        - generic [ref=e185]:
+          - button "Start Free Trial" [ref=e186] [cursor=pointer]:
+            - text: Start Free Trial
+            - img
+          - button "View Pricing" [ref=e187] [cursor=pointer]
+      - generic [ref=e189]:
+        - generic [ref=e190]:
+          - generic [ref=e191]:
+            - generic [ref=e192]:
+              - img [ref=e194]
+              - generic [ref=e197]: SchoolHub
+            - paragraph [ref=e198]: Modern school management for Africa
+          - generic [ref=e199]:
+            - heading "Product" [level=4] [ref=e200]
+            - list [ref=e201]:
+              - listitem [ref=e202]:
+                - link "Features" [ref=e203] [cursor=pointer]:
+                  - /url: "#features"
+              - listitem [ref=e204]:
+                - link "Pricing" [ref=e205] [cursor=pointer]:
+                  - /url: "#pricing"
+              - listitem [ref=e206]:
+                - link "Demo" [ref=e207] [cursor=pointer]:
+                  - /url: /contact?type=demo
+          - generic [ref=e208]:
+            - heading "Company" [level=4] [ref=e209]
+            - list [ref=e210]:
+              - listitem [ref=e211]:
+                - link "About" [ref=e212] [cursor=pointer]:
+                  - /url: /about
+              - listitem [ref=e213]:
+                - link "Contact" [ref=e214] [cursor=pointer]:
+                  - /url: /contact
+              - listitem [ref=e215]:
+                - link "Careers" [ref=e216] [cursor=pointer]:
+                  - /url: /contact?type=careers
+          - generic [ref=e217]:
+            - heading "Legal" [level=4] [ref=e218]
+            - list [ref=e219]:
+              - listitem [ref=e220]:
+                - link "Privacy" [ref=e221] [cursor=pointer]:
+                  - /url: /privacy
+              - listitem [ref=e222]:
+                - link "Terms" [ref=e223] [cursor=pointer]:
+                  - /url: /terms
+              - listitem [ref=e224]:
+                - link "Security" [ref=e225] [cursor=pointer]:
+                  - /url: /security-info
+        - generic [ref=e226]: © 2025 SchoolHub. All rights reserved.
+```

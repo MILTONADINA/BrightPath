@@ -24,5 +24,5 @@
     # Production CSP: Strict security, no unsafe-inline or unsafe-eval
     # Removed: 'unsafe-inline' from style-src (Tailwind compiles to external CSS)
     # Dynamic styles use CSS custom properties instead of inline styles
-    # For preview environments, add https://*.lovable.app https://*.lovable.dev to frame-ancestors
+    # For preview environments, add your preview domain to frame-ancestors if needed
     Content-Security-Policy = "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; img-src 'self' data: https: blob:; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://sentry.io https://*.sentry.io; frame-src 'self' https://js.stripe.com; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; script-src-attr 'none'"

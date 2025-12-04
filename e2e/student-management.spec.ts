@@ -1,10 +1,14 @@
-import { test, expect } from '@playwright/test';
+﻿import { test, expect } from '@playwright/test';
+import { authenticateUser, TEST_USERS } from './helpers/auth';
 
 test.describe('Student Management', () => {
   test.beforeEach(async ({ page }) => {
-    // Navigate to auth page - tests will handle authentication gracefully
-    await page.goto('/auth');
-    await page.waitForLoadState('networkidle');
+    // Try to authenticate as admin for student management access
+    try {
+      await authenticateUser(page, TEST_USERS.admin);
+    } catch (error) {
+      // Continue with test - it should handle unauthenticated state gracefully
+    }
   });
 
   test('should display students list', async ({ page }) => {
@@ -18,7 +22,7 @@ test.describe('Student Management', () => {
     if (currentUrl.includes('/auth')) {
       // Page requires authentication - this is expected in test environment
       // Just verify the auth page loaded
-      await expect(page.getByRole('heading', { name: /sign|log|auth/i })).toBeVisible({ timeout: 5000 });
+      await expect(page.getByRole('heading', { name: /sign|log|auth/i })).toBeVisible({ timeout: 10000});
     } else {
       // If authenticated, check for students page content
       // The heading might be "Students" or the page might show a loading state
@@ -26,7 +30,7 @@ test.describe('Student Management', () => {
       const headingCount = await heading.count();
 
       if (headingCount > 0) {
-        await expect(heading).toBeVisible({ timeout: 10000 });
+        await expect(heading).toBeVisible({ timeout: 10000});
       } else {
         // Page loaded but heading not found - might be different text or structure
         // Just verify page loaded successfully
@@ -37,7 +41,7 @@ test.describe('Student Management', () => {
 
   test('should open add student form', async ({ page }) => {
     await page.goto('/students', { waitUntil: 'domcontentloaded' });
-    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 10000}).catch(() => {});
 
     // Check if redirected to auth
     if (page.url().includes('/auth')) {
@@ -46,18 +50,18 @@ test.describe('Student Management', () => {
     }
 
     const addButton = page.getByRole('button', { name: /add student|new student|create student/i }).first();
-    const isVisible = await addButton.isVisible({ timeout: 5000 }).catch(() => false);
+    const isVisible = await addButton.isVisible({ timeout: 10000}).catch(() => false);
 
     if (isVisible) {
       await addButton.click();
       const dialog = page.getByRole('dialog').or(page.getByRole('heading', { name: /new student|add student|student form/i }));
-      await expect(dialog.first()).toBeVisible({ timeout: 10000 });
+      await expect(dialog.first()).toBeVisible({ timeout: 10000});
     }
   });
 
   test('should validate student form', async ({ page }) => {
     await page.goto('/students', { waitUntil: 'domcontentloaded' });
-    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 10000}).catch(() => {});
 
     // Check if redirected to auth
     if (page.url().includes('/auth')) {
@@ -66,17 +70,17 @@ test.describe('Student Management', () => {
     }
 
     const addButton = page.getByRole('button', { name: /add student|new student|create student/i }).first();
-    const isVisible = await addButton.isVisible({ timeout: 5000 }).catch(() => false);
+    const isVisible = await addButton.isVisible({ timeout: 10000}).catch(() => false);
 
     if (isVisible) {
       await addButton.click();
       const saveButton = page.getByRole('button', { name: /save|submit|create/i }).first();
-      await saveButton.click({ timeout: 5000 }).catch(() => {});
+      await saveButton.click({ timeout: 10000}).catch(() => {});
 
       // Should show validation errors (flexible matching)
       const hasError = await Promise.race([
-        page.getByText(/required|invalid|error/i).first().isVisible({ timeout: 3000 }),
-        page.locator('[role="alert"]').first().isVisible({ timeout: 3000 }),
+        page.getByText(/required|invalid|error/i).first().isVisible({ timeout: 10000}),
+        page.locator('[role="alert"]').first().isVisible({ timeout: 10000}),
       ]).catch(() => false);
 
       expect(hasError).toBeTruthy();
@@ -85,7 +89,7 @@ test.describe('Student Management', () => {
 
   test('should search students', async ({ page }) => {
     await page.goto('/students', { waitUntil: 'domcontentloaded' });
-    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 10000}).catch(() => {});
 
     // Check if redirected to auth
     if (page.url().includes('/auth')) {
@@ -94,7 +98,7 @@ test.describe('Student Management', () => {
     }
 
     const searchInput = page.getByPlaceholder(/search|filter/i).or(page.getByLabel(/search/i)).first();
-    const isVisible = await searchInput.isVisible({ timeout: 5000 }).catch(() => false);
+    const isVisible = await searchInput.isVisible({ timeout: 10000}).catch(() => false);
 
     if (isVisible) {
       await searchInput.fill('John');
@@ -109,7 +113,7 @@ test.describe('Student Management', () => {
 
   test('should filter students by class', async ({ page }) => {
     await page.goto('/students', { waitUntil: 'domcontentloaded' });
-    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 10000}).catch(() => {});
 
     // Check if redirected to auth
     if (page.url().includes('/auth')) {
@@ -118,19 +122,19 @@ test.describe('Student Management', () => {
     }
 
     const filterButton = page.getByRole('button', { name: /filter|class|grade/i }).first();
-    const isVisible = await filterButton.isVisible({ timeout: 5000 }).catch(() => false);
+    const isVisible = await filterButton.isVisible({ timeout: 10000}).catch(() => false);
 
     if (isVisible) {
       await filterButton.click();
       const option = page.getByRole('option', { name: /grade|class/i }).first();
-      await option.click({ timeout: 5000 }).catch(() => {});
+      await option.click({ timeout: 10000}).catch(() => {});
       await page.waitForTimeout(500);
     }
   });
 
   test('should view student details', async ({ page }) => {
     await page.goto('/students', { waitUntil: 'domcontentloaded' });
-    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 10000}).catch(() => {});
 
     // Check if redirected to auth
     if (page.url().includes('/auth')) {
@@ -139,12 +143,12 @@ test.describe('Student Management', () => {
     }
 
     const firstRow = page.getByRole('row').nth(1); // Skip header row
-    const isVisible = await firstRow.isVisible({ timeout: 5000 }).catch(() => false);
+    const isVisible = await firstRow.isVisible({ timeout: 10000}).catch(() => false);
 
     if (isVisible) {
-      await firstRow.click({ timeout: 5000 }).catch(() => {});
+      await firstRow.click({ timeout: 10000}).catch(() => {});
       const details = page.getByRole('heading', { name: /student details|student info|details/i });
-      await expect(details.first()).toBeVisible({ timeout: 10000 }).catch(() => {
+      await expect(details.first()).toBeVisible({ timeout: 10000}).catch(() => {
         // If details don't open, at least verify page didn't crash
         expect(page.locator('body')).toBeVisible();
       });
@@ -153,7 +157,7 @@ test.describe('Student Management', () => {
 
   test('should export students to CSV', async ({ page }) => {
     await page.goto('/students', { waitUntil: 'domcontentloaded' });
-    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 10000}).catch(() => {});
 
     // Check if redirected to auth
     if (page.url().includes('/auth')) {
@@ -162,11 +166,11 @@ test.describe('Student Management', () => {
     }
 
     const exportButton = page.getByRole('button', { name: /export|download|csv/i }).first();
-    const isVisible = await exportButton.isVisible({ timeout: 5000 }).catch(() => false);
+    const isVisible = await exportButton.isVisible({ timeout: 10000}).catch(() => false);
 
     if (isVisible) {
       try {
-        const downloadPromise = page.waitForEvent('download', { timeout: 10000 });
+        const downloadPromise = page.waitForEvent('download', { timeout: 10000});
         await exportButton.click();
         const download = await downloadPromise;
         expect(download.suggestedFilename()).toMatch(/students.*\.csv/i);

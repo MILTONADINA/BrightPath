@@ -5,7 +5,14 @@
 
 import { prodConsole } from "@/lib/production-logger";
 import { supabase } from "@/integrations/supabase/client";
-import { handlePaymentError, InitiationError } from "./errors";
+import { handlePaymentError, InitiationError, VerificationError, WebhookError } from "./errors";
+import type {
+  PaymentProvider,
+  PaymentInitiateRequest,
+  PaymentInitiateResponse,
+  PaymentStatusResponse,
+  WebhookPayload
+} from "./types";
 
 //== Provider Implementations ==//
 
@@ -460,10 +467,21 @@ export class CardProvider implements PaymentProvider {
         throw new WebhookError("Invalid webhook payload", this.name);
       }
 
-      // Note: In production, verify signature using Stripe's webhook secret
+      // SECURITY: Verify webhook signature in production
+      // Note: This should be done in Edge Function, not client-side
+      // For client-side verification, we validate the payload structure only
+      // Full signature verification must happen in supabase/functions/stripe-webhook
+
+      // In production, Edge Function should verify:
       // const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
       // const stripe = new Stripe(stripeSecretKey);
       // const verifiedEvent = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
+
+      // For now, we validate payload structure and log warning
+      if (import.meta.env.PROD) {
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.warn("Stripe webhook signature verification should be done in Edge Function");
+      }
 
       const paymentIntent = event.data.object;
 

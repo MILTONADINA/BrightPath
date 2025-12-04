@@ -9,6 +9,30 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import { config } from 'dotenv';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+import { existsSync } from 'fs';
+
+// Load environment variables from .env files
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const projectRoot = join(__dirname, '..');
+
+// Try loading .env.local first (for local development), then .env
+const envLocalPath = join(projectRoot, '.env.local');
+const envPath = join(projectRoot, '.env');
+
+if (existsSync(envLocalPath)) {
+  config({ path: envLocalPath });
+  console.log('✅ Loaded environment variables from .env.local\n');
+} else if (existsSync(envPath)) {
+  config({ path: envPath });
+  console.log('✅ Loaded environment variables from .env\n');
+} else {
+  // Try default .env location
+  config();
+}
 
 // Get environment variables
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
@@ -203,8 +227,119 @@ async function createTestUser(user: TestUser): Promise<{ success: boolean; userI
 
     if (existingProfile) {
       console.log(`  Profile already exists`);
+
+      // Get or create tenant and school if profile is missing them
+      let tenantId = existingProfile.tenant_id || user.tenantId;
+      let schoolId = existingProfile.school_id || user.schoolId;
+
+      // If profile is missing tenant_id or school_id, we need to get/create them
+      if (!tenantId || !schoolId) {
+        // First, get or create organization (required for tenant)
+        const { data: orgs } = await supabaseAdmin
+          .from('organizations')
+          .select('id')
+          .eq('name', 'Test Organization')
+          .limit(1);
+
+        let orgId: string;
+        if (orgs && orgs.length > 0) {
+          orgId = orgs[0].id;
+          console.log(`  Using existing organization: ${orgId}`);
+        } else {
+          const { data: newOrg, error: orgError } = await supabaseAdmin
+            .from('organizations')
+            .insert({
+              name: 'Test Organization',
+              currency: 'KES'
+            })
+            .select()
+            .single();
+
+          if (orgError) throw new Error(`Organization creation failed: ${orgError.message}`);
+          orgId = newOrg.id;
+          console.log(`  Created organization: ${orgId}`);
+        }
+
+        // Find existing test tenant/school or create new
+        const { data: tenants } = await supabaseAdmin
+          .from('tenants')
+          .select('id')
+          .eq('name', 'Test Tenant')
+          .limit(1);
+
+        if (tenants && tenants.length > 0) {
+          tenantId = tenants[0].id;
+          console.log(`  Using existing tenant: ${tenantId}`);
+        } else {
+          // Create tenant (requires organization_id)
+          const { data: newTenant, error: tenantError } = await supabaseAdmin
+            .from('tenants')
+            .insert({
+              name: 'Test Tenant',
+              organization_id: orgId,
+              country_code: 'KE',
+              currency: 'KES',
+              institution_level: 'secondary'
+            })
+            .select()
+            .single();
+
+          if (tenantError) throw new Error(`Tenant creation failed: ${tenantError.message}`);
+          tenantId = newTenant.id;
+          console.log(`  Created tenant: ${tenantId}`);
+        }
+
+        // Find or create school
+        const { data: schools } = await supabaseAdmin
+          .from('schools')
+          .select('id')
+          .eq('tenant_id', tenantId)
+          .eq('name', user.schoolName || 'Test School')
+          .limit(1);
+
+        if (schools && schools.length > 0) {
+          schoolId = schools[0].id;
+          console.log(`  Using existing school: ${schoolId}`);
+        } else {
+          const { data: newSchool, error: schoolError } = await supabaseAdmin
+            .from('schools')
+            .insert({
+              tenant_id: tenantId,
+              name: user.schoolName || 'Test School',
+              type: 'secondary'
+            })
+            .select()
+            .single();
+
+          if (schoolError) throw new Error(`School creation failed: ${schoolError.message}`);
+          schoolId = newSchool.id;
+          console.log(`  Created school: ${schoolId}`);
+        }
+
+        // Update profile with tenant_id and school_id if missing
+        if (!existingProfile.tenant_id || !existingProfile.school_id) {
+          const { error: updateError } = await supabaseAdmin
+            .from('profiles')
+            .update({
+              tenant_id: tenantId,
+              school_id: schoolId
+            })
+            .eq('id', userId);
+
+          if (updateError) {
+            console.error(`  Warning: Failed to update profile with tenant/school: ${updateError.message}`);
+          } else {
+            console.log(`  Updated profile with tenant_id and school_id`);
+          }
+        }
+      } else {
+        // Use existing tenant_id and school_id from profile
+        tenantId = existingProfile.tenant_id;
+        schoolId = existingProfile.school_id;
+      }
+
       // Update roles if needed
-      await assignRole(userId, existingProfile.tenant_id, existingProfile.school_id, user.role);
+      await assignRole(userId, tenantId, schoolId, user.role);
       return { success: true, userId };
     }
 

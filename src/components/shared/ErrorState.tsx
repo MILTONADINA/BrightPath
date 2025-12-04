@@ -2,6 +2,8 @@ import { ReactNode } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useTranslation } from "react-i18next";
+import { useTranslatedError } from "@/lib/i18n-error-messages";
 
 interface ErrorStateProps {
   error?: Error | unknown;
@@ -16,27 +18,34 @@ interface ErrorStateProps {
 
 export function ErrorState({
   error,
-  title = "Something went wrong",
+  title,
   message,
   retry,
-  retryLabel = "Try again",
+  retryLabel,
   showDetails = false,
   className = "",
   children,
 }: ErrorStateProps) {
-  const errorMessage = error instanceof Error ? error.message : message || "An unexpected error occurred";
+  const { t } = useTranslation();
+  const getTranslatedError = useTranslatedError();
+
+  // Use translated error if error object is provided
+  const translatedError = error ? getTranslatedError(error) : null;
+  const displayTitle = title || translatedError?.title || t("errors.generic");
+  const displayMessage = message || translatedError?.message || t("errors.genericMessage");
+  const displayRetryLabel = retryLabel || t("common.retry");
 
   return (
     <div className={`flex items-center justify-center min-h-[200px] p-6 ${className}`}>
       <Alert variant="destructive" className="max-w-2xl">
         <AlertCircle className="h-4 w-4" />
-        <AlertTitle>{title}</AlertTitle>
+        <AlertTitle>{displayTitle}</AlertTitle>
         <AlertDescription className="space-y-3 mt-2">
-          <p>{errorMessage}</p>
+          <p>{displayMessage}</p>
 
           {showDetails && error instanceof Error && error.stack && (
             <details className="text-xs mt-2">
-              <summary className="cursor-pointer font-medium">Technical details</summary>
+              <summary className="cursor-pointer font-medium">{t("errors.technicalDetails")}</summary>
               <pre className="mt-2 overflow-auto p-2 bg-background rounded text-foreground">
                 {error.stack}
               </pre>
@@ -47,11 +56,11 @@ export function ErrorState({
             <div className="pt-2">
               <Button onClick={retry} variant="outline" size="sm">
                 <RefreshCw className="h-4 w-4 mr-2" />
-                {retryLabel}
+                {displayRetryLabel}
               </Button>
             </div>
           )}
-          
+
           {children}
         </AlertDescription>
       </Alert>
@@ -61,30 +70,33 @@ export function ErrorState({
 
 // Preset error states for common scenarios
 export function NetworkErrorState({ retry }: { retry?: () => void }) {
+  const { t } = useTranslation();
   return (
     <ErrorState
-      title="Network Error"
-      message="Unable to connect to the server. Please check your internet connection and try again."
+      title={t("errors.network.connectionProblem")}
+      message={t("errors.network.connectionProblemMessage")}
       retry={retry}
-      retryLabel="Reconnect"
+      retryLabel={t("common.reconnect")}
     />
   );
 }
 
 export function NotFoundErrorState({ resourceName }: { resourceName?: string }) {
+  const { t } = useTranslation();
   return (
     <ErrorState
-      title="Not Found"
-      message={`The ${resourceName || "resource"} you're looking for doesn't exist or has been removed.`}
+      title={t("errors.notFound.title")}
+      message={t("errors.notFound.message", { resource: resourceName || t("common.resource") })}
     />
   );
 }
 
 export function PermissionErrorState() {
+  const { t } = useTranslation();
   return (
     <ErrorState
-      title="Access Denied"
-      message="You don't have permission to perform this action. Contact your administrator if you believe this is an error."
+      title={t("errors.permission.title")}
+      message={t("errors.permission.message")}
     />
   );
 }
@@ -96,12 +108,13 @@ export function ValidationErrorState({
   errors: string[];
   retry?: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <ErrorState
-      title="Validation Error"
-      message={errors.length > 1 ? "Multiple validation errors occurred:" : errors[0]}
+      title={t("errors.validation.title")}
+      message={errors.length > 1 ? t("errors.validation.multipleErrors") : errors[0]}
       retry={retry}
-      retryLabel="Fix and retry"
+      retryLabel={t("errors.validation.fixAndRetry")}
     >
       {errors.length > 1 && (
         <ul className="list-disc list-inside mt-2 space-y-1">

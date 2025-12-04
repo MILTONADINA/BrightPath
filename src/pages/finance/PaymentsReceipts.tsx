@@ -282,43 +282,43 @@ const PaymentsReceipts = () => {
                     <TableBody>
                       {unmatchedPayments.map((payment: PaymentWithInvoiceAndStudent) => {
                         return (
-                          <TableRow key={pay.id}>
-                            <TableCell className="font-mono text-sm">{pay.payment_reference || "N/A"}</TableCell>
+                          <TableRow key={payment.id}>
+                            <TableCell className="font-mono text-sm">{payment.payment_reference || "N/A"}</TableCell>
                             <TableCell>
-                              {pay.invoices?.students?.profiles?.full_name || "N/A"}
+                              {payment.invoices?.students?.profiles?.full_name || "N/A"}
                               <br />
                               <span className="text-xs text-muted-foreground">
-                                {pay.invoices?.students?.admission_number || ""}
+                                {payment.invoices?.students?.admission_number || ""}
                               </span>
                             </TableCell>
-                            <TableCell className="font-mono text-sm">{pay.invoices?.invoice_number || "N/A"}</TableCell>
-                            <TableCell>KES {(pay.amount || 0).toLocaleString()}</TableCell>
+                            <TableCell className="font-mono text-sm">{payment.invoices?.invoice_number || "N/A"}</TableCell>
+                            <TableCell>KES {(payment.amount || 0).toLocaleString()}</TableCell>
                             <TableCell>
-                              <Badge variant={pay.status === "pending" ? "secondary" : "default"}>
-                                {pay.status || "N/A"}
+                              <Badge variant={payment.status === "pending" ? "secondary" : "default"}>
+                                {payment.status || "N/A"}
                               </Badge>
                             </TableCell>
                             <TableCell>
-                              {pay.transaction_ref ? (
-                                <span className="font-mono text-sm text-success">{pay.transaction_ref}</span>
+                              {payment.transaction_ref ? (
+                                <span className="font-mono text-sm text-success">{payment.transaction_ref}</span>
                               ) : (
                                 <Input
                                   placeholder="Enter receipt #"
-                                  value={receiptNumbers[pay.id] || ""}
+                                  value={receiptNumbers[payment.id] || ""}
                                   onChange={(e) =>
-                                    setReceiptNumbers((prev) => ({ ...prev, [pay.id]: e.target.value }))
+                                    setReceiptNumbers((prev) => ({ ...prev, [payment.id]: e.target.value }))
                                   }
                                   className="w-32"
                                   onKeyDown={(e) => {
                                     if (e.key === "Enter") {
-                                      handleManualReconcile(pay.id);
+                                      handleManualReconcile(payment.id);
                                     }
                                   }}
                                 />
                               )}
                             </TableCell>
                             <TableCell>
-                              {pay.transaction_ref ? (
+                              {payment.transaction_ref ? (
                                 <Badge variant="outline" className="text-success">
                                   <CheckCircle className="h-3 w-3 mr-1" />
                                   Reconciled
@@ -326,11 +326,11 @@ const PaymentsReceipts = () => {
                               ) : (
                                 <Button
                                   size="sm"
-                                  onClick={() => handleManualReconcile(pay.id)}
+                                  onClick={() => handleManualReconcile(payment.id)}
                                   disabled={
                                     isReconciling ||
                                     reconcileMutation.isPending ||
-                                    !receiptNumbers[pay.id]?.trim()
+                                    !receiptNumbers[payment.id]?.trim()
                                   }
                                 >
                                   {isReconciling || reconcileMutation.isPending ? (

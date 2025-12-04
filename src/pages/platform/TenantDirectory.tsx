@@ -102,18 +102,29 @@ export default function TenantDirectory() {
     schema_name: string;
     isolation_type: string;
     created_at: string;
+    name?: string;
+    status?: string;
   }
 
   const { data: registry } = useQuery<TenantRegistryEntry[]>({
     queryKey: ["platform-registry"],
     queryFn: async () => {
-      // @ts-expect-error - tenants_registry table not in generated types yet
       const { data, error } = await supabase
-        .from("tenants_registry")
-        .select("id, schema_name, isolation_type, created_at");
+        .from("tenants")
+        .select("id, name, status, created_at, organization_id")
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return (data as TenantRegistryEntry[]) || [];
+
+      // Transform to match expected interface
+      return (data?.map(tenant => ({
+        id: tenant.id,
+        schema_name: `tenant_${tenant.id.replace(/-/g, '_')}`,
+        isolation_type: "row_level_security" as const,
+        created_at: tenant.created_at,
+        name: tenant.name,
+        status: tenant.status,
+      })) || []) as TenantRegistryEntry[];
     },
   });
 

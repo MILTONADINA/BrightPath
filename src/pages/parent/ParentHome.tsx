@@ -79,7 +79,7 @@ export default function ParentHome() {
 
   // Auto-select first child if only one
   const selectedChild = children?.find(c => c.id === selectedChildId) || children?.[0];
-  const effectiveChildId = selectedChildId || children?.[0]?.id;
+  const effectiveChildId = selectedChildId || (children && children.length > 0 ? children[0].id : null);
 
   // Get current term for academic performance
   const { data: currentTerm } = useQuery({
@@ -97,14 +97,17 @@ export default function ParentHome() {
     enabled: !!profile?.school_id,
   });
 
-  // Use new hooks for parent dashboard data
+  // Disable queries if no child selected
+  const hasChildSelected = !!effectiveChildId;
+
+  // Use new hooks for parent dashboard data (only if we have a child selected)
   const { data: feeSummaryData, isLoading: feeLoading, error: feeError } = useStudentFeeSummary(effectiveChildId || "");
   const { data: academicPerformance, isLoading: academicLoading, error: academicError } = useStudentAcademicPerformance(
     effectiveChildId || "",
     currentTerm?.id || ""
   );
   const { data: attendanceStats, isLoading: attendanceLoading, error: attendanceError } = useStudentAttendanceStats(effectiveChildId || "");
-  const { data: unreadMessages, isLoading: messagesLoading, error: messagesError } = useUnreadMessages(profile?.id || "", effectiveChildId);
+  const { data: unreadMessages, isLoading: messagesLoading, error: messagesError } = useUnreadMessages(profile?.id || "", effectiveChildId || undefined);
   const { data: upcomingEvents, isLoading: eventsLoading, error: eventsError } = useStudentUpcomingEvents(effectiveChildId || "", 3);
 
   // Transform fee summary to match expected format
@@ -134,7 +137,7 @@ export default function ParentHome() {
     profiles: { full_name: msg.sender_name },
   })) || [];
 
-  const isLoading = childrenLoading || feeLoading || academicLoading || attendanceLoading || messagesLoading || eventsLoading;
+  const isLoading = childrenLoading || (hasChildSelected && (feeLoading || academicLoading || attendanceLoading || messagesLoading || eventsLoading));
 
   // Check for critical errors
   const criticalError = childrenLoading === false && !childrenData && !children;

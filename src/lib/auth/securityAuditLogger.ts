@@ -25,7 +25,10 @@ export type SecurityEventType =
   | "profile_update"
   | "role_change"
   | "data_export"
-  | "data_deletion";
+  | "data_deletion"
+  | "impersonation_started"
+  | "impersonation_ended"
+  | "impersonation_action";
 
 export interface SecurityEvent {
   event_type: SecurityEventType;

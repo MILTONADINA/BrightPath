@@ -13,9 +13,9 @@ export function useStaff() {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["staff", profile?.school_id],
+    queryKey: ["staff", profile?.tenant_id, profile?.school_id],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
+      if (!profile?.school_id || !profile?.tenant_id) return [];
 
       const { data, error } = await supabase
         .from("staff")
@@ -28,6 +28,7 @@ export function useStaff() {
             school_id
           )
         `)
+        .eq("tenant_id", profile.tenant_id)
         .eq("profiles.school_id", profile.school_id)
         .order("created_at", { ascending: false });
 
@@ -76,7 +77,7 @@ export function useStaff() {
 
       return staffWithDetails as StaffMember[];
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.school_id && !!profile?.tenant_id,
   });
 }
 
@@ -123,9 +124,13 @@ export function useCreateStaff() {
       hire_date: string;
     }) => {
       // Check quota before creating staff
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User not authenticated");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "create", "staff");
 
       const { checkQuotaAvailable, incrementUsage } = await import("@/lib/entitlements/quotaService");
       const quotaCheck = await checkQuotaAvailable(profile.tenant_id, "max_staff", 1);
@@ -177,6 +182,26 @@ export function useCreateStaff() {
         throw error;
       }
       if (!result) throw new Error("Failed to create staff member");
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "create_staff",
+        entity_type: "staff",
+        entity_id: result.id || result.staff_id,
+        description: `Staff member created: ${data.full_name} (${data.email})`,
+        metadata: {
+          email: data.email,
+          department_id: data.department_id,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.error("Failed to log audit event:", err);
+        });
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -200,6 +225,7 @@ export function useCreateStaff() {
 
 export function useUpdateStaff() {
   const queryClient = useQueryClient();
+  const { profile: authProfile } = useAuth();
 
   return useMutation({
     mutationFn: async ({
@@ -211,6 +237,22 @@ export function useUpdateStaff() {
       profile?: Partial<{ full_name: string; email: string; phone: string }>;
       staff?: Partial<Staff>;
     }) => {
+      if (!authProfile?.id || !authProfile?.tenant_id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(authProfile.id, "update", "staff", id);
+
+      // Get old values for audit log
+      const { data: oldStaff } = await supabase
+        .from("staff")
+        .select("employee_number")
+        .eq("id", id)
+        .eq("tenant_id", authProfile.tenant_id)
+        .maybeSingle();
+
       const { data: staffData, error: staffQueryError } = await supabase
         .from("staff")
         .select("profile_id")
@@ -254,9 +296,27 @@ export function useDeleteStaff() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "delete", "staff", id);
+
+      // Get staff data before deletion for audit
+      const { data: staffData } = await supabase
+        .from("staff")
+        .select("employee_number, profile_id")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
+      const { data: staffProfile } = staffData?.profile_id ? await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", staffData.profile_id)
+        .maybeSingle() : { data: null };
 
       const { error } = await supabase
         .from("staff")
@@ -264,6 +324,23 @@ export function useDeleteStaff() {
         .eq("id", id)
         .eq("tenant_id", profile.tenant_id);
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "delete_staff",
+        entity_type: "staff",
+        entity_id: id,
+        description: `Staff member deleted: ${staffProfile?.full_name || 'Unknown'} (${staffData?.employee_number || 'Unknown'})`,
+        metadata: {
+          employee_number: staffData?.employee_number,
+          full_name: staffProfile?.full_name,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["staff"] });
@@ -349,7 +426,13 @@ export function useCreateDepartment() {
       tags?: string[];
       hod_id?: string;
     }) => {
-      if (!profile?.school_id || !profile?.tenant_id) throw new Error("School ID and Tenant ID required");
+      if (!profile?.school_id || !profile?.tenant_id || !profile?.id) {
+        throw new Error("School ID and Tenant ID required");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "create", "departments");
 
       const { data: department, error } = await supabase
         .from("departments")
@@ -365,6 +448,24 @@ export function useCreateDepartment() {
         .single();
 
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "create_department",
+        entity_type: "department",
+        entity_id: department.id,
+        description: `Department created: ${data.name} (${data.code})`,
+        metadata: {
+          name: data.name,
+          code: data.code,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
+
       return department;
     },
     onSuccess: () => {
@@ -388,7 +489,21 @@ export function useUpdateDepartment() {
       description?: string;
       hod_id?: string | null;
     }> }) => {
-      if (!profile?.school_id) throw new Error("School ID required");
+      if (!profile?.school_id || !profile?.id) {
+        throw new Error("School ID required");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "update", "departments", id);
+
+      // Get old values for audit log
+      const { data: oldDepartment } = await supabase
+        .from("departments")
+        .select("name, code")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
 
       const { data: department, error } = await supabase
         .from("departments")
@@ -402,6 +517,22 @@ export function useUpdateDepartment() {
         .single();
 
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "update_department",
+        entity_type: "department",
+        entity_id: id,
+        description: `Department updated: ${oldDepartment?.name || 'Unknown'}`,
+        old_values: oldDepartment ? { name: oldDepartment.name, code: oldDepartment.code } : undefined,
+        new_values: { name: department.name, code: department.code },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
+
       return department;
     },
     onSuccess: () => {
@@ -416,15 +547,50 @@ export function useUpdateDepartment() {
 
 export function useDeleteDepartment() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "delete", "departments", id);
+
+      // Get department data before deletion for audit
+      const { data: department } = await supabase
+        .from("departments")
+        .select("name, code")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
       const { error } = await supabase
         .from("departments")
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "delete_department",
+        entity_type: "department",
+        entity_id: id,
+        description: `Department deleted: ${department?.name || 'Unknown'} (${department?.code || 'Unknown'})`,
+        metadata: {
+          name: department?.name,
+          code: department?.code,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["departments"] });

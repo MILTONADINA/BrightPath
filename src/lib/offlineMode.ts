@@ -3,6 +3,7 @@
  * Provides graceful degradation when backend is unavailable
  */
 
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 
 let isOfflineMode = false;
@@ -165,4 +166,32 @@ if (typeof window !== 'undefined') {
   if (!navigator.onLine) {
     enableOfflineMode();
   }
+}
+
+/**
+ * React hook to check online status
+ */
+export function useIsOnline(): boolean {
+  const [isOnline, setIsOnline] = useState(navigator.onLine && !isOfflineMode);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+
+    // Check periodically for offline mode changes
+    const interval = setInterval(() => {
+      setIsOnline(navigator.onLine && !isOfflineMode);
+    }, 1000);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+      clearInterval(interval);
+    };
+  }, []);
+
+  return isOnline;
 }

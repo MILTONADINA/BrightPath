@@ -218,7 +218,7 @@ export function DeploymentReadinessPanel() {
             <div>
               <h4 className="font-medium mb-1">Current Platform (Recommended)</h4>
               <p className="text-sm text-muted-foreground">
-                Deployed via Lovable with Lovable Cloud (Supabase) backend - Fully configured and ready
+                Deployed with Supabase backend - Fully configured and ready
               </p>
             </div>
 
@@ -234,7 +234,7 @@ export function DeploymentReadinessPanel() {
 
             <Alert>
               <AlertDescription className="text-xs">
-                <strong>Note:</strong> This app uses Lovable Cloud (Supabase) for backend services.
+                <strong>Note:</strong> This app uses Supabase for backend services.
                 To deploy elsewhere, you'll need to either:
                 <br />• Keep using the same Supabase project (recommended)
                 <br />• Migrate to your own Supabase instance

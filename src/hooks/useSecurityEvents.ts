@@ -28,7 +28,7 @@ export function useSecurityEvents(filters?: {
     queryKey: ["security-events", filters],
     queryFn: async () => {
       let query = (supabase as Record<string, unknown>)
-        .from("security_events")
+        .from("security_audit_log")
         .select("id, tenant_id, user_id, event_type, severity, description, ip_address, metadata, resolved, resolved_by, resolved_at, created_at")
         .order("created_at", { ascending: false })
         .limit(50);
@@ -50,7 +50,7 @@ export function useSecurityEvents(filters?: {
   const createEvent = useMutation({
     mutationFn: async (event: Partial<SecurityEvent>) => {
       const { data, error } = await (supabase as Record<string, unknown>)
-        .from("security_events")
+        .from("security_audit_log")
         .insert([event])
         .select()
         .single();
@@ -68,7 +68,7 @@ export function useSecurityEvents(filters?: {
       const { data: user } = await supabase.auth.getUser();
 
       const { data, error } = await (supabase as Record<string, unknown>)
-        .from("security_events")
+        .from("security_audit_log")
         .update({
           resolved: true,
           resolved_by: user.user?.id,

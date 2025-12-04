@@ -179,9 +179,13 @@ export function useCreateTimetableSlot() {
 
   return useMutation({
     mutationFn: async (data: Omit<TimetableSlotInsert, "tenant_id">) => {
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "create", "timetable_slots");
 
       // Check for conflicts before creating
       const conflicts = await checkSlotConflicts(data as TimetableSlotInsert);
@@ -201,6 +205,25 @@ export function useCreateTimetableSlot() {
 
       if (error) throw error;
       if (!result) throw new Error("Failed to create timetable slot");
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "create_timetable_slot",
+        entity_type: "timetable_slot",
+        entity_id: result.id,
+        description: `Timetable slot created for class ${data.class_section_id}`,
+        metadata: {
+          class_section_id: data.class_section_id,
+          course_id: data.course_id,
+          day_of_week: data.day_of_week,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -220,9 +243,26 @@ export function useCreateTimetableSlot() {
  */
 export function useUpdateTimetableSlot() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<TimetableSlotFormData> }) => {
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "update", "timetable_slots", id);
+
+      // Get old values for audit log
+      const { data: oldSlot } = await supabase
+        .from("timetable_slots")
+        .select("class_section_id, course_id, day_of_week")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
       // Check for conflicts if time/day/teacher is changing
       if (data.start_time || data.end_time || data.day_of_week || data.teacher_id) {
         // Get current slot data
@@ -261,6 +301,26 @@ export function useUpdateTimetableSlot() {
 
       if (error) throw error;
       if (!result) throw new Error("Timetable slot not found");
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "update_timetable_slot",
+        entity_type: "timetable_slot",
+        entity_id: id,
+        description: `Timetable slot updated for class ${oldSlot?.class_section_id || 'Unknown'}`,
+        old_values: oldSlot ? { day_of_week: oldSlot.day_of_week } : undefined,
+        new_values: { day_of_week: result.day_of_week },
+        metadata: {
+          class_section_id: oldSlot?.class_section_id,
+          course_id: oldSlot?.course_id,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -317,9 +377,13 @@ export function useBulkCreateTimetableSlots() {
 
   return useMutation({
     mutationFn: async (slots: Omit<TimetableSlotInsert, "tenant_id">[]) => {
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "create", "timetable_slots");
 
       // Check all slots for conflicts
       for (const slot of slots) {
@@ -341,6 +405,23 @@ export function useBulkCreateTimetableSlots() {
         .select();
 
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "bulk_create_timetable_slots",
+        entity_type: "timetable_slot",
+        description: `Bulk created ${data.length} timetable slot(s)`,
+        metadata: {
+          slot_count: data.length,
+          class_section_ids: [...new Set(slots.map(s => s.class_section_id))],
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
+
       return data;
     },
     onSuccess: (data) => {

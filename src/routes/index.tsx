@@ -31,6 +31,10 @@ const ResumeSignup = lazy(() => import("@/pages/ResumeSignup"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const DashboardPage = lazy(() => import("@/pages/Dashboard"));
 const OwnerOnboarding = lazy(() => import("@/pages/OwnerOnboarding"));
+const OnboardingWelcome = lazy(() => import("@/pages/onboarding/Welcome"));
+const StandaloneSchool = lazy(() => import("@/pages/onboarding/StandaloneSchool"));
+const GroupOrganization = lazy(() => import("@/pages/onboarding/GroupOrganization"));
+const GroupSchools = lazy(() => import("@/pages/onboarding/GroupSchools"));
 const HelpPage = lazy(() => import("@/pages/Help"));
 const MessageDetailPage = lazy(() => import("@/components/communication/MessageDetailPage"));
 
@@ -194,6 +198,10 @@ export function AppRoutes() {
 
     // Onboarding routes (protected but accessible during onboarding)
     { path: "/onboarding/school-admin", element: <ProtectedPageLayout><Suspense fallback={<LoadingSpinner />}><OwnerOnboarding /></Suspense></ProtectedPageLayout> },
+    { path: "/onboarding/welcome", element: <ProtectedPageLayout><Suspense fallback={<LoadingSpinner />}><OnboardingWelcome /></Suspense></ProtectedPageLayout> },
+    { path: "/onboarding/standalone/school", element: <ProtectedPageLayout><Suspense fallback={<LoadingSpinner />}><StandaloneSchool /></Suspense></ProtectedPageLayout> },
+    { path: "/onboarding/group/organization", element: <ProtectedPageLayout><Suspense fallback={<LoadingSpinner />}><GroupOrganization /></Suspense></ProtectedPageLayout> },
+    { path: "/onboarding/group/schools", element: <ProtectedPageLayout><Suspense fallback={<LoadingSpinner />}><GroupSchools /></Suspense></ProtectedPageLayout> },
 
     // Protected Routes
     {

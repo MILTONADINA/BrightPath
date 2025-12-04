@@ -10,6 +10,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { prodConsole } from "@/lib/production-logger";
+import { logUnauthorizedAccess } from "@/lib/auth/securityAuditLogger";
 
 
 interface ProtectedRouteProps {
@@ -42,17 +44,13 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
 
         if (error) {
           // Silently handle errors to prevent console errors
-          import("@/lib/production-logger").then(({ prodConsole }) => {
-            prodConsole.error('Error fetching password status:', error);
-          }).catch(() => {});
+          prodConsole.error('Error fetching password status:', error);
         } else if (data) {
           setMustChangePassword(data.must_change_password || false);
         }
       } catch (error) {
         // Silently handle errors to prevent console errors
-        import("@/lib/production-logger").then(({ prodConsole }) => {
-          prodConsole.error('Error checking password status:', error);
-        }).catch(() => {});
+        prodConsole.error('Error checking password status:', error);
       } finally {
         setCheckingPassword(false);
       }
@@ -87,12 +85,16 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
     return <Navigate to="/auth" state={{ from: location }} replace />;
   }
 
-  // Check email verification
-  // DISABLED FOR TESTING: Allow unconfirmed emails to proceed
-  // TODO: Re-enable email confirmation for production
+  // Email verification check
+  // NOTE: Email confirmation is disabled for local development/testing.
+  // In production, uncomment the following to require email verification:
   // if (!user.email_confirmed_at) {
   //   return <EmailVerificationGate />;
   // }
+  // To enable in production:
+  // 1. Set enable_confirmations = true in supabase/config.toml [auth.email] section
+  // 2. Uncomment the check above
+  // 3. Ensure email templates are configured
 
   // Check if password change is required
   if (mustChangePassword) {
@@ -109,6 +111,26 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
     // Check if user has incomplete onboarding - redirect them to resume
     if (shouldRedirectOnboarding && onboardingRedirectPath) {
       return <Navigate to={onboardingRedirectPath} replace />;
+    }
+
+    // For non-onboarding routes, validate onboarding completion
+    // This ensures users complete required steps before accessing main app
+    if (profile?.tenant_id) {
+      // Validate onboarding asynchronously (don't block, but show warning if needed)
+      import("@/lib/onboarding/onboardingValidation").then(({ validateOnboardingCompletion }) => {
+        validateOnboardingCompletion(user.id, profile.tenant_id).then((validation) => {
+          if (!validation.canProceed && validation.missingRequiredSteps.length > 0) {
+            // Redirect to onboarding if required steps missing
+            const { prodConsole } = require("@/lib/production-logger");
+            prodConsole.warn("Required onboarding steps missing:", validation.missingRequiredSteps);
+            // Note: This is handled by the onboarding redirect logic above
+          }
+        }).catch(() => {
+          // Silent fail - don't block user
+        });
+      }).catch(() => {
+        // Silent fail if validation module not available
+      });
     }
 
     // Admin/school_admin/principal roles can access SetupWizard or resume onboarding
@@ -199,40 +221,28 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
 
     // Log unauthorized access attempt for security audit
     if (user?.id) {
-      import("@/lib/auth/securityAuditLogger").then(({ logUnauthorizedAccess }) => {
-        try {
-          logUnauthorizedAccess(user.id, currentPath, "route_access");
-        } catch (error) {
-          // Silently handle logging errors
-          import("@/lib/production-logger").then(({ prodConsole }) => {
-            prodConsole.error('[ProtectedRoute] Failed to log unauthorized access:', error);
-          }).catch(() => {});
-        }
-      }).catch(() => {
-        // Silently fail if logger fails to load (shouldn't happen)
-      });
+      try {
+        logUnauthorizedAccess(user.id, currentPath, "route_access");
+      } catch (error) {
+        // Silently handle logging errors
+        prodConsole.error('[ProtectedRoute] Failed to log unauthorized access:', error);
+      }
     }
 
     // Prevent self-redirect loop
     if (currentPath === homeRoute) {
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.warn('[ProtectedRoute] Prevented self-redirect to:', homeRoute);
-      }).catch(() => {});
+      prodConsole.warn('[ProtectedRoute] Prevented self-redirect to:', homeRoute);
       return <Outlet />;
     }
 
     // Verify homeRoute is accessible
     if (homeRoute && !canAccessRoute(homeRoute)) {
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.warn('[ProtectedRoute] Home route not accessible, fallback to /');
-      }).catch(() => {});
+      prodConsole.warn('[ProtectedRoute] Home route not accessible, fallback to /');
       try {
         return <Navigate to="/" replace />;
       } catch (error) {
         // Fallback if Navigate fails
-        import("@/lib/production-logger").then(({ prodConsole }) => {
-          prodConsole.error('[ProtectedRoute] Navigation error:', error);
-        }).catch(() => {});
+        prodConsole.error('[ProtectedRoute] Navigation error:', error);
         return <Outlet />;
       }
     }
@@ -241,9 +251,7 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
       return <Navigate to={homeRoute || '/'} replace />;
     } catch (error) {
       // Fallback if Navigate fails
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.error('[ProtectedRoute] Navigation error:', error);
-      }).catch(() => {});
+      prodConsole.error('[ProtectedRoute] Navigation error:', error);
       return <Outlet />;
     }
   }

@@ -35,14 +35,22 @@ export class ErrorHandler {
     // Determine error type
     appError.type = this.determineErrorType(error);
 
-    // Show user-friendly notification
-    const message = customMessage || appError.message || "An error occurred";
+    // Show user-friendly notification with improved messages
+    let message = customMessage || appError.message || "An error occurred";
+
+    // Convert technical error messages to user-friendly ones
+    if (!customMessage) {
+      message = this.makeUserFriendly(message, appError.type);
+    }
+
     toast.error(message);
 
-    // Log error with context
-    if (import.meta.env.DEV) {
-      console.error(`[${context || "Error"}]`, error);
-    }
+    // Log error with context using production logger
+    import("@/lib/production-logger").then(({ prodConsole }) => {
+      prodConsole.error(`[${context || "Error"}]`, error);
+    }).catch(() => {
+      // Silent fallback - should never happen
+    });
 
     return appError;
   }
@@ -52,6 +60,55 @@ export class ErrorHandler {
    */
   static isType(error: TypedAppError, type: ErrorType): boolean {
     return error.type === type;
+  }
+
+  /**
+   * Convert technical error messages to user-friendly ones
+   */
+  private static makeUserFriendly(message: string, type: ErrorType): string {
+    // Network errors
+    if (type === "network" || message.includes("fetch") || message.includes("network")) {
+      return "We couldn't connect to the server. Please check your internet connection and try again.";
+    }
+
+    // Auth errors
+    if (type === "auth" || message.includes("auth") || message.includes("unauthorized")) {
+      return "Your session has expired. Please sign in again.";
+    }
+
+    // Permission errors
+    if (type === "permission" || message.includes("permission") || message.includes("forbidden")) {
+      return "You don't have permission to perform this action. Contact your administrator if you need access.";
+    }
+
+    // Database/technical errors
+    if (message.includes("PGRST") || message.includes("database") || message.includes("SQL")) {
+      return "Something went wrong. Please try again, or contact support if the problem persists.";
+    }
+
+    // Validation errors
+    if (type === "validation" || message.includes("constraint") || message.includes("violation")) {
+      if (message.includes("unique") || message.includes("duplicate")) {
+        return "This record already exists. Please check your input and try again.";
+      }
+      return "Please check your input and try again.";
+    }
+
+    // Quota/limit errors
+    if (message.includes("quota") || message.includes("limit") || message.includes("exceeded")) {
+      return message; // Keep quota messages as they're already user-friendly
+    }
+
+    // Payment errors
+    if (message.includes("payment") || message.includes("transaction")) {
+      if (message.includes("failed") || message.includes("declined")) {
+        return "Your payment couldn't be completed. If you were charged, contact support with your transaction code.";
+      }
+      return "There was a problem processing your payment. Please try again or use a different payment method.";
+    }
+
+    // Return original message if no conversion needed
+    return message;
   }
 
   /**

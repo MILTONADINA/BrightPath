@@ -157,6 +157,8 @@ export function useBroadcastLogs() {
 
   const updateBroadcastMutation = useMutation({
     mutationFn: async ({ id, sentCount, deliveredCount, failedCount }: { id: string; sentCount?: number; deliveredCount?: number; failedCount?: number }) => {
+      if (!profile?.tenant_id) throw new Error("No tenant ID");
+
       try {
         const updates: Record<string, number> = {};
         if (sentCount !== undefined) updates.sent_count = sentCount;
@@ -166,7 +168,8 @@ export function useBroadcastLogs() {
         const { error } = await supabase
           .from("broadcast_logs")
           .update(updates)
-          .eq("id", id);
+          .eq("id", id)
+          .eq("tenant_id", profile.tenant_id);
 
         if (error) {
           // Check if error is due to missing table

@@ -22,10 +22,7 @@ try {
       import("@/lib/production-logger").then(({ prodConsole }) => {
         prodConsole.warn('Environment validation warning:', validationResult);
       }).catch(() => {
-        // Fallback if logger fails
-        if (import.meta.env.DEV) {
-          console.warn('Environment validation warning:', validationResult);
-        }
+        // Silent fallback - should never happen
       });
     }
   }
@@ -38,7 +35,7 @@ try {
     import("@/lib/production-logger").then(({ prodConsole }) => {
       prodConsole.warn('Environment validation warning:', err);
     }).catch(() => {
-      console.warn('Environment validation warning:', err);
+      // Silent fallback - should never happen
     });
   }
   // Re-throw in production to prevent app from starting with invalid config
@@ -51,6 +48,13 @@ try {
 // Must be called before any other code runs
 try {
   setupGlobalErrorHandlers();
+
+  // Set up enhanced error reporting and monitoring
+  import("@/lib/monitoring/errorReporting").then(({ setupGlobalErrorReporting }) => {
+    setupGlobalErrorReporting();
+  }).catch(() => {
+    // Silent fallback if enhanced monitoring fails
+  });
 } catch (err) {
   // Silently fail if error handler setup fails (shouldn't happen)
   // Only log in dev to avoid console noise
@@ -58,8 +62,7 @@ try {
     import("@/lib/production-logger").then(({ prodConsole }) => {
       prodConsole.warn('Failed to setup global error handlers:', err);
     }).catch(() => {
-      // Fallback if logger fails
-      console.warn('Failed to setup global error handlers:', err);
+      // Silent fallback - should never happen
     });
   }
 }
@@ -98,7 +101,15 @@ if (import.meta.env.PROD || import.meta.env.VITE_ENABLE_WEB_VITALS === 'true') {
 if ("serviceWorker" in navigator) {
   const pwaEnabled = import.meta.env.VITE_ENABLE_PWA === 'true';
   const host = window.location.hostname;
-  const isDevEnvironment = /localhost|127\.0\.0\.1/.test(host) || import.meta.env.DEV;
+  // Allow service worker in test environment (detected via URL parameter or localStorage flag)
+  const urlParams = new URLSearchParams(window.location.search);
+  const isTestEnvironment = urlParams.get('playwright') === 'true' ||
+                            urlParams.get('test') === 'true' ||
+                            localStorage.getItem('sw:test-mode') === 'true';
+  // Only disable in dev if PWA is explicitly enabled and not in test mode
+  const isDevEnvironment = (/localhost|127\.0\.0\.1/.test(host) || import.meta.env.DEV) &&
+                           !isTestEnvironment &&
+                           !pwaEnabled;
 
   // Emergency kill switch via URL parameter or localStorage
   const params = new URLSearchParams(window.location.search);
@@ -110,25 +121,27 @@ if ("serviceWorker" in navigator) {
   if (pwaEnabled && !isDevEnvironment && !killSwitch) {
     window.addEventListener("load", () => {
       navigator.serviceWorker
-        .register("/sw.js")
+        .register("/sw.js", { scope: '/' })
         .then((registration) => {
-          // Don't auto-reload - let UpdateNotification component handle it
-          // registration.onupdatefound = () => {
-          //   const installingWorker = registration.installing;
-          //   if (installingWorker) {
-          //     installingWorker.onstatechange = () => {
-          //       if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
-          //         // New content is available, prompt user to refresh.
-          //         // For now, we'll auto-reload for simplicity.
-          //         window.location.reload();
-          //       }
-          //     };
-          //   }
-          // };
+          // Log registration success for debugging (especially in test environment)
+          if (isTestEnvironment || import.meta.env.DEV) {
+            console.log('[SW] Service Worker registered successfully:', registration.scope);
+          }
+
+          // Wait for service worker to be ready
+          return navigator.serviceWorker.ready;
+        })
+        .then((registration) => {
+          if (isTestEnvironment || import.meta.env.DEV) {
+            console.log('[SW] Service Worker ready:', registration.active?.state);
+          }
         })
         .catch((error) => {
+          // Enhanced error logging for debugging (especially in test environment)
+          if (isTestEnvironment || import.meta.env.DEV) {
+            console.error('[SW] Service Worker registration failed:', error);
+          }
           // Use production logger for service worker errors
-          // Silently handle in production to avoid console noise
           import("@/lib/production-logger").then(({ prodConsole }) => {
             prodConsole.error("Service Worker registration failed:", error);
           }).catch(() => {

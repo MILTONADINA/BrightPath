@@ -104,6 +104,33 @@ export function MpesaIntegrationCard() {
     await saveMutation.mutateAsync({ ...formData, is_enabled: enabled });
   };
 
+  // Test connection mutation
+  const testMutation = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke("test-mpesa-connection", {
+        body: {
+          shortcode: formData.shortcode,
+          consumer_key: formData.consumer_key,
+          consumer_secret: formData.consumer_secret,
+          is_sandbox: formData.is_sandbox,
+        },
+      });
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      if (data?.success) {
+        toast.success("M-Pesa connection test successful!");
+      } else {
+        toast.error(data?.error || "Connection test failed");
+      }
+    },
+    onError: (error: Error) => {
+      toast.error(`Connection test failed: ${error.message}`);
+    },
+  });
+
   const handleSave = () => {
     try {
       mpesaConfigSchema.parse(formData);
@@ -113,6 +140,19 @@ export function MpesaIntegrationCard() {
         toast.error(error.errors[0].message);
       } else {
         toast.error("Invalid configuration");
+      }
+    }
+  };
+
+  const handleTest = () => {
+    try {
+      mpesaConfigSchema.parse(formData);
+      testMutation.mutate();
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        toast.error(error.errors[0].message);
+      } else {
+        toast.error("Please fill in all required fields");
       }
     }
   };
@@ -230,20 +270,37 @@ export function MpesaIntegrationCard() {
               </div>
             </div>
 
-            <Button
-              className="w-full"
-              onClick={handleSave}
-              disabled={saveMutation.isPending || !isConfigured}
-            >
-              {saveMutation.isPending ? (
-                <>
-                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                "Save Configuration"
-              )}
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={handleTest}
+                disabled={testMutation.isPending || !isConfigured}
+              >
+                {testMutation.isPending ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                    Testing...
+                  </>
+                ) : (
+                  "Test Connection"
+                )}
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={handleSave}
+                disabled={saveMutation.isPending || !isConfigured}
+              >
+                {saveMutation.isPending ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  "Save Configuration"
+                )}
+              </Button>
+            </div>
 
             <div className="rounded-lg bg-muted p-4 text-sm">
               <p className="font-medium mb-2">Features:</p>

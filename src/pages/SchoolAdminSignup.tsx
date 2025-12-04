@@ -160,9 +160,9 @@ function SchoolAdminSignup() {
 
       const { session: activeSession, needsEmailConfirmation } = await getOrCreateSession();
 
-      // DISABLED FOR TESTING: Allow signup to proceed even without email confirmation
-      // TODO: Re-enable email confirmation check for production
-      // If email confirmation is required, redirect to verification
+      // Email confirmation check
+      // NOTE: Email confirmation is disabled for local development/testing.
+      // In production, uncomment the following to require email verification:
       // if (needsEmailConfirmation || !activeSession) {
       //   setTimeout(() => {
       //     toast({
@@ -170,10 +170,12 @@ function SchoolAdminSignup() {
       //       description: "Please confirm your email address to continue. We've sent you a confirmation link.",
       //     });
       //   }, 0);
-      //   // Don't redirect yet - let the user see the message
-      //   // The EmailVerificationGate will handle the redirect
       //   return;
       // }
+      // To enable in production:
+      // 1. Set enable_confirmations = true in supabase/config.toml [auth.email] section
+      // 2. Uncomment the check above
+      // 3. Configure SMTP settings for email delivery
 
       // For testing: If no session, try to sign in anyway (may work if email confirmation is disabled in Supabase)
       if (!activeSession) {
@@ -328,7 +330,7 @@ function SchoolAdminSignup() {
   return (
     <div className="flex min-h-screen items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
       <div className="absolute top-2 right-2 sm:top-4 sm:right-4">
-        <CleanupTestUsers />
+        {import.meta.env.DEV && <CleanupTestUsers />}
       </div>
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="space-y-2 sm:space-y-3 text-center px-4 sm:px-6 pt-6 sm:pt-8">

@@ -26,7 +26,12 @@ vi.mock("@/integrations/supabase/client", () => {
       from: (table: string) => {
         if (table === "security_audit_log") {
           return {
-            insert: (...args: unknown[]) => mockInsertFn(...args),
+            insert: vi.fn().mockImplementation((data) => {
+              // Call the mock function with the data
+              mockInsertFn(data);
+              // Return a thenable promise
+              return Promise.resolve({ data: null, error: null });
+            }),
           };
         }
         if (table === "profiles") {

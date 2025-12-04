@@ -181,8 +181,12 @@ export function initializeAppConfig(rawConfig: Partial<AppConfig> = {}): AppConf
     activeConfig = Object.freeze(config);
     return activeConfig;
   } catch (error) {
-    // Use synchronous console for config errors to avoid async issues
-    console.error('[Config] Configuration validation failed:', error);
+    // Use production logger for config errors
+    import("@/lib/production-logger").then(({ prodConsole }) => {
+      prodConsole.error('[Config] Configuration validation failed:', error);
+    }).catch(() => {
+      // Silent fallback - should never happen
+    });
     return defaultConfig;
   }
 }
@@ -206,8 +210,12 @@ export function updateAppConfig(updates: Partial<AppConfig>): AppConfig {
     activeConfig = configSchema.parse(mergedConfig);
     return activeConfig;
   } catch (error) {
-    // Use synchronous console for config errors to avoid async issues
-    console.error('[Config] Configuration update validation failed:', error);
+    // Use production logger for config errors
+    import("@/lib/production-logger").then(({ prodConsole }) => {
+      prodConsole.error('[Config] Configuration update validation failed:', error);
+    }).catch(() => {
+      // Silent fallback - should never happen
+    });
     // Return current config unchanged on validation failure
     return activeConfig;
   }

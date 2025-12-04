@@ -25,6 +25,7 @@ import { PaymentCard } from "./PaymentCard";
 import { useGenerateReceiptPDF } from "@/hooks/useFees";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import type { PaymentWithInvoiceRelations } from "@/types/database";
 
 interface PaymentsTableProps {
   searchQuery: string;
@@ -35,7 +36,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
   const { toast } = useToast();
   const { profile } = useAuth();
   const generateReceiptPDF = useGenerateReceiptPDF();
-  const [selectedPayment, setSelectedPayment] = useState<any>(null);
+  const [selectedPayment, setSelectedPayment] = useState<PaymentWithInvoiceRelations | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
   const { data: payments, isLoading } = useQuery({
     queryKey: ["payments", searchQuery, profile?.tenant_id],
@@ -224,13 +225,13 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
           <Table role="table" aria-label="Payments list">
             <TableHeader>
           <TableRow>
-            <TableHead>Payment Date</TableHead>
-            <TableHead>Student</TableHead>
-            <TableHead>Invoice #</TableHead>
-            <TableHead>Amount</TableHead>
-            <TableHead>Method</TableHead>
-            <TableHead>Reference</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead scope="col">Payment Date</TableHead>
+            <TableHead scope="col">Student</TableHead>
+            <TableHead scope="col">Invoice #</TableHead>
+            <TableHead scope="col">Amount</TableHead>
+            <TableHead scope="col">Method</TableHead>
+            <TableHead scope="col">Reference</TableHead>
+            <TableHead scope="col" className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

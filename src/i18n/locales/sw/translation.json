@@ -14,7 +14,153 @@
     "search": "Tafuta",
     "loading": "Inapakia...",
     "error": "Kosa limetokea",
-    "success": "Imefanikiwa"
+    "success": "Imefanikiwa",
+    "close": "Funga",
+    "back": "Rudi",
+    "next": "Ifuatayo",
+    "previous": "Iliyotangulia",
+    "continue": "Endelea",
+    "finish": "Maliza",
+    "retry": "Jaribu tena",
+    "refresh": "Onyesha upya",
+    "download": "Pakua",
+    "upload": "Pakia",
+    "export": "Hamisha",
+    "import": "Ingiza",
+    "view": "Angalia",
+    "create": "Unda",
+    "update": "Sasisha",
+    "confirm": "Thibitisha",
+    "yes": "Ndiyo",
+    "no": "Hapana",
+    "ok": "Sawa",
+    "apply": "Tumia",
+    "reset": "Weka upya",
+    "filter": "Chuja",
+    "sort": "Panga",
+    "select": "Chagua",
+    "all": "Zote",
+    "none": "Hakuna",
+    "actions": "Vitendo",
+    "status": "Hali",
+    "date": "Tarehe",
+    "time": "Muda",
+    "name": "Jina",
+    "description": "Maelezo",
+    "amount": "Kiasi",
+    "total": "Jumla",
+    "balance": "Salio",
+    "paid": "Imelipwa",
+    "pending": "Inasubiri",
+    "completed": "Imekamilika",
+    "failed": "Imeshindwa",
+    "active": "Inaendelea",
+    "inactive": "Haijaendelea",
+    "enabled": "Imeamilishwa",
+    "disabled": "Imezimwa"
+  },
+  "errors": {
+    "title": "Kosa",
+    "generic": "Kitu kimeshindwa",
+    "genericMessage": "Tumekutana na kosa lisilotarajiwa. Tafadhali jaribu tena, au wasiliana na msaada ikiwa tatizo linaendelea.",
+    "auth": {
+      "incorrectCredentials": "Barua pepe au nenosiri si sahihi",
+      "incorrectCredentialsMessage": "Barua pepe au nenosiri uliyoingiza si sahihi. Tafadhali jaribu tena.",
+      "accountLocked": "Akaunti imefungwa kwa muda",
+      "accountLockedMessage": "Akaunti yako imefungwa kwa muda kwa sababu za usalama. Tafadhali jaribu tena baada ya dakika 15 au wasiliana na msaada ikiwa unahitaji usaidizi wa haraka.",
+      "emailExists": "Barua pepe tayari imesajiliwa",
+      "emailExistsMessage": "Barua pepe hii tayari imesajiliwa. Jaribu kuingia badala yake, au tumia anwani nyingine ya barua pepe.",
+      "sessionExpired": "Kipindi kimeisha",
+      "sessionExpiredMessage": "Kipindi chako kimeisha kwa sababu za usalama. Tafadhali ingia tena ili kuendelea."
+    },
+    "network": {
+      "connectionProblem": "Tatizo la muunganisho",
+      "connectionProblemMessage": "Hatukuweza kuunganisha na seva zetu. Tafadhali angalia muunganisho wako wa intaneti na jaribu tena.",
+      "offline": "Huna muunganisho wa intaneti",
+      "offlineMessage": "Huna muunganisho wa intaneti. Tafadhali angalia muunganisho wako wa intaneti na jaribu tena.",
+      "timeout": "Ombi limesubiri muda mrefu",
+      "timeoutMessage": "Ombi limesubiri muda mrefu kukamilika. Hii inaweza kutokana na muunganisho wa polepole au mzigo wa seva. Tafadhali jaribu tena."
+    },
+    "payment": {
+      "timeout": "Malipo yamesubiri muda mrefu",
+      "timeoutMessage": "Ombi lako la malipo limesubiri muda mrefu. Tafadhali angalia simu yako kwa ombi la malipo, au jaribu tena. Ikiwa ulilipwa, wasiliana na msaada na nambari yako ya muamala.",
+      "insufficientFunds": "Fedha hazitoshi",
+      "insufficientFundsMessage": "Malipo yameshindwa kwa sababu hakuna fedha za kutosha katika akaunti yako. Tafadhali ongeza fedha na jaribu tena.",
+      "serviceUnavailable": "Huduma ya malipo haipatikani",
+      "serviceUnavailableMessage": "Mfumo wetu wa malipo haupatikani kwa muda. Tafadhali jaribu tena baada ya dakika chache, au lipa moja kwa moja ofisini kwa shule. Tunasikitika kwa usumbufu.",
+      "notConfigured": "Njia ya malipo haijasanidiwa",
+      "notConfiguredMessage": "Njia hii ya malipo bado haijasanidiwa. Tafadhali wasiliana na msimamizi wa shule yako."
+    },
+    "quota": {
+      "limitReached": "Kikomo kimefikwa",
+      "limitReachedMessage": "Umefikia kikomo cha mpango wako kwa {{feature}}. Boresha mpango wako ili kuendelea, au subiri hadi kikomo chako kipya.",
+      "smsLimit": "Kikomo cha SMS kimefikwa",
+      "smsLimitMessage": "Umetumia ujumbe wako wote wa SMS wa kila mwezi. Boresha mpango wako kwa SMS zisizo na kikomo, au tumia barua pepe badala yake (hazina kikomo kwenye mpango wako)."
+    },
+    "file": {
+      "tooLarge": "Faili ni kubwa sana",
+      "tooLargeMessage": "Faili yako ni kubwa sana. Tafadhali gawanya data yako katika faili ndogo zaidi na ingiza kwa makundi, au boresha mpango wako kwa msaada wa faili kubwa zaidi.",
+      "invalidFormat": "Muundo wa faili si sahihi",
+      "invalidFormatMessage": "Muundo wa faili hausaidiiwi. Tafadhali tumia kiolezo chetu au hakikisha faili yako inalingana na muundo unaohitajika.",
+      "uploadTimeout": "Upakiaji wa faili umesubiri muda mrefu",
+      "uploadTimeoutMessage": "Upakiaji wako wa faili umesubiri muda mrefu. Faili inaweza kuwa kubwa sana, au muunganisho wako ni wa polepole. Tafadhali jaribu faili ndogo zaidi au angalia muunganisho wako wa intaneti."
+    },
+    "data": {
+      "notFound": "Kipengele hakijapatikana",
+      "notFoundMessage": "Hatukuweza kupata unachotafuta. Kinaweza kuwa kimeondolewa au huwezi kuwa na ufikiaji wake.",
+      "invoiceNotFound": "Ankara haijapatikana",
+      "invoiceNotFoundMessage": "Hatukuweza kupata ankara hii. Inaweza kuwa imefutwa au imebatilishwa. Tafadhali wasiliana na ofisi ya fedha kwa msaada.",
+      "studentNotFound": "Mwanafunzi hajapatikana",
+      "studentNotFoundMessage": "Hatukuweza kupata mwanafunzi huyu. Anaweza kuwa amehifadhiwa au kuhamishwa. Tafadhali wasiliana na ofisi ya utawala.",
+      "duplicate": "Ingizo la mara mbili",
+      "duplicateMessage": "Kipengele hiki tayari kipo katika mfumo. Tafadhali angalia rekodi zako au wasiliana na msaada ikiwa unaamini hii ni kosa.",
+      "cannotDelete": "Huwezi kufuta kipengele hiki",
+      "cannotDeleteMessage": "Kipengele hiki hakiwezi kuondolewa kwa sababu kinatumika mahali pengine katika mfumo. Tafadhali ondoa marejeo yote kwanza."
+    },
+    "permission": {
+      "accessDenied": "Ufikiaji umekataliwa",
+      "accessDeniedMessage": "Huna ruhusa ya kufanya kitendo hiki. Ikiwa unaamini hii ni kosa, tafadhali wasiliana na msimamizi wako."
+    },
+    "server": {
+      "unavailable": "Huduma haipatikani kwa muda",
+      "unavailableMessage": "Kitu kimeshindwa upande wetu. Tunafanya kazi kuirekebisha. Tafadhali jaribu tena baada ya dakika chache.",
+      "maintenance": "Matengenezo yaliyopangwa",
+      "maintenanceMessage": "Mfumo unafanyiwa matengenezo yaliyopangwa. Baadhi ya huduma zinaweza kutokuwa zinapatikana kwa muda. Tunatarajia kurudi hivi karibuni."
+    },
+    "rateLimit": {
+      "tooManyRequests": "Maombi mengi sana",
+      "tooManyRequestsMessage": "Umefanya maombi mengi sana. Tafadhali subiri {{time}} kabla ya kujaribu tena."
+    },
+    "storage": {
+      "limitReached": "Kikomo cha uhifadhi kimefikwa",
+      "limitReachedMessage": "Umefikia kikomo chako cha uhifadhi. Tafadhali futa baadhi ya faili au boresha mpango wako ili kuendelea kupakia."
+    }
+  },
+  "validation": {
+    "required": "Sehemu hii inahitajika",
+    "email": "Tafadhali ingiza anwani halali ya barua pepe",
+    "minLength": "Lazima iwe angalau herufi {{min}}",
+    "maxLength": "Lazima isizidi herufi {{max}}",
+    "min": "Lazima iwe angalau {{min}}",
+    "max": "Lazima isizidi {{max}}",
+    "pattern": "Muundo si sahihi",
+    "number": "Lazima iwe nambari",
+    "integer": "Lazima iwe nambari nzima",
+    "positive": "Lazima iwe nambari chanya",
+    "phone": "Tafadhali ingiza nambari halali ya simu",
+    "date": "Tafadhali ingiza tarehe halali",
+    "dateRange": "Tarehe ya mwisho lazima iwe baada ya tarehe ya mwanzo",
+    "url": "Tafadhali ingiza URL halali",
+    "password": {
+      "minLength": "Nenosiri lazima liwe angalau herufi 8",
+      "weak": "Nenosiri ni dhaifu sana. Tumia mchanganyiko wa herufi, nambari, na alama.",
+      "mismatch": "Nenosiri hazifanani"
+    },
+    "file": {
+      "required": "Tafadhali chagua faili",
+      "type": "Aina ya faili si sahihi. Aina zinaruhusiwa: {{types}}",
+      "size": "Ukubwa wa faili lazima uwe chini ya {{maxSize}}"
+    }
   },
   "dashboard": {
     "title": "Dashibodi",
@@ -24,7 +170,9 @@
     "classes": "Madarasa",
     "attendance": "Mahudhurio",
     "grades": "Alama",
-    "fees": "Ada"
+    "fees": "Ada",
+    "recentActivity": "Shughuli za Hivi Karibuni",
+    "quickActions": "Vitendo vya Haraka"
   },
   "auth": {
     "welcomeBack": "Karibu tena",
@@ -33,7 +181,11 @@
     "noAccount": "Hauna akaunti?",
     "haveAccount": "Una akaunti tayari?",
     "signInWith": "Ingia na {{provider}}",
-    "orContinueWith": "Au endelea na"
+    "orContinueWith": "Au endelea na",
+    "resetPassword": "Weka Upya Nenosiri",
+    "resetPasswordMessage": "Ingiza anwani yako ya barua pepe na tutakutumia kiungo cha kuweka upya nenosiri lako.",
+    "passwordResetSent": "Barua pepe ya kuweka upya nenosiri imetumwa",
+    "passwordResetSentMessage": "Angalia barua pepe yako kwa maelekezo ya kuweka upya nenosiri lako."
   },
   "students": {
     "title": "Wanafunzi",
@@ -45,7 +197,11 @@
     "dateOfBirth": "Tarehe ya Kuzaliwa",
     "guardian": "Mlezi",
     "class": "Darasa",
-    "status": "Hali"
+    "status": "Hali",
+    "enrolled": "Amesajiliwa",
+    "graduated": "Amehitimu",
+    "transferred": "Amehamishwa",
+    "archived": "Amehifadhiwa"
   },
   "fees": {
     "title": "Ada",
@@ -55,7 +211,26 @@
     "totalAmount": "Jumla",
     "paidAmount": "Kiasi Kilicholipwa",
     "dueDate": "Tarehe ya Mwisho",
-    "paymentHistory": "Historia ya Malipo"
+    "paymentHistory": "Historia ya Malipo",
+    "payNow": "Lipa Sasa",
+    "recordPayment": "Rekodi Malipo",
+    "generateReceipt": "Tengeneza Risiti",
+    "sendReceipt": "Tuma Risiti",
+    "paymentMethods": {
+      "mpesa": "M-Pesa",
+      "airtel": "Airtel Money",
+      "mtn": "MTN Mobile Money",
+      "stripe": "Malipo ya Kadi",
+      "bank": "Hamisho ya Benki",
+      "cash": "Pesa Taslimu",
+      "cheque": "Cheki"
+    },
+    "paymentStatus": {
+      "pending": "Inasubiri",
+      "completed": "Imekamilika",
+      "failed": "Imeshindwa",
+      "refunded": "Imerudishwa"
+    }
   },
   "grades": {
     "title": "Alama",
@@ -65,7 +240,22 @@
     "term": "Muhula",
     "subject": "Somo",
     "meanScore": "Wastani",
-    "reportCard": "Ripoti"
+    "reportCard": "Ripoti",
+    "enterGrades": "Ingiza Alama",
+    "submitGrades": "Wasilisha Alama",
+    "verifyGrades": "Thibitisha Alama"
+  },
+  "attendance": {
+    "title": "Mahudhurio",
+    "markAttendance": "Weka Alama ya Mahudhurio",
+    "present": "Ameshiriki",
+    "absent": "Hajashiriki",
+    "late": "Amechelewa",
+    "excused": "Amepewa Ruhusa",
+    "attendanceRate": "Kiwango cha Mahudhurio",
+    "totalDays": "Siku Zote",
+    "daysPresent": "Siku za Kushiriki",
+    "daysAbsent": "Siku za Kutoshiriki"
   },
   "settings": {
     "title": "Mipangilio",
@@ -74,6 +264,53 @@
     "language": "Lugha",
     "theme": "Mandhari",
     "notifications": "Arifa",
-    "security": "Usalama"
+    "security": "Usalama",
+    "integrations": "Muunganisho",
+    "billing": "Billing"
+  },
+  "offline": {
+    "title": "Huna Muunganisho wa Intaneti",
+    "message": "Inaonekana umepoteza muunganisho wako. Tafadhali uangalie na ujaribu tena.",
+    "syncing": "Inaunganisha...",
+    "synced": "Imeunganishwa",
+    "pendingChanges": "Mabadiliko yanayosubiri",
+    "operations": "shughuli",
+    "syncNow": "Unganisha Sasa",
+    "retryFailed": "Jaribu Tena Zilizoshindwa",
+    "clearQueue": "Futa Orodha",
+    "savedOffline": "Imehifadhiwa nje ya mtandao",
+    "savedOfflineMessage": "Mabadiliko haya yataunganishwa unapokuwa na muunganisho wa intaneti"
+  },
+  "payments": {
+    "initiate": "Anzisha Malipo",
+    "processing": "Inachakata...",
+    "waiting": "Inasubiri uthibitisho...",
+    "success": "Malipo yamefanikiwa!",
+    "successMessage": "Malipo yako yamechakatwa kwa mafanikio.",
+    "failed": "Malipo yameshindwa",
+    "failedMessage": "Malipo hayawezi kuchakatwa. Tafadhali jaribu tena au tumia njia nyingine ya malipo.",
+    "phoneRequired": "Nambari ya simu inahitajika",
+    "enterPhone": "Ingiza nambari yako ya simu",
+    "checkPhone": "Tafadhali angalia simu yako kwa ombi la malipo"
+  },
+  "onboarding": {
+    "welcome": "Karibu kwenye SchoolHub",
+    "getStarted": "Anza",
+    "chooseType": "Chagua aina ya shirika lako",
+    "standalone": "Shule ya Kujitegemea",
+    "group": "Kundi/Network",
+    "skip": "Ruka",
+    "next": "Ifuatayo",
+    "back": "Rudi",
+    "complete": "Maliza Usanidi"
+  },
+  "success": {
+    "saved": "Imehifadhiwa kwa mafanikio",
+    "created": "Imeundwa kwa mafanikio",
+    "updated": "Imesasishwa kwa mafanikio",
+    "deleted": "Imefutwa kwa mafanikio",
+    "sent": "Imetumwa kwa mafanikio",
+    "uploaded": "Imepakiwa kwa mafanikio",
+    "imported": "Imeingizwa kwa mafanikio"
   }
 }

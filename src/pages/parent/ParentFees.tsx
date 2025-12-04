@@ -28,6 +28,7 @@ import {
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import { AirtelMoneyPaymentDialog } from "@/components/fees/AirtelMoneyPaymentDialog";
 import { MTNMobileMoneyPaymentDialog } from "@/components/fees/MTNMobileMoneyPaymentDialog";
+import { StripePaymentDialog } from "@/components/fees/StripePaymentDialog";
 import { ManualPaymentDialog } from "@/components/fees/ManualPaymentDialog";
 import { BankTransferDialog } from "@/components/fees/BankTransferDialog";
 import { PaymentHistoryTimeline } from "@/components/fees/PaymentHistoryTimeline";
@@ -472,66 +473,12 @@ export default function ParentFees() {
 
       {/* Stripe Payment Dialog */}
       {selectedInvoice && (
-        <Dialog open={stripeDialogOpen} onOpenChange={setStripeDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Stripe Payment</DialogTitle>
-              <DialogDescription>
-                Pay invoice {selectedInvoice.invoice_number} using a credit or debit card
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">
-                  Amount: <span className="font-semibold">{formatCurrency(selectedInvoice.balance, profile?.currency || "KES")}</span>
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Stripe payment integration is being configured. Please use M-Pesa or manual payment for now.
-                </p>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setStripeDialogOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                onClick={async () => {
-                  try {
-                    // Create Stripe Checkout Session
-                    const { data, error } = await supabase.functions.invoke("create-stripe-checkout-session", {
-                      body: {
-                        invoiceId: selectedInvoice.id,
-                        invoiceNumber: selectedInvoice.invoice_number,
-                        amount: selectedInvoice.balance,
-                        currency: (profile?.currency || "KES").toLowerCase(),
-                        email: profile?.email,
-                        studentName: selectedInvoice.students?.profiles?.full_name || "Student",
-                      },
-                    });
-
-                    if (error) {
-                      toast.error(`Failed to initiate payment: ${error.message || "Stripe is not configured"}`);
-                      return;
-                    }
-
-                    if (!data?.checkoutUrl) {
-                      toast.error("Stripe payment is not configured. Please use another payment method.");
-                      return;
-                    }
-
-                    // Redirect to Stripe Checkout
-                    window.location.href = data.checkoutUrl;
-                  } catch (err: unknown) {
-                    const errorMessage = err instanceof Error ? err.message : String(err);
-                    toast.error(`Failed to initiate payment: ${errorMessage}`);
-                  }
-                }}
-              >
-                Continue to Payment
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <StripePaymentDialog
+          open={stripeDialogOpen}
+          onOpenChange={setStripeDialogOpen}
+          invoice={selectedInvoice}
+          balance={selectedInvoice.balance}
+        />
       )}
     </div>
   );

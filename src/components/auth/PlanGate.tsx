@@ -1,20 +1,24 @@
 import { useEntitlements } from "@/hooks/useEntitlements";
-import { ReactNode } from "react";
+import { useFeatureAccess } from "@/hooks/usePlanGating";
+import { getFeature } from "@/lib/features/featureRegistry";
+import { ReactNode, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Lock, TrendingUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 interface PlanGateProps {
-  /** The plan required to view the content. */
-  plan: "free" | "pro" | "premium";
-  /** The content to render if the user has the required plan. */
+  /** The feature key required to view the content (preferred). */
+  featureKey?: string;
+  /** The plan required to view the content (legacy, use featureKey instead). */
+  plan?: "free" | "pro" | "premium";
+  /** The content to render if the user has the required feature/plan. */
   children: ReactNode;
-  /** An optional fallback component to render if the user does not have the plan. */
+  /** An optional fallback component to render if the user does not have access. */
   fallback?: ReactNode;
-  /** Feature name for the upgrade prompt (optional) */
+  /** Feature name for the upgrade prompt (optional, auto-detected from featureKey if not provided) */
   featureName?: string;
-  /** Feature description for the upgrade prompt (optional) */
+  /** Feature description for the upgrade prompt (optional, auto-detected from featureKey if not provided) */
   featureDescription?: string;
 }
 
@@ -25,10 +29,12 @@ const PLAN_NAMES: Record<"free" | "pro" | "premium", string> = {
 };
 
 /**
- * A component that conditionally renders its children based on the user's current subscription plan.
- * Shows a user-friendly upgrade prompt if the plan requirement is not met.
+ * A component that conditionally renders its children based on feature access or plan.
+ * Shows a user-friendly upgrade prompt if access is not available.
+ * Prefer using featureKey over plan for more granular control.
  */
 export function PlanGate({
+  featureKey,
   plan,
   children,
   fallback,
@@ -36,9 +42,26 @@ export function PlanGate({
   featureDescription
 }: PlanGateProps) {
   const { hasPlan, planCatalog } = useEntitlements();
+  // Always call hook - pass empty string if featureKey is not provided (hook should handle this safely)
+  const { hasAccess: hasFeatureAccess } = useFeatureAccess(featureKey || "");
   const navigate = useNavigate();
 
-  if (hasPlan(plan)) {
+  // Get feature metadata if featureKey is provided
+  const feature = useMemo(() => {
+    if (featureKey) {
+      return getFeature(featureKey);
+    }
+    return null;
+  }, [featureKey]);
+
+  // Check access: feature-based (preferred) or plan-based (legacy)
+  const hasAccess = featureKey
+    ? hasFeatureAccess
+    : plan
+      ? hasPlan(plan)
+      : true; // If neither provided, allow access (backward compatibility)
+
+  if (hasAccess) {
     return <>{children}</>;
   }
 
@@ -47,10 +70,19 @@ export function PlanGate({
     return <>{fallback}</>;
   }
 
-  // Default upgrade prompt matching spec
-  const planName = PLAN_NAMES[plan];
-  const displayName = featureName || "This feature";
-  const displayDescription = featureDescription || `Get access to powerful tools and capabilities for your school.`;
+  // Determine display name and description
+  const displayName = featureName || feature?.label || "This feature";
+  const displayDescription = featureDescription || feature?.description || `Get access to powerful tools and capabilities for your school.`;
+
+  // Determine required plan name
+  let planName = "a higher tier";
+  if (plan) {
+    planName = PLAN_NAMES[plan];
+  } else if (feature) {
+    // Try to determine plan from feature registry or plan matrix
+    // For now, use a generic message
+    planName = "a higher tier";
+  }
 
   return (
     <Card className="border-dashed">

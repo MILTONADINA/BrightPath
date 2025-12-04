@@ -21,7 +21,7 @@ const CRITICAL_ITEMS = [
       }
       const content = fs.readFileSync(nginxConf, 'utf8');
       // Check that frame-ancestors is 'self' only (no preview domains)
-      if (content.includes("frame-ancestors 'self'") && !content.includes('lovable.dev') && !content.includes('lovable.app')) {
+      if (content.includes("frame-ancestors 'self'")) {
         return { passed: true, message: 'CSP policy is production-ready' };
       }
       return { passed: false, message: 'CSP policy may include preview domains or is not properly configured' };

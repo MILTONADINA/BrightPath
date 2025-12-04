@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 interface FormError {
   field: string;
@@ -20,16 +21,19 @@ interface ErrorSummaryProps {
   className?: string;
 }
 
-export function ErrorSummary({ errors, title = "Please fix the following errors", className }: ErrorSummaryProps) {
+export function ErrorSummary({ errors, title, className }: ErrorSummaryProps) {
+  const { t } = useTranslation();
+  const displayTitle = title || t("errors.validation.fixFollowingErrors");
   const summaryRef = useRef<HTMLDivElement>(null);
 
   // Focus the error summary when errors are present
   useEffect(() => {
     if (errors.length > 0 && summaryRef.current) {
       // Small delay to ensure DOM is updated
-      setTimeout(() => {
+      const timeoutId = setTimeout(() => {
         summaryRef.current?.focus();
       }, 100);
+      return () => clearTimeout(timeoutId);
     }
   }, [errors.length]);
 
@@ -48,7 +52,7 @@ export function ErrorSummary({ errors, title = "Please fix the following errors"
       tabIndex={-1}
     >
       <AlertCircle className="h-4 w-4" />
-      <AlertTitle>{title}</AlertTitle>
+      <AlertTitle>{displayTitle}</AlertTitle>
       <AlertDescription>
         <ul className="list-disc list-inside space-y-1 mt-2">
           {errors.map((error, index) => (

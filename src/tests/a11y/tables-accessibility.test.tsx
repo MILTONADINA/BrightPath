@@ -5,7 +5,8 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import { axe, toHaveNoViolations } from 'jest-axe';
+import { toHaveNoViolations } from 'jest-axe';
+import { axe } from './axe-helper';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
@@ -50,6 +51,7 @@ const renderWithProviders = (component: React.ReactElement) => {
   );
 };
 
+// Run sequentially to avoid axe concurrency issues
 describe('Table Components Accessibility Tests', () => {
   describe('StudentsTable component', () => {
     it('should have accessible table structure', async () => {

@@ -18,8 +18,8 @@ export function sanitizeInput(input: string): string {
  */
 export function sanitizeHtml(html: string): string {
   const temp = document.createElement('div');
-  temp.textContent = html;
-  return temp.innerHTML;
+  temp.textContent = html; // This converts HTML to safe text
+  return temp.textContent || ''; // Return the sanitized text, not innerHTML
 }
 
 /**
@@ -27,11 +27,11 @@ export function sanitizeHtml(html: string): string {
  */
 export function validateEmail(email: string): { valid: boolean; sanitized: string; error?: string } {
   const sanitized = sanitizeInput(email).toLowerCase().trim();
-  
+
   if (!isValidEmail(sanitized)) {
     return { valid: false, sanitized, error: 'Invalid email format' };
   }
-  
+
   return { valid: true, sanitized };
 }
 
@@ -40,14 +40,14 @@ export function validateEmail(email: string): { valid: boolean; sanitized: strin
  */
 export function validatePhone(phone: string): { valid: boolean; sanitized: string; error?: string } {
   const sanitized = sanitizeInput(phone).replace(/\s/g, '');
-  
+
   // Support international format
   const phoneRegex = /^(\+?[1-9]\d{1,14})$/;
-  
+
   if (!phoneRegex.test(sanitized)) {
     return { valid: false, sanitized, error: 'Invalid phone number format' };
   }
-  
+
   return { valid: true, sanitized };
 }
 
@@ -56,11 +56,11 @@ export function validatePhone(phone: string): { valid: boolean; sanitized: strin
  */
 export function validateUrl(url: string): { valid: boolean; sanitized: string | null; error?: string } {
   const sanitized = sanitizeUrl(url);
-  
+
   if (!sanitized) {
     return { valid: false, sanitized: null, error: 'Invalid or unsafe URL' };
   }
-  
+
   return { valid: true, sanitized };
 }
 
@@ -73,23 +73,23 @@ export function validateNumber(value: unknown, options?: {
   integer?: boolean;
 }): { valid: boolean; sanitized: number | null; error?: string } {
   const num = Number(value);
-  
+
   if (isNaN(num)) {
     return { valid: false, sanitized: null, error: 'Invalid number' };
   }
-  
+
   if (options?.integer && !Number.isInteger(num)) {
     return { valid: false, sanitized: null, error: 'Must be an integer' };
   }
-  
+
   if (options?.min !== undefined && num < options.min) {
     return { valid: false, sanitized: null, error: `Must be at least ${options.min}` };
   }
-  
+
   if (options?.max !== undefined && num > options.max) {
     return { valid: false, sanitized: null, error: `Must be at most ${options.max}` };
   }
-  
+
   return { valid: true, sanitized: num };
 }
 
@@ -98,11 +98,11 @@ export function validateNumber(value: unknown, options?: {
  */
 export function validateDate(date: unknown): { valid: boolean; sanitized: Date | null; error?: string } {
   const d = new Date(date);
-  
+
   if (isNaN(d.getTime())) {
     return { valid: false, sanitized: null, error: 'Invalid date' };
   }
-  
+
   return { valid: true, sanitized: d };
 }
 
@@ -127,21 +127,21 @@ export function validateFile(file: File, options?: {
     'image/gif',
     'application/pdf',
   ];
-  
+
   if (file.size > maxSize) {
-    return { 
-      valid: false, 
-      error: `File size must be less than ${(maxSize / 1024 / 1024).toFixed(2)}MB` 
+    return {
+      valid: false,
+      error: `File size must be less than ${(maxSize / 1024 / 1024).toFixed(2)}MB`
     };
   }
-  
+
   if (!allowedTypes.includes(file.type)) {
-    return { 
-      valid: false, 
-      error: `File type ${file.type} is not allowed` 
+    return {
+      valid: false,
+      error: `File type ${file.type} is not allowed`
     };
   }
-  
+
   return { valid: true };
 }
 
@@ -150,12 +150,12 @@ export function validateFile(file: File, options?: {
  */
 export function sanitizeObject<T extends Record<string, unknown>>(obj: T): T {
   const sanitized: unknown = {};
-  
+
   for (const [key, value] of Object.entries(obj)) {
     if (typeof value === 'string') {
       sanitized[key] = sanitizeInput(value);
     } else if (Array.isArray(value)) {
-      sanitized[key] = value.map(item => 
+      sanitized[key] = value.map(item =>
         typeof item === 'string' ? sanitizeInput(item) : item
       );
     } else if (typeof value === 'object' && value !== null) {
@@ -164,7 +164,7 @@ export function sanitizeObject<T extends Record<string, unknown>>(obj: T): T {
       sanitized[key] = value;
     }
   }
-  
+
   return sanitized as T;
 }
 

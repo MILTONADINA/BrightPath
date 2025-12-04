@@ -1,24 +1,57 @@
-# Documentation Index
+# Documentation
 
-This directory contains all project documentation organized by topic.
+This directory contains detailed technical documentation for BrightPath / SchoolHub Africa.
 
-## Core Documentation
+## Standard Documentation
 
-- **[Architecture](ARCHITECTURE.md)** - System architecture, design patterns, and technical decisions
-- **[Database Schema](DATABASE_SCHEMA.md)** - Complete database schema reference
-- **[Migrations](MIGRATIONS.md)** - Migration management, naming conventions, and best practices
+For standard open-source documentation, see the **root directory**:
+- [README.md](../README.md) - Project overview
+- [INSTALL.md](../INSTALL.md) - Installation guide
+- [CONFIG.md](../CONFIG.md) - Configuration guide
+- [ARCHITECTURE.md](../ARCHITECTURE.md) - System architecture overview
+- [API.md](../API.md) - API reference
+- [CONTRIBUTING.md](../CONTRIBUTING.md) - Contribution guidelines
+- [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) - Code of conduct
+- [SECURITY.md](../SECURITY.md) - Security policy
+- [CHANGELOG.md](../CHANGELOG.md) - Version history
+- [ROADMAP.md](../ROADMAP.md) - Product roadmap
+- [FAQ.md](../FAQ.md) - Frequently asked questions
+- [STYLEGUIDE.md](../STYLEGUIDE.md) - Code style guide
+- [TODO.md](../TODO.md) - Current tasks
+- [RELEASE_NOTES.md](../RELEASE_NOTES.md) - Release notes
 
-## Features & Modules
+## Technical Documentation
 
-- **[Route Protection](ROUTE_PROTECTION_PATTERN.md)** - Authentication and authorization patterns
+Detailed technical documentation is available in the [technical/](technical/) subdirectory:
 
-## Operations
+### Architecture
+- System design, frontend/backend architecture, database schema
+- Multi-tenancy, offline PWA, payments, RBAC
 
-- **[Deployment Checklist](operations/DEPLOYMENT_CHECKLIST.md)** - Production deployment guide
-- **[Monitoring Setup](operations/MONITORING_SETUP.md)** - Monitoring and observability
-- **[Incident Runbooks](operations/INCIDENT_RUNBOOKS.md)** - Incident response procedures
+### Setup & Deployment
+- Local setup, deployment guides, environment variables
+- Supabase troubleshooting
 
-## Security
+### Testing
+- Testing guides, test plans, verification checklists
+- Test user credentials
 
-- **[Security & Edge Functions](SECURITY_EDGE_FUNCTION_SECRETS.md)** - Security best practices and secrets management
+### Security & Operations
+- Security model, security testing
+- Monitoring and observability
 
+### Design & UX
+- Design system, UX guidelines
+
+### Development
+- Developer onboarding guide
+
+See [technical/README.md](technical/README.md) for complete index.
+
+## Archived Documentation
+
+Historical documentation and status reports are in [archive/](archive/) for reference only.
+
+---
+
+**Last Updated:** 2025-01-XX

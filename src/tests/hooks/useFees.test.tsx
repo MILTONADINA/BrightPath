@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { renderHook, waitFor, cleanup } from '@testing-library/react';
+import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useInvoices, useRecordPayment, useFeeStats } from '@/hooks/useFees';
 import { supabase } from '@/integrations/supabase/client';
@@ -8,6 +9,13 @@ import { supabase } from '@/integrations/supabase/client';
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: vi.fn(),
+    auth: {
+      getUser: vi.fn().mockResolvedValue({
+        data: { user: { id: 'user1' } },
+        error: null,
+      }),
+    },
+    rpc: vi.fn(),
     functions: {
       invoke: vi.fn(),
     },
@@ -28,16 +36,20 @@ describe('useFees Hooks', () => {
     vi.clearAllMocks();
     queryClient = new QueryClient({
       defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
+        queries: { retry: false, gcTime: 0 },
+        mutations: { retry: false, gcTime: 0 },
       },
     });
   });
 
+  afterEach(() => {
+    cleanup();
+    queryClient.clear();
+  });
 
-  const wrapper = ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  );
+  const wrapper = ({ children }: { children: React.ReactNode }) => {
+    return React.createElement(QueryClientProvider, { client: queryClient }, children);
+  };
 
   describe('useInvoices', () => {
     it('should fetch invoices successfully', async () => {
@@ -65,7 +77,12 @@ describe('useFees Hooks', () => {
       const mockSupabase = {
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({ data: mockInvoices, error: null }),
+        order: vi.fn().mockImplementation(() => {
+          const promise = Promise.resolve({ data: mockInvoices, error: null });
+          // Make it thenable
+          (promise as Promise<{ data: unknown; error: unknown }>).then = promise.then.bind(promise);
+          return promise;
+        }),
       };
 
       vi.mocked(supabase.from).mockReturnValue(mockSupabase as ReturnType<typeof supabase.from>);
@@ -74,7 +91,7 @@ describe('useFees Hooks', () => {
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false);
-      });
+      }, { timeout: 5000 });
 
       expect(result.current.data).toEqual(mockInvoices);
     });
@@ -88,6 +105,11 @@ describe('useFees Hooks', () => {
           error: { message: 'Database error' }
         }),
       };
+
+      // Make it a thenable promise
+      (mockSupabase.order as Promise<{ data: null; error: { message: string } }>).then = vi.fn((onResolve, onReject) => {
+        return Promise.resolve({ data: null, error: { message: 'Database error' } }).then(onResolve, onReject);
+      });
 
       vi.mocked(supabase.from).mockReturnValue(mockSupabase as ReturnType<typeof supabase.from>);
 
@@ -103,30 +125,57 @@ describe('useFees Hooks', () => {
 
   describe('useRecordPayment', () => {
     it('should record payment successfully', async () => {
-      // Mock payment insert chain
+      // Mock payment operations with full method chain
+      let paymentCallCount = 0;
       const mockPaymentInsert = {
-        insert: vi.fn().mockReturnThis(),
-        select: vi.fn().mockResolvedValue({
-          data: [{ id: 'payment1', tenant_id: 'tenant1' }],
-          error: null
+        // Support chaining: .select().eq().eq().maybeSingle()
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockImplementation(() => {
+          paymentCallCount++;
+          if (paymentCallCount === 1) {
+            // First call: no existing payment (idempotency check)
+            return Promise.resolve({ data: null, error: null });
+          } else {
+            // Later calls: return the created payment
+            return Promise.resolve({
+              data: { id: 'payment1', amount: 500, tenant_id: 'tenant1', status: 'completed', invoice_id: 'inv1' },
+              error: null
+            });
+          }
         }),
+        // Insert new payment with chaining
+        insert: vi.fn().mockReturnThis(),
+        // Delete for rollback
+        delete: vi.fn().mockReturnThis(),
       };
 
-      // Mock invoice - needs both select and update methods
-      let invoiceSelectCalled = false;
+      // Mock invoice operations with full method chain
+      let invoiceCallCount = 0;
       const mockInvoice = {
-        select: vi.fn().mockImplementation(() => {
-          invoiceSelectCalled = true;
-          return {
-            eq: vi.fn().mockReturnThis(),
-            single: vi.fn().mockResolvedValue({
-              data: { tenant_id: 'tenant1', paid_amount: 0, total_amount: 1000 },
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockImplementation(() => {
+          invoiceCallCount++;
+          if (invoiceCallCount === 1) {
+            // First call: get invoice for validation
+            return Promise.resolve({
+              data: {
+                id: 'inv1',
+                tenant_id: 'tenant1',
+                paid_amount: 0,
+                total_amount: 1000
+              },
               error: null
-            }),
-          };
+            });
+          }
+          return Promise.resolve({ data: null, error: null });
+        }),
+        single: vi.fn().mockResolvedValue({
+          data: { tenant_id: 'tenant1' },
+          error: null,
         }),
         update: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockResolvedValue({ error: null }),
       };
 
       // Mock receipt insert chain
@@ -198,7 +247,12 @@ describe('useFees Hooks', () => {
       const mockSupabase = {
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({ data: mockInvoices, error: null }),
+        order: vi.fn().mockImplementation(() => {
+          const promise = Promise.resolve({ data: mockInvoices, error: null });
+          // Make it thenable
+          (promise as Promise<{ data: unknown; error: unknown }>).then = promise.then.bind(promise);
+          return promise;
+        }),
       };
 
       vi.mocked(supabase.from).mockReturnValue(mockSupabase as ReturnType<typeof supabase.from>);
@@ -207,7 +261,7 @@ describe('useFees Hooks', () => {
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false);
-      });
+      }, { timeout: 5000 });
 
       // Total expected: 4500, Collected: 1500, Outstanding: 3000
       if (result.current.data) {

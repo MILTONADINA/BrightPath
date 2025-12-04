@@ -62,7 +62,13 @@ export function useUploadCourseMaterial() {
       file: File;
       metadata: Omit<CourseMaterial, "id" | "tenant_id" | "file_name" | "file_path" | "file_size" | "file_type" | "created_at" | "updated_at" | "download_count">;
     }) => {
-      if (!profile?.tenant_id) throw new Error("No tenant ID");
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("Please sign in to upload materials");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "create", "course_materials");
 
       // Validate file before upload
       const { validateFile } = await import("@/lib/input-sanitization");
@@ -104,7 +110,7 @@ export function useUploadCourseMaterial() {
       try {
         // Upload file to storage
         const { error: uploadError } = await supabase.storage
-          .from("course-materials")
+          .from("course_materials")
           .upload(filePath, file, {
             cacheControl: "3600",
             upsert: false,

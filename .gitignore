@@ -37,6 +37,7 @@ temp_*
 build_output.txt
 lint-output.txt
 test-*.txt
+test-results*.txt
 
 # Package locks (keep only one)
 # package-lock.json is kept in root

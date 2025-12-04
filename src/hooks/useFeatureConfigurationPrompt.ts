@@ -117,7 +117,7 @@ export function useFeatureConfigurationPrompt() {
 
       try {
         const { data, error } = await supabase
-          .from("airtel_settings")
+          .from("integration_settings")
           .select("is_enabled")
           .eq("tenant_id", profile.tenant_id)
           .eq("is_enabled", true)

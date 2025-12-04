@@ -1,16 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { checkRateLimit, recordUsage, getUsageStats } from '@/lib/rate-limiting/rateLimitService';
 
-// Mock Supabase client
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    auth: {
-      getUser: vi.fn()
-    },
-    from: vi.fn(),
-    rpc: vi.fn()
-  }
-}));
+// Mock Supabase client - must be defined inside the factory to avoid hoisting issues
+vi.mock('@/integrations/supabase/client', () => {
+  const mockGetUser = vi.fn();
+  const mockFrom = vi.fn();
+  const mockRpc = vi.fn();
+
+  return {
+    supabase: {
+      auth: {
+        getUser: mockGetUser
+      },
+      from: mockFrom,
+      rpc: mockRpc
+    }
+  };
+});
 
 describe('Rate Limiting Service', () => {
   beforeEach(() => {
@@ -24,7 +30,7 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
-      });
+      } as never);
 
       vi.mocked(supabase.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
@@ -58,7 +64,7 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
-      });
+      } as never);
 
       vi.mocked(supabase.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
@@ -92,7 +98,7 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
-      });
+      } as never);
 
       vi.mocked(supabase.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
@@ -108,11 +114,10 @@ describe('Rate Limiting Service', () => {
 
     it('should deny when user is not authenticated', async () => {
       const { supabase } = await import('@/integrations/supabase/client');
-
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: null },
         error: null
-      });
+      } as never);
 
       const result = await checkRateLimit('invite_send', 1);
 
@@ -128,7 +133,7 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
-      });
+      } as never);
 
       const updateChain = {
         eq: vi.fn().mockReturnThis(),
@@ -174,7 +179,7 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
-      });
+      } as never);
 
       const insertChain = {
         then: vi.fn((resolve) => Promise.resolve({ data: null, error: null }).then(resolve)),
@@ -228,7 +233,7 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
-      });
+      } as never);
 
       vi.mocked(supabase.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
@@ -263,7 +268,7 @@ describe('Rate Limiting Service', () => {
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
-      });
+      } as never);
 
       vi.mocked(supabase.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),

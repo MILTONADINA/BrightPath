@@ -17,18 +17,17 @@ export type RoleLevel = {
 export function useRoleHierarchy() {
   const { user, profile } = useAuth();
 
-  // Get role hierarchy definitions
+  // Get role hierarchy definitions from constants
   const { data: roleHierarchy } = useQuery({
     queryKey: ["role-hierarchy"],
     queryFn: async () => {
-      // @ts-expect-error - New table not in types yet
-      const { data, error } = await (supabase as Record<string, unknown>)
-        .from("role_hierarchy")
-        .select("*")
-        .order("role_level", { ascending: false });
-
-      if (error) throw error;
-      return data as RoleLevel[];
+      // Use role hierarchy from constants instead of database table
+      const { ROLE_HIERARCHY } = await import("@/lib/rbac-constants");
+      return Object.entries(ROLE_HIERARCHY).map(([role, level]) => ({
+        role,
+        role_level: level,
+        description: `${role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())} Role`,
+      })) as RoleLevel[];
     },
     staleTime: 600000, // 10 minutes
   });
@@ -39,14 +38,18 @@ export function useRoleHierarchy() {
     queryFn: async () => {
       if (!user?.id || !profile?.school_id) return 0;
 
-      // @ts-expect-error - New function not in types yet
-      const { data, error } = await supabase.rpc("get_user_role_level", {
-        _user_id: user.id,
-        _school_id: profile.school_id,
-      });
+      // Get user roles and calculate hierarchy level manually
+      const { data: userRoles, error } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id);
 
       if (error) throw error;
-      return data as number;
+      if (!userRoles || userRoles.length === 0) return 0;
+
+      // Import role hierarchy and calculate max level
+      const { ROLE_HIERARCHY } = await import("@/lib/rbac-constants");
+      return Math.max(...userRoles.map(r => ROLE_HIERARCHY[r.role] || 0));
     },
     enabled: !!user?.id && !!profile?.school_id,
     staleTime: 300000, // 5 minutes
@@ -58,15 +61,13 @@ export function useRoleHierarchy() {
     queryFn: async () => {
       if (!user?.id) return [];
 
-      // @ts-expect-error - New columns not in types yet
       const { data, error } = await supabase
         .from("user_roles")
         .select(`
           role,
           school_id,
           tenant_id,
-          department_id,
-          is_hod
+          department_id
         `)
         .eq("user_id", user.id);
 

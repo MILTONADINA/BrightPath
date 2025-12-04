@@ -147,14 +147,14 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
         <Table role="table" aria-label="Invoices list">
           <TableHeader>
         <TableRow>
-          <TableHead>Invoice #</TableHead>
-          <TableHead>Student</TableHead>
-          <TableHead>Total Amount</TableHead>
-          <TableHead>Paid Amount</TableHead>
-          <TableHead>Balance</TableHead>
-          <TableHead>Due Date</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead className="text-right">Actions</TableHead>
+          <TableHead scope="col">Invoice #</TableHead>
+          <TableHead scope="col">Student</TableHead>
+          <TableHead scope="col">Total Amount</TableHead>
+          <TableHead scope="col">Paid Amount</TableHead>
+          <TableHead scope="col">Balance</TableHead>
+          <TableHead scope="col">Due Date</TableHead>
+          <TableHead scope="col">Status</TableHead>
+          <TableHead scope="col" className="text-right">Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

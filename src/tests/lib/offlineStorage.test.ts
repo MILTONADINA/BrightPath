@@ -7,13 +7,72 @@ import { offlineStorage, STORES } from "@/lib/offlineStorage";
 
 describe("OfflineStorage", () => {
   beforeEach(async () => {
+    // Wait for all pending microtasks from previous test to complete
+    if (typeof (globalThis as { __waitForMicrotasks?: () => Promise<void> }).__waitForMicrotasks === 'function') {
+      await (globalThis as { __waitForMicrotasks: () => Promise<void> }).__waitForMicrotasks();
+    }
+
+    // Directly reset the stores object to ensure clean state (do this first)
+    if (typeof (globalThis as { __resetIndexedDBStores?: () => void }).__resetIndexedDBStores === 'function') {
+      (globalThis as { __resetIndexedDBStores: () => void }).__resetIndexedDBStores();
+    }
+
+    // Wait for reset to complete (use setTimeout to match mock implementation)
+    await new Promise(resolve => setTimeout(resolve, 10));
+
+    // Close and reset the database connection to ensure fresh state
+    // Access private properties via type assertion for test cleanup
+    const storage = offlineStorage as unknown as {
+      db?: IDBDatabase | null;
+      initPromise?: Promise<void> | null;
+      close?: () => void;
+    };
+    if (storage.db) {
+      try {
+        storage.db.close();
+      } catch {
+        // Ignore errors if already closed
+      }
+      storage.db = null;
+      storage.initPromise = null;
+    }
+
+    // Wait for close to complete (use setTimeout to match mock implementation)
+    await new Promise(resolve => setTimeout(resolve, 10));
+
     // Initialize the database
     await offlineStorage.init();
+    // Wait for init to complete (use setTimeout to match mock implementation)
+    await new Promise(resolve => setTimeout(resolve, 10));
+
+    // Then clear any existing data (double-check)
+    await offlineStorage.clearAll();
+    // Wait for clear to complete (use setTimeout to match mock implementation)
+    await new Promise(resolve => setTimeout(resolve, 10));
+    await new Promise(resolve => setTimeout(resolve, 10));
+
+    // Final reset to ensure clean state
+    if (typeof (globalThis as { __resetIndexedDBStores?: () => void }).__resetIndexedDBStores === 'function') {
+      (globalThis as { __resetIndexedDBStores: () => void }).__resetIndexedDBStores();
+    }
+
+    // Final wait for all operations to complete (use setTimeout to match mock implementation)
+    await new Promise(resolve => setTimeout(resolve, 10));
   });
 
   afterEach(async () => {
     // Clear all stores after each test
     await offlineStorage.clearAll();
+    // Wait for clear to complete (use setTimeout to match mock implementation)
+    await new Promise(resolve => setTimeout(resolve, 10));
+
+    // Directly reset the stores object
+    if (typeof (globalThis as { __resetIndexedDBStores?: () => void }).__resetIndexedDBStores === 'function') {
+      (globalThis as { __resetIndexedDBStores: () => void }).__resetIndexedDBStores();
+    }
+
+    // Wait for all operations to complete (use setTimeout to match mock implementation)
+    await new Promise(resolve => setTimeout(resolve, 10));
   });
 
   describe("Basic Operations", () => {
@@ -79,14 +138,30 @@ describe("OfflineStorage", () => {
     });
 
     it("should clear a store", async () => {
+      // Verify store is empty before starting
+      const initialAll = await offlineStorage.getAll(STORES.STUDENTS);
+      await new Promise(resolve => setTimeout(resolve, 10));
+      expect(initialAll).toHaveLength(0);
+
       const testData = [
         { id: "test-1", name: "Student 1", tenant_id: "tenant-123" },
         { id: "test-2", name: "Student 2", tenant_id: "tenant-123" },
       ];
 
       await offlineStorage.setMany(STORES.STUDENTS, testData);
+      // Wait for all setMany operations to complete (use setTimeout to match mock)
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      // Verify data was set
+      const afterSet = await offlineStorage.getAll(STORES.STUDENTS);
+      await new Promise(resolve => setTimeout(resolve, 10));
+      expect(afterSet).toHaveLength(2);
+
       await offlineStorage.clear(STORES.STUDENTS);
+      // Wait for clear operation to complete (use setTimeout to match mock)
+      await new Promise(resolve => setTimeout(resolve, 20));
       const all = await offlineStorage.getAll(STORES.STUDENTS);
+      await new Promise(resolve => setTimeout(resolve, 10));
 
       expect(all).toHaveLength(0);
     });
@@ -94,6 +169,11 @@ describe("OfflineStorage", () => {
 
   describe("Sync Management", () => {
     it("should mark items as unsynced by default", async () => {
+      // Verify store is empty before starting
+      const initialUnsynced = await offlineStorage.getUnsynced(STORES.STUDENTS);
+      await new Promise(resolve => queueMicrotask(resolve));
+      expect(initialUnsynced).toHaveLength(0);
+
       const testData = {
         id: "test-1",
         name: "Test Student",
@@ -101,22 +181,41 @@ describe("OfflineStorage", () => {
       };
 
       await offlineStorage.set(STORES.STUDENTS, testData);
+      // Wait for set operation to complete (use setTimeout to match mock)
+      await new Promise(resolve => setTimeout(resolve, 20));
       const unsynced = await offlineStorage.getUnsynced(STORES.STUDENTS);
+      await new Promise(resolve => setTimeout(resolve, 10));
 
       expect(unsynced).toHaveLength(1);
       expect(unsynced[0]?.id).toBe("test-1");
     });
 
     it("should mark items as synced", async () => {
+      // Verify store is empty before starting
+      const initialUnsynced = await offlineStorage.getUnsynced(STORES.STUDENTS);
+      await new Promise(resolve => queueMicrotask(resolve));
+      expect(initialUnsynced).toHaveLength(0);
+
       const testData = [
         { id: "test-1", name: "Student 1", tenant_id: "tenant-123" },
         { id: "test-2", name: "Student 2", tenant_id: "tenant-123" },
       ];
 
       await offlineStorage.setMany(STORES.STUDENTS, testData);
+      // Wait for all setMany operations to complete (use setTimeout to match mock)
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      // Verify both items are unsynced
+      const beforeSync = await offlineStorage.getUnsynced(STORES.STUDENTS);
+      await new Promise(resolve => setTimeout(resolve, 10));
+      expect(beforeSync).toHaveLength(2);
+
       await offlineStorage.markSynced(STORES.STUDENTS, ["test-1"]);
+      // Wait for markSynced to complete (use setTimeout to match mock)
+      await new Promise(resolve => setTimeout(resolve, 20));
 
       const unsynced = await offlineStorage.getUnsynced(STORES.STUDENTS);
+      await new Promise(resolve => setTimeout(resolve, 10));
       expect(unsynced).toHaveLength(1);
       expect(unsynced[0]?.id).toBe("test-2");
     });
@@ -129,7 +228,9 @@ describe("OfflineStorage", () => {
       };
 
       await offlineStorage.set(STORES.STUDENTS, testData);
+      await new Promise(resolve => setTimeout(resolve, 10));
       const retrieved = await offlineStorage.get<Record<string, unknown>>(STORES.STUDENTS, "test-1");
+      await new Promise(resolve => setTimeout(resolve, 10));
 
       expect((retrieved as { updated_at?: unknown; synced?: boolean })?.updated_at).toBeDefined();
       expect((retrieved as { updated_at?: unknown; synced?: boolean })?.synced).toBe(false);
@@ -168,6 +269,13 @@ describe("OfflineStorage", () => {
 
   describe("Multiple Stores", () => {
     it("should keep different stores separate", async () => {
+      // Verify stores are empty before starting
+      const initialStudent = await offlineStorage.get(STORES.STUDENTS, "test-1");
+      const initialGrade = await offlineStorage.get(STORES.GRADES, "test-1");
+      await new Promise(resolve => setTimeout(resolve, 10));
+      expect(initialStudent).toBeNull();
+      expect(initialGrade).toBeNull();
+
       const studentData = {
         id: "test-1",
         name: "Test Student",
@@ -181,11 +289,19 @@ describe("OfflineStorage", () => {
       };
 
       await offlineStorage.set(STORES.STUDENTS, studentData);
+      // Wait for set to complete (use setTimeout to match mock)
+      await new Promise(resolve => setTimeout(resolve, 20));
       await offlineStorage.set(STORES.GRADES, gradeData);
+      // Wait for set to complete (use setTimeout to match mock)
+      await new Promise(resolve => setTimeout(resolve, 20));
 
       const student = await offlineStorage.get<Record<string, unknown>>(STORES.STUDENTS, "test-1");
+      await new Promise(resolve => setTimeout(resolve, 10));
       const grade = await offlineStorage.get<Record<string, unknown>>(STORES.GRADES, "test-1");
+      await new Promise(resolve => setTimeout(resolve, 10));
 
+      expect(student).toBeDefined();
+      expect(grade).toBeDefined();
       expect((student as { name?: string })?.name).toBe("Test Student");
       expect((grade as { score?: number })?.score).toBe(95);
     });

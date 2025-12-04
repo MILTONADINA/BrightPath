@@ -115,17 +115,38 @@ export function useAssignTeacherCourse() {
       courseId: string;
       classSectionId: string;
     }) => {
-      // This is a placeholder - actual course assignment should be done through timetable
-      // For now, we'll just validate the data
       if (!teacherId || !courseId || !classSectionId) {
         throw new Error("Teacher, course, and class are required");
       }
 
-      return { teacherId, courseId, classSectionId };
+      // Create timetable slot to assign teacher to course
+      const { data, error } = await supabase
+        .from("timetable_slots")
+        .insert({
+          teacher_id: teacherId,
+          course_id: courseId,
+          class_section_id: classSectionId,
+          day_of_week: 1, // Monday as default - can be updated in timetable
+          start_time: "08:00",
+          end_time: "09:00",
+          room: null,
+        })
+        .select()
+        .maybeSingle();
+
+      if (error) {
+        // Handle duplicate assignment
+        if (error.code === '23505') {
+          throw new Error("Teacher is already assigned to this course and class");
+        }
+        throw error;
+      }
+
+      return data;
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["teacher_courses", variables.teacherId] });
-      toast.success("Course assignment noted. Set up schedule in Timetable.");
+      toast.success("Course assigned to teacher. Update schedule in Timetable as needed.");
     },
     onError: (error: Error) => {
       toast.error(`Failed to assign course: ${error.message}`);

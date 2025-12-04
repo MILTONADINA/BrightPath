@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { logGradeRelease, logGradeVerification } from "@/lib/audit/auditLogger";
 
 export function useVerifyAsHOD() {
   const queryClient = useQueryClient();
@@ -10,6 +11,17 @@ export function useVerifyAsHOD() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
+      // Get user profile for tenant_id
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id, school_id")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!profile?.tenant_id) {
+        throw new Error("User profile not found");
+      }
+
       const { data, error } = await supabase
         .from("assessments")
         .update({
@@ -18,12 +30,17 @@ export function useVerifyAsHOD() {
           hod_verified_at: new Date().toISOString()
         })
         .eq("id", assessmentId)
+        .eq("tenant_id", profile.tenant_id)
         .eq("status", "submitted")
         .select()
         .maybeSingle();
 
       if (error) throw error;
       if (!data) throw new Error("Assessment not found or already verified");
+
+      // Log audit event
+      await logGradeVerification(assessmentId, "hod", data.name || "Assessment");
+
       return data;
     },
     onSuccess: () => {
@@ -58,6 +75,10 @@ export function useVerifyAsExamOfficer() {
 
       if (error) throw error;
       if (!data) throw new Error("Assessment not found or not in verified status");
+
+      // Log audit event
+      await logGradeVerification(assessmentId, "exam_officer", data.name || "Assessment");
+
       return data;
     },
     onSuccess: () => {
@@ -92,6 +113,14 @@ export function useReleaseGrades() {
 
       if (error) throw error;
       if (!data) throw new Error("Assessment not found or not verified");
+
+      // Log audit event for grade release
+      await logGradeRelease(
+        assessmentId,
+        data.name || "Assessment",
+        data.class_section_id
+      );
+
       return data;
     },
     onSuccess: () => {

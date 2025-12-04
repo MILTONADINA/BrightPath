@@ -51,7 +51,13 @@ export function useCreateCommunication() {
       subject?: string;
       body: string;
     }) => {
-      if (!profile?.tenant_id) throw new Error("No tenant");
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("Please sign in to create messages");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "create", "communications");
 
       const { data: result, error } = await supabase
         .from("communications")
@@ -83,9 +89,13 @@ export function useSendCommunication() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) {
-        throw new Error("User profile is not fully loaded");
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("Please sign in to send messages");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "create", "communications");
 
       const { error } = await supabase
         .from("communications")
@@ -93,18 +103,35 @@ export function useSendCommunication() {
         .eq("id", id)
         .eq("tenant_id", profile.tenant_id);
 
-      if (error) throw error;
+      if (error) {
+        // Convert technical errors to user-friendly messages
+        if (error.code === "PGRST301" || error.message?.includes("permission")) {
+          throw new Error("You don't have permission to send this message");
+        }
+        if (error.message?.includes("network") || error.message?.includes("fetch")) {
+          throw new Error("Couldn't connect to the server. Please check your internet connection and try again.");
+        }
+        throw new Error("Failed to send message. Please try again.");
+      }
       return { id };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["communications"] });
-      toast({ title: "Communication sent" });
+      toast({ title: "Message sent successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Couldn't send message",
+        description: error.message || "An error occurred. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 }
 
 export function useAddCommunicationRecipients() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (data: {
@@ -114,6 +141,19 @@ export function useAddCommunicationRecipients() {
         recipient_type: "student" | "parent" | "staff";
       }>;
     }) => {
+      if (!profile?.tenant_id) throw new Error("No tenant ID");
+
+      // Verify the communication belongs to the tenant before adding recipients
+      const { data: communication, error: commError } = await supabase
+        .from("communications")
+        .select("id, tenant_id")
+        .eq("id", data.communicationId)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
+      if (commError) throw commError;
+      if (!communication) throw new Error("Communication not found or access denied");
+
       const { error } = await supabase
         .from("communication_recipients")
         .insert(
@@ -136,58 +176,86 @@ export function useAddCommunicationRecipients() {
 }
 
 export function useStudentsForCommunication() {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["students_for_communication"],
+    queryKey: ["students_for_communication", profile?.tenant_id, profile?.school_id],
     queryFn: async () => {
+      if (!profile?.tenant_id || !profile?.school_id) return [];
+
       const { data, error } = await supabase
         .from("students")
         .select(`
           id,
-          profiles:profile_id (
+          profiles!inner(
             full_name,
-            email
+            email,
+            school_id
           )
-        `);
+        `)
+        .eq("tenant_id", profile.tenant_id)
+        .eq("profiles.school_id", profile.school_id);
 
       if (error) throw error;
       return data || [];
     },
+    enabled: !!profile?.tenant_id && !!profile?.school_id,
   });
 }
 
 export function useParentsForCommunication() {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["parents_for_communication"],
+    queryKey: ["parents_for_communication", profile?.tenant_id, profile?.school_id],
     queryFn: async () => {
+      if (!profile?.tenant_id || !profile?.school_id) return [];
+
       // Parents are students' guardians - query students with guardian info
       const { data, error } = await supabase
         .from("students")
-        .select("guardian_name, guardian_email, guardian_phone")
+        .select(`
+          guardian_name,
+          guardian_email,
+          guardian_phone,
+          profiles!inner(school_id)
+        `)
+        .eq("tenant_id", profile.tenant_id)
+        .eq("profiles.school_id", profile.school_id)
         .not("guardian_email", "is", null);
 
       if (error) throw error;
       return data || [];
     },
+    enabled: !!profile?.tenant_id && !!profile?.school_id,
   });
 }
 
 export function useStaffForCommunication() {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["staff_for_communication"],
+    queryKey: ["staff_for_communication", profile?.tenant_id, profile?.school_id],
     queryFn: async () => {
+      if (!profile?.tenant_id || !profile?.school_id) return [];
+
       const { data, error } = await supabase
         .from("staff")
         .select(`
           id,
-          profiles:profile_id (
+          profiles!inner(
             full_name,
-            email
+            email,
+            school_id
           )
-        `);
+        `)
+        .eq("tenant_id", profile.tenant_id)
+        .eq("profiles.school_id", profile.school_id);
 
       if (error) throw error;
       return data || [];
     },
+    enabled: !!profile?.tenant_id && !!profile?.school_id,
   });
 }
 
@@ -223,10 +291,12 @@ export const getStatusColor = (status: string) => {
  * Get unread messages for a parent
  */
 export function useUnreadMessages(parentProfileId: string, studentId?: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["unread_messages", parentProfileId, studentId],
+    queryKey: ["unread_messages", parentProfileId, studentId, profile?.tenant_id],
     queryFn: async () => {
-      if (!parentProfileId) return [];
+      if (!parentProfileId || !profile?.tenant_id) return [];
 
       // Get communications where parent is a recipient and not read
       const { data: recipients, error } = await supabase
@@ -237,6 +307,7 @@ export function useUnreadMessages(parentProfileId: string, studentId?: string) {
           read_at,
           communications!inner(
             id,
+            tenant_id,
             type,
             subject,
             body,
@@ -249,6 +320,7 @@ export function useUnreadMessages(parentProfileId: string, studentId?: string) {
         `)
         .eq("recipient_id", parentProfileId)
         .eq("recipient_type", "parent")
+        .eq("communications.tenant_id", profile.tenant_id)
         .is("read_at", null)
         .order("communications.created_at", { ascending: false })
         .limit(50);
@@ -267,7 +339,7 @@ export function useUnreadMessages(parentProfileId: string, studentId?: string) {
         sender_name: r.communications.profiles?.full_name || "School",
       }));
     },
-    enabled: !!parentProfileId,
+    enabled: !!parentProfileId && !!profile?.tenant_id,
   });
 }
 

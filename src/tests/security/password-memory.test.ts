@@ -11,7 +11,9 @@ describe('Password Memory Clearing - Security Tests', () => {
   });
 
   afterEach(() => {
-    document.body.removeChild(mockInput);
+    if (mockInput && mockInput.parentNode === document.body) {
+      document.body.removeChild(mockInput);
+    }
   });
 
   it('should clear password from DOM input element', () => {
@@ -38,29 +40,29 @@ describe('Password Memory Clearing - Security Tests', () => {
   });
 
   it('should clear password on form submission', () => {
-    // Remove mockInput from body first (it was added in beforeEach)
-    document.body.removeChild(mockInput);
+    // Create a new input for this test to avoid DOM manipulation issues
+    const testInput = document.createElement('input');
+    testInput.type = 'password';
+    testInput.value = 'SecurePassword123!';
 
     const form = document.createElement('form');
-    form.appendChild(mockInput);
+    form.appendChild(testInput);
     document.body.appendChild(form);
 
     const submitHandler = vi.fn((e) => {
       e.preventDefault();
       // Simulate password clearing after submission
-      mockInput.value = '';
+      testInput.value = '';
     });
 
     form.addEventListener('submit', submitHandler);
     form.dispatchEvent(new Event('submit'));
 
     expect(submitHandler).toHaveBeenCalled();
-    expect(mockInput.value).toBe('');
+    expect(testInput.value).toBe('');
 
-    // Clean up: remove form (which contains mockInput)
+    // Clean up
     document.body.removeChild(form);
-    // Re-add mockInput to body for afterEach cleanup
-    document.body.appendChild(mockInput);
   });
 
   it('should clear password on component unmount', () => {

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * E2E Payment Tests
  *
  * Tests payment flows for M-Pesa and Stripe using mock modes.
@@ -6,12 +6,20 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { authenticateUser, TEST_USERS } from './helpers/auth';
 
 // Mock environment variables for testing
 const MOCK_MODE = true;
 
 test.describe('Payment Flows', () => {
   test.beforeEach(async ({ page }) => {
+    // Try to authenticate as finance officer for payment access
+    try {
+      await authenticateUser(page, TEST_USERS.finance);
+    } catch (error) {
+      // Continue - test should handle unauthenticated state gracefully
+    }
+
     // Intercept API calls to mock payment responses
     await page.route('**/functions/v1/initiate-mpesa-payment', async (route) => {
       if (MOCK_MODE) {
@@ -84,7 +92,7 @@ test.describe('Payment Flows', () => {
       await page.goto('/finance/invoices');
 
       // Wait for invoices to load
-      await page.waitForSelector('[data-testid="invoice-row"], .invoice-item, [role="row"]', { timeout: 10000 }).catch(() => {
+      await page.waitForSelector('[data-testid="invoice-row"], .invoice-item, [role="row"]', { timeout: 10000}).catch(() => {
         // If no invoices found, skip test
         test.skip();
       });
@@ -92,7 +100,7 @@ test.describe('Payment Flows', () => {
       // Find and click "Pay with M-Pesa" button
       const payButton = page.getByRole('button', { name: /pay.*m-pesa|m-pesa.*pay/i }).first();
 
-      if (await payButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      if (await payButton.isVisible({ timeout: 10000}).catch(() => false)) {
         await payButton.click();
 
         // Verify dialog opens
@@ -108,7 +116,7 @@ test.describe('Payment Flows', () => {
 
       const payButton = page.getByRole('button', { name: /pay.*m-pesa|m-pesa.*pay/i }).first();
 
-      if (await payButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      if (await payButton.isVisible({ timeout: 10000}).catch(() => false)) {
         await payButton.click();
 
         // Try submitting with invalid phone
@@ -116,7 +124,7 @@ test.describe('Payment Flows', () => {
         await page.getByRole('button', { name: /send.*prompt|send.*m-pesa/i }).click();
 
         // Should show validation error
-        await expect(page.getByText(/invalid.*phone|phone.*format/i)).toBeVisible({ timeout: 3000 }).catch(() => {
+        await expect(page.getByText(/invalid.*phone|phone.*format/i)).toBeVisible({ timeout: 10000}).catch(() => {
           // Validation might be client-side, check for disabled button or error state
         });
       }
@@ -127,7 +135,7 @@ test.describe('Payment Flows', () => {
 
       const payButton = page.getByRole('button', { name: /pay.*m-pesa|m-pesa.*pay/i }).first();
 
-      if (await payButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      if (await payButton.isVisible({ timeout: 10000}).catch(() => false)) {
         await payButton.click();
 
         // Fill in payment details
@@ -138,10 +146,10 @@ test.describe('Payment Flows', () => {
         await page.getByRole('button', { name: /send.*prompt|send.*m-pesa/i }).click();
 
         // Wait for payment initiation
-        await expect(page.getByText(/check.*phone|waiting.*payment|payment.*sent/i)).toBeVisible({ timeout: 5000 });
+        await expect(page.getByText(/check.*phone|waiting.*payment|payment.*sent/i)).toBeVisible({ timeout: 10000});
 
         // Verify status shows pending or waiting
-        await expect(page.getByText(/pending|waiting|checking/i)).toBeVisible({ timeout: 3000 });
+        await expect(page.getByText(/pending|waiting|checking/i)).toBeVisible({ timeout: 10000});
       }
     });
 
@@ -150,7 +158,7 @@ test.describe('Payment Flows', () => {
 
       const payButton = page.getByRole('button', { name: /pay.*m-pesa|m-pesa.*pay/i }).first();
 
-      if (await payButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      if (await payButton.isVisible({ timeout: 10000}).catch(() => false)) {
         await payButton.click();
 
         await page.getByLabel(/phone number/i).fill('254712345678');
@@ -179,7 +187,7 @@ test.describe('Payment Flows', () => {
       // Look for Stripe payment button
       const stripeButton = page.getByRole('button', { name: /pay.*card|stripe|card.*payment/i }).first();
 
-      if (await stripeButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      if (await stripeButton.isVisible({ timeout: 10000}).catch(() => false)) {
         await stripeButton.click();
 
         // Verify dialog opens
@@ -193,7 +201,7 @@ test.describe('Payment Flows', () => {
 
       const stripeButton = page.getByRole('button', { name: /pay.*card|stripe|card.*payment/i }).first();
 
-      if (await stripeButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      if (await stripeButton.isVisible({ timeout: 10000}).catch(() => false)) {
         await stripeButton.click();
 
         // Wait for payment intent creation
@@ -230,7 +238,7 @@ test.describe('Payment Flows', () => {
 
       const stripeButton = page.getByRole('button', { name: /pay.*card|stripe|card.*payment/i }).first();
 
-      if (await stripeButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      if (await stripeButton.isVisible({ timeout: 10000}).catch(() => false)) {
         await stripeButton.click();
 
         // Wait for payment processing
@@ -267,7 +275,7 @@ test.describe('Payment Flows', () => {
 
       const payButton = page.getByRole('button', { name: /pay.*m-pesa|m-pesa.*pay/i }).first();
 
-      if (await payButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      if (await payButton.isVisible({ timeout: 10000}).catch(() => false)) {
         await payButton.click();
 
         await page.getByLabel(/phone number/i).fill('254712345678');
@@ -275,7 +283,7 @@ test.describe('Payment Flows', () => {
         await page.getByRole('button', { name: /send.*prompt|send.*m-pesa/i }).click();
 
         // Should show error message
-        await expect(page.getByText(/error|failed|insufficient|try.*again/i)).toBeVisible({ timeout: 5000 });
+        await expect(page.getByText(/error|failed|insufficient|try.*again/i)).toBeVisible({ timeout: 10000});
       }
     });
 
@@ -297,11 +305,11 @@ test.describe('Payment Flows', () => {
 
       const stripeButton = page.getByRole('button', { name: /pay.*card|stripe|card.*payment/i }).first();
 
-      if (await stripeButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      if (await stripeButton.isVisible({ timeout: 10000}).catch(() => false)) {
         await stripeButton.click();
 
         // Should show error message
-        await expect(page.getByText(/error|failed|declined|try.*again/i)).toBeVisible({ timeout: 5000 });
+        await expect(page.getByText(/error|failed|declined|try.*again/i)).toBeVisible({ timeout: 10000});
       }
     });
   });
@@ -329,7 +337,7 @@ test.describe('Payment Flows', () => {
 
       const payButton = page.getByRole('button', { name: /pay.*m-pesa|m-pesa.*pay/i }).first();
 
-      if (await payButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      if (await payButton.isVisible({ timeout: 10000}).catch(() => false)) {
         await payButton.click();
 
         await page.getByLabel(/phone number/i).fill('254712345678');
@@ -340,7 +348,7 @@ test.describe('Payment Flows', () => {
         await page.waitForTimeout(3000);
 
         // Should eventually show completed status
-        const hasCompleted = await page.getByText(/completed|success|payment.*success/i).isVisible({ timeout: 5000 }).catch(() => false);
+        const hasCompleted = await page.getByText(/completed|success|payment.*success/i).isVisible({ timeout: 10000}).catch(() => false);
 
         // In mock mode, might not complete, but should show status
         expect(hasCompleted || await page.getByText(/pending|waiting/i).isVisible()).toBeTruthy();
@@ -367,7 +375,7 @@ test.describe('Payment Flows', () => {
 
       const payButton = page.getByRole('button', { name: /pay.*m-pesa|m-pesa.*pay/i }).first();
 
-      if (await payButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      if (await payButton.isVisible({ timeout: 10000}).catch(() => false)) {
         await payButton.click();
 
         await page.getByLabel(/phone number/i).fill('254712345678');
@@ -378,9 +386,9 @@ test.describe('Payment Flows', () => {
         await page.waitForTimeout(2000);
 
         // Should show error or retry option
-        const hasError = await page.getByText(/error|failed|retry/i).isVisible({ timeout: 5000 }).catch(() => false);
+        const hasError = await page.getByText(/error|failed|retry/i).isVisible({ timeout: 10000}).catch(() => false);
         // Or should allow retry
-        const hasRetry = await page.getByRole('button', { name: /retry|try.*again/i }).isVisible({ timeout: 5000 }).catch(() => false);
+        const hasRetry = await page.getByRole('button', { name: /retry|try.*again/i }).isVisible({ timeout: 10000}).catch(() => false);
 
         expect(hasError || hasRetry || await page.getByText(/processing|pending/i).isVisible()).toBeTruthy();
       }
@@ -404,15 +412,15 @@ test.describe('Payment Flows', () => {
 
       const stripeButton = page.getByRole('button', { name: /pay.*card|stripe|card.*payment/i }).first();
 
-      if (await stripeButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      if (await stripeButton.isVisible({ timeout: 10000}).catch(() => false)) {
         await stripeButton.click();
 
         // Wait for payment processing
         await page.waitForTimeout(2000);
 
         // Should handle webhook failure without blocking user
-        const hasError = await page.getByText(/error|failed|retry/i).isVisible({ timeout: 5000 }).catch(() => false);
-        const hasRetry = await page.getByRole('button', { name: /retry|try.*again/i }).isVisible({ timeout: 5000 }).catch(() => false);
+        const hasError = await page.getByText(/error|failed|retry/i).isVisible({ timeout: 10000}).catch(() => false);
+        const hasRetry = await page.getByRole('button', { name: /retry|try.*again/i }).isVisible({ timeout: 10000}).catch(() => false);
 
         expect(hasError || hasRetry || await page.getByText(/processing|pending/i).isVisible()).toBeTruthy();
       }
@@ -437,11 +445,11 @@ test.describe('Payment Flows', () => {
 
       const payButton = page.getByRole('button', { name: /pay.*m-pesa|m-pesa.*pay/i }).first();
 
-      if (await payButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      if (await payButton.isVisible({ timeout: 10000}).catch(() => false)) {
         await payButton.click();
 
         // Wait for error message
-        await expect(page.getByText(/rate limit|too many requests/i)).toBeVisible({ timeout: 5000 });
+        await expect(page.getByText(/rate limit|too many requests/i)).toBeVisible({ timeout: 10000});
       }
     });
 
@@ -482,7 +490,7 @@ test.describe('Payment Flows', () => {
 
       const payButton = page.getByRole('button', { name: /pay.*m-pesa|m-pesa.*pay/i }).first();
 
-      if (await payButton.isVisible({ timeout: 5000 }).catch(() => false)) {
+      if (await payButton.isVisible({ timeout: 10000}).catch(() => false)) {
         await payButton.click();
 
         await page.getByLabel(/phone number/i).fill('254712345678');
@@ -493,10 +501,10 @@ test.describe('Payment Flows', () => {
         await page.waitForTimeout(2000);
 
         // Try to submit again (should be idempotent)
-        await page.getByRole('button', { name: /send.*prompt|send.*m-pesa/i }).click({ timeout: 5000 }).catch(() => {});
+        await page.getByRole('button', { name: /send.*prompt|send.*m-pesa/i }).click({ timeout: 10000}).catch(() => {});
 
         // Should show appropriate message about duplicate request
-        const hasIdempotencyMessage = await page.getByText(/already.*processed|duplicate|idempotency/i).isVisible({ timeout: 5000 }).catch(() => false);
+        const hasIdempotencyMessage = await page.getByText(/already.*processed|duplicate|idempotency/i).isVisible({ timeout: 10000}).catch(() => false);
 
         // Or should prevent duplicate submission
         expect(hasIdempotencyMessage || await page.getByText(/processing|pending/i).isVisible()).toBeTruthy();

@@ -2,19 +2,19 @@ import type { Config } from "tailwindcss";
 
 /**
  * Tailwind CSS Configuration
- * 
+ *
  * This file configures Tailwind CSS - a utility-first CSS framework.
- * 
+ *
  * Key sections:
  * - content: Files to scan for Tailwind classes
  * - theme.extend: Custom design tokens (colors, fonts, etc.)
  * - plugins: Additional Tailwind features
- * 
+ *
  * Design System:
  * - All colors use CSS variables from src/index.css
  * - Use semantic tokens (e.g., "bg-background" not "bg-white")
  * - Responsive: mobile-first breakpoints (sm, md, lg, xl)
- * 
+ *
  * Learn more: https://tailwindcss.com/docs/configuration
  */
 export default {
@@ -32,6 +32,7 @@ export default {
     extend: {
       colors: {
         border: "hsl(var(--border))",
+        "border-strong": "hsl(var(--border-strong))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
@@ -47,6 +48,7 @@ export default {
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
+          subtle: "hsl(var(--secondary-subtle))",
         },
         accent: {
           DEFAULT: "hsl(var(--accent))",
@@ -69,9 +71,53 @@ export default {
           foreground: "hsl(var(--destructive-foreground))",
           subtle: "hsl(var(--destructive-subtle))",
         },
+        info: {
+          DEFAULT: "hsl(var(--info))",
+          foreground: "hsl(var(--info-foreground))",
+          subtle: "hsl(var(--info-subtle))",
+        },
         muted: {
           DEFAULT: "hsl(var(--muted))",
           foreground: "hsl(var(--muted-foreground))",
+        },
+        // Brand color scale - direct access to brand colors
+        brand: {
+          primary: {
+            900: "hsl(var(--brand-primary-900))",
+            800: "hsl(var(--brand-primary-800))",
+            700: "hsl(var(--brand-primary-700))",
+            600: "hsl(var(--brand-primary-600))",
+            100: "hsl(var(--brand-primary-100))",
+          },
+          secondary: {
+            700: "hsl(var(--brand-secondary-700))",
+            600: "hsl(var(--brand-secondary-600))",
+            100: "hsl(var(--brand-secondary-100))",
+          },
+          accent: {
+            600: "hsl(var(--brand-accent-600))",
+            500: "hsl(var(--brand-accent-500))",
+            100: "hsl(var(--brand-accent-100))",
+          },
+        },
+        // Semantic colors (clean & calm)
+        semantic: {
+          success: {
+            600: "hsl(var(--success))",
+            100: "hsl(var(--success-subtle))",
+          },
+          warning: {
+            600: "hsl(var(--warning))",
+            100: "hsl(var(--warning-subtle))",
+          },
+          error: {
+            600: "hsl(var(--destructive))",
+            100: "hsl(var(--destructive-subtle))",
+          },
+          info: {
+            600: "hsl(var(--info))",
+            100: "hsl(var(--info-subtle))",
+          },
         },
         popover: {
           DEFAULT: "hsl(var(--popover))",

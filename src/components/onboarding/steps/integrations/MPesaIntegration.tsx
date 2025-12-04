@@ -56,22 +56,29 @@ export function MPesaIntegration({
 
   const isSandbox = watch("isSandbox");
 
-  const onTest = async (_data: MPesaForm) => {
+  const onTest = async (data: MPesaForm) => {
     setIsTesting(true);
     setTestResult(null);
 
     const startTime = Date.now();
     try {
-      // Simulate M-Pesa API test
-      await new Promise<void>((resolve) => setTimeout(resolve, 2000));
+      // Test M-Pesa connection using edge function
+      const { data: testResult, error } = await supabase.functions.invoke("test-mpesa-connection", {
+        body: {
+          shortcode: data.shortcode,
+          consumer_key: data.consumerKey,
+          consumer_secret: data.consumerSecret,
+          is_sandbox: data.isSandbox,
+        },
+      });
 
-      const success = Math.random() > 0.3; // Simulate 70% success rate for demo
       const durationMs = Date.now() - startTime;
+      const success = !error && testResult?.success === true;
       const result: TestResult = {
         success,
         message: success
-          ? "Successfully connected to M-Pesa API"
-          : "Failed to authenticate. Please check your credentials",
+          ? testResult?.message || "Successfully connected to M-Pesa API"
+          : error?.message || testResult?.error || "Failed to authenticate. Please check your credentials",
         timestamp: new Date().toISOString(),
       };
 
@@ -92,6 +99,7 @@ export function MPesaIntegration({
         });
       }
     } catch (error: unknown) {
+      const durationMs = Date.now() - startTime;
       const result: TestResult = {
         success: false,
         message: (error instanceof Error ? error.message : String(error)) || "Test failed",

@@ -9524,6 +9524,14 @@ export type Database = {
         }
         Returns: Json
       }
+      check_and_increment_quota_atomic: {
+        Args: {
+          p_tenant_id: string
+          p_counter_key: string
+          p_increment?: number
+        }
+        Returns: Json
+      }
       check_rate_limit: {
         Args: {
           p_endpoint_key: string
@@ -9536,6 +9544,47 @@ export type Database = {
       cleanup_old_rate_limits: { Args: never; Returns: undefined }
       cleanup_old_webhook_events: { Args: never; Returns: undefined }
       compute_mean_scores: { Args: { p_term_id: string }; Returns: undefined }
+      increment_resource_download: {
+        Args: { p_resource_id: string }
+        Returns: undefined
+      }
+      increment_usage_counter: {
+        Args: {
+          p_tenant_id: string
+          p_counter_key: string
+          p_increment?: number
+        }
+        Returns: Json
+      }
+      assign_hod: {
+        Args: {
+          p_user_id: string
+          p_department_id: string
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
+      verify_receipt_uniqueness: {
+        Args: {
+          p_receipt_number: string
+          p_tenant_id: string
+        }
+        Returns: boolean
+      }
+      revoke_user_session: {
+        Args: {
+          p_session_id: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
+      revoke_all_other_sessions: {
+        Args: {
+          p_current_session_id: string
+          p_user_id: string
+        }
+        Returns: number
+      }
       create_invoice_with_items: {
         Args: {
           p_due_date: string
@@ -9704,7 +9753,16 @@ export type Database = {
         Returns: undefined
       }
       record_payment_atomic: {
-        Args: { p_amount: number; p_invoice_id: string; p_payment_id: string }
+        Args: {
+          p_invoice_id: string
+          p_amount: number
+          p_payment_method: string
+          p_payment_reference: string
+          p_transaction_id?: string
+          p_phone_number?: string
+          p_idempotency_key?: string
+          p_tenant_id?: string
+        }
         Returns: Json
       }
       release_import_lock: {

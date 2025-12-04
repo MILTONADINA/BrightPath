@@ -1,0 +1,15 @@
+{
+  "timestamp": "2025-11-30T11:35:12.837Z",
+  "stats": {
+    "tables": 206,
+    "enums": 20,
+    "foreignKeys": 189,
+    "rlsPolicies": 140,
+    "indexes": 443,
+    "uniqueConstraints": 9,
+    "checkConstraints": 8,
+    "triggers": 115,
+    "functions": 3
+  },
+  "quality": "A"
+}

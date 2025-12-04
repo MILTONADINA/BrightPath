@@ -5,11 +5,13 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import { axe, toHaveNoViolations } from 'jest-axe';
+import { toHaveNoViolations } from 'jest-axe';
+import { axe } from './axe-helper';
 import React from 'react';
 
 expect.extend(toHaveNoViolations);
 
+// Run sequentially to avoid axe concurrency issues
 describe('Form Components Accessibility Tests', () => {
   describe('TextField component', () => {
     it('should have proper label association', async () => {

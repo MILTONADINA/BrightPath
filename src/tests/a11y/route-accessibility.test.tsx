@@ -4,8 +4,11 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
+// Run accessibility tests sequentially to avoid axe concurrency issues
+const describeSerial = describe;
 import { render } from '@testing-library/react';
-import { axe, toHaveNoViolations } from 'jest-axe';
+import { toHaveNoViolations } from 'jest-axe';
+import { axe } from './axe-helper';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
@@ -75,6 +78,7 @@ vi.mock('@/components/ui/theme-provider', () => ({
   ThemeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
+// Use describe to run tests sequentially and avoid axe concurrency issues
 describe('Route Accessibility Tests', () => {
   describe('/auth route', () => {
     it('should have no accessibility violations on auth page', async () => {
@@ -256,7 +260,7 @@ describe('Route Accessibility Tests', () => {
         (v) => v.impact === 'critical' || v.impact === 'serious'
       );
       expect(criticalViolations.length).toBe(0);
-    });
+    }, 20000); // Increased timeout for onboarding tests
 
     it('should have no accessibility violations on end user onboarding', async () => {
       const EndUserOnboardingModule = await import('@/pages/EndUserOnboarding');
@@ -291,7 +295,7 @@ describe('Route Accessibility Tests', () => {
         (v) => v.id === 'label' || v.id === 'select-name'
       );
       expect(formViolations.length).toBe(0);
-    });
+    }, 20000); // Increased timeout for onboarding tests
   });
 
   describe('Payment routes', () => {

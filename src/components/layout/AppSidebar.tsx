@@ -19,7 +19,7 @@ export function AppSidebar() {
   const location = useLocation();
   const { navigationItems, primaryRole } = useRoleNavigation();
   const [open, setOpen] = useState(false);
-  
+
   const isMobile = useIsMobile();
 
   // Debug logging for empty navigation
@@ -115,6 +115,7 @@ export function AppSidebar() {
                   <TooltipTrigger asChild>
                     <Link
                       to={item.href}
+                      aria-label={item.label}
                       className={cn(
                         "relative flex items-center justify-center w-12 h-12 rounded-lg transition-all duration-200",
                         isActive
@@ -122,9 +123,9 @@ export function AppSidebar() {
                           : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                       )}
                     >
-                      <item.icon className="h-5 w-5" />
+                      <item.icon className="h-5 w-5" aria-hidden="true" />
                       {item.badge && (
-                        <span className="absolute -top-1 -right-1 flex items-center justify-center h-5 w-5 text-[10px] font-bold bg-destructive text-destructive-foreground rounded-full">
+                        <span className="absolute -top-1 -right-1 flex items-center justify-center h-5 w-5 text-[10px] font-bold bg-destructive text-destructive-foreground rounded-full" aria-label={`${item.badge} notifications`}>
                           {item.badge}
                         </span>
                       )}

@@ -5,7 +5,7 @@ This is a school management system built with:
 - React 18 + TypeScript
 - Vite for build tooling
 - Tailwind CSS + shadcn/ui for styling
-- Lovable Cloud (Supabase) for backend
+- Supabase for backend
 - PWA with offline support
 
 ## Key Constraints
@@ -14,12 +14,12 @@ This is a school management system built with:
 These are auto-generated or managed externally:
 - `src/integrations/supabase/types.ts` - Auto-generated from database
 - `src/integrations/supabase/client.ts` - Auto-configured
-- `.env` - Auto-configured by Lovable Cloud
-- `supabase/config.toml` - Managed by Lovable
+- `.env` - Configure manually or via deployment platform
+- `supabase/config.toml` - Managed via Supabase CLI
 - `package.json` - Use npm commands to modify
 
 ### Backend Integration
-- This project uses Lovable Cloud (powered by Supabase)
+- This project uses Supabase directly
 - Never hardcode API calls - use the Supabase client
 - All backend changes should go through database migrations
 - Edge functions are in `supabase/functions/`
@@ -72,7 +72,7 @@ npm run lint        # Run ESLint
 npm run test        # Run unit tests
 
 # Database
-# Migrations are auto-applied by Lovable Cloud
+# Migrations are applied via Supabase CLI or Dashboard
 ```
 
 ## Architecture Notes

@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { generateTimetable, generateDefaultSlots, validateTimetable, type ScheduledSlot } from "@/lib/timetableGenerator";
+import { generateTimetableLegacy, generateDefaultSlots, validateTimetable, type ScheduledSlot } from "@/lib/timetable-generator";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -20,7 +20,7 @@ export function useGenerateTimetable() {
       const availableSlots = generateDefaultSlots();
 
       // Generate timetable
-      const schedule = await generateTimetable({
+      const schedule = await generateTimetableLegacy({
         termId,
         classAssignments,
         availableSlots,

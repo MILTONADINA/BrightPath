@@ -9,7 +9,7 @@ test.describe('Mobile Navigation', () => {
     await page.goto('/');
 
     // The bottom nav should be visible
-    const bottomNav = page.locator('nav[aria-label="Bottom Navigation"]');
+    const bottomNav = page.locator('nav[aria-label="Mobile bottom navigation"]');
     await expect(bottomNav).toBeVisible();
 
     // It should contain the expected links

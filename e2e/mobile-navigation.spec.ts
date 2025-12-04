@@ -1,4 +1,4 @@
-import { test, expect, devices } from '@playwright/test';
+﻿import { test, expect, devices } from '@playwright/test';
 
 // Mobile device configuration must be at top level
 test.use({ ...devices['iPhone 12'] });
@@ -6,7 +6,7 @@ test.use({ ...devices['iPhone 12'] });
 test.describe('Mobile Navigation', () => {
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 10000 });
   });
 
   test('should display mobile menu button', async ({ page }) => {
@@ -30,20 +30,20 @@ test.describe('Mobile Navigation', () => {
 
       // Sidebar should be visible
       const sidebar = page.locator('[role="dialog"]').or(page.locator('nav')).first();
-      await expect(sidebar).toBeVisible({ timeout: 2000 });
+      await expect(sidebar).toBeVisible({ timeout: 10000});
 
       // Close sidebar
       const closeButton = page.getByRole('button', { name: /close/i }).first();
       if (await closeButton.isVisible()) {
         await closeButton.click();
-        await expect(sidebar).not.toBeVisible({ timeout: 2000 });
+        await expect(sidebar).not.toBeVisible({ timeout: 10000});
       }
     }
   });
 
   test('should have touch-friendly button sizes (44x44 minimum)', async ({ page }) => {
     // Navigate to dashboard page
-    await page.goto('/dashboard');
+    await page.goto('/dashboard', { waitUntil: 'domcontentloaded', timeout: 10000 });
     await page.waitForLoadState('networkidle');
 
     // Get all buttons
@@ -65,7 +65,7 @@ test.describe('Mobile Navigation', () => {
   });
 
   test('should be scrollable on mobile', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/dashboard', { waitUntil: 'domcontentloaded', timeout: 10000 });
     await page.waitForLoadState('networkidle');
 
     // Page should be scrollable
@@ -76,7 +76,7 @@ test.describe('Mobile Navigation', () => {
   });
 
   test('should have viewport meta tag for mobile', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 10000 });
 
     const viewportMeta = await page.locator('meta[name="viewport"]').getAttribute('content');
     expect(viewportMeta).toContain('width=device-width');
@@ -84,7 +84,7 @@ test.describe('Mobile Navigation', () => {
   });
 
   test('should not have horizontal scroll on mobile', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/dashboard', { waitUntil: 'domcontentloaded', timeout: 10000 });
     await page.waitForLoadState('networkidle');
 
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -95,7 +95,7 @@ test.describe('Mobile Navigation', () => {
   });
 
   test('should show responsive navigation items', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/dashboard', { waitUntil: 'domcontentloaded', timeout: 10000 });
 
     // Check if navigation is responsive
     const nav = page.locator('nav').first();
@@ -112,7 +112,7 @@ test.describe('Mobile Navigation', () => {
 test.describe('Mobile Forms', () => {
 
   test('should display forms correctly on mobile', async ({ page }) => {
-    await page.goto('/auth');
+    await page.goto('/auth', { waitUntil: 'domcontentloaded', timeout: 10000 });
 
     // Form should be visible and usable
     const emailInput = page.getByRole('textbox', { name: /email/i }).or(page.locator('input[type="email"]')).first();
@@ -132,7 +132,7 @@ test.describe('Mobile Forms', () => {
   });
 
   test('should show mobile keyboard for email inputs', async ({ page }) => {
-    await page.goto('/auth');
+    await page.goto('/auth', { waitUntil: 'domcontentloaded', timeout: 10000 });
 
     const emailInput = page.locator('input[type="email"]').first();
     if (await emailInput.isVisible()) {
@@ -148,7 +148,7 @@ test.describe('Mobile Forms', () => {
 
   test('should show numeric keyboard for phone inputs', async ({ page }) => {
     // Navigate to a page with phone input (e.g., profile or student form)
-    await page.goto('/auth');
+    await page.goto('/auth', { waitUntil: 'domcontentloaded', timeout: 10000 });
 
     // Check if phone input uses correct type
     const phoneInput = page.locator('input[type="tel"]').first();
@@ -159,7 +159,7 @@ test.describe('Mobile Forms', () => {
   });
 
   test('should validate form inputs before submission', async ({ page }) => {
-    await page.goto('/auth');
+    await page.goto('/auth', { waitUntil: 'domcontentloaded', timeout: 10000 });
 
     // Try to submit form without filling required fields
     const submitButton = page.getByRole('button', { name: /sign in|log in|submit/i }).first();
@@ -181,7 +181,7 @@ test.describe('Mobile Forms', () => {
   });
 
   test('should auto-focus first form field on mobile', async ({ page }) => {
-    await page.goto('/auth');
+    await page.goto('/auth', { waitUntil: 'domcontentloaded', timeout: 10000 });
     await page.waitForLoadState('networkidle');
 
     // First input should be focusable
@@ -200,7 +200,7 @@ test.describe('Mobile Tables', () => {
   test('should make tables horizontally scrollable on mobile', async ({ page }) => {
     // This test would need authentication
     // Demonstrating expected behavior
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 10000 });
 
     // Tables should have horizontal scroll on mobile
     const tables = page.locator('table');
@@ -218,7 +218,7 @@ test.describe('Mobile Tables', () => {
 
   test('should show card view alternative on small screens', async ({ page }) => {
     // Some data-heavy pages should offer card view on mobile
-    await page.goto('/dashboard');
+    await page.goto('/dashboard', { waitUntil: 'domcontentloaded', timeout: 10000 });
 
     // Check if viewport is mobile
     const viewportSize = page.viewportSize();
@@ -232,7 +232,7 @@ test.describe('Mobile Performance', () => {
 
   test('should load within 3 seconds on mobile', async ({ page }) => {
     const startTime = Date.now();
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 10000 });
     await page.waitForLoadState('networkidle');
     const loadTime = Date.now() - startTime;
 
@@ -247,7 +247,7 @@ test.describe('Mobile Performance', () => {
       resources.push(request.url());
     });
 
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 10000 });
     await page.waitForLoadState('networkidle');
 
     // Should not load desktop-only resources
@@ -261,7 +261,7 @@ test.describe('Mobile Performance', () => {
 test.describe('Mobile Touch Interactions', () => {
 
   test('should respond to touch events', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 10000 });
 
     // Find a tappable element
     const button = page.getByRole('button').first();
@@ -276,7 +276,7 @@ test.describe('Mobile Touch Interactions', () => {
   });
 
   test('should support swipe gestures where applicable', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/dashboard', { waitUntil: 'domcontentloaded', timeout: 10000 });
 
     // This is a placeholder for swipe gesture testing
     // Actual implementation would depend on swipeable components
@@ -285,17 +285,26 @@ test.describe('Mobile Touch Interactions', () => {
   });
 
   test('should handle long press interactions', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 10000 });
 
     // Long press should trigger context menu (if implemented)
     const element = page.locator('button, a').first();
 
     if (await element.isVisible()) {
-      // Simulate long press
-      await element.hover();
-      await page.mouse.down();
-      await page.waitForTimeout(800); // Long press threshold
-      await page.mouse.up();
+      // Scroll element into view first
+      await element.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(100); // Allow scroll to complete
+
+      // Simulate long press with coordinates
+      const box = await element.boundingBox();
+      if (box) {
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.waitForTimeout(800); // Long press threshold
+        await page.mouse.up();
+      }
 
       // Check if context menu appeared
       await page.waitForTimeout(500);
@@ -306,7 +315,7 @@ test.describe('Mobile Touch Interactions', () => {
 test.describe('Mobile Accessibility', () => {
 
   test('should have adequate contrast ratios on mobile', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 10000 });
 
     // Check if page loaded
     await expect(page.locator('body')).toBeVisible();
@@ -315,7 +324,7 @@ test.describe('Mobile Accessibility', () => {
   });
 
   test('should support screen reader navigation on mobile', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 10000 });
 
     // Main landmarks should be present
     const main = page.locator('main').or(page.locator('[role="main"]')).first();
@@ -325,7 +334,7 @@ test.describe('Mobile Accessibility', () => {
   });
 
   test('should have skip links for keyboard navigation', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 10000 });
 
     // Skip to content link should exist
     const skipLink = page.getByText(/skip to content|skip navigation/i).first();

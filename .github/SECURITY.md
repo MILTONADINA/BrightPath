@@ -160,7 +160,7 @@ We recognize and thank security researchers who responsibly disclose vulnerabili
 - **Security Audit:** `CTO-AUDIT-REPORT-2025-11-13.md`
 - **Security Fixes:** `FIXES-APPLIED-2025-11-13.md`
 - **Architecture:** `docs/ARCHITECTURE.md`
-- **Edge Function Security:** `docs/SECURITY_EDGE_FUNCTION_SECRETS.md`
+- **Security Model:** `docs/SECURITY-MODEL.md`
 
 ---
 

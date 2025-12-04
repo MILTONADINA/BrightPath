@@ -28,20 +28,47 @@ import {
 } from "lucide-react";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { format } from "date-fns";
-
-interface QueuedOperation {
-  id: string;
-  type: "create" | "update" | "delete";
-  table: string;
-  data: unknown;
-  timestamp: number;
-  status?: "pending" | "syncing" | "failed" | "conflict";
-  error?: string;
-}
+import { ConflictResolutionDialog } from "@/components/offline/ConflictResolutionDialog";
+import type { QueuedOperation } from "@/lib/offlineQueue";
 
 export function SyncStatusPanel() {
-  const { isOnline, queuedOperations, pendingCount, isSyncing, syncQueue } = useOfflineSync();
+  const {
+    isOnline,
+    queuedOperations,
+    pendingCount,
+    isSyncing,
+    syncQueue,
+    conflictDialog,
+    resolveConflict,
+    clearConflictDialog,
+  } = useOfflineSync();
   const [isOpen, setIsOpen] = useState(false);
+
+  // Resolve conflict manually
+  const resolveConflictManually = async (operationId: string, resolution: "server-wins" | "client-wins") => {
+    const { offlineQueue } = await import("@/lib/offlineQueue");
+    const { toast } = await import("sonner");
+
+    try {
+      // Update conflict resolution strategy
+      await offlineQueue.updateOperationStatus(
+        operationId,
+        "pending",
+        undefined,
+        undefined,
+        resolution
+      );
+
+      // Retry sync
+      await syncQueue();
+
+      toast.success(`Conflict resolved - using ${resolution === "server-wins" ? "server" : "your"} version`);
+    } catch (error) {
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Failed to resolve conflict:", error);
+      toast.error("Failed to resolve conflict. Please try again.");
+    }
+  };
 
   if (isOnline && pendingCount === 0) {
     return null;
@@ -66,7 +93,20 @@ export function SyncStatusPanel() {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <>
+      {/* Conflict Resolution Dialog */}
+      {conflictDialog && (
+        <ConflictResolutionDialog
+          operation={conflictDialog.operation}
+          serverData={conflictDialog.serverData}
+          onResolve={async (choice) => {
+            await resolveConflict(choice);
+          }}
+          onCancel={clearConflictDialog}
+        />
+      )}
+
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <Button
           variant="outline"
@@ -263,8 +303,9 @@ export function SyncStatusPanel() {
                         size="sm"
                         variant="outline"
                         onClick={() => {
-                          // Resolve conflict - keep server version
-                          // This would need to be implemented in the sync logic
+                          if (resolveConflictManually) {
+                            resolveConflictManually(op.id, "server-wins");
+                          }
                         }}
                       >
                         Keep Server
@@ -273,8 +314,9 @@ export function SyncStatusPanel() {
                         size="sm"
                         variant="outline"
                         onClick={() => {
-                          // Resolve conflict - keep local version
-                          // This would need to be implemented in the sync logic
+                          if (resolveConflictManually) {
+                            resolveConflictManually(op.id, "client-wins");
+                          }
                         }}
                       >
                         Keep Mine

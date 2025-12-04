@@ -40,11 +40,12 @@ const MarkAttendance = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
+  // All hooks must be called before any early returns
   const date = searchParams.get("date") || new Date().toISOString().split("T")[0];
   const sessionType = searchParams.get("type") || "daily";
 
-  const { data: enrollments, isLoading: enrollmentsLoading } = useClassEnrollments(classId!);
-  const { data: existingSessions } = useAttendanceSessions(classId, date);
+  const { data: enrollments, isLoading: enrollmentsLoading } = useClassEnrollments(classId || "");
+  const { data: existingSessions } = useAttendanceSessions(classId || "", date);
   const createSessionMutation = useCreateAttendanceSession();
   const bulkUpsertMutation = useBulkUpsertAttendance();
   const { isOnline, queueOperation, pendingCount } = useOfflineSync();
@@ -68,19 +69,19 @@ const MarkAttendance = () => {
 
   // Check if session already exists for this class and date
   useEffect(() => {
-    if (existingSessions && existingSessions.length > 0) {
-      const session = existingSessions.find(
-        (s) => s.session_type === sessionType
-      );
-      if (session) {
-        setSessionId(session.id);
-      }
+    if (!classId || !existingSessions || existingSessions.length === 0) return;
+
+    const session = existingSessions.find(
+      (s) => s.session_type === sessionType
+    );
+    if (session) {
+      setSessionId(session.id);
     }
-  }, [existingSessions, sessionType]);
+  }, [existingSessions, sessionType, classId]);
 
   // Initialize attendance from existing records or default to present
   useEffect(() => {
-    if (!enrollments) return;
+    if (!enrollments || !classId) return;
 
     const initialAttendance: typeof attendance = {};
 
@@ -104,7 +105,20 @@ const MarkAttendance = () => {
     });
 
     setAttendance(initialAttendance);
-  }, [enrollments, existingRecords]);
+  }, [enrollments, existingRecords, classId]);
+
+  // Early return if classId is missing (after all hooks)
+  if (!classId) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <Alert>
+            <AlertDescription>Class ID is missing. Please navigate from a valid class.</AlertDescription>
+          </Alert>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   const handleStatusChange = (studentId: string, status: string) => {
     setAttendance({
@@ -137,7 +151,9 @@ const MarkAttendance = () => {
 
     const newAttendance = { ...attendance };
     Object.keys(newAttendance).forEach((studentId) => {
-      newAttendance[studentId].status = status;
+      if (newAttendance[studentId]) {
+        newAttendance[studentId].status = status;
+      }
     });
     setAttendance(newAttendance);
   };
@@ -200,9 +216,13 @@ const MarkAttendance = () => {
       }
 
       // Update records with actual session ID
+      if (!currentSessionId) {
+        throw new Error("Session ID is required but was not created");
+      }
+
       const recordsWithSession = records.map(r => ({
         ...r,
-        session_id: currentSessionId!,
+        session_id: currentSessionId,
       }));
 
       await bulkUpsertMutation.mutateAsync(recordsWithSession);

@@ -1,0 +1,4 @@
+
+> schoolhub@1.0.0 test
+> vitest run --no-coverage --reporter=verbose --run --no-watch --run --coverage.enabled=false src/tests/lib src/tests/hooks src/tests/components --reporter=json
+

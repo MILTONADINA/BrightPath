@@ -71,7 +71,7 @@ export function MessageDetailPage() {
     <DashboardLayout>
       <div className="space-y-6">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => {
+          <Button variant="ghost" size="icon" aria-label="Go back" onClick={() => {
             try {
               navigate(-1);
             } catch (error) {
@@ -80,7 +80,7 @@ export function MessageDetailPage() {
               }).catch(() => {});
             }
           }}>
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div>
             <h1 className="text-3xl font-bold">Message Details</h1>

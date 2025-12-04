@@ -4,7 +4,7 @@
 
 import { Route } from "react-router-dom";
 import { lazy } from "react";
-import { FeatureGate } from "@/components/ui/FeatureGate";
+import { PlanGate } from "@/components/auth/PlanGate";
 
 const Analytics = lazy(() => import("@/pages/Analytics"));
 const AdvancedAnalytics = lazy(() => import("@/pages/AdvancedAnalytics"));
@@ -16,10 +16,10 @@ const ReportCardGenerator = lazy(() => import("@/pages/analytics/ReportCardGener
 export const analyticsRoutes = (
   <>
     <Route path="/analytics" element={<Analytics />} />
-    <Route path="/analytics/advanced" element={<FeatureGate featureKey="advanced_analytics"><AdvancedAnalytics /></FeatureGate>} />
+    <Route path="/analytics/advanced" element={<PlanGate featureKey="advanced_analytics"><AdvancedAnalytics /></PlanGate>} />
     <Route path="/analytics/dashboard" element={<AnalyticsDashboard />} />
-    <Route path="/analytics/advanced-dashboard" element={<FeatureGate featureKey="advanced_analytics"><AdvancedDashboard /></FeatureGate>} />
+    <Route path="/analytics/advanced-dashboard" element={<PlanGate featureKey="advanced_analytics"><AdvancedDashboard /></PlanGate>} />
     <Route path="/analytics/rankings" element={<StudentRankings />} />
-    <Route path="/analytics/report-cards" element={<FeatureGate featureKey="report_cards"><ReportCardGenerator /></FeatureGate>} />
+    <Route path="/analytics/report-cards" element={<PlanGate featureKey="report_cards"><ReportCardGenerator /></PlanGate>} />
   </>
 );

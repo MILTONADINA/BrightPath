@@ -1,19 +1,8 @@
 import { ReactNode } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 
-// Role hierarchy for permission checks
-export const ROLE_HIERARCHY = {
-  vendor: 11,  // Highest: Controls all tenants
-  owner: 10,   // Tenant owner
-  admin: 9,
-  principal: 8,
-  exam_officer: 7,
-  hod: 7,      // Same level as exam_officer (department head)
-  finance: 6,
-  teacher: 5,
-  parent: 3,
-  student: 2,
-};
+// Import role hierarchy from single source of truth
+import { ROLE_HIERARCHY } from "@/lib/rbac-constants";
 
 // Feature permissions map
 export const FEATURE_PERMISSIONS = {

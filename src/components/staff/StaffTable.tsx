@@ -189,13 +189,13 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
           <Table role="table" aria-label="Staff list">
           <TableHeader>
             <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Username</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Roles</TableHead>
-              <TableHead>Password</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead scope="col">Name</TableHead>
+              <TableHead scope="col">Username</TableHead>
+              <TableHead scope="col">Email</TableHead>
+              <TableHead scope="col">Phone</TableHead>
+              <TableHead scope="col">Roles</TableHead>
+              <TableHead scope="col">Password</TableHead>
+              <TableHead scope="col" className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

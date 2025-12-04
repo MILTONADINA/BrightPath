@@ -7,6 +7,7 @@ export const APP_ROLES = {
   VENDOR: 'vendor',
   PLATFORM_ADMIN: 'platform_admin',
   OWNER: 'owner',
+  ORG_ADMIN: 'org_admin', // Organization-level admin (for school groups)
   ADMIN: 'admin',
   SCHOOL_ADMIN: 'school_admin',
   PRINCIPAL: 'principal',
@@ -44,19 +45,26 @@ export function getAllRoles(): AppRole[] {
   return Object.values(APP_ROLES);
 }
 
+/**
+ * Role Hierarchy - Single Source of Truth
+ * Higher numbers = more privileges
+ * Used for permission checks and role comparisons
+ */
 export const ROLE_HIERARCHY: Record<string, number> = {
-  platform_admin: 11,
-  owner: 10,
-  admin: 9,
-  school_admin: 9,
-  principal: 8,
-  exam_officer: 7,
-  hod: 7,
-  finance: 6,
-  teacher: 5,
-  parent: 3,
-  student: 2,
-};
+  vendor: 1000,           // Platform vendor (highest)
+  platform_admin: 900,   // Platform management
+  owner: 800,            // Tenant owner
+  org_admin: 750,        // Organization-level admin (school groups)
+  admin: 700,            // School admin
+  school_admin: 700,     // Alias for admin
+  principal: 600,        // School principal
+  exam_officer: 500,     // Exam management
+  hod: 500,              // Head of department (same level as exam_officer)
+  finance: 400,          // Finance officer
+  teacher: 300,          // Teacher
+  parent: 200,           // Parent
+  student: 100,          // Student (lowest)
+} as const;
 
 export const PERMISSIONS: Record<string, string[]> = {
   principal: ["view_schools", "manage_academic_years", "manage_programs", "view_students", "release_grades", "view_analytics", "send_communications"],

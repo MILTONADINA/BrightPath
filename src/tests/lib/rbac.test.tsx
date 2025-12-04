@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import { FEATURE_PERMISSIONS, ROLE_HIERARCHY } from '@/lib/rbac';
+import { FEATURE_PERMISSIONS } from '@/lib/rbac';
+import { ROLE_HIERARCHY } from '@/lib/rbac-constants';
 import * as AuthContext from '@/contexts/AuthContext';
 
 // Mock dependencies
@@ -13,16 +14,19 @@ describe('RBAC System', () => {
 
   describe('ROLE_HIERARCHY', () => {
     it('should define correct hierarchy levels', () => {
-      expect(ROLE_HIERARCHY.vendor).toBe(11);
-      expect(ROLE_HIERARCHY.owner).toBe(10);
-      expect(ROLE_HIERARCHY.admin).toBe(9);
-      expect(ROLE_HIERARCHY.principal).toBe(8);
-      expect(ROLE_HIERARCHY.exam_officer).toBe(7);
-      expect(ROLE_HIERARCHY.hod).toBe(7);
-      expect(ROLE_HIERARCHY.finance).toBe(6);
-      expect(ROLE_HIERARCHY.teacher).toBe(5);
-      expect(ROLE_HIERARCHY.parent).toBe(3);
-      expect(ROLE_HIERARCHY.student).toBe(2);
+      expect(ROLE_HIERARCHY.vendor).toBe(1000);
+      expect(ROLE_HIERARCHY.platform_admin).toBe(900);
+      expect(ROLE_HIERARCHY.owner).toBe(800);
+      expect(ROLE_HIERARCHY.org_admin).toBe(750);
+      expect(ROLE_HIERARCHY.admin).toBe(700);
+      expect(ROLE_HIERARCHY.school_admin).toBe(700);
+      expect(ROLE_HIERARCHY.principal).toBe(600);
+      expect(ROLE_HIERARCHY.exam_officer).toBe(500);
+      expect(ROLE_HIERARCHY.hod).toBe(500);
+      expect(ROLE_HIERARCHY.finance).toBe(400);
+      expect(ROLE_HIERARCHY.teacher).toBe(300);
+      expect(ROLE_HIERARCHY.parent).toBe(200);
+      expect(ROLE_HIERARCHY.student).toBe(100);
     });
 
     it('should have exam_officer and hod at same level', () => {

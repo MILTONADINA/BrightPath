@@ -62,14 +62,14 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
         <Table role="table" aria-label="Grades list">
           <TableHeader>
         <TableRow>
-          <TableHead>Student</TableHead>
-          <TableHead>Admission No.</TableHead>
-          <TableHead>Assessment</TableHead>
-          <TableHead>Course</TableHead>
-          <TableHead>Score</TableHead>
-          <TableHead>Grade</TableHead>
-          <TableHead>Remarks</TableHead>
-          <TableHead className="text-right">Actions</TableHead>
+          <TableHead scope="col">Student</TableHead>
+          <TableHead scope="col">Admission No.</TableHead>
+          <TableHead scope="col">Assessment</TableHead>
+          <TableHead scope="col">Course</TableHead>
+          <TableHead scope="col">Score</TableHead>
+          <TableHead scope="col">Grade</TableHead>
+          <TableHead scope="col">Remarks</TableHead>
+          <TableHead scope="col" className="text-right">Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

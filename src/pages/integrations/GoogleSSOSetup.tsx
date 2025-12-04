@@ -43,7 +43,7 @@ export default function GoogleSSOSetup() {
       <Alert>
         <AlertCircle className="h-4 w-4" />
         <AlertDescription>
-          To enable Google SSO, you need to configure OAuth credentials in your Lovable Cloud dashboard.
+          To enable Google SSO, you need to configure OAuth credentials in your Supabase dashboard.
         </AlertDescription>
       </Alert>
 
@@ -57,9 +57,9 @@ export default function GoogleSSOSetup() {
             <div className="flex items-start gap-3">
               <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
               <div>
-                <p className="font-medium">1. Access Lovable Cloud Dashboard</p>
+                <p className="font-medium">1. Access Supabase Dashboard</p>
                 <p className="text-sm text-muted-foreground">
-                  Navigate to Users → Auth Settings → Google Settings
+                  Navigate to Authentication → Providers → Google
                 </p>
               </div>
             </div>
@@ -87,9 +87,9 @@ export default function GoogleSSOSetup() {
             <div className="flex items-start gap-3">
               <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
               <div>
-                <p className="font-medium">4. Enter Credentials in Lovable Cloud</p>
+                <p className="font-medium">4. Enter Credentials in Supabase</p>
                 <p className="text-sm text-muted-foreground">
-                  Add Client ID and Client Secret to your Lovable Cloud settings
+                  Add Client ID and Client Secret to your Supabase Authentication settings
                 </p>
               </div>
             </div>

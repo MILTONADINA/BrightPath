@@ -215,6 +215,7 @@ export function DataTable<TData, TValue>({
                   return (
                     <TableHead
                       key={header.id}
+                      scope="col"
                       className={cn(
                         density === "compact" ? "py-2" : "py-2 sm:py-3",
                         isSortable && "cursor-pointer select-none focus:outline focus:outline-2 focus:outline-primary focus:outline-offset-2"

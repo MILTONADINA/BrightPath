@@ -12,8 +12,13 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Extract table names from migrations
+// NOTE: Migrations directory removed - this function now returns empty array
 function extractTablesFromMigrations() {
   const migrationsDir = path.join(__dirname, '../supabase/migrations');
+  if (!fs.existsSync(migrationsDir)) {
+    console.warn('⚠️  Migrations directory not found. Skipping database table extraction.');
+    return [];
+  }
   const files = fs.readdirSync(migrationsDir).filter(f => f.endsWith('.sql')).sort();
   const tables = new Set();
 
@@ -81,8 +86,13 @@ function extractRPCFunctions() {
 }
 
 // Extract RPC functions from migrations
+// NOTE: Migrations directory removed - this function now returns empty array
 function extractRPCFunctionsFromMigrations() {
   const migrationsDir = path.join(__dirname, '../supabase/migrations');
+  if (!fs.existsSync(migrationsDir)) {
+    console.warn('⚠️  Migrations directory not found. Skipping RPC function extraction.');
+    return [];
+  }
   const files = fs.readdirSync(migrationsDir).filter(f => f.endsWith('.sql')).sort();
   const functions = new Set();
 

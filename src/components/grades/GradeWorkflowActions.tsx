@@ -139,10 +139,25 @@ export function GradeWorkflowActions({
         updateData.release_comments = comments;
       }
 
+      // Get tenant_id from profile
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!profile?.tenant_id) {
+        throw new Error("User profile not found");
+      }
+
       const { error } = await supabase
         .from("assessments")
         .update(updateData)
-        .eq("id", assessmentId);
+        .eq("id", assessmentId)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
     },

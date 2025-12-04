@@ -19,6 +19,8 @@ import { checkRateLimit, recordUsage } from "@/lib/rate-limiting/rateLimitServic
 import { useSMS } from "@/hooks/useSMS";
 import { useWhatsApp } from "@/hooks/useWhatsApp";
 import { useAuth } from "@/contexts/AuthContext";
+import { useFeatureAccess } from "@/hooks/useFeatureAccess";
+import { PlanGate } from "@/components/auth/PlanGate";
 
 interface MessageComposerProps {
   onSent?: () => void;
@@ -28,6 +30,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
   const { profile } = useAuth();
   const { sendSMSAsync } = useSMS();
   const { sendWhatsAppAsync } = useWhatsApp();
+  const { checkAccess: checkFeatureAccess } = useFeatureAccess();
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [channel, setChannel] = useState<"email" | "sms" | "whatsapp">("email");
@@ -35,17 +38,44 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
   const [recipients, setRecipients] = useState<string[]>([]);
   const [isSending, setIsSending] = useState(false);
 
+  // Check feature access
+  const smsAccess = checkFeatureAccess("communication.sms");
+  const whatsappAccess = checkFeatureAccess("communication.whatsapp");
+
   const handleSend = async () => {
     if (!subject || !body) {
       toast.error("Please fill in all fields");
       return;
     }
 
+    // Check plan entitlements for SMS/WhatsApp
+    if (channel === "sms") {
+      const smsAccess = checkFeatureAccess("communication.sms");
+      if (!smsAccess.allowed) {
+        toast.error(
+          smsAccess.requiresUpgrade
+            ? "SMS messaging is not available on your current plan. Please upgrade to Basic plan or higher."
+            : smsAccess.reason || "SMS messaging is not available"
+        );
+        return;
+      }
+    } else if (channel === "whatsapp") {
+      const whatsappAccess = checkFeatureAccess("communication.whatsapp");
+      if (!whatsappAccess.allowed) {
+        toast.error(
+          whatsappAccess.requiresUpgrade
+            ? "WhatsApp messaging is not available on your current plan. Please upgrade to Pro plan or higher."
+            : whatsappAccess.reason || "WhatsApp messaging is not available"
+        );
+        return;
+      }
+    }
+
     // Check rate limit first
     const estimatedRecipients = recipientType === "all" ? 100 : recipients.length || 1;
     const rateLimit = await checkRateLimit('message_send', estimatedRecipients);
     if (!rateLimit.allowed) {
-      toast.error(rateLimit.message || 'Messaging rate limit exceeded');
+      toast.error(rateLimit.message || 'You have reached your messaging limit. Please try again later or contact support to upgrade your plan.');
       return;
     }
 
@@ -81,20 +111,38 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
           .in("id", recipientIds)
           .not("phone", "is", null);
 
-        const phoneNumbers = profiles?.map(p => p.phone).filter(Boolean) as string[] || [];
-
-        if (phoneNumbers.length === 0) {
-          toast.error("No phone numbers found for recipients");
+        if (!profiles || profiles.length === 0) {
+          toast.error("No valid recipients found for SMS. Please ensure recipients have phone numbers.");
+          setIsSending(false);
           return;
         }
 
-        await sendSMSAsync({
-          tenant_id: profile?.tenant_id || "",
-          to: phoneNumbers,
-          message: body,
-        });
+        const phoneNumbers = profiles
+          .map(p => p.phone)
+          .filter((phone): phone is string => Boolean(phone && typeof phone === 'string'));
 
-        toast.success(`SMS sent to ${phoneNumbers.length} recipients`);
+        if (phoneNumbers.length === 0) {
+          toast.error("No phone numbers found for the selected recipients. Please ensure recipients have phone numbers in their profiles.");
+          setIsSending(false);
+          return;
+        }
+
+        try {
+          await sendSMSAsync({
+            tenant_id: profile?.tenant_id || "",
+            to: phoneNumbers,
+            message: body,
+          });
+          toast.success(`SMS sent successfully to ${phoneNumbers.length} recipient${phoneNumbers.length !== 1 ? 's' : ''}`);
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+          if (errorMessage.includes('quota') || errorMessage.includes('limit')) {
+            toast.error("You have reached your SMS quota for this month. Please upgrade your plan or contact support.");
+          } else {
+            toast.error(`Failed to send SMS: ${errorMessage}`);
+          }
+          throw error;
+        }
       } else if (channel === "whatsapp") {
         // Get phone numbers for WhatsApp
         const { data: profiles } = await supabase
@@ -106,12 +154,18 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         const phoneNumbers = profiles?.map(p => p.phone).filter(Boolean) as string[] || [];
 
         if (phoneNumbers.length === 0) {
-          toast.error("No phone numbers found for recipients");
+          toast.error("No phone numbers found for the selected recipients. Please ensure recipients have phone numbers in their profiles.");
           return;
         }
 
         // Create notification records first
-        const notifications = profiles?.map(recipientProfile => ({
+        if (!profiles || profiles.length === 0) {
+          toast.error("No valid recipients found for WhatsApp. Please ensure recipients have phone numbers.");
+          setIsSending(false);
+          return;
+        }
+
+        const notifications = profiles.map(recipientProfile => ({
           recipient_id: recipientProfile.id,
           sender_id: profile?.id,
           subject,
@@ -119,7 +173,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
           channel: "whatsapp",
           status: "pending",
           tenant_id: profile?.tenant_id,
-        })) || [];
+        }));
 
         const { data: insertedNotifications } = await supabase
           .from("notifications")
@@ -145,7 +199,17 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
             .in("id", insertedNotifications.map(n => n.id));
         }
 
-        toast.success(`WhatsApp message sent to ${phoneNumbers.length} recipients`);
+        try {
+          toast.success(`WhatsApp message sent successfully to ${phoneNumbers.length} recipient${phoneNumbers.length !== 1 ? 's' : ''}`);
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+          if (errorMessage.includes('quota') || errorMessage.includes('limit')) {
+            toast.error("You have reached your WhatsApp quota for this month. Please upgrade your plan or contact support.");
+          } else {
+            toast.error(`Failed to send WhatsApp message: ${errorMessage}`);
+          }
+          throw error;
+        }
       } else {
         // Email - create notifications
         if (!profile?.tenant_id) {
@@ -174,7 +238,17 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
       onSent?.();
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
-      toast.error(`Failed to send: ${message}`);
+
+      // User-friendly error messages
+      if (message.includes('network') || message.includes('fetch')) {
+        toast.error("We couldn't connect to the server. Please check your internet connection and try again.");
+      } else if (message.includes('permission') || message.includes('unauthorized')) {
+        toast.error("You don't have permission to send messages. Please contact your administrator.");
+      } else if (message.includes('quota') || message.includes('limit')) {
+        toast.error("You have reached your messaging limit. Please upgrade your plan or contact support.");
+      } else {
+        toast.error(`Failed to send message. ${message}`);
+      }
     } finally {
       setIsSending(false);
     }
@@ -195,8 +269,18 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="email">Email</SelectItem>
-                <SelectItem value="sms">SMS</SelectItem>
-                <SelectItem value="whatsapp">WhatsApp</SelectItem>
+                <SelectItem
+                  value="sms"
+                  disabled={!smsAccess.allowed}
+                >
+                  SMS {!smsAccess.allowed && "(Upgrade Required)"}
+                </SelectItem>
+                <SelectItem
+                  value="whatsapp"
+                  disabled={!whatsappAccess.allowed}
+                >
+                  WhatsApp {!whatsappAccess.allowed && "(Upgrade Required)"}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>

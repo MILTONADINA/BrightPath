@@ -68,13 +68,9 @@ export interface Student {
   medical_info: string | null;
 }
 
-export interface StudentWithProfile extends Student {
-  profiles: {
-    full_name: string;
-    email: string;
-    phone: string | null;
-  };
-}
+// Re-export StudentWithProfile from database types for convenience
+// Note: database.ts has the canonical definition
+export type { StudentWithProfile } from "./database";
 
 export interface FeeProfile {
   id: string;
@@ -136,18 +132,8 @@ export interface AcademicYear {
   updated_at: string;
 }
 
-export interface Profile {
-  id: string;
-  tenant_id: string;
-  school_id: string | null;
-  full_name: string;
-  email: string;
-  phone: string | null;
-  date_of_birth: string | null;
-  gender: string | null;
-  created_at: string;
-  updated_at: string;
-}
+// Re-export Profile from database types for convenience
+export type { Profile } from "./database";
 
 export interface Communication {
   id: string;

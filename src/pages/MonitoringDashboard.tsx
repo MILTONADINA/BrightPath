@@ -1,9 +1,10 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Activity, AlertCircle, Flag, Bell } from "lucide-react";
+import { Activity, AlertCircle, Flag, Bell, DollarSign } from "lucide-react";
 import { SystemHealthDashboard } from "@/components/monitoring/SystemHealthDashboard";
 import { ErrorLogsTable } from "@/components/monitoring/ErrorLogsTable";
 import { FeatureFlagsManager } from "@/components/monitoring/FeatureFlagsManager";
 import { SystemNotificationsList } from "@/components/monitoring/SystemNotificationsList";
+import { CostMonitoringDashboard } from "@/components/admin/CostMonitoringDashboard";
 
 export default function MonitoringDashboard() {
   return (
@@ -14,12 +15,12 @@ export default function MonitoringDashboard() {
           System Monitoring
         </h1>
         <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
-          Monitor system health, errors, feature flags, and notifications
+          Monitor system health, errors, feature flags, notifications, and costs
         </p>
       </div>
 
       <Tabs defaultValue="health" className="space-y-8 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-0 h-auto sm:h-10">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-0 h-auto sm:h-10">
           <TabsTrigger value="health" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
             <Activity className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
             <span>Health</span>
@@ -35,6 +36,10 @@ export default function MonitoringDashboard() {
           <TabsTrigger value="notifications" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
             <Bell className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
             <span>Notifications</span>
+          </TabsTrigger>
+          <TabsTrigger value="cost" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
+            <DollarSign className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+            <span>Cost</span>
           </TabsTrigger>
         </TabsList>
 
@@ -52,6 +57,10 @@ export default function MonitoringDashboard() {
 
         <TabsContent value="notifications">
           <SystemNotificationsList />
+        </TabsContent>
+
+        <TabsContent value="cost">
+          <CostMonitoringDashboard />
         </TabsContent>
       </Tabs>
     </div>

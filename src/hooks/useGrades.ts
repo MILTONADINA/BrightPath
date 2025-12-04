@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Database } from "@/integrations/supabase/types";
 import { toast } from "sonner";
+import { prodConsole } from "@/lib/production-logger";
 
 type Assessment = Database["public"]["Tables"]["assessments"]["Row"];
 type AssessmentInsert = Database["public"]["Tables"]["assessments"]["Insert"];
@@ -234,6 +235,25 @@ export function useCreateAssessment() {
 
       if (error) throw error;
       if (!result) throw new Error("Failed to create assessment");
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "create_assessment",
+        entity_type: "assessment",
+        entity_id: result.id,
+        description: `Assessment created: ${data.name || 'Unnamed'}`,
+        metadata: {
+          assessment_name: data.name,
+          class_section_id: data.class_section_id,
+          term_id: data.term_id,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -255,9 +275,21 @@ export function useUpdateAssessment() {
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<Assessment> }) => {
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "update", "assessments", id);
+
+      // Get old values for audit log
+      const { data: oldData } = await supabase
+        .from("assessments")
+        .select("*")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
 
       const { data: result, error } = await supabase
         .from("assessments")
@@ -269,6 +301,22 @@ export function useUpdateAssessment() {
 
       if (error) throw error;
       if (!result) throw new Error("Assessment not found");
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "update_assessment",
+        entity_type: "assessment",
+        entity_id: id,
+        description: `Assessment updated: ${result.name || 'Unnamed'}`,
+        old_values: oldData ? { name: oldData.name, status: oldData.status } : undefined,
+        new_values: { name: result.name, status: result.status },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -291,9 +339,21 @@ export function useDeleteAssessment() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "delete", "assessments", id);
+
+      // Get assessment data before deletion for audit
+      const { data: assessment } = await supabase
+        .from("assessments")
+        .select("name")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
 
       const { error } = await supabase
         .from("assessments")
@@ -328,9 +388,21 @@ export function useUpdateAssessmentStatus() {
       id: string;
       status: "draft" | "published" | "submitted" | "verified" | "released";
     }) => {
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "update", "assessments", id);
+
+      // Get old values for audit log
+      const { data: oldAssessment } = await supabase
+        .from("assessments")
+        .select("status, name")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
 
       const { error } = await supabase
         .from("assessments")
@@ -339,6 +411,24 @@ export function useUpdateAssessmentStatus() {
         .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "update_assessment_status",
+        entity_type: "assessment",
+        entity_id: id,
+        description: `Assessment status changed: ${oldAssessment?.name || 'Unknown'} from ${oldAssessment?.status} to ${status}`,
+        old_values: { status: oldAssessment?.status },
+        new_values: { status },
+        metadata: {
+          assessment_name: oldAssessment?.name,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assessments"] });
@@ -368,6 +458,10 @@ export function useUpsertGrade() {
         throw new Error("User profile is not fully loaded");
       }
 
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "update", "grades", data.student_id);
+
       const gradeData = {
         ...data,
         submitted_by: profile.id,
@@ -387,6 +481,25 @@ export function useUpsertGrade() {
 
       if (error) throw error;
       if (!result) throw new Error("Failed to save grade");
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "upsert_grade",
+        entity_type: "grade",
+        entity_id: result.id,
+        description: `Grade saved for student ${data.student_id} in assessment ${data.assessment_id}`,
+        metadata: {
+          student_id: data.student_id,
+          assessment_id: data.assessment_id,
+          score: data.score,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -408,8 +521,40 @@ export function useBulkUpsertGrades() {
 
   return useMutation({
     mutationFn: async (grades: Omit<GradeInsert, "submitted_by" | "submitted_at" | "tenant_id">[]) => {
-      if (!profile?.tenant_id) {
+      if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile not found");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "create", "grades");
+
+      // Get assessment IDs to check verification status
+      const assessmentIds = [...new Set(grades.map(g => g.assessment_id))];
+
+      // Check if any assessments are locked/verified (prevent updates)
+      const { data: assessments, error: assessmentError } = await supabase
+        .from("assessments")
+        .select("id, workflow_status, grade_status")
+        .in("id", assessmentIds)
+        .eq("tenant_id", profile.tenant_id);
+
+      if (assessmentError) throw assessmentError;
+
+      // Check for locked/verified assessments
+      const lockedAssessments = assessments?.filter(a =>
+        a.workflow_status === "released" ||
+        a.workflow_status === "exam_verified" ||
+        a.grade_status === "released" ||
+        a.grade_status === "exam_verified"
+      ) || [];
+
+      if (lockedAssessments.length > 0) {
+        const lockedIds = lockedAssessments.map(a => a.id).join(", ");
+        throw new Error(
+          `Cannot update grades: Assessment(s) ${lockedIds} have been verified/released. ` +
+          `Please contact the exam officer to unlock if changes are needed.`
+        );
       }
 
       const gradesWithSubmitter = grades.map((grade) => ({
@@ -427,11 +572,32 @@ export function useBulkUpsertGrades() {
         .select();
 
       if (error) throw error;
+
+      // Log audit event for bulk grade operation
+      if (data && data.length > 0) {
+        const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+        await logAuditEvent({
+          action: "bulk_upsert_grades",
+          entity_type: "grade",
+          description: `Bulk upserted ${data.length} grade(s) for assessment ${grades[0]?.assessment_id || 'unknown'}`,
+          metadata: {
+            grade_count: data.length,
+            assessment_id: grades[0]?.assessment_id,
+            student_ids: grades.map(g => g.student_id),
+          },
+          user_id: profile.id,
+          tenant_id: profile.tenant_id,
+        }).catch((err) => {
+          prodConsole.error("Failed to log audit event:", err);
+        });
+      }
+
       return data;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["grades"] });
-      toast.success(`${data.length} grades saved successfully`);
+      const count = Array.isArray(data) ? data.length : 0;
+      toast.success(`${count} grades saved successfully`);
     },
     onError: (error: Error) => {
       toast.error(`Failed to save grades: ${error.message}`);
@@ -448,15 +614,51 @@ export function useVerifyGrade() {
 
   return useMutation({
     mutationFn: async (gradeId: string) => {
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "verify", "grades", gradeId);
+
+      // Get grade to verify tenant isolation
+      const { data: grade, error: gradeError } = await supabase
+        .from("grades")
+        .select("id, assessment_id, tenant_id")
+        .eq("id", gradeId)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
+      if (gradeError) throw gradeError;
+      if (!grade) throw new Error("Grade not found or access denied");
+
       const { error } = await supabase
         .from("grades")
         .update({
-          verified_by: profile?.id,
+          verified_by: profile.id,
           verified_at: new Date().toISOString(),
         })
-        .eq("id", gradeId);
+        .eq("id", gradeId)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "verify_grade",
+        entity_type: "grade",
+        entity_id: gradeId,
+        description: `Grade verified for assessment ${grade.assessment_id}`,
+        metadata: {
+          assessment_id: grade.assessment_id,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["grades"] });
@@ -477,13 +679,71 @@ export function useDeleteGrade() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) throw new Error("No tenant ID");
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("User profile is not fully loaded");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "delete", "grades", id);
+
+      // Get grade to check verification status and for audit log
+      const { data: grade, error: gradeError } = await supabase
+        .from("grades")
+        .select("id, assessment_id, student_id, score, verified_at")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
+      if (gradeError) throw gradeError;
+      if (!grade) throw new Error("Grade not found or access denied");
+
+      // Check if grade is verified (prevent deletion of verified grades)
+      if (grade.verified_at) {
+        throw new Error("Cannot delete verified grade. Please contact the exam officer.");
+      }
+
+      // Check assessment status
+      const { data: assessment } = await supabase
+        .from("assessments")
+        .select("workflow_status, grade_status")
+        .eq("id", grade.assessment_id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
+      if (assessment && (
+        assessment.workflow_status === "released" ||
+        assessment.workflow_status === "exam_verified" ||
+        assessment.grade_status === "released"
+      )) {
+        throw new Error("Cannot delete grade: Assessment has been verified/released.");
+      }
+
       const { error } = await supabase
         .from("grades")
         .delete()
         .eq("id", id)
         .eq("tenant_id", profile.tenant_id);
+
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "delete_grade",
+        entity_type: "grade",
+        entity_id: id,
+        description: `Grade deleted for student ${grade.student_id} in assessment ${grade.assessment_id}`,
+        metadata: {
+          assessment_id: grade.assessment_id,
+          student_id: grade.student_id,
+          score: grade.score,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["grades"] });

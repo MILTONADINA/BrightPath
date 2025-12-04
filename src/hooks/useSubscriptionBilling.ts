@@ -228,7 +228,23 @@ export function useSubscriptionBilling() {
         if (error) throw error;
         if (!data) throw new Error("Failed to record payment");
 
+        // Generate idempotency key
+        const idempotencyKey = transactionRef
+          ? `subscription_payment_${transactionRef}_${invoiceId}`
+          : `subscription_payment_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+
+        // Check idempotency before processing
+        const { checkIdempotency } = await import("@/lib/database/transactions");
+        const idempotencyCheck = await checkIdempotency(idempotencyKey, profile.tenant_id);
+
+        if (idempotencyCheck.executed) {
+          // Payment already processed, return existing result
+          toast.success("Payment already recorded");
+          return idempotencyCheck.result;
+        }
+
         // Atomic update to prevent race conditions with concurrent payments
+        // Use database-level atomic increment if available, otherwise calculate
         const newPaidAmount = (invoice.paid_amount || 0) + amount;
         const status = newPaidAmount >= invoice.total_amount ? "paid" : "pending";
 
@@ -242,6 +258,23 @@ export function useSubscriptionBilling() {
           .eq("id", invoiceId);
 
         if (updateError) throw updateError;
+
+        // Record idempotency key after successful payment
+        const { recordIdempotency } = await import("@/lib/database/transactions");
+        await recordIdempotency(idempotencyKey, profile.tenant_id, data).catch((err) => {
+          prodConsole.error("Failed to record idempotency:", err);
+          // Don't fail payment if idempotency recording fails
+        });
+
+        // Log audit event for payment processing
+        const { logPaymentProcessing } = await import("@/lib/audit/auditLogger");
+        await logPaymentProcessing(
+          data.id,
+          invoiceId,
+          amount,
+          paymentMethod,
+          transactionRef || paymentReference
+        );
 
         // Send payment receipt email if invoice is fully paid
         if (status === "paid") {

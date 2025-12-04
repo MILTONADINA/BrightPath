@@ -63,7 +63,13 @@ export function useCreateCalendarEvent() {
 
   return useMutation({
     mutationFn: async (event: Omit<CalendarEvent, "id" | "tenant_id" | "created_at" | "updated_at" | "created_by">) => {
-      if (!profile?.tenant_id) throw new Error("No tenant ID");
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("No tenant ID");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "create", "calendar_events");
 
       const { data, error } = await supabase
         .from("calendar_events")
@@ -76,6 +82,25 @@ export function useCreateCalendarEvent() {
         .single();
 
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "create_calendar_event",
+        entity_type: "calendar_event",
+        entity_id: data.id,
+        description: `Calendar event created: ${event.title || 'Untitled'}`,
+        metadata: {
+          title: event.title,
+          event_type: event.event_type,
+          start_date: event.start_date,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
+
       return data;
     },
     onSuccess: () => {
@@ -90,15 +115,51 @@ export function useCreateCalendarEvent() {
 
 export function useUpdateCalendarEvent() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<CalendarEvent> & { id: string }) => {
-      const { error } = await supabase
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("No tenant ID");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "update", "calendar_events", id);
+
+      // Get old values for audit log
+      const { data: oldEvent } = await supabase
+        .from("calendar_events")
+        .select("title, event_type")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
+      const { data: result, error } = await supabase
         .from("calendar_events")
         .update(updates)
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .select()
+        .maybeSingle();
 
       if (error) throw error;
+      if (!result) throw new Error("Calendar event not found");
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "update_calendar_event",
+        entity_type: "calendar_event",
+        entity_id: id,
+        description: `Calendar event updated: ${oldEvent?.title || 'Unknown'}`,
+        old_values: oldEvent ? { title: oldEvent.title, event_type: oldEvent.event_type } : undefined,
+        new_values: { title: result.title, event_type: result.event_type },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["calendar_events"] });
@@ -112,15 +173,50 @@ export function useUpdateCalendarEvent() {
 
 export function useDeleteCalendarEvent() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("No tenant ID");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      await requirePermission(profile.id, "delete", "calendar_events", id);
+
+      // Get event data before deletion for audit
+      const { data: event } = await supabase
+        .from("calendar_events")
+        .select("title, event_type")
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
       const { error } = await supabase
         .from("calendar_events")
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
+
+      // Log audit event
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "delete_calendar_event",
+        entity_type: "calendar_event",
+        entity_id: id,
+        description: `Calendar event deleted: ${event?.title || 'Unknown'}`,
+        metadata: {
+          title: event?.title,
+          event_type: event?.event_type,
+        },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch((err) => {
+        prodConsole.error("Failed to log audit event:", err);
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["calendar_events"] });
@@ -214,20 +310,23 @@ export function useSaveCalendarSettings() {
 }
 
 export function useEventAttendees(eventId?: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["event_attendees", eventId],
+    queryKey: ["event_attendees", eventId, profile?.tenant_id],
     queryFn: async () => {
-      if (!eventId) return [];
+      if (!eventId || !profile?.tenant_id) return [];
 
       const { data, error } = await supabase
         .from("calendar_event_attendees")
         .select("*")
-        .eq("event_id", eventId);
+        .eq("event_id", eventId)
+        .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
       return (data || []) as EventAttendee[];
     },
-    enabled: !!eventId,
+    enabled: !!eventId && !!profile?.tenant_id,
   });
 }
 

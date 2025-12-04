@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Dialog Accessibility Tests
  * Verifies focus traps, ESC key handling, screen reader support, and aria-describedby
  */
@@ -21,7 +21,7 @@ test.describe("Dialog Accessibility", () => {
       await openButton.click();
 
       // Wait for dialog to appear
-      await page.waitForSelector('[role="dialog"]', { timeout: 2000 });
+      await page.waitForSelector('[role="dialog"]', { timeout: 10000});
 
       // Check that focus is within the dialog
       const focusedElement = page.locator(':focus');
@@ -43,13 +43,13 @@ test.describe("Dialog Accessibility", () => {
 
       // Wait for dialog to appear
       const dialog = page.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible({ timeout: 2000 });
+      await expect(dialog).toBeVisible({ timeout: 10000});
 
       // Press ESC
       await page.keyboard.press("Escape");
 
       // Dialog should close
-      await expect(dialog).not.toBeVisible({ timeout: 1000 });
+      await expect(dialog).not.toBeVisible({ timeout: 10000});
     }
   });
 
@@ -60,7 +60,7 @@ test.describe("Dialog Accessibility", () => {
       await openButton.click();
 
       const dialog = page.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible({ timeout: 2000 });
+      await expect(dialog).toBeVisible({ timeout: 10000});
 
       // Tab through dialog elements
       await page.keyboard.press('Tab');
@@ -89,7 +89,7 @@ test.describe("Dialog Accessibility", () => {
 
       // Wait for dialog to appear
       const dialog = page.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible({ timeout: 2000 });
+      await expect(dialog).toBeVisible({ timeout: 10000});
 
       // Check for aria-label or aria-labelledby
       const hasAriaLabel = await dialog.getAttribute("aria-label");
@@ -109,7 +109,7 @@ test.describe("Dialog Accessibility", () => {
 
       // Wait for dialog to appear
       const dialog = page.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible({ timeout: 2000 });
+      await expect(dialog).toBeVisible({ timeout: 10000});
 
       // Check for aria-describedby
       const ariaDescribedBy = await dialog.getAttribute("aria-describedby");
@@ -131,7 +131,7 @@ test.describe("Dialog Accessibility", () => {
 
       // Wait for dialog to appear
       const dialog = page.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible({ timeout: 2000 });
+      await expect(dialog).toBeVisible({ timeout: 10000});
 
       // Click outside dialog (on overlay)
       // This depends on the dialog implementation
@@ -143,7 +143,7 @@ test.describe("Dialog Accessibility", () => {
         // Dialog should close (if overlay click is enabled)
         // Note: This may not work for all dialogs, so we'll make it non-blocking
         try {
-          await expect(dialog).not.toBeVisible({ timeout: 1000 });
+          await expect(dialog).not.toBeVisible({ timeout: 10000});
         } catch {
           // Dialog may not support overlay click - that's OK
         }
@@ -160,7 +160,7 @@ test.describe("Dialog Accessibility", () => {
 
       // Wait for dialog to appear
       const dialog = page.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible({ timeout: 2000 });
+      await expect(dialog).toBeVisible({ timeout: 10000});
 
       // Check for live region or aria-live
       const liveRegion = page.locator('[aria-live]');

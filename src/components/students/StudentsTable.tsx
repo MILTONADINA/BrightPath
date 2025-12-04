@@ -220,7 +220,7 @@ export function StudentsTable({
         <TableHeader>
           <TableRow>
             {onSelectionChange && (
-              <TableHead className="w-[70px] sm:w-[60px] md:w-[50px]">
+              <TableHead scope="col" className="w-[70px] sm:w-[60px] md:w-[50px]">
                 <Checkbox
                   checked={localSelected.length === studentsList.length && studentsList.length > 0}
                   onCheckedChange={handleSelectAll}
@@ -229,13 +229,13 @@ export function StudentsTable({
                 />
               </TableHead>
             )}
-            <TableHead className="text-lg sm:text-base md:text-sm">Admission No.</TableHead>
-            <TableHead className="text-lg sm:text-base md:text-sm">Name</TableHead>
-            <TableHead className="text-lg sm:text-base md:text-sm">Email</TableHead>
-            <TableHead className="hidden lg:table-cell text-lg sm:text-base md:text-sm">Phone</TableHead>
-            <TableHead className="text-lg sm:text-base md:text-sm">Class</TableHead>
-            <TableHead className="text-lg sm:text-base md:text-sm">Status</TableHead>
-            <TableHead className="text-right text-lg sm:text-base md:text-sm">Actions</TableHead>
+            <TableHead scope="col" className="text-lg sm:text-base md:text-sm">Admission No.</TableHead>
+            <TableHead scope="col" className="text-lg sm:text-base md:text-sm">Name</TableHead>
+            <TableHead scope="col" className="text-lg sm:text-base md:text-sm">Email</TableHead>
+            <TableHead scope="col" className="hidden lg:table-cell text-lg sm:text-base md:text-sm">Phone</TableHead>
+            <TableHead scope="col" className="text-lg sm:text-base md:text-sm">Class</TableHead>
+            <TableHead scope="col" className="text-lg sm:text-base md:text-sm">Status</TableHead>
+            <TableHead scope="col" className="text-right text-lg sm:text-base md:text-sm">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

@@ -25,8 +25,8 @@ export const EXTERNAL_LINKS = {
   bugsnag: 'https://www.bugsnag.com',
 
   // Documentation
-  troubleshooting: 'https://docs.lovable.dev/tips-tricks/troubleshooting',
-  security: 'https://docs.lovable.dev/features/security',
+  troubleshooting: 'https://github.com/your-org/schoolhub/wiki/Troubleshooting',
+  security: 'https://github.com/your-org/schoolhub/wiki/Security',
 
   // Support
   support: 'mailto:support@schoolhub.app',

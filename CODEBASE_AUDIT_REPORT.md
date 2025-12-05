@@ -170,18 +170,33 @@ TypeScript:    Compiles without errors
 
 ## 6. Issues Found and Resolved
 
-### 6.1 Critical Issues: **NONE FOUND**
+### 6.1 Critical Bugs Fixed (December 5, 2025)
 
-The codebase has no critical issues blocking production deployment.
+| Issue | File | Fix Applied |
+|-------|------|-------------|
+| **Service Worker response.clone() error** | `public/sw.js:174`, `dist/sw.js:174` | Response was being cloned inside async `.then()` after already being consumed. Fixed by cloning BEFORE returning the response. |
+| **Missing imports in OwnerDashboard** | `src/pages/owner/OwnerDashboard.tsx` | Added missing imports for `Ban` (lucide-react) and `SuspendSchoolDialog` component. |
+| **Memory leak: uncleared interval** | `src/components/pwa/UpdateNotification.tsx:87` | Added `clearInterval` to cleanup function in `useEffect` for the periodic SW update check. |
 
-### 6.2 Minor Observations
+### 6.2 Browser Extension Errors (Not Application Bugs)
+
+The following errors appear in browser console but are from browser extensions, not the application:
+
+| Error | Source | Status |
+|-------|--------|--------|
+| `contentScript.bundle.js` errors | LinkedIn extension | ✅ Suppressed by `setupGlobalErrorHandlers()` |
+| `ERR_FILE_NOT_FOUND` for extension resources | Various browser extensions | ✅ Suppressed by error handler |
+| `No resume URL` error | LinkedIn extension | ✅ Suppressed by error handler |
+
+### 6.3 Minor Observations
 
 | Item | Status | Notes |
 |------|--------|-------|
 | TODOs in code | ✅ Acceptable | Mostly in tests and non-critical paths |
-| Console.logs | ✅ Acceptable | Only in monitoring/debugging code |
+| Console.logs | ✅ Acceptable | Only in monitoring/debugging code, guarded by environment checks |
 | Bundle size | ✅ Optimized | Chunking strategy in place |
 | TypeScript strict | ✅ Enabled | No `any` types in critical paths |
+| Global intervals | ✅ Acceptable | Singletons (cache, rate limiter, performance monitor) run for app lifetime |
 
 ---
 

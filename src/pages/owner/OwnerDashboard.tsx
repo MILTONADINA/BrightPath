@@ -29,7 +29,9 @@ import {
   Search,
   AlertCircle,
   CheckCircle,
+  Ban,
 } from "lucide-react";
+import { SuspendSchoolDialog } from "@/components/owner/SuspendSchoolDialog";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
 

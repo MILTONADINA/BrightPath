@@ -56,6 +56,7 @@ export function UpdateNotification() {
     if (!("serviceWorker" in navigator)) return;
 
     let reg: ServiceWorkerRegistration | null = null;
+    let updateIntervalId: NodeJS.Timeout | null = null;
 
     const checkForUpdates = async () => {
       try {
@@ -84,7 +85,7 @@ export function UpdateNotification() {
         });
 
         // Periodic check for updates (every 5 minutes)
-        setInterval(async () => {
+        updateIntervalId = setInterval(async () => {
           try {
             await reg?.update();
           } catch (error) {
@@ -111,6 +112,9 @@ export function UpdateNotification() {
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (updateIntervalId) {
+        clearInterval(updateIntervalId);
+      }
     };
   }, []);
 

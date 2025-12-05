@@ -168,10 +168,10 @@ self.addEventListener("fetch", (event) => {
         .then((response) => {
           // Cache successful API responses for a short time
           if (response.ok && request.method === "GET") {
-            const cache = caches.open(API_CACHE);
-            cache.then((c) => {
-              // Set a short TTL by storing with metadata
-              c.put(request, response.clone());
+            // IMPORTANT: Clone response BEFORE returning it to avoid "Response body already used" error
+            const responseToCache = response.clone();
+            caches.open(API_CACHE).then((cache) => {
+              cache.put(request, responseToCache);
             });
           }
           return response;

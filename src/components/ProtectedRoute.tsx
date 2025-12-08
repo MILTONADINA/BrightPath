@@ -13,7 +13,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
 import { logUnauthorizedAccess } from "@/lib/auth/securityAuditLogger";
 
-
 interface ProtectedRouteProps {
   requiredRole?: string;
 }
@@ -21,9 +20,15 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
   const { user, profile, isLoading, hasRole } = useAuth();
   const { canAccessRoute, getHomeRoute } = useCapabilities();
-  const { isLoading: onboardingLoading, shouldRedirect: shouldRedirectOnboarding, redirectPath: onboardingRedirectPath } = useOnboardingStatus();
+  const {
+    isLoading: onboardingLoading,
+    shouldRedirect: shouldRedirectOnboarding,
+    redirectPath: onboardingRedirectPath,
+  } = useOnboardingStatus();
   const location = useLocation();
-  const [mustChangePassword, setMustChangePassword] = useState<boolean | null>(null);
+  const [mustChangePassword, setMustChangePassword] = useState<boolean | null>(
+    null
+  );
   const [checkingPassword, setCheckingPassword] = useState(true);
   const [showSetupError, setShowSetupError] = useState(false);
 
@@ -37,20 +42,20 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
 
       try {
         const { data, error } = await supabase
-          .from('profiles')
-          .select('must_change_password')
-          .eq('id', user.id)
+          .from("profiles")
+          .select("must_change_password")
+          .eq("id", user.id)
           .maybeSingle();
 
         if (error) {
           // Silently handle errors to prevent console errors
-          prodConsole.error('Error fetching password status:', error);
+          prodConsole.error("Error fetching password status:", error);
         } else if (data) {
           setMustChangePassword(data.must_change_password || false);
         }
       } catch (error) {
         // Silently handle errors to prevent console errors
-        prodConsole.error('Error checking password status:', error);
+        prodConsole.error("Error checking password status:", error);
       } finally {
         setCheckingPassword(false);
       }
@@ -61,9 +66,12 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
 
   // Grace period to avoid flashing setup error while profile is being prepared
   useEffect(() => {
-    if (!user) { setShowSetupError(false); return; }
+    if (!user) {
+      setShowSetupError(false);
+      return;
+    }
     if (!profile?.tenant_id || !profile?.school_id) {
-      const t = setTimeout(() => setShowSetupError(true), 3000);
+      const t = setTimeout(() => setShowSetupError(true), 1500);
       return () => clearTimeout(t);
     }
     setShowSetupError(false);
@@ -74,8 +82,15 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
 
   if (isLoading || checkingPassword || onboardingLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen" role="status" aria-label="Loading">
-        <Loader2 className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary" aria-hidden="true" />
+      <div
+        className="flex items-center justify-center min-h-screen"
+        role="status"
+        aria-label="Loading"
+      >
+        <Loader2
+          className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary"
+          aria-hidden="true"
+        />
         <span className="sr-only">Loading...</span>
       </div>
     );
@@ -104,7 +119,7 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
   // Check if profile setup is complete
   if (!profile?.tenant_id || !profile?.school_id) {
     // If we're on any onboarding route, always show the Setup Wizard
-    if (location.pathname.startsWith('/onboarding')) {
+    if (location.pathname.startsWith("/onboarding")) {
       return <SetupWizard />;
     }
 
@@ -117,29 +132,47 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
     // This ensures users complete required steps before accessing main app
     if (profile?.tenant_id) {
       // Validate onboarding asynchronously (don't block, but show warning if needed)
-      import("@/lib/onboarding/onboardingValidation").then(({ validateOnboardingCompletion }) => {
-        validateOnboardingCompletion(user.id, profile.tenant_id).then((validation) => {
-          if (!validation.canProceed && validation.missingRequiredSteps.length > 0) {
-            // Redirect to onboarding if required steps missing
-            prodConsole.warn("Required onboarding steps missing:", validation.missingRequiredSteps);
-            // Note: This is handled by the onboarding redirect logic above
-          }
-        }).catch(() => {
-          // Silent fail - don't block user
+      import("@/lib/onboarding/onboardingValidation")
+        .then(({ validateOnboardingCompletion }) => {
+          validateOnboardingCompletion(user.id, profile.tenant_id)
+            .then((validation) => {
+              if (
+                !validation.canProceed &&
+                validation.missingRequiredSteps.length > 0
+              ) {
+                // Redirect to onboarding if required steps missing
+                prodConsole.warn(
+                  "Required onboarding steps missing:",
+                  validation.missingRequiredSteps
+                );
+                // Note: This is handled by the onboarding redirect logic above
+              }
+            })
+            .catch(() => {
+              // Silent fail - don't block user
+            });
+        })
+        .catch(() => {
+          // Silent fail if validation module not available
         });
-      }).catch(() => {
-        // Silent fail if validation module not available
-      });
     }
 
     // Admin/school_admin/principal roles can access SetupWizard or resume onboarding
-    const canSetupSchool = hasRole('admin') || hasRole('school_admin') || hasRole('principal');
+    const canSetupSchool =
+      hasRole("admin") || hasRole("school_admin") || hasRole("principal");
     if (canSetupSchool) {
       // During the grace period, avoid flashing an error and show a loader instead
       if (!showSetupError) {
         return (
-          <div className="flex items-center justify-center min-h-screen" role="status" aria-label="Loading">
-            <Loader2 className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary" aria-hidden="true" />
+          <div
+            className="flex items-center justify-center min-h-screen"
+            role="status"
+            aria-label="Loading"
+          >
+            <Loader2
+              className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary"
+              aria-hidden="true"
+            />
             <span className="sr-only">Loading...</span>
           </div>
         );
@@ -147,23 +180,31 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
 
       // For users who can set up (school admins), offer to resume/continue setup
       return (
-        <div className="flex items-center justify-center min-h-screen p-6 sm:p-5 md:p-4" role="alert">
+        <div
+          className="flex items-center justify-center min-h-screen p-6 sm:p-5 md:p-4"
+          role="alert"
+        >
           <Alert className="max-w-md">
             <AlertDescription className="text-center space-y-5 sm:space-y-4">
-              <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">Complete Your Setup</h2>
+              <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">
+                Complete Your Setup
+              </h2>
               <p className="text-base sm:text-sm text-muted-foreground">
-                Your account setup is incomplete. You can continue where you left off.
+                Your account setup is incomplete. You can continue where you
+                left off.
               </p>
               <div className="flex flex-col gap-3">
                 <Button
-                  onClick={() => window.location.href = "/onboarding/school-admin"}
+                  onClick={() =>
+                    (window.location.href = "/onboarding/school-admin")
+                  }
                   className="w-full"
                 >
                   Continue Setup
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => window.location.href = "/resume-signup"}
+                  onClick={() => (window.location.href = "/resume-signup")}
                   className="w-full"
                 >
                   Resume Signup
@@ -178,8 +219,15 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
     // During the grace period, avoid flashing an error and show a loader instead
     if (!showSetupError) {
       return (
-        <div className="flex items-center justify-center min-h-screen" role="status" aria-label="Loading">
-          <Loader2 className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary" aria-hidden="true" />
+        <div
+          className="flex items-center justify-center min-h-screen"
+          role="status"
+          aria-label="Loading"
+        >
+          <Loader2
+            className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary"
+            aria-hidden="true"
+          />
           <span className="sr-only">Loading...</span>
         </div>
       );
@@ -187,16 +235,23 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
 
     // Students, parents, and other staff should contact their admin
     return (
-      <div className="flex items-center justify-center min-h-screen p-6 sm:p-5 md:p-4" role="alert">
+      <div
+        className="flex items-center justify-center min-h-screen p-6 sm:p-5 md:p-4"
+        role="alert"
+      >
         <Alert variant="destructive" className="max-w-md">
           <AlertDescription className="text-center space-y-5 sm:space-y-4">
-            <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">Account Setup Incomplete</h2>
+            <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">
+              Account Setup Incomplete
+            </h2>
             <p className="text-base sm:text-sm text-muted-foreground">
-              Your account has not been properly set up by your institution's administrator.
-              Please contact your school's IT department or administration to complete your account setup.
+              Your account has not been properly set up by your institution's
+              administrator. Please contact your school's IT department or
+              administration to complete your account setup.
             </p>
             <p className="text-base sm:text-sm md:text-xs text-muted-foreground">
-              Staff members should be added by administrators with proper school and role assignments.
+              Staff members should be added by administrators with proper school
+              and role assignments.
             </p>
           </AlertDescription>
         </Alert>
@@ -212,8 +267,10 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
 
   // Single redirect point: check capabilities only after full auth flow
   const currentPath = location.pathname;
-  const skipPaths = ['/onboarding', '/auth', '/profile'];
-  const shouldSkipCheck = skipPaths.some(path => currentPath.startsWith(path));
+  const skipPaths = ["/onboarding", "/auth", "/profile"];
+  const shouldSkipCheck = skipPaths.some((path) =>
+    currentPath.startsWith(path)
+  );
 
   if (!shouldSkipCheck && !canAccessRoute(currentPath)) {
     const homeRoute = getHomeRoute();
@@ -224,33 +281,41 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
         logUnauthorizedAccess(user.id, currentPath, "route_access");
       } catch (error) {
         // Silently handle logging errors
-        prodConsole.error('[ProtectedRoute] Failed to log unauthorized access:', error);
+        prodConsole.error(
+          "[ProtectedRoute] Failed to log unauthorized access:",
+          error
+        );
       }
     }
 
     // Prevent self-redirect loop
     if (currentPath === homeRoute) {
-      prodConsole.warn('[ProtectedRoute] Prevented self-redirect to:', homeRoute);
+      prodConsole.warn(
+        "[ProtectedRoute] Prevented self-redirect to:",
+        homeRoute
+      );
       return <Outlet />;
     }
 
     // Verify homeRoute is accessible
     if (homeRoute && !canAccessRoute(homeRoute)) {
-      prodConsole.warn('[ProtectedRoute] Home route not accessible, fallback to /');
+      prodConsole.warn(
+        "[ProtectedRoute] Home route not accessible, fallback to /"
+      );
       try {
         return <Navigate to="/" replace />;
       } catch (error) {
         // Fallback if Navigate fails
-        prodConsole.error('[ProtectedRoute] Navigation error:', error);
+        prodConsole.error("[ProtectedRoute] Navigation error:", error);
         return <Outlet />;
       }
     }
 
     try {
-      return <Navigate to={homeRoute || '/'} replace />;
+      return <Navigate to={homeRoute || "/"} replace />;
     } catch (error) {
       // Fallback if Navigate fails
-      prodConsole.error('[ProtectedRoute] Navigation error:', error);
+      prodConsole.error("[ProtectedRoute] Navigation error:", error);
       return <Outlet />;
     }
   }

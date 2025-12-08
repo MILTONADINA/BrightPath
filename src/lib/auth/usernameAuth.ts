@@ -16,31 +16,32 @@ export interface UserIdentity {
   user_id: string;
   username: string;
   canonical_username: string;
-  display_name: string | null;
-  has_custom_password: boolean;
   last_reauth_at: string | null;
-  username_set_at: string;
   created_at: string;
-  updated_at: string;
 }
 
 /**
  * Validate username format and availability
  */
-export async function validateUsername(username: string): Promise<UsernameValidation> {
+export async function validateUsername(
+  username: string
+): Promise<UsernameValidation> {
   try {
-    const { data, error } = await (supabase as Record<string, unknown>)
-      .rpc('validate_username', { p_username: username });
+    const { data, error } = await (supabase as Record<string, unknown>).rpc(
+      "validate_username",
+      { p_username: username }
+    );
 
     if (error) throw error;
     return data as UsernameValidation;
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Username validation error:', error);
-    const message = error instanceof Error ? error.message : 'Failed to validate username';
+    prodConsole.error("Username validation error:", error);
+    const message =
+      error instanceof Error ? error.message : "Failed to validate username";
     return {
       valid: false,
-      error: message
+      error: message,
     };
   }
 }
@@ -50,14 +51,16 @@ export async function validateUsername(username: string): Promise<UsernameValida
  */
 export async function usernameExists(username: string): Promise<boolean> {
   try {
-    const { data, error } = await (supabase as Record<string, unknown>)
-      .rpc('username_exists', { p_username: username });
+    const { data, error } = await (supabase as Record<string, unknown>).rpc(
+      "username_exists",
+      { p_username: username }
+    );
 
     if (error) throw error;
     return data as boolean;
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Username check error:', error);
+    prodConsole.error("Username check error:", error);
     return false;
   }
 }
@@ -65,19 +68,23 @@ export async function usernameExists(username: string): Promise<boolean> {
 /**
  * Get user identity by user ID
  */
-export async function getUserIdentity(userId: string): Promise<UserIdentity | null> {
+export async function getUserIdentity(
+  userId: string
+): Promise<UserIdentity | null> {
   try {
-    const { data, error } = await (supabase as Record<string, unknown>)
-      .from('username_identities')
-      .select('id, user_id, canonical_username, display_username, created_at, updated_at')
-      .eq('user_id', userId)
+    const { data, error } = await supabase
+      .from("user_identity")
+      .select(
+        "id, user_id, canonical_username, username, created_at, last_reauth_at"
+      )
+      .eq("user_id", userId)
       .maybeSingle();
 
     if (error) throw error;
     return data as UserIdentity | null;
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Get user identity error:', error);
+    prodConsole.error("Get user identity error:", error);
     return null;
   }
 }
@@ -85,19 +92,23 @@ export async function getUserIdentity(userId: string): Promise<UserIdentity | nu
 /**
  * Get user identity by username (canonical lookup)
  */
-export async function getUserIdentityByUsername(username: string): Promise<UserIdentity | null> {
+export async function getUserIdentityByUsername(
+  username: string
+): Promise<UserIdentity | null> {
   try {
-    const { data, error } = await (supabase as Record<string, unknown>)
-      .from('username_identities')
-      .select('id, user_id, canonical_username, display_username, created_at, updated_at')
-      .eq('canonical_username', username.toLowerCase())
+    const { data, error } = await supabase
+      .from("user_identity")
+      .select(
+        "id, user_id, canonical_username, username, created_at, last_reauth_at"
+      )
+      .eq("canonical_username", username.toLowerCase())
       .maybeSingle();
 
     if (error) throw error;
     return data as UserIdentity | null;
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Get user identity by username error:', error);
+    prodConsole.error("Get user identity by username error:", error);
     return null;
   }
 }
@@ -105,7 +116,10 @@ export async function getUserIdentityByUsername(username: string): Promise<UserI
 /**
  * Create or update username for existing user
  */
-export async function setUsername(userId: string, username: string, displayName?: string): Promise<{ success: boolean; error?: string }> {
+export async function setUsername(
+  userId: string,
+  username: string
+): Promise<{ success: boolean; error?: string }> {
   try {
     // Validate first
     const validation = await validateUsername(username);
@@ -113,25 +127,22 @@ export async function setUsername(userId: string, username: string, displayName?
       return { success: false, error: validation.error };
     }
 
-    const { error } = await (supabase as Record<string, unknown>)
-      .from('username_identities')
-      .upsert({
-        user_id: userId,
-        username,
-        canonical_username: username.toLowerCase(),
-        display_name: displayName || username,
-        username_set_at: new Date().toISOString()
-      });
+    const { error } = await supabase.from("user_identity").upsert({
+      user_id: userId,
+      username,
+      canonical_username: username.toLowerCase(),
+    });
 
     if (error) throw error;
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Set username error:', error);
-    const message = error instanceof Error ? error.message : 'Failed to set username';
+    prodConsole.error("Set username error:", error);
+    const message =
+      error instanceof Error ? error.message : "Failed to set username";
     return {
       success: false,
-      error: message
+      error: message,
     };
   }
 }
@@ -141,13 +152,13 @@ export async function setUsername(userId: string, username: string, displayName?
  */
 export async function updateLastReauth(userId: string): Promise<void> {
   try {
-    await (supabase as Record<string, unknown>)
-      .from('username_identities')
+    await supabase
+      .from("user_identity")
       .update({ last_reauth_at: new Date().toISOString() })
-      .eq('user_id', userId);
+      .eq("user_id", userId);
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Update reauth error:', error);
+    prodConsole.error("Update reauth error:", error);
   }
 }
 
@@ -166,7 +177,7 @@ export async function isReauthRequired(userId: string): Promise<boolean> {
     return diffMinutes > 15;
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Check reauth required error:', error);
+    prodConsole.error("Check reauth required error:", error);
     return true; // Fail safe: require reauth on error
   }
 }
@@ -178,10 +189,14 @@ export async function isReauthRequired(userId: string): Promise<boolean> {
 export async function loginWithUsernameOrEmail(
   identifier: string,
   password: string
-): Promise<{ success: boolean; error?: string; requiresPasswordChange?: boolean }> {
+): Promise<{
+  success: boolean;
+  error?: string;
+  requiresPasswordChange?: boolean;
+}> {
   try {
     // Check if identifier is an email (contains @) or username
-    const isEmail = identifier.includes('@');
+    const isEmail = identifier.includes("@");
 
     let email = identifier;
 
@@ -189,18 +204,18 @@ export async function loginWithUsernameOrEmail(
     if (!isEmail) {
       const identity = await getUserIdentityByUsername(identifier);
       if (!identity) {
-        return { success: false, error: 'Invalid username or password' };
+        return { success: false, error: "Invalid username or password" };
       }
 
       // Get email from profiles
       const { data: profile } = await supabase
-        .from('profiles')
-        .select('email')
-        .eq('id', identity.user_id)
+        .from("profiles")
+        .select("email")
+        .eq("id", identity.user_id)
         .single();
 
       if (!profile?.email) {
-        return { success: false, error: 'Account not properly configured' };
+        return { success: false, error: "Account not properly configured" };
       }
 
       email = profile.email;
@@ -209,7 +224,7 @@ export async function loginWithUsernameOrEmail(
     // Attempt login with email
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
-      password
+      password,
     });
 
     if (error) {
@@ -217,7 +232,7 @@ export async function loginWithUsernameOrEmail(
     }
 
     if (!data.user) {
-      return { success: false, error: 'Login failed' };
+      return { success: false, error: "Login failed" };
     }
 
     // Update last reauth
@@ -226,10 +241,12 @@ export async function loginWithUsernameOrEmail(
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Login error:', error);
+    prodConsole.error("Login error:", error);
     return {
       success: false,
-      error: (error instanceof Error ? error.message : String(error)) || 'Login failed'
+      error:
+        (error instanceof Error ? error.message : String(error)) ||
+        "Login failed",
     };
   }
 }

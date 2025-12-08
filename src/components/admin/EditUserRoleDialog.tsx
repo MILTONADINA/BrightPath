@@ -1,6 +1,13 @@
 import { useState, useEffect } from "react";
 import { z } from "zod";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { STAFF_ROLES } from "@/lib/constants/enums";
 
 interface EditUserRoleDialogProps {
   open: boolean;
@@ -26,25 +34,33 @@ interface EditUserRoleDialogProps {
 
 // Validation schema
 const userEditSchema = z.object({
-  full_name: z.string().trim().min(2, "Name must be at least 2 characters").max(100, "Name too long"),
-  email: z.string().trim().email("Invalid email address").max(255, "Email too long"),
-  phone: z.string().trim().optional().refine((val) => {
-    if (!val) return true;
-    return /^\+?[1-9]\d{1,14}$/.test(val);
-  }, "Invalid phone number format"),
+  full_name: z
+    .string()
+    .trim()
+    .min(2, "Name must be at least 2 characters")
+    .max(100, "Name too long"),
+  email: z
+    .string()
+    .trim()
+    .email("Invalid email address")
+    .max(255, "Email too long"),
+  phone: z
+    .string()
+    .trim()
+    .optional()
+    .refine((val) => {
+      if (!val) return true;
+      return /^\+?[1-9]\d{1,14}$/.test(val);
+    }, "Invalid phone number format"),
 });
 
-const AVAILABLE_ROLES = [
-  { value: "admin", label: "Admin" },
-  { value: "principal", label: "Principal" },
-  { value: "teacher", label: "Teacher" },
-  { value: "exam_officer", label: "Exam Officer" },
-  { value: "hod", label: "HOD" },
-  { value: "finance", label: "Finance Officer" },
-  { value: "librarian", label: "Librarian" },
-];
+// Use canonical STAFF_ROLES from enums.ts
 
-export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDialogProps) {
+export function EditUserRoleDialog({
+  open,
+  onOpenChange,
+  user,
+}: EditUserRoleDialogProps) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
@@ -53,11 +69,13 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
     email: "",
     phone: "",
   });
-  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [validationErrors, setValidationErrors] = useState<
+    Record<string, string>
+  >({});
 
   useEffect(() => {
     if (user) {
-      setSelectedRoles(user.user_roles.map(ur => ur.role));
+      setSelectedRoles(user.user_roles.map((ur) => ur.role));
       setFormData({
         full_name: user.full_name || "",
         email: user.email || "",
@@ -68,7 +86,13 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
   }, [user]);
 
   const updateUserMutation = useMutation({
-    mutationFn: async ({ roles, profileData }: { roles: string[]; profileData: typeof formData }) => {
+    mutationFn: async ({
+      roles,
+      profileData,
+    }: {
+      roles: string[];
+      profileData: typeof formData;
+    }) => {
       if (!user || !profile?.tenant_id || !profile?.school_id) {
         throw new Error("Required information missing");
       }
@@ -101,16 +125,26 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
 
       // Insert new roles
       if (roles.length > 0) {
-        const { error: insertError } = await supabase
-          .from("user_roles")
-          .insert(
-            roles.map(role => ({
-              user_id: user.id,
-              tenant_id: profile.tenant_id,
-              school_id: profile.school_id,
-              role: role as "admin" | "exam_officer" | "finance" | "hod" | "owner" | "parent" | "platform_admin" | "principal" | "school_admin" | "student" | "teacher" | "vendor",
-            }))
-          );
+        const { error: insertError } = await supabase.from("user_roles").insert(
+          roles.map((role) => ({
+            user_id: user.id,
+            tenant_id: profile.tenant_id,
+            school_id: profile.school_id,
+            role: role as
+              | "admin"
+              | "exam_officer"
+              | "finance"
+              | "hod"
+              | "owner"
+              | "parent"
+              | "platform_admin"
+              | "principal"
+              | "school_admin"
+              | "student"
+              | "teacher"
+              | "vendor",
+          }))
+        );
 
         if (insertError) {
           throw new Error(`Failed to assign roles: ${insertError.message}`);
@@ -132,10 +166,8 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
   });
 
   const handleToggleRole = (role: string) => {
-    setSelectedRoles(prev =>
-      prev.includes(role)
-        ? prev.filter(r => r !== role)
-        : [...prev, role]
+    setSelectedRoles((prev) =>
+      prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]
     );
   };
 
@@ -146,7 +178,10 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
     // Validate form data
     try {
       userEditSchema.parse(formData);
-      updateUserMutation.mutate({ roles: selectedRoles, profileData: formData });
+      updateUserMutation.mutate({
+        roles: selectedRoles,
+        profileData: formData,
+      });
     } catch (error) {
       if (error instanceof z.ZodError) {
         const errors: Record<string, string> = {};
@@ -201,10 +236,14 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
                 }}
                 placeholder="John Doe"
                 required
-                className={validationErrors.full_name ? "border-destructive" : ""}
+                className={
+                  validationErrors.full_name ? "border-destructive" : ""
+                }
               />
               {validationErrors.full_name && (
-                <p className="text-sm text-destructive">{validationErrors.full_name}</p>
+                <p className="text-sm text-destructive">
+                  {validationErrors.full_name}
+                </p>
               )}
             </div>
 
@@ -227,7 +266,9 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
                 className={validationErrors.email ? "border-destructive" : ""}
               />
               {validationErrors.email && (
-                <p className="text-sm text-destructive">{validationErrors.email}</p>
+                <p className="text-sm text-destructive">
+                  {validationErrors.email}
+                </p>
               )}
             </div>
 
@@ -247,13 +288,15 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
                 className={validationErrors.phone ? "border-destructive" : ""}
               />
               {validationErrors.phone && (
-                <p className="text-sm text-destructive">{validationErrors.phone}</p>
+                <p className="text-sm text-destructive">
+                  {validationErrors.phone}
+                </p>
               )}
             </div>
 
             <div className="space-y-3 pt-4 border-t">
               <Label>Assigned Roles</Label>
-              {AVAILABLE_ROLES.map((role) => (
+              {STAFF_ROLES.map((role) => (
                 <div key={role.value} className="flex items-center space-x-2">
                   <Checkbox
                     id={`role-${role.value}`}
@@ -271,7 +314,11 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={updateUserMutation.isPending}>

@@ -5,7 +5,7 @@ A comprehensive, production-ready school management system built for African sch
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18.3-blue.svg)](https://react.dev/)
-[![Tests](https://img.shields.io/badge/Tests-905%20passing-brightgreen.svg)](#testing)
+[![Tests](https://img.shields.io/badge/Tests-884%20passing-brightgreen.svg)](#testing)
 
 ## 🚀 Quick Start
 
@@ -43,6 +43,7 @@ The application will be available at `http://localhost:8080`
 ## 🛠️ Tech Stack
 
 ### Frontend
+
 - **React 18** with TypeScript
 - **Vite** for build tooling
 - **Tailwind CSS** + **shadcn/ui** for styling
@@ -51,12 +52,14 @@ The application will be available at `http://localhost:8080`
 - **PWA** with service workers
 
 ### Backend
+
 - **Supabase** (PostgreSQL, PostgREST, Edge Functions)
 - **Row-Level Security (RLS)** for multi-tenancy
 - **JWT Authentication**
 - **Realtime Subscriptions**
 
 ### Testing
+
 - **Vitest** for unit/integration tests (835 tests)
 - **Playwright** for E2E tests (131 tests)
 - **jest-axe** for accessibility testing (70 tests)
@@ -64,6 +67,7 @@ The application will be available at `http://localhost:8080`
 ## 📚 Documentation
 
 ### Standard Documentation (Root Level)
+
 - **[INSTALL.md](INSTALL.md)** - Installation and setup guide
 - **[CONFIG.md](CONFIG.md)** - Configuration guide
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** - System architecture overview
@@ -78,27 +82,33 @@ The application will be available at `http://localhost:8080`
 - **[RELEASE_NOTES.md](RELEASE_NOTES.md)** - Release notes
 
 ### Technical Documentation
+
 Detailed technical documentation is available in [`docs/technical/`](docs/technical/):
+
 - Architecture details, database schema, deployment guides
 - Testing guides, security model, design system
 - See [docs/README.md](docs/README.md) for complete index
 
 ### Implementation Audit
+
 - **[IMPLEMENTATION-AUDIT-LOG.md](docs/IMPLEMENTATION-AUDIT-LOG.md)** - Comprehensive audit of codebase against Product & UX Specification, tracking implementation status for multi-tenancy, RBAC, onboarding, role dashboards, offline/PWA, payments, and more.
 
 ### Development
+
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** - Contribution guidelines
 - **[STYLEGUIDE.md](STYLEGUIDE.md)** - Code style guide
 - **[API.md](API.md)** - API reference
 - **[Testing Guide](docs/technical/TESTING.md)** - Comprehensive testing guide
 
 ### Operations
+
 - **[SECURITY.md](SECURITY.md)** - Security policy and reporting
 - **[Deployment Guide](docs/technical/DEPLOYMENT.md)** - Deployment guide
 - **[CHANGELOG.md](CHANGELOG.md)** - Project changelog
 - **[RELEASE_NOTES.md](RELEASE_NOTES.md)** - Release notes
 
 ### Planning
+
 - **[ROADMAP.md](ROADMAP.md)** - Product roadmap
 - **[FAQ.md](FAQ.md)** - Frequently asked questions
 - **[TODO.md](TODO.md)** - Current tasks and improvements
@@ -123,6 +133,7 @@ npm run typecheck
 ```
 
 **Current Test Status:**
+
 - ✅ **Unit Tests:** 835 passing (78 files)
 - ✅ **E2E Tests:** 131 passing (16 files)
 - ✅ **Accessibility Tests:** 70 passing (6 files)

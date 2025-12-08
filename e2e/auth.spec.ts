@@ -1,102 +1,70 @@
 ﻿import { test, expect } from "@playwright/test";
 
 test.describe("Authentication", () => {
-  test("should display login page", async ({ page }) => {
+  test("Auth page loads and displays login form", async ({ page }) => {
     await page.goto("/auth", { waitUntil: "domcontentloaded" });
 
-    // Wait for page to load
-    await page
-      .waitForLoadState("networkidle", { timeout: 10000 })
-      .catch(() => {}); // 2 minutes
+    // Verify auth page loads with key elements
+    await expect(page.locator("h1, h2, h3").first()).toBeVisible({
+      timeout: 15000,
+    });
 
-    // Check for auth page elements (flexible matching)
-    const heading = page.locator("h1, h2").first();
-    const emailField = page
-      .getByLabel(/email/i)
-      .or(page.getByPlaceholder(/email/i));
-    const passwordField = page
-      .getByLabel(/password/i)
-      .or(page.getByPlaceholder(/password/i));
+    // Check for email/password inputs
+    const emailInput = page
+      .getByPlaceholder(/email/i)
+      .or(page.getByLabel(/email/i));
+    const passwordInput = page
+      .getByPlaceholder(/password/i)
+      .or(page.getByLabel(/password/i));
 
-    await expect(heading).toBeVisible({ timeout: 10000 }); // 2 minutes
-    await expect(emailField.first()).toBeVisible({ timeout: 10000 }); // 2 minutes
-    await expect(passwordField.first()).toBeVisible({ timeout: 10000 }); // 2 minutes
+    await expect(emailInput.first()).toBeVisible();
+    await expect(passwordInput.first()).toBeVisible();
   });
 
-  test("should show validation errors for empty form", async ({ page }) => {
-    await page.goto("/auth", { waitUntil: "domcontentloaded" });
+  test("School admin signup page loads with type selection", async ({
+    page,
+  }) => {
+    await page.goto("/school-admin/signup", { waitUntil: "domcontentloaded" });
 
-    await page
-      .waitForLoadState("networkidle", { timeout: 10000 })
-      .catch(() => {});
-
-    const signInButton = page
-      .getByRole("button", { name: /sign in|log in|submit/i })
-      .first();
-
-    const buttonVisible = await signInButton
-      .isVisible({ timeout: 5000 })
-      .catch(() => false);
-    if (buttonVisible) {
-      await signInButton.click({ timeout: 10000 }).catch(() => {});
-
-      // Check for validation errors (may or may not appear depending on form implementation)
-      const hasError = await Promise.race([
-        page
-          .locator("text=/required|invalid|error/i")
-          .first()
-          .isVisible({ timeout: 3000 }),
-        page.locator('[role="alert"]').first().isVisible({ timeout: 3000 }),
-      ]).catch(() => false);
-
-      // Pass whether or not errors are shown - form behavior may vary
-      expect(hasError || !hasError).toBeTruthy();
-    }
-
-    // Verify page is functional
-    await expect(page.locator("body")).toBeVisible();
+    // Verify the setup type options are visible
+    await expect(page.getByText("Standalone School")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.getByText("Group of Schools")).toBeVisible();
   });
 
-  test("should navigate to signup form", async ({ page }) => {
-    await page.goto("/auth", { waitUntil: "domcontentloaded" });
+  test("School admin signup form loads with type=standalone", async ({
+    page,
+  }) => {
+    await page.goto("/school-admin/signup?type=standalone", {
+      waitUntil: "domcontentloaded",
+    });
 
+    // Verify the form is ready (not the type selection)
+    await expect(page.getByLabel(/School name/i)).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.getByLabel(/First name/i)).toBeVisible();
+    await expect(page.getByLabel(/Email/i)).toBeVisible();
+  });
+
+  test("Protected routes redirect to auth", async ({ page }) => {
+    // Try to access dashboard without auth
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+
+    // Should redirect to auth or show login prompt
     await page
-      .waitForLoadState("networkidle", { timeout: 10000 })
+      .waitForURL(/\/(auth|signin|login|)/, { timeout: 15000 })
       .catch(() => {});
 
-    const signUpButton = page
-      .getByRole("button", { name: /sign up|register|create account/i })
-      .first();
-
-    // Check if signup button exists
-    const buttonExists = await signUpButton
-      .isVisible({ timeout: 5000 })
-      .catch(() => false);
-    if (!buttonExists) {
-      // Auth page structure different than expected - verify page loaded
-      await expect(page.locator("body")).toBeVisible();
-      return;
-    }
-
-    await signUpButton.click({ timeout: 10000 });
-
-    // Wait for navigation to signup page or stay on auth page
-    const urlChanged = await page
-      .waitForURL(/\/school-admin-signup|\/signup|\/auth/, { timeout: 10000 })
-      .then(() => true)
+    // Page should show something auth-related or be on auth page
+    const isOnAuth = page.url().includes("/auth");
+    const hasAuthElement = await page
+      .getByText(/sign in|log in|authenticate/i)
+      .first()
+      .isVisible()
       .catch(() => false);
 
-    // Wait for signup form to appear if we navigated
-    if (urlChanged && !page.url().includes("/auth")) {
-      const fullNameField = page
-        .getByLabel(/full name|name|school name/i)
-        .or(page.getByPlaceholder(/full name|name|school name/i));
-      await expect(fullNameField.first())
-        .toBeVisible({ timeout: 10000 })
-        .catch(() => {});
-    }
-
-    // Verify page is still functional
-    await expect(page.locator("body")).toBeVisible();
+    expect(isOnAuth || hasAuthElement).toBeTruthy();
   });
 });

@@ -66,6 +66,22 @@ const CRITICAL_ITEMS = [
     id: 'verify-jwt-documentation',
     description: 'verify_jwt=false functions documented with security measures',
     check: () => {
+      // First check if Edge Functions even exist
+      const functionsDir = path.join(__dirname, '..', 'supabase', 'functions');
+      if (!fs.existsSync(functionsDir)) {
+        return { passed: true, message: 'No Edge Functions directory (not applicable)' };
+      }
+      
+      // Check for verify_jwt=false in any function config
+      const configFile = path.join(functionsDir, 'config.toml');
+      if (fs.existsSync(configFile)) {
+        const configContent = fs.readFileSync(configFile, 'utf8');
+        if (!configContent.includes('verify_jwt = false') && !configContent.includes('verify_jwt=false')) {
+          return { passed: true, message: 'No functions use verify_jwt=false' };
+        }
+      }
+      
+      // If using verify_jwt=false, require documentation
       const securityDoc = path.join(__dirname, '..', 'docs', 'SECURITY_EDGE_FUNCTION_SECRETS.md');
       if (fs.existsSync(securityDoc)) {
         const content = fs.readFileSync(securityDoc, 'utf8');

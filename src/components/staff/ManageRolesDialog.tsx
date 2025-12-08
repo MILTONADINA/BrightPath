@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Label } from "@/components/ui/label";
 import type { AppRole } from "@/types/supabase-helpers";
+import { STAFF_ROLES } from "@/lib/constants/enums";
 
 interface ManageRolesDialogProps {
   open: boolean;
@@ -20,15 +21,7 @@ interface ManageRolesDialogProps {
   staffId: string;
 }
 
-const availableRoles = [
-  { id: "teacher", label: "Teacher" },
-  { id: "admin", label: "Administrator" },
-  { id: "principal", label: "Principal" },
-  { id: "hod", label: "Head of Department" },
-  { id: "exam_officer", label: "Exam Officer" },
-  { id: "finance", label: "Finance Officer" },
-  { id: "librarian", label: "Librarian" },
-];
+// Use canonical STAFF_ROLES from enums.ts
 
 export function ManageRolesDialog({
   open,
@@ -63,10 +56,7 @@ export function ManageRolesDialog({
       if (!profile) throw new Error("Profile not found");
 
       // Delete existing roles
-      await supabase
-        .from("user_roles")
-        .delete()
-        .eq("user_id", staffId);
+      await supabase.from("user_roles").delete().eq("user_id", staffId);
 
       // Insert new roles
       const { error } = await supabase.from("user_roles").insert(
@@ -87,7 +77,10 @@ export function ManageRolesDialog({
       onOpenChange(false);
     },
     onError: (error: unknown) => {
-      toast.error((error instanceof Error ? error.message : String(error)) || "Failed to update roles");
+      toast.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          "Failed to update roles"
+      );
     },
   });
 
@@ -117,18 +110,18 @@ export function ManageRolesDialog({
           </div>
         ) : (
           <div className="space-y-4">
-            {availableRoles.map((role) => (
-              <div key={role.id} className="flex items-center space-x-2">
+            {STAFF_ROLES.map((role) => (
+              <div key={role.value} className="flex items-center space-x-2">
                 <Checkbox
-                  id={role.id}
-                  checked={currentRoles?.includes(role.id)}
+                  id={role.value}
+                  checked={currentRoles?.includes(role.value)}
                   onCheckedChange={(checked) =>
-                    handleToggleRole(role.id, checked as boolean)
+                    handleToggleRole(role.value, checked as boolean)
                   }
                   disabled={updateRolesMutation.isPending}
                 />
                 <Label
-                  htmlFor={role.id}
+                  htmlFor={role.value}
                   className="cursor-pointer font-normal"
                 >
                   {role.label}

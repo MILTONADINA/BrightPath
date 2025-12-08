@@ -10,7 +10,7 @@ export interface Invoice {
   term_id: string;
   total_amount: number;
   paid_amount: number;
-  status: 'pending' | 'partial' | 'paid' | 'overdue' | 'draft' | 'cancelled';
+  status: "pending" | "partial" | "paid" | "overdue" | "draft" | "cancelled";
   due_date: string | null;
   created_at: string;
   updated_at: string;
@@ -30,7 +30,16 @@ export interface Assessment {
   date: string | null;
   total_marks: number | null;
   passing_marks: number | null;
-  status: 'draft' | 'published' | 'locked' | 'submitted' | 'verified' | 'hod_verified' | 'exam_verified' | 'released' | 'locked_for_release';
+  status:
+    | "draft"
+    | "published"
+    | "locked"
+    | "submitted"
+    | "verified"
+    | "hod_verified"
+    | "exam_verified"
+    | "released"
+    | "locked_for_release";
   workflow_status: string | null;
   created_by: string | null;
   created_at: string;
@@ -57,15 +66,28 @@ export interface Assessment {
 
 export interface Student {
   id: string;
-  profile_id: string;
+  profile_id: string | null;
+  school_id: string;
   admission_number: string;
-  admission_date: string;
-  status: 'active' | 'inactive' | 'graduated' | 'transferred';
+  first_name: string;
+  last_name: string;
+  date_of_birth: string | null;
+  gender: string | null;
+  address: string | null;
+  enrollment_date: string | null; // DB column name
+  graduation_date: string | null;
+  household_id: string | null;
+  status: "active" | "inactive" | "graduated" | "transferred";
   guardian_name: string | null;
   guardian_phone: string | null;
   guardian_email: string | null;
-  guardian_relationship: string | null;
   medical_info: string | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+  // Legacy alias for backward compatibility
+  admission_date?: string;
+  guardian_relationship?: string | null;
 }
 
 // Re-export StudentWithProfile from database types for convenience
@@ -91,19 +113,37 @@ export interface Payment {
   id: string;
   invoice_id: string;
   amount: number;
-  method: 'cash' | 'mpesa' | 'bank_transfer' | 'card' | 'airtel_money' | 'mtn_momo';
-  payment_reference: string;
-  status: 'pending' | 'completed' | 'failed' | 'cancelled' | 'refunded';
-  provider: string | null;
-  transaction_ref: string | null;
-  phone_number: string | null;
+  payment_method:
+    | "cash"
+    | "mpesa"
+    | "bank_transfer"
+    | "card"
+    | "airtel_money"
+    | "mtn_momo";
+  reference: string | null;
+  status: "pending" | "completed" | "failed" | "cancelled" | "refunded";
+  payment_date: string;
+  transaction_id: string | null;
   metadata: Record<string, unknown> | null;
-  paid_at: string | null;
-  processed_at: string | null;
+  tenant_id: string;
   created_at: string;
-  updated_at: string;
-  idempotency_key: string | null;
-  webhook_signature: string | null;
+  // Legacy aliases for backward compatibility
+  method?:
+    | "cash"
+    | "mpesa"
+    | "bank_transfer"
+    | "card"
+    | "airtel_money"
+    | "mtn_momo";
+  payment_reference?: string;
+  provider?: string | null;
+  transaction_ref?: string | null;
+  phone_number?: string | null;
+  paid_at?: string | null;
+  processed_at?: string | null;
+  updated_at?: string;
+  idempotency_key?: string | null;
+  webhook_signature?: string | null;
 }
 
 export interface ClassSection {
@@ -202,7 +242,7 @@ export interface PlanTemplate {
   name: string;
   description?: string;
   tier?: string;
-  status: 'active' | 'draft' | 'archived';
+  status: "active" | "draft" | "archived";
   version: number;
   pricing: {
     monthly?: number;
@@ -366,7 +406,6 @@ export interface InstallmentData {
 }
 
 export interface PaymentWithInvoice extends Payment {
-  payment_method?: string;
   invoices?: {
     invoice_number: string;
     students?: {
@@ -426,12 +465,21 @@ export interface StaffDepartment {
 export interface StaffMember {
   id: string;
   profile_id: string;
-  employee_number: string;
-  department_id: string | null;
+  employee_id: string; // DB column name
+  school_id: string;
+  first_name: string;
+  last_name: string;
+  email: string | null;
+  phone: string | null;
   hire_date: string | null;
-  qualification: string | null;
-  specialization: string | null;
+  status: string | null;
   created_at: string;
+  updated_at: string;
+  // Legacy/extended properties for backward compatibility
+  employee_number?: string; // Alias for employee_id
+  department_id?: string | null;
+  qualification?: string | null;
+  specialization?: string | null;
   profiles?: {
     full_name: string;
     email: string;

@@ -45,11 +45,11 @@ export async function checkStaffExists(
 ): Promise<{ exists: boolean; id?: string }> {
   let query = supabase
     .from("staff")
-    .select("id, profile_id, employee_number, profiles!inner(email)")
+    .select("id, profile_id, employee_id, profiles!inner(email)")
     .limit(1);
 
   if (employeeNumber) {
-    query = query.eq("employee_number", employeeNumber);
+    query = query.eq("employee_id", employeeNumber);
   } else if (email) {
     query = query.eq("profiles.email", email);
   } else {
@@ -58,7 +58,7 @@ export async function checkStaffExists(
 
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, staff!inner(id, employee_number)")
+    .select("id, staff!inner(id, employee_id)")
     .eq("email", email)
     .single();
 
@@ -109,7 +109,10 @@ export function generateErrorsCsv(
 /**
  * Download errors-only CSV
  */
-export function downloadErrorsCsv(csv: string, filename: string = "import-errors.csv") {
+export function downloadErrorsCsv(
+  csv: string,
+  filename: string = "import-errors.csv"
+) {
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const link = document.createElement("a");
   const url = URL.createObjectURL(blob);

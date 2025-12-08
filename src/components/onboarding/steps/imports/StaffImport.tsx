@@ -2,14 +2,36 @@ import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Analytics } from "@/lib/analytics";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, Upload, Download, CheckCircle2, XCircle, AlertCircle, FileText, FileSpreadsheet } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Loader2,
+  Upload,
+  Download,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  FileText,
+  FileSpreadsheet,
+} from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import * as XLSX from 'xlsx';
+import * as XLSX from "xlsx";
 
 interface ValidationError {
   row: number;
@@ -49,26 +71,61 @@ export function StaffImport({
   const [isValidating, setIsValidating] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [parsedData, setParsedData] = useState<ParsedStaff[]>([]);
-  const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
+  const [validationErrors, setValidationErrors] = useState<ValidationError[]>(
+    []
+  );
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const downloadTemplate = (format: 'csv' | 'xlsx' = 'csv') => {
+  const downloadTemplate = (format: "csv" | "xlsx" = "csv") => {
     const data = [
-      ['full_name', 'email', 'phone', 'date_of_birth', 'gender', 'employee_number', 'department', 'specialization', 'qualification', 'hire_date'],
-      ['Alice Johnson', 'alice.j@example.com', '+254700000005', '1985-05-12', 'female', 'EMP001', 'Mathematics', 'Mathematics Education', 'Bachelor of Education', '2020-08-01'],
-      ['Bob Wilson', 'bob.w@example.com', '+254700000006', '1978-11-30', 'male', 'EMP002', 'Science', 'Physics', 'Master of Science', '2018-01-15']
+      [
+        "full_name",
+        "email",
+        "phone",
+        "date_of_birth",
+        "gender",
+        "employee_number",
+        "department",
+        "specialization",
+        "qualification",
+        "hire_date",
+      ],
+      [
+        "Alice Johnson",
+        "alice.j@example.com",
+        "+254700000005",
+        "1985-05-12",
+        "female",
+        "EMP001",
+        "Mathematics",
+        "Mathematics Education",
+        "Bachelor of Education",
+        "2020-08-01",
+      ],
+      [
+        "Bob Wilson",
+        "bob.w@example.com",
+        "+254700000006",
+        "1978-11-30",
+        "male",
+        "EMP002",
+        "Science",
+        "Physics",
+        "Master of Science",
+        "2018-01-15",
+      ],
     ];
 
-    if (format === 'xlsx') {
+    if (format === "xlsx") {
       const ws = XLSX.utils.aoa_to_sheet(data);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Staff');
-      XLSX.writeFile(wb, 'staff_template.xlsx');
+      XLSX.utils.book_append_sheet(wb, ws, "Staff");
+      XLSX.writeFile(wb, "staff_template.xlsx");
     } else {
-      const csv = data.map(row => row.join(',')).join('\n');
+      const csv = data.map((row) => row.join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -83,33 +140,73 @@ export function StaffImport({
     const errors: ValidationError[] = [];
 
     if (!row.full_name?.trim()) {
-      errors.push({ row: row.row, field: "full_name", message: "Full name is required" });
+      errors.push({
+        row: row.row,
+        field: "full_name",
+        message: "Full name is required",
+      });
     }
 
     if (!row.email?.trim()) {
-      errors.push({ row: row.row, field: "email", message: "Email is required" });
+      errors.push({
+        row: row.row,
+        field: "email",
+        message: "Email is required",
+      });
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
-      errors.push({ row: row.row, field: "email", message: "Invalid email format", value: row.email });
+      errors.push({
+        row: row.row,
+        field: "email",
+        message: "Invalid email format",
+        value: row.email,
+      });
     }
 
     if (!row.employee_number?.trim()) {
-      errors.push({ row: row.row, field: "employee_number", message: "Employee number is required" });
+      errors.push({
+        row: row.row,
+        field: "employee_number",
+        message: "Employee number is required",
+      });
     }
 
     if (row.hire_date && !/^\d{4}-\d{2}-\d{2}$/.test(row.hire_date)) {
-      errors.push({ row: row.row, field: "hire_date", message: "Invalid date format (use YYYY-MM-DD)", value: row.hire_date });
+      errors.push({
+        row: row.row,
+        field: "hire_date",
+        message: "Invalid date format (use YYYY-MM-DD)",
+        value: row.hire_date,
+      });
     }
 
     if (row.date_of_birth && !/^\d{4}-\d{2}-\d{2}$/.test(row.date_of_birth)) {
-      errors.push({ row: row.row, field: "date_of_birth", message: "Invalid date format (use YYYY-MM-DD)", value: row.date_of_birth });
+      errors.push({
+        row: row.row,
+        field: "date_of_birth",
+        message: "Invalid date format (use YYYY-MM-DD)",
+        value: row.date_of_birth,
+      });
     }
 
-    if (row.gender && !["male", "female", "other"].includes(row.gender.toLowerCase())) {
-      errors.push({ row: row.row, field: "gender", message: "Gender must be male, female, or other", value: row.gender });
+    if (
+      row.gender &&
+      !["male", "female", "other"].includes(row.gender.toLowerCase())
+    ) {
+      errors.push({
+        row: row.row,
+        field: "gender",
+        message: "Gender must be male, female, or other",
+        value: row.gender,
+      });
     }
 
     if (row.phone && !/^\+?[1-9]\d{1,14}$/.test(row.phone.replace(/\s/g, ""))) {
-      errors.push({ row: row.row, field: "phone", message: "Invalid phone number format", value: row.phone });
+      errors.push({
+        row: row.row,
+        field: "phone",
+        message: "Invalid phone number format",
+        value: row.phone,
+      });
     }
 
     return errors;
@@ -153,51 +250,69 @@ export function StaffImport({
       reader.onload = (e) => {
         try {
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
-          const workbook = XLSX.read(data, { type: 'array' });
+          const workbook = XLSX.read(data, { type: "array" });
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as (string | number | boolean | null)[][];
+          const jsonData = XLSX.utils.sheet_to_json(firstSheet, {
+            header: 1,
+          }) as (string | number | boolean | null)[][];
 
           if (jsonData.length < 2) {
-            reject(new Error('Excel file must contain headers and at least one data row'));
+            reject(
+              new Error(
+                "Excel file must contain headers and at least one data row"
+              )
+            );
             return;
           }
 
-          const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
-          const parsed = jsonData.slice(1).map((values: unknown[], index: number) => {
-            const row: ParsedStaff = {
-              row: String(index + 2),
-              full_name: "",
-              email: "",
-              phone: "",
-              date_of_birth: "",
-              gender: "",
-              employee_number: "",
-              department: "",
-              specialization: "",
-              qualification: "",
-              hire_date: "",
-            };
-            headers.forEach((header: string, i: number) => {
-              const value = values[i] ? String(values[i]).trim() : "";
-              if (header in row) {
-                (row as Record<string, string>)[header] = value;
-              }
+          const headers = jsonData[0].map((h: unknown) =>
+            String(h).trim().toLowerCase()
+          );
+          const parsed = jsonData
+            .slice(1)
+            .map((values: unknown[], index: number) => {
+              const row: ParsedStaff = {
+                row: String(index + 2),
+                full_name: "",
+                email: "",
+                phone: "",
+                date_of_birth: "",
+                gender: "",
+                employee_number: "",
+                department: "",
+                specialization: "",
+                qualification: "",
+                hire_date: "",
+              };
+              headers.forEach((header: string, i: number) => {
+                const value = values[i] ? String(values[i]).trim() : "";
+                if (header in row) {
+                  (row as Record<string, string>)[header] = value;
+                }
+              });
+              return row;
             });
-            return row;
-          });
 
           resolve(parsed);
         } catch (error: unknown) {
-          reject(new Error(`Failed to parse Excel file: ${(error instanceof Error ? error.message : String(error))}`));
+          reject(
+            new Error(
+              `Failed to parse Excel file: ${
+                error instanceof Error ? error.message : String(error)
+              }`
+            )
+          );
         }
       };
 
-      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.onerror = () => reject(new Error("Failed to read file"));
       reader.readAsArrayBuffer(file);
     });
   };
 
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -211,13 +326,15 @@ export function StaffImport({
 
       let parsed: ParsedStaff[];
 
-      if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+      if (file.name.endsWith(".xlsx") || file.name.endsWith(".xls")) {
         parsed = await parseExcel(file);
-      } else if (file.name.endsWith('.csv')) {
+      } else if (file.name.endsWith(".csv")) {
         const text = await file.text();
         parsed = parseCSV(text);
       } else {
-        throw new Error('Unsupported file format. Please upload CSV or Excel files.');
+        throw new Error(
+          "Unsupported file format. Please upload CSV or Excel files."
+        );
       }
 
       setParsedData(parsed);
@@ -231,13 +348,21 @@ export function StaffImport({
       setValidationErrors(allErrors);
 
       if (allErrors.length === 0) {
-        await Analytics.trackImportValidationSucceeded("staff", parsed.length, correlationId);
+        await Analytics.trackImportValidationSucceeded(
+          "staff",
+          parsed.length,
+          correlationId
+        );
         toast({
           title: "Validation Successful",
           description: `${parsed.length} staff members ready to import`,
         });
       } else {
-        await Analytics.trackImportValidationFailed("staff", allErrors.length, correlationId);
+        await Analytics.trackImportValidationFailed(
+          "staff",
+          allErrors.length,
+          correlationId
+        );
         toast({
           title: "Validation Errors Found",
           description: `Found ${allErrors.length} errors in ${parsed.length} rows`,
@@ -247,7 +372,9 @@ export function StaffImport({
     } catch (error: unknown) {
       toast({
         title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to parse file",
+        description:
+          (error instanceof Error ? error.message : String(error)) ||
+          "Failed to parse file",
         variant: "destructive",
       });
     } finally {
@@ -272,7 +399,9 @@ export function StaffImport({
     setProgress(0);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
       const { data: profile } = await supabase
@@ -318,7 +447,7 @@ export function StaffImport({
           const { data: existingEmpNo } = await supabase
             .from("staff")
             .select("id")
-            .eq("employee_number", staff.employee_number)
+            .eq("employee_id", staff.employee_number)
             .maybeSingle();
 
           if (existingEmpNo) {
@@ -340,7 +469,8 @@ export function StaffImport({
           };
           if (staff.email) profileInsert.email = staff.email;
           if (staff.phone) profileInsert.phone = staff.phone;
-          if (staff.date_of_birth) profileInsert.date_of_birth = staff.date_of_birth;
+          if (staff.date_of_birth)
+            profileInsert.date_of_birth = staff.date_of_birth;
           if (staff.gender) profileInsert.gender = staff.gender;
 
           const { error: profileError, data: profileData } = await supabase
@@ -353,18 +483,16 @@ export function StaffImport({
           if (!profileData) throw new Error("Failed to create profile");
 
           // Create staff record
-          const { error: staffError } = await supabase
-            .from("staff")
-            .insert({
-              profile_id: profileData.id,
-              employee_number: staff.employee_number,
-              department: staff.department || null,
-              specialization: staff.specialization || null,
-              qualification: staff.qualification || null,
-              hire_date: staff.hire_date || null,
-              tenant_id: profile.tenant_id,
-              school_id: profile.school_id,
-            });
+          const { error: staffError } = await supabase.from("staff").insert({
+            profile_id: profileData.id,
+            employee_id: staff.employee_number,
+            department: staff.department || null,
+            specialization: staff.specialization || null,
+            qualification: staff.qualification || null,
+            hire_date: staff.hire_date || null,
+            tenant_id: profile.tenant_id,
+            school_id: profile.school_id,
+          });
 
           if (staffError) throw staffError;
 
@@ -373,7 +501,7 @@ export function StaffImport({
           result.errors.push({
             row: staff.row,
             field: "import",
-            message: (error instanceof Error ? error.message : String(error)),
+            message: error instanceof Error ? error.message : String(error),
           });
           result.failed++;
         }
@@ -398,7 +526,7 @@ export function StaffImport({
     } catch (error: unknown) {
       toast({
         title: "Import Failed",
-        description: (error instanceof Error ? error.message : String(error)),
+        description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
     } finally {
@@ -417,11 +545,11 @@ export function StaffImport({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" onClick={() => downloadTemplate('csv')}>
+          <Button variant="outline" onClick={() => downloadTemplate("csv")}>
             <Download className="h-4 w-4 mr-2" />
             Download CSV Template
           </Button>
-          <Button variant="outline" onClick={() => downloadTemplate('xlsx')}>
+          <Button variant="outline" onClick={() => downloadTemplate("xlsx")}>
             <FileSpreadsheet className="h-4 w-4 mr-2" />
             Download Excel Template
           </Button>
@@ -463,7 +591,8 @@ export function StaffImport({
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              Found {validationErrors.length} validation errors. Please fix them before importing.
+              Found {validationErrors.length} validation errors. Please fix them
+              before importing.
             </AlertDescription>
           </Alert>
         )}
@@ -486,11 +615,19 @@ export function StaffImport({
                   </TableHeader>
                   <TableBody>
                     {validationErrors.map((error) => (
-                      <TableRow key={`error-${error.row}-${error.field}-${error.message.slice(0, 20)}`}>
+                      <TableRow
+                        key={`error-${error.row}-${
+                          error.field
+                        }-${error.message.slice(0, 20)}`}
+                      >
                         <TableCell>{error.row}</TableCell>
-                        <TableCell className="font-mono text-sm">{error.field}</TableCell>
+                        <TableCell className="font-mono text-sm">
+                          {error.field}
+                        </TableCell>
                         <TableCell>{error.message}</TableCell>
-                        <TableCell className="text-muted-foreground">{error.value || "-"}</TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {error.value || "-"}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -500,44 +637,48 @@ export function StaffImport({
           </Card>
         )}
 
-        {parsedData.length > 0 && validationErrors.length === 0 && !importResult && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Preview ({parsedData.length} staff members)</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ScrollArea className="h-[300px]">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Employee #</TableHead>
-                      <TableHead>Department</TableHead>
-                      <TableHead>Hire Date</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {parsedData.slice(0, 10).map((staff) => (
-                      <TableRow key={staff.row}>
-                        <TableCell>{staff.full_name}</TableCell>
-                        <TableCell>{staff.email}</TableCell>
-                        <TableCell>{staff.employee_number}</TableCell>
-                        <TableCell>{staff.department}</TableCell>
-                        <TableCell>{staff.hire_date}</TableCell>
+        {parsedData.length > 0 &&
+          validationErrors.length === 0 &&
+          !importResult && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">
+                  Preview ({parsedData.length} staff members)
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ScrollArea className="h-[300px]">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Employee #</TableHead>
+                        <TableHead>Department</TableHead>
+                        <TableHead>Hire Date</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-                {parsedData.length > 10 && (
-                  <p className="text-sm text-muted-foreground text-center py-2">
-                    Showing first 10 of {parsedData.length} staff members
-                  </p>
-                )}
-              </ScrollArea>
-            </CardContent>
-          </Card>
-        )}
+                    </TableHeader>
+                    <TableBody>
+                      {parsedData.slice(0, 10).map((staff) => (
+                        <TableRow key={staff.row}>
+                          <TableCell>{staff.full_name}</TableCell>
+                          <TableCell>{staff.email}</TableCell>
+                          <TableCell>{staff.employee_number}</TableCell>
+                          <TableCell>{staff.department}</TableCell>
+                          <TableCell>{staff.hire_date}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  {parsedData.length > 10 && (
+                    <p className="text-sm text-muted-foreground text-center py-2">
+                      Showing first 10 of {parsedData.length} staff members
+                    </p>
+                  )}
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          )}
 
         {isImporting && (
           <div className="space-y-2">
@@ -549,21 +690,28 @@ export function StaffImport({
         )}
 
         {importResult && (
-          <Alert variant={importResult.failed === 0 ? "success" : "destructive"}>
+          <Alert
+            variant={importResult.failed === 0 ? "success" : "destructive"}
+          >
             {importResult.failed === 0 ? (
               <CheckCircle2 className="h-4 w-4" />
             ) : (
               <XCircle className="h-4 w-4" />
             )}
             <AlertDescription>
-              Import complete: {importResult.successful} successful, {importResult.failed} failed
+              Import complete: {importResult.successful} successful,{" "}
+              {importResult.failed} failed
               {importResult.errors.length > 0 && (
                 <div className="mt-2 text-xs space-y-1">
                   {importResult.errors.slice(0, 3).map((error, idx) => (
-                    <div key={`staff-error-${error.row}-${idx}`}>Row {error.row}: {error.message}</div>
+                    <div key={`staff-error-${error.row}-${idx}`}>
+                      Row {error.row}: {error.message}
+                    </div>
                   ))}
                   {importResult.errors.length > 3 && (
-                    <div>...and {importResult.errors.length - 3} more errors</div>
+                    <div>
+                      ...and {importResult.errors.length - 3} more errors
+                    </div>
                   )}
                 </div>
               )}
@@ -571,14 +719,18 @@ export function StaffImport({
           </Alert>
         )}
 
-        {parsedData.length > 0 && validationErrors.length === 0 && !importResult && (
-          <div className="flex justify-end">
-            <Button onClick={handleImport} disabled={isImporting}>
-              {isImporting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Import {parsedData.length} Staff Members
-            </Button>
-          </div>
-        )}
+        {parsedData.length > 0 &&
+          validationErrors.length === 0 &&
+          !importResult && (
+            <div className="flex justify-end">
+              <Button onClick={handleImport} disabled={isImporting}>
+                {isImporting && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                Import {parsedData.length} Staff Members
+              </Button>
+            </div>
+          )}
       </CardContent>
     </Card>
   );

@@ -16,17 +16,19 @@
  * Use useCapabilities().canAccessRoute() instead.
  */
 
-export const routeRoles: Record<string, string | undefined> = {
-  // Platform Admin routes
+export const routeRoles: Record<string, string | string[] | undefined> = {
+  // Platform Admin routes (full access)
   "/platform-admin": "platform_admin",
   "/platform-admin/dashboard": "platform_admin",
   "/platform-admin/tenants": "platform_admin",
-  "/platform-admin/subscriptions": "platform_admin",
-  "/platform-admin/transfers": "platform_admin",
   "/platform-admin/presets": "platform_admin",
   "/platform-admin/feature-flags": "platform_admin",
   "/platform-admin/deployments": "platform_admin",
   "/platform-admin/audit-logs": "platform_admin",
+  
+  // Routes accessible by both platform_admin and vendor (financial/subscription routes)
+  "/platform-admin/subscriptions": ["platform_admin", "vendor"],
+  "/platform-admin/transfers": ["platform_admin", "vendor"],
 
   // Owner routes
   "/owner": "owner",
@@ -123,13 +125,28 @@ export const routeRoles: Record<string, string | undefined> = {
 };
 
 /**
- * Get required role for a given route
+ * Get required role(s) for a given route
  *
  * @deprecated Use useCapabilities().canAccessRoute() instead
  * This function is kept for testing and backward compatibility only
  */
-export function getRequiredRole(path: string): string | undefined {
+export function getRequiredRole(path: string): string | string[] | undefined {
   return routeRoles[path];
+}
+
+/**
+ * Check if a user with given roles can access a route
+ * 
+ * @deprecated Use useCapabilities().canAccessRoute() instead
+ * This function is kept for testing purposes only
+ */
+export function canAccessRouteWithRoles(path: string, userRoles: string[]): boolean {
+  const required = routeRoles[path];
+  if (required === undefined) return true; // Public route
+  if (Array.isArray(required)) {
+    return userRoles.some(role => required.includes(role));
+  }
+  return userRoles.includes(required);
 }
 
 /**

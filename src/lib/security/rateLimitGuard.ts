@@ -284,7 +284,8 @@ class RateLimitGuard {
       // This is a simplified cleanup - in a real implementation,
       // you'd check if the limiter's window has expired
       // For now, we'll clean up limiters older than 2 hours
-      const limiterAge = now - (limiter as any).createdAt;
+      const limiterAny = limiter as RateLimiter & { createdAt?: number };
+      const limiterAge = now - (limiterAny.createdAt ?? now);
       if (limiterAge > 2 * 60 * 60 * 1000) {
         this.limiters.delete(key);
         cleaned++;

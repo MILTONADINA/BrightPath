@@ -1,5 +1,12 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  ReactNode,
+} from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { RateLimiter } from "@/lib/rate-limiter";
@@ -25,7 +32,19 @@ interface Profile {
 }
 
 interface UserRole {
-  role: "platform_admin" | "owner" | "school_admin" | "admin" | "principal" | "exam_officer" | "finance" | "teacher" | "student" | "parent" | "hod" | "librarian";
+  role:
+    | "platform_admin"
+    | "owner"
+    | "school_admin"
+    | "admin"
+    | "principal"
+    | "exam_officer"
+    | "finance"
+    | "teacher"
+    | "student"
+    | "parent"
+    | "hod"
+    | "librarian";
 }
 
 interface TenantSetupData {
@@ -41,7 +60,12 @@ interface AuthContextType {
   profile: Profile | null;
   roles: UserRole[];
   isLoading: boolean;
-  signUp: (email: string, password: string, fullName: string, tenantData: TenantSetupData) => Promise<{ error: Error | null }>;
+  signUp: (
+    email: string,
+    password: string,
+    fullName: string,
+    tenantData: TenantSetupData
+  ) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   refreshToken: () => Promise<void>;
@@ -68,15 +92,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
 
   // Rate limiter for login attempts: 5 attempts per 15 minutes
-  const loginRateLimiter = new RateLimiter('login', 5, 15 * 60 * 1000);
+  const loginRateLimiter = new RateLimiter("login", 5, 15 * 60 * 1000);
 
   // Wrap fetchUserData in useCallback to stabilize reference and fix dependency issues
-  const fetchUserData = useCallback(async (userId: string) => {
-    try {
-      // Fetch profile with explicit columns (security: avoid SELECT *)
-      const { data: profileData, error: profileError} = await supabase
-        .from("profiles")
-        .select(`
+  const fetchUserData = useCallback(
+    async (userId: string) => {
+      try {
+        // Fetch profile with explicit columns (security: avoid SELECT *)
+        const { data: profileData, error: profileError } = await supabase
+          .from("profiles")
+          .select(
+            `
           id,
           tenant_id,
           school_id,
@@ -88,153 +114,167 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           status,
           archived_at,
           created_at
-        `)
-        .eq("id", userId)
-        .maybeSingle();
+        `
+          )
+          .eq("id", userId)
+          .maybeSingle();
 
-      // Handle profile errors gracefully
-      // PGRST116 = no rows found (expected for new users)
-      // 500 errors = RLS/database issue (log but don't block)
-      if (profileError) {
-        // Only log non-expected errors (not "no rows found")
-        if (profileError.code !== 'PGRST116' && profileError.code !== '42P01') {
-          prodConsole.error('Failed to fetch user profile:', {
-            code: profileError.code,
-            message: profileError.message,
-            details: profileError.details,
-            hint: profileError.hint
-          });
-        }
-        // Set profile to null for new users or on error
-        setProfile(null);
-      } else if (profileData) {
-        // Check user status - prevent suspended/archived users from accessing
-        if (profileData.status === 'suspended') {
-          prodConsole.warn('User account is suspended:', userId);
-          // Sign out suspended user
-          await supabase.auth.signOut();
-          setUser(null);
-          setSession(null);
-          setProfile(null);
-          setRoles([]);
-          navigate('/auth?error=suspended');
-          return;
-        }
-
-        if (profileData.status === 'archived') {
-          prodConsole.warn('User account is archived:', userId);
-          // Sign out archived user
-          await supabase.auth.signOut();
-          setUser(null);
-          setSession(null);
-          setProfile(null);
-          setRoles([]);
-          navigate('/auth?error=archived');
-          return;
-        }
-
-        // If status is 'invited', allow access but may need to complete activation
-        // (This is handled by ProtectedRoute checking email verification)
-        setProfile(profileData);
-      }
-
-      // Fetch roles - handle gracefully if user has no roles yet
-      const { data: rolesData, error: rolesError } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", userId);
-
-      if (rolesError) {
-        // Only log non-expected errors (empty result is OK for new users)
-        if (rolesError.code !== 'PGRST116' && rolesError.code !== '42P01') {
-          prodConsole.error('Failed to fetch user roles:', {
-            code: rolesError.code,
-            message: rolesError.message,
-            details: rolesError.details,
-            hint: rolesError.hint
-          });
-        }
-        // Set empty roles array for new users or on error
-        setRoles([]);
-      } else {
-        // Normalize roles preserving 'owner' and adding backward-compatible aliases
-        const normalized: UserRole[] = [];
-        (rolesData || []).forEach((r: { role?: string } ) => {
-          const raw = String(r.role || "");
-          if (raw === 'vendor') {
-            normalized.push({ role: 'platform_admin' });
-          } else if (raw) {
-            normalized.push({ role: raw as UserRole['role'] });
+        // Handle profile errors gracefully
+        // PGRST116 = no rows found (expected for new users)
+        // 500 errors = RLS/database issue (log but don't block)
+        if (profileError) {
+          // Only log non-expected errors (not "no rows found")
+          if (
+            profileError.code !== "PGRST116" &&
+            profileError.code !== "42P01"
+          ) {
+            prodConsole.error("Failed to fetch user profile:", {
+              code: profileError.code,
+              message: profileError.message,
+              details: profileError.details,
+              hint: profileError.hint,
+            });
           }
-        });
-        setRoles(normalized);
+          // Set profile to null for new users or on error
+          setProfile(null);
+        } else if (profileData) {
+          // Check user status - prevent suspended/archived users from accessing
+          if (profileData.status === "suspended") {
+            prodConsole.warn("User account is suspended:", userId);
+            // Sign out suspended user
+            await supabase.auth.signOut();
+            setUser(null);
+            setSession(null);
+            setProfile(null);
+            setRoles([]);
+            navigate("/auth?error=suspended");
+            return;
+          }
+
+          if (profileData.status === "archived") {
+            prodConsole.warn("User account is archived:", userId);
+            // Sign out archived user
+            await supabase.auth.signOut();
+            setUser(null);
+            setSession(null);
+            setProfile(null);
+            setRoles([]);
+            navigate("/auth?error=archived");
+            return;
+          }
+
+          // If status is 'invited', allow access but may need to complete activation
+          // (This is handled by ProtectedRoute checking email verification)
+          setProfile(profileData);
+        }
+
+        // Fetch roles - handle gracefully if user has no roles yet
+        const { data: rolesData, error: rolesError } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", userId);
+
+        if (rolesError) {
+          // Only log non-expected errors (empty result is OK for new users)
+          if (rolesError.code !== "PGRST116" && rolesError.code !== "42P01") {
+            prodConsole.error("Failed to fetch user roles:", {
+              code: rolesError.code,
+              message: rolesError.message,
+              details: rolesError.details,
+              hint: rolesError.hint,
+            });
+          }
+          // Set empty roles array for new users or on error
+          setRoles([]);
+        } else {
+          // Normalize roles preserving all roles without aliasing
+          // Vendor role is kept separate from platform_admin for proper access control
+          const normalized: UserRole[] = [];
+          (rolesData || []).forEach((r: { role?: string }) => {
+            const raw = String(r.role || "");
+            if (raw) {
+              normalized.push({ role: raw as UserRole["role"] });
+            }
+          });
+          setRoles(normalized);
+        }
+      } catch (error) {
+        // Catch any unexpected errors and handle gracefully
+        prodConsole.error("Error fetching user data:", error);
+        setProfile(null);
+        setRoles([]);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      // Catch any unexpected errors and handle gracefully
-      prodConsole.error('Error fetching user data:', error);
-      setProfile(null);
-      setRoles([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []); // Empty deps - fetchUserData doesn't depend on any props/state
+    },
+    [navigate]
+  ); // Include navigate in deps
 
   useEffect(() => {
     let isMounted = true;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
     // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        if (!isMounted) return;
-
-        // Only synchronous state updates here to prevent deadlock
-        setSession(session);
-        setUser(session?.user ?? null);
-
-        // Defer Supabase calls with setTimeout to prevent blocking auth refresh
-        if (session?.user) {
-          timeoutId = setTimeout(() => {
-            if (isMounted) {
-              fetchUserData(session.user.id).catch(error => {
-                // Silently handle fetch errors to prevent console errors
-                if (isMounted) {
-                  prodConsole.error('[AuthContext] Failed to fetch user data:', error);
-                }
-              });
-            }
-          }, 0);
-        } else {
-          setProfile(null);
-          setRoles([]);
-          setIsLoading(false);
-        }
-      }
-    );
-
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!isMounted) return;
 
+      // Only synchronous state updates here to prevent deadlock
       setSession(session);
       setUser(session?.user ?? null);
 
+      // Defer Supabase calls with setTimeout to prevent blocking auth refresh
       if (session?.user) {
-        fetchUserData(session.user.id).catch(error => {
-          // Silently handle fetch errors to prevent console errors
+        timeoutId = setTimeout(() => {
           if (isMounted) {
-            prodConsole.error('[AuthContext] Failed to fetch user data:', error);
-            setIsLoading(false);
+            fetchUserData(session.user.id).catch((error) => {
+              // Silently handle fetch errors to prevent console errors
+              if (isMounted) {
+                prodConsole.error(
+                  "[AuthContext] Failed to fetch user data:",
+                  error
+                );
+              }
+            });
           }
-        });
+        }, 0);
       } else {
+        setProfile(null);
+        setRoles([]);
         setIsLoading(false);
       }
-    }).catch(error => {
-      if (!isMounted) return;
-      prodConsole.error("Error getting session:", error);
-      setIsLoading(false);
     });
+
+    // THEN check for existing session
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        if (!isMounted) return;
+
+        setSession(session);
+        setUser(session?.user ?? null);
+
+        if (session?.user) {
+          fetchUserData(session.user.id).catch((error) => {
+            // Silently handle fetch errors to prevent console errors
+            if (isMounted) {
+              prodConsole.error(
+                "[AuthContext] Failed to fetch user data:",
+                error
+              );
+              setIsLoading(false);
+            }
+          });
+        } else {
+          setIsLoading(false);
+        }
+      })
+      .catch((error) => {
+        if (!isMounted) return;
+        prodConsole.error("Error getting session:", error);
+        setIsLoading(false);
+      });
 
     return () => {
       isMounted = false;
@@ -245,7 +285,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [fetchUserData]); // Include fetchUserData in dependencies
 
-  const signUp = async (email: string, password: string, fullName: string, tenantData: TenantSetupData): Promise<{ error: Error | null }> => {
+  const signUp = async (
+    email: string,
+    password: string,
+    fullName: string,
+    tenantData: TenantSetupData
+  ): Promise<{ error: Error | null }> => {
     try {
       // Sign up user
       const { data: _authData, error: authError } = await supabase.auth.signUp({
@@ -259,9 +304,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // If already registered, try logging in to proceed with setup
       if (authError) {
         const msg = authError.message?.toLowerCase() || "";
-        const status = ('status' in authError && typeof authError.status === 'number') ? authError.status : null;
+        const status =
+          "status" in authError && typeof authError.status === "number"
+            ? authError.status
+            : null;
         if (msg.includes("already") || status === 422) {
-          const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
+          const { error: loginErr } = await supabase.auth.signInWithPassword({
+            email,
+            password,
+          });
           if (loginErr) return { error: new Error(authError.message) };
         } else {
           return { error: new Error(authError.message) };
@@ -272,71 +323,93 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const getOrCreateSession = async () => {
         const { data } = await supabase.auth.getSession();
         if (!data.session) {
-          const { error: loginErr } = await supabase.auth.signInWithPassword({ email, password });
-          if (loginErr) return { session: null as Session | null, error: loginErr };
+          const { error: loginErr } = await supabase.auth.signInWithPassword({
+            email,
+            password,
+          });
+          if (loginErr)
+            return { session: null as Session | null, error: loginErr };
           const { data: data2 } = await supabase.auth.getSession();
           return { session: data2.session, error: null };
         }
         return { session: data.session, error: null };
       };
 
-      const { session: activeSession, error: sessionError } = await getOrCreateSession();
+      const { session: activeSession, error: sessionError } =
+        await getOrCreateSession();
       if (sessionError || !activeSession) {
-        return { error: sessionError ? new Error(sessionError.message) : new Error("Failed to create session after signup") };
+        return {
+          error: sessionError
+            ? new Error(sessionError.message)
+            : new Error("Failed to create session after signup"),
+        };
       }
 
       // Initialize tenant, school, profile, admin role (idempotent)
-      const { error: initError } = await supabase.rpc('initialize_tenant_for_signup', {
-        p_school_name: tenantData.schoolName,
-        p_country_code: tenantData.countryCode,
-        p_currency: tenantData.currency,
-        p_school_type: tenantData.schoolType,
-        p_full_name: fullName,
-        p_email: email,
-      });
+      const { error: initError } = await supabase.rpc(
+        "initialize_tenant_for_signup",
+        {
+          p_school_name: tenantData.schoolName,
+          p_country_code: tenantData.countryCode,
+          p_currency: tenantData.currency,
+          p_school_type: tenantData.schoolType,
+          p_full_name: fullName,
+          p_email: email,
+        }
+      );
 
       if (initError) return { error: new Error(initError.message) };
 
       return { error: null };
     } catch (error) {
-      return { error: error instanceof Error ? error : new Error(String(error)) };
+      return {
+        error: error instanceof Error ? error : new Error(String(error)),
+      };
     }
   };
 
-  const signIn = async (identifier: string, password: string): Promise<{ error: Error | null }> => {
+  const signIn = async (
+    identifier: string,
+    password: string
+  ): Promise<{ error: Error | null }> => {
     const identifierKey = identifier.toLowerCase();
 
     // Check rate limit
     const rateLimitResult = await loginRateLimiter.isAllowed(identifierKey);
     if (!rateLimitResult.allowed) {
       return {
-        error: new Error("Too many login attempts. Please try again in 15 minutes.")
+        error: new Error(
+          "Too many login attempts. Please try again in 15 minutes."
+        ),
       };
     }
 
     // Check if identifier is email or username
-    const isEmail = identifier.includes('@');
+    const isEmail = identifier.includes("@");
     let email = identifier;
 
     // If username, look up email
     if (!isEmail) {
       try {
         const { data: identity } = await supabase
-          .from('user_identity')
-          .select('user_id')
-          .eq('canonical_username', identifier.toLowerCase())
+          .from("user_identity")
+          .select("user_id")
+          .eq("canonical_username", identifier.toLowerCase())
           .maybeSingle();
 
-        if (identity && typeof identity === 'object' && 'user_id' in identity) {
+        if (identity && typeof identity === "object" && "user_id" in identity) {
           const userId = (identity as { user_id: string }).user_id;
           const { data: profile, error: profileError } = await supabase
-            .from('profiles')
-            .select('email')
-            .eq('id', userId)
+            .from("profiles")
+            .select("email")
+            .eq("id", userId)
             .maybeSingle();
 
           if (profileError) {
-            prodConsole.error('Failed to fetch profile email for username lookup:', profileError);
+            prodConsole.error(
+              "Failed to fetch profile email for username lookup:",
+              profileError
+            );
           } else if (profile?.email) {
             email = profile.email;
           }
@@ -355,12 +428,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!error) {
       // Update last reauth timestamp (if table exists)
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
         if (user) {
           await supabase
-            .from('user_identity')
+            .from("user_identity")
             .update({ last_reauth_at: new Date().toISOString() })
-            .eq('user_id', user.id);
+            .eq("user_id", user.id);
 
           // Log successful login
           await logLoginSuccess(user.id);
@@ -388,7 +463,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     // Clear CSRF token
-    const { clearCSRFToken } = await import('@/lib/csrf');
+    const { clearCSRFToken } = await import("@/lib/csrf");
     await clearCSRFToken();
 
     // Sign out from Supabase

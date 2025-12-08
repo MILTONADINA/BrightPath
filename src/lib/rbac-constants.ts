@@ -67,6 +67,9 @@ export const ROLE_HIERARCHY: Record<string, number> = {
 } as const;
 
 export const PERMISSIONS: Record<string, string[]> = {
+  platform_admin: ["manage_tenants", "manage_subscriptions", "manage_platform_settings", "view_all_data", "manage_feature_flags", "impersonate_users", "view_audit_logs"],
+  vendor: ["view_subscription_metrics", "view_financial_reports", "export_financial_data"], // NO school data access
+  owner: ["manage_network", "view_organization_analytics", "manage_schools", "assign_principals", "manage_org_billing"],
   principal: ["view_schools", "manage_academic_years", "manage_programs", "view_students", "release_grades", "view_analytics", "send_communications"],
   exam_officer: ["manage_assessments", "verify_grades_exam", "view_grades", "view_students", "view_academic_setup", "view_analytics"],
   hod: ["verify_grades_hod", "manage_department_data", "view_staff", "view_grades", "view_academic_setup", "department_communications"],

@@ -206,7 +206,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         const { data: countryPreset, error: countryPresetError } =
           await supabase
             .from("country_presets")
-            .select("id, country_code, currency, formats")
+            .select("id, country_code, currency, timezone, date_format")
             .eq("id", data.countryPresetId)
             .maybeSingle();
 
@@ -225,16 +225,10 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           throw new Error("Selected country preset not found");
         }
 
-        // Extract currency code from JSONB currency object
-        // Handle both string (JSON) and object formats
-        const currencyData =
-          typeof countryPreset.currency === "string"
-            ? JSON.parse(countryPreset.currency)
-            : countryPreset.currency;
-        const currencyObj = currencyData as { code?: string } | null;
-        const currencyCode = currencyObj?.code || "KES";
+        // Currency is a simple string column
+        const currencyCode = countryPreset.currency || "KES";
 
-        // Extract country code (use the actual country_code column, failing back to KE)
+        // Extract country code
         const countryCode = countryPreset.country_code || "KE";
 
         // Use different RPC for group vs standalone signup

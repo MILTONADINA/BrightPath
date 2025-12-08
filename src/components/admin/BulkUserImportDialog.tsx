@@ -1,8 +1,20 @@
 import { useState } from "react";
 import { z } from "zod";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Upload, Download, CheckCircle, AlertCircle, FileText } from "lucide-react";
+import {
+  Upload,
+  Download,
+  CheckCircle,
+  AlertCircle,
+  FileText,
+} from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,13 +32,29 @@ interface BulkUserImportDialogProps {
 }
 
 const userSchema = z.object({
-  full_name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
+  full_name: z
+    .string()
+    .trim()
+    .min(2, "Name must be at least 2 characters")
+    .max(100),
   email: z.string().trim().email("Invalid email address").max(255),
-  phone: z.string().trim().optional().refine(
-    (val) => !val || phoneSchema.safeParse(val).success,
-    "Invalid phone number format (use E.164 format, e.g., +254712345678)"
-  ),
-  role: z.enum(["admin", "principal", "teacher", "exam_officer", "hod", "finance", "parent"]),
+  phone: z
+    .string()
+    .trim()
+    .optional()
+    .refine(
+      (val) => !val || phoneSchema.safeParse(val).success,
+      "Invalid phone number format (use E.164 format, e.g., +254712345678)"
+    ),
+  role: z.enum([
+    "admin",
+    "principal",
+    "teacher",
+    "exam_officer",
+    "hod",
+    "finance",
+    "parent",
+  ]),
 });
 
 type UserRow = z.infer<typeof userSchema>;
@@ -53,7 +81,7 @@ interface ValidationIssue {
   row: number;
   field: string;
   message: string;
-  severity: 'error' | 'warning';
+  severity: "error" | "warning";
 }
 
 interface PreviewData {
@@ -65,13 +93,18 @@ interface PreviewData {
   principalInImport: boolean;
 }
 
-export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialogProps) {
+export function BulkUserImportDialog({
+  open,
+  onOpenChange,
+}: BulkUserImportDialogProps) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<ImportResult | null>(null);
-  const [validationErrors, setValidationErrors] = useState<ValidationIssue[]>([]);
+  const [validationErrors, setValidationErrors] = useState<ValidationIssue[]>(
+    []
+  );
   const [previewData, setPreviewData] = useState<PreviewData | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [showCredentials, setShowCredentials] = useState(false);
@@ -102,8 +135,9 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
   };
 
   const generateTempPassword = (): string => {
-    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
-    let password = '';
+    const chars =
+      "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+    let password = "";
     for (let i = 0; i < 16; i++) {
       password += chars.charAt(Math.floor(Math.random() * chars.length));
     }
@@ -117,8 +151,13 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
     }
 
     // Batch fetch existing data for efficiency
-    const emails = users.map(u => u.email.toLowerCase().trim());
-    const usernames = users.map(u => u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_'));
+    const emails = users.map((u) => u.email.toLowerCase().trim());
+    const usernames = users.map((u) =>
+      u.email
+        .split("@")[0]
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, "_")
+    );
 
     const [
       { data: existingPrincipals },
@@ -127,17 +166,43 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
       { data: existingUsernames },
       { data: existingInvitations },
     ] = await Promise.all([
-      supabase.from('user_roles').select('user_id').eq('school_id', profile.school_id).eq('role', 'principal').limit(1),
-      supabase.from('user_invitations_v2').select('id').eq('tenant_id', profile.tenant_id).eq('role', 'principal').eq('status', 'pending').limit(1),
-      supabase.from('profiles').select('id, email').in('email', emails),
-      supabase.from('username_identities').select('canonical_username').in('canonical_username', usernames),
-      supabase.from('user_invitations_v2').select('id, email').in('email', emails).eq('status', 'pending'),
+      supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("school_id", profile.school_id)
+        .eq("role", "principal")
+        .limit(1),
+      supabase
+        .from("user_invitations_v2")
+        .select("id")
+        .eq("tenant_id", profile.tenant_id)
+        .eq("role", "principal")
+        .eq("status", "pending")
+        .limit(1),
+      supabase.from("profiles").select("id, email").in("email", emails),
+      supabase
+        .from("user_identity")
+        .select("canonical_username")
+        .in("canonical_username", usernames),
+      supabase
+        .from("user_invitations_v2")
+        .select("id, email")
+        .in("email", emails)
+        .eq("status", "pending"),
     ]);
 
-    const principalExists = (existingPrincipals?.length || 0) > 0 || (pendingPrincipals?.length || 0) > 0;
-    const existingProfileEmails = new Set(existingProfiles?.map(p => p.email) || []);
-    const existingUsernameSet = new Set(existingUsernames?.map(u => u.canonical_username) || []);
-    const existingInvitationEmails = new Set(existingInvitations?.map(i => i.email) || []);
+    const principalExists =
+      (existingPrincipals?.length || 0) > 0 ||
+      (pendingPrincipals?.length || 0) > 0;
+    const existingProfileEmails = new Set(
+      existingProfiles?.map((p) => p.email) || []
+    );
+    const existingUsernameSet = new Set(
+      existingUsernames?.map((u) => u.canonical_username) || []
+    );
+    const existingInvitationEmails = new Set(
+      existingInvitations?.map((i) => i.email) || []
+    );
 
     const validationIssues: ValidationIssue[] = [];
     const validUsers: UserRow[] = [];
@@ -151,22 +216,24 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
       const rowNum = i + 2; // +2 for header and 0-index
 
       // Check for principal in import
-      if (user.role === 'principal') {
+      if (user.role === "principal") {
         if (principalInImport) {
           validationIssues.push({
             row: rowNum,
-            field: 'role',
-            message: 'Multiple principals found in import. Only one principal is allowed per school.',
-            severity: 'error'
+            field: "role",
+            message:
+              "Multiple principals found in import. Only one principal is allowed per school.",
+            severity: "error",
           });
         } else {
           principalInImport = true;
           if (principalExists) {
             validationIssues.push({
               row: rowNum,
-              field: 'role',
-              message: 'A principal already exists for this school. Cannot assign another principal.',
-              severity: 'error'
+              field: "role",
+              message:
+                "A principal already exists for this school. Cannot assign another principal.",
+              severity: "error",
             });
           }
         }
@@ -178,21 +245,24 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
         duplicateEmails.push(user.email);
         validationIssues.push({
           row: rowNum,
-          field: 'email',
+          field: "email",
           message: `Duplicate email in import: ${user.email} (also found in system)`,
-          severity: 'error'
+          severity: "error",
         });
       }
 
       // Generate and check username
-      const username = user.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      const username = user.email
+        .split("@")[0]
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, "_");
       if (existingUsernameSet.has(username)) {
         duplicateUsernames.push(username);
         validationIssues.push({
           row: rowNum,
-          field: 'username',
+          field: "username",
           message: `Duplicate username in import: ${username}`,
-          severity: 'error'
+          severity: "error",
         });
       }
 
@@ -200,9 +270,9 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
       if (existingInvitationEmails.has(emailLower)) {
         validationIssues.push({
           row: rowNum,
-          field: 'email',
+          field: "email",
           message: `Email already has a pending invitation: ${user.email}`,
-          severity: 'warning'
+          severity: "warning",
         });
       }
 
@@ -215,36 +285,56 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
       duplicateEmails,
       duplicateUsernames,
       principalExists,
-      principalInImport
+      principalInImport,
     };
   };
 
   const importMutation = useMutation({
-    mutationFn: async ({ users, startBatch = 0 }: { users: UserRow[]; startBatch?: number }) => {
+    mutationFn: async ({
+      users,
+      startBatch = 0,
+    }: {
+      users: UserRow[];
+      startBatch?: number;
+    }) => {
       if (!profile?.tenant_id || !profile?.school_id) {
         throw new Error("Tenant or school information missing");
       }
 
       const errors: ImportError[] = [];
       let successCount = 0;
-      const credentials: Array<{ email: string; name: string; username: string; temporaryPassword: string }> = [];
+      const credentials: Array<{
+        email: string;
+        name: string;
+        username: string;
+        temporaryPassword: string;
+      }> = [];
 
       // Process in batches
       const totalBatches = Math.ceil(users.length / BATCH_SIZE);
       let processedCount = startBatch * BATCH_SIZE;
 
-      for (let batchIndex = startBatch; batchIndex < totalBatches; batchIndex++) {
+      for (
+        let batchIndex = startBatch;
+        batchIndex < totalBatches;
+        batchIndex++
+      ) {
         const batchStart = batchIndex * BATCH_SIZE;
         const batchEnd = Math.min(batchStart + BATCH_SIZE, users.length);
         const batch = users.slice(batchStart, batchEnd);
 
-        setProgress(Math.round(((batchStart + batch.length) / users.length) * 100));
+        setProgress(
+          Math.round(((batchStart + batch.length) / users.length) * 100)
+        );
 
         try {
           // Prepare batch data with generated credentials
           const batchData = batch.map((user, i) => {
             const globalIndex = batchStart + i;
-            const username = user.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_');
+            const username = user.email
+              .split("@")[0]
+              .toLowerCase()
+              .replace(/[^a-z0-9_]/g, "_");
             const tempPassword = generateTempPassword();
 
             return {
@@ -259,14 +349,15 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
           });
 
           // Call Edge Function to create invitations with hashed passwords
-          const { data, error: functionError } = await supabase.functions.invoke("create-bulk-invitations", {
-            body: {
-              users: batchData.map(({ globalIndex, ...user }) => user),
-              tenant_id: profile.tenant_id,
-              school_id: profile.school_id,
-              invited_by: profile.id,
-            },
-          });
+          const { data, error: functionError } =
+            await supabase.functions.invoke("create-bulk-invitations", {
+              body: {
+                users: batchData.map(({ globalIndex, ...user }) => user),
+                tenant_id: profile.tenant_id,
+                school_id: profile.school_id,
+                invited_by: profile.id,
+              },
+            });
 
           if (functionError) {
             // If entire batch fails, add errors for all users
@@ -275,27 +366,50 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
               errors.push({
                 row: globalIndex + 2,
                 error: functionError.message || "Failed to create invitations",
-                data: userData || { full_name: '', email, role: 'teacher' as const },
+                data: userData || {
+                  full_name: "",
+                  email,
+                  role: "teacher" as const,
+                },
               });
             });
           } else if (data?.results) {
             // Process individual results
-            data.results.forEach((result: { success?: boolean; credentials?: { email: string; name: string; username: string; temporaryPassword: string }; error?: string; email?: string }, i: number) => {
-              const batchItem = batchData[i];
-              const globalIndex = batchItem.globalIndex;
+            data.results.forEach(
+              (
+                result: {
+                  success?: boolean;
+                  credentials?: {
+                    email: string;
+                    name: string;
+                    username: string;
+                    temporaryPassword: string;
+                  };
+                  error?: string;
+                  email?: string;
+                },
+                i: number
+              ) => {
+                const batchItem = batchData[i];
+                const globalIndex = batchItem.globalIndex;
 
-              if (result.success && result.credentials) {
-                successCount++;
-                credentials.push(result.credentials);
-              } else {
-                const userData = batch.find((u) => u.email === result.email);
-                errors.push({
-                  row: globalIndex + 2,
-                  error: result.error || "Failed to create invitation",
-                  data: userData || { full_name: '', email: result.email || '', role: 'teacher' as const },
-                });
+                if (result.success && result.credentials) {
+                  successCount++;
+                  credentials.push(result.credentials);
+                } else {
+                  const userData = batch.find((u) => u.email === result.email);
+                  errors.push({
+                    row: globalIndex + 2,
+                    error: result.error || "Failed to create invitation",
+                    data: userData || {
+                      full_name: "",
+                      email: result.email || "",
+                      role: "teacher" as const,
+                    },
+                  });
+                }
               }
-            });
+            );
           }
 
           processedCount += batch.length;
@@ -305,7 +419,9 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
             const globalIndex = batchStart + i;
             errors.push({
               row: globalIndex + 2,
-              error: (error instanceof Error ? error.message : String(error)) || "Unknown error",
+              error:
+                (error instanceof Error ? error.message : String(error)) ||
+                "Unknown error",
               data: user,
             });
           });
@@ -314,7 +430,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
 
         // Small delay between batches to prevent rate limiting
         if (batchIndex < totalBatches - 1) {
-          await new Promise(resolve => setTimeout(resolve, 100));
+          await new Promise((resolve) => setTimeout(resolve, 100));
         }
       }
 
@@ -322,7 +438,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
         success: successCount,
         failed: errors.length,
         errors,
-        credentials
+        credentials,
       };
     },
     onSuccess: (result) => {
@@ -336,11 +452,14 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
           setShowCredentials(true);
         }
       } else {
-        toast.warning(`Invited ${result.success} users, ${result.failed} failed`);
+        toast.warning(
+          `Invited ${result.success} users, ${result.failed} failed`
+        );
       }
     },
     onError: (error: unknown) => {
-      const message = error instanceof Error ? error.message : "Failed to import users";
+      const message =
+        error instanceof Error ? error.message : "Failed to import users";
       toast.error(message);
     },
   });
@@ -352,18 +471,29 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
     // Validate file size (max 10MB)
     const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
     if (uploadedFile.size > MAX_FILE_SIZE) {
-      toast.error(`File size exceeds maximum limit of ${(MAX_FILE_SIZE / 1024 / 1024).toFixed(0)}MB. Please upload a smaller file.`);
+      toast.error(
+        `File size exceeds maximum limit of ${(
+          MAX_FILE_SIZE /
+          1024 /
+          1024
+        ).toFixed(0)}MB. Please upload a smaller file.`
+      );
       return;
     }
 
     // Validate file type
     const allowedTypes = [
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
-      'application/vnd.ms-excel', // .xls
-      'text/csv', // .csv
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", // .xlsx
+      "application/vnd.ms-excel", // .xls
+      "text/csv", // .csv
     ];
-    if (!allowedTypes.includes(uploadedFile.type) && !uploadedFile.name.match(/\.(xlsx|xls|csv)$/i)) {
-      toast.error("Invalid file type. Please upload an Excel (.xlsx, .xls) or CSV file.");
+    if (
+      !allowedTypes.includes(uploadedFile.type) &&
+      !uploadedFile.name.match(/\.(xlsx|xls|csv)$/i)
+    ) {
+      toast.error(
+        "Invalid file type. Please upload an Excel (.xlsx, .xls) or CSV file."
+      );
       return;
     }
 
@@ -371,7 +501,10 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
       const arrayBuffer = await uploadedFile.arrayBuffer();
       const workbook = read(arrayBuffer, { type: "array" });
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const jsonData = utils.sheet_to_json(worksheet) as Record<string, unknown>[];
+      const jsonData = utils.sheet_to_json(worksheet) as Record<
+        string,
+        unknown
+      >[];
 
       if (jsonData.length === 0) {
         toast.error("File is empty. Please upload a file with user data.");
@@ -390,9 +523,11 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
           if (error instanceof z.ZodError) {
             validationErrors.push({
               row: index + 2,
-              field: 'validation',
-              message: error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(", "),
-              severity: 'error'
+              field: "validation",
+              message: error.errors
+                .map((e) => `${e.path.join(".")}: ${e.message}`)
+                .join(", "),
+              severity: "error",
             });
           }
         }
@@ -400,7 +535,9 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
 
       if (validationErrors.length > 0) {
         setValidationErrors(validationErrors);
-        toast.error(`Found ${validationErrors.length} validation errors. Please fix them and try again.`);
+        toast.error(
+          `Found ${validationErrors.length} validation errors. Please fix them and try again.`
+        );
         return;
       }
 
@@ -413,11 +550,15 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
         setPreviewData(preview);
         setShowPreview(true);
       } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : 'Unknown validation error';
+        const message =
+          error instanceof Error ? error.message : "Unknown validation error";
         toast.error(`Validation failed: ${message}`);
       }
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Failed to parse file. Please check the format.";
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Failed to parse file. Please check the format.";
       toast.error(message);
     }
   };
@@ -429,7 +570,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
     const usersToImport = previewData.validUsers.filter((_user, index) => {
       const rowNum = index + 2;
       const hasError = previewData.validationIssues.some(
-        issue => issue.row === rowNum && issue.severity === 'error'
+        (issue) => issue.row === rowNum && issue.severity === "error"
       );
       return !hasError;
     });
@@ -474,7 +615,10 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
     const ws = utils.json_to_sheet(credentialData);
     const wb = utils.book_new();
     utils.book_append_sheet(wb, ws, "Credentials");
-    writeFile(wb, `User_Credentials_${new Date().toISOString().split('T')[0]}.xlsx`);
+    writeFile(
+      wb,
+      `User_Credentials_${new Date().toISOString().split("T")[0]}.xlsx`
+    );
 
     toast.success("Credentials downloaded securely");
     setShowCredentials(false);
@@ -497,7 +641,8 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
         <DialogHeader>
           <DialogTitle>Bulk User Import</DialogTitle>
           <DialogDescription>
-            Import multiple users at once using an Excel or CSV file. Preview and validate before importing.
+            Import multiple users at once using an Excel or CSV file. Preview
+            and validate before importing.
           </DialogDescription>
         </DialogHeader>
 
@@ -508,7 +653,11 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
             <p className="text-sm text-muted-foreground mb-3">
               Download the template and fill in user details
             </p>
-            <Button variant="outline" onClick={downloadTemplate} className="w-full">
+            <Button
+              variant="outline"
+              onClick={downloadTemplate}
+              className="w-full"
+            >
               <Download className="mr-2 h-4 w-4" />
               Download Template
             </Button>
@@ -536,7 +685,7 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
               />
               <Button
                 variant="outline"
-                onClick={() => document.getElementById('file-upload')?.click()}
+                onClick={() => document.getElementById("file-upload")?.click()}
                 disabled={importMutation.isPending}
               >
                 Select File
@@ -560,12 +709,15 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
-                <p className="font-medium mb-2">Found {validationErrors.length} validation errors:</p>
+                <p className="font-medium mb-2">
+                  Found {validationErrors.length} validation errors:
+                </p>
                 <ScrollArea className="h-32">
                   <ul className="text-sm space-y-1">
                     {validationErrors.map((err, idx) => (
                       <li key={`validation-error-${err.row}-${idx}`}>
-                        Row {err.row}: {String(err.message || 'Validation error')}
+                        Row {err.row}:{" "}
+                        {String(err.message || "Validation error")}
                       </li>
                     ))}
                   </ul>
@@ -579,23 +731,60 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
             <div className="border rounded-lg p-4 space-y-4">
               <div className="flex items-center justify-between">
                 <h4 className="font-medium">Import Preview</h4>
-                <Badge variant={previewData.validationIssues.filter(i => i.severity === 'error').length > 0 ? "destructive" : "default"}>
+                <Badge
+                  variant={
+                    previewData.validationIssues.filter(
+                      (i) => i.severity === "error"
+                    ).length > 0
+                      ? "destructive"
+                      : "default"
+                  }
+                >
                   {previewData.validUsers.length} users ready
                 </Badge>
               </div>
 
               {previewData.validationIssues.length > 0 && (
-                <Alert variant={previewData.validationIssues.some(i => i.severity === 'error') ? "destructive" : "default"}>
+                <Alert
+                  variant={
+                    previewData.validationIssues.some(
+                      (i) => i.severity === "error"
+                    )
+                      ? "destructive"
+                      : "default"
+                  }
+                >
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>
                     <p className="font-medium mb-2">
-                      Found {previewData.validationIssues.filter(i => i.severity === 'error').length} errors and {previewData.validationIssues.filter(i => i.severity === 'warning').length} warnings
+                      Found{" "}
+                      {
+                        previewData.validationIssues.filter(
+                          (i) => i.severity === "error"
+                        ).length
+                      }{" "}
+                      errors and{" "}
+                      {
+                        previewData.validationIssues.filter(
+                          (i) => i.severity === "warning"
+                        ).length
+                      }{" "}
+                      warnings
                     </p>
                     <ScrollArea className="h-40">
                       <ul className="text-sm space-y-1">
                         {previewData.validationIssues.map((issue, idx) => (
-                          <li key={`preview-issue-${issue.row}-${issue.field}-${idx}`}>
-                            <Badge variant={issue.severity === 'error' ? 'destructive' : 'secondary'} className="mr-2">
+                          <li
+                            key={`preview-issue-${issue.row}-${issue.field}-${idx}`}
+                          >
+                            <Badge
+                              variant={
+                                issue.severity === "error"
+                                  ? "destructive"
+                                  : "secondary"
+                              }
+                              className="mr-2"
+                            >
                               Row {issue.row}
                             </Badge>
                             <strong>{issue.field}:</strong> {issue.message}
@@ -611,28 +800,43 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>
-                    A principal already exists for this school. Users with principal role will not be imported.
+                    A principal already exists for this school. Users with
+                    principal role will not be imported.
                   </AlertDescription>
                 </Alert>
               )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="border rounded-lg p-3 bg-green-50 dark:bg-green-950">
-                  <div className="text-sm text-muted-foreground">Valid Users</div>
+                  <div className="text-sm text-muted-foreground">
+                    Valid Users
+                  </div>
                   <div className="text-2xl font-bold">
-                    {previewData.validUsers.length - previewData.validationIssues.filter(i => i.severity === 'error').length}
+                    {previewData.validUsers.length -
+                      previewData.validationIssues.filter(
+                        (i) => i.severity === "error"
+                      ).length}
                   </div>
                 </div>
                 <div className="border rounded-lg p-3 bg-red-50 dark:bg-red-950">
                   <div className="text-sm text-muted-foreground">Errors</div>
                   <div className="text-2xl font-bold text-red-600 dark:text-red-400">
-                    {previewData.validationIssues.filter(i => i.severity === 'error').length}
+                    {
+                      previewData.validationIssues.filter(
+                        (i) => i.severity === "error"
+                      ).length
+                    }
                   </div>
                 </div>
               </div>
 
               <div className="flex gap-2">
-                <Button onClick={handleConfirmImport} disabled={previewData.validationIssues.some(i => i.severity === 'error')}>
+                <Button
+                  onClick={handleConfirmImport}
+                  disabled={previewData.validationIssues.some(
+                    (i) => i.severity === "error"
+                  )}
+                >
                   <CheckCircle className="mr-2 h-4 w-4" />
                   Confirm & Import
                 </Button>
@@ -644,25 +848,32 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
           )}
 
           {/* Credentials Download */}
-          {showCredentials && result?.credentials && result.credentials.length > 0 && (
-            <Alert>
-              <FileText className="h-4 w-4" />
-              <AlertDescription>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium mb-1">Credentials Generated</p>
-                    <p className="text-sm text-muted-foreground">
-                      {result.credentials.length} user credentials have been generated. Download them securely.
-                    </p>
+          {showCredentials &&
+            result?.credentials &&
+            result.credentials.length > 0 && (
+              <Alert>
+                <FileText className="h-4 w-4" />
+                <AlertDescription>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium mb-1">Credentials Generated</p>
+                      <p className="text-sm text-muted-foreground">
+                        {result.credentials.length} user credentials have been
+                        generated. Download them securely.
+                      </p>
+                    </div>
+                    <Button
+                      onClick={downloadCredentials}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <Download className="mr-2 h-4 w-4" />
+                      Download
+                    </Button>
                   </div>
-                  <Button onClick={downloadCredentials} variant="outline" size="sm">
-                    <Download className="mr-2 h-4 w-4" />
-                    Download
-                  </Button>
-                </div>
-              </AlertDescription>
-            </Alert>
-          )}
+                </AlertDescription>
+              </Alert>
+            )}
 
           {/* Results */}
           {result && (
@@ -690,7 +901,11 @@ export function BulkUserImportDialog({ open, onOpenChange }: BulkUserImportDialo
 
               {result.errors.length > 0 && (
                 <div>
-                  <Button variant="outline" onClick={downloadErrors} className="w-full">
+                  <Button
+                    variant="outline"
+                    onClick={downloadErrors}
+                    className="w-full"
+                  >
                     <Download className="mr-2 h-4 w-4" />
                     Download Error Report
                   </Button>

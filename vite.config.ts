@@ -1,7 +1,12 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
-import type { OutputOptions, OutputBundle, OutputChunk, OutputAsset } from 'rollup';
+import type {
+  OutputOptions,
+  OutputBundle,
+  OutputChunk,
+  OutputAsset,
+} from "rollup";
 
 /**
  * Vite Configuration
@@ -23,9 +28,7 @@ export default defineConfig(({ mode }) => ({
     host: "::",
     port: 8080,
   },
-  plugins: [
-    react(),
-  ],
+  plugins: [react()],
   optimizeDeps: {
     include: [
       "react",
@@ -45,7 +48,7 @@ export default defineConfig(({ mode }) => ({
     // Force proper dependency resolution order
     esbuildOptions: {
       // Ensure proper module initialization order
-      target: 'es2020',
+      target: "es2020",
     },
   },
   resolve: {
@@ -66,13 +69,16 @@ export default defineConfig(({ mode }) => ({
         "@bugsnag/plugin-react",
       ],
       // Ensure proper module resolution to prevent TDZ errors
-      preserveEntrySignatures: 'strict',
+      preserveEntrySignatures: "strict",
       // Prevent circular dependency issues
       onwarn(warning, warn) {
         // Suppress circular dependency warnings for known safe cases
-        if (warning.code === 'CIRCULAR_DEPENDENCY') {
+        if (warning.code === "CIRCULAR_DEPENDENCY") {
           // Allow circular deps between zod and react-hook-form (they're in separate chunks)
-          if (warning.message.includes('zod') && warning.message.includes('react-hook-form')) {
+          if (
+            warning.message.includes("zod") &&
+            warning.message.includes("react-hook-form")
+          ) {
             return;
           }
         }
@@ -82,35 +88,46 @@ export default defineConfig(({ mode }) => ({
         // Optimized chunking strategy for better performance
         manualChunks: (id) => {
           // Vendor chunks
-          if (id.includes('node_modules')) {
+          if (id.includes("node_modules")) {
             // React and core dependencies
-            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) {
-              return 'vendor-react';
+            if (
+              id.includes("react") ||
+              id.includes("react-dom") ||
+              id.includes("react-router")
+            ) {
+              return "vendor-react";
             }
             // UI library (Radix UI)
-            if (id.includes('@radix-ui')) {
-              return 'vendor-ui';
+            if (id.includes("@radix-ui")) {
+              return "vendor-ui";
             }
             // State management
-            if (id.includes('@tanstack/react-query') || id.includes('zustand')) {
-              return 'vendor-state';
+            if (
+              id.includes("@tanstack/react-query") ||
+              id.includes("zustand")
+            ) {
+              return "vendor-state";
             }
             // Form handling
-            if (id.includes('react-hook-form') || id.includes('zod')) {
-              return 'vendor-forms';
+            if (id.includes("react-hook-form") || id.includes("zod")) {
+              return "vendor-forms";
             }
-            // Large libraries
-            if (id.includes('date-fns') || id.includes('chart') || id.includes('recharts')) {
-              return 'vendor-charts';
+            // Date utilities - separate to prevent TDZ issues
+            if (id.includes("date-fns")) {
+              return "vendor-date";
+            }
+            // Charts - recharts and its d3 dependencies
+            if (id.includes("recharts") || id.includes("d3-")) {
+              return "vendor-recharts";
             }
             // Everything else
-            return 'vendor';
+            return "vendor";
           }
         },
         // Optimize chunk file names
-        chunkFileNames: 'assets/js/[name]-[hash].js',
-        entryFileNames: 'assets/js/[name]-[hash].js',
-        assetFileNames: 'assets/[ext]/[name]-[hash].[ext]',
+        chunkFileNames: "assets/js/[name]-[hash].js",
+        entryFileNames: "assets/js/[name]-[hash].js",
+        assetFileNames: "assets/[ext]/[name]-[hash].[ext]",
       },
     },
     // Ensure CommonJS modules like web-vitals are properly resolved
@@ -119,19 +136,19 @@ export default defineConfig(({ mode }) => ({
       // Prevent circular dependency issues
       strictRequires: true,
       // Ensure proper module resolution order
-      requireReturnsDefault: 'auto',
+      requireReturnsDefault: "auto",
     },
     // Optimize chunk size
     // Increased limit to accommodate production build size
     // Target: Total bundle < 18MB (CI limit: 15MB, increased to 20MB)
     chunkSizeWarningLimit: 3000,
     // Source maps for production debugging (enable for Sentry)
-    sourcemap: mode === 'production' ? 'hidden' : true,
+    sourcemap: mode === "production" ? "hidden" : true,
     // Use esbuild minify instead of Terser to avoid TDZ/ordering issues
     // esbuild handles variable hoisting and circular dependencies better
-    minify: 'esbuild',
+    minify: "esbuild",
     // Use modern target to avoid TDZ issues with older transpilation
-    target: 'es2020',
+    target: "es2020",
     // Ensure proper module format to prevent initialization order issues
     modulePreload: {
       polyfill: true,
@@ -154,20 +171,20 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     globals: true,
-    environment: 'jsdom',
-    setupFiles: ['./src/tests/setup/setup-tests.ts'],
-    include: ['src/tests/**/*.test.{ts,tsx}'],
-    exclude: ['src/tests/e2e/**/*.test.ts', 'node_modules/**', 'dist/**'],
+    environment: "jsdom",
+    setupFiles: ["./src/tests/setup/setup-tests.ts"],
+    include: ["src/tests/**/*.test.{ts,tsx}"],
+    exclude: ["src/tests/e2e/**/*.test.ts", "node_modules/**", "dist/**"],
     coverage: {
-      provider: 'v8',
-      reporter: ['text', 'json', 'html'],
+      provider: "v8",
+      reporter: ["text", "json", "html"],
       exclude: [
-        'node_modules/',
-        'src/tests/',
-        '**/*.d.ts',
-        '**/*.config.*',
-        '**/mockData',
-        'dist/',
+        "node_modules/",
+        "src/tests/",
+        "**/*.d.ts",
+        "**/*.config.*",
+        "**/mockData",
+        "dist/",
       ],
     },
   },

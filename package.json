@@ -114,12 +114,13 @@
     "eslint": "^9.32.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
-    "glob": "^11.0.3",
+    "glob": "^13.0.0",
     "globals": "^15.15.0",
     "husky": "^9.1.7",
     "jest-axe": "^9.0.0",
     "jsdom": "^27.0.0",
     "postcss": "^8.5.6",
+    "supabase": "^2.65.6",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.38.0",
@@ -132,5 +133,8 @@
     "@rollup/rollup-linux-arm64-gnu": "^4.53.2",
     "@rollup/rollup-linux-x64-gnu": "^4.53.2",
     "@swc/core-linux-x64-gnu": "^1.15.2"
+  },
+  "overrides": {
+    "glob": "^13.0.0"
   }
 }

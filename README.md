@@ -83,6 +83,9 @@ Detailed technical documentation is available in [`docs/technical/`](docs/techni
 - Testing guides, security model, design system
 - See [docs/README.md](docs/README.md) for complete index
 
+### Implementation Audit
+- **[IMPLEMENTATION-AUDIT-LOG.md](docs/IMPLEMENTATION-AUDIT-LOG.md)** - Comprehensive audit of codebase against Product & UX Specification, tracking implementation status for multi-tenancy, RBAC, onboarding, role dashboards, offline/PWA, payments, and more.
+
 ### Development
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** - Contribution guidelines
 - **[STYLEGUIDE.md](STYLEGUIDE.md)** - Code style guide

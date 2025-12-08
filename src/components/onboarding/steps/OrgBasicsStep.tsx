@@ -4,16 +4,31 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 const orgBasicsSchema = z.object({
-  orgName: z.string().min(2, "Organization name must be at least 2 characters").max(100),
+  orgName: z
+    .string()
+    .min(2, "Organization name must be at least 2 characters")
+    .max(100),
   countryPresetId: z.string().min(1, "Please select a country"),
   timezone: z.string().min(1, "Please select a timezone"),
   locale: z.string().min(1, "Please select a language"),
@@ -101,9 +116,10 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         }
 
         // Parse formats JSONB if it's a string
-        const formatsData = typeof countryPreset.formats === 'string'
-          ? JSON.parse(countryPreset.formats)
-          : countryPreset.formats;
+        const formatsData =
+          typeof countryPreset.formats === "string"
+            ? JSON.parse(countryPreset.formats)
+            : countryPreset.formats;
 
         if (formatsData) {
           const formats = formatsData as {
@@ -125,12 +141,12 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
             const locale = languages[0]?.includes("-")
               ? languages[0]
               : languages[0] === "ar"
-                ? "ar-SA"
-                : languages[0] === "fr"
-                  ? "fr-FR"
-                  : languages[0] === "sw"
-                    ? "sw-KE"
-                    : "en-US";
+              ? "ar-SA"
+              : languages[0] === "fr"
+              ? "fr-FR"
+              : languages[0] === "sw"
+              ? "sw-KE"
+              : "en-US";
             setValue("locale", locale, { shouldValidate: true });
           }
         }
@@ -146,7 +162,9 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
   const onSubmit = async (data: OrgBasicsForm) => {
     setIsSaving(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) {
         toast({
           title: "Authentication Required",
@@ -164,7 +182,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         [key: string]: unknown;
       }
       const setupType = (user.user_metadata as UserMetadata)?.setup_type;
-      const isGroupSignup = setupType === 'group';
+      const isGroupSignup = setupType === "group";
 
       // Check if profile exists
       const { data: profile, error: profileError } = await supabase
@@ -176,22 +194,31 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
       let tenantId: string;
 
       // If no profile exists, create tenant and profile first
-      if (!profile || profileError?.code === 'PGRST116') {
+      if (!profile || profileError?.code === "PGRST116") {
         // Get user metadata for name/email
-        const fullName = (user.user_metadata as UserMetadata)?.full_name || user.email?.split('@')[0] || 'User';
-        const userEmail = user.email || '';
+        const fullName =
+          (user.user_metadata as UserMetadata)?.full_name ||
+          user.email?.split("@")[0] ||
+          "User";
+        const userEmail = user.email || "";
 
         // Get country preset details
-        const { data: countryPreset, error: countryPresetError } = await supabase
-          .from("country_presets")
-          .select("id, currency, formats")
-          .eq("id", data.countryPresetId)
-          .maybeSingle();
+        const { data: countryPreset, error: countryPresetError } =
+          await supabase
+            .from("country_presets")
+            .select("id, country_code, currency, formats")
+            .eq("id", data.countryPresetId)
+            .maybeSingle();
 
         if (countryPresetError) {
           const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error("Error fetching country preset:", countryPresetError);
-          throw new Error(`Failed to load country preset: ${countryPresetError.message}`);
+          prodConsole.error(
+            "Error fetching country preset:",
+            countryPresetError
+          );
+          throw new Error(
+            `Failed to load country preset: ${countryPresetError.message}`
+          );
         }
 
         if (!countryPreset) {
@@ -200,65 +227,84 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
 
         // Extract currency code from JSONB currency object
         // Handle both string (JSON) and object formats
-        const currencyData = typeof countryPreset.currency === 'string'
-          ? JSON.parse(countryPreset.currency)
-          : countryPreset.currency;
+        const currencyData =
+          typeof countryPreset.currency === "string"
+            ? JSON.parse(countryPreset.currency)
+            : countryPreset.currency;
         const currencyObj = currencyData as { code?: string } | null;
         const currencyCode = currencyObj?.code || "KES";
 
-        // Extract country code from preset ID (ID is the ISO country code)
-        const countryCode = countryPreset.id || "KE";
+        // Extract country code (use the actual country_code column, failing back to KE)
+        const countryCode = countryPreset.country_code || "KE";
 
         // Use different RPC for group vs standalone signup
         let initData: { tenant_id?: string; school_id?: string }[] | null;
-        let initError: { code?: string; message?: string; details?: string; hint?: string } | null;
+        let initError: {
+          code?: string;
+          message?: string;
+          details?: string;
+          hint?: string;
+        } | null;
 
         if (isGroupSignup) {
           // Group signup: Create tenant WITHOUT school
           // Owner can add schools later from owner dashboard
           const result = await supabase.rpc(
-            'initialize_tenant_for_group_signup',
+            "initialize_tenant_for_group_signup",
             {
               p_org_name: data.orgName,
               p_country_code: countryCode,
               p_currency: currencyCode,
               p_full_name: fullName,
-              p_email: userEmail
+              p_email: userEmail,
             }
           );
           initData = result.data;
           initError = result.error;
         } else {
           // Standalone signup: Create tenant WITH school
-          const result = await supabase.rpc(
-          'initialize_tenant_for_signup',
-          {
+          const result = await supabase.rpc("initialize_tenant_for_signup", {
             p_school_name: data.orgName,
             p_country_code: countryCode,
             p_currency: currencyCode,
-            p_school_type: 'secondary', // Default, can be changed later
+            p_school_type: "secondary", // Default, can be changed later
             p_full_name: fullName,
-            p_email: userEmail
-          }
-        );
+            p_email: userEmail,
+          });
           initData = result.data;
           initError = result.error;
         }
 
         if (initError || !initData) {
           // Provide more helpful error message for database type issues
-          let errorMessage = initError?.message || "Failed to create organization";
+          let errorMessage =
+            initError?.message || "Failed to create organization";
 
           // Handle specific error cases with user-friendly messages
-          if (errorMessage.includes("institution_level") || errorMessage.includes("does not exist")) {
-            errorMessage = "Database configuration error: The institution_level type is missing. Please contact support or check database migrations.";
-          } else if (errorMessage.includes("Not authenticated") || initError?.code === 'PGRST301') {
-            errorMessage = "Your session has expired. Please refresh the page and try again.";
-          } else if (errorMessage.includes("tenant_id") || errorMessage.includes("NOT NULL")) {
-            errorMessage = "Failed to create organization due to missing required data. Please try again or contact support.";
-          } else if (initError?.code === '23505') { // Unique constraint violation
-            errorMessage = "An organization with this name already exists. Please use a different name.";
-          } else if (initError?.code === '23503') { // Foreign key violation
+          if (
+            errorMessage.includes("institution_level") ||
+            errorMessage.includes("does not exist")
+          ) {
+            errorMessage =
+              "Database configuration error: The institution_level type is missing. Please contact support or check database migrations.";
+          } else if (
+            errorMessage.includes("Not authenticated") ||
+            initError?.code === "PGRST301"
+          ) {
+            errorMessage =
+              "Your session has expired. Please refresh the page and try again.";
+          } else if (
+            errorMessage.includes("tenant_id") ||
+            errorMessage.includes("NOT NULL")
+          ) {
+            errorMessage =
+              "Failed to create organization due to missing required data. Please try again or contact support.";
+          } else if (initError?.code === "23505") {
+            // Unique constraint violation
+            errorMessage =
+              "An organization with this name already exists. Please use a different name.";
+          } else if (initError?.code === "23503") {
+            // Foreign key violation
             errorMessage = "Database integrity error. Please contact support.";
           }
 
@@ -269,7 +315,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
             message: initError?.message,
             details: initError?.details,
             hint: initError?.hint,
-            isGroupSignup
+            isGroupSignup,
           });
 
           throw new Error(errorMessage);
@@ -281,7 +327,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         }
 
         // Wait a moment for profile to be available
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await new Promise((resolve) => setTimeout(resolve, 500));
       } else {
         tenantId = profile.tenant_id;
         if (!tenantId) {
@@ -289,12 +335,21 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         }
       }
 
-      // Update tenant with selected country preset and org name
+      // Update tenant with selected country code and org name
+      // Note: We intentionally update country_code, as country_preset_id does not exist on tenants table
       const { error: tenantError } = await supabase
         .from("tenants")
         .update({
           name: data.orgName,
-          country_preset_id: data.countryPresetId,
+          country_code: data.countryPresetId
+            ? (
+                await supabase
+                  .from("country_presets")
+                  .select("country_code")
+                  .eq("id", data.countryPresetId)
+                  .single()
+              ).data?.country_code
+            : undefined,
         })
         .eq("id", tenantId);
 
@@ -358,7 +413,9 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
       prodConsole.error("Failed to save org basics:", error);
       toast({
         title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to save organization basics",
+        description:
+          (error instanceof Error ? error.message : String(error)) ||
+          "Failed to save organization basics",
         variant: "destructive",
       });
     } finally {
@@ -411,12 +468,21 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
               }}
               disabled={isLoading || countryPresets.length === 0}
             >
-              <SelectTrigger id="countryPresetId" aria-invalid={!!errors.countryPresetId}>
-                <SelectValue placeholder={isLoading ? "Loading countries..." : "Select your country"} />
+              <SelectTrigger
+                id="countryPresetId"
+                aria-invalid={!!errors.countryPresetId}
+              >
+                <SelectValue
+                  placeholder={
+                    isLoading ? "Loading countries..." : "Select your country"
+                  }
+                />
               </SelectTrigger>
               <SelectContent>
                 {countryPresets.length === 0 ? (
-                  <div className="px-2 py-1.5 text-sm text-muted-foreground">No countries available</div>
+                  <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                    No countries available
+                  </div>
                 ) : (
                   countryPresets.map((preset) => (
                     <SelectItem key={preset.id} value={preset.id}>
@@ -448,22 +514,44 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                 <SelectValue placeholder="Select timezone" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Africa/Nairobi">Africa/Nairobi (EAT)</SelectItem>
+                <SelectItem value="Africa/Nairobi">
+                  Africa/Nairobi (EAT)
+                </SelectItem>
                 <SelectItem value="Africa/Lagos">Africa/Lagos (WAT)</SelectItem>
-                <SelectItem value="Africa/Johannesburg">Africa/Johannesburg (SAST)</SelectItem>
+                <SelectItem value="Africa/Johannesburg">
+                  Africa/Johannesburg (SAST)
+                </SelectItem>
                 <SelectItem value="Africa/Cairo">Africa/Cairo (EET)</SelectItem>
-                <SelectItem value="Europe/London">Europe/London (GMT/BST)</SelectItem>
-                <SelectItem value="Europe/Paris">Europe/Paris (CET/CEST)</SelectItem>
-                <SelectItem value="America/New_York">America/New_York (EST/EDT)</SelectItem>
-                <SelectItem value="America/Chicago">America/Chicago (CST/CDT)</SelectItem>
-                <SelectItem value="America/Denver">America/Denver (MST/MDT)</SelectItem>
-                <SelectItem value="America/Los_Angeles">America/Los_Angeles (PST/PDT)</SelectItem>
+                <SelectItem value="Europe/London">
+                  Europe/London (GMT/BST)
+                </SelectItem>
+                <SelectItem value="Europe/Paris">
+                  Europe/Paris (CET/CEST)
+                </SelectItem>
+                <SelectItem value="America/New_York">
+                  America/New_York (EST/EDT)
+                </SelectItem>
+                <SelectItem value="America/Chicago">
+                  America/Chicago (CST/CDT)
+                </SelectItem>
+                <SelectItem value="America/Denver">
+                  America/Denver (MST/MDT)
+                </SelectItem>
+                <SelectItem value="America/Los_Angeles">
+                  America/Los_Angeles (PST/PDT)
+                </SelectItem>
                 <SelectItem value="Asia/Dubai">Asia/Dubai (GST)</SelectItem>
                 <SelectItem value="Asia/Kolkata">Asia/Kolkata (IST)</SelectItem>
-                <SelectItem value="Asia/Singapore">Asia/Singapore (SGT)</SelectItem>
+                <SelectItem value="Asia/Singapore">
+                  Asia/Singapore (SGT)
+                </SelectItem>
                 <SelectItem value="Asia/Tokyo">Asia/Tokyo (JST)</SelectItem>
-                <SelectItem value="Australia/Sydney">Australia/Sydney (AEDT/AEST)</SelectItem>
-                <SelectItem value="Pacific/Auckland">Pacific/Auckland (NZDT/NZST)</SelectItem>
+                <SelectItem value="Australia/Sydney">
+                  Australia/Sydney (AEDT/AEST)
+                </SelectItem>
+                <SelectItem value="Pacific/Auckland">
+                  Pacific/Auckland (NZDT/NZST)
+                </SelectItem>
               </SelectContent>
             </Select>
             <p className="text-sm text-muted-foreground">
@@ -494,10 +582,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           </div>
 
           <div className="flex gap-2 justify-end pt-4">
-            <Button
-              type="submit"
-              disabled={isSaving}
-            >
+            <Button type="submit" disabled={isSaving}>
               {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Continue
             </Button>

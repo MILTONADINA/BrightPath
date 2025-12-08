@@ -9,7 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { Loader2, Upload, Download, CheckCircle2, XCircle, AlertCircle, FileText, FileSpreadsheet } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import * as XLSX from 'xlsx';
+import { secureRead, secureSheetToJson } from '@/lib/xlsx-secure-wrapper';
 
 interface ValidationError {
   row: number;
@@ -152,16 +152,13 @@ export function StudentImport({
     });
   };
 
-  const parseExcel = (file: File): Promise<ParsedStudent[]> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-
-      reader.onload = (e) => {
-        try {
-          const data = new Uint8Array(e.target?.result as ArrayBuffer);
-          const workbook = XLSX.read(data, { type: 'array' });
-          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as (string | number | boolean | null)[][];
+  const parseExcel = async (file: File): Promise<ParsedStudent[]> => {
+    try {
+      // Use secure wrapper to protect against prototype pollution and ReDoS
+      const arrayBuffer = await file.arrayBuffer();
+      const workbook = await secureRead(arrayBuffer, { type: 'array' });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const jsonData = secureSheetToJson(firstSheet, { header: 1 }) as (string | number | boolean | null)[][];
 
           if (jsonData.length < 2) {
             reject(new Error('Excel file must contain headers and at least one data row'));
@@ -194,15 +191,10 @@ export function StudentImport({
             return row;
           });
 
-          resolve(parsed);
-        } catch (error: unknown) {
-          reject(new Error(`Failed to parse Excel file: ${(error instanceof Error ? error.message : String(error))}`));
-        }
-      };
-
-      reader.onerror = () => reject(new Error('Failed to read file'));
-      reader.readAsArrayBuffer(file);
-    });
+      return parsed;
+    } catch (error: unknown) {
+      throw new Error(`Failed to parse Excel file: ${(error instanceof Error ? error.message : String(error))}`);
+    }
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {

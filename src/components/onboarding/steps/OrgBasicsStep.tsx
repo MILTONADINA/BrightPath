@@ -157,6 +157,15 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         return;
       }
 
+      // Determine if this is a group/network signup
+      interface UserMetadata {
+        setup_type?: string;
+        full_name?: string;
+        [key: string]: unknown;
+      }
+      const setupType = (user.user_metadata as UserMetadata)?.setup_type;
+      const isGroupSignup = setupType === 'group';
+
       // Check if profile exists
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
@@ -169,7 +178,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
       // If no profile exists, create tenant and profile first
       if (!profile || profileError?.code === 'PGRST116') {
         // Get user metadata for name/email
-        const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User';
+        const fullName = (user.user_metadata as UserMetadata)?.full_name || user.email?.split('@')[0] || 'User';
         const userEmail = user.email || '';
 
         // Get country preset details
@@ -200,8 +209,28 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         // Extract country code from preset ID (ID is the ISO country code)
         const countryCode = countryPreset.id || "KE";
 
-        // Initialize tenant and profile using RPC function
-        const { data: initData, error: initError } = await supabase.rpc(
+        // Use different RPC for group vs standalone signup
+        let initData: { tenant_id?: string; school_id?: string }[] | null;
+        let initError: { code?: string; message?: string; details?: string; hint?: string } | null;
+
+        if (isGroupSignup) {
+          // Group signup: Create tenant WITHOUT school
+          // Owner can add schools later from owner dashboard
+          const result = await supabase.rpc(
+            'initialize_tenant_for_group_signup',
+            {
+              p_org_name: data.orgName,
+              p_country_code: countryCode,
+              p_currency: currencyCode,
+              p_full_name: fullName,
+              p_email: userEmail
+            }
+          );
+          initData = result.data;
+          initError = result.error;
+        } else {
+          // Standalone signup: Create tenant WITH school
+          const result = await supabase.rpc(
           'initialize_tenant_for_signup',
           {
             p_school_name: data.orgName,
@@ -212,6 +241,9 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
             p_email: userEmail
           }
         );
+          initData = result.data;
+          initError = result.error;
+        }
 
         if (initError || !initData) {
           // Provide more helpful error message for database type issues
@@ -236,7 +268,8 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
             code: initError?.code,
             message: initError?.message,
             details: initError?.details,
-            hint: initError?.hint
+            hint: initError?.hint,
+            isGroupSignup
           });
 
           throw new Error(errorMessage);

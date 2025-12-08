@@ -353,6 +353,7 @@ export function SyncStatusPanel() {
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 }
 

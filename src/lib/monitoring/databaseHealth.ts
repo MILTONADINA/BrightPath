@@ -232,7 +232,7 @@ class DatabaseHealthMonitor {
             p_increment: 0
           });
           break;
-        default:
+        default: {
           // For other functions, just check if they exist in pg_proc
           const { data, error } = await supabase
             .from('pg_proc')
@@ -247,6 +247,7 @@ class DatabaseHealthMonitor {
             lastChecked: new Date().toISOString(),
             responseTime: Date.now() - startTime,
           };
+        }
       }
 
       const { error } = await testCall;

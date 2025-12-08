@@ -9719,6 +9719,18 @@ export type Database = {
           tenant_id: string
         }[]
       }
+      initialize_tenant_for_group_signup: {
+        Args: {
+          p_country_code: string
+          p_currency: string
+          p_email: string
+          p_full_name: string
+          p_org_name: string
+        }
+        Returns: {
+          tenant_id: string
+        }[]
+      }
       is_email_whitelisted: {
         Args: { p_email: string; p_user_type: string }
         Returns: Json

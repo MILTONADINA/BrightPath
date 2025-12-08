@@ -32,9 +32,21 @@ const ROLE_CAPABILITIES: Record<string, RoleCapabilities> = {
       '/platform-admin/feature-flags',
       '/platform-admin/deployments',
       '/platform-admin/audit-logs',
+      '/platform-admin/rate-limits',
+      '/platform-admin/maintenance',
+      '/platform-admin/announcements',
     ],
     features: ['manage_tenants', 'manage_subscriptions', 'manage_platform_settings', 'view_all_data', 'manage_feature_flags'],
     actions: ['create_tenant', 'edit_tenant', 'suspend_tenant', 'manage_plans', 'view_audit_logs', 'impersonate_support'],
+  },
+  // Vendor role: Financial/subscription metrics ONLY, no school data access
+  vendor: {
+    routes: [
+      '/platform-admin/subscriptions',
+      '/platform-admin/transfers',
+    ],
+    features: ['view_subscription_metrics', 'view_financial_reports'],
+    actions: ['view_subscriptions', 'view_transfers', 'export_financial_data'],
   },
   owner: {
     routes: [
@@ -245,6 +257,7 @@ export function useCapabilities() {
   const getHomeRoute = (): string => {
     // Check roles in priority order (highest to lowest)
     if (hasRole("platform_admin")) return "/platform-admin";
+    if (hasRole("vendor")) return "/platform-admin/subscriptions"; // Vendor sees subscriptions only
     if (hasRole("owner")) return "/owner/dashboard";
 
     // Standalone Principal (Admin + Principal) gets admin dashboard

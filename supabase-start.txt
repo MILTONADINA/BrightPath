@@ -1,0 +1,153 @@
+ edgeRuntime Skipped - Image is already present locally 
+ gateway Skipped - Image is already present locally 
+ api Skipped - Image is already present locally 
+ db Skipped - Image is already present locally 
+ mailpit Skipped - Image is already present locally 
+ storage Skipped - Image is already present locally 
+ auth Skipped - Image is already present locally 
+ imgProxy Skipped - Image is already present locally 
+ analytics Skipped - Image is already present locally 
+ vector Skipped - Image is already present locally 
+ realtime Skipped - Image is already present locally 
+Starting database...
+Initialising schema...
+Seeding globals from roles.sql...
+Skipping migration README.md... (file name must match pattern "<timestamp>_name.sql")
+Applying migration 20240101000000_complete_schema.sql...
+NOTICE (42710): extension "uuid-ossp" already exists, skipping
+NOTICE (42710): extension "pgcrypto" already exists, skipping
+NOTICE (00000): trigger "on_auth_user_created" for relation "auth.users" does not exist, skipping
+Applying migration 20250120000000_add_user_status_and_parent_links.sql...
+Applying migration 20250120000002_add_missing_tables.sql...
+Applying migration 20250120000003_add_missing_rpc_functions.sql...
+NOTICE (42P07): relation "import_locks" already exists, skipping
+Applying migration 20250120000004_add_database_constraints.sql...
+Applying migration 20250120000005_add_atomic_payment_function.sql...
+Stopping containers...
+ERROR: cannot insert multiple commands into a prepared statement (SQLSTATE 42601)                                                 
+At statement: 0                                                                                                                   
+-- Migration: Add Atomic Payment Processing Function                                                                              
+-- Created: 2025-01-20                                                                                                            
+-- Purpose: Create function to atomically record payment and update invoice                                                       
+                                                                                                                                  
+CREATE OR REPLACE FUNCTION record_payment_atomic(                                                                                 
+  p_invoice_id UUID,                                                                                                              
+  p_amount NUMERIC,                                                                                                               
+  p_payment_method TEXT,                                                                                                          
+  p_payment_reference TEXT,                                                                                                       
+  p_transaction_id TEXT DEFAULT NULL,                                                                                             
+  p_phone_number TEXT DEFAULT NULL,                                                                                               
+  p_idempotency_key TEXT DEFAULT NULL,                                                                                            
+  p_tenant_id UUID DEFAULT NULL                                                                                                   
+)                                                                                                                                 
+RETURNS JSON                                                                                                                      
+LANGUAGE plpgsql                                                                                                                  
+SECURITY DEFINER                                                                                                                  
+AS $$                                                                                                                             
+DECLARE                                                                                                                           
+  v_invoice RECORD;                                                                                                               
+  v_payment_id UUID;                                                                                                              
+  v_new_paid_amount NUMERIC;                                                                                                      
+  v_new_status TEXT;                                                                                                              
+  v_existing_payment RECORD;                                                                                                      
+BEGIN                                                                                                                             
+  IF p_tenant_id IS NULL THEN                                                                                                     
+    SELECT tenant_id INTO p_tenant_id                                                                                             
+    FROM profiles                                                                                                                 
+    WHERE id = auth.uid()                                                                                                         
+    LIMIT 1;                                                                                                                      
+  END IF;                                                                                                                         
+                                                                                                                                  
+  IF p_tenant_id IS NULL THEN                                                                                                     
+    RAISE EXCEPTION 'Tenant ID required';                                                                                         
+  END IF;                                                                                                                         
+                                                                                                                                  
+  IF p_idempotency_key IS NOT NULL THEN                                                                                           
+    SELECT * INTO v_existing_payment                                                                                              
+    FROM payments                                                                                                                 
+    WHERE idempotency_key = p_idempotency_key                                                                                     
+      AND tenant_id = p_tenant_id                                                                                                 
+    LIMIT 1;                                                                                                                      
+                                                                                                                                  
+    IF v_existing_payment IS NOT NULL THEN                                                                                        
+      RETURN json_build_object(                                                                                                   
+        'success', true,                                                                                                          
+        'payment_id', v_existing_payment.id,                                                                                      
+        'message', 'Payment already processed',                                                                                   
+        'idempotent', true                                                                                                        
+      );                                                                                                                          
+    END IF;                                                                                                                       
+  END IF;                                                                                                                         
+                                                                                                                                  
+  SELECT * INTO v_invoice                                                                                                         
+  FROM invoices                                                                                                                   
+  WHERE id = p_invoice_id                                                                                                         
+    AND tenant_id = p_tenant_id                                                                                                   
+  FOR UPDATE;                                                                                                                     
+                                                                                                                                  
+  IF v_invoice IS NULL THEN                                                                                                       
+    RAISE EXCEPTION 'Invoice not found or access denied';                                                                         
+  END IF;                                                                                                                         
+                                                                                                                                  
+  IF p_amount <= 0 THEN                                                                                                           
+    RAISE EXCEPTION 'Payment amount must be positive';                                                                            
+  END IF;                                                                                                                         
+                                                                                                                                  
+  IF p_amount > (v_invoice.total_amount - COALESCE(v_invoice.paid_amount, 0)) THEN                                                
+    RAISE EXCEPTION 'Payment amount exceeds remaining balance';                                                                   
+  END IF;                                                                                                                         
+                                                                                                                                  
+  v_new_paid_amount := COALESCE(v_invoice.paid_amount, 0) + p_amount;                                                             
+  v_new_status := CASE                                                                                                            
+    WHEN v_new_paid_amount >= v_invoice.total_amount THEN 'paid'                                                                  
+    ELSE 'pending'                                                                                                                
+  END;                                                                                                                            
+                                                                                                                                  
+  INSERT INTO payments (                                                                                                          
+    invoice_id,                                                                                                                   
+    tenant_id,                                                                                                                    
+    amount,                                                                                                                       
+    method,                                                                                                                       
+    payment_reference,                                                                                                            
+    transaction_id,                                                                                                               
+    phone_number,                                                                                                                 
+    idempotency_key,                                                                                                              
+    status,                                                                                                                       
+    paid_at                                                                                                                       
+  )                                                                                                                               
+  VALUES (                                                                                                                        
+    p_invoice_id,                                                                                                                 
+    p_tenant_id,                                                                                                                  
+    p_amount,                                                                                                                     
+    p_payment_method,                                                                                                             
+    p_payment_reference,                                                                                                          
+    p_transaction_id,                                                                                                             
+    p_phone_number,                                                                                                               
+    p_idempotency_key,                                                                                                            
+    'completed',                                                                                                                  
+    NOW()                                                                                                                         
+  )                                                                                                                               
+  RETURNING id INTO v_payment_id;                                                                                                 
+                                                                                                                                  
+  UPDATE invoices                                                                                                                 
+  SET                                                                                                                             
+    paid_amount = v_new_paid_amount,                                                                                              
+    status = v_new_status,                                                                                                        
+    updated_at = NOW()                                                                                                            
+  WHERE id = p_invoice_id                                                                                                         
+    AND tenant_id = p_tenant_id;                                                                                                  
+                                                                                                                                  
+  RETURN json_build_object(                                                                                                       
+    'success', true,                                                                                                              
+    'payment_id', v_payment_id,                                                                                                   
+    'new_paid_amount', v_new_paid_amount,                                                                                         
+    'new_status', v_new_status,                                                                                                   
+    'idempotent', false                                                                                                           
+  );                                                                                                                              
+END;                                                                                                                              
+$$;                                                                                                                               
+                                                                                                                                  
+GRANT EXECUTE ON FUNCTION record_payment_atomic(UUID, NUMERIC, TEXT, TEXT, TEXT, TEXT, TEXT, UUID) TO authenticated;              
+                                                                                                                                  
+COMMENT ON FUNCTION record_payment_atomic IS 'Atomically records payment and updates invoice balance, preventing race conditions';
+Try rerunning the command with --debug to troubleshoot the error.

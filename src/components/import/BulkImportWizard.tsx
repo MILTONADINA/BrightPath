@@ -16,7 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Upload, Download, CheckCircle, XCircle, AlertTriangle, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { read, utils } from "xlsx";
+import { secureReadFile, secureSheetToJson, utils } from "@/lib/xlsx-secure-wrapper";
 import { safeLogger } from "@/lib/pii-safe-logger";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 
@@ -134,11 +134,10 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       setIsProcessing(true);
       safeLogger.log("Parsing uploaded file:", uploadedFile.name);
 
-      // Read file
-      const arrayBuffer = await uploadedFile.arrayBuffer();
-      const workbook = read(arrayBuffer, { type: "array", cellDates: true, raw: false });
+      // Read file using secure wrapper (protects against prototype pollution and ReDoS)
+      const workbook = await secureReadFile(uploadedFile, { cellDates: true, raw: false });
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const jsonData = utils.sheet_to_json(worksheet, { defval: "", raw: false, dateNF: "yyyy-mm-dd" });
+      const jsonData = secureSheetToJson(worksheet, { defval: "", raw: false, dateNF: "yyyy-mm-dd" });
 
       if (jsonData.length === 0) {
         throw new Error("No data rows found in file");

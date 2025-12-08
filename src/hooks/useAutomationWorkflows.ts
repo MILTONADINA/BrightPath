@@ -37,16 +37,20 @@ export function useAutomationWorkflows() {
   const { profile } = useAuth();
 
   const { data: workflows, isLoading } = useQuery({
-    queryKey: ["automation-workflows"],
+    queryKey: ["automation-workflows", profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+
       const { data, error } = await supabase
         .from("automation_workflows")
         .select("id, tenant_id, name, description, trigger_type, trigger_config, actions, conditions, is_active, execution_count, last_executed_at, created_at, updated_at")
+        .eq("tenant_id", profile.tenant_id) // Ensure tenant isolation
         .order("created_at", { ascending: false });
 
       if (error) throw error;
       return data || [];
     },
+    enabled: !!profile?.tenant_id,
   });
 
   const createWorkflow = useMutation({
@@ -58,11 +62,15 @@ export function useAutomationWorkflows() {
       actions: unknown[];
       conditions?: unknown[];
     }) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded - tenant_id required");
+      }
+
       const { data, error } = await supabase
         .from("automation_workflows")
         .insert({
           ...params,
-          tenant_id: profile?.tenant_id || "",
+          tenant_id: profile.tenant_id,
           trigger_config: params.trigger_config as Json,
           actions: params.actions as Json,
           conditions: params.conditions as Json | undefined,
@@ -91,6 +99,10 @@ export function useAutomationWorkflows() {
 
   const updateWorkflow = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<AutomationWorkflow> & { id: string }) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded - tenant_id required");
+      }
+
       const updateData: Record<string, Json | boolean | string> = { ...updates };
       if (updates.trigger_config !== undefined) {
         updateData.trigger_config = updates.trigger_config as Json;
@@ -105,6 +117,7 @@ export function useAutomationWorkflows() {
         .from("automation_workflows")
         .update(updateData)
         .eq("id", id)
+        .eq("tenant_id", profile.tenant_id) // Ensure tenant isolation
         .select()
         .single();
 
@@ -129,17 +142,22 @@ export function useAutomationWorkflows() {
 
   const toggleWorkflow = useMutation({
     mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded - tenant_id required");
+      }
+
       const { data, error } = await supabase
         .from("automation_workflows")
         .update({ is_active })
         .eq("id", id)
+        .eq("tenant_id", profile.tenant_id) // Ensure tenant isolation
         .select()
         .single();
 
       if (error) throw error;
       return data;
     },
-    onSuccess: (_, { is_active }) => {
+    onSuccess: (_data: AutomationWorkflow, { is_active }: { is_active: boolean }) => {
       queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
       toast({
         title: is_active ? "Workflow Activated" : "Workflow Deactivated",
@@ -157,10 +175,15 @@ export function useAutomationWorkflows() {
 
   const deleteWorkflow = useMutation({
     mutationFn: async (id: string) => {
+      if (!profile?.tenant_id) {
+        throw new Error("User profile is not fully loaded - tenant_id required");
+      }
+
       const { error } = await supabase
         .from("automation_workflows")
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id); // Ensure tenant isolation
 
       if (error) throw error;
     },

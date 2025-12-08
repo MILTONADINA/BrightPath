@@ -34,7 +34,8 @@ describe('App Initialization - Runtime Tests', () => {
 
     it('should handle PWA environment variable', () => {
       const pwaEnabled = import.meta.env.VITE_ENABLE_PWA;
-      expect(typeof pwaEnabled).toBe('string');
+      // VITE_ENABLE_PWA can be undefined or string depending on environment configuration
+      expect(['string', 'undefined']).toContain(typeof pwaEnabled);
     });
   });
 

@@ -646,7 +646,7 @@ describe('Mutation Audit Logging Tests', () => {
         }),
       };
 
-      let invoiceCallCount = 0;
+      const invoiceCallCount = 0;
       vi.mocked(supabase.from).mockImplementation((tableName: string) => {
         if (tableName === 'user_roles') {
           return createMockQueryBuilder('user_roles') as never;

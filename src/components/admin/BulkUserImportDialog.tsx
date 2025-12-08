@@ -195,13 +195,15 @@ export function BulkUserImportDialog({
       (existingPrincipals?.length || 0) > 0 ||
       (pendingPrincipals?.length || 0) > 0;
     const existingProfileEmails = new Set(
-      existingProfiles?.map((p) => p.email) || []
+      existingProfiles?.map((p: { email: string }) => p.email) || []
     );
     const existingUsernameSet = new Set(
-      existingUsernames?.map((u) => u.canonical_username) || []
+      existingUsernames?.map(
+        (u: { canonical_username: string }) => u.canonical_username
+      ) || []
     );
     const existingInvitationEmails = new Set(
-      existingInvitations?.map((i) => i.email) || []
+      existingInvitations?.map((i: { email: string }) => i.email) || []
     );
 
     const validationIssues: ValidationIssue[] = [];

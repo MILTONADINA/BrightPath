@@ -85,45 +85,8 @@ export default defineConfig(({ mode }) => ({
         warn(warning);
       },
       output: {
-        // Optimized chunking strategy for better performance
-        manualChunks: (id) => {
-          // Vendor chunks
-          if (id.includes("node_modules")) {
-            // React and core dependencies
-            if (
-              id.includes("react") ||
-              id.includes("react-dom") ||
-              id.includes("react-router")
-            ) {
-              return "vendor-react";
-            }
-            // UI library (Radix UI)
-            if (id.includes("@radix-ui")) {
-              return "vendor-ui";
-            }
-            // State management
-            if (
-              id.includes("@tanstack/react-query") ||
-              id.includes("zustand")
-            ) {
-              return "vendor-state";
-            }
-            // Form handling
-            if (id.includes("react-hook-form") || id.includes("zod")) {
-              return "vendor-forms";
-            }
-            // Date utilities - separate to prevent TDZ issues
-            if (id.includes("date-fns")) {
-              return "vendor-date";
-            }
-            // Charts - recharts and its d3 dependencies
-            if (id.includes("recharts") || id.includes("d3-")) {
-              return "vendor-recharts";
-            }
-            // Everything else
-            return "vendor";
-          }
-        },
+        // Let Vite handle chunking automatically to prevent initialization order issues
+        // Manual chunking was causing circular dependency errors
         // Optimize chunk file names
         chunkFileNames: "assets/js/[name]-[hash].js",
         entryFileNames: "assets/js/[name]-[hash].js",

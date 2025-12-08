@@ -8,57 +8,148 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { CountryPreset } from "@/types/common";
 
+// Fallback countries in case database query fails
+const FALLBACK_COUNTRIES: CountryPreset[] = [
+  {
+    id: "KE",
+    name: "Kenya",
+    currency: { code: "KES", symbol: "KSh", name: "Kenya Shilling" },
+    education: {},
+    formats: {},
+    messaging: {},
+    created_at: "",
+    updated_at: "",
+  },
+  {
+    id: "TZ",
+    name: "Tanzania",
+    currency: { code: "TZS", symbol: "TSh", name: "Tanzania Shilling" },
+    education: {},
+    formats: {},
+    messaging: {},
+    created_at: "",
+    updated_at: "",
+  },
+  {
+    id: "UG",
+    name: "Uganda",
+    currency: { code: "UGX", symbol: "USh", name: "Uganda Shilling" },
+    education: {},
+    formats: {},
+    messaging: {},
+    created_at: "",
+    updated_at: "",
+  },
+  {
+    id: "RW",
+    name: "Rwanda",
+    currency: { code: "RWF", symbol: "FRw", name: "Rwanda Franc" },
+    education: {},
+    formats: {},
+    messaging: {},
+    created_at: "",
+    updated_at: "",
+  },
+  {
+    id: "NG",
+    name: "Nigeria",
+    currency: { code: "NGN", symbol: "₦", name: "Nigerian Naira" },
+    education: {},
+    formats: {},
+    messaging: {},
+    created_at: "",
+    updated_at: "",
+  },
+  {
+    id: "GH",
+    name: "Ghana",
+    currency: { code: "GHS", symbol: "₵", name: "Ghana Cedi" },
+    education: {},
+    formats: {},
+    messaging: {},
+    created_at: "",
+    updated_at: "",
+  },
+  {
+    id: "ZA",
+    name: "South Africa",
+    currency: { code: "ZAR", symbol: "R", name: "South African Rand" },
+    education: {},
+    formats: {},
+    messaging: {},
+    created_at: "",
+    updated_at: "",
+  },
+];
+
 interface CountrySelectionStepProps {
   onNext: (countryId: string) => void;
 }
 
 export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
   const [countries, setCountries] = useState<CountryPreset[]>([]);
-  const [filteredCountries, setFilteredCountries] = useState<CountryPreset[]>([]);
+  const [filteredCountries, setFilteredCountries] = useState<CountryPreset[]>(
+    []
+  );
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const { toast } = useToast();
 
-
   const loadCountries = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError(null);
     try {
       const { data, error } = await supabase
-        .from('country_presets')
-        .select('id, name, currency')
-        .order('name');
+        .from("country_presets")
+        .select("id, name, currency")
+        .order("name");
 
       if (error) throw error;
 
       // Properly transform JSONB currency data to match CountryPreset type
       const transformedCountries: CountryPreset[] = (data || []).map((item) => {
-        const currencyData = typeof item.currency === 'string'
-          ? JSON.parse(item.currency)
-          : item.currency;
+        const currencyData =
+          typeof item.currency === "string"
+            ? JSON.parse(item.currency)
+            : item.currency;
 
         return {
           id: item.id,
-          name: item.name,
+          name: item.name || "Unknown Country",
           currency: {
-            code: currencyData?.code || '',
-            symbol: currencyData?.symbol || '',
-            name: currencyData?.name || currencyData?.code || '',
+            code: currencyData?.code || "",
+            symbol: currencyData?.symbol || "",
+            name: currencyData?.name || currencyData?.code || "",
           },
           education: {},
           formats: {},
           messaging: {},
-          created_at: '',
-          updated_at: '',
+          created_at: "",
+          updated_at: "",
         };
       });
 
-      setCountries(transformedCountries);
-      setFilteredCountries(transformedCountries);
+      // Use fallback if no countries returned
+      if (transformedCountries.length === 0) {
+        setCountries(FALLBACK_COUNTRIES);
+        setFilteredCountries(FALLBACK_COUNTRIES);
+      } else {
+        setCountries(transformedCountries);
+        setFilteredCountries(transformedCountries);
+      }
     } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to load countries";
+      setLoadError(errorMessage);
+      // Use fallback countries to allow user to continue
+      setCountries(FALLBACK_COUNTRIES);
+      setFilteredCountries(FALLBACK_COUNTRIES);
       toast({
-        title: "Error loading countries",
-        description: error instanceof Error ? error.message : "Failed to load countries",
-        variant: "destructive",
+        title: "Using default countries",
+        description: "Could not load all countries. Showing common options.",
+        variant: "default",
       });
     } finally {
       setIsLoading(false);
@@ -71,9 +162,12 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
 
   useEffect(() => {
     if (searchTerm) {
-      const filtered = countries.filter(country =>
-        country.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (country.currency?.code || '').toLowerCase().includes(searchTerm.toLowerCase())
+      const filtered = countries.filter(
+        (country) =>
+          country.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (country.currency?.code || "")
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase())
       );
       setFilteredCountries(filtered);
     } else {
@@ -108,9 +202,12 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
   return (
     <div className="space-y-6 sm:space-y-5 md:space-y-4 max-w-4xl mx-auto px-4 sm:px-0">
       <div className="text-center">
-        <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">Select Your Country</h2>
+        <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">
+          Select Your Country
+        </h2>
         <p className="text-muted-foreground mt-2 text-base sm:text-sm md:text-xs">
-          This helps us configure the right currency, education system, and settings for your school.
+          This helps us configure the right currency, education system, and
+          settings for your school.
         </p>
       </div>
 
@@ -138,14 +235,18 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
             >
               <CardHeader className="pb-3 sm:pb-2">
                 <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-lg sm:text-base md:text-sm">{country.name}</CardTitle>
+                  <CardTitle className="text-lg sm:text-base md:text-sm">
+                    {country.name}
+                  </CardTitle>
                   <div className="flex items-center gap-2 sm:gap-1.5">
                     <span className="text-sm sm:text-xs font-mono text-muted-foreground">
                       {country.id}
                     </span>
                     {selectedCountry === country.id && (
                       <div className="h-5 w-5 sm:h-4 sm:w-4 rounded-full bg-primary flex items-center justify-center shrink-0">
-                        <span className="text-xs sm:text-[10px] text-primary-foreground">✓</span>
+                        <span className="text-xs sm:text-[10px] text-primary-foreground">
+                          ✓
+                        </span>
                       </div>
                     )}
                   </div>
@@ -155,7 +256,8 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
                 <div className="flex items-center gap-2 sm:gap-1.5 text-sm sm:text-xs text-muted-foreground">
                   <span>Currency:</span>
                   <span className="font-medium">
-                    {country.currency?.code || 'N/A'} ({country.currency?.symbol || ''})
+                    {country.currency?.code || "N/A"} (
+                    {country.currency?.symbol || ""})
                   </span>
                 </div>
               </CardContent>
@@ -165,13 +267,20 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
 
         {filteredCountries.length === 0 && (
           <div className="text-center py-12 sm:py-10 md:py-8">
-            <p className="text-muted-foreground text-base sm:text-sm">No countries found matching "{searchTerm}"</p>
+            <p className="text-muted-foreground text-base sm:text-sm">
+              No countries found matching "{searchTerm}"
+            </p>
           </div>
         )}
       </div>
 
       <div className="flex justify-end pt-6 sm:pt-5 md:pt-4">
-        <Button onClick={handleContinue} disabled={!selectedCountry} size="lg" className="w-full sm:w-auto min-h-[52px] sm:min-h-[44px] touch-manipulation">
+        <Button
+          onClick={handleContinue}
+          disabled={!selectedCountry}
+          size="lg"
+          className="w-full sm:w-auto min-h-[52px] sm:min-h-[44px] touch-manipulation"
+        >
           Continue
         </Button>
       </div>

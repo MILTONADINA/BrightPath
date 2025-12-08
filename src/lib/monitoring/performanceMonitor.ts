@@ -168,17 +168,18 @@ class PerformanceMonitor {
           tags: { page: window.location.pathname },
         });
         break;
-      case 'layout-shift':
-        const layoutEntry = entry as any; // CLS entry
+      case 'layout-shift': {
+        const layoutEntry = entry as PerformanceEntry & { hadRecentInput?: boolean; value?: number };
         if (!layoutEntry.hadRecentInput) {
           this.recordMetric({
             name: 'cumulative_layout_shift',
-            value: layoutEntry.value,
+            value: layoutEntry.value ?? 0,
             unit: 'count',
             tags: { page: window.location.pathname },
           });
         }
         break;
+      }
       case 'first-input':
         this.recordMetric({
           name: 'first_input_delay',
@@ -242,7 +243,7 @@ class PerformanceMonitor {
   private monitorResourceLoading(): void {
     // Monitor bundle size
     if ('navigator' in window && 'connection' in navigator) {
-      const connection = (navigator as any).connection;
+      const connection = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection;
       if (connection) {
         this.recordMetric({
           name: 'network_effective_type',
@@ -346,7 +347,7 @@ class PerformanceMonitor {
    */
   private monitorMemoryUsage(): void {
     if ('memory' in performance) {
-      const memory = (performance as any).memory;
+      const memory = (performance as Performance & { memory?: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
 
       setInterval(() => {
         this.recordMetric({

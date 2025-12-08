@@ -89,17 +89,29 @@ describe('RBAC Route Access', () => {
       expect(canAccess).toBe(true);
     });
 
-    test('vendor can access platform routes', () => {
+    test('vendor can access subscription routes', () => {
+      const roles = mockRoles.vendor;
+      const canAccess = canAccessRoute('/platform-admin/subscriptions', roles);
+      expect(canAccess).toBe(true);
+    });
+
+    test('vendor cannot access platform admin dashboard', () => {
       const roles = mockRoles.vendor;
       const canAccess = canAccessRoute('/platform-admin', roles);
-      expect(canAccess).toBe(true);
+      expect(canAccess).toBe(false);
+    });
+
+    test('vendor cannot access platform tenants', () => {
+      const roles = mockRoles.vendor;
+      const canAccess = canAccessRoute('/platform-admin/tenants', roles);
+      expect(canAccess).toBe(false);
     });
   });
 
   describe('getHomeRoute', () => {
-    test('returns /platform-admin for vendor', () => {
+    test('returns /platform-admin/subscriptions for vendor', () => {
       const route = getHomeRoute(mockRoles.vendor);
-      expect(route).toBe('/platform-admin');
+      expect(route).toBe('/platform-admin/subscriptions');
     });
 
     test('returns /platform-admin for platform_admin', () => {
@@ -173,7 +185,12 @@ function canAccessRoute(path: string, roles: string[]): boolean {
     '/parent/home': ['parent'],
     '/student/home': ['student'],
     '/owner/dashboard': ['owner'],
-    '/platform-admin': ['platform_admin', 'vendor'],
+    '/platform-admin': ['platform_admin'], // Platform admin only
+    '/platform-admin/tenants': ['platform_admin'], // Platform admin only
+    '/platform-admin/feature-flags': ['platform_admin'], // Platform admin only
+    '/platform-admin/audit-logs': ['platform_admin'], // Platform admin only
+    '/platform-admin/subscriptions': ['platform_admin', 'vendor'], // Both can access
+    '/platform-admin/transfers': ['platform_admin', 'vendor'], // Both can access
   };
 
   const requiredRoles = routeRoles[path];
@@ -183,8 +200,8 @@ function canAccessRoute(path: string, roles: string[]): boolean {
 }
 
 function getHomeRoute(roles: string[]): string {
-  if (roles.includes('vendor')) return '/platform-admin';
   if (roles.includes('platform_admin')) return '/platform-admin';
+  if (roles.includes('vendor')) return '/platform-admin/subscriptions'; // Vendor sees subscriptions only
   if (roles.includes('owner')) return '/owner/dashboard';
   if (roles.includes('admin')) return '/admin/dashboard';
   if (roles.includes('principal')) return '/principal/dashboard';

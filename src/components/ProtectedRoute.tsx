@@ -121,7 +121,6 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
         validateOnboardingCompletion(user.id, profile.tenant_id).then((validation) => {
           if (!validation.canProceed && validation.missingRequiredSteps.length > 0) {
             // Redirect to onboarding if required steps missing
-            const { prodConsole } = require("@/lib/production-logger");
             prodConsole.warn("Required onboarding steps missing:", validation.missingRequiredSteps);
             // Note: This is handled by the onboarding redirect logic above
           }

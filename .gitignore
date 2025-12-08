@@ -41,3 +41,4 @@ test-results*.txt
 
 # Package locks (keep only one)
 # package-lock.json is kept in root
+.auth/

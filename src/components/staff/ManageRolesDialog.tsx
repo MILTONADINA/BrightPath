@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Label } from "@/components/ui/label";
 import type { AppRole } from "@/types/supabase-helpers";
-import { STAFF_ROLES } from "@/lib/constants/enums";
+import { USER_ROLES } from "@/lib/constants/roles";
 
 interface ManageRolesDialogProps {
   open: boolean;
@@ -21,7 +21,7 @@ interface ManageRolesDialogProps {
   staffId: string;
 }
 
-// Use canonical STAFF_ROLES from enums.ts
+// Use canonical USER_ROLES from roles.ts
 
 export function ManageRolesDialog({
   open,
@@ -110,7 +110,7 @@ export function ManageRolesDialog({
           </div>
         ) : (
           <div className="space-y-4">
-            {STAFF_ROLES.map((role) => (
+            {USER_ROLES.map((role) => (
               <div key={role.value} className="flex items-center space-x-2">
                 <Checkbox
                   id={role.value}

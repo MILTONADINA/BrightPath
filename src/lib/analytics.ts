@@ -48,7 +48,8 @@ class AnalyticsService {
         .eq("id", user?.id || "")
         .maybeSingle();
 
-      await supabase.from("analytics_events").insert({
+      // Silently try to insert analytics event - don't fail if table doesn't exist
+      const { error } = await supabase.from("analytics_events").insert({
         event_name: eventName,
         event_properties: properties,
         correlation_id: options.correlationId || null,
@@ -57,17 +58,24 @@ class AnalyticsService {
         tenant_id: options.tenantId || profile?.tenant_id || null,
       });
 
-      // Also log to console in development
+      // Only log in development, and ignore 500 errors (table may not exist in remote DB)
       if (import.meta.env.DEV) {
-        prodConsole.warn(`[Analytics] ${eventName}`, properties);
+        prodConsole.info(`[Analytics] ${eventName}`, properties);
+        if (error && !error.message?.includes("500")) {
+          // Silent - analytics is non-critical
+        }
       }
-    } catch (error) {
-      prodConsole.error("Failed to track analytics event:", error);
+    } catch {
+      // Silently fail - analytics should never break the app
     }
   }
 
   // Onboarding specific events
-  async trackOnboardingStarted(persona: "school_admin" | "end_user", correlationId: string, entryPoint: string) {
+  async trackOnboardingStarted(
+    persona: "school_admin" | "end_user",
+    correlationId: string,
+    entryPoint: string
+  ) {
     await this.trackEvent(
       "onboarding.started",
       { persona, entry_point: entryPoint },
@@ -75,7 +83,11 @@ class AnalyticsService {
     );
   }
 
-  async trackOnboardingStepViewed(step: string, stepNumber: number, correlationId: string) {
+  async trackOnboardingStepViewed(
+    step: string,
+    stepNumber: number,
+    correlationId: string
+  ) {
     await this.trackEvent(
       "onboarding.step.viewed",
       { step, step_number: stepNumber },
@@ -96,7 +108,11 @@ class AnalyticsService {
     );
   }
 
-  async trackOnboardingStepSkipped(step: string, skippedReason: string, correlationId: string) {
+  async trackOnboardingStepSkipped(
+    step: string,
+    skippedReason: string,
+    correlationId: string
+  ) {
     await this.trackEvent(
       "onboarding.step.skipped",
       { step, skipped_reason: skippedReason },
@@ -104,15 +120,26 @@ class AnalyticsService {
     );
   }
 
-  async trackOnboardingCompleted(totalDurationMs: number, skippedStepsCount: number, correlationId: string) {
+  async trackOnboardingCompleted(
+    totalDurationMs: number,
+    skippedStepsCount: number,
+    correlationId: string
+  ) {
     await this.trackEvent(
       "onboarding.completed",
-      { total_duration_ms: totalDurationMs, skipped_steps_count: skippedStepsCount },
+      {
+        total_duration_ms: totalDurationMs,
+        skipped_steps_count: skippedStepsCount,
+      },
       { correlationId }
     );
   }
 
-  async trackOnboardingResumed(step: string, timeSinceStartHours: number, correlationId: string) {
+  async trackOnboardingResumed(
+    step: string,
+    timeSinceStartHours: number,
+    correlationId: string
+  ) {
     await this.trackEvent(
       "onboarding.resumed",
       { step, time_since_start_hours: timeSinceStartHours },
@@ -121,7 +148,10 @@ class AnalyticsService {
   }
 
   // Integration test events
-  async trackIntegrationTestStarted(integrationType: string, correlationId: string) {
+  async trackIntegrationTestStarted(
+    integrationType: string,
+    correlationId: string
+  ) {
     await this.trackEvent(
       "onboarding.integration.test_started",
       { integration_type: integrationType },
@@ -129,7 +159,11 @@ class AnalyticsService {
     );
   }
 
-  async trackIntegrationTestSucceeded(integrationType: string, durationMs: number, correlationId: string) {
+  async trackIntegrationTestSucceeded(
+    integrationType: string,
+    durationMs: number,
+    correlationId: string
+  ) {
     await this.trackEvent(
       "onboarding.integration.test_succeeded",
       { integration_type: integrationType, duration_ms: durationMs },
@@ -145,13 +179,20 @@ class AnalyticsService {
   ) {
     await this.trackEvent(
       "onboarding.integration.test_failed",
-      { integration_type: integrationType, error_code: errorCode, error_message: errorMessage },
+      {
+        integration_type: integrationType,
+        error_code: errorCode,
+        error_message: errorMessage,
+      },
       { correlationId }
     );
   }
 
   // Import events
-  async trackImportValidationStarted(importType: string, correlationId: string) {
+  async trackImportValidationStarted(
+    importType: string,
+    correlationId: string
+  ) {
     await this.trackEvent(
       "onboarding.import.validation_started",
       { import_type: importType },
@@ -159,7 +200,11 @@ class AnalyticsService {
     );
   }
 
-  async trackImportValidationSucceeded(importType: string, rowCount: number, correlationId: string) {
+  async trackImportValidationSucceeded(
+    importType: string,
+    rowCount: number,
+    correlationId: string
+  ) {
     await this.trackEvent(
       "onboarding.import.validation_succeeded",
       { import_type: importType, row_count: rowCount },
@@ -167,7 +212,11 @@ class AnalyticsService {
     );
   }
 
-  async trackImportValidationFailed(importType: string, errorCount: number, correlationId: string) {
+  async trackImportValidationFailed(
+    importType: string,
+    errorCount: number,
+    correlationId: string
+  ) {
     await this.trackEvent(
       "onboarding.import.validation_failed",
       { import_type: importType, error_count: errorCount },
@@ -175,16 +224,29 @@ class AnalyticsService {
     );
   }
 
-  async trackImportCommitted(importType: string, successCount: number, failureCount: number, correlationId: string) {
+  async trackImportCommitted(
+    importType: string,
+    successCount: number,
+    failureCount: number,
+    correlationId: string
+  ) {
     await this.trackEvent(
       "onboarding.import.committed",
-      { import_type: importType, success_count: successCount, failure_count: failureCount },
+      {
+        import_type: importType,
+        success_count: successCount,
+        failure_count: failureCount,
+      },
       { correlationId }
     );
   }
 
   // Invite events
-  async trackInvitesSent(count: number, channels: string[], correlationId: string) {
+  async trackInvitesSent(
+    count: number,
+    channels: string[],
+    correlationId: string
+  ) {
     await this.trackEvent(
       "onboarding.invites.sent",
       { count, channels: channels.join(",") },
@@ -192,7 +254,11 @@ class AnalyticsService {
     );
   }
 
-  async trackInviteAccepted(inviteId: string, timeToAcceptHours: number, correlationId: string) {
+  async trackInviteAccepted(
+    inviteId: string,
+    timeToAcceptHours: number,
+    correlationId: string
+  ) {
     await this.trackEvent(
       "onboarding.invites.accepted",
       { invite_id: inviteId, time_to_accept_hours: timeToAcceptHours },
@@ -205,7 +271,11 @@ class AnalyticsService {
     await this.trackEvent("onboarding.tour.started", {}, { correlationId });
   }
 
-  async trackTourCompleted(durationMs: number, microtaskCompleted: boolean, correlationId: string) {
+  async trackTourCompleted(
+    durationMs: number,
+    microtaskCompleted: boolean,
+    correlationId: string
+  ) {
     await this.trackEvent(
       "onboarding.tour.completed",
       { duration_ms: durationMs, microtask_completed: microtaskCompleted },
@@ -248,10 +318,7 @@ export class PerformanceMonitor {
   /**
    * Measure function execution time
    */
-  static async measure<T>(
-    label: string,
-    fn: () => Promise<T>
-  ): Promise<T> {
+  static async measure<T>(label: string, fn: () => Promise<T>): Promise<T> {
     this.start(label);
     try {
       const result = await fn();

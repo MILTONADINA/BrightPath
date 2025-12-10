@@ -3,7 +3,13 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, GraduationCap, Building2, Building } from "lucide-react";
@@ -14,21 +20,34 @@ import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
 
-const createSignupSchema = (setupType: 'standalone' | 'group' | null) => {
-  const baseSchema = z.object({
-    firstName: z.string().trim().min(2, "First name must be at least 2 characters"),
-    lastName: z.string().trim().min(2, "Last name must be at least 2 characters"),
-    email: z.string().trim().email("Please enter a valid email address"),
-    password: z.string().min(8, "Password must be at least 8 characters"),
-    confirmPassword: z.string().min(8, "Please confirm your password"),
-    schoolName: setupType === 'standalone'
-      ? z.string().trim().min(2, "School name must be at least 2 characters")
-      : z.string().optional(),
-  }).refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
+const createSignupSchema = (setupType: "standalone" | "group" | null) => {
+  const baseSchema = z
+    .object({
+      firstName: z
+        .string()
+        .trim()
+        .min(2, "First name must be at least 2 characters"),
+      lastName: z
+        .string()
+        .trim()
+        .min(2, "Last name must be at least 2 characters"),
+      email: z.string().trim().email("Please enter a valid email address"),
+      password: z.string().min(8, "Password must be at least 8 characters"),
+      confirmPassword: z.string().min(8, "Please confirm your password"),
+      schoolName:
+        setupType === "standalone"
+          ? z
+              .string()
+              .trim()
+              .min(2, "School name must be at least 2 characters")
+          : z.string().optional(),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: "Passwords do not match",
+      path: ["confirmPassword"],
+    });
 
   return baseSchema;
 };
@@ -36,14 +55,17 @@ const createSignupSchema = (setupType: 'standalone' | 'group' | null) => {
 function SchoolAdminSignup() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { refreshUserData } = useAuth();
   const [searchParams] = useSearchParams();
 
   // Support URL parameter to set setup type (for testing/automation)
-  const [setupType, setSetupType] = useState<'standalone' | 'group' | null>(null);
+  const [setupType, setSetupType] = useState<"standalone" | "group" | null>(
+    null
+  );
 
   useEffect(() => {
-    const typeParam = searchParams.get('type');
-    if (typeParam === 'standalone' || typeParam === 'group') {
+    const typeParam = searchParams.get("type");
+    if (typeParam === "standalone" || typeParam === "group") {
       setSetupType(typeParam);
     }
   }, [searchParams]);
@@ -78,13 +100,15 @@ function SchoolAdminSignup() {
     }
   };
 
-  const handleSocialSignup = async (provider: 'google' | 'azure' | 'facebook' | 'twitter') => {
+  const handleSocialSignup = async (
+    provider: "google" | "azure" | "facebook" | "twitter"
+  ) => {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: provider,
         options: {
           redirectTo: `${window.location.origin}/onboarding/school-admin`,
-        }
+        },
       });
 
       if (error) throw error;
@@ -94,7 +118,7 @@ function SchoolAdminSignup() {
       toast({
         title: "Social Signup Failed",
         description: `Failed to sign up with ${provider}. Please try again.`,
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -106,7 +130,7 @@ function SchoolAdminSignup() {
       toast({
         title: "Validation Error",
         description: "Please check the form for errors",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
@@ -121,18 +145,21 @@ function SchoolAdminSignup() {
       const normalizedEmail = formData.email.trim().toLowerCase();
 
       // Sign up the user
-      const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email: normalizedEmail,
-        password: formData.password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/onboarding/school-admin`,
-          data: {
-            full_name: fullName,
-            school_name: setupType === 'standalone' ? formData.schoolName : undefined,
-            setup_type: setupType,
-          }
+      const { data: authData, error: signUpError } = await supabase.auth.signUp(
+        {
+          email: normalizedEmail,
+          password: formData.password,
+          options: {
+            emailRedirectTo: `${window.location.origin}/onboarding/school-admin`,
+            data: {
+              full_name: fullName,
+              school_name:
+                setupType === "standalone" ? formData.schoolName : undefined,
+              setup_type: setupType,
+            },
+          },
         }
-      });
+      );
 
       if (signUpError) throw signUpError;
       if (!authData.user) throw new Error("Failed to create account");
@@ -158,7 +185,8 @@ function SchoolAdminSignup() {
         return { session: data.session, needsEmailConfirmation: false };
       };
 
-      const { session: activeSession, needsEmailConfirmation } = await getOrCreateSession();
+      const { session: activeSession, needsEmailConfirmation } =
+        await getOrCreateSession();
 
       // Email confirmation check
       // NOTE: Email confirmation is disabled for local development/testing.
@@ -180,28 +208,33 @@ function SchoolAdminSignup() {
       // For testing: If no session, try to sign in anyway (may work if email confirmation is disabled in Supabase)
       if (!activeSession) {
         // Try one more time to sign in
-        const { error: finalLoginErr } = await supabase.auth.signInWithPassword({
-          email: normalizedEmail,
-          password: formData.password,
-        });
+        const { error: finalLoginErr } = await supabase.auth.signInWithPassword(
+          {
+            email: normalizedEmail,
+            password: formData.password,
+          }
+        );
         if (finalLoginErr) {
           // If still fails, proceed anyway for testing - user will be created but may need manual confirmation
-          prodConsole.warn("Could not establish session after signup, but proceeding for testing:", finalLoginErr);
+          prodConsole.warn(
+            "Could not establish session after signup, but proceeding for testing:",
+            finalLoginErr
+          );
         }
       }
 
       // Only initialize tenant for standalone schools
       // Group schools will go through organization setup flow
-      if (setupType === 'standalone') {
+      if (setupType === "standalone") {
         const { data: setupData, error: setupError } = await supabase.rpc(
-          'initialize_tenant_for_signup',
+          "initialize_tenant_for_signup",
           {
             p_school_name: formData.schoolName,
-            p_country_code: 'KE', // Default to Kenya, can be changed in onboarding
-            p_currency: 'KES', // Kenya Shilling, can be changed in onboarding
-            p_school_type: 'secondary', // Default, can be changed in onboarding
+            p_country_code: "KE", // Default to Kenya, can be changed in onboarding
+            p_currency: "KES", // Kenya Shilling, can be changed in onboarding
+            p_school_type: "secondary", // Default, can be changed in onboarding
             p_full_name: fullName,
-            p_email: normalizedEmail
+            p_email: normalizedEmail,
           }
         );
 
@@ -213,16 +246,16 @@ function SchoolAdminSignup() {
         const maxRetries = 10;
         while (retries < maxRetries) {
           const { data: profileCheck } = await supabase
-            .from('profiles')
-            .select('tenant_id, school_id')
-            .eq('id', authData.user.id)
+            .from("profiles")
+            .select("tenant_id, school_id")
+            .eq("id", authData.user.id)
             .maybeSingle();
 
           if (profileCheck?.tenant_id && profileCheck?.school_id) {
             break;
           }
 
-          await new Promise(resolve => setTimeout(resolve, 200));
+          await new Promise((resolve) => setTimeout(resolve, 200));
           retries++;
         }
 
@@ -230,7 +263,8 @@ function SchoolAdminSignup() {
         setTimeout(() => {
           toast({
             title: "Success!",
-            description: "Your school has been set up. Completing onboarding..."
+            description:
+              "Your school has been set up. Completing onboarding...",
           });
         }, 0);
       } else {
@@ -238,14 +272,17 @@ function SchoolAdminSignup() {
         setTimeout(() => {
           toast({
             title: "Account Created!",
-            description: "Now let's set up your organization..."
+            description: "Now let's set up your organization...",
           });
         }, 0);
       }
 
+      // Refresh AuthContext with updated profile and roles from database
+      // This ensures useOnboardingStatus hook has fresh data
+      await refreshUserData();
+
       // Redirect to onboarding
       navigate("/onboarding/school-admin");
-
     } catch (error: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Signup error:", error);
@@ -256,21 +293,27 @@ function SchoolAdminSignup() {
       const errorStatus = errorObj.status;
 
       // If user is already registered, try to sign them in instead
-      if (errorMessage.includes("already registered") || errorMessage.includes("user already registered") || errorStatus === 422) {
+      if (
+        errorMessage.includes("already registered") ||
+        errorMessage.includes("user already registered") ||
+        errorStatus === 422
+      ) {
         try {
           const normalizedEmail = formData.email.trim().toLowerCase();
-          const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
-            email: normalizedEmail,
-            password: formData.password,
-          });
+          const { data: loginData, error: loginError } =
+            await supabase.auth.signInWithPassword({
+              email: normalizedEmail,
+              password: formData.password,
+            });
 
           if (loginError) {
             // Login failed, show error
             setTimeout(() => {
               toast({
                 title: "Account Exists",
-                description: "This email is already registered. Please sign in with your password.",
-                variant: "destructive"
+                description:
+                  "This email is already registered. Please sign in with your password.",
+                variant: "destructive",
               });
             }, 0);
             // Redirect to login page
@@ -285,7 +328,7 @@ function SchoolAdminSignup() {
             setTimeout(() => {
               toast({
                 title: "Welcome Back!",
-                description: "Redirecting to complete your setup..."
+                description: "Redirecting to complete your setup...",
               });
             }, 0);
             // Redirect to onboarding
@@ -304,14 +347,25 @@ function SchoolAdminSignup() {
       const actualErrorMessage = errorObj.message?.toLowerCase() || "";
       const errorCode = (error as { code?: string })?.code || "";
 
-      if (errorCode === "email_address_invalid" || actualErrorMessage.includes("email_address_invalid")) {
-        userFacingMessage = "Please enter a valid email address. Make sure it's properly formatted (e.g., user@example.com).";
-      } else if (actualErrorMessage.includes("invalid") || actualErrorMessage.includes("password")) {
+      if (
+        errorCode === "email_address_invalid" ||
+        actualErrorMessage.includes("email_address_invalid")
+      ) {
+        userFacingMessage =
+          "Please enter a valid email address. Make sure it's properly formatted (e.g., user@example.com).";
+      } else if (
+        actualErrorMessage.includes("invalid") ||
+        actualErrorMessage.includes("password")
+      ) {
         userFacingMessage = "Please check your email and password.";
       } else if (actualErrorMessage.includes("email")) {
         userFacingMessage = "Please enter a valid email address.";
-      } else if (errorCode === "P0001" || actualErrorMessage.includes("user must be authenticated")) {
-        userFacingMessage = "Authentication required. Please check your email for a confirmation link and verify your account.";
+      } else if (
+        errorCode === "P0001" ||
+        actualErrorMessage.includes("user must be authenticated")
+      ) {
+        userFacingMessage =
+          "Authentication required. Please check your email for a confirmation link and verify your account.";
       }
 
       // Defer toast to avoid render-phase update warning
@@ -319,7 +373,7 @@ function SchoolAdminSignup() {
         toast({
           title: "Signup Failed",
           description: userFacingMessage,
-          variant: "destructive"
+          variant: "destructive",
         });
       }, 0);
     } finally {
@@ -337,7 +391,9 @@ function SchoolAdminSignup() {
           <div className="flex justify-center mb-3 sm:mb-4">
             <GraduationCap className="h-10 w-10 sm:h-12 sm:w-12 text-primary" />
           </div>
-          <CardTitle className="text-xl sm:text-2xl font-bold">Setup Your School</CardTitle>
+          <CardTitle className="text-xl sm:text-2xl font-bold">
+            Setup Your School
+          </CardTitle>
           <CardDescription className="text-sm sm:text-base">
             Create your school administrator account to get started
           </CardDescription>
@@ -355,7 +411,7 @@ function SchoolAdminSignup() {
                     "cursor-pointer transition-all hover:border-primary hover:shadow-md touch-manipulation",
                     "border-2"
                   )}
-                  onClick={() => setSetupType('standalone')}
+                  onClick={() => setSetupType("standalone")}
                 >
                   <CardContent className="p-4 sm:p-6">
                     <div className="flex items-start gap-3 sm:gap-4">
@@ -363,9 +419,12 @@ function SchoolAdminSignup() {
                         <Building className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">Standalone School</h3>
+                        <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">
+                          Standalone School
+                        </h3>
                         <p className="text-xs sm:text-sm text-muted-foreground">
-                          Perfect for individual schools. Set up and manage a single school with full administrative control.
+                          Perfect for individual schools. Set up and manage a
+                          single school with full administrative control.
                         </p>
                       </div>
                     </div>
@@ -377,7 +436,7 @@ function SchoolAdminSignup() {
                     "cursor-pointer transition-all hover:border-primary hover:shadow-md touch-manipulation",
                     "border-2"
                   )}
-                  onClick={() => setSetupType('group')}
+                  onClick={() => setSetupType("group")}
                 >
                   <CardContent className="p-4 sm:p-6">
                     <div className="flex items-start gap-3 sm:gap-4">
@@ -385,9 +444,12 @@ function SchoolAdminSignup() {
                         <Building2 className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">Group of Schools</h3>
+                        <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">
+                          Group of Schools
+                        </h3>
                         <p className="text-xs sm:text-sm text-muted-foreground">
-                          Ideal for managing multiple schools under one organization with centralized oversight and reporting.
+                          Ideal for managing multiple schools under one
+                          organization with centralized oversight and reporting.
                         </p>
                       </div>
                     </div>
@@ -419,174 +481,219 @@ function SchoolAdminSignup() {
                   ← Change Setup Type
                 </Button>
                 <span className="text-xs sm:text-sm text-muted-foreground">
-                  {setupType === 'standalone' ? 'Standalone School' : 'Group of Schools'}
+                  {setupType === "standalone"
+                    ? "Standalone School"
+                    : "Group of Schools"}
                 </span>
               </div>
 
               <div className="space-y-3 sm:space-y-4">
-            <div className="grid grid-cols-2 gap-2 sm:gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleSocialSignup('google')}
-                className="w-full h-11 sm:h-12 text-sm sm:text-base touch-manipulation"
-              >
-                <FcGoogle className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" />
-                <span className="hidden sm:inline">Google</span>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleSocialSignup('azure')}
-                className="w-full h-11 sm:h-12 text-sm sm:text-base touch-manipulation"
-              >
-                <FaMicrosoft className="mr-1 sm:mr-2 h-4 w-4 text-[#00A4EF]" />
-                <span className="hidden sm:inline">Microsoft</span>
-              </Button>
-            </div>
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => handleSocialSignup("google")}
+                    className="w-full h-11 sm:h-12 text-sm sm:text-base touch-manipulation"
+                  >
+                    <FcGoogle className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" />
+                    <span className="hidden sm:inline">Google</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => handleSocialSignup("azure")}
+                    className="w-full h-11 sm:h-12 text-sm sm:text-base touch-manipulation"
+                  >
+                    <FaMicrosoft className="mr-1 sm:mr-2 h-4 w-4 text-[#00A4EF]" />
+                    <span className="hidden sm:inline">Microsoft</span>
+                  </Button>
+                </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleSocialSignup('facebook')}
-                className="w-full h-11 sm:h-12 touch-manipulation"
-                aria-label="Sign up with Facebook"
-              >
-                <FaFacebook className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2]" aria-hidden="true" />
-                <span className="sr-only">Facebook</span>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleSocialSignup('twitter')}
-                aria-label="Sign up with Twitter"
-                className="w-full h-11 sm:h-12 touch-manipulation"
-              >
-                <FaXTwitter className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-                <span className="sr-only">Twitter</span>
-              </Button>
-            </div>
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => handleSocialSignup("facebook")}
+                    className="w-full h-11 sm:h-12 touch-manipulation"
+                    aria-label="Sign up with Facebook"
+                  >
+                    <FaFacebook
+                      className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2]"
+                      aria-hidden="true"
+                    />
+                    <span className="sr-only">Facebook</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => handleSocialSignup("twitter")}
+                    aria-label="Sign up with Twitter"
+                    className="w-full h-11 sm:h-12 touch-manipulation"
+                  >
+                    <FaXTwitter
+                      className="h-4 w-4 sm:h-5 sm:w-5"
+                      aria-hidden="true"
+                    />
+                    <span className="sr-only">Twitter</span>
+                  </Button>
+                </div>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <Separator className="w-full" />
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <Separator className="w-full" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background px-2 text-muted-foreground">
+                      Or continue with email
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">
-                  Or continue with email
-                </span>
-              </div>
-            </div>
-          </div>
 
-          <form onSubmit={handleSignup} className="space-y-4 mt-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="firstName" className="text-sm sm:text-base">First name *</Label>
-                <Input
-                  id="firstName"
-                  type="text"
-                  placeholder="John"
-                  value={formData.firstName}
-                  onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                  className="h-11 sm:h-12 text-base touch-manipulation"
+              <form onSubmit={handleSignup} className="space-y-4 mt-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="firstName" className="text-sm sm:text-base">
+                      First name *
+                    </Label>
+                    <Input
+                      id="firstName"
+                      type="text"
+                      placeholder="John"
+                      value={formData.firstName}
+                      onChange={(e) =>
+                        setFormData({ ...formData, firstName: e.target.value })
+                      }
+                      className="h-11 sm:h-12 text-base touch-manipulation"
+                      required
+                    />
+                    {errors.firstName && (
+                      <p className="text-xs sm:text-sm text-destructive">
+                        {errors.firstName}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="lastName" className="text-sm sm:text-base">
+                      Last name *
+                    </Label>
+                    <Input
+                      id="lastName"
+                      type="text"
+                      placeholder="Doe"
+                      value={formData.lastName}
+                      onChange={(e) =>
+                        setFormData({ ...formData, lastName: e.target.value })
+                      }
+                      className="h-11 sm:h-12 text-base touch-manipulation"
+                      required
+                    />
+                    {errors.lastName && (
+                      <p className="text-xs sm:text-sm text-destructive">
+                        {errors.lastName}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="email" className="text-sm sm:text-base">
+                    Email address *
+                  </Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="admin@yourschool.edu"
+                    value={formData.email}
+                    onChange={(e) =>
+                      setFormData({ ...formData, email: e.target.value })
+                    }
+                    className="h-11 sm:h-12 text-base touch-manipulation"
+                    required
+                  />
+                  {errors.email && (
+                    <p className="text-xs sm:text-sm text-destructive">
+                      {errors.email}
+                    </p>
+                  )}
+                </div>
+
+                <PasswordInput
+                  id="password"
+                  label="Password *"
+                  value={formData.password}
+                  onChange={(value) =>
+                    setFormData({ ...formData, password: value })
+                  }
+                  placeholder="At least 8 characters"
                   required
+                  showStrength={true}
                 />
-                {errors.firstName && (
-                  <p className="text-xs sm:text-sm text-destructive">{errors.firstName}</p>
-                )}
-              </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="lastName" className="text-sm sm:text-base">Last name *</Label>
-                <Input
-                  id="lastName"
-                  type="text"
-                  placeholder="Doe"
-                  value={formData.lastName}
-                  onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                  className="h-11 sm:h-12 text-base touch-manipulation"
+                <PasswordInput
+                  id="confirmPassword"
+                  label="Confirm Password *"
+                  value={formData.confirmPassword}
+                  onChange={(value) =>
+                    setFormData({ ...formData, confirmPassword: value })
+                  }
+                  placeholder="Re-enter your password"
                   required
+                  showStrength={false}
+                  matchValue={formData.password}
+                  showMatchIndicator={true}
                 />
-                {errors.lastName && (
-                  <p className="text-xs sm:text-sm text-destructive">{errors.lastName}</p>
+
+                {setupType === "standalone" && (
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="schoolName"
+                      className="text-sm sm:text-base"
+                    >
+                      School name *
+                    </Label>
+                    <Input
+                      id="schoolName"
+                      type="text"
+                      placeholder="Green Valley High School"
+                      value={formData.schoolName}
+                      onChange={(e) =>
+                        setFormData({ ...formData, schoolName: e.target.value })
+                      }
+                      className="h-11 sm:h-12 text-base touch-manipulation"
+                      required
+                    />
+                    {errors.schoolName && (
+                      <p className="text-xs sm:text-sm text-destructive">
+                        {errors.schoolName}
+                      </p>
+                    )}
+                  </div>
                 )}
+
+                <Button
+                  type="submit"
+                  className="w-full h-11 sm:h-12 text-base touch-manipulation"
+                  disabled={isLoading}
+                >
+                  {isLoading && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
+                  Create Account & Continue
+                </Button>
+              </form>
+
+              <div className="mt-5 sm:mt-6 text-center">
+                <Button
+                  type="button"
+                  variant="link"
+                  className="text-sm sm:text-base min-h-[44px] touch-manipulation"
+                  onClick={() => navigate("/auth")}
+                >
+                  Already have an account? Sign in
+                </Button>
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm sm:text-base">Email address *</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="admin@yourschool.edu"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="h-11 sm:h-12 text-base touch-manipulation"
-                required
-              />
-              {errors.email && (
-                <p className="text-xs sm:text-sm text-destructive">{errors.email}</p>
-              )}
-            </div>
-
-            <PasswordInput
-              id="password"
-              label="Password *"
-              value={formData.password}
-              onChange={(value) => setFormData({ ...formData, password: value })}
-              placeholder="At least 8 characters"
-              required
-              showStrength={true}
-            />
-
-            <PasswordInput
-              id="confirmPassword"
-              label="Confirm Password *"
-              value={formData.confirmPassword}
-              onChange={(value) => setFormData({ ...formData, confirmPassword: value })}
-              placeholder="Re-enter your password"
-              required
-              showStrength={false}
-              matchValue={formData.password}
-              showMatchIndicator={true}
-            />
-
-            {setupType === 'standalone' && (
-              <div className="space-y-2">
-                <Label htmlFor="schoolName" className="text-sm sm:text-base">School name *</Label>
-                <Input
-                  id="schoolName"
-                  type="text"
-                  placeholder="Green Valley High School"
-                  value={formData.schoolName}
-                  onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })}
-                  className="h-11 sm:h-12 text-base touch-manipulation"
-                  required
-                />
-                {errors.schoolName && (
-                  <p className="text-xs sm:text-sm text-destructive">{errors.schoolName}</p>
-                )}
-              </div>
-            )}
-
-            <Button type="submit" className="w-full h-11 sm:h-12 text-base touch-manipulation" disabled={isLoading}>
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Create Account & Continue
-            </Button>
-          </form>
-
-          <div className="mt-5 sm:mt-6 text-center">
-            <Button
-              type="button"
-              variant="link"
-              className="text-sm sm:text-base min-h-[44px] touch-manipulation"
-              onClick={() => navigate("/auth")}
-            >
-              Already have an account? Sign in
-            </Button>
-          </div>
 
               <div className="mt-2 text-center text-xs sm:text-sm text-muted-foreground">
                 <p>By creating an account, you agree to our Terms of Service</p>

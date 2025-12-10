@@ -1,27 +1,35 @@
 /**
  * Duplicate Payment Detector
- * Detects duplicate transaction codes and shows existing payment
- * Matches specification: Duplicate transaction code detection with existing payment display
+ * Detects duplicate transaction IDs and shows existing payment
+ * Matches specification: Duplicate transaction ID detection with existing payment display
  */
 
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 
 interface DuplicatePaymentDetectorProps {
-  transactionCode: string;
+  /** Transaction ID to check for duplicates (maps to transaction_id column) */
+  transactionId: string;
+  /** Payment method to check (maps to method column) */
   paymentMethod: string;
   onDuplicateFound?: (existingPaymentId: string) => void;
 }
 
 export function DuplicatePaymentDetector({
-  transactionCode,
+  transactionId,
   paymentMethod,
   onDuplicateFound,
 }: DuplicatePaymentDetectorProps) {
@@ -29,17 +37,18 @@ export function DuplicatePaymentDetector({
   const [hasChecked, setHasChecked] = useState(false);
 
   const { data: existingPayment, isLoading } = useQuery({
-    queryKey: ["duplicate-payment", transactionCode, paymentMethod],
+    queryKey: ["duplicate-payment", transactionId, paymentMethod],
     queryFn: async () => {
-      if (!transactionCode || !paymentMethod) return null;
+      if (!transactionId || !paymentMethod) return null;
 
       const { data, error } = await supabase
         .from("payments")
-        .select(`
+        .select(
+          `
           id,
           invoice_id,
           amount,
-          transaction_code,
+          transaction_id,
           status,
           created_at,
           invoices!payments_invoice_id_fkey (
@@ -51,15 +60,16 @@ export function DuplicatePaymentDetector({
               )
             )
           )
-        `)
-        .eq("transaction_code", transactionCode)
-        .eq("payment_method", paymentMethod)
+        `
+        )
+        .eq("transaction_id", transactionId)
+        .eq("method", paymentMethod)
         .maybeSingle();
 
       if (error) throw error;
       return data;
     },
-    enabled: !!transactionCode && !!paymentMethod && transactionCode.length > 0,
+    enabled: !!transactionId && !!paymentMethod && transactionId.length > 0,
   });
 
   useEffect(() => {
@@ -71,7 +81,7 @@ export function DuplicatePaymentDetector({
     }
   }, [existingPayment, hasChecked, onDuplicateFound]);
 
-  if (isLoading || !transactionCode) return null;
+  if (isLoading || !transactionId) return null;
 
   if (!existingPayment) return null;
 
@@ -86,21 +96,28 @@ export function DuplicatePaymentDetector({
     <Alert variant="destructive">
       <AlertTriangle className="h-4 w-4" />
       <AlertDescription className="space-y-2">
-        <p className="font-medium">Duplicate Transaction Code Detected</p>
+        <p className="font-medium">Duplicate Transaction ID Detected</p>
         <p className="text-sm">
-          A payment with transaction code <strong>{transactionCode}</strong> already exists in the system.
+          A payment with transaction ID <strong>{transactionId}</strong> already
+          exists in the system.
         </p>
         <Card className="mt-2">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">Existing Payment</CardTitle>
             <CardDescription className="text-xs">
-              This payment was recorded on {format(new Date(existingPayment.created_at), "MMMM d, yyyy 'at' HH:mm")}
+              This payment was recorded on{" "}
+              {format(
+                new Date(existingPayment.created_at),
+                "MMMM d, yyyy 'at' HH:mm"
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-1 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Amount:</span>
-              <span className="font-medium">{existingPayment.amount.toLocaleString()} KES</span>
+              <span className="font-medium">
+                {existingPayment.amount.toLocaleString()} KES
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Status:</span>
@@ -115,7 +132,9 @@ export function DuplicatePaymentDetector({
                 {invoice.students?.profiles && (
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Student:</span>
-                    <span className="font-medium">{invoice.students.profiles.full_name}</span>
+                    <span className="font-medium">
+                      {invoice.students.profiles.full_name}
+                    </span>
                   </div>
                 )}
               </>
@@ -128,9 +147,19 @@ export function DuplicatePaymentDetector({
                   try {
                     navigate(`/finance/invoices/${existingPayment.invoice_id}`);
                   } catch (error) {
-                    import("@/lib/production-logger").then(({ prodConsole }) => {
-                      prodConsole.error('[DuplicatePaymentDetector] Navigation error:', error);
-                    }).catch(() => {});
+                    import("@/lib/production-logger")
+                      .then(({ prodConsole }) => {
+                        prodConsole.error(
+                          "[DuplicatePaymentDetector] Navigation error:",
+                          error
+                        );
+                      })
+                      .catch(() =>
+                        console.error(
+                          "[DuplicatePaymentDetector] Logger import failed, error:",
+                          error
+                        )
+                      );
                   }
                 }}
                 className="w-full"
@@ -145,4 +174,3 @@ export function DuplicatePaymentDetector({
     </Alert>
   );
 }
-

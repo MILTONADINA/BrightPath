@@ -5,13 +5,15 @@ import { Database } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 
 type AcademicYear = Database["public"]["Tables"]["academic_years"]["Row"];
-type AcademicYearInsert = Database["public"]["Tables"]["academic_years"]["Insert"];
+type AcademicYearInsert =
+  Database["public"]["Tables"]["academic_years"]["Insert"];
 type Term = Database["public"]["Tables"]["terms"]["Row"];
 type TermInsert = Database["public"]["Tables"]["terms"]["Insert"];
 type Program = Database["public"]["Tables"]["programs"]["Row"];
 type ProgramInsert = Database["public"]["Tables"]["programs"]["Insert"];
 type ClassSection = Database["public"]["Tables"]["class_sections"]["Row"];
-type ClassSectionInsert = Database["public"]["Tables"]["class_sections"]["Insert"];
+type ClassSectionInsert =
+  Database["public"]["Tables"]["class_sections"]["Insert"];
 type Course = Database["public"]["Tables"]["courses"]["Row"];
 type CourseInsert = Database["public"]["Tables"]["courses"]["Insert"];
 
@@ -29,7 +31,8 @@ export function useAcademicYears() {
 
       const { data, error } = await supabase
         .from("academic_years")
-        .select(`
+        .select(
+          `
           id,
           tenant_id,
           school_id,
@@ -38,7 +41,8 @@ export function useAcademicYears() {
           end_date,
           is_current,
           created_at
-        `)
+        `
+        )
         .eq("school_id", profile.school_id)
         .order("start_date", { ascending: false })
         .limit(100);
@@ -55,13 +59,17 @@ export function useCreateAcademicYear() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: Omit<AcademicYearInsert, "tenant_id" | "school_id">) => {
+    mutationFn: async (
+      data: Omit<AcademicYearInsert, "tenant_id" | "school_id">
+    ) => {
       if (!profile?.tenant_id || !profile?.school_id || !profile?.id) {
         throw new Error("Missing tenant or school information");
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "create", "academic_years");
 
       const { data: result, error } = await supabase
@@ -71,7 +79,8 @@ export function useCreateAcademicYear() {
           tenant_id: profile.tenant_id,
           school_id: profile.school_id,
         })
-        .select(`
+        .select(
+          `
           id,
           tenant_id,
           school_id,
@@ -80,7 +89,8 @@ export function useCreateAcademicYear() {
           end_date,
           is_current,
           created_at
-        `)
+        `
+        )
         .maybeSingle();
 
       if (error) throw error;
@@ -121,13 +131,21 @@ export function useUpdateAcademicYear() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<AcademicYear> }) => {
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Partial<AcademicYear>;
+    }) => {
       if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "update", "academic_years", id);
 
       // Get old values for audit log
@@ -143,7 +161,8 @@ export function useUpdateAcademicYear() {
         .update(data)
         .eq("id", id)
         .eq("tenant_id", profile.tenant_id)
-        .select(`
+        .select(
+          `
           id,
           tenant_id,
           school_id,
@@ -152,7 +171,8 @@ export function useUpdateAcademicYear() {
           end_date,
           is_current,
           created_at
-        `)
+        `
+        )
         .maybeSingle();
 
       if (error) throw error;
@@ -164,8 +184,10 @@ export function useUpdateAcademicYear() {
         action: "update_academic_year",
         entity_type: "academic_year",
         entity_id: id,
-        description: `Academic year updated: ${oldYear?.name || 'Unknown'}`,
-        old_values: oldYear ? { name: oldYear.name, is_current: oldYear.is_current } : undefined,
+        description: `Academic year updated: ${oldYear?.name || "Unknown"}`,
+        old_values: oldYear
+          ? { name: oldYear.name, is_current: oldYear.is_current }
+          : undefined,
         new_values: { name: result.name, is_current: result.is_current },
         user_id: profile.id,
         tenant_id: profile.tenant_id,
@@ -196,7 +218,9 @@ export function useDeleteAcademicYear() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "delete", "academic_years", id);
 
       // Get academic year data before deletion for audit
@@ -221,7 +245,9 @@ export function useDeleteAcademicYear() {
         action: "delete_academic_year",
         entity_type: "academic_year",
         entity_id: id,
-        description: `Academic year deleted: ${academicYear?.name || 'Unknown'}`,
+        description: `Academic year deleted: ${
+          academicYear?.name || "Unknown"
+        }`,
         metadata: {
           name: academicYear?.name,
         },
@@ -253,7 +279,10 @@ export function useTerms(academicYearId?: string) {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      let query = supabase.from("terms").select(`
+      let query = supabase
+        .from("terms")
+        .select(
+          `
         id,
         academic_year_id,
         term_number,
@@ -262,8 +291,9 @@ export function useTerms(academicYearId?: string) {
         end_date,
         is_current,
         created_at
-      `)
-      .eq("tenant_id", profile.tenant_id);
+      `
+        )
+        .eq("tenant_id", profile.tenant_id);
 
       if (academicYearId) {
         query = query.eq("academic_year_id", academicYearId);
@@ -291,7 +321,9 @@ export function useCreateTerm() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "create", "terms");
 
       const { data: result, error } = await supabase
@@ -300,7 +332,8 @@ export function useCreateTerm() {
           ...data,
           tenant_id: profile.tenant_id,
         })
-        .select(`
+        .select(
+          `
           id,
           name,
           start_date,
@@ -309,7 +342,8 @@ export function useCreateTerm() {
           term_number,
           is_current,
           created_at
-        `)
+        `
+        )
         .maybeSingle();
 
       if (error) throw error;
@@ -356,7 +390,9 @@ export function useUpdateTerm() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "update", "terms", id);
 
       // Get old values for audit log
@@ -372,7 +408,8 @@ export function useUpdateTerm() {
         .update(data)
         .eq("id", id)
         .eq("tenant_id", profile.tenant_id)
-        .select(`
+        .select(
+          `
           id,
           name,
           start_date,
@@ -381,7 +418,8 @@ export function useUpdateTerm() {
           term_number,
           is_current,
           created_at
-        `)
+        `
+        )
         .maybeSingle();
 
       if (error) throw error;
@@ -393,8 +431,10 @@ export function useUpdateTerm() {
         action: "update_term",
         entity_type: "term",
         entity_id: id,
-        description: `Term updated: ${oldTerm?.name || 'Unknown'}`,
-        old_values: oldTerm ? { name: oldTerm.name, is_current: oldTerm.is_current } : undefined,
+        description: `Term updated: ${oldTerm?.name || "Unknown"}`,
+        old_values: oldTerm
+          ? { name: oldTerm.name, is_current: oldTerm.is_current }
+          : undefined,
         new_values: { name: result.name, is_current: result.is_current },
         user_id: profile.id,
         tenant_id: profile.tenant_id,
@@ -425,7 +465,9 @@ export function useDeleteTerm() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "delete", "terms", id);
 
       // Get term data before deletion for audit
@@ -449,7 +491,7 @@ export function useDeleteTerm() {
         action: "delete_term",
         entity_type: "term",
         entity_id: id,
-        description: `Term deleted: ${term?.name || 'Unknown'}`,
+        description: `Term deleted: ${term?.name || "Unknown"}`,
         metadata: {
           name: term?.name,
         },
@@ -483,14 +525,16 @@ export function usePrograms() {
 
       const { data, error } = await supabase
         .from("programs")
-        .select(`
+        .select(
+          `
           id,
           school_id,
           name,
           level,
           duration_years,
           created_at
-        `)
+        `
+        )
         .eq("school_id", profile.school_id)
         .order("name", { ascending: true })
         .limit(100);
@@ -507,13 +551,17 @@ export function useCreateProgram() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: Omit<ProgramInsert, "school_id" | "tenant_id">) => {
+    mutationFn: async (
+      data: Omit<ProgramInsert, "school_id" | "tenant_id">
+    ) => {
       if (!profile?.school_id || !profile?.tenant_id || !profile?.id) {
         throw new Error("Missing school or tenant information");
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "create", "programs");
 
       const { data: result, error } = await supabase
@@ -563,7 +611,13 @@ export function useUpdateProgram() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<Program> }) => {
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Partial<Program>;
+    }) => {
       if (!profile?.tenant_id) {
         throw new Error("User profile is not fully loaded");
       }
@@ -585,8 +639,10 @@ export function useUpdateProgram() {
         action: "update_program",
         entity_type: "program",
         entity_id: id,
-        description: `Program updated: ${oldProgram?.name || 'Unknown'}`,
-        old_values: oldProgram ? { name: oldProgram.name, code: oldProgram.code } : undefined,
+        description: `Program updated: ${oldProgram?.name || "Unknown"}`,
+        old_values: oldProgram
+          ? { name: oldProgram.name, code: oldProgram.code }
+          : undefined,
         new_values: { name: result.name, code: result.code },
         user_id: profile.id,
         tenant_id: profile.tenant_id,
@@ -617,7 +673,9 @@ export function useDeleteProgram() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "delete", "programs", id);
 
       // Get program data before deletion for audit
@@ -641,7 +699,9 @@ export function useDeleteProgram() {
         action: "delete_program",
         entity_type: "program",
         entity_id: id,
-        description: `Program deleted: ${program?.name || 'Unknown'} (${program?.code || 'Unknown'})`,
+        description: `Program deleted: ${program?.name || "Unknown"} (${
+          program?.code || "Unknown"
+        })`,
         metadata: {
           name: program?.name,
           code: program?.code,
@@ -666,6 +726,8 @@ export function useDeleteProgram() {
 // CLASS SECTIONS
 // ============================================================================
 
+import { ClassSectionWithProgram, CourseWithDetails } from "@/types/database";
+
 export function useClassSections(programId?: string) {
   const { profile } = useAuth();
 
@@ -686,7 +748,7 @@ export function useClassSections(programId?: string) {
       const { data, error } = await query.order("name", { ascending: true });
 
       if (error) throw error;
-      return data;
+      return data as ClassSectionWithProgram[];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -703,7 +765,9 @@ export function useCreateClassSection() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "create", "class_sections");
 
       const { data: result, error } = await supabase
@@ -752,13 +816,21 @@ export function useUpdateClassSection() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<ClassSection> }) => {
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Partial<ClassSection>;
+    }) => {
       if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "update", "class_sections", id);
 
       // Get old values for audit log
@@ -786,7 +858,7 @@ export function useUpdateClassSection() {
         action: "update_class_section",
         entity_type: "class_section",
         entity_id: id,
-        description: `Class section updated: ${oldSection?.name || 'Unknown'}`,
+        description: `Class section updated: ${oldSection?.name || "Unknown"}`,
         old_values: oldSection ? { name: oldSection.name } : undefined,
         new_values: { name: result.name },
         user_id: profile.id,
@@ -818,7 +890,9 @@ export function useDeleteClassSection() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "delete", "class_sections", id);
 
       // Get class section data before deletion for audit
@@ -842,7 +916,9 @@ export function useDeleteClassSection() {
         action: "delete_class_section",
         entity_type: "class_section",
         entity_id: id,
-        description: `Class section deleted: ${classSection?.name || 'Unknown'}`,
+        description: `Class section deleted: ${
+          classSection?.name || "Unknown"
+        }`,
         metadata: {
           name: classSection?.name,
         },
@@ -886,7 +962,7 @@ export function useCourses(programId?: string) {
       const { data, error } = await query.order("name", { ascending: true });
 
       if (error) throw error;
-      return data;
+      return data as CourseWithDetails[];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -903,7 +979,9 @@ export function useCreateCourse() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "create", "courses");
 
       const { data: result, error } = await supabase
@@ -959,7 +1037,9 @@ export function useUpdateCourse() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "update", "courses", id);
 
       // Get old values for audit log
@@ -987,8 +1067,10 @@ export function useUpdateCourse() {
         action: "update_course",
         entity_type: "course",
         entity_id: id,
-        description: `Course updated: ${oldCourse?.name || 'Unknown'}`,
-        old_values: oldCourse ? { name: oldCourse.name, code: oldCourse.code } : undefined,
+        description: `Course updated: ${oldCourse?.name || "Unknown"}`,
+        old_values: oldCourse
+          ? { name: oldCourse.name, code: oldCourse.code }
+          : undefined,
         new_values: { name: result.name, code: result.code },
         user_id: profile.id,
         tenant_id: profile.tenant_id,
@@ -1019,7 +1101,9 @@ export function useDeleteCourse() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "delete", "courses", id);
 
       // Get course data before deletion for audit
@@ -1043,7 +1127,9 @@ export function useDeleteCourse() {
         action: "delete_course",
         entity_type: "course",
         entity_id: id,
-        description: `Course deleted: ${course?.name || 'Unknown'} (${course?.code || 'Unknown'})`,
+        description: `Course deleted: ${course?.name || "Unknown"} (${
+          course?.code || "Unknown"
+        })`,
         metadata: {
           name: course?.name,
           code: course?.code,

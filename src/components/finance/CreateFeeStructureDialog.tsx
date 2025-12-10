@@ -1,6 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { FEE_TYPES } from "@/lib/constants/finance";
 import {
   Dialog,
   DialogContent,
@@ -32,6 +33,7 @@ import { useState } from "react";
 const feeStructureSchema = z.object({
   name: z.string().min(2, "Name is required"),
   amount: z.string().min(1, "Amount is required"),
+  fee_type: z.string().min(1, "Fee type is required"),
   frequency: z.enum(["term", "annual", "monthly", "one-time"]),
   is_active: z.boolean().default(true),
 });
@@ -54,6 +56,7 @@ export function CreateFeeStructureDialog({
     defaultValues: {
       name: "",
       amount: "",
+      fee_type: "tuition",
       frequency: "term",
       is_active: true,
     },
@@ -66,7 +69,10 @@ export function CreateFeeStructureDialog({
       form.reset();
       onOpenChange(false);
     } catch (error: unknown) {
-      toast.error((error instanceof Error ? error.message : String(error)) || "Failed to create fee structure");
+      toast.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          "Failed to create fee structure"
+      );
     } finally {
       setIsLoading(false);
     }
@@ -91,7 +97,10 @@ export function CreateFeeStructureDialog({
                 <FormItem>
                   <FormLabel>Fee Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Tuition Fee, Lab Fee" {...field} />
+                    <Input
+                      placeholder="e.g., Tuition Fee, Lab Fee"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -105,8 +114,41 @@ export function CreateFeeStructureDialog({
                 <FormItem>
                   <FormLabel>Amount</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" placeholder="0.00" {...field} />
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="0.00"
+                      {...field}
+                    />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="fee_type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Fee Type</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {FEE_TYPES.map((type) => (
+                        <SelectItem key={type.value} value={type.value}>
+                          {type.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -118,7 +160,10 @@ export function CreateFeeStructureDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Frequency</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue />

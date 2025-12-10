@@ -1,0 +1,108 @@
+// Edge Function: Send Resume Signup Email
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+interface ResumeEmailRequest {
+  email: string;
+  resume_token: string;
+  signup_step?: string;
+}
+
+serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  try {
+    const body: ResumeEmailRequest = await req.json();
+    const { email, resume_token, signup_step } = body;
+
+    if (!email || !resume_token) {
+      return new Response(
+        JSON.stringify({ error: "Missing required fields" }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const resendApiKey = Deno.env.get("RESEND_API_KEY");
+    const fromEmail = Deno.env.get("FROM_EMAIL") || "noreply@brightpath.edu";
+    const frontendUrl =
+      Deno.env.get("FRONTEND_URL") || "https://app.brightpath.edu";
+
+    const resumeUrl = `${frontendUrl}/resume-signup?token=${resume_token}`;
+
+    const emailHtml = `
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+    .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+    .button { display: inline-block; padding: 12px 24px; background: #2563eb; color: white; text-decoration: none; border-radius: 6px; margin: 20px 0; }
+    .footer { margin-top: 30px; font-size: 12px; color: #666; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Resume Your Signup</h1>
+    <p>You started signing up for BrightPath${
+      signup_step ? ` and reached: ${signup_step}` : ""
+    }.</p>
+    <p>Click the button below to continue where you left off:</p>
+    <a href="${resumeUrl}" class="button">Continue Signup</a>
+    <p>This link will expire in 24 hours.</p>
+    <p>If you didn't start this signup, you can ignore this email.</p>
+    <div class="footer">
+      <p>Powered by BrightPath - School Management Made Simple</p>
+    </div>
+  </div>
+</body>
+</html>
+    `;
+
+    if (!resendApiKey) {
+      console.warn("SIMULATED RESUME EMAIL:", { to: email, resumeUrl });
+      return new Response(JSON.stringify({ success: true, simulation: true }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: email,
+        subject: "Continue Your BrightPath Signup",
+        html: emailHtml,
+      }),
+    });
+
+    const data = await response.json();
+    return new Response(JSON.stringify({ success: response.ok, id: data.id }), {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (error) {
+    console.error("Resume email error:", error);
+    return new Response(
+      JSON.stringify({ error: "Failed to send email", details: error.message }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+});

@@ -96,7 +96,8 @@ export function useEntitlements() {
     subscription,
     planCatalog,
     entitlements: entitlements || [],
-    isLoading: subscriptionLoading || entitlementsLoading,
+    isLoading:
+      (subscriptionLoading || entitlementsLoading) && !!profile?.tenant_id,
     hasFeature,
     getLimit,
     checkAccess,

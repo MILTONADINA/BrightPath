@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Download, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import * as XLSX from "xlsx";
+import { exportToExcel } from "@/lib/excel-utils";
 
 interface CSVExportButtonProps {
   data: Record<string, unknown>[];
@@ -10,7 +10,11 @@ interface CSVExportButtonProps {
   entityType: string;
 }
 
-export function CSVExportButton({ data, filename, entityType }: CSVExportButtonProps) {
+export function CSVExportButton({
+  data,
+  filename,
+  entityType,
+}: CSVExportButtonProps) {
   const [exporting, setExporting] = useState(false);
   const { toast } = useToast();
 
@@ -18,15 +22,7 @@ export function CSVExportButton({ data, filename, entityType }: CSVExportButtonP
     setExporting(true);
 
     try {
-      // Create worksheet
-      const worksheet = XLSX.utils.json_to_sheet(data);
-      
-      // Create workbook
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, entityType);
-      
-      // Generate file
-      XLSX.writeFile(workbook, `${filename}.xlsx`);
+      await exportToExcel(data, filename, entityType);
 
       toast({
         title: "Export Successful",
@@ -35,7 +31,8 @@ export function CSVExportButton({ data, filename, entityType }: CSVExportButtonP
     } catch (error) {
       toast({
         title: "Export Failed",
-        description: error instanceof Error ? error.message : "Failed to export data",
+        description:
+          error instanceof Error ? error.message : "Failed to export data",
         variant: "destructive",
       });
     } finally {
@@ -44,7 +41,11 @@ export function CSVExportButton({ data, filename, entityType }: CSVExportButtonP
   };
 
   return (
-    <Button onClick={handleExport} disabled={exporting || data.length === 0} variant="outline">
+    <Button
+      onClick={handleExport}
+      disabled={exporting || data.length === 0}
+      variant="outline"
+    >
       {exporting ? (
         <>
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />

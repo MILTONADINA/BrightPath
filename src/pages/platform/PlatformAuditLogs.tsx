@@ -6,17 +6,43 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { FileText, Download, Search, Filter, X, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { downloadBlob } from "@/lib/utils/download";
 
 interface AuditLogEntry {
   id: string;
@@ -51,7 +77,8 @@ export default function PlatformAuditLogs() {
     queryFn: async () => {
       let query = supabase
         .from("audit_logs")
-        .select(`
+        .select(
+          `
           id,
           tenant_id,
           user_id,
@@ -65,7 +92,8 @@ export default function PlatformAuditLogs() {
           user_agent,
           created_at,
           tenants:tenant_id(name)
-        `)
+        `
+        )
         .order("created_at", { ascending: false })
         .limit(500);
 
@@ -88,7 +116,9 @@ export default function PlatformAuditLogs() {
         query = query.lte("created_at", filters.dateTo);
       }
       if (filters.search) {
-        query = query.or(`action.ilike.%${filters.search}%,entity_type.ilike.%${filters.search}%`);
+        query = query.or(
+          `action.ilike.%${filters.search}%,entity_type.ilike.%${filters.search}%`
+        );
       }
 
       const { data, error } = await query;
@@ -120,7 +150,9 @@ export default function PlatformAuditLogs() {
         .select("entity_type")
         .not("entity_type", "is", null);
 
-      const types = new Set(data?.map((log) => log.entity_type).filter(Boolean) || []);
+      const types = new Set(
+        data?.map((log) => log.entity_type).filter(Boolean) || []
+      );
       return Array.from(types).sort();
     },
   });
@@ -128,30 +160,36 @@ export default function PlatformAuditLogs() {
   const handleExport = async () => {
     try {
       const csvRows = [
-        ["Timestamp", "Action", "Entity Type", "Entity ID", "User ID", "Tenant ID", "IP Address", "User Agent"].join(","),
+        [
+          "Timestamp",
+          "Action",
+          "Entity Type",
+          "Entity ID",
+          "User ID",
+          "Tenant ID",
+          "IP Address",
+          "User Agent",
+        ].join(","),
       ];
 
       logs?.forEach((log) => {
-        csvRows.push([
-          log.created_at,
-          log.action,
-          log.entity_type || "",
-          log.entity_id || "",
-          log.user_id || "",
-          log.tenant_id || "",
-          log.ip_address || "",
-          log.user_agent || "",
-        ].join(","));
+        csvRows.push(
+          [
+            log.created_at,
+            log.action,
+            log.entity_type || "",
+            log.entity_id || "",
+            log.user_id || "",
+            log.tenant_id || "",
+            log.ip_address || "",
+            log.user_agent || "",
+          ].join(",")
+        );
       });
 
       const csvContent = csvRows.join("\n");
       const blob = new Blob([csvContent], { type: "text/csv" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `audit-logs-${format(new Date(), "yyyy-MM-dd")}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(blob, `audit-logs-${format(new Date(), "yyyy-MM-dd")}.csv`);
 
       toast.success("Audit logs exported successfully");
     } catch (error) {
@@ -183,7 +221,10 @@ export default function PlatformAuditLogs() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setShowFilters(!showFilters)}>
+          <Button
+            variant="outline"
+            onClick={() => setShowFilters(!showFilters)}
+          >
             <Filter className="mr-2 h-4 w-4" />
             Filters
             {hasActiveFilters && (
@@ -204,7 +245,9 @@ export default function PlatformAuditLogs() {
         <Card>
           <CardHeader>
             <CardTitle>Filter Logs</CardTitle>
-            <CardDescription>Narrow down audit logs by various criteria</CardDescription>
+            <CardDescription>
+              Narrow down audit logs by various criteria
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -215,7 +258,9 @@ export default function PlatformAuditLogs() {
                   <Input
                     placeholder="Search actions, entities..."
                     value={filters.search}
-                    onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+                    onChange={(e) =>
+                      setFilters({ ...filters, search: e.target.value })
+                    }
                     className="pl-8"
                   />
                 </div>
@@ -223,7 +268,12 @@ export default function PlatformAuditLogs() {
 
               <div className="space-y-2">
                 <Label>Action</Label>
-                <Select value={filters.action} onValueChange={(value) => setFilters({ ...filters, action: value })}>
+                <Select
+                  value={filters.action}
+                  onValueChange={(value) =>
+                    setFilters({ ...filters, action: value })
+                  }
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="All actions" />
                   </SelectTrigger>
@@ -242,7 +292,9 @@ export default function PlatformAuditLogs() {
                 <Label>Entity Type</Label>
                 <Select
                   value={filters.entity_type}
-                  onValueChange={(value) => setFilters({ ...filters, entity_type: value })}
+                  onValueChange={(value) =>
+                    setFilters({ ...filters, entity_type: value })
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="All types" />
@@ -263,7 +315,9 @@ export default function PlatformAuditLogs() {
                 <Input
                   placeholder="Filter by user ID"
                   value={filters.user_id}
-                  onChange={(e) => setFilters({ ...filters, user_id: e.target.value })}
+                  onChange={(e) =>
+                    setFilters({ ...filters, user_id: e.target.value })
+                  }
                 />
               </div>
 
@@ -272,7 +326,9 @@ export default function PlatformAuditLogs() {
                 <Input
                   placeholder="Filter by tenant ID"
                   value={filters.tenant_id}
-                  onChange={(e) => setFilters({ ...filters, tenant_id: e.target.value })}
+                  onChange={(e) =>
+                    setFilters({ ...filters, tenant_id: e.target.value })
+                  }
                 />
               </div>
 
@@ -281,7 +337,9 @@ export default function PlatformAuditLogs() {
                 <Input
                   type="date"
                   value={filters.dateFrom}
-                  onChange={(e) => setFilters({ ...filters, dateFrom: e.target.value })}
+                  onChange={(e) =>
+                    setFilters({ ...filters, dateFrom: e.target.value })
+                  }
                 />
               </div>
 
@@ -290,7 +348,9 @@ export default function PlatformAuditLogs() {
                 <Input
                   type="date"
                   value={filters.dateTo}
-                  onChange={(e) => setFilters({ ...filters, dateTo: e.target.value })}
+                  onChange={(e) =>
+                    setFilters({ ...filters, dateTo: e.target.value })
+                  }
                 />
               </div>
             </div>
@@ -313,7 +373,9 @@ export default function PlatformAuditLogs() {
             <FileText className="h-5 w-5" />
             Recent Activity ({logs?.length || 0})
           </CardTitle>
-          <CardDescription>Platform-level actions and support access</CardDescription>
+          <CardDescription>
+            Platform-level actions and support access
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -337,15 +399,25 @@ export default function PlatformAuditLogs() {
                 <TableBody>
                   {logs?.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center py-12 text-muted-foreground">
+                      <TableCell
+                        colSpan={7}
+                        className="text-center py-12 text-muted-foreground"
+                      >
                         No audit logs found
                       </TableCell>
                     </TableRow>
                   ) : (
                     logs?.map((log) => (
-                      <TableRow key={log.id} className="cursor-pointer" onClick={() => setSelectedLog(log)}>
+                      <TableRow
+                        key={log.id}
+                        className="cursor-pointer"
+                        onClick={() => setSelectedLog(log)}
+                      >
                         <TableCell className="font-mono text-sm">
-                          {format(new Date(log.created_at), "yyyy-MM-dd HH:mm:ss")}
+                          {format(
+                            new Date(log.created_at),
+                            "yyyy-MM-dd HH:mm:ss"
+                          )}
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">{log.action}</Badge>
@@ -353,18 +425,26 @@ export default function PlatformAuditLogs() {
                         <TableCell>
                           {log.entity_type && (
                             <div>
-                              <div className="font-medium">{log.entity_type}</div>
+                              <div className="font-medium">
+                                {log.entity_type}
+                              </div>
                               {log.entity_id && (
-                                <div className="text-xs text-muted-foreground font-mono">{log.entity_id.slice(0, 8)}...</div>
+                                <div className="text-xs text-muted-foreground font-mono">
+                                  {log.entity_id.slice(0, 8)}...
+                                </div>
                               )}
                             </div>
                           )}
                         </TableCell>
                         <TableCell className="font-mono text-sm">
-                          {log.user_id ? log.user_id.slice(0, 8) + "..." : "System"}
+                          {log.user_id
+                            ? log.user_id.slice(0, 8) + "..."
+                            : "System"}
                         </TableCell>
                         <TableCell className="font-mono text-sm">
-                          {log.tenant_id ? log.tenant_id.slice(0, 8) + "..." : "N/A"}
+                          {log.tenant_id
+                            ? log.tenant_id.slice(0, 8) + "..."
+                            : "N/A"}
                         </TableCell>
                         <TableCell className="font-mono text-xs">
                           {log.ip_address || "N/A"}
@@ -389,71 +469,108 @@ export default function PlatformAuditLogs() {
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Audit Log Details</DialogTitle>
-            <DialogDescription>Complete information about this audit log entry</DialogDescription>
+            <DialogDescription>
+              Complete information about this audit log entry
+            </DialogDescription>
           </DialogHeader>
           {selectedLog && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-xs text-muted-foreground">Timestamp</Label>
-                  <p className="font-mono text-sm">{format(new Date(selectedLog.created_at), "PPpp")}</p>
+                  <Label className="text-xs text-muted-foreground">
+                    Timestamp
+                  </Label>
+                  <p className="font-mono text-sm">
+                    {format(new Date(selectedLog.created_at), "PPpp")}
+                  </p>
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground">Action</Label>
+                  <Label className="text-xs text-muted-foreground">
+                    Action
+                  </Label>
                   <Badge>{selectedLog.action}</Badge>
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground">Entity Type</Label>
+                  <Label className="text-xs text-muted-foreground">
+                    Entity Type
+                  </Label>
                   <p>{selectedLog.entity_type || "N/A"}</p>
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground">Entity ID</Label>
-                  <p className="font-mono text-sm">{selectedLog.entity_id || "N/A"}</p>
+                  <Label className="text-xs text-muted-foreground">
+                    Entity ID
+                  </Label>
+                  <p className="font-mono text-sm">
+                    {selectedLog.entity_id || "N/A"}
+                  </p>
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground">User ID</Label>
-                  <p className="font-mono text-sm">{selectedLog.user_id || "System"}</p>
+                  <Label className="text-xs text-muted-foreground">
+                    User ID
+                  </Label>
+                  <p className="font-mono text-sm">
+                    {selectedLog.user_id || "System"}
+                  </p>
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground">Tenant ID</Label>
-                  <p className="font-mono text-sm">{selectedLog.tenant_id || "N/A"}</p>
+                  <Label className="text-xs text-muted-foreground">
+                    Tenant ID
+                  </Label>
+                  <p className="font-mono text-sm">
+                    {selectedLog.tenant_id || "N/A"}
+                  </p>
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground">IP Address</Label>
-                  <p className="font-mono text-sm">{selectedLog.ip_address || "N/A"}</p>
+                  <Label className="text-xs text-muted-foreground">
+                    IP Address
+                  </Label>
+                  <p className="font-mono text-sm">
+                    {selectedLog.ip_address || "N/A"}
+                  </p>
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground">User Agent</Label>
+                  <Label className="text-xs text-muted-foreground">
+                    User Agent
+                  </Label>
                   <p className="text-sm">{selectedLog.user_agent || "N/A"}</p>
                 </div>
               </div>
 
-              {selectedLog.old_values && Object.keys(selectedLog.old_values).length > 0 && (
-                <div>
-                  <Label className="text-xs text-muted-foreground">Old Values</Label>
-                  <pre className="mt-1 p-3 bg-muted rounded-md text-xs overflow-x-auto">
-                    {JSON.stringify(selectedLog.old_values, null, 2)}
-                  </pre>
-                </div>
-              )}
+              {selectedLog.old_values &&
+                Object.keys(selectedLog.old_values).length > 0 && (
+                  <div>
+                    <Label className="text-xs text-muted-foreground">
+                      Old Values
+                    </Label>
+                    <pre className="mt-1 p-3 bg-muted rounded-md text-xs overflow-x-auto">
+                      {JSON.stringify(selectedLog.old_values, null, 2)}
+                    </pre>
+                  </div>
+                )}
 
-              {selectedLog.new_values && Object.keys(selectedLog.new_values).length > 0 && (
-                <div>
-                  <Label className="text-xs text-muted-foreground">New Values</Label>
-                  <pre className="mt-1 p-3 bg-muted rounded-md text-xs overflow-x-auto">
-                    {JSON.stringify(selectedLog.new_values, null, 2)}
-                  </pre>
-                </div>
-              )}
+              {selectedLog.new_values &&
+                Object.keys(selectedLog.new_values).length > 0 && (
+                  <div>
+                    <Label className="text-xs text-muted-foreground">
+                      New Values
+                    </Label>
+                    <pre className="mt-1 p-3 bg-muted rounded-md text-xs overflow-x-auto">
+                      {JSON.stringify(selectedLog.new_values, null, 2)}
+                    </pre>
+                  </div>
+                )}
 
-              {selectedLog.metadata && Object.keys(selectedLog.metadata).length > 0 && (
-                <div>
-                  <Label className="text-xs text-muted-foreground">Metadata</Label>
-                  <pre className="mt-1 p-3 bg-muted rounded-md text-xs overflow-x-auto">
-                    {JSON.stringify(selectedLog.metadata, null, 2)}
-                  </pre>
-                </div>
-              )}
+              {selectedLog.metadata &&
+                Object.keys(selectedLog.metadata).length > 0 && (
+                  <div>
+                    <Label className="text-xs text-muted-foreground">
+                      Metadata
+                    </Label>
+                    <pre className="mt-1 p-3 bg-muted rounded-md text-xs overflow-x-auto">
+                      {JSON.stringify(selectedLog.metadata, null, 2)}
+                    </pre>
+                  </div>
+                )}
             </div>
           )}
         </DialogContent>

@@ -42,14 +42,21 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
             logUnauthorizedAccess(user.id, path, "access");
           } catch (error) {
             // Silently handle logging errors
-            import("@/lib/production-logger").then(({ prodConsole }) => {
-              prodConsole.error('[RBACRoute] Failed to log unauthorized access:', error);
-            }).catch(() => {});
+            import("@/lib/production-logger")
+              .then(({ prodConsole }) => {
+                prodConsole.error(
+                  "[RBACRoute] Failed to log unauthorized access:",
+                  error
+                );
+              })
+              .catch(() =>
+                console.error("[RBACRoute] Logger import failed, error:", error)
+              );
           }
         }
 
         // First redirect in session is silent, subsequent ones show toast
-        if (hasShownToastThisSession && (now - lastToastTime > TOAST_COOLDOWN)) {
+        if (hasShownToastThisSession && now - lastToastTime > TOAST_COOLDOWN) {
           // Show toast for subsequent violations
           lastToastTime = now;
           try {
@@ -69,16 +76,26 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
           navigate(homeRoute, { replace: true });
         } catch (error) {
           // Silently handle navigation errors to prevent console errors
-          import("@/lib/production-logger").then(({ prodConsole }) => {
-            prodConsole.error('[RBACRoute] Navigation error:', error);
-          }).catch(() => {});
+          import("@/lib/production-logger")
+            .then(({ prodConsole }) => {
+              prodConsole.error("[RBACRoute] Navigation error:", error);
+            })
+            .catch(() =>
+              console.error("[RBACRoute] Logger import failed, error:", error)
+            );
         }
       }
     }
   }, [isLoading, user, path, canAccessRoute, getHomeRoute, navigate]);
 
   if (isLoading) {
-    return <LoadingSpinner size="lg" text="Checking permissions..." className="min-h-screen" />;
+    return (
+      <LoadingSpinner
+        size="lg"
+        text="Checking permissions..."
+        className="min-h-screen"
+      />
+    );
   }
 
   if (!user) {

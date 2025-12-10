@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import type { MessageApprovalWithDetails } from "@/types/communication";
 import {
   Dialog,
   DialogContent,
@@ -12,29 +13,23 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { useMessageApprovals, useApproveMessage } from "@/hooks/useCommunicationPermissions";
+import {
+  useMessageApprovals,
+  useApproveMessage,
+} from "@/hooks/useCommunicationPermissions";
 import { CheckCircle, XCircle, Clock, User } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useState } from "react";
-
-interface MessageApproval {
-  id: string;
-  status: string;
-  created_at: string;
-  recipient_count: number;
-  message_preview: string;
-  requested_by_profile?: {
-    full_name: string;
-  };
-}
 
 export function MessageApprovalCard() {
   const { data: approvals, isLoading } = useMessageApprovals();
   const approveMutation = useApproveMessage();
   const [rejectionReason, setRejectionReason] = useState("");
-  const [selectedApproval, setSelectedApproval] = useState<MessageApproval | null>(null);
+  const [selectedApproval, setSelectedApproval] =
+    useState<MessageApprovalWithDetails | null>(null);
 
-  const pendingApprovals = (approvals?.filter((a: unknown) => a.status === "pending") || []) as MessageApproval[];
+  const pendingApprovals = (approvals?.filter((a) => a.status === "pending") ||
+    []) as MessageApprovalWithDetails[];
 
   const handleApprove = async (approvalId: string) => {
     await approveMutation.mutateAsync({
@@ -85,7 +80,7 @@ export function MessageApprovalCard() {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {pendingApprovals.map((approval: MessageApproval) => (
+        {pendingApprovals.map((approval) => (
           <div key={approval.id} className="border rounded-lg p-4 space-y-3">
             <div className="flex items-start justify-between">
               <div className="space-y-1">
@@ -96,7 +91,9 @@ export function MessageApprovalCard() {
                   </p>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {formatDistanceToNow(new Date(approval.created_at), { addSuffix: true })}
+                  {formatDistanceToNow(new Date(approval.created_at), {
+                    addSuffix: true,
+                  })}
                 </p>
               </div>
               <Badge variant="outline">
@@ -147,7 +144,10 @@ export function MessageApprovalCard() {
                     />
                   </div>
                   <DialogFooter>
-                    <Button variant="outline" onClick={() => setSelectedApproval(null)}>
+                    <Button
+                      variant="outline"
+                      onClick={() => setSelectedApproval(null)}
+                    >
                       Cancel
                     </Button>
                     <Button

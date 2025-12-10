@@ -37,7 +37,9 @@ class ErrorReporter {
     try {
       // Initialize Sentry if available and in production
       if (this.isProduction && import.meta.env.VITE_SENTRY_DSN) {
-        const { init, setUser, setTag, addBreadcrumb } = await import("@sentry/browser");
+        const { init, setUser, setTag, addBreadcrumb } = await import(
+          "@sentry/browser"
+        );
 
         init({
           dsn: import.meta.env.VITE_SENTRY_DSN,
@@ -77,7 +79,9 @@ class ErrorReporter {
 
       // Report to external service if available
       if (this.sentryEnabled && this.isProduction) {
-        const { captureException, setContext, setLevel } = await import("@sentry/browser");
+        const { captureException, setContext, setLevel } = await import(
+          "@sentry/browser"
+        );
 
         if (context) {
           setContext("error_context", {
@@ -104,7 +108,6 @@ class ErrorReporter {
 
       // Log to database for audit trail
       await this.logErrorToDatabase(error, context);
-
     } catch (reportingError) {
       // Never let error reporting break the app
       prodConsole.error("Failed to report error:", reportingError);
@@ -129,15 +132,21 @@ class ErrorReporter {
 
       // Log performance metrics locally in development
       if (import.meta.env.DEV) {
-        prodConsole.log(`Performance: ${metric.name} = ${metric.value}${metric.unit}`, metric.tags);
+        prodConsole.log(
+          `Performance: ${metric.name} = ${metric.value}${metric.unit}`,
+          metric.tags
+        );
       }
-
     } catch (error) {
       prodConsole.error("Failed to report performance metric:", error);
     }
   }
 
-  async setUserContext(userId: string, tenantId?: string, schoolId?: string): Promise<void> {
+  async setUserContext(
+    userId: string,
+    tenantId?: string,
+    schoolId?: string
+  ): Promise<void> {
     try {
       if (this.sentryEnabled) {
         const { setUser, setTag } = await import("@sentry/browser");
@@ -156,26 +165,34 @@ class ErrorReporter {
     }
   }
 
-  private async logErrorToDatabase(error: Error, context?: ErrorContext): Promise<void> {
+  private async logErrorToDatabase(
+    error: Error,
+    context?: ErrorContext
+  ): Promise<void> {
     try {
       const { supabase } = await import("@/integrations/supabase/client");
 
-      await supabase
-        .from("error_logs")
-        .insert({
-          tenant_id: context?.tenantId,
-          user_id: context?.userId,
-          error_type: error.name || "Error",
+      // Only use columns that exist in the error_logs table:
+      // error_type, message, stack_trace, tenant_id, user_id, metadata
+      await supabase.from("error_logs").insert({
+        tenant_id: context?.tenantId || null,
+        user_id: context?.userId || null,
+        error_type: error.name || "Error",
+        message: error.message,
+        stack_trace: error.stack || null,
+        metadata: {
           severity: context?.severity || "medium",
-          message: error.message,
-          stack_trace: error.stack,
-          context: {
-            url: context?.url || window.location.href,
-            userAgent: context?.userAgent || navigator.userAgent,
-            timestamp: context?.timestamp || new Date().toISOString(),
-            ...context?.extra,
-          },
-        });
+          url:
+            context?.url ||
+            (typeof window !== "undefined" ? window.location.href : null),
+          userAgent:
+            context?.userAgent ||
+            (typeof navigator !== "undefined" ? navigator.userAgent : null),
+          timestamp: context?.timestamp || new Date().toISOString(),
+          tags: context?.tags,
+          ...context?.extra,
+        },
+      });
     } catch (dbError) {
       // Silently fail if database logging fails
       prodConsole.error("Failed to log error to database:", dbError);
@@ -192,8 +209,11 @@ errorReporter.initialize();
 // Global error handlers
 export function setupGlobalErrorReporting(): void {
   // Unhandled promise rejections
-  window.addEventListener('unhandledrejection', (event) => {
-    const error = event.reason instanceof Error ? event.reason : new Error(String(event.reason));
+  window.addEventListener("unhandledrejection", (event) => {
+    const error =
+      event.reason instanceof Error
+        ? event.reason
+        : new Error(String(event.reason));
     errorReporter.reportError(error, {
       severity: "high",
       tags: { source: "unhandledrejection" },
@@ -202,7 +222,7 @@ export function setupGlobalErrorReporting(): void {
   });
 
   // Global errors
-  window.addEventListener('error', (event) => {
+  window.addEventListener("error", (event) => {
     const error = event.error || new Error(event.message);
     errorReporter.reportError(error, {
       severity: "medium",
@@ -216,11 +236,11 @@ export function setupGlobalErrorReporting(): void {
   });
 
   // Performance observer for monitoring
-  if ('PerformanceObserver' in window) {
+  if ("PerformanceObserver" in window) {
     try {
       const observer = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
-          if (entry.entryType === 'navigation') {
+          if (entry.entryType === "navigation") {
             const navEntry = entry as PerformanceNavigationTiming;
             errorReporter.reportPerformanceMetric({
               name: "page_load_time",
@@ -232,7 +252,7 @@ export function setupGlobalErrorReporting(): void {
         }
       });
 
-      observer.observe({ entryTypes: ['navigation'] });
+      observer.observe({ entryTypes: ["navigation"] });
     } catch (error) {
       prodConsole.error("Failed to setup performance observer:", error);
     }
@@ -240,7 +260,10 @@ export function setupGlobalErrorReporting(): void {
 }
 
 // Utility functions for manual error reporting
-export async function reportError(error: Error, context?: Partial<ErrorContext>): Promise<void> {
+export async function reportError(
+  error: Error,
+  context?: Partial<ErrorContext>
+): Promise<void> {
   await errorReporter.reportError(error, {
     severity: "medium",
     timestamp: new Date().toISOString(),
@@ -248,7 +271,10 @@ export async function reportError(error: Error, context?: Partial<ErrorContext>)
   });
 }
 
-export async function reportCriticalError(error: Error, context?: Partial<ErrorContext>): Promise<void> {
+export async function reportCriticalError(
+  error: Error,
+  context?: Partial<ErrorContext>
+): Promise<void> {
   await errorReporter.reportError(error, {
     severity: "critical",
     timestamp: new Date().toISOString(),
@@ -256,7 +282,11 @@ export async function reportCriticalError(error: Error, context?: Partial<ErrorC
   });
 }
 
-export async function reportPerformanceIssue(name: string, value: number, threshold: number): Promise<void> {
+export async function reportPerformanceIssue(
+  name: string,
+  value: number,
+  threshold: number
+): Promise<void> {
   if (value > threshold) {
     await errorReporter.reportPerformanceMetric({
       name,

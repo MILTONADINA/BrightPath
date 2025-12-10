@@ -6,7 +6,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/shared/DataTable";
@@ -52,7 +58,9 @@ export default function OwnerDashboard() {
   const { profile, user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
-  const [selectedSchool, setSelectedSchool] = useState<SchoolWithStats | null>(null);
+  const [selectedSchool, setSelectedSchool] = useState<SchoolWithStats | null>(
+    null
+  );
 
   // Get organization ID for owner
   const { data: organizationData } = useQuery({
@@ -88,7 +96,7 @@ export default function OwnerDashboard() {
 
       if (!schools) return { totalSchools: 0, totalStudents: 0, totalStaff: 0 };
 
-      const schoolIds = schools.map(s => s.id);
+      const schoolIds = schools.map((s) => s.id);
 
       // Get total students across all schools
       const { count: totalStudents } = await supabase
@@ -122,14 +130,16 @@ export default function OwnerDashboard() {
       // Get tenant for this organization
       const { data: tenant } = await supabase
         .from("tenants")
-        .select(`
+        .select(
+          `
           id,
           tenant_subscription(
             status,
             current_period_end,
             plan_catalog(display_name)
           )
-        `)
+        `
+        )
         .eq("organization_id", organizationId)
         .maybeSingle();
 
@@ -146,21 +156,25 @@ export default function OwnerDashboard() {
 
       let query = supabase
         .from("schools")
-        .select(`
+        .select(
+          `
           id,
           name,
           location,
           school_type,
           status,
           created_at
-        `)
+        `
+        )
         .eq("organization_id", organizationId);
 
       if (searchQuery) {
         query = query.ilike("name", `%${searchQuery}%`);
       }
 
-      const { data: schools } = await query.order("created_at", { ascending: false });
+      const { data: schools } = await query.order("created_at", {
+        ascending: false,
+      });
 
       if (!schools) return [];
 
@@ -239,8 +253,16 @@ export default function OwnerDashboard() {
             .eq("school_id", school.id)
             .in("status", ["paid", "pending", "overdue"]);
 
-          const total = invoices?.reduce((sum, inv) => sum + (Number(inv.total_amount) || 0), 0) || 0;
-          const paid = invoices?.reduce((sum, inv) => sum + (Number(inv.paid_amount) || 0), 0) || 0;
+          const total =
+            invoices?.reduce(
+              (sum, inv) => sum + (Number(inv.total_amount) || 0),
+              0
+            ) || 0;
+          const paid =
+            invoices?.reduce(
+              (sum, inv) => sum + (Number(inv.paid_amount) || 0),
+              0
+            ) || 0;
           const rate = total > 0 ? (paid / total) * 100 : 0;
 
           return {
@@ -277,7 +299,9 @@ export default function OwnerDashboard() {
       cell: ({ row }: { row: { original: SchoolWithStats } }) => (
         <div>
           <p className="font-medium">{row.original.name}</p>
-          <p className="text-xs text-muted-foreground">{row.original.location || "No location"}</p>
+          <p className="text-xs text-muted-foreground">
+            {row.original.location || "No location"}
+          </p>
         </div>
       ),
     },
@@ -298,9 +322,19 @@ export default function OwnerDashboard() {
               try {
                 navigate(`/owner/assign-principals?school=${row.original.id}`);
               } catch (error) {
-                import("@/lib/production-logger").then(({ prodConsole }) => {
-                  prodConsole.error('[OwnerDashboard] Navigation error:', error);
-                }).catch(() => {});
+                import("@/lib/production-logger")
+                  .then(({ prodConsole }) => {
+                    prodConsole.error(
+                      "[OwnerDashboard] Navigation error:",
+                      error
+                    );
+                  })
+                  .catch(() =>
+                    console.error(
+                      "[OwnerDashboard] Logger import failed, navigation error:",
+                      error
+                    )
+                  );
               }
             }}
           >
@@ -329,7 +363,13 @@ export default function OwnerDashboard() {
         const status = row.original.status;
         return (
           <Badge
-            variant={status === "active" ? "default" : status === "suspended" ? "destructive" : "secondary"}
+            variant={
+              status === "active"
+                ? "default"
+                : status === "suspended"
+                ? "destructive"
+                : "secondary"
+            }
           >
             {status === "active" ? (
               <>
@@ -360,9 +400,19 @@ export default function OwnerDashboard() {
               try {
                 navigate(`/owner/schools/${row.original.id}`);
               } catch (error) {
-                import("@/lib/production-logger").then(({ prodConsole }) => {
-                  prodConsole.error('[OwnerDashboard] Navigation error:', error);
-                }).catch(() => {});
+                import("@/lib/production-logger")
+                  .then(({ prodConsole }) => {
+                    prodConsole.error(
+                      "[OwnerDashboard] Navigation error:",
+                      error
+                    );
+                  })
+                  .catch(() =>
+                    console.error(
+                      "[OwnerDashboard] Logger import failed, navigation error:",
+                      error
+                    )
+                  );
               }
             }}
           >
@@ -391,10 +441,10 @@ export default function OwnerDashboard() {
               }}
               className="text-success hover:text-success"
             >
-            <CheckCircle className="h-4 w-4 mr-1" />
-            Reactivate
-          </Button>
-        )}
+              <CheckCircle className="h-4 w-4 mr-1" />
+              Reactivate
+            </Button>
+          )}
         </div>
       ),
     },
@@ -404,7 +454,9 @@ export default function OwnerDashboard() {
     <div className="space-y-6">
       <PageHeader
         title="Network Dashboard"
-        description={`Managing ${networkStats?.totalSchools || 0} schools across your network`}
+        description={`Managing ${
+          networkStats?.totalSchools || 0
+        } schools across your network`}
       />
 
       {/* Organization Overview Card */}
@@ -419,24 +471,34 @@ export default function OwnerDashboard() {
           <div className="grid gap-4 md:grid-cols-4">
             <div>
               <p className="text-sm text-muted-foreground">Total Schools</p>
-              <p className="text-2xl font-bold">{networkStats?.totalSchools || 0}</p>
+              <p className="text-2xl font-bold">
+                {networkStats?.totalSchools || 0}
+              </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Total Students</p>
-              <p className="text-2xl font-bold">{networkStats?.totalStudents || 0}</p>
+              <p className="text-2xl font-bold">
+                {networkStats?.totalStudents || 0}
+              </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Total Staff</p>
-              <p className="text-2xl font-bold">{networkStats?.totalStaff || 0}</p>
+              <p className="text-2xl font-bold">
+                {networkStats?.totalStaff || 0}
+              </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Subscription</p>
               <Badge variant="outline" className="mt-1">
-                {subscription?.tenant_subscription?.plan_catalog?.display_name || "Not configured"}
+                {subscription?.tenant_subscription?.plan_catalog
+                  ?.display_name || "Not configured"}
               </Badge>
               {subscription?.tenant_subscription?.current_period_end && (
                 <p className="text-xs text-muted-foreground mt-1">
-                  Renews: {new Date(subscription.tenant_subscription.current_period_end).toLocaleDateString()}
+                  Renews:{" "}
+                  {new Date(
+                    subscription.tenant_subscription.current_period_end
+                  ).toLocaleDateString()}
                 </p>
               )}
             </div>
@@ -449,19 +511,30 @@ export default function OwnerDashboard() {
         <Card>
           <CardHeader>
             <CardTitle>Network-Wide Metrics</CardTitle>
-            <CardDescription>Aggregated analytics across all schools</CardDescription>
+            <CardDescription>
+              Aggregated analytics across all schools
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <p className="text-sm text-muted-foreground mb-2">Recent Enrollments (Last 3 Months)</p>
-                <p className="text-2xl font-bold">{networkMetrics.recentEnrollments}</p>
+                <p className="text-sm text-muted-foreground mb-2">
+                  Recent Enrollments (Last 3 Months)
+                </p>
+                <p className="text-2xl font-bold">
+                  {networkMetrics.recentEnrollments}
+                </p>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground mb-2">Fee Collection Rates</p>
+                <p className="text-sm text-muted-foreground mb-2">
+                  Fee Collection Rates
+                </p>
                 <div className="space-y-2">
                   {networkMetrics.collectionRates.slice(0, 3).map((rate) => (
-                    <div key={rate.schoolId} className="flex items-center justify-between">
+                    <div
+                      key={rate.schoolId}
+                      className="flex items-center justify-between"
+                    >
                       <span className="text-sm">{rate.schoolName}</span>
                       <Badge variant="outline">{rate.rate}%</Badge>
                     </div>
@@ -476,9 +549,19 @@ export default function OwnerDashboard() {
                 try {
                   navigate("/owner/analytics");
                 } catch (error) {
-                  import("@/lib/production-logger").then(({ prodConsole }) => {
-                    prodConsole.error('[OwnerDashboard] Navigation error:', error);
-                  }).catch(() => {});
+                  import("@/lib/production-logger")
+                    .then(({ prodConsole }) => {
+                      prodConsole.error(
+                        "[OwnerDashboard] Navigation error:",
+                        error
+                      );
+                    })
+                    .catch(() =>
+                      console.error(
+                        "[OwnerDashboard] Logger import failed, navigation error:",
+                        error
+                      )
+                    );
                 }
               }}
             >
@@ -496,15 +579,27 @@ export default function OwnerDashboard() {
               <CardTitle>Schools</CardTitle>
               <CardDescription>Manage schools in your network</CardDescription>
             </div>
-            <Button onClick={() => {
-              try {
-                navigate("/owner/schools?action=add");
-              } catch (error) {
-                import("@/lib/production-logger").then(({ prodConsole }) => {
-                  prodConsole.error('[OwnerDashboard] Navigation error:', error);
-                }).catch(() => {});
-              }
-            }}>
+            <Button
+              onClick={() => {
+                try {
+                  navigate("/owner/schools?action=add");
+                } catch (error) {
+                  import("@/lib/production-logger")
+                    .then(({ prodConsole }) => {
+                      prodConsole.error(
+                        "[OwnerDashboard] Navigation error:",
+                        error
+                      );
+                    })
+                    .catch(() =>
+                      console.error(
+                        "[OwnerDashboard] Logger import failed, navigation error:",
+                        error
+                      )
+                    );
+                }
+              }}
+            >
               <Plus className="h-4 w-4 mr-2" />
               Add New School
             </Button>
@@ -540,9 +635,19 @@ export default function OwnerDashboard() {
                   try {
                     navigate("/owner/schools?action=add");
                   } catch (error) {
-                    import("@/lib/production-logger").then(({ prodConsole }) => {
-                      prodConsole.error('[OwnerDashboard] Navigation error:', error);
-                    }).catch(() => {});
+                    import("@/lib/production-logger")
+                      .then(({ prodConsole }) => {
+                        prodConsole.error(
+                          "[OwnerDashboard] Navigation error:",
+                          error
+                        );
+                      })
+                      .catch(() =>
+                        console.error(
+                          "[OwnerDashboard] Logger import failed, navigation error:",
+                          error
+                        )
+                      );
                   }
                 }}
               >
@@ -569,9 +674,19 @@ export default function OwnerDashboard() {
                 try {
                   navigate("/owner/schools?action=add");
                 } catch (error) {
-                  import("@/lib/production-logger").then(({ prodConsole }) => {
-                    prodConsole.error('[OwnerDashboard] Navigation error:', error);
-                  }).catch(() => {});
+                  import("@/lib/production-logger")
+                    .then(({ prodConsole }) => {
+                      prodConsole.error(
+                        "[OwnerDashboard] Navigation error:",
+                        error
+                      );
+                    })
+                    .catch(() =>
+                      console.error(
+                        "[OwnerDashboard] Logger import failed, navigation error:",
+                        error
+                      )
+                    );
                 }
               }}
             >
@@ -585,9 +700,19 @@ export default function OwnerDashboard() {
                 try {
                   navigate("/owner/assign-principals");
                 } catch (error) {
-                  import("@/lib/production-logger").then(({ prodConsole }) => {
-                    prodConsole.error('[OwnerDashboard] Navigation error:', error);
-                  }).catch(() => {});
+                  import("@/lib/production-logger")
+                    .then(({ prodConsole }) => {
+                      prodConsole.error(
+                        "[OwnerDashboard] Navigation error:",
+                        error
+                      );
+                    })
+                    .catch(() =>
+                      console.error(
+                        "[OwnerDashboard] Logger import failed, navigation error:",
+                        error
+                      )
+                    );
                 }
               }}
             >
@@ -601,9 +726,19 @@ export default function OwnerDashboard() {
                 try {
                   navigate("/owner/analytics");
                 } catch (error) {
-                  import("@/lib/production-logger").then(({ prodConsole }) => {
-                    prodConsole.error('[OwnerDashboard] Navigation error:', error);
-                  }).catch(() => {});
+                  import("@/lib/production-logger")
+                    .then(({ prodConsole }) => {
+                      prodConsole.error(
+                        "[OwnerDashboard] Navigation error:",
+                        error
+                      );
+                    })
+                    .catch(() =>
+                      console.error(
+                        "[OwnerDashboard] Logger import failed, navigation error:",
+                        error
+                      )
+                    );
                 }
               }}
             >
@@ -617,9 +752,19 @@ export default function OwnerDashboard() {
                 try {
                   navigate("/owner/billing");
                 } catch (error) {
-                  import("@/lib/production-logger").then(({ prodConsole }) => {
-                    prodConsole.error('[OwnerDashboard] Navigation error:', error);
-                  }).catch(() => {});
+                  import("@/lib/production-logger")
+                    .then(({ prodConsole }) => {
+                      prodConsole.error(
+                        "[OwnerDashboard] Navigation error:",
+                        error
+                      );
+                    })
+                    .catch(() =>
+                      console.error(
+                        "[OwnerDashboard] Logger import failed, navigation error:",
+                        error
+                      )
+                    );
                 }
               }}
             >

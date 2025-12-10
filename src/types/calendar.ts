@@ -29,9 +29,12 @@ export interface CalendarEvent {
 export interface EventAttendee {
   id: string;
   event_id: string;
-  user_id: string;
+  user_id?: string;
   status: "accepted" | "declined" | "tentative" | "pending";
+  attendee_type?: "all_staff" | "department" | "role" | "class";
+  department_id?: string;
+  class_section_id?: string;
+  role?: string;
   created_at: string;
   updated_at: string;
 }
-

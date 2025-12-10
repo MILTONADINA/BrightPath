@@ -94,7 +94,9 @@ const DEFAULT_CONFIG: TenantConfig = {
 export function useTenantConfig() {
   // Get tenant_id from current user's profile
   const getTenantId = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) return null;
 
     const { data } = await supabase
@@ -133,65 +135,70 @@ export function useTenantConfig() {
       }
 
       // Merge with defaults to ensure all fields present
-      const cfg = data.config as Record<string, unknown>;
+      const tenantConfig = data.config as Record<string, unknown>;
       return {
-        currency: { ...DEFAULT_CONFIG.currency, ...cfg.currency },
-        phone: { ...DEFAULT_CONFIG.phone, ...cfg.phone },
-        locale: { ...DEFAULT_CONFIG.locale, ...cfg.locale },
-        grading: { ...DEFAULT_CONFIG.grading, ...cfg.grading },
+        currency: { ...DEFAULT_CONFIG.currency, ...tenantConfig.currency },
+        phone: { ...DEFAULT_CONFIG.phone, ...tenantConfig.phone },
+        locale: { ...DEFAULT_CONFIG.locale, ...tenantConfig.locale },
+        grading: { ...DEFAULT_CONFIG.grading, ...tenantConfig.grading },
       };
     },
     staleTime: 1000 * 60 * 60, // 1 hour
   });
 
   const formatCurrency = (amount: number, showSymbol = true): string => {
-    const cfg = config?.currency || DEFAULT_CONFIG.currency;
+    const currencyConfig = config?.currency || DEFAULT_CONFIG.currency;
     const formatted = amount.toLocaleString(undefined, {
-      minimumFractionDigits: cfg.decimals,
-      maximumFractionDigits: cfg.decimals,
+      minimumFractionDigits: currencyConfig.decimals,
+      maximumFractionDigits: currencyConfig.decimals,
     });
 
     if (!showSymbol) {
       return formatted;
     }
 
-    return cfg.position === "before"
-      ? `${cfg.symbol} ${formatted}`
-      : `${formatted} ${cfg.symbol}`;
+    return currencyConfig.position === "before"
+      ? `${currencyConfig.symbol} ${formatted}`
+      : `${formatted} ${currencyConfig.symbol}`;
   };
 
   const formatPhone = (phone: string): string => {
-    const cfg = config?.phone || DEFAULT_CONFIG.phone;
+    const phoneConfig = config?.phone || DEFAULT_CONFIG.phone;
 
     // Remove all non-digit characters
-    const digits = phone.replace(/\D/g, '');
+    const digits = phone.replace(/\D/g, "");
 
     // If starts with country code, use as-is
-    if (digits.startsWith(cfg.dial_code.replace('+', ''))) {
-      return `${cfg.dial_code} ${digits.slice(cfg.dial_code.length - 1).replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3')}`;
+    if (digits.startsWith(phoneConfig.dial_code.replace("+", ""))) {
+      return `${phoneConfig.dial_code} ${digits
+        .slice(phoneConfig.dial_code.length - 1)
+        .replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3")}`;
     }
 
     // Otherwise, add dial code
-    return `${cfg.dial_code} ${digits.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3')}`;
+    return `${phoneConfig.dial_code} ${digits.replace(
+      /(\d{3})(\d{3})(\d{3})/,
+      "$1 $2 $3"
+    )}`;
   };
 
   const validatePhone = (phone: string): boolean => {
-    const cfg = config?.phone || DEFAULT_CONFIG.phone;
-    const regex = new RegExp(cfg.validation_regex);
+    const phoneConfig = config?.phone || DEFAULT_CONFIG.phone;
+    const regex = new RegExp(phoneConfig.validation_regex);
     return regex.test(phone);
   };
 
   const getGradeLabel = (score: number): string => {
-    const cfg = config?.grading || DEFAULT_CONFIG.grading;
-    const grade = cfg.grade_labels.find(
+    const gradingConfig = config?.grading || DEFAULT_CONFIG.grading;
+    const grade = gradingConfig.grade_labels.find(
       (g) => score >= g.min && score <= g.max
     );
     return grade?.label || "N/A";
   };
 
   const isPassingGrade = (score: number): boolean => {
-    const cfg = config?.grading || DEFAULT_CONFIG.grading;
-    return score >= cfg.passing_grade;
+    const gradingConfig = config?.grading || DEFAULT_CONFIG.grading;
+    return score >= gradingConfig.passing_grade;
   };
 
   return {

@@ -6,13 +6,23 @@ import { Label } from "@/components/ui/label";
 
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { User, Save, Camera } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { AFRICAN_CURRENCIES, AFRICAN_TIMEZONES, AFRICAN_LANGUAGES } from "@/lib/constants/african-countries";
+import {
+  AFRICAN_CURRENCIES,
+  AFRICAN_TIMEZONES,
+  AFRICAN_LANGUAGES,
+} from "@/lib/constants/countries";
 
 export function UserSettings() {
   const { user, profile } = useAuth();
@@ -21,19 +31,19 @@ export function UserSettings() {
     fullName: profile?.full_name || "",
     email: profile?.email || "",
     phone: profile?.phone || "",
-    
+
     // Preferences
     language: "English",
     timezone: "Africa/Nairobi",
     dateFormat: "DD/MM/YYYY",
     currency: "KES",
-    
+
     // Notifications
     emailNotifications: true,
     smsNotifications: true,
     pushNotifications: true,
     marketingEmails: false,
-    
+
     // Privacy
     profileVisibility: "school",
     dataSharing: false,
@@ -48,19 +58,19 @@ export function UserSettings() {
 
     try {
       const { error } = await supabase
-        .from('profiles')
+        .from("profiles")
         .update({
           full_name: settings.fullName,
           phone: settings.phone,
         })
-        .eq('id', user.id);
+        .eq("id", user.id);
 
       if (error) throw error;
-      
+
       toast.success("User settings saved successfully");
     } catch (error) {
-      import('@/lib/production-logger').then(({ prodConsole }) => {
-        prodConsole.error('Failed to save user settings:', error);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error("Failed to save user settings:", error);
       });
       toast.error("Failed to save settings");
     }
@@ -82,7 +92,11 @@ export function UserSettings() {
               <User className="h-8 w-8 sm:h-7 sm:w-7 md:h-10 md:w-10 text-primary" />
             </div>
             <div className="text-center sm:text-left">
-              <Button variant="outline" size="sm" className="h-9 sm:h-8 md:h-10 min-h-[44px] sm:min-h-[40px] touch-manipulation">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-9 sm:h-8 md:h-10 min-h-[44px] sm:min-h-[40px] touch-manipulation"
+              >
                 <Camera className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
                 Change Photo
               </Button>
@@ -91,36 +105,51 @@ export function UserSettings() {
               </p>
             </div>
           </div>
-          
+
           <div className="grid gap-4 sm:gap-3 sm:grid-cols-2">
             <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="fullName" className="text-sm sm:text-xs md:text-sm">Full Name</Label>
+              <Label
+                htmlFor="fullName"
+                className="text-sm sm:text-xs md:text-sm"
+              >
+                Full Name
+              </Label>
               <Input
                 id="fullName"
                 value={settings.fullName}
-                onChange={(e) => setSettings({ ...settings, fullName: e.target.value })}
+                onChange={(e) =>
+                  setSettings({ ...settings, fullName: e.target.value })
+                }
                 className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
               />
             </div>
             <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="email" className="text-sm sm:text-xs md:text-sm">Email</Label>
+              <Label htmlFor="email" className="text-sm sm:text-xs md:text-sm">
+                Email
+              </Label>
               <Input
                 id="email"
                 type="email"
                 value={settings.email}
-                onChange={(e) => setSettings({ ...settings, email: e.target.value })}
+                onChange={(e) =>
+                  setSettings({ ...settings, email: e.target.value })
+                }
                 className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
               />
             </div>
           </div>
-          
+
           <div className="grid gap-4 sm:gap-3 md:grid-cols-2">
             <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="phone" className="text-sm sm:text-xs md:text-sm">Phone</Label>
+              <Label htmlFor="phone" className="text-sm sm:text-xs md:text-sm">
+                Phone
+              </Label>
               <Input
                 id="phone"
                 value={settings.phone}
-                onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
+                onChange={(e) =>
+                  setSettings({ ...settings, phone: e.target.value })
+                }
                 className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
               />
             </div>
@@ -131,15 +160,21 @@ export function UserSettings() {
       {/* Preferences */}
       <Card>
         <CardHeader className="p-4 sm:p-5 md:p-6">
-          <CardTitle className="text-lg sm:text-base md:text-xl">Preferences</CardTitle>
+          <CardTitle className="text-lg sm:text-base md:text-xl">
+            Preferences
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="language" className="text-sm md:text-base">Language</Label>
+              <Label htmlFor="language" className="text-sm md:text-base">
+                Language
+              </Label>
               <Select
                 value={settings.language}
-                onValueChange={(value) => setSettings({ ...settings, language: value })}
+                onValueChange={(value) =>
+                  setSettings({ ...settings, language: value })
+                }
               >
                 <SelectTrigger id="language" className="h-10 md:h-11">
                   <SelectValue placeholder="Select language" />
@@ -156,10 +191,14 @@ export function UserSettings() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="timezone" className="text-sm md:text-base">Timezone</Label>
+              <Label htmlFor="timezone" className="text-sm md:text-base">
+                Timezone
+              </Label>
               <Select
                 value={settings.timezone}
-                onValueChange={(value) => setSettings({ ...settings, timezone: value })}
+                onValueChange={(value) =>
+                  setSettings({ ...settings, timezone: value })
+                }
               >
                 <SelectTrigger id="timezone" className="h-10 md:h-11">
                   <SelectValue placeholder="Select timezone" />
@@ -176,13 +215,15 @@ export function UserSettings() {
               </Select>
             </div>
           </div>
-          
+
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="dateFormat">Date Format</Label>
               <Select
                 value={settings.dateFormat}
-                onValueChange={(value) => setSettings({ ...settings, dateFormat: value })}
+                onValueChange={(value) =>
+                  setSettings({ ...settings, dateFormat: value })
+                }
               >
                 <SelectTrigger id="dateFormat">
                   <SelectValue placeholder="Select date format" />
@@ -196,10 +237,14 @@ export function UserSettings() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="currency" className="text-sm md:text-base">Currency</Label>
+              <Label htmlFor="currency" className="text-sm md:text-base">
+                Currency
+              </Label>
               <Select
                 value={settings.currency}
-                onValueChange={(value) => setSettings({ ...settings, currency: value })}
+                onValueChange={(value) =>
+                  setSettings({ ...settings, currency: value })
+                }
               >
                 <SelectTrigger id="currency" className="h-10 md:h-11">
                   <SelectValue placeholder="Select currency" />
@@ -235,12 +280,14 @@ export function UserSettings() {
               </div>
               <Switch
                 checked={settings.emailNotifications}
-                onCheckedChange={(checked) => setSettings({ ...settings, emailNotifications: checked })}
+                onCheckedChange={(checked) =>
+                  setSettings({ ...settings, emailNotifications: checked })
+                }
               />
             </div>
-            
+
             <Separator />
-            
+
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <Label>SMS Notifications</Label>
@@ -250,12 +297,14 @@ export function UserSettings() {
               </div>
               <Switch
                 checked={settings.smsNotifications}
-                onCheckedChange={(checked) => setSettings({ ...settings, smsNotifications: checked })}
+                onCheckedChange={(checked) =>
+                  setSettings({ ...settings, smsNotifications: checked })
+                }
               />
             </div>
-            
+
             <Separator />
-            
+
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <Label>Push Notifications</Label>
@@ -265,12 +314,14 @@ export function UserSettings() {
               </div>
               <Switch
                 checked={settings.pushNotifications}
-                onCheckedChange={(checked) => setSettings({ ...settings, pushNotifications: checked })}
+                onCheckedChange={(checked) =>
+                  setSettings({ ...settings, pushNotifications: checked })
+                }
               />
             </div>
-            
+
             <Separator />
-            
+
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <Label>Marketing Emails</Label>
@@ -280,7 +331,9 @@ export function UserSettings() {
               </div>
               <Switch
                 checked={settings.marketingEmails}
-                onCheckedChange={(checked) => setSettings({ ...settings, marketingEmails: checked })}
+                onCheckedChange={(checked) =>
+                  setSettings({ ...settings, marketingEmails: checked })
+                }
               />
             </div>
           </div>
@@ -303,7 +356,9 @@ export function UserSettings() {
               </div>
               <Select
                 value={settings.profileVisibility}
-                onValueChange={(value) => setSettings({ ...settings, profileVisibility: value })}
+                onValueChange={(value) =>
+                  setSettings({ ...settings, profileVisibility: value })
+                }
               >
                 <SelectTrigger className="w-40">
                   <SelectValue />
@@ -315,9 +370,9 @@ export function UserSettings() {
                 </SelectContent>
               </Select>
             </div>
-            
+
             <Separator />
-            
+
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <Label>Data Sharing</Label>
@@ -327,12 +382,14 @@ export function UserSettings() {
               </div>
               <Switch
                 checked={settings.dataSharing}
-                onCheckedChange={(checked) => setSettings({ ...settings, dataSharing: checked })}
+                onCheckedChange={(checked) =>
+                  setSettings({ ...settings, dataSharing: checked })
+                }
               />
             </div>
-            
+
             <Separator />
-            
+
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <Label>Analytics Tracking</Label>
@@ -342,7 +399,9 @@ export function UserSettings() {
               </div>
               <Switch
                 checked={settings.analyticsTracking}
-                onCheckedChange={(checked) => setSettings({ ...settings, analyticsTracking: checked })}
+                onCheckedChange={(checked) =>
+                  setSettings({ ...settings, analyticsTracking: checked })
+                }
               />
             </div>
           </div>

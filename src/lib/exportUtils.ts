@@ -1,10 +1,10 @@
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 import { format } from "date-fns";
 
 /**
- * Export data to Excel file
+ * Export data to Excel file (async version using ExcelJS)
  */
-export function exportToExcel<T extends Record<string, unknown>>(
+export async function exportToExcel<T extends Record<string, unknown>>(
   data: T[],
   fileName: string,
   sheetName: string = "Sheet1"
@@ -14,162 +14,203 @@ export function exportToExcel<T extends Record<string, unknown>>(
   }
 
   // Create workbook and worksheet
-  const worksheet = XLSX.utils.json_to_sheet(data);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet(sheetName);
 
-  // Auto-size columns
+  // Add headers
+  const headers = Object.keys(data[0]);
+  worksheet.addRow(headers);
+
+  // Style header row
+  const headerRow = worksheet.getRow(1);
+  headerRow.font = { bold: true };
+  headerRow.fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FFE0E0E0" },
+  };
+
+  // Add data rows
+  data.forEach((row) => worksheet.addRow(Object.values(row)));
+
+  // Auto-size columns (approximate)
   const maxWidth = 50;
-  const colWidths = Object.keys(data[0]).map((key) => {
+  worksheet.columns.forEach((column, index) => {
+    const header = headers[index] || "";
     const maxLength = Math.max(
-      key.length,
-      ...data.map((row) => String(row[key] || "").length)
+      header.length,
+      ...data.map((row) => String(row[header] || "").length)
     );
-    return { wch: Math.min(maxLength + 2, maxWidth) };
+    column.width = Math.min(maxLength + 2, maxWidth);
   });
-  worksheet["!cols"] = colWidths;
 
   // Generate file
   const timestamp = format(new Date(), "yyyy-MM-dd_HHmmss");
   const fullFileName = `${fileName}_${timestamp}.xlsx`;
-  XLSX.writeFile(workbook, fullFileName);
+
+  // Download
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fullFileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 /**
  * Export invoices to Excel
  */
-export function exportInvoices(invoices: unknown[]) {
-  const data = (invoices as Array<{
-    invoice_number: string;
-    students?: {
-      profiles?: { full_name?: string };
-      admission_number?: string;
-      guardian_name?: string;
-      guardian_phone?: string;
-    };
-    terms?: { name?: string };
-    total_amount: number;
-    paid_amount?: number;
-    status: string;
-    due_date?: string;
-    created_at: string;
-    notes?: string;
-  }>).map((invoice) => ({
+export async function exportInvoices(invoices: unknown[]) {
+  const data = (
+    invoices as Array<{
+      invoice_number: string;
+      students?: {
+        profiles?: { full_name?: string };
+        admission_number?: string;
+        guardian_name?: string;
+        guardian_phone?: string;
+      };
+      terms?: { name?: string };
+      total_amount: number;
+      paid_amount?: number;
+      status: string;
+      due_date?: string;
+      created_at: string;
+      notes?: string;
+    }>
+  ).map((invoice) => ({
     "Invoice Number": invoice.invoice_number,
     "Student Name": invoice.students?.profiles?.full_name || "N/A",
     "Admission Number": invoice.students?.admission_number || "N/A",
     "Guardian Name": invoice.students?.guardian_name || "N/A",
     "Guardian Phone": invoice.students?.guardian_phone || "N/A",
-    "Term": invoice.terms?.name || "N/A",
+    Term: invoice.terms?.name || "N/A",
     "Total Amount": invoice.total_amount,
     "Paid Amount": invoice.paid_amount || 0,
-    "Balance": invoice.total_amount - (invoice.paid_amount || 0),
-    "Status": invoice.status,
-    "Due Date": invoice.due_date ? format(new Date(invoice.due_date), "yyyy-MM-dd") : "N/A",
+    Balance: invoice.total_amount - (invoice.paid_amount || 0),
+    Status: invoice.status,
+    "Due Date": invoice.due_date
+      ? format(new Date(invoice.due_date), "yyyy-MM-dd")
+      : "N/A",
     "Created Date": format(new Date(invoice.created_at), "yyyy-MM-dd"),
-    "Notes": invoice.notes || "",
+    Notes: invoice.notes || "",
   }));
 
-  exportToExcel(data, "invoices", "Invoices");
+  await exportToExcel(data, "invoices", "Invoices");
 }
 
 /**
  * Export payments to Excel
  */
-export function exportPayments(payments: unknown[]) {
-  const data = (payments as Array<{
-    payment_reference: string;
-    invoices?: {
-      invoice_number?: string;
-      students?: {
-        profiles?: { full_name?: string };
-        admission_number?: string;
+export async function exportPayments(payments: unknown[]) {
+  const data = (
+    payments as Array<{
+      payment_reference: string;
+      invoices?: {
+        invoice_number?: string;
+        students?: {
+          profiles?: { full_name?: string };
+          admission_number?: string;
+        };
       };
-    };
-    amount: number;
-    method: string;
-    status: string;
-    transaction_id?: string;
-    paid_at?: string;
-    created_at: string;
-    notes?: string;
-  }>).map((payment) => ({
+      amount: number;
+      method: string;
+      status: string;
+      transaction_id?: string;
+      paid_at?: string;
+      created_at: string;
+      notes?: string;
+    }>
+  ).map((payment) => ({
     "Payment Reference": payment.payment_reference,
     "Invoice Number": payment.invoices?.invoice_number || "N/A",
     "Student Name": payment.invoices?.students?.profiles?.full_name || "N/A",
     "Admission Number": payment.invoices?.students?.admission_number || "N/A",
-    "Amount": payment.amount,
-    "Method": payment.method,
-    "Status": payment.status,
+    Amount: payment.amount,
+    Method: payment.method,
+    Status: payment.status,
     "Transaction ID": payment.transaction_id || "N/A",
     "Payment Date": payment.paid_at
       ? format(new Date(payment.paid_at), "yyyy-MM-dd HH:mm")
       : format(new Date(payment.created_at), "yyyy-MM-dd HH:mm"),
-    "Notes": payment.notes || "",
+    Notes: payment.notes || "",
   }));
 
-  exportToExcel(data, "payments", "Payments");
+  await exportToExcel(data, "payments", "Payments");
 }
 
 /**
  * Export fee profiles to Excel
  */
-export function exportFeeProfiles(profiles: unknown[]) {
-  const data = (profiles as Array<{
-    name: string;
-    description?: string;
-    amount: number;
-    is_mandatory: boolean;
-    class_sections?: { name?: string };
-    terms?: { name?: string };
-    created_at: string;
-  }>).map((profile) => ({
+export async function exportFeeProfiles(profiles: unknown[]) {
+  const data = (
+    profiles as Array<{
+      name: string;
+      description?: string;
+      amount: number;
+      is_mandatory: boolean;
+      class_sections?: { name?: string };
+      terms?: { name?: string };
+      created_at: string;
+    }>
+  ).map((profile) => ({
     "Profile Name": profile.name,
-    "Description": profile.description || "",
-    "Amount": profile.amount,
-    "Type": profile.is_mandatory ? "Mandatory" : "Optional",
+    Description: profile.description || "",
+    Amount: profile.amount,
+    Type: profile.is_mandatory ? "Mandatory" : "Optional",
     "Class Section": profile.class_sections?.name || "All Classes",
-    "Term": profile.terms?.name || "All Terms",
+    Term: profile.terms?.name || "All Terms",
     "Created Date": format(new Date(profile.created_at), "yyyy-MM-dd"),
   }));
 
-  exportToExcel(data, "fee_profiles", "Fee Profiles");
+  await exportToExcel(data, "fee_profiles", "Fee Profiles");
 }
 
 /**
  * Export grades to Excel
  */
-export function exportGrades(grades: unknown[], assessmentName?: string) {
-  const data = (grades as Array<{
-    students?: {
-      admission_number?: string;
-      profiles?: { full_name?: string };
-    };
-    assessments?: {
-      courses?: { name?: string; code?: string };
-      name?: string;
-      assessment_type?: string;
-      total_marks?: number;
-      terms?: { name?: string };
-    };
-    score: number;
-    grade?: string;
-    remarks?: string;
-    submitted_at?: string;
-  }>).map((grade, index) => ({
+export async function exportGrades(grades: unknown[], assessmentName?: string) {
+  const data = (
+    grades as Array<{
+      students?: {
+        admission_number?: string;
+        profiles?: { full_name?: string };
+      };
+      assessments?: {
+        courses?: { name?: string; code?: string };
+        name?: string;
+        assessment_type?: string;
+        total_marks?: number;
+        terms?: { name?: string };
+      };
+      score: number;
+      grade?: string;
+      remarks?: string;
+      submitted_at?: string;
+    }>
+  ).map((grade, index) => ({
     "No.": index + 1,
     "Admission Number": grade.students?.admission_number || "N/A",
     "Student Name": grade.students?.profiles?.full_name || "N/A",
-    "Course": grade.assessments?.courses?.name || "N/A",
+    Course: grade.assessments?.courses?.name || "N/A",
     "Course Code": grade.assessments?.courses?.code || "N/A",
-    "Assessment": grade.assessments?.name || "N/A",
+    Assessment: grade.assessments?.name || "N/A",
     "Assessment Type": grade.assessments?.assessment_type || "N/A",
-    "Score": grade.score,
+    Score: grade.score,
     "Total Marks": grade.assessments?.total_marks || 0,
-    "Percentage": ((grade.score / (grade.assessments?.total_marks || 1)) * 100).toFixed(2),
-    "Grade": grade.grade || "",
-    "Remarks": grade.remarks || "",
-    "Term": grade.assessments?.terms?.name || "N/A",
+    Percentage: (
+      (grade.score / (grade.assessments?.total_marks || 1)) *
+      100
+    ).toFixed(2),
+    Grade: grade.grade || "",
+    Remarks: grade.remarks || "",
+    Term: grade.assessments?.terms?.name || "N/A",
     "Submitted Date": grade.submitted_at
       ? format(new Date(grade.submitted_at), "yyyy-MM-dd")
       : "N/A",
@@ -178,13 +219,13 @@ export function exportGrades(grades: unknown[], assessmentName?: string) {
   const fileName = assessmentName
     ? `grades_${assessmentName.replace(/\s+/g, "_").toLowerCase()}`
     : "grades";
-  exportToExcel(data, fileName, "Grades");
+  await exportToExcel(data, fileName, "Grades");
 }
 
 /**
  * Export assessment grades with statistics
  */
-export function exportAssessmentGrades(
+export async function exportAssessmentGrades(
   grades: unknown[],
   assessment: {
     name: string;
@@ -203,96 +244,124 @@ export function exportAssessmentGrades(
     failed: number;
   }
 ) {
-  const gradesData = (grades as Array<{
-    students?: {
-      admission_number?: string;
-      profiles?: { full_name?: string };
-    };
-    score: number;
-    grade?: string;
-    remarks?: string;
-  }>).map((grade, index) => ({
+  const workbook = new ExcelJS.Workbook();
+
+  // Add grades sheet
+  const gradesSheet = workbook.addWorksheet("Grades");
+  const gradesData = (
+    grades as Array<{
+      students?: {
+        admission_number?: string;
+        profiles?: { full_name?: string };
+      };
+      score: number;
+      grade?: string;
+      remarks?: string;
+    }>
+  ).map((grade, index) => ({
     "No.": index + 1,
     "Admission Number": grade.students?.admission_number || "N/A",
     "Student Name": grade.students?.profiles?.full_name || "N/A",
-    "Score": grade.score,
-    "Grade": grade.grade || "",
-    "Remarks": grade.remarks || "",
+    Score: grade.score,
+    Grade: grade.grade || "",
+    Remarks: grade.remarks || "",
   }));
 
-  // Create workbook
-  const workbook = XLSX.utils.book_new();
-
-  // Add grades sheet
-  const gradesSheet = XLSX.utils.json_to_sheet(gradesData);
-  XLSX.utils.book_append_sheet(workbook, gradesSheet, "Grades");
+  if (gradesData.length > 0) {
+    gradesSheet.addRow(Object.keys(gradesData[0]));
+    gradesData.forEach((row) => gradesSheet.addRow(Object.values(row)));
+  }
 
   // Add summary sheet if stats provided
   if (stats) {
+    const summarySheet = workbook.addWorksheet("Summary");
     const summaryData = [
-      { Field: "Assessment", Value: assessment.name },
-      { Field: "Course", Value: assessment.courses?.name || "N/A" },
-      { Field: "Class", Value: assessment.class_sections?.name || "N/A" },
-      { Field: "Term", Value: assessment.terms?.name || "N/A" },
-      { Field: "Type", Value: assessment.assessment_type },
-      { Field: "Total Marks", Value: assessment.total_marks },
-      { Field: "Date", Value: assessment.date ? format(new Date(assessment.date), "yyyy-MM-dd") : "N/A" },
-      { Field: "", Value: "" },
-      { Field: "Total Students", Value: grades.length },
-      { Field: "Average Score", Value: stats.average.toFixed(2) },
-      { Field: "Highest Score", Value: stats.highest },
-      { Field: "Lowest Score", Value: stats.lowest },
-      { Field: "Passed", Value: stats.passed },
-      { Field: "Failed", Value: stats.failed },
-      { Field: "Pass Rate", Value: `${((stats.passed / grades.length) * 100).toFixed(1)}%` },
+      ["Field", "Value"],
+      ["Assessment", assessment.name],
+      ["Course", assessment.courses?.name || "N/A"],
+      ["Class", assessment.class_sections?.name || "N/A"],
+      ["Term", assessment.terms?.name || "N/A"],
+      ["Type", assessment.assessment_type],
+      ["Total Marks", assessment.total_marks],
+      [
+        "Date",
+        assessment.date
+          ? format(new Date(assessment.date), "yyyy-MM-dd")
+          : "N/A",
+      ],
+      ["", ""],
+      ["Total Students", grades.length],
+      ["Average Score", stats.average.toFixed(2)],
+      ["Highest Score", stats.highest],
+      ["Lowest Score", stats.lowest],
+      ["Passed", stats.passed],
+      ["Failed", stats.failed],
+      ["Pass Rate", `${((stats.passed / grades.length) * 100).toFixed(1)}%`],
     ];
-
-    const summarySheet = XLSX.utils.json_to_sheet(summaryData);
-    XLSX.utils.book_append_sheet(workbook, summarySheet, "Summary");
+    summaryData.forEach((row) => summarySheet.addRow(row));
   }
 
   // Generate file
   const timestamp = format(new Date(), "yyyy-MM-dd_HHmmss");
-  const fileName = `${assessment.name.replace(/\s+/g, "_").toLowerCase()}_${timestamp}.xlsx`;
-  XLSX.writeFile(workbook, fileName);
+  const fileName = `${assessment.name
+    .replace(/\s+/g, "_")
+    .toLowerCase()}_${timestamp}.xlsx`;
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 /**
  * Export student report card to Excel
  */
-export function exportStudentReport(
+export async function exportStudentReport(
   studentName: string,
   grades: unknown[],
-  stats?: Record<string, unknown>
+  _stats?: Record<string, unknown>
 ) {
-  const data = (grades as Array<{
-    assessments?: {
-      courses?: { name?: string; code?: string };
-      name?: string;
-      assessment_type?: string;
-      total_marks?: number;
-      terms?: { name?: string };
-      date?: string;
-    };
-    score: number;
-    grade?: string;
-    remarks?: string;
-  }>).map((grade) => ({
-    "Course": grade.assessments?.courses?.name || "N/A",
+  const data = (
+    grades as Array<{
+      assessments?: {
+        courses?: { name?: string; code?: string };
+        name?: string;
+        assessment_type?: string;
+        total_marks?: number;
+        terms?: { name?: string };
+        date?: string;
+      };
+      score: number;
+      grade?: string;
+      remarks?: string;
+    }>
+  ).map((grade) => ({
+    Course: grade.assessments?.courses?.name || "N/A",
     "Course Code": grade.assessments?.courses?.code || "N/A",
-    "Assessment": grade.assessments?.name || "N/A",
-    "Type": grade.assessments?.assessment_type || "N/A",
-    "Score": grade.score,
+    Assessment: grade.assessments?.name || "N/A",
+    Type: grade.assessments?.assessment_type || "N/A",
+    Score: grade.score,
     "Total Marks": grade.assessments?.total_marks || 0,
-    "Percentage": ((grade.score / (grade.assessments?.total_marks || 1)) * 100).toFixed(2),
-    "Grade": grade.grade || "",
-    "Remarks": grade.remarks || "",
-    "Term": grade.assessments?.terms?.name || "N/A",
-    "Date": grade.assessments?.date
+    Percentage: (
+      (grade.score / (grade.assessments?.total_marks || 1)) *
+      100
+    ).toFixed(2),
+    Grade: grade.grade || "",
+    Remarks: grade.remarks || "",
+    Term: grade.assessments?.terms?.name || "N/A",
+    Date: grade.assessments?.date
       ? format(new Date(grade.assessments.date), "yyyy-MM-dd")
       : "N/A",
   }));
 
   const fileName = `report_${studentName.replace(/\s+/g, "_").toLowerCase()}`;
-  exportToExcel(data, fileName, "Report Card");
+  await exportToExcel(data, fileName, "Report Card");
 }

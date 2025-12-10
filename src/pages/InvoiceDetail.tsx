@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, CreditCard, Download } from "lucide-react";
 import {
@@ -72,15 +78,30 @@ const InvoiceDetail = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" onClick={() => {
-              try {
-                navigate("/fees");
-              } catch (error) {
-                import("@/lib/production-logger").then(({ prodConsole }) => {
-                  prodConsole.error('[InvoiceDetail] Navigation error:', error);
-                }).catch(() => {});
-              }
-            }} aria-label="Go back to fees">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => {
+                try {
+                  navigate("/fees");
+                } catch (error) {
+                  import("@/lib/production-logger")
+                    .then(({ prodConsole }) => {
+                      prodConsole.error(
+                        "[InvoiceDetail] Navigation error:",
+                        error
+                      );
+                    })
+                    .catch(() =>
+                      console.error(
+                        "[InvoiceDetail] Logger import failed, error:",
+                        error
+                      )
+                    );
+                }
+              }}
+              aria-label="Go back to fees"
+            >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
             <div>
@@ -91,7 +112,10 @@ const InvoiceDetail = () => {
           <div className="flex gap-2">
             {!isPaid && invoice.status !== "cancelled" && (
               <>
-                <Button variant="outline" onClick={() => setIsPaymentDialogOpen(true)}>
+                <Button
+                  variant="outline"
+                  onClick={() => setIsPaymentDialogOpen(true)}
+                >
                   <CreditCard className="mr-2 h-4 w-4" />
                   Record Payment
                 </Button>
@@ -141,13 +165,21 @@ const InvoiceDetail = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-sm text-muted-foreground">Student</p>
-                  <p className="font-medium">{invoice.students?.profiles?.full_name}</p>
-                  <p className="text-sm text-muted-foreground">{invoice.students?.admission_number}</p>
+                  <p className="font-medium">
+                    {invoice.students?.profiles?.full_name}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {invoice.students?.admission_number}
+                  </p>
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Guardian</p>
-                  <p className="font-medium">{invoice.students?.guardian_name || "N/A"}</p>
-                  <p className="text-sm text-muted-foreground">{invoice.students?.guardian_phone || "N/A"}</p>
+                  <p className="font-medium">
+                    {invoice.students?.guardian_name || "N/A"}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {invoice.students?.guardian_phone || "N/A"}
+                  </p>
                 </div>
               </div>
 
@@ -162,7 +194,9 @@ const InvoiceDetail = () => {
                 <div>
                   <p className="text-sm text-muted-foreground">Due Date</p>
                   <p className="font-medium">
-                    {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "N/A"}
+                    {invoice.due_date
+                      ? format(new Date(invoice.due_date), "MMM d, yyyy")
+                      : "N/A"}
                   </p>
                 </div>
               </div>
@@ -219,11 +253,17 @@ const InvoiceDetail = () => {
               <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Total Amount</span>
-                    <span className="font-medium">KES {invoice.total_amount.toLocaleString()}</span>
+                    <span className="text-sm text-muted-foreground">
+                      Total Amount
+                    </span>
+                    <span className="font-medium">
+                      KES {invoice.total_amount.toLocaleString()}
+                    </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Amount Paid</span>
+                    <span className="text-sm text-muted-foreground">
+                      Amount Paid
+                    </span>
                     <span className="font-medium text-success">
                       KES {(invoice.paid_amount || 0).toLocaleString()}
                     </span>
@@ -231,7 +271,11 @@ const InvoiceDetail = () => {
                   <Separator />
                   <div className="flex justify-between">
                     <span className="font-medium">Balance Due</span>
-                    <span className={`text-xl font-bold ${balance > 0 ? "text-destructive" : "text-success"}`}>
+                    <span
+                      className={`text-xl font-bold ${
+                        balance > 0 ? "text-destructive" : "text-success"
+                      }`}
+                    >
                       KES {balance.toLocaleString()}
                     </span>
                   </div>
@@ -267,6 +311,6 @@ const InvoiceDetail = () => {
       />
     </DashboardLayout>
   );
-}
+};
 
 export default InvoiceDetail;

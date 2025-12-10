@@ -3,7 +3,7 @@
  * Unified phone input with country codes for African markets
  */
 
-import { forwardRef, useState } from "react";
+import { forwardRef, useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -14,20 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-
-// African country codes (common ones)
-const COUNTRY_CODES = [
-  { code: "+254", country: "KE", name: "Kenya" },
-  { code: "+255", country: "TZ", name: "Tanzania" },
-  { code: "+256", country: "UG", name: "Uganda" },
-  { code: "+250", country: "RW", name: "Rwanda" },
-  { code: "+233", country: "GH", name: "Ghana" },
-  { code: "+234", country: "NG", name: "Nigeria" },
-  { code: "+27", country: "ZA", name: "South Africa" },
-  { code: "+260", country: "ZM", name: "Zambia" },
-  { code: "+265", country: "MW", name: "Malawi" },
-  { code: "+251", country: "ET", name: "Ethiopia" },
-] as const;
+import { useCountries } from "@/hooks/use-countries";
 
 interface PhoneInputProps extends Omit<React.ComponentProps<"input">, "type"> {
   label?: string;
@@ -37,8 +24,26 @@ interface PhoneInputProps extends Omit<React.ComponentProps<"input">, "type"> {
 }
 
 export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
-  ({ label, countryCode = "+254", onCountryCodeChange, error, className, ...props }, ref) => {
+  (
+    {
+      label,
+      countryCode = "+254",
+      onCountryCodeChange,
+      error,
+      className,
+      ...props
+    },
+    ref
+  ) => {
     const [selectedCode, setSelectedCode] = useState(countryCode);
+    const { countries } = useCountries();
+
+    // Reset internal state if prop changes
+    useEffect(() => {
+      if (countryCode) {
+        setSelectedCode(countryCode);
+      }
+    }, [countryCode]);
 
     const handleCodeChange = (code: string) => {
       setSelectedCode(code);
@@ -54,9 +59,9 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {COUNTRY_CODES.map((country) => (
-                <SelectItem key={country.code} value={country.code}>
-                  {country.code} {country.country}
+              {countries.map((country) => (
+                <SelectItem key={country.code} value={country.phoneCode}>
+                  {country.code} {country.phoneCode}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -76,7 +81,11 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
           />
         </div>
         {error && (
-          <p id={`${props.id}-error`} className="text-sm text-destructive" role="alert">
+          <p
+            id={`${props.id}-error`}
+            className="text-sm text-destructive"
+            role="alert"
+          >
             {error}
           </p>
         )}
@@ -85,4 +94,3 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
   }
 );
 PhoneInput.displayName = "PhoneInput";
-

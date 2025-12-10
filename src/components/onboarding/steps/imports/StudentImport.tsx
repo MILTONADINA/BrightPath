@@ -1,15 +1,39 @@
 import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { Database } from "@/integrations/supabase/types";
 import { useToast } from "@/hooks/use-toast";
 import { Analytics } from "@/lib/analytics";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, Upload, Download, CheckCircle2, XCircle, AlertCircle, FileText, FileSpreadsheet } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Loader2,
+  Upload,
+  Download,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  FileText,
+  FileSpreadsheet,
+} from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { secureRead, secureSheetToJson } from '@/lib/xlsx-secure-wrapper';
+import { exportAOAToExcel, readExcelFile } from "@/lib/excel-utils";
+import { downloadBlob } from "@/lib/utils/download";
 
 interface ValidationError {
   row: number;
@@ -51,33 +75,66 @@ export function StudentImport({
   const [isValidating, setIsValidating] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [parsedData, setParsedData] = useState<ParsedStudent[]>([]);
-  const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
+  const [validationErrors, setValidationErrors] = useState<ValidationError[]>(
+    []
+  );
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const downloadTemplate = (format: 'csv' | 'xlsx' = 'csv') => {
+  const downloadTemplate = async (format: "csv" | "xlsx" = "csv") => {
     const data = [
-      ['full_name', 'email', 'phone', 'date_of_birth', 'gender', 'admission_number', 'admission_date', 'guardian_name', 'guardian_phone', 'guardian_email', 'guardian_relationship', 'medical_info'],
-      ['John Doe', 'john.doe@example.com', '+254700000001', '2005-03-15', 'male', 'STD001', '2024-01-10', 'Jane Doe', '+254700000002', 'jane.doe@example.com', 'mother', 'No known allergies'],
-      ['Mary Smith', 'mary.smith@example.com', '+254700000003', '2006-07-22', 'female', 'STD002', '2024-01-10', 'Robert Smith', '+254700000004', 'robert.smith@example.com', 'father', 'Asthmatic']
+      [
+        "full_name",
+        "email",
+        "phone",
+        "date_of_birth",
+        "gender",
+        "admission_number",
+        "admission_date",
+        "guardian_name",
+        "guardian_phone",
+        "guardian_email",
+        "guardian_relationship",
+        "medical_info",
+      ],
+      [
+        "John Doe",
+        "john.doe@example.com",
+        "+254700000001",
+        "2005-03-15",
+        "male",
+        "STD001",
+        "2024-01-10",
+        "Jane Doe",
+        "+254700000002",
+        "jane.doe@example.com",
+        "mother",
+        "No known allergies",
+      ],
+      [
+        "Mary Smith",
+        "mary.smith@example.com",
+        "+254700000003",
+        "2006-07-22",
+        "female",
+        "STD002",
+        "2024-01-10",
+        "Robert Smith",
+        "+254700000004",
+        "robert.smith@example.com",
+        "father",
+        "Asthmatic",
+      ],
     ];
 
-    if (format === 'xlsx') {
-      const ws = XLSX.utils.aoa_to_sheet(data);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Students');
-      XLSX.writeFile(wb, 'students_template.xlsx');
+    if (format === "xlsx") {
+      await exportAOAToExcel(data, "students_template", "Students");
     } else {
-      const csv = data.map(row => row.join(',')).join('\n');
+      const csv = data.map((row) => row.join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "students_template.csv";
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(blob, "students_template.csv");
     }
   };
 
@@ -85,35 +142,82 @@ export function StudentImport({
     const errors: ValidationError[] = [];
 
     if (!row.full_name?.trim()) {
-      errors.push({ row: row.row, field: "full_name", message: "Full name is required" });
+      errors.push({
+        row: row.row,
+        field: "full_name",
+        message: "Full name is required",
+      });
     }
 
     if (!row.email?.trim()) {
-      errors.push({ row: row.row, field: "email", message: "Email is required" });
+      errors.push({
+        row: row.row,
+        field: "email",
+        message: "Email is required",
+      });
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
-      errors.push({ row: row.row, field: "email", message: "Invalid email format", value: row.email });
+      errors.push({
+        row: row.row,
+        field: "email",
+        message: "Invalid email format",
+        value: row.email,
+      });
     }
 
     if (!row.admission_number?.trim()) {
-      errors.push({ row: row.row, field: "admission_number", message: "Admission number is required" });
+      errors.push({
+        row: row.row,
+        field: "admission_number",
+        message: "Admission number is required",
+      });
     }
 
     if (!row.date_of_birth) {
-      errors.push({ row: row.row, field: "date_of_birth", message: "Date of birth is required" });
+      errors.push({
+        row: row.row,
+        field: "date_of_birth",
+        message: "Date of birth is required",
+      });
     } else if (!/^\d{4}-\d{2}-\d{2}$/.test(row.date_of_birth)) {
-      errors.push({ row: row.row, field: "date_of_birth", message: "Invalid date format (use YYYY-MM-DD)", value: row.date_of_birth });
+      errors.push({
+        row: row.row,
+        field: "date_of_birth",
+        message: "Invalid date format (use YYYY-MM-DD)",
+        value: row.date_of_birth,
+      });
     }
 
-    if (row.gender && !["male", "female", "other"].includes(row.gender.toLowerCase())) {
-      errors.push({ row: row.row, field: "gender", message: "Gender must be male, female, or other", value: row.gender });
+    if (
+      row.gender &&
+      !["male", "female", "other"].includes(row.gender.toLowerCase())
+    ) {
+      errors.push({
+        row: row.row,
+        field: "gender",
+        message: "Gender must be male, female, or other",
+        value: row.gender,
+      });
     }
 
     if (row.phone && !/^\+?[1-9]\d{1,14}$/.test(row.phone.replace(/\s/g, ""))) {
-      errors.push({ row: row.row, field: "phone", message: "Invalid phone number format", value: row.phone });
+      errors.push({
+        row: row.row,
+        field: "phone",
+        message: "Invalid phone number format",
+        value: row.phone,
+      });
     }
 
-    if (row.guardian_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.guardian_email)) {
-      errors.push({ row: row.row, field: "guardian_email", message: "Invalid guardian email format", value: row.guardian_email });
+    if (
+      row.guardian_email &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.guardian_email)
+    ) {
+      errors.push({
+        row: row.row,
+        field: "guardian_email",
+        message: "Invalid guardian email format",
+        value: row.guardian_email,
+      });
     }
 
     return errors;
@@ -126,7 +230,7 @@ export function StudentImport({
     return lines.slice(1).map((line, index) => {
       const values = line.split(",");
       const row: ParsedStudent = {
-        row: String(index + 2), // +2 because row 1 is headers and we're 0-indexed
+        row: index + 2, // +2 because row 1 is headers and we're 0-indexed
         full_name: "",
         email: "",
         phone: "",
@@ -143,8 +247,8 @@ export function StudentImport({
 
       headers.forEach((header, i) => {
         const value = values[i]?.trim() || "";
-        if (header in row) {
-          (row as Record<string, string>)[header] = value;
+        if (header in row && header !== "row") {
+          (row as unknown as Record<string, string>)[header] = value;
         }
       });
 
@@ -154,50 +258,76 @@ export function StudentImport({
 
   const parseExcel = async (file: File): Promise<ParsedStudent[]> => {
     try {
-      // Use secure wrapper to protect against prototype pollution and ReDoS
-      const arrayBuffer = await file.arrayBuffer();
-      const workbook = await secureRead(arrayBuffer, { type: 'array' });
-      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-      const jsonData = secureSheetToJson(firstSheet, { header: 1 }) as (string | number | boolean | null)[][];
+      const result = await readExcelFile(file);
+      const jsonData = result.data;
 
-          if (jsonData.length < 2) {
-            reject(new Error('Excel file must contain headers and at least one data row'));
-            return;
-          }
+      if (jsonData.length === 0) {
+        throw new Error(
+          "Excel file must contain headers and at least one data row"
+        );
+      }
 
-          const headers = jsonData[0].map((h: unknown) => String(h).trim().toLowerCase());
-          const parsed = jsonData.slice(1).map((values: unknown[], index: number) => {
-            const row: ParsedStudent = {
-              row: String(index + 2),
-              full_name: "",
-              email: "",
-              phone: "",
-              date_of_birth: "",
-              gender: "",
-              admission_number: "",
-              admission_date: "",
-              guardian_name: "",
-              guardian_phone: "",
-              guardian_email: "",
-              guardian_relationship: "",
-              medical_info: "",
-            };
-            headers.forEach((header: string, i: number) => {
-              const value = values[i] ? String(values[i]).trim() : "";
-              if (header in row) {
-                (row as Record<string, string>)[header] = value;
-              }
-            });
-            return row;
-          });
+      const parsed = jsonData.map((rowData, index) => {
+        const row: ParsedStudent = {
+          row: index + 2,
+          full_name: "",
+          email: "",
+          phone: "",
+          date_of_birth: "",
+          gender: "",
+          admission_number: "",
+          admission_date: "",
+          guardian_name: "",
+          guardian_phone: "",
+          guardian_email: "",
+          guardian_relationship: "",
+          medical_info: "",
+        };
+
+        // Map the Excel row data to our ParsedStudent structure
+        if (rowData.full_name !== undefined)
+          row.full_name = String(rowData.full_name).trim();
+        if (rowData.email !== undefined)
+          row.email = String(rowData.email).trim();
+        if (rowData.phone !== undefined)
+          row.phone = String(rowData.phone).trim();
+        if (rowData.date_of_birth !== undefined)
+          row.date_of_birth = String(rowData.date_of_birth).trim();
+        if (rowData.gender !== undefined)
+          row.gender = String(rowData.gender).trim();
+        if (rowData.admission_number !== undefined)
+          row.admission_number = String(rowData.admission_number).trim();
+        if (rowData.admission_date !== undefined)
+          row.admission_date = String(rowData.admission_date).trim();
+        if (rowData.guardian_name !== undefined)
+          row.guardian_name = String(rowData.guardian_name).trim();
+        if (rowData.guardian_phone !== undefined)
+          row.guardian_phone = String(rowData.guardian_phone).trim();
+        if (rowData.guardian_email !== undefined)
+          row.guardian_email = String(rowData.guardian_email).trim();
+        if (rowData.guardian_relationship !== undefined)
+          row.guardian_relationship = String(
+            rowData.guardian_relationship
+          ).trim();
+        if (rowData.medical_info !== undefined)
+          row.medical_info = String(rowData.medical_info).trim();
+
+        return row;
+      });
 
       return parsed;
     } catch (error: unknown) {
-      throw new Error(`Failed to parse Excel file: ${(error instanceof Error ? error.message : String(error))}`);
+      throw new Error(
+        `Failed to parse Excel file: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
     }
   };
 
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -212,13 +342,15 @@ export function StudentImport({
       let parsed: ParsedStudent[];
 
       // Check file type and parse accordingly
-      if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+      if (file.name.endsWith(".xlsx") || file.name.endsWith(".xls")) {
         parsed = await parseExcel(file);
-      } else if (file.name.endsWith('.csv')) {
+      } else if (file.name.endsWith(".csv")) {
         const text = await file.text();
         parsed = parseCSV(text);
       } else {
-        throw new Error('Unsupported file format. Please upload CSV or Excel files.');
+        throw new Error(
+          "Unsupported file format. Please upload CSV or Excel files."
+        );
       }
 
       setParsedData(parsed);
@@ -233,13 +365,21 @@ export function StudentImport({
       setValidationErrors(allErrors);
 
       if (allErrors.length === 0) {
-        await Analytics.trackImportValidationSucceeded("students", parsed.length, correlationId);
+        await Analytics.trackImportValidationSucceeded(
+          "students",
+          parsed.length,
+          correlationId
+        );
         toast({
           title: "Validation Successful",
           description: `${parsed.length} students ready to import`,
         });
       } else {
-        await Analytics.trackImportValidationFailed("students", allErrors.length, correlationId);
+        await Analytics.trackImportValidationFailed(
+          "students",
+          allErrors.length,
+          correlationId
+        );
         toast({
           title: "Validation Errors Found",
           description: `Found ${allErrors.length} errors in ${parsed.length} rows`,
@@ -249,7 +389,9 @@ export function StudentImport({
     } catch (error: unknown) {
       toast({
         title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to parse file",
+        description:
+          (error instanceof Error ? error.message : String(error)) ||
+          "Failed to parse file",
         variant: "destructive",
       });
     } finally {
@@ -274,7 +416,9 @@ export function StudentImport({
     setProgress(0);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
       const { data: profile } = await supabase
@@ -316,15 +460,18 @@ export function StudentImport({
           }
 
           // Create profile and student
-          const profileInsert: Record<string, unknown> = {
-            full_name: student.full_name,
-            tenant_id: profile.tenant_id,
-            school_id: profile.school_id,
-          };
-          if (student.email) profileInsert.email = student.email;
-          if (student.phone) profileInsert.phone = student.phone;
-          if (student.date_of_birth) profileInsert.date_of_birth = student.date_of_birth;
-          if (student.gender) profileInsert.gender = student.gender;
+          const profileInsert: Database["public"]["Tables"]["profiles"]["Insert"] =
+            {
+              id: crypto.randomUUID(),
+              full_name: student.full_name,
+              tenant_id: profile.tenant_id,
+              school_id: profile.school_id,
+              // Optional fields
+              email: student.email || null,
+              phone: student.phone || null,
+              date_of_birth: student.date_of_birth || null,
+              gender: student.gender || null,
+            };
 
           const { error: profileError, data: profileData } = await supabase
             .from("profiles")
@@ -358,7 +505,7 @@ export function StudentImport({
           result.errors.push({
             row: student.row,
             field: "import",
-            message: (error instanceof Error ? error.message : String(error)),
+            message: error instanceof Error ? error.message : String(error),
           });
           result.failed++;
         }
@@ -383,7 +530,7 @@ export function StudentImport({
     } catch (error: unknown) {
       toast({
         title: "Import Failed",
-        description: (error instanceof Error ? error.message : String(error)),
+        description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
     } finally {
@@ -402,11 +549,11 @@ export function StudentImport({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" onClick={() => downloadTemplate('csv')}>
+          <Button variant="outline" onClick={() => downloadTemplate("csv")}>
             <Download className="h-4 w-4 mr-2" />
             Download CSV Template
           </Button>
-          <Button variant="outline" onClick={() => downloadTemplate('xlsx')}>
+          <Button variant="outline" onClick={() => downloadTemplate("xlsx")}>
             <FileSpreadsheet className="h-4 w-4 mr-2" />
             Download Excel Template
           </Button>
@@ -448,7 +595,8 @@ export function StudentImport({
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              Found {validationErrors.length} validation errors. Please fix them before importing.
+              Found {validationErrors.length} validation errors. Please fix them
+              before importing.
             </AlertDescription>
           </Alert>
         )}
@@ -471,11 +619,19 @@ export function StudentImport({
                   </TableHeader>
                   <TableBody>
                     {validationErrors.map((error) => (
-                      <TableRow key={`error-${error.row}-${error.field}-${error.message.slice(0, 20)}`}>
+                      <TableRow
+                        key={`error-${error.row}-${
+                          error.field
+                        }-${error.message.slice(0, 20)}`}
+                      >
                         <TableCell>{error.row}</TableCell>
-                        <TableCell className="font-mono text-sm">{error.field}</TableCell>
+                        <TableCell className="font-mono text-sm">
+                          {error.field}
+                        </TableCell>
                         <TableCell>{error.message}</TableCell>
-                        <TableCell className="text-muted-foreground">{error.value || "-"}</TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {error.value || "-"}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -485,44 +641,48 @@ export function StudentImport({
           </Card>
         )}
 
-        {parsedData.length > 0 && validationErrors.length === 0 && !importResult && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Preview ({parsedData.length} students)</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ScrollArea className="h-[300px]">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Admission #</TableHead>
-                      <TableHead>DOB</TableHead>
-                      <TableHead>Guardian</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {parsedData.slice(0, 10).map((student) => (
-                      <TableRow key={student.row}>
-                        <TableCell>{student.full_name}</TableCell>
-                        <TableCell>{student.email}</TableCell>
-                        <TableCell>{student.admission_number}</TableCell>
-                        <TableCell>{student.date_of_birth}</TableCell>
-                        <TableCell>{student.guardian_name}</TableCell>
+        {parsedData.length > 0 &&
+          validationErrors.length === 0 &&
+          !importResult && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">
+                  Preview ({parsedData.length} students)
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ScrollArea className="h-[300px]">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Admission #</TableHead>
+                        <TableHead>DOB</TableHead>
+                        <TableHead>Guardian</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-                {parsedData.length > 10 && (
-                  <p className="text-sm text-muted-foreground text-center py-2">
-                    Showing first 10 of {parsedData.length} students
-                  </p>
-                )}
-              </ScrollArea>
-            </CardContent>
-          </Card>
-        )}
+                    </TableHeader>
+                    <TableBody>
+                      {parsedData.slice(0, 10).map((student) => (
+                        <TableRow key={student.row}>
+                          <TableCell>{student.full_name}</TableCell>
+                          <TableCell>{student.email}</TableCell>
+                          <TableCell>{student.admission_number}</TableCell>
+                          <TableCell>{student.date_of_birth}</TableCell>
+                          <TableCell>{student.guardian_name}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  {parsedData.length > 10 && (
+                    <p className="text-sm text-muted-foreground text-center py-2">
+                      Showing first 10 of {parsedData.length} students
+                    </p>
+                  )}
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          )}
 
         {isImporting && (
           <div className="space-y-2">
@@ -534,21 +694,28 @@ export function StudentImport({
         )}
 
         {importResult && (
-          <Alert variant={importResult.failed === 0 ? "success" : "destructive"}>
+          <Alert
+            variant={importResult.failed === 0 ? "success" : "destructive"}
+          >
             {importResult.failed === 0 ? (
               <CheckCircle2 className="h-4 w-4" />
             ) : (
               <XCircle className="h-4 w-4" />
             )}
             <AlertDescription>
-              Import complete: {importResult.successful} successful, {importResult.failed} failed
+              Import complete: {importResult.successful} successful,{" "}
+              {importResult.failed} failed
               {importResult.errors.length > 0 && (
                 <div className="mt-2 text-xs space-y-1">
                   {importResult.errors.slice(0, 3).map((error, idx) => (
-                    <div key={`student-error-${error.row}-${idx}`}>Row {error.row}: {error.message}</div>
+                    <div key={`student-error-${error.row}-${idx}`}>
+                      Row {error.row}: {error.message}
+                    </div>
                   ))}
                   {importResult.errors.length > 3 && (
-                    <div>...and {importResult.errors.length - 3} more errors</div>
+                    <div>
+                      ...and {importResult.errors.length - 3} more errors
+                    </div>
                   )}
                 </div>
               )}
@@ -556,14 +723,18 @@ export function StudentImport({
           </Alert>
         )}
 
-        {parsedData.length > 0 && validationErrors.length === 0 && !importResult && (
-          <div className="flex justify-end">
-            <Button onClick={handleImport} disabled={isImporting}>
-              {isImporting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Import {parsedData.length} Students
-            </Button>
-          </div>
-        )}
+        {parsedData.length > 0 &&
+          validationErrors.length === 0 &&
+          !importResult && (
+            <div className="flex justify-end">
+              <Button onClick={handleImport} disabled={isImporting}>
+                {isImporting && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                Import {parsedData.length} Students
+              </Button>
+            </div>
+          )}
       </CardContent>
     </Card>
   );

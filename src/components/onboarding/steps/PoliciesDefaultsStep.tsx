@@ -4,11 +4,23 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
@@ -56,7 +68,9 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
   const onSubmit = async (data: PoliciesForm) => {
     setIsSaving(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) {
         toast({
           title: "Authentication Required",
@@ -67,11 +81,23 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
         return;
       }
 
+      // Fetch existing metadata first
+      const { data: existingState } = await supabase
+        .from("onboarding_state")
+        .select("metadata")
+        .eq("user_id", user.id)
+        .eq("persona", "school_admin")
+        .single();
+
+      const existingMetadata =
+        (existingState?.metadata as Record<string, unknown>) || {};
+
       // Save policies to onboarding state metadata
       const { error } = await supabase
         .from("onboarding_state")
         .update({
           metadata: {
+            ...existingMetadata,
             policies: data,
           },
         })
@@ -89,7 +115,9 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
     } catch (error: unknown) {
       toast({
         title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to save policies",
+        description:
+          (error instanceof Error ? error.message : String(error)) ||
+          "Failed to save policies",
         variant: "destructive",
       });
     } finally {
@@ -122,20 +150,31 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="gradingSystem">Default Grading System</Label>
+                    <Label htmlFor="gradingSystem">
+                      Default Grading System
+                    </Label>
                     <Select
                       value={formValues.gradingSystem}
                       onValueChange={(value: string) => {
-                        const gradingValue = value as "percentage" | "letter" | "points";
-                        setValue("gradingSystem", gradingValue, { shouldValidate: true });
+                        const gradingValue = value as
+                          | "percentage"
+                          | "letter"
+                          | "points";
+                        setValue("gradingSystem", gradingValue, {
+                          shouldValidate: true,
+                        });
                       }}
                     >
                       <SelectTrigger id="gradingSystem">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="percentage">Percentage (0-100)</SelectItem>
-                        <SelectItem value="letter">Letter Grades (A-F)</SelectItem>
+                        <SelectItem value="percentage">
+                          Percentage (0-100)
+                        </SelectItem>
+                        <SelectItem value="letter">
+                          Letter Grades (A-F)
+                        </SelectItem>
                         <SelectItem value="points">Points-Based</SelectItem>
                       </SelectContent>
                     </Select>
@@ -151,7 +190,9 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                       {...register("passingGrade", { valueAsNumber: true })}
                     />
                     {errors.passingGrade && (
-                      <p className="text-sm text-destructive">{errors.passingGrade.message}</p>
+                      <p className="text-sm text-destructive">
+                        {errors.passingGrade.message}
+                      </p>
                     )}
                     <p className="text-xs text-muted-foreground">
                       Students scoring below this will be marked as failing
@@ -168,13 +209,17 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="attendanceGracePeriod">Grace Period (minutes)</Label>
+                    <Label htmlFor="attendanceGracePeriod">
+                      Grace Period (minutes)
+                    </Label>
                     <Input
                       id="attendanceGracePeriod"
                       type="number"
                       min="0"
                       max="60"
-                      {...register("attendanceGracePeriod", { valueAsNumber: true })}
+                      {...register("attendanceGracePeriod", {
+                        valueAsNumber: true,
+                      })}
                     />
                     <p className="text-xs text-muted-foreground">
                       Time allowed before marking attendance as late
@@ -182,13 +227,17 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="lateArrivalThreshold">Late Arrival Threshold (minutes)</Label>
+                    <Label htmlFor="lateArrivalThreshold">
+                      Late Arrival Threshold (minutes)
+                    </Label>
                     <Input
                       id="lateArrivalThreshold"
                       type="number"
                       min="0"
                       max="60"
-                      {...register("lateArrivalThreshold", { valueAsNumber: true })}
+                      {...register("lateArrivalThreshold", {
+                        valueAsNumber: true,
+                      })}
                     />
                     <p className="text-xs text-muted-foreground">
                       After this time, student is marked absent instead of late
@@ -234,7 +283,9 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
             <TabsContent value="notifications" className="space-y-4">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Parent Notifications</CardTitle>
+                  <CardTitle className="text-base">
+                    Parent Notifications
+                  </CardTitle>
                   <CardDescription>
                     Configure which events trigger parent notifications
                   </CardDescription>
@@ -250,13 +301,17 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                     <Switch
                       id="notifyParentsGrades"
                       checked={formValues.notifyParentsGrades}
-                      onCheckedChange={(checked) => setValue("notifyParentsGrades", checked)}
+                      onCheckedChange={(checked) =>
+                        setValue("notifyParentsGrades", checked)
+                      }
                     />
                   </div>
 
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
-                      <Label htmlFor="notifyParentsAttendance">Attendance Issues</Label>
+                      <Label htmlFor="notifyParentsAttendance">
+                        Attendance Issues
+                      </Label>
                       <p className="text-sm text-muted-foreground">
                         Notify parents about absences and late arrivals
                       </p>
@@ -264,7 +319,9 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                     <Switch
                       id="notifyParentsAttendance"
                       checked={formValues.notifyParentsAttendance}
-                      onCheckedChange={(checked) => setValue("notifyParentsAttendance", checked)}
+                      onCheckedChange={(checked) =>
+                        setValue("notifyParentsAttendance", checked)
+                      }
                     />
                   </div>
 
@@ -278,7 +335,9 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                     <Switch
                       id="notifyParentsFees"
                       checked={formValues.notifyParentsFees}
-                      onCheckedChange={(checked) => setValue("notifyParentsFees", checked)}
+                      onCheckedChange={(checked) =>
+                        setValue("notifyParentsFees", checked)
+                      }
                     />
                   </div>
                 </CardContent>

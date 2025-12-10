@@ -11,12 +11,19 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useVisibility } from "@/hooks/useVisibility";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ImportWizard } from "@/components/import/ImportWizard";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { bulkImportStaff } from "@/lib/csvParser";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { utils, writeFile } from "xlsx";
+import { exportToExcel } from "@/lib/excel-utils";
 import { prodConsole } from "@/lib/production-logger";
+import { USER_ROLES } from "@/lib/constants/roles";
 
 const StaffManagement = () => {
   const { hasRole } = useAuth();
@@ -28,9 +35,10 @@ const StaffManagement = () => {
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [filterRole, setFilterRole] = useState<string>("all");
 
-  const canManageStaff = visibilityFlags.canAddStaff || visibilityFlags.canImportStaff;
+  const canManageStaff =
+    visibilityFlags.canAddStaff || visibilityFlags.canImportStaff;
 
-  const downloadTemplate = () => {
+  const downloadTemplate = async () => {
     const templateData = [
       {
         full_name: "John Doe",
@@ -58,20 +66,21 @@ const StaffManagement = () => {
       },
     ];
 
-    const ws = utils.json_to_sheet(templateData);
-    const wb = utils.book_new();
-    utils.book_append_sheet(wb, ws, "Staff Template");
-
-    writeFile(wb, "Staff_Import_Template.xlsx");
+    await exportToExcel(
+      templateData,
+      "Staff_Import_Template",
+      "Staff Template"
+    );
 
     toast({
       title: "Template Downloaded",
-      description: "Fill in the template with your staff data and upload to import",
+      description:
+        "Fill in the template with your staff data and upload to import",
     });
   };
 
   const handleImport = async (data: unknown[]) => {
-    const result = await bulkImportStaff(data);
+    const result = await bulkImportStaff(data as Record<string, unknown>[]);
 
     if (result.success > 0) {
       queryClient.invalidateQueries({ queryKey: ["staff"] });
@@ -80,16 +89,21 @@ const StaffManagement = () => {
       // Display credentials if available
       if (result.credentials && result.credentials.length > 0) {
         const credentialsList = result.credentials
-          .map(c => `${c.name} (${c.email}): ${c.temporaryPassword}`)
-          .join('\n');
+          .map((c) => `${c.name} (${c.email}): ${c.temporaryPassword}`)
+          .join("\n");
 
         toast({
           title: "Import Successful",
           description: (
             <div className="space-y-2">
-              <p>{result.success} staff created in database{result.failed > 0 ? `, ${result.failed} failed` : ''}</p>
+              <p>
+                {result.success} staff created in database
+                {result.failed > 0 ? `, ${result.failed} failed` : ""}
+              </p>
               <div className="text-xs mt-2">
-                <p className="font-semibold mb-1">Login Credentials (if invitations sent):</p>
+                <p className="font-semibold mb-1">
+                  Login Credentials (if invitations sent):
+                </p>
                 <pre className="whitespace-pre-wrap bg-muted p-2 rounded text-xs max-h-40 overflow-y-auto">
                   {credentialsList}
                 </pre>
@@ -101,7 +115,9 @@ const StaffManagement = () => {
       } else {
         toast({
           title: "Import Successful",
-          description: `${result.success} staff created in database${result.failed > 0 ? `, ${result.failed} failed` : ''}`,
+          description: `${result.success} staff created in database${
+            result.failed > 0 ? `, ${result.failed} failed` : ""
+          }`,
         });
       }
     }
@@ -141,7 +157,10 @@ const StaffManagement = () => {
                 <Download className="mr-2 h-4 w-4" />
                 Download Template
               </Button>
-              <Button variant="outline" onClick={() => setIsImportDialogOpen(true)}>
+              <Button
+                variant="outline"
+                onClick={() => setIsImportDialogOpen(true)}
+              >
                 <Upload className="mr-2 h-4 w-4" />
                 Import Staff
               </Button>
@@ -203,12 +222,24 @@ const StaffManagement = () => {
             </DialogHeader>
             <ImportWizard
               title="Staff Import"
-              description="Import multiple staff members at once. Role must be one of: admin, principal, teacher, finance, exam_officer, hod"
+              description={`Import multiple staff members at once. Role must be one of: ${USER_ROLES.map(
+                (r) => r.value
+              ).join(", ")}`}
               requiredFields={["full_name", "role"]}
-              optionalFields={["email", "phone", "department_name", "hire_date"]}
+              optionalFields={[
+                "email",
+                "phone",
+                "department_name",
+                "hire_date",
+              ]}
               fieldAliases={{
                 full_name: ["name", "full name", "staff name"],
-                department_name: ["department", "dept", "department name", "departments"],
+                department_name: [
+                  "department",
+                  "dept",
+                  "department name",
+                  "departments",
+                ],
                 hire_date: ["date hired", "employment date", "start date"],
                 role: ["user role", "staff role", "position"],
                 email: ["email address"],
@@ -234,7 +265,8 @@ const StaffManagement = () => {
               dataCleaners={{
                 email: (value) => value.toLowerCase().trim(),
                 role: (value) => value.toLowerCase().trim(),
-                department_name: (value) => typeof value === 'string' ? value.trim() : value,
+                department_name: (value) =>
+                  typeof value === "string" ? value.trim() : value,
               }}
               onImport={handleImport}
               onComplete={() => setIsImportDialogOpen(false)}

@@ -1,15 +1,38 @@
 import { useState, useEffect } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 
-import { useCreateCalendarEvent, useUpdateCalendarEvent, useAddEventAttendees, CalendarEvent } from "@/hooks/useCalendarEvents";
+import {
+  useCreateCalendarEvent,
+  useUpdateCalendarEvent,
+  useAddEventAttendees,
+  CalendarEvent,
+  EventAttendee,
+} from "@/hooks/useCalendarEvents";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/useDepartments";
 import { Loader2, CalendarIcon, Link2, Bell, Users } from "lucide-react";
@@ -47,7 +70,11 @@ const ATTENDEE_TYPES = [
   { value: "class", label: "By Class" },
 ];
 
-export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEventDialogProps) {
+export function CalendarEventDialog({
+  open,
+  onOpenChange,
+  event,
+}: CalendarEventDialogProps) {
   const createMutation = useCreateCalendarEvent();
   const updateMutation = useUpdateCalendarEvent();
   const addAttendeesMutation = useAddEventAttendees();
@@ -152,15 +179,28 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
       eventId = created.id;
 
       // Add attendees for new events
-      const attendee: unknown = {
+      const attendee: Omit<
+        EventAttendee,
+        "id" | "event_id" | "tenant_id" | "created_at" | "updated_at"
+      > = {
         attendee_type: attendeeSettings.attendee_type,
+        status: "pending",
       };
 
-      if (attendeeSettings.attendee_type === "department" && attendeeSettings.department_id) {
+      if (
+        attendeeSettings.attendee_type === "department" &&
+        attendeeSettings.department_id
+      ) {
         attendee.department_id = attendeeSettings.department_id;
-      } else if (attendeeSettings.attendee_type === "class" && attendeeSettings.class_section_id) {
+      } else if (
+        attendeeSettings.attendee_type === "class" &&
+        attendeeSettings.class_section_id
+      ) {
         attendee.class_section_id = attendeeSettings.class_section_id;
-      } else if (attendeeSettings.attendee_type === "role" && attendeeSettings.role) {
+      } else if (
+        attendeeSettings.attendee_type === "role" &&
+        attendeeSettings.role
+      ) {
         attendee.role = attendeeSettings.role;
       }
 
@@ -184,24 +224,32 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
             {event ? "Edit Event" : "Create New Event"}
           </DialogTitle>
           <DialogDescription className="text-sm sm:text-base">
-            {event ? "Update the event details below" : "Fill in the details to create a new calendar event"}
+            {event
+              ? "Update the event details below"
+              : "Fill in the details to create a new calendar event"}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
           <div className="space-y-2 sm:space-y-2.5">
-            <Label htmlFor="title" className="text-base sm:text-sm">Event Title</Label>
+            <Label htmlFor="title" className="text-base sm:text-sm">
+              Event Title
+            </Label>
             <Input
               id="title"
               value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, title: e.target.value })
+              }
               placeholder="Enter event title"
               required
             />
           </div>
 
           <div className="space-y-2 sm:space-y-2.5">
-            <Label htmlFor="event_type" className="text-base sm:text-sm">Event Type</Label>
+            <Label htmlFor="event_type" className="text-base sm:text-sm">
+              Event Type
+            </Label>
             <Select
               value={formData.event_type}
               onValueChange={(value: CalendarEvent["event_type"]) => {
@@ -239,14 +287,18 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
                     )}
                   >
                     <CalendarIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
-                    {formData.start_date ? format(formData.start_date, "PPP") : "Pick a date"}
+                    {formData.start_date
+                      ? format(formData.start_date, "PPP")
+                      : "Pick a date"}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
                   <Calendar
                     mode="single"
                     selected={formData.start_date}
-                    onSelect={(date) => date && setFormData({ ...formData, start_date: date })}
+                    onSelect={(date) =>
+                      date && setFormData({ ...formData, start_date: date })
+                    }
                   />
                 </PopoverContent>
               </Popover>
@@ -264,14 +316,18 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
                     )}
                   >
                     <CalendarIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
-                    {formData.end_date ? format(formData.end_date, "PPP") : "Pick a date"}
+                    {formData.end_date
+                      ? format(formData.end_date, "PPP")
+                      : "Pick a date"}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
                   <Calendar
                     mode="single"
                     selected={formData.end_date}
-                    onSelect={(date) => date && setFormData({ ...formData, end_date: date })}
+                    onSelect={(date) =>
+                      date && setFormData({ ...formData, end_date: date })
+                    }
                   />
                 </PopoverContent>
               </Popover>
@@ -282,14 +338,23 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
           <div className="space-y-4 sm:space-y-4 p-4 sm:p-4 border rounded-lg bg-muted/30">
             <div className="flex items-center gap-2">
               <Link2 className="h-5 w-5 sm:h-5 sm:w-5" />
-              <Label className="text-base sm:text-base font-medium">Meeting Integration (Optional)</Label>
+              <Label className="text-base sm:text-base font-medium">
+                Meeting Integration (Optional)
+              </Label>
             </div>
-            
+
             <div className="space-y-2 sm:space-y-2.5">
-              <Label htmlFor="meeting_platform" className="text-base sm:text-sm">Platform</Label>
+              <Label
+                htmlFor="meeting_platform"
+                className="text-base sm:text-sm"
+              >
+                Platform
+              </Label>
               <Select
                 value={formData.meeting_platform}
-                onValueChange={(value) => setFormData({ ...formData, meeting_platform: value })}
+                onValueChange={(value) =>
+                  setFormData({ ...formData, meeting_platform: value })
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select platform" />
@@ -306,11 +371,15 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
 
             {formData.meeting_platform && (
               <div className="space-y-2 sm:space-y-2.5">
-                <Label htmlFor="meeting_url" className="text-base sm:text-sm">Meeting Link</Label>
+                <Label htmlFor="meeting_url" className="text-base sm:text-sm">
+                  Meeting Link
+                </Label>
                 <Input
                   id="meeting_url"
                   value={formData.meeting_url}
-                  onChange={(e) => setFormData({ ...formData, meeting_url: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, meeting_url: e.target.value })
+                  }
                   placeholder="https://meet.google.com/xxx-yyyy-zzz"
                   type="url"
                 />
@@ -322,38 +391,61 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
           <div className="space-y-4 sm:space-y-4 p-4 sm:p-4 border rounded-lg bg-muted/30">
             <div className="flex items-center gap-2">
               <Bell className="h-5 w-5 sm:h-5 sm:w-5" />
-              <Label className="text-base sm:text-base font-medium">Reminder Settings</Label>
+              <Label className="text-base sm:text-base font-medium">
+                Reminder Settings
+              </Label>
             </div>
 
             <div className="flex items-center justify-between">
-              <Label htmlFor="reminder_enabled" className="text-base sm:text-sm">Enable Reminders</Label>
+              <Label
+                htmlFor="reminder_enabled"
+                className="text-base sm:text-sm"
+              >
+                Enable Reminders
+              </Label>
               <Switch
                 id="reminder_enabled"
                 checked={formData.reminder_enabled}
-                onCheckedChange={(checked) => setFormData({ ...formData, reminder_enabled: checked })}
+                onCheckedChange={(checked) =>
+                  setFormData({ ...formData, reminder_enabled: checked })
+                }
               />
             </div>
 
             {formData.reminder_enabled && (
               <div className="space-y-2 sm:space-y-2.5">
-                <Label htmlFor="reminder_hours" className="text-base sm:text-sm">Hours Before Event</Label>
+                <Label
+                  htmlFor="reminder_hours"
+                  className="text-base sm:text-sm"
+                >
+                  Hours Before Event
+                </Label>
                 <Input
                   id="reminder_hours"
                   type="number"
                   min="1"
                   max="168"
                   value={formData.reminder_hours_before}
-                  onChange={(e) => setFormData({ ...formData, reminder_hours_before: parseInt(e.target.value) })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      reminder_hours_before: parseInt(e.target.value),
+                    })
+                  }
                 />
               </div>
             )}
 
             <div className="flex items-center justify-between">
-              <Label htmlFor="sync_calendar" className="text-base sm:text-sm">Sync to Google Calendar</Label>
+              <Label htmlFor="sync_calendar" className="text-base sm:text-sm">
+                Sync to Google Calendar
+              </Label>
               <Switch
                 id="sync_calendar"
                 checked={formData.sync_to_calendar}
-                onCheckedChange={(checked) => setFormData({ ...formData, sync_to_calendar: checked })}
+                onCheckedChange={(checked) =>
+                  setFormData({ ...formData, sync_to_calendar: checked })
+                }
               />
             </div>
           </div>
@@ -363,15 +455,24 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
             <div className="space-y-4 sm:space-y-4 p-4 sm:p-4 border rounded-lg bg-muted/30">
               <div className="flex items-center gap-2">
                 <Users className="h-5 w-5 sm:h-5 sm:w-5" />
-                <Label className="text-base sm:text-base font-medium">Who Should Receive Reminders?</Label>
+                <Label className="text-base sm:text-base font-medium">
+                  Who Should Receive Reminders?
+                </Label>
               </div>
 
               <div className="space-y-2 sm:space-y-2.5">
                 <Label className="text-base sm:text-sm">Attendee Type</Label>
                 <Select
                   value={attendeeSettings.attendee_type}
-                  onValueChange={(value: unknown) =>
-                    setAttendeeSettings({ ...attendeeSettings, attendee_type: value })
+                  onValueChange={(value) =>
+                    setAttendeeSettings({
+                      ...attendeeSettings,
+                      attendee_type: value as
+                        | "all_staff"
+                        | "department"
+                        | "role"
+                        | "class",
+                    })
                   }
                 >
                   <SelectTrigger>
@@ -393,7 +494,10 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
                   <Select
                     value={attendeeSettings.department_id}
                     onValueChange={(value) =>
-                      setAttendeeSettings({ ...attendeeSettings, department_id: value })
+                      setAttendeeSettings({
+                        ...attendeeSettings,
+                        department_id: value,
+                      })
                     }
                   >
                     <SelectTrigger>
@@ -416,7 +520,10 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
                   <Select
                     value={attendeeSettings.class_section_id}
                     onValueChange={(value) =>
-                      setAttendeeSettings({ ...attendeeSettings, class_section_id: value })
+                      setAttendeeSettings({
+                        ...attendeeSettings,
+                        class_section_id: value,
+                      })
                     }
                   >
                     <SelectTrigger>
@@ -464,7 +571,9 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
               <Label htmlFor="class">Associated Class (Optional)</Label>
               <Select
                 value={formData.class_section_id}
-                onValueChange={(value) => setFormData({ ...formData, class_section_id: value })}
+                onValueChange={(value) =>
+                  setFormData({ ...formData, class_section_id: value })
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select a class" />
@@ -485,16 +594,18 @@ export function CalendarEventDialog({ open, onOpenChange, event }: CalendarEvent
             <Textarea
               id="description"
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, description: e.target.value })
+              }
               placeholder="Enter event description"
               rows={3}
             />
           </div>
 
           <DialogFooter>
-            <Button 
-              type="button" 
-              variant="outline" 
+            <Button
+              type="button"
+              variant="outline"
               onClick={() => onOpenChange(false)}
               className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
             >

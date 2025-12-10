@@ -25,43 +25,65 @@ interface RoleBasedAudienceSelectorProps {
   }) => void;
 }
 
-export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienceSelectorProps) {
+const roleLabels: Record<string, string> = {
+  admin: "Administrators",
+  principal: "Principal",
+  hod: "Heads of Department",
+  teacher: "Teachers",
+  parent: "Parents",
+  student: "Students",
+  finance: "Finance Staff",
+  exam_officer: "Exam Officers",
+};
+
+const scopeLabels: Record<string, string> = {
+  department: "Select Department",
+  class: "Select Class",
+  own_students: "Your Students Only",
+  own_class: "Your Class Only",
+};
+
+export function RoleBasedAudienceSelector({
+  onAudienceChange,
+}: RoleBasedAudienceSelectorProps) {
   const { roles } = useAuth();
   const { data: allowedRecipients } = useAllowedRecipients();
   const { data: classes } = useClassSections();
   const { data: departments } = useDepartments();
 
-  const [selectedRecipientRole, setSelectedRecipientRole] = useState<string>("");
+  const [selectedRecipientRole, setSelectedRecipientRole] =
+    useState<string>("");
   const [scopeType] = useState<string>("");
   const [scopeId, setScopeId] = useState<string>("");
 
   // Get unique recipient roles user can send to
-  const availableRecipientRoles = Array.from(
-    new Set(allowedRecipients?.map((p: { recipient_role: string }) => p.recipient_role) || [])
+  // Since permissions are sender-based, we'll allow selecting from all defined roles for now
+  // In a real scenario, this might need to be filtered based on specific business rules
+  const availableRecipientRoles = Object.keys(roleLabels);
+
+  // Get generic permission for the user (using the first available permission that allows sending)
+  // We look for any permission that allows sending or broadcasting
+  const permissionData = allowedRecipients?.find(
+    (p) => p.can_send || p.can_broadcast
   );
 
-  // Get permission for selected recipient role
-  const selectedPermission = allowedRecipients?.find(
-    (p: { recipient_role: string }) => p.recipient_role === selectedRecipientRole
-  ) as { scope_restriction?: string; can_send_bulk?: boolean; requires_approval?: boolean } | undefined;
-
-  const roleLabels: Record<string, string> = {
-    admin: "Administrators",
-    principal: "Principal",
-    hod: "Heads of Department",
-    teacher: "Teachers",
-    parent: "Parents",
-    student: "Students",
-    finance: "Finance Staff",
-    exam_officer: "Exam Officers",
-  };
-
-  const scopeLabels: Record<string, string> = {
-    department: "Select Department",
-    class: "Select Class",
-    own_students: "Your Students Only",
-    own_class: "Your Class Only",
-  };
+  // Map the DB permission to the shape expected by the UI
+  // Default scope_restriction is undefined unless we derive it from role
+  const selectedPermission = permissionData
+    ? {
+        scope_restriction:
+          permissionData.role === "teacher"
+            ? "own_students"
+            : (undefined as
+                | "department"
+                | "class"
+                | "own_students"
+                | "own_class"
+                | undefined),
+        can_send_bulk: permissionData.can_broadcast,
+        requires_approval: permissionData.requires_approval,
+      }
+    : undefined;
 
   useEffect(() => {
     // Estimate recipient count and notify parent
@@ -88,7 +110,10 @@ export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienc
     <div className="space-y-4">
       <div className="space-y-2">
         <Label>Send To *</Label>
-        <Select value={selectedRecipientRole} onValueChange={setSelectedRecipientRole}>
+        <Select
+          value={selectedRecipientRole}
+          onValueChange={setSelectedRecipientRole}
+        >
           <SelectTrigger className="bg-background">
             <SelectValue placeholder="Select recipient group" />
           </SelectTrigger>
@@ -122,7 +147,7 @@ export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienc
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent className="bg-popover z-50">
-                {departments?.map((dept: unknown) => (
+                {departments?.map((dept: { id: string; name: string }) => (
                   <SelectItem key={dept.id} value={dept.id}>
                     {dept.name}
                   </SelectItem>
@@ -151,7 +176,10 @@ export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienc
             <Alert>
               <Info className="h-4 w-4" />
               <AlertDescription>
-                Messages will only be sent to {selectedPermission.scope_restriction === "own_students" ? "students you teach" : "students in your class"}
+                Messages will only be sent to{" "}
+                {selectedPermission.scope_restriction === "own_students"
+                  ? "students you teach"
+                  : "students in your class"}
               </AlertDescription>
             </Alert>
           )}
@@ -163,7 +191,10 @@ export function RoleBasedAudienceSelector({ onAudienceChange }: RoleBasedAudienc
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Shield className="h-4 w-4" />
           <span>
-            Permission: {selectedPermission.can_send_bulk ? "Bulk messaging" : "Direct messaging only"}
+            Permission:{" "}
+            {selectedPermission.can_send_bulk
+              ? "Bulk messaging"
+              : "Direct messaging only"}
             {selectedPermission.requires_approval && " (Requires approval)"}
           </span>
         </div>

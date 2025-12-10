@@ -49,32 +49,32 @@ export function RecipientsTab() {
       if (filterType === "all" || filterType === "student") {
         const { data: students } = await supabase
           .from("students")
-          .select(`
+          .select(
+            `
             id,
             admission_number,
-            profiles!inner(
+            profiles:profiles!students_profile_id_fkey!inner(
               id,
               full_name,
               email,
               phone
             ),
-            enrollments!inner(
-              class_sections!inner(
-                id,
-                name
-              )
+            class_sections:class_sections!students_class_section_id_fkey!inner(
+              id,
+              name
             )
-          `)
+          `
+          )
           .eq("tenant_id", profile.tenant_id)
           .eq("status", "active")
           .limit(100);
 
-        students?.forEach(student => {
+        students?.forEach((student) => {
           recipientsList.push({
             id: student.id,
             name: student.profiles?.full_name || "Unknown",
             type: "student",
-            class: student.enrollments?.[0]?.class_sections?.name || "Unassigned",
+            class: student.class_sections?.name || "Unassigned",
             phone: student.profiles?.phone || "",
             email: student.profiles?.email || "",
             status: "active",
@@ -86,43 +86,48 @@ export function RecipientsTab() {
       if (filterType === "all" || filterType === "staff") {
         const { data: staff } = await supabase
           .from("staff")
-          .select(`
+          .select(
+            `
             id,
-            profiles!inner(
+            profiles:profiles!staff_profile_id_fkey!inner(
               id,
               full_name,
               email,
               phone
             )
-          `)
+          `
+          )
           .eq("tenant_id", profile.tenant_id)
           .eq("status", "active")
           .limit(100);
 
         // Get user roles separately for staff members
-        const staffIds = staff?.map(s => s.id).filter(Boolean) as string[];
+        const staffIds = staff?.map((s) => s.id).filter(Boolean) as string[];
         const staffRoles: Record<string, string> = {};
 
         if (staffIds.length > 0 && staff) {
           const { data: roles } = await supabase
             .from("user_roles")
             .select("user_id, role")
-            .in("user_id", staff.map(s => s.profiles?.id).filter(Boolean) as string[]);
+            .in(
+              "user_id",
+              staff.map((s) => s.profiles?.id).filter(Boolean) as string[]
+            );
 
-          roles?.forEach(role => {
+          roles?.forEach((role) => {
             if (role.user_id) {
               staffRoles[role.user_id] = role.role || "staff";
             }
           });
         }
 
-        staff?.forEach(member => {
+        staff?.forEach((member) => {
           const profileId = member.profiles?.id;
           recipientsList.push({
             id: member.id,
             name: member.profiles?.full_name || "Unknown",
             type: "staff",
-            role: profileId ? (staffRoles[profileId] || "staff") : "staff",
+            role: profileId ? staffRoles[profileId] || "staff" : "staff",
             phone: member.profiles?.phone || "",
             email: member.profiles?.email || "",
             status: "active",
@@ -134,28 +139,33 @@ export function RecipientsTab() {
       if (filterType === "all" || filterType === "parent") {
         const { data: students } = await supabase
           .from("students")
-          .select(`
+          .select(
+            `
             id,
             admission_number,
-            profiles!inner(
+            profiles:profiles!students_profile_id_fkey!inner(
               id,
               full_name
             ),
             guardian_name,
             guardian_phone,
             guardian_email
-          `)
+          `
+          )
           .eq("tenant_id", profile.tenant_id)
           .not("guardian_name", "is", null)
           .limit(100);
 
-        students?.forEach(student => {
+        students?.forEach((student) => {
           if (student.guardian_name && student.guardian_phone) {
             recipientsList.push({
               id: `parent-${student.id}`,
               name: student.guardian_name,
               type: "parent",
-              student: student.profiles?.full_name || student.admission_number || "Unknown",
+              student:
+                student.profiles?.full_name ||
+                student.admission_number ||
+                "Unknown",
               phone: student.guardian_phone || "",
               email: student.guardian_email || "",
               status: "active",
@@ -169,10 +179,11 @@ export function RecipientsTab() {
     enabled: !!profile?.tenant_id,
   });
 
-  const filteredRecipients = (recipients || []).filter(recipient => {
-    const matchesSearch = recipient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                        recipient.phone.includes(searchTerm) ||
-                        recipient.email.toLowerCase().includes(searchTerm.toLowerCase());
+  const filteredRecipients = (recipients || []).filter((recipient) => {
+    const matchesSearch =
+      recipient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      recipient.phone.includes(searchTerm) ||
+      recipient.email.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesFilter = filterType === "all" || recipient.type === filterType;
 
@@ -180,9 +191,9 @@ export function RecipientsTab() {
   });
 
   const handleSelectRecipient = (id: string) => {
-    setSelectedRecipients(prev =>
+    setSelectedRecipients((prev) =>
       prev.includes(id)
-        ? prev.filter(recipientId => recipientId !== id)
+        ? prev.filter((recipientId) => recipientId !== id)
         : [...prev, id]
     );
   };
@@ -191,7 +202,7 @@ export function RecipientsTab() {
     if (selectedRecipients.length === filteredRecipients.length) {
       setSelectedRecipients([]);
     } else {
-      setSelectedRecipients(filteredRecipients.map(r => r.id));
+      setSelectedRecipients(filteredRecipients.map((r) => r.id));
     }
   };
 
@@ -201,7 +212,9 @@ export function RecipientsTab() {
     try {
       if (action === "add") {
         // Add recipients to a message draft or recipient list
-        toast.success(`${selectedRecipients.length} recipients added to message`);
+        toast.success(
+          `${selectedRecipients.length} recipients added to message`
+        );
         setSelectedRecipients([]);
       } else if (action === "remove") {
         // Remove recipients from the system or mark as inactive
@@ -280,7 +293,11 @@ export function RecipientsTab() {
                 <Plus className="h-4 w-4 mr-1" />
                 Add to Message
               </Button>
-              <Button size="sm" variant="outline" onClick={() => handleBulkAction("remove")}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => handleBulkAction("remove")}
+              >
                 <Trash2 className="h-4 w-4 mr-1" />
                 Remove
               </Button>
@@ -300,7 +317,10 @@ export function RecipientsTab() {
               <TableRow>
                 <TableHead className="w-12">
                   <Checkbox
-                    checked={selectedRecipients.length === filteredRecipients.length && filteredRecipients.length > 0}
+                    checked={
+                      selectedRecipients.length === filteredRecipients.length &&
+                      filteredRecipients.length > 0
+                    }
                     onCheckedChange={handleSelectAll}
                   />
                 </TableHead>
@@ -317,10 +337,14 @@ export function RecipientsTab() {
                   <TableCell>
                     <Checkbox
                       checked={selectedRecipients.includes(recipient.id)}
-                      onCheckedChange={() => handleSelectRecipient(recipient.id)}
+                      onCheckedChange={() =>
+                        handleSelectRecipient(recipient.id)
+                      }
                     />
                   </TableCell>
-                  <TableCell className="font-medium">{recipient.name}</TableCell>
+                  <TableCell className="font-medium">
+                    {recipient.name}
+                  </TableCell>
                   <TableCell>
                     <Badge variant={getTypeColor(recipient.type)}>
                       {recipient.type}
@@ -346,7 +370,9 @@ export function RecipientsTab() {
                   <TableCell>
                     <div className="space-y-1">
                       <p className="text-sm">{recipient.phone}</p>
-                      <p className="text-xs text-muted-foreground">{recipient.email}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {recipient.email}
+                      </p>
                     </div>
                   </TableCell>
                   <TableCell>

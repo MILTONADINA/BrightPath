@@ -18,7 +18,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { read, utils, writeFile } from "xlsx";
+import { readExcelFile, exportToExcel } from "@/lib/excel-utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -43,7 +43,7 @@ const userSchema = z.object({
     .trim()
     .optional()
     .refine(
-      (val) => !val || phoneSchema.safeParse(val).success,
+      (value) => !value || phoneSchema.safeParse(value).success,
       "Invalid phone number format (use E.164 format, e.g., +254712345678)"
     ),
   role: z.enum([
@@ -110,7 +110,7 @@ export function BulkUserImportDialog({
   const [showCredentials, setShowCredentials] = useState(false);
   const BATCH_SIZE = 50;
 
-  const downloadTemplate = () => {
+  const downloadTemplate = async () => {
     const template = [
       {
         full_name: "John Doe",
@@ -126,10 +126,7 @@ export function BulkUserImportDialog({
       },
     ];
 
-    const ws = utils.json_to_sheet(template);
-    const wb = utils.book_new();
-    utils.book_append_sheet(wb, ws, "Users");
-    writeFile(wb, "User_Import_Template.xlsx");
+    await exportToExcel(template, "User_Import_Template", "Users");
 
     toast.success("Template downloaded successfully");
   };
@@ -195,15 +192,22 @@ export function BulkUserImportDialog({
       (existingPrincipals?.length || 0) > 0 ||
       (pendingPrincipals?.length || 0) > 0;
     const existingProfileEmails = new Set(
-      existingProfiles?.map((p: { email: string }) => p.email) || []
+      existingProfiles
+        ?.filter((p): p is { id: string; email: string } => p.email !== null)
+        .map((p) => p.email) || []
     );
     const existingUsernameSet = new Set(
-      existingUsernames?.map(
-        (u: { canonical_username: string }) => u.canonical_username
-      ) || []
+      existingUsernames
+        ?.filter(
+          (u): u is { canonical_username: string } =>
+            u.canonical_username !== null
+        )
+        .map((u) => u.canonical_username) || []
     );
     const existingInvitationEmails = new Set(
-      existingInvitations?.map((i: { email: string }) => i.email) || []
+      existingInvitations
+        ?.filter((i): i is { id: string; email: string } => i.email !== null)
+        .map((i) => i.email) || []
     );
 
     const validationIssues: ValidationIssue[] = [];
@@ -500,16 +504,24 @@ export function BulkUserImportDialog({
     }
 
     try {
-      const arrayBuffer = await uploadedFile.arrayBuffer();
-      const workbook = read(arrayBuffer, { type: "array" });
-      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const jsonData = utils.sheet_to_json(worksheet) as Record<
-        string,
-        unknown
-      >[];
+      const result = await readExcelFile(uploadedFile);
+      const rawDataArray = result.data; // This is an array of objects from the file
+
+      // The data is already an array of objects with header keys
+      if (rawDataArray.length === 0) {
+        toast.error(
+          "File is empty or missing headers. Please upload a file with user data."
+        );
+        return;
+      }
+
+      // readExcelFile returns an array of objects where keys are the headers
+      const jsonData = rawDataArray;
 
       if (jsonData.length === 0) {
-        toast.error("File is empty. Please upload a file with user data.");
+        toast.error(
+          "File contains only headers. Please upload a file with user data."
+        );
         return;
       }
 
@@ -586,7 +598,7 @@ export function BulkUserImportDialog({
     importMutation.mutate({ users: usersToImport });
   };
 
-  const downloadErrors = () => {
+  const downloadErrors = async () => {
     if (!result || result.errors.length === 0) return;
 
     const errorData = result.errors.map((e) => ({
@@ -595,15 +607,12 @@ export function BulkUserImportDialog({
       ...e.data,
     }));
 
-    const ws = utils.json_to_sheet(errorData);
-    const wb = utils.book_new();
-    utils.book_append_sheet(wb, ws, "Errors");
-    writeFile(wb, "User_Import_Errors.xlsx");
+    await exportToExcel(errorData, "User_Import_Errors", "Errors");
 
     toast.success("Error report downloaded");
   };
 
-  const downloadCredentials = () => {
+  const downloadCredentials = async () => {
     if (!result?.credentials || result.credentials.length === 0) return;
 
     const credentialData = result.credentials.map((c) => ({
@@ -614,12 +623,10 @@ export function BulkUserImportDialog({
       "Login URL": `${window.location.origin}/accept-invitation`,
     }));
 
-    const ws = utils.json_to_sheet(credentialData);
-    const wb = utils.book_new();
-    utils.book_append_sheet(wb, ws, "Credentials");
-    writeFile(
-      wb,
-      `User_Credentials_${new Date().toISOString().split("T")[0]}.xlsx`
+    await exportToExcel(
+      credentialData,
+      `User_Credentials_${new Date().toISOString().split("T")[0]}`,
+      "Credentials"
     );
 
     toast.success("Credentials downloaded securely");
@@ -716,10 +723,12 @@ export function BulkUserImportDialog({
                 </p>
                 <ScrollArea className="h-32">
                   <ul className="text-sm space-y-1">
-                    {validationErrors.map((err, idx) => (
-                      <li key={`validation-error-${err.row}-${idx}`}>
-                        Row {err.row}:{" "}
-                        {String(err.message || "Validation error")}
+                    {validationErrors.map((validationError, index) => (
+                      <li
+                        key={`validation-error-${validationError.row}-${index}`}
+                      >
+                        Row {validationError.row}:{" "}
+                        {String(validationError.message || "Validation error")}
                       </li>
                     ))}
                   </ul>
@@ -775,9 +784,9 @@ export function BulkUserImportDialog({
                     </p>
                     <ScrollArea className="h-40">
                       <ul className="text-sm space-y-1">
-                        {previewData.validationIssues.map((issue, idx) => (
+                        {previewData.validationIssues.map((issue, index) => (
                           <li
-                            key={`preview-issue-${issue.row}-${issue.field}-${idx}`}
+                            key={`preview-issue-${issue.row}-${issue.field}-${index}`}
                           >
                             <Badge
                               variant={

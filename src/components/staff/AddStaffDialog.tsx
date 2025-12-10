@@ -32,7 +32,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { prodConsole } from "@/lib/production-logger";
-import { STAFF_ROLES } from "@/lib/constants/enums";
+import { USER_ROLES } from "@/lib/constants/roles";
+import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
 
 const staffSchema = z
   .object({
@@ -68,6 +69,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
   const { profile } = useAuth();
   const { data: departments = [], isLoading: isDepartmentsLoading } =
     useDepartments();
+  const { checkQuota, isChecking } = useQuotaCheck();
 
   const form = useForm<StaffFormData>({
     resolver: zodResolver(staffSchema),
@@ -83,6 +85,17 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
   const onSubmit = async (data: StaffFormData) => {
     try {
+      // Check quota before allowing staff creation
+      const quotaStatus = await checkQuota(QUOTA_KEYS.MAX_STAFF, 1, {
+        showToast: true,
+        customMessage:
+          "You've reached your staff limit. Upgrade your plan to add more staff members.",
+      });
+
+      if (!quotaStatus.allowed) {
+        return; // Quota exceeded, don't proceed
+      }
+
       // Preflight: ensure school context exists
       if (!profile?.school_id) {
         toast({
@@ -349,7 +362,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {STAFF_ROLES.map((role) => (
+                        {USER_ROLES.map((role) => (
                           <SelectItem
                             key={role.value}
                             value={role.value}
@@ -456,11 +469,13 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
               </Button>
               <Button
                 type="submit"
-                disabled={form.formState.isSubmitting}
+                disabled={form.formState.isSubmitting || isChecking}
                 size="sm"
                 className="h-8 text-xs"
               >
-                {form.formState.isSubmitting
+                {isChecking
+                  ? "Checking..."
+                  : form.formState.isSubmitting
                   ? "Creating..."
                   : "Create & Invite"}
               </Button>

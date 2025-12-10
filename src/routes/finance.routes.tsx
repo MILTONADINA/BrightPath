@@ -9,6 +9,7 @@ const PaymentsReceipts = lazy(() => import("@/pages/finance/PaymentsReceipts"));
 const Reconciliation = lazy(() => import("@/pages/finance/Reconciliation"));
 const FinanceReports = lazy(() => import("@/pages/finance/FinanceReports"));
 const BankAccounts = lazy(() => import("@/pages/finance/BankAccounts"));
+const FeeReminders = lazy(() => import("@/pages/finance/FeeRemindersPage"));
 
 export const financeRoutes = (
   <>
@@ -65,6 +66,14 @@ export const financeRoutes = (
       element={
         <RBACRoute path="/finance/bank-accounts">
           <BankAccounts />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/finance/reminders"
+      element={
+        <RBACRoute path="/finance/reminders">
+          <FeeReminders />
         </RBACRoute>
       }
     />

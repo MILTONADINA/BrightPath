@@ -54,21 +54,30 @@ export function useAssessments(classId?: string, termId?: string) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["assessments", profile?.tenant_id, profile?.school_id, classId, termId],
+    queryKey: [
+      "assessments",
+      profile?.tenant_id,
+      profile?.school_id,
+      classId,
+      termId,
+    ],
     queryFn: async () => {
       if (!profile?.school_id || !profile?.tenant_id) return [];
 
       let query = supabase
         .from("assessments")
-        .select(`
+        .select(
+          `
           *,
           class_sections!inner(
             name,
             programs(name)
           ),
           courses(name, code),
-          terms(name, is_current)
-        `)
+          terms(name, is_current),
+          grades(count)
+        `
+        )
         .eq("tenant_id", profile.tenant_id);
 
       if (classId) {
@@ -83,21 +92,13 @@ export function useAssessments(classId?: string, termId?: string) {
 
       if (error) throw error;
 
-      // Count grades for each assessment
-      const assessmentsWithCounts = await Promise.all(
-        (data || []).map(async (assessment) => {
-          const { count } = await supabase
-            .from("grades")
-            .select("id", { count: "exact", head: true })
-            .eq("assessment_id", assessment.id)
-            .eq("tenant_id", profile.tenant_id);
-
-          return {
-            ...assessment,
-            _count: { grades: count || 0 },
-          };
-        })
-      );
+      // Transform data to include count
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const assessmentsWithCounts = (data || []).map((assessment: any) => ({
+        ...assessment,
+        _count: { grades: assessment.grades?.[0]?.count || 0 },
+        grades: undefined,
+      }));
 
       return assessmentsWithCounts as AssessmentWithDetails[];
     },
@@ -118,7 +119,8 @@ export function useAssessment(assessmentId: string) {
 
       const { data, error } = await supabase
         .from("assessments")
-        .select(`
+        .select(
+          `
           *,
           class_sections(
             name,
@@ -127,7 +129,8 @@ export function useAssessment(assessmentId: string) {
           ),
           courses(name, code, credits),
           terms(name, term_number, is_current)
-        `)
+        `
+        )
         .eq("id", assessmentId)
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
@@ -153,13 +156,15 @@ export function useAssessmentGrades(assessmentId: string) {
 
       const { data, error } = await supabase
         .from("grades")
-        .select(`
+        .select(
+          `
           *,
           students(
             admission_number,
             profiles(full_name)
           )
-        `)
+        `
+        )
         .eq("assessment_id", assessmentId)
         .eq("tenant_id", profile.tenant_id)
         .order("created_at", { ascending: true });
@@ -184,7 +189,8 @@ export function useStudentGrades(studentId: string) {
 
       const { data, error } = await supabase
         .from("grades")
-        .select(`
+        .select(
+          `
           *,
           assessments(
             name,
@@ -194,7 +200,8 @@ export function useStudentGrades(studentId: string) {
             courses(name, code),
             terms(name)
           )
-        `)
+        `
+        )
         .eq("student_id", studentId)
         .eq("tenant_id", profile.tenant_id)
         .order("created_at", { ascending: false });
@@ -218,7 +225,9 @@ export function useCreateAssessment() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: Omit<AssessmentInsert, "created_by" | "tenant_id">) => {
+    mutationFn: async (
+      data: Omit<AssessmentInsert, "created_by" | "tenant_id">
+    ) => {
       if (!profile?.id || !profile?.tenant_id) {
         throw new Error("User profile is not fully loaded");
       }
@@ -242,7 +251,7 @@ export function useCreateAssessment() {
         action: "create_assessment",
         entity_type: "assessment",
         entity_id: result.id,
-        description: `Assessment created: ${data.name || 'Unnamed'}`,
+        description: `Assessment created: ${data.name || "Unnamed"}`,
         metadata: {
           assessment_name: data.name,
           class_section_id: data.class_section_id,
@@ -274,13 +283,21 @@ export function useUpdateAssessment() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<Assessment> }) => {
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Partial<Assessment>;
+    }) => {
       if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "update", "assessments", id);
 
       // Get old values for audit log
@@ -308,8 +325,10 @@ export function useUpdateAssessment() {
         action: "update_assessment",
         entity_type: "assessment",
         entity_id: id,
-        description: `Assessment updated: ${result.name || 'Unnamed'}`,
-        old_values: oldData ? { name: oldData.name, status: oldData.status } : undefined,
+        description: `Assessment updated: ${result.name || "Unnamed"}`,
+        old_values: oldData
+          ? { name: oldData.name, status: oldData.status }
+          : undefined,
         new_values: { name: result.name, status: result.status },
         user_id: profile.id,
         tenant_id: profile.tenant_id,
@@ -344,7 +363,9 @@ export function useDeleteAssessment() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "delete", "assessments", id);
 
       // Get assessment data before deletion for audit
@@ -393,7 +414,9 @@ export function useUpdateAssessmentStatus() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "update", "assessments", id);
 
       // Get old values for audit log
@@ -418,7 +441,9 @@ export function useUpdateAssessmentStatus() {
         action: "update_assessment_status",
         entity_type: "assessment",
         entity_id: id,
-        description: `Assessment status changed: ${oldAssessment?.name || 'Unknown'} from ${oldAssessment?.status} to ${status}`,
+        description: `Assessment status changed: ${
+          oldAssessment?.name || "Unknown"
+        } from ${oldAssessment?.status} to ${status}`,
         old_values: { status: oldAssessment?.status },
         new_values: { status },
         metadata: {
@@ -453,13 +478,17 @@ export function useUpsertGrade() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: Omit<GradeInsert, "submitted_by" | "submitted_at" | "tenant_id">) => {
+    mutationFn: async (
+      data: Omit<GradeInsert, "submitted_by" | "submitted_at" | "tenant_id">
+    ) => {
       if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "update", "grades", data.student_id);
 
       const gradeData = {
@@ -520,17 +549,21 @@ export function useBulkUpsertGrades() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (grades: Omit<GradeInsert, "submitted_by" | "submitted_at" | "tenant_id">[]) => {
+    mutationFn: async (
+      grades: Omit<GradeInsert, "submitted_by" | "submitted_at" | "tenant_id">[]
+    ) => {
       if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile not found");
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "create", "grades");
 
       // Get assessment IDs to check verification status
-      const assessmentIds = [...new Set(grades.map(g => g.assessment_id))];
+      const assessmentIds = [...new Set(grades.map((g) => g.assessment_id))];
 
       // Check if any assessments are locked/verified (prevent updates)
       const { data: assessments, error: assessmentError } = await supabase
@@ -542,18 +575,20 @@ export function useBulkUpsertGrades() {
       if (assessmentError) throw assessmentError;
 
       // Check for locked/verified assessments
-      const lockedAssessments = assessments?.filter(a =>
-        a.workflow_status === "released" ||
-        a.workflow_status === "exam_verified" ||
-        a.grade_status === "released" ||
-        a.grade_status === "exam_verified"
-      ) || [];
+      const lockedAssessments =
+        assessments?.filter(
+          (a) =>
+            a.workflow_status === "released" ||
+            a.workflow_status === "exam_verified" ||
+            a.grade_status === "released" ||
+            a.grade_status === "exam_verified"
+        ) || [];
 
       if (lockedAssessments.length > 0) {
-        const lockedIds = lockedAssessments.map(a => a.id).join(", ");
+        const lockedIds = lockedAssessments.map((a) => a.id).join(", ");
         throw new Error(
           `Cannot update grades: Assessment(s) ${lockedIds} have been verified/released. ` +
-          `Please contact the exam officer to unlock if changes are needed.`
+            `Please contact the exam officer to unlock if changes are needed.`
         );
       }
 
@@ -579,11 +614,13 @@ export function useBulkUpsertGrades() {
         await logAuditEvent({
           action: "bulk_upsert_grades",
           entity_type: "grade",
-          description: `Bulk upserted ${data.length} grade(s) for assessment ${grades[0]?.assessment_id || 'unknown'}`,
+          description: `Bulk upserted ${data.length} grade(s) for assessment ${
+            grades[0]?.assessment_id || "unknown"
+          }`,
           metadata: {
             grade_count: data.length,
             assessment_id: grades[0]?.assessment_id,
-            student_ids: grades.map(g => g.student_id),
+            student_ids: grades.map((g) => g.student_id),
           },
           user_id: profile.id,
           tenant_id: profile.tenant_id,
@@ -619,7 +656,9 @@ export function useVerifyGrade() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "verify", "grades", gradeId);
 
       // Get grade to verify tenant isolation
@@ -684,7 +723,9 @@ export function useDeleteGrade() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "delete", "grades", id);
 
       // Get grade to check verification status and for audit log
@@ -700,7 +741,9 @@ export function useDeleteGrade() {
 
       // Check if grade is verified (prevent deletion of verified grades)
       if (grade.verified_at) {
-        throw new Error("Cannot delete verified grade. Please contact the exam officer.");
+        throw new Error(
+          "Cannot delete verified grade. Please contact the exam officer."
+        );
       }
 
       // Check assessment status
@@ -711,12 +754,15 @@ export function useDeleteGrade() {
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
-      if (assessment && (
-        assessment.workflow_status === "released" ||
-        assessment.workflow_status === "exam_verified" ||
-        assessment.grade_status === "released"
-      )) {
-        throw new Error("Cannot delete grade: Assessment has been verified/released.");
+      if (
+        assessment &&
+        (assessment.workflow_status === "released" ||
+          assessment.workflow_status === "exam_verified" ||
+          assessment.grade_status === "released")
+      ) {
+        throw new Error(
+          "Cannot delete grade: Assessment has been verified/released."
+        );
       }
 
       const { error } = await supabase
@@ -762,7 +808,10 @@ export function useDeleteGrade() {
 /**
  * Calculate letter grade from score
  */
-export function calculateLetterGrade(score: number, totalMarks: number): string {
+export function calculateLetterGrade(
+  score: number,
+  totalMarks: number
+): string {
   const percentage = (score / totalMarks) * 100;
 
   if (percentage >= 90) return "A";
@@ -825,7 +874,8 @@ export function useAssessmentStats(assessmentId: string) {
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
-      const passingScore = assessment?.passing_marks || (assessment?.total_marks || 100) * 0.4;
+      const passingScore =
+        assessment?.passing_marks || (assessment?.total_marks || 100) * 0.4;
       const passed = scores.filter((s) => s >= passingScore).length;
       const failed = total - passed;
 
@@ -856,7 +906,8 @@ export function useTeacherAssessmentStats(teacherId: string) {
       // Get assessments assigned to this teacher
       const { data: assessments, error } = await supabase
         .from("assessments")
-        .select(`
+        .select(
+          `
           id,
           name,
           workflow_status,
@@ -867,7 +918,8 @@ export function useTeacherAssessmentStats(teacherId: string) {
               student_id
             )
           )
-        `)
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .eq("teacher_id", teacherId);
 
@@ -887,7 +939,8 @@ export function useTeacherAssessmentStats(teacherId: string) {
       let gradedCount = 0;
 
       for (const assessment of assessments) {
-        const studentCount = assessment.class_sections?.enrollments?.length || 0;
+        const studentCount =
+          assessment.class_sections?.enrollments?.length || 0;
         totalStudents += studentCount;
 
         // Count grades for this assessment
@@ -900,8 +953,10 @@ export function useTeacherAssessmentStats(teacherId: string) {
       }
 
       const ungradedSubmissions = totalStudents - gradedCount;
-      const pendingVerification = assessments.filter(a =>
-        a.workflow_status === "submitted" || a.workflow_status === "hod_verified"
+      const pendingVerification = assessments.filter(
+        (a) =>
+          a.workflow_status === "submitted" ||
+          a.workflow_status === "hod_verified"
       ).length;
 
       return {
@@ -929,7 +984,8 @@ export function useClassPerformanceOverview(teacherId: string) {
       // Get teacher's classes from timetable
       const { data: timetableSlots, error: slotsError } = await supabase
         .from("timetable_slots")
-        .select(`
+        .select(
+          `
           class_section_id,
           course_id,
           class_sections!inner(
@@ -940,7 +996,8 @@ export function useClassPerformanceOverview(teacherId: string) {
             id,
             name
           )
-        `)
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .eq("teacher_id", teacherId);
 
@@ -949,8 +1006,16 @@ export function useClassPerformanceOverview(teacherId: string) {
       if (!timetableSlots || timetableSlots.length === 0) return [];
 
       // Get unique class-course combinations
-      const uniqueCombos = new Map<string, { classId: string; className: string; courseId: string; courseName: string }>();
-      timetableSlots.forEach(slot => {
+      const uniqueCombos = new Map<
+        string,
+        {
+          classId: string;
+          className: string;
+          courseId: string;
+          courseName: string;
+        }
+      >();
+      timetableSlots.forEach((slot) => {
         const key = `${slot.class_section_id}-${slot.course_id}`;
         if (!uniqueCombos.has(key)) {
           uniqueCombos.set(key, {
@@ -995,7 +1060,7 @@ export function useClassPerformanceOverview(teacherId: string) {
           // Calculate current term average
           let currentAverage = 0;
           if (currentAssessments && currentAssessments.length > 0) {
-            const assessmentIds = currentAssessments.map(a => a.id);
+            const assessmentIds = currentAssessments.map((a) => a.id);
             const { data: grades } = await supabase
               .from("grades")
               .select("score, assessments!inner(total_marks)")
@@ -1003,9 +1068,13 @@ export function useClassPerformanceOverview(teacherId: string) {
               .in("assessment_id", assessmentIds);
 
             if (grades && grades.length > 0) {
-              const totalMarks = grades.reduce((sum, g) => sum + (g.assessments?.total_marks || 100), 0);
+              const totalMarks = grades.reduce(
+                (sum, g) => sum + (g.assessments?.total_marks || 100),
+                0
+              );
               const totalScores = grades.reduce((sum, g) => sum + g.score, 0);
-              currentAverage = totalMarks > 0 ? (totalScores / totalMarks) * 100 : 0;
+              currentAverage =
+                totalMarks > 0 ? (totalScores / totalMarks) * 100 : 0;
             }
           }
 
@@ -1023,7 +1092,7 @@ export function useClassPerformanceOverview(teacherId: string) {
               .eq("workflow_status", "released");
 
             if (previousAssessments && previousAssessments.length > 0) {
-              const assessmentIds = previousAssessments.map(a => a.id);
+              const assessmentIds = previousAssessments.map((a) => a.id);
               const { data: grades } = await supabase
                 .from("grades")
                 .select("score, assessments!inner(total_marks)")
@@ -1031,9 +1100,13 @@ export function useClassPerformanceOverview(teacherId: string) {
                 .in("assessment_id", assessmentIds);
 
               if (grades && grades.length > 0) {
-                const totalMarks = grades.reduce((sum, g) => sum + (g.assessments?.total_marks || 100), 0);
+                const totalMarks = grades.reduce(
+                  (sum, g) => sum + (g.assessments?.total_marks || 100),
+                  0
+                );
                 const totalScores = grades.reduce((sum, g) => sum + g.score, 0);
-                previousAverage = totalMarks > 0 ? (totalScores / totalMarks) * 100 : 0;
+                previousAverage =
+                  totalMarks > 0 ? (totalScores / totalMarks) * 100 : 0;
               }
             }
           }
@@ -1067,11 +1140,19 @@ export function useClassPerformanceOverview(teacherId: string) {
 /**
  * Get student academic performance for parent view
  */
-export function useStudentAcademicPerformance(studentId: string, termId: string) {
+export function useStudentAcademicPerformance(
+  studentId: string,
+  termId: string
+) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["student_academic_performance", studentId, termId, profile?.tenant_id],
+    queryKey: [
+      "student_academic_performance",
+      studentId,
+      termId,
+      profile?.tenant_id,
+    ],
     queryFn: async () => {
       if (!studentId || !termId || !profile?.tenant_id) return null;
 
@@ -1088,7 +1169,8 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
 
       const { data: assessments } = await supabase
         .from("assessments")
-        .select(`
+        .select(
+          `
           id,
           name,
           total_marks,
@@ -1096,7 +1178,8 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
             id,
             name
           )
-        `)
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .eq("class_section_id", enrollments.class_section_id)
         .eq("term_id", termId)
@@ -1104,12 +1187,13 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
 
       if (!assessments || assessments.length === 0) return null;
 
-      const assessmentIds = assessments.map(a => a.id);
+      const assessmentIds = assessments.map((a) => a.id);
 
       // Get all grades for this student
       const { data: grades } = await supabase
         .from("grades")
-        .select(`
+        .select(
+          `
           score,
           grade,
           remarks,
@@ -1120,7 +1204,8 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
               name
             )
           )
-        `)
+        `
+        )
         .eq("student_id", studentId)
         .eq("tenant_id", profile.tenant_id)
         .in("assessment_id", assessmentIds);
@@ -1128,14 +1213,21 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
       if (!grades || grades.length === 0) return null;
 
       // Calculate overall average
-      const totalMarks = grades.reduce((sum, g) => sum + (g.assessments?.total_marks || 100), 0);
+      const totalMarks = grades.reduce(
+        (sum, g) => sum + (g.assessments?.total_marks || 100),
+        0
+      );
       const totalScores = grades.reduce((sum, g) => sum + g.score, 0);
-      const overallAverage = totalMarks > 0 ? (totalScores / totalMarks) * 100 : 0;
+      const overallAverage =
+        totalMarks > 0 ? (totalScores / totalMarks) * 100 : 0;
       const overallGrade = calculateLetterGrade(overallAverage, 100);
 
       // Calculate subject-wise averages
-      const subjectMap = new Map<string, { scores: number[]; totalMarks: number[] }>();
-      grades.forEach(grade => {
+      const subjectMap = new Map<
+        string,
+        { scores: number[]; totalMarks: number[] }
+      >();
+      grades.forEach((grade) => {
         const subjectName = grade.assessments?.courses?.name || "Unknown";
         if (!subjectMap.has(subjectName)) {
           subjectMap.set(subjectName, { scores: [], totalMarks: [] });
@@ -1145,16 +1237,23 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
         subject.totalMarks.push(grade.assessments?.total_marks || 100);
       });
 
-      const subjectAverages = Array.from(subjectMap.entries()).map(([subjectName, data]) => {
-        const totalSubjectMarks = data.totalMarks.reduce((a, b) => a + b, 0);
-        const totalSubjectScores = data.scores.reduce((a, b) => a + b, 0);
-        const average = totalSubjectMarks > 0 ? (totalSubjectScores / totalSubjectMarks) * 100 : 0;
-        return {
-          subjectName,
-          average: Math.round(average * 10) / 10,
-          remarks: grades.find(g => g.assessments?.courses?.name === subjectName)?.remarks || null,
-        };
-      });
+      const subjectAverages = Array.from(subjectMap.entries()).map(
+        ([subjectName, data]) => {
+          const totalSubjectMarks = data.totalMarks.reduce((a, b) => a + b, 0);
+          const totalSubjectScores = data.scores.reduce((a, b) => a + b, 0);
+          const average =
+            totalSubjectMarks > 0
+              ? (totalSubjectScores / totalSubjectMarks) * 100
+              : 0;
+          return {
+            subjectName,
+            average: Math.round(average * 10) / 10,
+            remarks:
+              grades.find((g) => g.assessments?.courses?.name === subjectName)
+                ?.remarks || null,
+          };
+        }
+      );
 
       // Calculate actual class position
       // Get all students in the same class
@@ -1190,7 +1289,7 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
             return { studentId: enrollment.student_id, average: 0 };
           }
 
-          const assessmentIds = studentAssessments.map(a => a.id);
+          const assessmentIds = studentAssessments.map((a) => a.id);
           const { data: studentGrades } = await supabase
             .from("grades")
             .select("score, assessments!inner(total_marks)")
@@ -1202,8 +1301,14 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
             return { studentId: enrollment.student_id, average: 0 };
           }
 
-          const totalMarks = studentGrades.reduce((sum, g) => sum + (g.assessments?.total_marks || 100), 0);
-          const totalScores = studentGrades.reduce((sum, g) => sum + g.score, 0);
+          const totalMarks = studentGrades.reduce(
+            (sum, g) => sum + (g.assessments?.total_marks || 100),
+            0
+          );
+          const totalScores = studentGrades.reduce(
+            (sum, g) => sum + g.score,
+            0
+          );
           const average = totalMarks > 0 ? (totalScores / totalMarks) * 100 : 0;
 
           return { studentId: enrollment.student_id, average };
@@ -1212,7 +1317,8 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
 
       // Sort by average (descending) and find position
       studentAverages.sort((a, b) => b.average - a.average);
-      const position = studentAverages.findIndex(s => s.studentId === studentId) + 1;
+      const position =
+        studentAverages.findIndex((s) => s.studentId === studentId) + 1;
 
       return {
         overallAverage: Math.round(overallAverage * 10) / 10,
@@ -1250,7 +1356,8 @@ export function useStudentAssignments(studentId: string) {
       // Get assessments that are assignments (or all assessments if no assignment type exists)
       const { data: assessments, error } = await supabase
         .from("assessments")
-        .select(`
+        .select(
+          `
           id,
           name,
           description,
@@ -1263,7 +1370,8 @@ export function useStudentAssignments(studentId: string) {
             name,
             code
           )
-        `)
+        `
+        )
         .eq("class_section_id", enrollment.class_section_id)
         .eq("tenant_id", profile.tenant_id)
         .in("workflow_status", ["draft", "submitted", "released"])
@@ -1272,7 +1380,7 @@ export function useStudentAssignments(studentId: string) {
       if (error) throw error;
 
       // Transform to assignment format
-      return (assessments || []).map(assessment => ({
+      return (assessments || []).map((assessment) => ({
         id: assessment.id,
         title: assessment.name,
         description: assessment.description || "",

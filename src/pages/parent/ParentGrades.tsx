@@ -6,7 +6,13 @@
 
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -27,6 +33,7 @@ import {
   AlertCircle,
   CheckCircle,
   Clock,
+  Mail,
 } from "lucide-react";
 import {
   Select,
@@ -37,6 +44,17 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { useSendReportCardEmail } from "@/hooks/useNotifications";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface GradeWithDetails {
   id: string;
@@ -50,7 +68,7 @@ interface GradeWithDetails {
     total_marks: number;
     date: string;
     workflow_status: string;
-    released_at: string | null;
+    status: string;
     courses: {
       name: string;
       code: string;
@@ -67,10 +85,19 @@ interface SubjectPerformance {
 }
 
 export default function ParentGrades() {
-  const { profile } = useAuth();
-  const { data: children, isLoading: childrenLoading } = useChildrenForParent(profile?.id || "");
-  const [selectedChildId, setSelectedChildId] = useState<string | undefined>(undefined);
-  const [selectedTermId, setSelectedTermId] = useState<string | undefined>(undefined);
+  const { profile, user } = useAuth();
+  const { data: children, isLoading: childrenLoading } = useChildrenForParent(
+    profile?.id || ""
+  );
+  const [selectedChildId, setSelectedChildId] = useState<string | undefined>(
+    undefined
+  );
+  const [selectedTermId, setSelectedTermId] = useState<string | undefined>(
+    undefined
+  );
+  const [emailDialogOpen, setEmailDialogOpen] = useState(false);
+  const [emailAddress, setEmailAddress] = useState("");
+  const sendReportCardEmail = useSendReportCardEmail();
 
   // Auto-select first child
   useEffect(() => {
@@ -100,16 +127,17 @@ export default function ParentGrades() {
   // Auto-select current term
   useEffect(() => {
     if (terms && terms.length > 0 && !selectedTermId) {
-      const currentTerm = terms.find(t => t.is_current);
+      const currentTerm = terms.find((t) => t.is_current);
       setSelectedTermId(currentTerm?.id || terms[0].id);
     }
   }, [terms, selectedTermId]);
 
   // Get performance trends across terms
-  const { data: performanceTrends, isLoading: trendsLoading } = usePerformanceTrends(
-    selectedChildId,
-    undefined // All terms for trends
-  );
+  const { data: performanceTrends, isLoading: trendsLoading } =
+    usePerformanceTrends(
+      selectedChildId,
+      undefined // All terms for trends
+    );
 
   // Get grades for selected child and term
   const { data: grades, isLoading: gradesLoading } = useQuery({
@@ -119,7 +147,8 @@ export default function ParentGrades() {
 
       const { data, error } = await supabase
         .from("grades")
-        .select(`
+        .select(
+          `
           id,
           score,
           grade,
@@ -131,17 +160,18 @@ export default function ParentGrades() {
             total_marks,
             date,
             workflow_status,
-            released_at,
+            status,
             term_id,
             courses(
               name,
               code
             )
           )
-        `)
+        `
+        )
         .eq("student_id", selectedChildId)
         .eq("assessments.term_id", selectedTermId)
-        .not("assessments.released_at", "is", null) // Only released grades
+        .eq("assessments.status", "released") // Only released grades
         .order("assessments.date", { ascending: false });
 
       if (error) throw error;
@@ -151,32 +181,40 @@ export default function ParentGrades() {
   });
 
   // Group grades by subject
-  const subjectPerformance: SubjectPerformance[] = grades?.reduce((acc, grade) => {
-    const subjectName = grade.assessments?.courses?.name || "Unknown Subject";
-    const subjectCode = grade.assessments?.courses?.code || "UNK";
+  const subjectPerformance: SubjectPerformance[] =
+    grades?.reduce((acc, grade) => {
+      const subjectName = grade.assessments?.courses?.name || "Unknown Subject";
+      const subjectCode = grade.assessments?.courses?.code || "UNK";
 
-    let subject = acc.find(s => s.subjectName === subjectName);
-    if (!subject) {
-      subject = {
-        subjectName,
-        subjectCode,
-        average: 0,
-        grade: "",
-        assessments: [],
-      };
-      acc.push(subject);
-    }
+      let subject = acc.find((s) => s.subjectName === subjectName);
+      if (!subject) {
+        subject = {
+          subjectName,
+          subjectCode,
+          average: 0,
+          grade: "",
+          assessments: [],
+        };
+        acc.push(subject);
+      }
 
-    subject.assessments.push(grade);
-    return acc;
-  }, [] as SubjectPerformance[]) || [];
+      subject.assessments.push(grade);
+      return acc;
+    }, [] as SubjectPerformance[]) || [];
 
   // Calculate averages for each subject
-  subjectPerformance.forEach(subject => {
+  subjectPerformance.forEach((subject) => {
     if (subject.assessments.length > 0) {
-      const totalScore = subject.assessments.reduce((sum, g) => sum + Number(g.score || 0), 0);
-      const totalPossible = subject.assessments.reduce((sum, g) => sum + Number(g.assessments?.total_marks || 100), 0);
-      const percentage = totalPossible > 0 ? (totalScore / totalPossible) * 100 : 0;
+      const totalScore = subject.assessments.reduce(
+        (sum, g) => sum + Number(g.score || 0),
+        0
+      );
+      const totalPossible = subject.assessments.reduce(
+        (sum, g) => sum + Number(g.assessments?.total_marks || 100),
+        0
+      );
+      const percentage =
+        totalPossible > 0 ? (totalScore / totalPossible) * 100 : 0;
       subject.average = Math.round(percentage * 10) / 10;
 
       // Calculate letter grade
@@ -196,22 +234,36 @@ export default function ParentGrades() {
   });
 
   // Calculate overall average
-  const overallAverage = subjectPerformance.length > 0
-    ? subjectPerformance.reduce((sum, s) => sum + s.average, 0) / subjectPerformance.length
-    : 0;
+  const overallAverage =
+    subjectPerformance.length > 0
+      ? subjectPerformance.reduce((sum, s) => sum + s.average, 0) /
+        subjectPerformance.length
+      : 0;
 
-  const overallGrade = overallAverage >= 90 ? "A"
-    : overallAverage >= 80 ? "A-"
-    : overallAverage >= 75 ? "B+"
-    : overallAverage >= 70 ? "B"
-    : overallAverage >= 65 ? "B-"
-    : overallAverage >= 60 ? "C+"
-    : overallAverage >= 55 ? "C"
-    : overallAverage >= 50 ? "C-"
-    : overallAverage >= 45 ? "D+"
-    : overallAverage >= 40 ? "D"
-    : overallAverage >= 35 ? "D-"
-    : "E";
+  const overallGrade =
+    overallAverage >= 90
+      ? "A"
+      : overallAverage >= 80
+      ? "A-"
+      : overallAverage >= 75
+      ? "B+"
+      : overallAverage >= 70
+      ? "B"
+      : overallAverage >= 65
+      ? "B-"
+      : overallAverage >= 60
+      ? "C+"
+      : overallAverage >= 55
+      ? "C"
+      : overallAverage >= 50
+      ? "C-"
+      : overallAverage >= 45
+      ? "D+"
+      : overallAverage >= 40
+      ? "D"
+      : overallAverage >= 35
+      ? "D-"
+      : "E";
 
   const handleGenerateReportCard = async () => {
     if (!selectedChildId || !selectedTermId) {
@@ -219,26 +271,64 @@ export default function ParentGrades() {
       return;
     }
 
+    toast.info("Generating report card...");
+
     try {
-      const { data, error } = await supabase.functions.invoke("generate-report-card", {
-        body: {
-          studentId: selectedChildId,
-          termId: selectedTermId,
-        },
-      });
+      const { data, error } = await supabase.functions.invoke(
+        "generate-report-card",
+        {
+          body: {
+            studentId: selectedChildId,
+            termId: selectedTermId,
+          },
+        }
+      );
 
       if (error) throw error;
 
-      if (data?.pdfUrl) {
-        // Download the PDF
-        window.open(data.pdfUrl, "_blank");
+      // Open HTML in new window for printing
+      const printWindow = window.open("", "_blank");
+      if (printWindow) {
+        printWindow.document.write(data);
+        printWindow.document.close();
         toast.success("Report card generated successfully");
       } else {
-        toast.error("Failed to generate report card");
+        // Fallback: download as HTML file
+        const blob = new Blob([data], { type: "text/html" });
+        const url = URL.createObjectURL(blob);
+        const { downloadFile } = await import("@/lib/utils/download");
+        downloadFile(url, `report-card-${selectedChildId}.html`);
+        URL.revokeObjectURL(url);
+        toast.success("Report card downloaded");
       }
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       toast.error(`Failed to generate report card: ${errorMessage}`);
+    }
+  };
+
+  const handleEmailReportCard = async () => {
+    if (!selectedChildId || !selectedTermId) {
+      toast.error("Please select a child and term");
+      return;
+    }
+    if (!emailAddress) {
+      toast.error("Please enter an email address");
+      return;
+    }
+
+    try {
+      await sendReportCardEmail.mutateAsync({
+        studentId: selectedChildId,
+        termId: selectedTermId,
+        recipientEmail: emailAddress,
+        recipientName: selectedChild?.profiles?.full_name,
+      });
+      setEmailDialogOpen(false);
+      setEmailAddress("");
+    } catch {
+      // Error is handled by the hook
     }
   };
 
@@ -252,8 +342,8 @@ export default function ParentGrades() {
     );
   }
 
-  const selectedChild = children?.find(c => c.id === selectedChildId);
-  const selectedTerm = terms?.find(t => t.id === selectedTermId);
+  const selectedChild = children?.find((c) => c.id === selectedChildId);
+  const selectedTerm = terms?.find((t) => t.id === selectedTermId);
 
   return (
     <div className="space-y-6">
@@ -270,7 +360,10 @@ export default function ParentGrades() {
               <CardTitle>Select Child</CardTitle>
             </CardHeader>
             <CardContent>
-              <Select value={selectedChildId || ""} onValueChange={setSelectedChildId}>
+              <Select
+                value={selectedChildId || ""}
+                onValueChange={setSelectedChildId}
+              >
                 <SelectTrigger className="min-h-[44px]">
                   <SelectValue placeholder="Select a child" />
                 </SelectTrigger>
@@ -291,7 +384,10 @@ export default function ParentGrades() {
             <CardTitle>Select Term</CardTitle>
           </CardHeader>
           <CardContent>
-            <Select value={selectedTermId || ""} onValueChange={setSelectedTermId}>
+            <Select
+              value={selectedTermId || ""}
+              onValueChange={setSelectedTermId}
+            >
               <SelectTrigger className="min-h-[44px]">
                 <SelectValue placeholder="Select a term" />
               </SelectTrigger>
@@ -314,10 +410,19 @@ export default function ParentGrades() {
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
                 <span>Overall Performance</span>
-                <Button onClick={handleGenerateReportCard} variant="outline">
-                  <Download className="mr-2 h-4 w-4" />
-                  Generate Report Card PDF
-                </Button>
+                <div className="flex gap-2">
+                  <Button onClick={handleGenerateReportCard} variant="outline">
+                    <Download className="mr-2 h-4 w-4" />
+                    Generate Report Card
+                  </Button>
+                  <Button
+                    onClick={() => setEmailDialogOpen(true)}
+                    variant="outline"
+                  >
+                    <Mail className="mr-2 h-4 w-4" />
+                    Email
+                  </Button>
+                </div>
               </CardTitle>
               <CardDescription>
                 {selectedChild?.profiles?.full_name} - {selectedTerm?.name}
@@ -326,16 +431,24 @@ export default function ParentGrades() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-3">
                 <div className="text-center p-4 bg-muted rounded-lg">
-                  <p className="text-sm text-muted-foreground mb-2">Overall Average</p>
-                  <p className="text-4xl font-bold">{overallAverage.toFixed(1)}%</p>
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Overall Average
+                  </p>
+                  <p className="text-4xl font-bold">
+                    {overallAverage.toFixed(1)}%
+                  </p>
                 </div>
                 <div className="text-center p-4 bg-muted rounded-lg">
-                  <p className="text-sm text-muted-foreground mb-2">Overall Grade</p>
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Overall Grade
+                  </p>
                   <p className="text-4xl font-bold">{overallGrade}</p>
                 </div>
                 <div className="text-center p-4 bg-muted rounded-lg">
                   <p className="text-sm text-muted-foreground mb-2">Subjects</p>
-                  <p className="text-4xl font-bold">{subjectPerformance.length}</p>
+                  <p className="text-4xl font-bold">
+                    {subjectPerformance.length}
+                  </p>
                 </div>
               </div>
               <div className="mt-4">
@@ -357,10 +470,15 @@ export default function ParentGrades() {
                           {subject.subjectName} ({subject.subjectCode})
                         </CardTitle>
                         <CardDescription>
-                          Average: {subject.average.toFixed(1)}% • Grade: {subject.grade}
+                          Average: {subject.average.toFixed(1)}% • Grade:{" "}
+                          {subject.grade}
                         </CardDescription>
                       </div>
-                      <Badge variant={subject.average >= 50 ? "default" : "destructive"}>
+                      <Badge
+                        variant={
+                          subject.average >= 50 ? "default" : "destructive"
+                        }
+                      >
                         {subject.grade}
                       </Badge>
                     </div>
@@ -369,7 +487,9 @@ export default function ParentGrades() {
                     <div className="space-y-3">
                       {subject.assessments.map((grade) => {
                         const percentage = grade.assessments?.total_marks
-                          ? (Number(grade.score) / Number(grade.assessments.total_marks)) * 100
+                          ? (Number(grade.score) /
+                              Number(grade.assessments.total_marks)) *
+                            100
                           : 0;
                         const isPass = percentage >= 50;
 
@@ -380,7 +500,9 @@ export default function ParentGrades() {
                           >
                             <div className="flex-1">
                               <div className="flex items-center gap-2 mb-1">
-                                <p className="font-medium">{grade.assessments?.name}</p>
+                                <p className="font-medium">
+                                  {grade.assessments?.name}
+                                </p>
                                 <Badge variant="outline" className="text-xs">
                                   {grade.assessments?.assessment_type}
                                 </Badge>
@@ -392,7 +514,11 @@ export default function ParentGrades() {
                                 )}
                               </div>
                               <p className="text-sm text-muted-foreground">
-                                {grade.assessments?.date && format(new Date(grade.assessments.date), "MMM d, yyyy")}
+                                {grade.assessments?.date &&
+                                  format(
+                                    new Date(grade.assessments.date),
+                                    "MMM d, yyyy"
+                                  )}
                               </p>
                               {grade.remarks && (
                                 <p className="text-sm text-muted-foreground mt-1">
@@ -402,7 +528,8 @@ export default function ParentGrades() {
                             </div>
                             <div className="text-right">
                               <p className="text-lg font-bold">
-                                {grade.score} / {grade.assessments?.total_marks || 100}
+                                {grade.score} /{" "}
+                                {grade.assessments?.total_marks || 100}
                               </p>
                               <p className="text-sm text-muted-foreground">
                                 {percentage.toFixed(1)}% • {grade.grade}
@@ -429,7 +556,9 @@ export default function ParentGrades() {
             <Card>
               <CardContent className="py-12 text-center">
                 <AlertCircle className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p className="text-muted-foreground mb-2">No grades available</p>
+                <p className="text-muted-foreground mb-2">
+                  No grades available
+                </p>
                 <p className="text-sm text-muted-foreground">
                   {selectedTerm?.is_current
                     ? "Grades for this term have not been released yet."
@@ -480,13 +609,21 @@ export default function ParentGrades() {
               <CardContent>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Released Grades:</span>
+                    <span className="text-muted-foreground">
+                      Released Grades:
+                    </span>
                     <Badge variant="default">
-                      {grades.filter(g => g.assessments?.released_at).length} / {grades.length}
+                      {
+                        grades.filter(
+                          (g) => g.assessments?.status === "released"
+                        ).length
+                      }{" "}
+                      / {grades.length}
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Only released grades are visible. Grades still in draft or verification are hidden.
+                    Only released grades are visible. Grades still in draft or
+                    verification are hidden.
                   </p>
                 </div>
               </CardContent>
@@ -494,7 +631,43 @@ export default function ParentGrades() {
           )}
         </>
       )}
+
+      {/* Email Report Card Dialog */}
+      <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Email Report Card</DialogTitle>
+            <DialogDescription>
+              Send the report card to an email address
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Label htmlFor="email-address">Email Address</Label>
+            <Input
+              id="email-address"
+              type="email"
+              placeholder="parent@example.com"
+              value={emailAddress}
+              onChange={(e) => setEmailAddress(e.target.value)}
+              className="mt-2"
+            />
+            <p className="text-xs text-muted-foreground mt-2">
+              The report card will be sent as a PDF attachment.
+            </p>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setEmailDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleEmailReportCard}
+              disabled={sendReportCardEmail.isPending || !emailAddress}
+            >
+              {sendReportCardEmail.isPending ? "Sending..." : "Send Email"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
-

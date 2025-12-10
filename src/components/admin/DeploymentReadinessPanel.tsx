@@ -1,12 +1,26 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Play, CheckCircle, AlertTriangle, XCircle, Download } from "lucide-react";
+import {
+  Loader2,
+  Play,
+  CheckCircle,
+  AlertTriangle,
+  XCircle,
+  Download,
+} from "lucide-react";
 import { validator, ValidationResult } from "@/lib/productionValidation";
 import { toast } from "sonner";
+import { downloadBlob } from "@/lib/utils/download";
 
 export function DeploymentReadinessPanel() {
   const [isRunning, setIsRunning] = useState(false);
@@ -23,7 +37,7 @@ export function DeploymentReadinessPanel() {
       setResults(testResults);
       setScore(validator.getScore());
 
-      const failed = testResults.filter(r => r.status === 'fail').length;
+      const failed = testResults.filter((r) => r.status === "fail").length;
       if (failed === 0) {
         toast.success("All deployment readiness checks passed!");
       } else {
@@ -31,8 +45,8 @@ export function DeploymentReadinessPanel() {
       }
     } catch (error) {
       toast.error("Failed to run deployment checks");
-      import('@/lib/production-logger').then(({ prodConsole }) => {
-        prodConsole.error('Deployment check failed:', error);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error("Deployment check failed:", error);
       });
     } finally {
       setIsRunning(false);
@@ -41,30 +55,35 @@ export function DeploymentReadinessPanel() {
 
   const downloadReport = () => {
     const report = validator.generateReport();
-    const blob = new Blob([report], { type: 'text/markdown' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `deployment-readiness-${new Date().toISOString().split('T')[0]}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const blob = new Blob([report], { type: "text/markdown" });
+    downloadBlob(
+      blob,
+      `deployment-readiness-${new Date().toISOString().split("T")[0]}.md`
+    );
     toast.success("Report downloaded");
   };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'pass': return <CheckCircle className="h-5 w-5 text-green-500" />;
-      case 'warning': return <AlertTriangle className="h-5 w-5 text-yellow-500" />;
-      case 'fail': return <XCircle className="h-5 w-5 text-red-500" />;
-      default: return null;
+      case "pass":
+        return <CheckCircle className="h-5 w-5 text-green-500" />;
+      case "warning":
+        return <AlertTriangle className="h-5 w-5 text-yellow-500" />;
+      case "fail":
+        return <XCircle className="h-5 w-5 text-red-500" />;
+      default:
+        return null;
     }
   };
 
   const getStatusBadge = (status: string) => {
-    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+    const variants: Record<
+      string,
+      "default" | "secondary" | "destructive" | "outline"
+    > = {
       pass: "default",
       warning: "secondary",
-      fail: "destructive"
+      fail: "destructive",
     };
 
     return (
@@ -74,9 +93,9 @@ export function DeploymentReadinessPanel() {
     );
   };
 
-  const passedCount = results.filter(r => r.status === 'pass').length;
-  const warningCount = results.filter(r => r.status === 'warning').length;
-  const failedCount = results.filter(r => r.status === 'fail').length;
+  const passedCount = results.filter((r) => r.status === "pass").length;
+  const warningCount = results.filter((r) => r.status === "warning").length;
+  const failedCount = results.filter((r) => r.status === "fail").length;
 
   return (
     <div className="space-y-6">
@@ -84,7 +103,8 @@ export function DeploymentReadinessPanel() {
         <CardHeader>
           <CardTitle>Deployment Readiness Testing</CardTitle>
           <CardDescription>
-            Run comprehensive checks to verify your application is ready for production deployment
+            Run comprehensive checks to verify your application is ready for
+            production deployment
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -122,23 +142,39 @@ export function DeploymentReadinessPanel() {
           {score !== null && (
             <div className="space-y-3 sm:space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-base sm:text-sm font-medium">Deployment Readiness Score</span>
-                <span className="text-2xl sm:text-xl md:text-2xl font-bold">{score}%</span>
+                <span className="text-base sm:text-sm font-medium">
+                  Deployment Readiness Score
+                </span>
+                <span className="text-2xl sm:text-xl md:text-2xl font-bold">
+                  {score}%
+                </span>
               </div>
               <Progress value={score} className="h-3 sm:h-2" />
 
               <div className="grid grid-cols-3 gap-4 sm:gap-3 pt-3 sm:pt-2">
                 <div className="text-center">
-                  <div className="text-2xl sm:text-xl md:text-2xl font-bold text-green-600">{passedCount}</div>
-                  <div className="text-sm sm:text-xs text-muted-foreground">Passed</div>
+                  <div className="text-2xl sm:text-xl md:text-2xl font-bold text-green-600">
+                    {passedCount}
+                  </div>
+                  <div className="text-sm sm:text-xs text-muted-foreground">
+                    Passed
+                  </div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl sm:text-xl md:text-2xl font-bold text-yellow-600">{warningCount}</div>
-                  <div className="text-sm sm:text-xs text-muted-foreground">Warnings</div>
+                  <div className="text-2xl sm:text-xl md:text-2xl font-bold text-yellow-600">
+                    {warningCount}
+                  </div>
+                  <div className="text-sm sm:text-xs text-muted-foreground">
+                    Warnings
+                  </div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl sm:text-xl md:text-2xl font-bold text-red-600">{failedCount}</div>
-                  <div className="text-sm sm:text-xs text-muted-foreground">Failed</div>
+                  <div className="text-2xl sm:text-xl md:text-2xl font-bold text-red-600">
+                    {failedCount}
+                  </div>
+                  <div className="text-sm sm:text-xs text-muted-foreground">
+                    Failed
+                  </div>
                 </div>
               </div>
             </div>
@@ -159,7 +195,8 @@ export function DeploymentReadinessPanel() {
             <Alert variant="destructive">
               <XCircle className="h-4 w-4" />
               <AlertDescription>
-                ❌ {failedCount} critical issue(s) must be resolved before deployment
+                ❌ {failedCount} critical issue(s) must be resolved before
+                deployment
               </AlertDescription>
             </Alert>
           )}
@@ -176,13 +213,17 @@ export function DeploymentReadinessPanel() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     {getStatusIcon(result.status)}
-                    <CardTitle className="text-base">{result.category}</CardTitle>
+                    <CardTitle className="text-base">
+                      {result.category}
+                    </CardTitle>
                   </div>
                   {getStatusBadge(result.status)}
                 </div>
               </CardHeader>
               <CardContent className="space-y-2">
-                <p className="text-sm text-muted-foreground">{result.message}</p>
+                <p className="text-sm text-muted-foreground">
+                  {result.message}
+                </p>
 
                 {!!result.details && (
                   <details className="text-xs">
@@ -190,13 +231,19 @@ export function DeploymentReadinessPanel() {
                       View details
                     </summary>
                     <pre className="mt-2 rounded bg-muted p-2 overflow-x-auto">
-                      {(() => {
-                        try {
-                          return String(typeof result.details === 'string' ? result.details : JSON.stringify(result.details, null, 2));
-                        } catch {
-                          return 'Details unavailable';
-                        }
-                      })() as string}
+                      {
+                        (() => {
+                          try {
+                            return String(
+                              typeof result.details === "string"
+                                ? result.details
+                                : JSON.stringify(result.details, null, 2)
+                            );
+                          } catch {
+                            return "Details unavailable";
+                          }
+                        })() as string
+                      }
                     </pre>
                   </details>
                 )}
@@ -216,29 +263,37 @@ export function DeploymentReadinessPanel() {
         <CardContent className="space-y-4">
           <div className="space-y-3">
             <div>
-              <h4 className="font-medium mb-1">Current Platform (Recommended)</h4>
+              <h4 className="font-medium mb-1">
+                Current Platform (Recommended)
+              </h4>
               <p className="text-sm text-muted-foreground">
                 Deployed with Supabase backend - Fully configured and ready
               </p>
             </div>
 
             <div>
-              <h4 className="font-medium mb-1">Alternative Deployment Options</h4>
+              <h4 className="font-medium mb-1">
+                Alternative Deployment Options
+              </h4>
               <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
                 <li>Vercel - Connect GitHub repo and deploy</li>
                 <li>Netlify - Connect GitHub repo and deploy</li>
                 <li>AWS Amplify - Connect GitHub repo and deploy</li>
-                <li>Self-hosted - Clone repo, build, and host on your own infrastructure</li>
+                <li>
+                  Self-hosted - Clone repo, build, and host on your own
+                  infrastructure
+                </li>
               </ul>
             </div>
 
             <Alert>
               <AlertDescription className="text-xs">
-                <strong>Note:</strong> This app uses Supabase for backend services.
-                To deploy elsewhere, you'll need to either:
+                <strong>Note:</strong> This app uses Supabase for backend
+                services. To deploy elsewhere, you'll need to either:
                 <br />• Keep using the same Supabase project (recommended)
                 <br />• Migrate to your own Supabase instance
-                <br />• Refactor to use a different backend (requires significant code changes)
+                <br />• Refactor to use a different backend (requires
+                significant code changes)
               </AlertDescription>
             </Alert>
           </div>

@@ -3,13 +3,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Eye, Trash2, Download, Calendar } from "lucide-react";
 import { format } from "date-fns";
+import { INVOICE_STATUS } from "@/lib/constants/finance";
 
 interface InvoiceCardProps {
   invoice: {
     id: string;
-    invoice_number: string;
+    invoice_number: string | null;
     total_amount: number;
-    paid_amount: number;
+    paid_amount: number | null;
     balance: number;
     due_date?: string;
     status: string;
@@ -25,16 +26,24 @@ interface InvoiceCardProps {
   onDownload?: (id: string) => void;
 }
 
-export function InvoiceCard({ invoice, onView, onDelete, onDownload }: InvoiceCardProps) {
+export function InvoiceCard({
+  invoice,
+  onView,
+  onDelete,
+  onDownload,
+}: InvoiceCardProps) {
   const studentName = invoice.students?.profiles?.full_name;
   const admissionNumber = invoice.students?.admission_number;
 
   const getStatusBadge = (status: string) => {
-    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-      paid: "default",
-      partial: "secondary",
-      pending: "outline",
-      overdue: "destructive",
+    const variants: Record<
+      string,
+      "default" | "secondary" | "destructive" | "outline"
+    > = {
+      [INVOICE_STATUS.PAID]: "default",
+      [INVOICE_STATUS.PARTIAL]: "secondary",
+      [INVOICE_STATUS.PENDING]: "outline",
+      [INVOICE_STATUS.OVERDUE]: "destructive",
     };
     return <Badge variant={variants[status] || "outline"}>{status}</Badge>;
   };
@@ -71,11 +80,17 @@ export function InvoiceCard({ invoice, onView, onDelete, onDownload }: InvoiceCa
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-muted-foreground">Paid:</span>
-            <span className="font-medium">${invoice.paid_amount.toLocaleString()}</span>
+            <span className="font-medium">
+              ${(invoice.paid_amount ?? 0).toLocaleString()}
+            </span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Balance:</span>
-            <span className={`font-medium ${invoice.balance > 0 ? 'text-destructive' : 'text-success'}`}>
+            <span
+              className={`font-medium ${
+                invoice.balance > 0 ? "text-destructive" : "text-success"
+              }`}
+            >
               ${invoice.balance.toLocaleString()}
             </span>
           </div>
@@ -128,4 +143,3 @@ export function InvoiceCard({ invoice, onView, onDelete, onDownload }: InvoiceCa
     </Card>
   );
 }
-

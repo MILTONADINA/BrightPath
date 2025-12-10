@@ -15,12 +15,14 @@ import { Badge } from "@/components/ui/badge";
 import { X, Send, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { checkRateLimit, recordUsage } from "@/lib/rate-limiting/rateLimitService";
+import {
+  checkRateLimit,
+  recordUsage,
+} from "@/lib/rate-limiting/rateLimitService";
 import { useSMS } from "@/hooks/useSMS";
 import { useWhatsApp } from "@/hooks/useWhatsApp";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFeatureAccess } from "@/hooks/useFeatureAccess";
-import { PlanGate } from "@/components/auth/PlanGate";
 
 interface MessageComposerProps {
   onSent?: () => void;
@@ -34,7 +36,9 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [channel, setChannel] = useState<"email" | "sms" | "whatsapp">("email");
-  const [recipientType, setRecipientType] = useState<"all" | "class" | "individual">("all");
+  const [recipientType, setRecipientType] = useState<
+    "all" | "class" | "individual"
+  >("all");
   const [recipients, setRecipients] = useState<string[]>([]);
   const [isSending, setIsSending] = useState(false);
 
@@ -72,10 +76,14 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
     }
 
     // Check rate limit first
-    const estimatedRecipients = recipientType === "all" ? 100 : recipients.length || 1;
-    const rateLimit = await checkRateLimit('message_send', estimatedRecipients);
+    const estimatedRecipients =
+      recipientType === "all" ? 100 : recipients.length || 1;
+    const rateLimit = await checkRateLimit("message_send", estimatedRecipients);
     if (!rateLimit.allowed) {
-      toast.error(rateLimit.message || 'You have reached your messaging limit. Please try again later or contact support to upgrade your plan.');
+      toast.error(
+        rateLimit.message ||
+          "You have reached your messaging limit. Please try again later or contact support to upgrade your plan."
+      );
       return;
     }
 
@@ -85,10 +93,8 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
       let recipientIds: string[] = [];
 
       if (recipientType === "all") {
-        const { data: profiles } = await supabase
-          .from("profiles")
-          .select("id");
-        recipientIds = profiles?.map(p => p.id) || [];
+        const { data: profiles } = await supabase.from("profiles").select("id");
+        recipientIds = profiles?.map((p) => p.id) || [];
       } else if (recipientType === "class" && recipients.length > 0) {
         interface EnrollmentWithStudent {
           students: { profile_id: string };
@@ -97,7 +103,10 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
           .from("enrollments")
           .select("students!inner(profile_id)")
           .eq("class_section_id", recipients[0]);
-        recipientIds = (enrollments as EnrollmentWithStudent[] | null)?.map((e) => e.students.profile_id) || [];
+        recipientIds =
+          (enrollments as EnrollmentWithStudent[] | null)?.map(
+            (e) => e.students.profile_id
+          ) || [];
       } else {
         recipientIds = recipients;
       }
@@ -112,17 +121,23 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
           .not("phone", "is", null);
 
         if (!profiles || profiles.length === 0) {
-          toast.error("No valid recipients found for SMS. Please ensure recipients have phone numbers.");
+          toast.error(
+            "No valid recipients found for SMS. Please ensure recipients have phone numbers."
+          );
           setIsSending(false);
           return;
         }
 
         const phoneNumbers = profiles
-          .map(p => p.phone)
-          .filter((phone): phone is string => Boolean(phone && typeof phone === 'string'));
+          .map((p) => p.phone)
+          .filter((phone): phone is string =>
+            Boolean(phone && typeof phone === "string")
+          );
 
         if (phoneNumbers.length === 0) {
-          toast.error("No phone numbers found for the selected recipients. Please ensure recipients have phone numbers in their profiles.");
+          toast.error(
+            "No phone numbers found for the selected recipients. Please ensure recipients have phone numbers in their profiles."
+          );
           setIsSending(false);
           return;
         }
@@ -133,11 +148,21 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
             to: phoneNumbers,
             message: body,
           });
-          toast.success(`SMS sent successfully to ${phoneNumbers.length} recipient${phoneNumbers.length !== 1 ? 's' : ''}`);
+          toast.success(
+            `SMS sent successfully to ${phoneNumbers.length} recipient${
+              phoneNumbers.length !== 1 ? "s" : ""
+            }`
+          );
         } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-          if (errorMessage.includes('quota') || errorMessage.includes('limit')) {
-            toast.error("You have reached your SMS quota for this month. Please upgrade your plan or contact support.");
+          const errorMessage =
+            error instanceof Error ? error.message : "Unknown error";
+          if (
+            errorMessage.includes("quota") ||
+            errorMessage.includes("limit")
+          ) {
+            toast.error(
+              "You have reached your SMS quota for this month. Please upgrade your plan or contact support."
+            );
           } else {
             toast.error(`Failed to send SMS: ${errorMessage}`);
           }
@@ -151,28 +176,36 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
           .in("id", recipientIds)
           .not("phone", "is", null);
 
-        const phoneNumbers = profiles?.map(p => p.phone).filter(Boolean) as string[] || [];
+        const phoneNumbers =
+          (profiles?.map((p) => p.phone).filter(Boolean) as string[]) || [];
 
         if (phoneNumbers.length === 0) {
-          toast.error("No phone numbers found for the selected recipients. Please ensure recipients have phone numbers in their profiles.");
+          toast.error(
+            "No phone numbers found for the selected recipients. Please ensure recipients have phone numbers in their profiles."
+          );
           return;
         }
 
         // Create notification records first
         if (!profiles || profiles.length === 0) {
-          toast.error("No valid recipients found for WhatsApp. Please ensure recipients have phone numbers.");
+          toast.error(
+            "No valid recipients found for WhatsApp. Please ensure recipients have phone numbers."
+          );
           setIsSending(false);
           return;
         }
 
-        const notifications = profiles.map(recipientProfile => ({
-          recipient_id: recipientProfile.id,
-          sender_id: profile?.id,
-          subject,
-          body,
-          channel: "whatsapp",
-          status: "pending",
+        const notifications = profiles.map((recipientProfile) => ({
+          user_id: recipientProfile.id,
+          title: subject,
+          message: body,
+          type: "whatsapp",
           tenant_id: profile?.tenant_id,
+          data: {
+            sender_id: profile?.id,
+            status: "pending",
+            original_channel: "whatsapp",
+          },
         }));
 
         const { data: insertedNotifications } = await supabase
@@ -193,18 +226,35 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
           await supabase
             .from("notifications")
             .update({
-              status: "sent",
-              sent_at: new Date().toISOString(),
+              data: {
+                sender_id: profile?.id,
+                status: "sent",
+                original_channel: "whatsapp",
+                sent_at: new Date().toISOString(),
+              },
             })
-            .in("id", insertedNotifications.map(n => n.id));
+            .in(
+              "id",
+              insertedNotifications.map((n) => n.id)
+            );
         }
 
         try {
-          toast.success(`WhatsApp message sent successfully to ${phoneNumbers.length} recipient${phoneNumbers.length !== 1 ? 's' : ''}`);
+          toast.success(
+            `WhatsApp message sent successfully to ${
+              phoneNumbers.length
+            } recipient${phoneNumbers.length !== 1 ? "s" : ""}`
+          );
         } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-          if (errorMessage.includes('quota') || errorMessage.includes('limit')) {
-            toast.error("You have reached your WhatsApp quota for this month. Please upgrade your plan or contact support.");
+          const errorMessage =
+            error instanceof Error ? error.message : "Unknown error";
+          if (
+            errorMessage.includes("quota") ||
+            errorMessage.includes("limit")
+          ) {
+            toast.error(
+              "You have reached your WhatsApp quota for this month. Please upgrade your plan or contact support."
+            );
           } else {
             toast.error(`Failed to send WhatsApp message: ${errorMessage}`);
           }
@@ -217,11 +267,14 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         }
         const promises = recipientIds.map(async (recipientId) => {
           const { error } = await supabase.from("notifications").insert({
-            recipient_id: recipientId,
-            body,
-            channel,
-            subject,
+            user_id: recipientId,
+            message: body,
+            type: channel,
+            title: subject,
             tenant_id: profile.tenant_id,
+            data: {
+              status: "pending",
+            },
           });
           if (error) throw error;
         });
@@ -231,21 +284,30 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
       }
 
       // Record usage
-      await recordUsage('message_send', recipientIds.length);
+      await recordUsage("message_send", recipientIds.length);
       setSubject("");
       setBody("");
       setRecipients([]);
       onSent?.();
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
+      const message = error instanceof Error ? error.message : "Unknown error";
 
       // User-friendly error messages
-      if (message.includes('network') || message.includes('fetch')) {
-        toast.error("We couldn't connect to the server. Please check your internet connection and try again.");
-      } else if (message.includes('permission') || message.includes('unauthorized')) {
-        toast.error("You don't have permission to send messages. Please contact your administrator.");
-      } else if (message.includes('quota') || message.includes('limit')) {
-        toast.error("You have reached your messaging limit. Please upgrade your plan or contact support.");
+      if (message.includes("network") || message.includes("fetch")) {
+        toast.error(
+          "We couldn't connect to the server. Please check your internet connection and try again."
+        );
+      } else if (
+        message.includes("permission") ||
+        message.includes("unauthorized")
+      ) {
+        toast.error(
+          "You don't have permission to send messages. Please contact your administrator."
+        );
+      } else if (message.includes("quota") || message.includes("limit")) {
+        toast.error(
+          "You have reached your messaging limit. Please upgrade your plan or contact support."
+        );
       } else {
         toast.error(`Failed to send message. ${message}`);
       }
@@ -263,22 +325,21 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="channel">Channel</Label>
-            <Select value={channel} onValueChange={(v) => setChannel(v as "email" | "sms" | "whatsapp")}>
+            <Select
+              value={channel}
+              onValueChange={(v) =>
+                setChannel(v as "email" | "sms" | "whatsapp")
+              }
+            >
               <SelectTrigger id="channel">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="email">Email</SelectItem>
-                <SelectItem
-                  value="sms"
-                  disabled={!smsAccess.allowed}
-                >
+                <SelectItem value="sms" disabled={!smsAccess.allowed}>
                   SMS {!smsAccess.allowed && "(Upgrade Required)"}
                 </SelectItem>
-                <SelectItem
-                  value="whatsapp"
-                  disabled={!whatsappAccess.allowed}
-                >
+                <SelectItem value="whatsapp" disabled={!whatsappAccess.allowed}>
                   WhatsApp {!whatsappAccess.allowed && "(Upgrade Required)"}
                 </SelectItem>
               </SelectContent>
@@ -287,7 +348,12 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
 
           <div className="space-y-2">
             <Label htmlFor="recipient-type">Recipients</Label>
-            <Select value={recipientType} onValueChange={(v) => setRecipientType(v as "all" | "class" | "individual")}>
+            <Select
+              value={recipientType}
+              onValueChange={(v) =>
+                setRecipientType(v as "all" | "class" | "individual")
+              }
+            >
               <SelectTrigger id="recipient-type">
                 <SelectValue />
               </SelectTrigger>
@@ -303,11 +369,16 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         {recipients.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {recipients.map((recipient, index) => (
-              <Badge key={`recipient-${recipient}-${index}`} variant="secondary">
+              <Badge
+                key={`recipient-${recipient}-${index}`}
+                variant="secondary"
+              >
                 Recipient {index + 1}
                 <button
                   className="ml-1"
-                  onClick={() => setRecipients(recipients.filter((_, i) => i !== index))}
+                  onClick={() =>
+                    setRecipients(recipients.filter((_, i) => i !== index))
+                  }
                 >
                   <X className="h-3 w-3" />
                 </button>

@@ -1,6 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
 import { format } from "date-fns";
 
 export default function EnrollmentChart() {
@@ -15,9 +23,12 @@ export default function EnrollmentChart() {
 
       // Group by month
       const monthlyEnrollments: Record<string, number> = {};
-      
+
       enrollments?.forEach((enrollment) => {
-        const month = format(new Date(enrollment.created_at), "MMM yyyy");
+        const month = format(
+          new Date(enrollment.created_at ?? new Date()),
+          "MMM yyyy"
+        );
         monthlyEnrollments[month] = (monthlyEnrollments[month] || 0) + 1;
       });
 
@@ -48,10 +59,10 @@ export default function EnrollmentChart() {
         <XAxis dataKey="month" />
         <YAxis />
         <Tooltip />
-        <Area 
-          type="monotone" 
-          dataKey="enrollments" 
-          stroke="hsl(var(--primary))" 
+        <Area
+          type="monotone"
+          dataKey="enrollments"
+          stroke="hsl(var(--primary))"
           fill="hsl(var(--primary) / 0.2)"
           name="Total Enrollments"
         />

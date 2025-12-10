@@ -1,0 +1,80 @@
+// Edge Function: Test Stripe Connection
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Missing authorization header" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
+
+    if (!stripeSecretKey) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          configured: false,
+          message: "Stripe credentials not configured",
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Test by fetching account info
+    const stripe = new Stripe(stripeSecretKey, {
+      apiVersion: "2023-10-16",
+      httpClient: Stripe.createFetchHttpClient(),
+    });
+
+    const account = await stripe.accounts.retrieve();
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        configured: true,
+        message: "Stripe connection successful",
+        account_name: account.business_profile?.name || account.email,
+        country: account.country,
+      }),
+      {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  } catch (error) {
+    console.error("Stripe test error:", error);
+    return new Response(
+      JSON.stringify({
+        success: false,
+        configured: true,
+        message: "Stripe connection failed",
+        error: error.message,
+      }),
+      {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+});

@@ -61,29 +61,31 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 1, // 1 retry for both CI and local to handle flaky tests
-  // Maximize workers for fastest execution (50% of CPU cores, or 8 max)
-  workers: process.env.CI ? 8 : 8, // Use 8 workers for maximum parallelization
-  // Increase worker timeout to prevent teardown timeouts
-  // 2 minutes (120000ms) for weak hardware - loading takes longer
-  timeout: 120000, // 2 minutes per test (generous timeout for slow hardware)
+  // Maximize workers for fastest execution (50% of CPU cores ideal for stability)
+  workers: process.env.CI ? 4 : "50%", // Reduce from 8 to avoid CPU thrashing on local/CI
+  // Fail fast: Reduce timeout to 60s (plenty for normal tests, 120s was masking sloth)
+  timeout: 60000,
   expect: {
-    timeout: 120000, // 2 minutes for assertions (generous timeout for slow hardware)
+    timeout: 10000, // 10s is sufficient for most assertions
   },
   reporter: process.env.CI
     ? [
         ["html", { outputFolder: "playwright-report" }],
         ["json", { outputFile: "test-results.json" }],
+        ["list"], // Add list for CI logs
       ]
-    : "html",
+    : [["list"], ["html"]], // List for dev feedback, HTML for debugging
 
   use: {
     baseURL: "http://localhost:8080",
-    trace: process.env.CI ? "on-first-retry" : "retain-on-failure",
+    trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    video: process.env.CI ? "retain-on-failure" : "off",
-    // Enhanced observability - 2 minutes for weak hardware
-    actionTimeout: 120000, // 2 minutes for actions (generous timeout for slow hardware)
-    navigationTimeout: 120000, // 2 minutes for navigation (generous timeout for slow hardware)
+    video: "retain-on-failure", // Keep video on failure for debugging
+
+    // Fail fast on actions
+    actionTimeout: 15000,
+    navigationTimeout: 30000,
+
     // Handle network failures gracefully
     ignoreHTTPSErrors: true,
   },
@@ -92,7 +94,6 @@ export default defineConfig({
   outputDir: "test-results",
 
   // Run only Chromium for faster testing (131 tests instead of 1048)
-  // Set CI=true to match CI behavior, or add more browsers manually if needed
   projects: [
     {
       name: "chromium",

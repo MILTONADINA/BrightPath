@@ -35,7 +35,7 @@ export const mockRoles = {
     display_name: "Head of Department",
   },
   financeOfficer: {
-    role: "finance_officer",
+    role: "finance",
     role_level: 50,
     display_name: "Finance Officer",
   },
@@ -198,12 +198,15 @@ export const messagingScopes = {
 /**
  * Helper to create a complete user context for testing
  */
-export function createTestUserContext(roleLevel: number, options: {
-  isHOD?: boolean;
-  departmentId?: string;
-  schoolId?: string;
-  tenantId?: string;
-} = {}) {
+export function createTestUserContext(
+  roleLevel: number,
+  options: {
+    isHOD?: boolean;
+    departmentId?: string;
+    schoolId?: string;
+    tenantId?: string;
+  } = {}
+) {
   return {
     userId: `user-${roleLevel}-001`,
     roleLevel,

@@ -37,6 +37,17 @@ import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
+import { Database } from "@/integrations/supabase/types";
+
+// Define strict types for the query results specifically for the columns we select
+type ClassSectionItem = Pick<
+  Database["public"]["Tables"]["class_sections"]["Row"],
+  "id" | "name"
+>;
+type CourseItem = Pick<
+  Database["public"]["Tables"]["courses"]["Row"],
+  "id" | "name"
+>;
 
 const sessionSchema = z.object({
   class_section_id: z.string().min(1, "Class is required"),
@@ -68,7 +79,7 @@ export function CreateSessionDialog({
         .order("name");
 
       if (error) throw error;
-      return data;
+      return data as ClassSectionItem[];
     },
     enabled: open,
   });
@@ -82,7 +93,7 @@ export function CreateSessionDialog({
         .order("name");
 
       if (error) throw error;
-      return data;
+      return data as CourseItem[];
     },
     enabled: open,
   });
@@ -122,7 +133,10 @@ export function CreateSessionDialog({
       navigate(`/attendance/mark/${session.id}`);
     },
     onError: (error: unknown) => {
-      toast.error((error instanceof Error ? error.message : String(error)) || "Failed to create session");
+      toast.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          "Failed to create session"
+      );
     },
   });
 
@@ -155,9 +169,9 @@ export function CreateSessionDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {classes?.map((cls: unknown) => (
-                        <SelectItem key={cls.id} value={String(cls.id)}>
-                          {String(cls.name)}
+                      {classes?.map((cls: ClassSectionItem) => (
+                        <SelectItem key={cls.id} value={cls.id}>
+                          {cls.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -181,9 +195,9 @@ export function CreateSessionDialog({
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="">General</SelectItem>
-                      {courses?.map((course: unknown) => (
-                        <SelectItem key={course.id} value={String(course.id)}>
-                          {String(course.name)}
+                      {courses?.map((course: CourseItem) => (
+                        <SelectItem key={course.id} value={course.id}>
+                          {course.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -265,7 +279,9 @@ export function CreateSessionDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={createSessionMutation.isPending}>
-                {createSessionMutation.isPending ? "Creating..." : "Create & Mark Attendance"}
+                {createSessionMutation.isPending
+                  ? "Creating..."
+                  : "Create & Mark Attendance"}
               </Button>
             </div>
           </form>

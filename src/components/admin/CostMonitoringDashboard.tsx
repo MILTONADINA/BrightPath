@@ -13,11 +13,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, TrendingUp, Database, HardDrive, Zap, DollarSign } from "lucide-react";
+import {
+  AlertTriangle,
+  TrendingUp,
+  Database,
+  HardDrive,
+  Zap,
+  DollarSign,
+} from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface CostMetrics {
@@ -93,9 +106,9 @@ const PRICING = {
 };
 
 function calculateCost(
-  plan: 'pro' | 'team',
-  metrics: Omit<CostMetrics, 'estimatedMonthlyCost' | 'costBreakdown'>
-): { total: number; breakdown: CostMetrics['costBreakdown'] } {
+  plan: "pro" | "team",
+  metrics: Omit<CostMetrics, "estimatedMonthlyCost" | "costBreakdown">
+): { total: number; breakdown: CostMetrics["costBreakdown"] } {
   const pricing = PRICING[plan];
   const breakdown = {
     database: 0,
@@ -105,22 +118,39 @@ function calculateCost(
   };
 
   // Database cost
-  const dbOverage = Math.max(0, metrics.databaseSize.estimated - pricing.database.included);
+  const dbOverage = Math.max(
+    0,
+    metrics.databaseSize.estimated - pricing.database.included
+  );
   breakdown.database = dbOverage * pricing.database.overage;
 
   // Storage cost
-  const storageOverage = Math.max(0, metrics.storage.estimated - pricing.storage.included);
+  const storageOverage = Math.max(
+    0,
+    metrics.storage.estimated - pricing.storage.included
+  );
   breakdown.storage = storageOverage * pricing.storage.overage;
 
   // API cost
-  const apiOverage = Math.max(0, metrics.apiRequests.estimated - pricing.api.included);
+  const apiOverage = Math.max(
+    0,
+    metrics.apiRequests.estimated - pricing.api.included
+  );
   breakdown.api = apiOverage * pricing.api.overage;
 
   // Realtime cost
-  const realtimeOverage = Math.max(0, metrics.realtimeConnections.estimated - pricing.realtime.included);
+  const realtimeOverage = Math.max(
+    0,
+    metrics.realtimeConnections.estimated - pricing.realtime.included
+  );
   breakdown.realtime = realtimeOverage * pricing.realtime.overage;
 
-  const total = pricing.base + breakdown.database + breakdown.storage + breakdown.api + breakdown.realtime;
+  const total =
+    pricing.base +
+    breakdown.database +
+    breakdown.storage +
+    breakdown.api +
+    breakdown.realtime;
 
   return { total, breakdown };
 }
@@ -128,36 +158,46 @@ function calculateCost(
 export function CostMonitoringDashboard() {
   const { profile } = useAuth();
 
-  const { data: metrics, isLoading, error } = useQuery<CostMetrics>({
-    queryKey: ['cost-metrics', profile?.tenant_id],
+  const {
+    data: metrics,
+    isLoading,
+    error,
+  } = useQuery<CostMetrics>({
+    queryKey: ["cost-metrics", profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.tenant_id) throw new Error('No tenant ID');
+      if (!profile?.tenant_id) throw new Error("No tenant ID");
 
       // Get current month's usage
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const daysInMonth = new Date(
+        now.getFullYear(),
+        now.getMonth() + 1,
+        0
+      ).getDate();
       const daysElapsed = now.getDate();
       const daysRemaining = daysInMonth - daysElapsed;
 
       // Get API request count (from usage_counters or estimate)
       const { data: apiUsage } = await supabase
-        .from('usage_counters')
-        .select('current_value')
-        .eq('tenant_id', profile.tenant_id)
-        .eq('counter_key', 'api_calls')
-        .gte('period_start', monthStart.toISOString())
+        .from("usage_counters")
+        .select("counter_value")
+        .eq("tenant_id", profile.tenant_id)
+        .eq("counter_key", "api_calls")
+        .gte("period_start", monthStart.toISOString())
         .maybeSingle();
 
-      const currentApiRequests = apiUsage?.current_value || 0;
-      const estimatedApiRequests = Math.ceil((currentApiRequests / daysElapsed) * daysInMonth);
+      const currentApiRequests = apiUsage?.counter_value || 0;
+      const estimatedApiRequests = Math.ceil(
+        (currentApiRequests / daysElapsed) * daysInMonth
+      );
 
       // Get database size (estimate from table counts)
       // Note: Actual size would come from Supabase dashboard API
       const { count: studentCount } = await supabase
-        .from('students')
-        .select('*', { count: 'exact', head: true })
-        .eq('tenant_id', profile.tenant_id);
+        .from("students")
+        .select("*", { count: "exact", head: true })
+        .eq("tenant_id", profile.tenant_id);
 
       // Rough estimate: ~1KB per student record
       const estimatedDbSize = (studentCount || 0) * 1; // MB
@@ -172,7 +212,7 @@ export function CostMonitoringDashboard() {
       const currentRealtime = 0; // Would need Supabase Realtime API
       const estimatedRealtime = currentRealtime;
 
-      const plan = 'pro' as 'pro' | 'team'; // Would get from tenant settings
+      const plan = "pro" as "pro" | "team"; // Would get from tenant settings
 
       const costData = calculateCost(plan, {
         apiRequests: {
@@ -241,7 +281,8 @@ export function CostMonitoringDashboard() {
       <Alert variant="destructive">
         <AlertTriangle className="h-4 w-4" />
         <AlertDescription>
-          Failed to load cost metrics: {error instanceof Error ? error.message : 'Unknown error'}
+          Failed to load cost metrics:{" "}
+          {error instanceof Error ? error.message : "Unknown error"}
         </AlertDescription>
       </Alert>
     );
@@ -275,12 +316,12 @@ export function CostMonitoringDashboard() {
             <DollarSign className="h-5 w-5" />
             Estimated Monthly Cost
           </CardTitle>
-          <CardDescription>
-            Based on current usage patterns
-          </CardDescription>
+          <CardDescription>Based on current usage patterns</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="text-4xl font-bold">${metrics.estimatedMonthlyCost.toFixed(2)}</div>
+          <div className="text-4xl font-bold">
+            ${metrics.estimatedMonthlyCost.toFixed(2)}
+          </div>
           <div className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between">
               <span>Database:</span>
@@ -314,23 +355,33 @@ export function CostMonitoringDashboard() {
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>Current (this month):</span>
-              <span className="font-mono">{metrics.apiRequests.current.toLocaleString()}</span>
+              <span className="font-mono">
+                {metrics.apiRequests.current.toLocaleString()}
+              </span>
             </div>
             <div className="flex justify-between text-sm">
               <span>Estimated (month end):</span>
-              <span className="font-mono">{metrics.apiRequests.estimated.toLocaleString()}</span>
+              <span className="font-mono">
+                {metrics.apiRequests.estimated.toLocaleString()}
+              </span>
             </div>
             {metrics.apiRequests.limit && (
               <>
                 <Progress
-                  value={getUsagePercent(metrics.apiRequests.estimated, metrics.apiRequests.limit)}
+                  value={getUsagePercent(
+                    metrics.apiRequests.estimated,
+                    metrics.apiRequests.limit
+                  )}
                   className="mt-2"
                 />
                 <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Limit: {metrics.apiRequests.limit.toLocaleString()}</span>
-                  {isOverLimit(metrics.apiRequests.estimated, metrics.apiRequests.limit) && (
-                    <Badge variant="destructive">Over Limit</Badge>
-                  )}
+                  <span>
+                    Limit: {metrics.apiRequests.limit.toLocaleString()}
+                  </span>
+                  {isOverLimit(
+                    metrics.apiRequests.estimated,
+                    metrics.apiRequests.limit
+                  ) && <Badge variant="destructive">Over Limit</Badge>}
                 </div>
               </>
             )}
@@ -350,23 +401,33 @@ export function CostMonitoringDashboard() {
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>Current:</span>
-              <span className="font-mono">{metrics.databaseSize.current.toFixed(2)} MB</span>
+              <span className="font-mono">
+                {metrics.databaseSize.current.toFixed(2)} MB
+              </span>
             </div>
             <div className="flex justify-between text-sm">
               <span>Estimated:</span>
-              <span className="font-mono">{metrics.databaseSize.estimated.toFixed(2)} MB</span>
+              <span className="font-mono">
+                {metrics.databaseSize.estimated.toFixed(2)} MB
+              </span>
             </div>
             {metrics.databaseSize.limit && (
               <>
                 <Progress
-                  value={getUsagePercent(metrics.databaseSize.estimated, metrics.databaseSize.limit)}
+                  value={getUsagePercent(
+                    metrics.databaseSize.estimated,
+                    metrics.databaseSize.limit
+                  )}
                   className="mt-2"
                 />
                 <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Limit: {(metrics.databaseSize.limit / 1024).toFixed(2)} GB</span>
-                  {isOverLimit(metrics.databaseSize.estimated, metrics.databaseSize.limit) && (
-                    <Badge variant="destructive">Over Limit</Badge>
-                  )}
+                  <span>
+                    Limit: {(metrics.databaseSize.limit / 1024).toFixed(2)} GB
+                  </span>
+                  {isOverLimit(
+                    metrics.databaseSize.estimated,
+                    metrics.databaseSize.limit
+                  ) && <Badge variant="destructive">Over Limit</Badge>}
                 </div>
               </>
             )}
@@ -386,23 +447,33 @@ export function CostMonitoringDashboard() {
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>Current:</span>
-              <span className="font-mono">{metrics.storage.current.toFixed(2)} MB</span>
+              <span className="font-mono">
+                {metrics.storage.current.toFixed(2)} MB
+              </span>
             </div>
             <div className="flex justify-between text-sm">
               <span>Estimated:</span>
-              <span className="font-mono">{metrics.storage.estimated.toFixed(2)} MB</span>
+              <span className="font-mono">
+                {metrics.storage.estimated.toFixed(2)} MB
+              </span>
             </div>
             {metrics.storage.limit && (
               <>
                 <Progress
-                  value={getUsagePercent(metrics.storage.estimated, metrics.storage.limit)}
+                  value={getUsagePercent(
+                    metrics.storage.estimated,
+                    metrics.storage.limit
+                  )}
                   className="mt-2"
                 />
                 <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Limit: {(metrics.storage.limit / 1024).toFixed(2)} GB</span>
-                  {isOverLimit(metrics.storage.estimated, metrics.storage.limit) && (
-                    <Badge variant="destructive">Over Limit</Badge>
-                  )}
+                  <span>
+                    Limit: {(metrics.storage.limit / 1024).toFixed(2)} GB
+                  </span>
+                  {isOverLimit(
+                    metrics.storage.estimated,
+                    metrics.storage.limit
+                  ) && <Badge variant="destructive">Over Limit</Badge>}
                 </div>
               </>
             )}
@@ -422,23 +493,31 @@ export function CostMonitoringDashboard() {
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>Current:</span>
-              <span className="font-mono">{metrics.realtimeConnections.current}</span>
+              <span className="font-mono">
+                {metrics.realtimeConnections.current}
+              </span>
             </div>
             <div className="flex justify-between text-sm">
               <span>Estimated:</span>
-              <span className="font-mono">{metrics.realtimeConnections.estimated}</span>
+              <span className="font-mono">
+                {metrics.realtimeConnections.estimated}
+              </span>
             </div>
             {metrics.realtimeConnections.limit && (
               <>
                 <Progress
-                  value={getUsagePercent(metrics.realtimeConnections.estimated, metrics.realtimeConnections.limit)}
+                  value={getUsagePercent(
+                    metrics.realtimeConnections.estimated,
+                    metrics.realtimeConnections.limit
+                  )}
                   className="mt-2"
                 />
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>Limit: {metrics.realtimeConnections.limit}</span>
-                  {isOverLimit(metrics.realtimeConnections.estimated, metrics.realtimeConnections.limit) && (
-                    <Badge variant="destructive">Over Limit</Badge>
-                  )}
+                  {isOverLimit(
+                    metrics.realtimeConnections.estimated,
+                    metrics.realtimeConnections.limit
+                  ) && <Badge variant="destructive">Over Limit</Badge>}
                 </div>
               </>
             )}
@@ -449,11 +528,11 @@ export function CostMonitoringDashboard() {
       <Alert>
         <AlertTriangle className="h-4 w-4" />
         <AlertDescription>
-          <strong>Note:</strong> These are estimates based on current usage patterns. Actual costs may vary.
-          For accurate metrics, check your Supabase dashboard.
+          <strong>Note:</strong> These are estimates based on current usage
+          patterns. Actual costs may vary. For accurate metrics, check your
+          Supabase dashboard.
         </AlertDescription>
       </Alert>
     </div>
   );
 }
-

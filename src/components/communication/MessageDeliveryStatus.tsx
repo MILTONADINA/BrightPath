@@ -6,12 +6,31 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CheckCircle2, Clock, XCircle, RefreshCw, AlertCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock,
+  XCircle,
+  RefreshCw,
+  AlertCircle,
+} from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 
@@ -33,7 +52,10 @@ interface RecipientStatus {
   metadata?: Record<string, unknown>;
 }
 
-export function MessageDeliveryStatus({ messageId, channel }: MessageDeliveryStatusProps) {
+export function MessageDeliveryStatus({
+  messageId,
+  channel,
+}: MessageDeliveryStatusProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -51,42 +73,49 @@ export function MessageDeliveryStatus({ messageId, channel }: MessageDeliverySta
       // Get all notifications linked to this broadcast
       const { data: notifications, error } = await supabase
         .from("notifications")
-        .select(`
+        .select(
+          `
           id,
-          recipient_id,
-          status,
-          sent_at,
-          metadata,
-          profiles!notifications_recipient_id_fkey (
+          user_id,
+          data,
+          read_at,
+          profiles!notifications_user_id_fkey (
             id,
             full_name,
             phone
           )
-        `)
-        .eq("channel", channel)
-        .eq("metadata->>broadcast_id", messageId)
+        `
+        )
+        .eq("type", channel)
+        .eq("data->>broadcast_id", messageId)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
 
       // Map to recipient status
-      const recipientStatuses: RecipientStatus[] = (notifications || []).map((notif) => {
-        const profile = notif.profiles as { full_name: string; phone?: string } | null;
-        const metadata = (notif.metadata as Record<string, unknown>) || {};
+      const recipientStatuses: RecipientStatus[] = (notifications || []).map(
+        (notif) => {
+          const profile = notif.profiles as unknown as {
+            full_name: string;
+            phone?: string;
+          } | null;
+          const data = (notif.data as Record<string, unknown>) || {};
 
-        return {
-          id: notif.id,
-          recipient_id: notif.recipient_id,
-          recipient_name: profile?.full_name || "Unknown",
-          recipient_phone: profile?.phone || undefined,
-          status: (notif.status as RecipientStatus["status"]) || "pending",
-          sent_at: notif.sent_at || null,
-          delivered_at: metadata.delivered_at ? String(metadata.delivered_at) : null,
-          read_at: metadata.read_at ? String(metadata.read_at) : null,
-          error_message: metadata.error ? String(metadata.error) : null,
-          metadata,
-        };
-      });
+          return {
+            id: notif.id,
+            recipient_id: notif.user_id,
+            recipient_name: profile?.full_name || "Unknown",
+            recipient_phone: profile?.phone || undefined,
+            status: (data.status as RecipientStatus["status"]) || "pending",
+            sent_at: (data.sent_at as string) || null,
+            delivered_at: data.delivered_at ? String(data.delivered_at) : null,
+            read_at:
+              notif.read_at || (data.read_at ? String(data.read_at) : null),
+            error_message: data.error ? String(data.error) : null,
+            metadata: data,
+          };
+        }
+      );
 
       return recipientStatuses;
     },
@@ -98,46 +127,48 @@ export function MessageDeliveryStatus({ messageId, channel }: MessageDeliverySta
     mutationFn: async (notificationId: string) => {
       const { data: notification } = await supabase
         .from("notifications")
-        .select("channel, body, recipient_id, tenant_id")
+        .select("type, message, user_id, tenant_id")
         .eq("id", notificationId)
         .single();
 
       if (!notification) throw new Error("Notification not found");
 
-      // Retry sending based on channel
-      if (notification.channel === "sms") {
+      // Retry sending based on type
+      if (notification.type === "sms") {
         const { data: profile } = await supabase
           .from("profiles")
           .select("phone")
-          .eq("id", notification.recipient_id)
+          .eq("id", notification.user_id)
           .single();
 
-        if (!profile?.phone) throw new Error("Recipient phone number not found");
+        if (!profile?.phone)
+          throw new Error("Recipient phone number not found");
 
         const { error } = await supabase.functions.invoke("send-sms", {
           body: {
             tenant_id: notification.tenant_id,
             to: [profile.phone],
-            message: notification.body,
+            message: notification.message,
             notification_id: notificationId,
           },
         });
 
         if (error) throw error;
-      } else if (notification.channel === "whatsapp") {
+      } else if (notification.type === "whatsapp") {
         const { data: profile } = await supabase
           .from("profiles")
           .select("phone")
-          .eq("id", notification.recipient_id)
+          .eq("id", notification.user_id)
           .single();
 
-        if (!profile?.phone) throw new Error("Recipient phone number not found");
+        if (!profile?.phone)
+          throw new Error("Recipient phone number not found");
 
         const { error } = await supabase.functions.invoke("send-whatsapp", {
           body: {
             tenant_id: notification.tenant_id,
             to: [profile.phone],
-            message: notification.body,
+            message: notification.message,
             notification_id: notificationId,
           },
         });
@@ -148,11 +179,13 @@ export function MessageDeliveryStatus({ messageId, channel }: MessageDeliverySta
       // Update status to pending
       await supabase
         .from("notifications")
-        .update({ status: "pending", error: null })
+        .update({ data: { status: "pending", error: null } })
         .eq("id", notificationId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["message-delivery", messageId] });
+      queryClient.invalidateQueries({
+        queryKey: ["message-delivery", messageId],
+      });
       toast({
         title: "Retry initiated",
         description: "The message is being resent to the recipient.",
@@ -177,12 +210,17 @@ export function MessageDeliveryStatus({ messageId, channel }: MessageDeliverySta
       case "failed":
         return <XCircle className="h-4 w-4 text-destructive" />;
       default:
-        return <Clock className="h-4 w-4 text-muted-foreground animate-pulse" />;
+        return (
+          <Clock className="h-4 w-4 text-muted-foreground animate-pulse" />
+        );
     }
   };
 
   const getStatusBadge = (status: RecipientStatus["status"]) => {
-    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+    const variants: Record<
+      string,
+      "default" | "secondary" | "destructive" | "outline"
+    > = {
       delivered: "default",
       read: "default",
       sent: "secondary",
@@ -213,15 +251,21 @@ export function MessageDeliveryStatus({ messageId, channel }: MessageDeliverySta
     return (
       <Alert>
         <AlertCircle className="h-4 w-4" />
-        <AlertDescription>No delivery information available for this message.</AlertDescription>
+        <AlertDescription>
+          No delivery information available for this message.
+        </AlertDescription>
       </Alert>
     );
   }
 
   const stats = {
     total: recipients.length,
-    delivered: recipients.filter((r) => r.status === "delivered" || r.status === "read").length,
-    pending: recipients.filter((r) => r.status === "pending" || r.status === "sent").length,
+    delivered: recipients.filter(
+      (r) => r.status === "delivered" || r.status === "read"
+    ).length,
+    pending: recipients.filter(
+      (r) => r.status === "pending" || r.status === "sent"
+    ).length,
     failed: recipients.filter((r) => r.status === "failed").length,
   };
 
@@ -230,7 +274,8 @@ export function MessageDeliveryStatus({ messageId, channel }: MessageDeliverySta
       <CardHeader>
         <CardTitle>Delivery Status</CardTitle>
         <CardDescription>
-          Tracking delivery for {stats.total} recipient{stats.total !== 1 ? "s" : ""}
+          Tracking delivery for {stats.total} recipient
+          {stats.total !== 1 ? "s" : ""}
         </CardDescription>
         <div className="flex gap-4 pt-2">
           <div className="text-sm">
@@ -238,7 +283,9 @@ export function MessageDeliveryStatus({ messageId, channel }: MessageDeliverySta
             <span className="text-muted-foreground">Delivered</span>
           </div>
           <div className="text-sm">
-            <span className="font-medium text-muted-foreground">{stats.pending}</span>{" "}
+            <span className="font-medium text-muted-foreground">
+              {stats.pending}
+            </span>{" "}
             <span className="text-muted-foreground">Pending</span>
           </div>
           <div className="text-sm">
@@ -262,7 +309,9 @@ export function MessageDeliveryStatus({ messageId, channel }: MessageDeliverySta
           <TableBody>
             {recipients.map((recipient) => (
               <TableRow key={recipient.id}>
-                <TableCell className="font-medium">{recipient.recipient_name}</TableCell>
+                <TableCell className="font-medium">
+                  {recipient.recipient_name}
+                </TableCell>
                 <TableCell className="text-muted-foreground">
                   {recipient.recipient_phone || "N/A"}
                 </TableCell>
@@ -273,7 +322,9 @@ export function MessageDeliveryStatus({ messageId, channel }: MessageDeliverySta
                   </div>
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
-                  {recipient.sent_at ? format(new Date(recipient.sent_at), "MMM d, HH:mm") : "—"}
+                  {recipient.sent_at
+                    ? format(new Date(recipient.sent_at), "MMM d, HH:mm")
+                    : "—"}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
                   {recipient.delivered_at
@@ -296,7 +347,9 @@ export function MessageDeliveryStatus({ messageId, channel }: MessageDeliverySta
                     </Button>
                   )}
                   {recipient.error_message && (
-                    <div className="text-xs text-destructive mt-1">{recipient.error_message}</div>
+                    <div className="text-xs text-destructive mt-1">
+                      {recipient.error_message}
+                    </div>
                   )}
                 </TableCell>
               </TableRow>
@@ -307,4 +360,3 @@ export function MessageDeliveryStatus({ messageId, channel }: MessageDeliverySta
     </Card>
   );
 }
-

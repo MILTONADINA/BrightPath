@@ -1,49 +1,83 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { Building2, Plus, Download, RefreshCw, TrendingUp, TrendingDown } from "lucide-react";
+import {
+  Building2,
+  Plus,
+  Download,
+  RefreshCw,
+  TrendingUp,
+  TrendingDown,
+} from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { useBankAccounts, useBankTransactions, useSyncBankAccount } from "@/hooks/useBankAccounts";
+import {
+  useBankAccounts,
+  useBankTransactions,
+  useSyncBankAccount,
+} from "@/hooks/useBankAccounts";
 import type { BankTransaction } from "@/types/database";
 import { BankAccountDetailsDialog } from "@/components/finance/BankAccountDetailsDialog";
 import { ConnectBankAccountDialog } from "@/components/finance/ConnectBankAccountDialog";
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 
 const BankAccounts = () => {
   const { profile } = useAuth();
-  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(
+    null
+  );
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
   const [connectDialogOpen, setConnectDialogOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
   const { data: accounts, isLoading: isLoadingAccounts } = useBankAccounts();
-  const { data: transactions, isLoading: isLoadingTransactions } = useBankTransactions(undefined, 20);
+  const { data: transactions, isLoading: isLoadingTransactions } =
+    useBankTransactions(undefined, 20);
   const syncAllMutation = useSyncBankAccount();
 
-  const totalBalance = accounts?.reduce((sum, acc) => sum + (acc.balance || 0), 0) || 0;
+  const totalBalance =
+    accounts?.reduce((sum, acc) => sum + (acc.balance || 0), 0) || 0;
   const activeAccounts = accounts?.filter((acc) => acc.is_active) || [];
-  const unreconciledCount = transactions?.filter((txn: BankTransaction) => !txn.is_reconciled).length || 0;
+  const unreconciledCount =
+    transactions?.filter((txn: BankTransaction) => !txn.is_reconciled).length ||
+    0;
 
   // Calculate this month's net change
-  const thisMonthChange = transactions
-    ?.filter((txn: BankTransaction) => {
-      if (!txn.transaction_date) return false;
-      const txnDate = new Date(txn.transaction_date);
-      const now = new Date();
-      return txnDate.getMonth() === now.getMonth() && txnDate.getFullYear() === now.getFullYear();
-    })
-    .reduce((sum: number, txn: BankTransaction) => {
-      const amount = txn.amount || 0;
-      return sum + (txn.type === "credit" ? amount : -amount);
-    }, 0) || 0;
+  const thisMonthChange =
+    transactions
+      ?.filter((txn: BankTransaction) => {
+        if (!txn.transaction_date) return false;
+        const txnDate = new Date(txn.transaction_date);
+        const now = new Date();
+        return (
+          txnDate.getMonth() === now.getMonth() &&
+          txnDate.getFullYear() === now.getFullYear()
+        );
+      })
+      .reduce((sum: number, txn: BankTransaction) => {
+        const amount = txn.amount || 0;
+        return sum + (txn.type === "credit" ? amount : -amount);
+      }, 0) || 0;
 
   const handleRefresh = () => {
     if (accounts && accounts.length > 0) {
@@ -90,14 +124,33 @@ const BankAccounts = () => {
         };
       });
 
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(exportData);
-      XLSX.utils.book_append_sheet(wb, ws, "Transactions");
-      XLSX.writeFile(wb, `${filename}.xlsx`);
+      const workbook = new ExcelJS.Workbook();
+      const ws = workbook.addWorksheet("Transactions");
+
+      // Add headers and data
+      if (exportData.length > 0) {
+        ws.addRow(Object.keys(exportData[0]));
+        exportData.forEach((row) => ws.addRow(Object.values(row)));
+      }
+
+      // Download file
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${filename}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
 
       toast.success("Transactions exported successfully");
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to export";
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to export";
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Failed to export bank transactions:", error);
       toast.error(`Failed to export: ${errorMessage}`);
@@ -118,15 +171,17 @@ const BankAccounts = () => {
               onClick={handleRefresh}
               disabled={syncAllMutation.isPending || !accounts?.length}
             >
-              <RefreshCw className={`mr-2 h-4 w-4 ${syncAllMutation.isPending ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`mr-2 h-4 w-4 ${
+                  syncAllMutation.isPending ? "animate-spin" : ""
+                }`}
+              />
               Sync
             </Button>
-                      <Button
-                        onClick={() => setConnectDialogOpen(true)}
-                      >
-                        <Plus className="mr-2 h-4 w-4" />
-                        Add Account
-                      </Button>
+            <Button onClick={() => setConnectDialogOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Account
+            </Button>
           </div>
         }
       />
@@ -134,19 +189,24 @@ const BankAccounts = () => {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Balance</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Total Balance
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">{formatCurrency(totalBalance)}</p>
             <p className="text-xs text-muted-foreground mt-1">
-              Across {accounts?.length || 0} {accounts?.length === 1 ? "account" : "accounts"}
+              Across {accounts?.length || 0}{" "}
+              {accounts?.length === 1 ? "account" : "accounts"}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Active Accounts</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Active Accounts
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">{activeAccounts.length}</p>
@@ -156,15 +216,25 @@ const BankAccounts = () => {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">This Month</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              This Month
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className={`text-2xl font-bold ${thisMonthChange >= 0 ? "text-success" : "text-destructive"}`}>
+            <p
+              className={`text-2xl font-bold ${
+                thisMonthChange >= 0 ? "text-success" : "text-destructive"
+              }`}
+            >
               {thisMonthChange >= 0 ? "+" : ""}
               {formatCurrency(thisMonthChange)}
             </p>
             <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-              {thisMonthChange >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+              {thisMonthChange >= 0 ? (
+                <TrendingUp className="h-3 w-3" />
+              ) : (
+                <TrendingDown className="h-3 w-3" />
+              )}
               This month
             </p>
           </CardContent>
@@ -172,11 +242,15 @@ const BankAccounts = () => {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Pending</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Pending
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">{unreconciledCount}</p>
-            <p className="text-xs text-muted-foreground mt-1">Unreconciled transactions</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Unreconciled transactions
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -210,24 +284,40 @@ const BankAccounts = () => {
               <TableBody>
                 {accounts.map((account) => (
                   <TableRow key={account.id}>
-                    <TableCell className="font-medium">{account.name || "N/A"}</TableCell>
+                    <TableCell className="font-medium">
+                      {account.name || "N/A"}
+                    </TableCell>
                     <TableCell>{account.bank_name || "N/A"}</TableCell>
                     <TableCell className="font-mono text-sm">
                       •••• {account.account_number?.slice(-4) || "N/A"}
                     </TableCell>
                     <TableCell className="text-right font-semibold">
-                      {formatCurrency(account.balance || 0, account.currency || "KES")}
+                      {formatCurrency(
+                        account.balance || 0,
+                        account.currency || "KES"
+                      )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={account.is_active ? "default" : "secondary"}>
+                      <Badge
+                        variant={account.is_active ? "default" : "secondary"}
+                      >
                         {account.is_active ? "Active" : "Inactive"}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {account.last_sync_at ? format(new Date(account.last_sync_at), "MMM dd, HH:mm") : "Never"}
+                      {account.last_sync_at
+                        ? format(
+                            new Date(account.last_sync_at),
+                            "MMM dd, HH:mm"
+                          )
+                        : "Never"}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="sm" onClick={() => handleViewAccount(account.id)}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleViewAccount(account.id)}
+                      >
                         View
                       </Button>
                     </TableCell>
@@ -248,10 +338,19 @@ const BankAccounts = () => {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle>Recent Transactions</CardTitle>
-              <CardDescription>Latest bank activity across all accounts</CardDescription>
+              <CardDescription>
+                Latest bank activity across all accounts
+              </CardDescription>
             </div>
-            <Button variant="outline" size="sm" onClick={handleExport} disabled={isExporting || !transactions?.length}>
-              <Download className={`mr-2 h-4 w-4 ${isExporting ? "animate-spin" : ""}`} />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExport}
+              disabled={isExporting || !transactions?.length}
+            >
+              <Download
+                className={`mr-2 h-4 w-4 ${isExporting ? "animate-spin" : ""}`}
+              />
               {isExporting ? "Exporting..." : "Export"}
             </Button>
           </div>
@@ -277,12 +376,14 @@ const BankAccounts = () => {
                 </TableRow>
               ) : transactions && transactions.length > 0 ? (
                 transactions.map((txn: BankTransaction) => {
-
                   return (
                     <TableRow key={txn.id}>
                       <TableCell className="text-sm">
                         {txn.transaction_date
-                          ? format(new Date(txn.transaction_date), "MMM dd, yyyy")
+                          ? format(
+                              new Date(txn.transaction_date),
+                              "MMM dd, yyyy"
+                            )
                           : "N/A"}
                         <br />
                         <span className="text-xs text-muted-foreground">
@@ -309,7 +410,9 @@ const BankAccounts = () => {
                       </TableCell>
                       <TableCell
                         className={`text-right font-semibold ${
-                          txn.type === "credit" ? "text-success" : "text-destructive"
+                          txn.type === "credit"
+                            ? "text-success"
+                            : "text-destructive"
                         }`}
                       >
                         {txn.type === "credit" ? "+" : "-"}
@@ -323,7 +426,10 @@ const BankAccounts = () => {
                 })
               ) : (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                  <TableCell
+                    colSpan={6}
+                    className="text-center py-8 text-muted-foreground"
+                  >
                     <p>No transactions found.</p>
                   </TableCell>
                 </TableRow>
@@ -339,7 +445,10 @@ const BankAccounts = () => {
           open={detailsDialogOpen}
           onOpenChange={setDetailsDialogOpen}
           accountId={selectedAccountId}
-          accountName={accounts?.find((acc) => acc.id === selectedAccountId)?.name || "Account"}
+          accountName={
+            accounts?.find((acc) => acc.id === selectedAccountId)?.name ||
+            "Account"
+          }
         />
       )}
 

@@ -3,7 +3,7 @@
  * Provides downloadable templates for bulk imports
  */
 
-import { utils, writeFile } from "xlsx";
+import ExcelJS from "exceljs";
 
 export interface TemplateField {
   name: string;
@@ -11,10 +11,25 @@ export interface TemplateField {
   description?: string;
 }
 
+async function downloadWorkbook(workbook: ExcelJS.Workbook, filename: string) {
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
 /**
  * Students import template
  */
-export function downloadStudentsTemplate() {
+export async function downloadStudentsTemplate() {
   const templateData = [
     {
       admission_number: "ADM-2025-001",
@@ -46,35 +61,78 @@ export function downloadStudentsTemplate() {
     },
   ];
 
-  const ws = utils.json_to_sheet(templateData);
-  const wb = utils.book_new();
-  utils.book_append_sheet(wb, ws, "Students");
+  const workbook = new ExcelJS.Workbook();
 
-  // Add instructions sheet
+  // Students sheet
+  const ws = workbook.addWorksheet("Students");
+  const headers = Object.keys(templateData[0]);
+  ws.addRow(headers);
+  templateData.forEach((row) => ws.addRow(Object.values(row)));
+
+  // Instructions sheet
   const instructions = [
-    { Field: "admission_number", Required: "Yes", Description: "Unique student ID (e.g., ADM-2025-001)" },
+    {
+      Field: "admission_number",
+      Required: "Yes",
+      Description: "Unique student ID (e.g., ADM-2025-001)",
+    },
     { Field: "full_name", Required: "Yes", Description: "Student's full name" },
-    { Field: "email", Required: "No", Description: "Student email (optional for younger students)" },
+    {
+      Field: "email",
+      Required: "No",
+      Description: "Student email (optional for younger students)",
+    },
     { Field: "phone", Required: "No", Description: "Student phone number" },
-    { Field: "date_of_birth", Required: "Yes", Description: "Format: YYYY-MM-DD" },
+    {
+      Field: "date_of_birth",
+      Required: "Yes",
+      Description: "Format: YYYY-MM-DD",
+    },
     { Field: "gender", Required: "Yes", Description: "male, female, or other" },
-    { Field: "admission_date", Required: "Yes", Description: "Format: YYYY-MM-DD" },
-    { Field: "guardian_name", Required: "Yes", Description: "Primary guardian full name" },
-    { Field: "guardian_phone", Required: "Yes", Description: "Guardian phone number with country code" },
-    { Field: "guardian_email", Required: "No", Description: "Guardian email address" },
-    { Field: "guardian_relationship", Required: "Yes", Description: "mother, father, guardian, etc." },
-    { Field: "medical_info", Required: "No", Description: "Allergies, conditions, medications" },
+    {
+      Field: "admission_date",
+      Required: "Yes",
+      Description: "Format: YYYY-MM-DD",
+    },
+    {
+      Field: "guardian_name",
+      Required: "Yes",
+      Description: "Primary guardian full name",
+    },
+    {
+      Field: "guardian_phone",
+      Required: "Yes",
+      Description: "Guardian phone number with country code",
+    },
+    {
+      Field: "guardian_email",
+      Required: "No",
+      Description: "Guardian email address",
+    },
+    {
+      Field: "guardian_relationship",
+      Required: "Yes",
+      Description: "mother, father, guardian, etc.",
+    },
+    {
+      Field: "medical_info",
+      Required: "No",
+      Description: "Allergies, conditions, medications",
+    },
   ];
-  const wsInstructions = utils.json_to_sheet(instructions);
-  utils.book_append_sheet(wb, wsInstructions, "Instructions");
+  const wsInstructions = workbook.addWorksheet("Instructions");
+  wsInstructions.addRow(["Field", "Required", "Description"]);
+  instructions.forEach((row) =>
+    wsInstructions.addRow([row.Field, row.Required, row.Description])
+  );
 
-  writeFile(wb, "Students_Import_Template.xlsx");
+  await downloadWorkbook(workbook, "Students_Import_Template.xlsx");
 }
 
 /**
  * Staff import template
  */
-export function downloadStaffTemplate() {
+export async function downloadStaffTemplate() {
   const templateData = [
     {
       full_name: "John Smith",
@@ -102,28 +160,56 @@ export function downloadStaffTemplate() {
     },
   ];
 
-  const ws = utils.json_to_sheet(templateData);
-  const wb = utils.book_new();
-  utils.book_append_sheet(wb, ws, "Staff");
+  const workbook = new ExcelJS.Workbook();
 
+  // Staff sheet
+  const ws = workbook.addWorksheet("Staff");
+  const headers = Object.keys(templateData[0]);
+  ws.addRow(headers);
+  templateData.forEach((row) => ws.addRow(Object.values(row)));
+
+  // Instructions sheet
   const instructions = [
-    { Field: "full_name", Required: "Yes", Description: "Staff member's full name" },
-    { Field: "email", Required: "No", Description: "Email address (optional but recommended)" },
-    { Field: "phone", Required: "No", Description: "Phone number with country code" },
-    { Field: "role", Required: "Yes", Description: "teacher, admin, principal, hod, exam_officer, finance" },
-    { Field: "department_name", Required: "No*", Description: "*Required for HOD role. Can be multiple (comma-separated)" },
+    {
+      Field: "full_name",
+      Required: "Yes",
+      Description: "Staff member's full name",
+    },
+    {
+      Field: "email",
+      Required: "No",
+      Description: "Email address (optional but recommended)",
+    },
+    {
+      Field: "phone",
+      Required: "No",
+      Description: "Phone number with country code",
+    },
+    {
+      Field: "role",
+      Required: "Yes",
+      Description: "teacher, admin, principal, hod, exam_officer, finance",
+    },
+    {
+      Field: "department_name",
+      Required: "No*",
+      Description: "*Required for HOD role. Can be multiple (comma-separated)",
+    },
     { Field: "hire_date", Required: "Yes", Description: "Format: YYYY-MM-DD" },
   ];
-  const wsInstructions = utils.json_to_sheet(instructions);
-  utils.book_append_sheet(wb, wsInstructions, "Instructions");
+  const wsInstructions = workbook.addWorksheet("Instructions");
+  wsInstructions.addRow(["Field", "Required", "Description"]);
+  instructions.forEach((row) =>
+    wsInstructions.addRow([row.Field, row.Required, row.Description])
+  );
 
-  writeFile(wb, "Staff_Import_Template.xlsx");
+  await downloadWorkbook(workbook, "Staff_Import_Template.xlsx");
 }
 
 /**
  * Classes & Sections template
  */
-export function downloadClassesTemplate() {
+export async function downloadClassesTemplate() {
   const templateData = [
     {
       program_name: "Form 1",
@@ -145,26 +231,50 @@ export function downloadClassesTemplate() {
     },
   ];
 
-  const ws = utils.json_to_sheet(templateData);
-  const wb = utils.book_new();
-  utils.book_append_sheet(wb, ws, "Classes");
+  const workbook = new ExcelJS.Workbook();
 
+  // Classes sheet
+  const ws = workbook.addWorksheet("Classes");
+  const headers = Object.keys(templateData[0]);
+  ws.addRow(headers);
+  templateData.forEach((row) => ws.addRow(Object.values(row)));
+
+  // Instructions sheet
   const instructions = [
-    { Field: "program_name", Required: "Yes", Description: "Program/grade level (e.g., Form 1, Grade 10)" },
-    { Field: "section_name", Required: "Yes", Description: "Section name (e.g., Form 1 East, Grade 10A)" },
-    { Field: "capacity", Required: "No", Description: "Maximum number of students" },
-    { Field: "academic_year", Required: "No", Description: "Year (defaults to current year)" },
+    {
+      Field: "program_name",
+      Required: "Yes",
+      Description: "Program/grade level (e.g., Form 1, Grade 10)",
+    },
+    {
+      Field: "section_name",
+      Required: "Yes",
+      Description: "Section name (e.g., Form 1 East, Grade 10A)",
+    },
+    {
+      Field: "capacity",
+      Required: "No",
+      Description: "Maximum number of students",
+    },
+    {
+      Field: "academic_year",
+      Required: "No",
+      Description: "Year (defaults to current year)",
+    },
   ];
-  const wsInstructions = utils.json_to_sheet(instructions);
-  utils.book_append_sheet(wb, wsInstructions, "Instructions");
+  const wsInstructions = workbook.addWorksheet("Instructions");
+  wsInstructions.addRow(["Field", "Required", "Description"]);
+  instructions.forEach((row) =>
+    wsInstructions.addRow([row.Field, row.Required, row.Description])
+  );
 
-  writeFile(wb, "Classes_Import_Template.xlsx");
+  await downloadWorkbook(workbook, "Classes_Import_Template.xlsx");
 }
 
 /**
  * Fee structures template
  */
-export function downloadFeesTemplate() {
+export async function downloadFeesTemplate() {
   const templateData = [
     {
       fee_name: "Tuition Fee",
@@ -189,19 +299,47 @@ export function downloadFeesTemplate() {
     },
   ];
 
-  const ws = utils.json_to_sheet(templateData);
-  const wb = utils.book_new();
-  utils.book_append_sheet(wb, ws, "Fee Structures");
+  const workbook = new ExcelJS.Workbook();
 
+  // Fee Structures sheet
+  const ws = workbook.addWorksheet("Fee Structures");
+  const headers = Object.keys(templateData[0]);
+  ws.addRow(headers);
+  templateData.forEach((row) => ws.addRow(Object.values(row)));
+
+  // Instructions sheet
   const instructions = [
-    { Field: "fee_name", Required: "Yes", Description: "Name of the fee (e.g., Tuition Fee)" },
-    { Field: "amount", Required: "Yes", Description: "Amount in local currency" },
-    { Field: "category", Required: "Yes", Description: "tuition, transport, meals, activities, other" },
-    { Field: "billing_frequency", Required: "Yes", Description: "term, month, year, one_time" },
-    { Field: "description", Required: "No", Description: "Additional details about this fee" },
+    {
+      Field: "fee_name",
+      Required: "Yes",
+      Description: "Name of the fee (e.g., Tuition Fee)",
+    },
+    {
+      Field: "amount",
+      Required: "Yes",
+      Description: "Amount in local currency",
+    },
+    {
+      Field: "category",
+      Required: "Yes",
+      Description: "tuition, transport, meals, activities, other",
+    },
+    {
+      Field: "billing_frequency",
+      Required: "Yes",
+      Description: "term, month, year, one_time",
+    },
+    {
+      Field: "description",
+      Required: "No",
+      Description: "Additional details about this fee",
+    },
   ];
-  const wsInstructions = utils.json_to_sheet(instructions);
-  utils.book_append_sheet(wb, wsInstructions, "Instructions");
+  const wsInstructions = workbook.addWorksheet("Instructions");
+  wsInstructions.addRow(["Field", "Required", "Description"]);
+  instructions.forEach((row) =>
+    wsInstructions.addRow([row.Field, row.Required, row.Description])
+  );
 
-  writeFile(wb, "Fee_Structures_Template.xlsx");
+  await downloadWorkbook(workbook, "Fee_Structures_Template.xlsx");
 }

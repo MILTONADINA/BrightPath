@@ -4,14 +4,29 @@
  */
 
 import { useState } from "react";
-import { read, utils, writeFile } from "xlsx";
+import { readExcelFile, exportToExcel } from "@/lib/excel-utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Upload, ArrowRight, CheckCircle, AlertCircle, Download, FileSpreadsheet, Edit2 } from "lucide-react";
+import {
+  Upload,
+  ArrowRight,
+  CheckCircle,
+  AlertCircle,
+  Download,
+  FileSpreadsheet,
+  Edit2,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 type Step = "upload" | "map" | "preview" | "validate" | "complete";
@@ -23,7 +38,9 @@ interface ImportWizardProps {
   optionalFields?: string[];
   fieldAliases?: Record<string, string[]>;
   templateData?: Record<string, unknown>[];
-  onImport: (data: unknown[]) => Promise<{ success: number; failed: number; errors?: unknown[] }>;
+  onImport: (
+    data: unknown[]
+  ) => Promise<{ success: number; failed: number; errors?: unknown[] }>;
   onComplete?: () => void;
   dataCleaners?: Record<string, (value: unknown) => unknown>;
 }
@@ -45,8 +62,13 @@ export function ImportWizard({
   const [editedRows, setEditedRows] = useState<Record<string, unknown>[]>([]);
   const [headers, setHeaders] = useState<string[]>([]);
   const [mapping, setMapping] = useState<Record<string, string>>({});
-  const [validationErrors, setValidationErrors] = useState<Array<{ row: number; errors: string[]; data: Record<string, unknown> }>>([]);
-  const [importResult, setImportResult] = useState<{ success: number; failed: number } | null>(null);
+  const [validationErrors, setValidationErrors] = useState<
+    Array<{ row: number; errors: string[]; data: Record<string, unknown> }>
+  >([]);
+  const [importResult, setImportResult] = useState<{
+    success: number;
+    failed: number;
+  } | null>(null);
   const { toast } = useToast();
 
   const normalizeHeader = (h: string): string => {
@@ -61,7 +83,7 @@ export function ImportWizard({
 
     // Check aliases
     for (const [field, aliases] of Object.entries(fieldAliases)) {
-      if (aliases.some(alias => normalizeHeader(alias) === normalized)) {
+      if (aliases.some((alias) => normalizeHeader(alias) === normalized)) {
         return field;
       }
     }
@@ -70,13 +92,13 @@ export function ImportWizard({
   };
 
   const cleanData = (data: unknown[]): Record<string, unknown>[] => {
-    return data.map(row => {
+    return data.map((row) => {
       const cleaned: Record<string, unknown> = {};
       Object.entries(row as Record<string, unknown>).forEach(([key, value]) => {
         let cleanedValue = value;
 
         // Trim strings
-        if (typeof value === 'string') {
+        if (typeof value === "string") {
           cleanedValue = value.trim();
         }
 
@@ -91,22 +113,23 @@ export function ImportWizard({
     });
   };
 
-  const downloadTemplate = () => {
+  const downloadTemplate = async () => {
     const allFields = [...requiredFields, ...optionalFields];
-    const templateRows = templateData.length > 0
-      ? templateData
-      : [
-          allFields.reduce((acc, field) => {
-            acc[field] = `Sample ${field.replace(/_/g, ' ')}`;
-            return acc;
-          }, {} as Record<string, string>)
-        ];
+    const templateRows =
+      templateData.length > 0
+        ? templateData
+        : [
+            allFields.reduce((acc, field) => {
+              acc[field] = `Sample ${field.replace(/_/g, " ")}`;
+              return acc;
+            }, {} as Record<string, string>),
+          ];
 
-    const ws = utils.json_to_sheet(templateRows);
-    const wb = utils.book_new();
-    utils.book_append_sheet(wb, ws, "Template");
-
-    writeFile(wb, `${title.replace(/\s+/g, '_')}_Template.xlsx`);
+    await exportToExcel(
+      templateRows,
+      `${title.replace(/\s+/g, "_")}_Template`,
+      "Template"
+    );
 
     toast({
       title: "Template downloaded",
@@ -118,19 +141,8 @@ export function ImportWizard({
     if (!file) return;
 
     try {
-      const arrayBuffer = await file.arrayBuffer();
-      const workbook = read(arrayBuffer, {
-        type: "array",
-        cellDates: true,
-        raw: false,
-      });
-
-      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const jsonData = utils.sheet_to_json(worksheet, {
-        defval: "",
-        raw: false,
-        dateNF: "yyyy-mm-dd",
-      });
+      const result = await readExcelFile(file);
+      const jsonData = result.data;
 
       if (jsonData.length === 0) {
         toast({
@@ -195,7 +207,11 @@ export function ImportWizard({
   };
 
   const handleValidate = () => {
-    const errors: Array<{ row: number; errors: string[]; data: Record<string, unknown> }> = [];
+    const errors: Array<{
+      row: number;
+      errors: string[];
+      data: Record<string, unknown>;
+    }> = [];
 
     // Validate each edited row
     editedRows.forEach((row, index) => {
@@ -252,18 +268,18 @@ export function ImportWizard({
     }
   };
 
-  const downloadErrors = () => {
+  const downloadErrors = async () => {
     const errorData = validationErrors.map((e) => ({
       Row: e.row,
       Errors: e.errors.join("; "),
       ...e.data,
     }));
 
-    const ws = utils.json_to_sheet(errorData);
-    const wb = utils.book_new();
-    utils.book_append_sheet(wb, ws, "Errors");
-
-    writeFile(wb, `${title.replace(/\s+/g, '_')}_Import_Errors.xlsx`);
+    await exportToExcel(
+      errorData,
+      `${title.replace(/\s+/g, "_")}_Import_Errors`,
+      "Errors"
+    );
 
     toast({
       title: "Error report downloaded",
@@ -334,10 +350,14 @@ export function ImportWizard({
                 <div className="flex-1">
                   <h3 className="font-medium mb-2">Need a template?</h3>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Download our Excel template with pre-filled examples and required columns.
-                    Fill it in and upload to import your data.
+                    Download our Excel template with pre-filled examples and
+                    required columns. Fill it in and upload to import your data.
                   </p>
-                  <Button variant="outline" size="sm" onClick={downloadTemplate}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={downloadTemplate}
+                  >
                     <Download className="h-4 w-4 mr-2" />
                     Download Template
                   </Button>
@@ -353,7 +373,9 @@ export function ImportWizard({
               <p className="text-sm font-medium">
                 Map columns ({rows.length} rows detected)
               </p>
-              {file && <p className="text-xs text-muted-foreground">{file.name}</p>}
+              {file && (
+                <p className="text-xs text-muted-foreground">{file.name}</p>
+              )}
             </div>
 
             {requiredFields.map((field) => (
@@ -362,7 +384,9 @@ export function ImportWizard({
                 <ArrowRight className="h-4 w-4 text-muted-foreground" />
                 <select
                   value={mapping[field] || ""}
-                  onChange={(e) => setMapping({ ...mapping, [field]: e.target.value })}
+                  onChange={(e) =>
+                    setMapping({ ...mapping, [field]: e.target.value })
+                  }
                   className="flex-1 border rounded-md px-3 py-2 text-sm bg-background"
                 >
                   <option value="">-- Select column --</option>
@@ -377,14 +401,18 @@ export function ImportWizard({
 
             {optionalFields.length > 0 && (
               <div className="pt-4 border-t">
-                <p className="text-sm font-medium mb-4 text-muted-foreground">Optional fields</p>
+                <p className="text-sm font-medium mb-4 text-muted-foreground">
+                  Optional fields
+                </p>
                 {optionalFields.map((field) => (
                   <div key={field} className="flex items-center gap-4 mb-3">
                     <span className="text-sm w-32">{field}</span>
                     <ArrowRight className="h-4 w-4 text-muted-foreground" />
                     <select
                       value={mapping[field] || ""}
-                      onChange={(e) => setMapping({ ...mapping, [field]: e.target.value })}
+                      onChange={(e) =>
+                        setMapping({ ...mapping, [field]: e.target.value })
+                      }
                       className="flex-1 border rounded-md px-3 py-2 text-sm bg-background"
                     >
                       <option value="">-- Skip --</option>
@@ -403,9 +431,7 @@ export function ImportWizard({
               <Button variant="outline" onClick={() => setStep("upload")}>
                 Back
               </Button>
-              <Button onClick={handleMappingNext}>
-                Next: Preview Data
-              </Button>
+              <Button onClick={handleMappingNext}>Next: Preview Data</Button>
             </div>
           </div>
         )}
@@ -448,7 +474,9 @@ export function ImportWizard({
                           <TableCell key={field}>
                             <Input
                               value={String(row[headerName] ?? "")}
-                              onChange={(e) => updateRowValue(idx, field, e.target.value)}
+                              onChange={(e) =>
+                                updateRowValue(idx, field, e.target.value)
+                              }
                               className="h-8"
                             />
                           </TableCell>
@@ -462,7 +490,8 @@ export function ImportWizard({
 
             {editedRows.length > 100 && (
               <p className="text-xs text-muted-foreground text-center">
-                Showing all rows. Scroll to see more. All {editedRows.length} rows will be validated.
+                Showing all rows. Scroll to see more. All {editedRows.length}{" "}
+                rows will be validated.
               </p>
             )}
 
@@ -470,9 +499,7 @@ export function ImportWizard({
               <Button variant="outline" onClick={() => setStep("map")}>
                 Back to mapping
               </Button>
-              <Button onClick={handleValidate}>
-                Next: Validate
-              </Button>
+              <Button onClick={handleValidate}>Next: Validate</Button>
             </div>
           </div>
         )}
@@ -483,7 +510,8 @@ export function ImportWizard({
               <div>
                 <p className="font-medium">Validation results</p>
                 <p className="text-sm text-muted-foreground">
-                  {rows.length - validationErrors.length} valid, {validationErrors.length} errors
+                  {rows.length - validationErrors.length} valid,{" "}
+                  {validationErrors.length} errors
                 </p>
               </div>
               {validationErrors.length > 0 && (
@@ -497,12 +525,17 @@ export function ImportWizard({
             {validationErrors.length === 0 ? (
               <div className="flex items-center gap-3 p-4 bg-success/10 rounded-lg">
                 <CheckCircle className="h-5 w-5 text-success" />
-                <span className="text-sm">All rows valid. Ready to import.</span>
+                <span className="text-sm">
+                  All rows valid. Ready to import.
+                </span>
               </div>
             ) : (
               <div className="border rounded-lg p-4 max-h-64 overflow-y-auto">
                 {validationErrors.slice(0, 10).map((error) => (
-                  <div key={error.row} className="flex items-start gap-3 py-2 border-b last:border-0">
+                  <div
+                    key={error.row}
+                    className="flex items-start gap-3 py-2 border-b last:border-0"
+                  >
                     <AlertCircle className="h-4 w-4 text-destructive mt-0.5" />
                     <div className="flex-1 text-sm">
                       <span className="font-medium">Row {error.row}:</span>{" "}
@@ -522,7 +555,10 @@ export function ImportWizard({
               <Button variant="outline" onClick={() => setStep("preview")}>
                 Back to preview
               </Button>
-              <Button onClick={handleImport} disabled={rows.length === validationErrors.length}>
+              <Button
+                onClick={handleImport}
+                disabled={rows.length === validationErrors.length}
+              >
                 Import {rows.length - validationErrors.length} rows
               </Button>
             </div>
@@ -539,16 +575,18 @@ export function ImportWizard({
                 {importResult.failed > 0 && `, ${importResult.failed} failed`}
               </p>
             </div>
-            <Button onClick={() => {
-              setStep("upload");
-              setFile(null);
-              setRows([]);
-              setEditedRows([]);
-              setHeaders([]);
-              setMapping({});
-              setValidationErrors([]);
-              setImportResult(null);
-            }}>
+            <Button
+              onClick={() => {
+                setStep("upload");
+                setFile(null);
+                setRows([]);
+                setEditedRows([]);
+                setHeaders([]);
+                setMapping({});
+                setValidationErrors([]);
+                setImportResult(null);
+              }}
+            >
               Import another file
             </Button>
           </div>

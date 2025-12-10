@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { Bell, Mail, MessageSquare, AlertCircle, CheckCircle2, Send } from "lucide-react";
+import { Bell, Mail, MessageSquare, CheckCircle2, Send } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,12 +13,14 @@ import { CreateCommunicationDialog } from "@/components/communication/Communicat
 
 interface Notification {
   id: string;
-  subject: string;
-  body: string;
-  channel: string;
-  status: string;
-  created_at: string;
-  metadata: Record<string, unknown>;
+  title: string; // actual DB column (was 'subject' in code)
+  message: string | null; // actual DB column (was 'body' in code)
+  type: string | null; // actual DB column (was 'channel' in code)
+  is_read: boolean | null; // actual DB column (was 'status' in code)
+  link: string | null;
+  created_at: string | null;
+  tenant_id: string;
+  user_id: string | null;
 }
 
 export function NotificationsPanel() {
@@ -32,10 +34,12 @@ export function NotificationsPanel() {
     queryFn: async () => {
       if (!profile?.id) return [];
 
-      const { data, error} = await supabase
+      const { data, error } = await supabase
         .from("notifications")
-        .select("id, subject, body, channel, status, created_at, metadata, notification_type, action_url")
-        .eq("recipient_id", profile.id)
+        .select(
+          "id, title, message, type, is_read, link, created_at, tenant_id, user_id"
+        )
+        .eq("user_id", profile.id)
         .order("created_at", { ascending: false })
         .limit(20);
 
@@ -45,8 +49,8 @@ export function NotificationsPanel() {
     enabled: !!profile?.id,
   });
 
-  const getIcon = (channel: string) => {
-    switch (channel) {
+  const getIcon = (notificationType: string | null) => {
+    switch (notificationType) {
       case "sms":
         return <MessageSquare className="h-4 w-4" />;
       case "email":
@@ -58,17 +62,8 @@ export function NotificationsPanel() {
     }
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "sent":
-        return "text-success";
-      case "failed":
-        return "text-destructive";
-      case "pending":
-        return "text-warning";
-      default:
-        return "text-muted-foreground";
-    }
+  const getReadStatusColor = (isRead: boolean | null) => {
+    return isRead ? "text-muted-foreground" : "text-primary";
   };
 
   const handleReply = (notification: Notification) => {
@@ -93,7 +88,9 @@ export function NotificationsPanel() {
       <div className="space-y-8 sm:space-y-7 md:space-y-6 lg:space-y-5">
         <div className="flex flex-col items-center justify-center py-20 sm:py-16 md:py-14 lg:py-10 text-center">
           <Bell className="h-28 w-28 sm:h-24 sm:w-24 md:h-20 md:w-20 lg:h-16 lg:w-16 text-muted-foreground mb-7 sm:mb-6 md:mb-5 lg:mb-4" />
-          <p className="text-2xl sm:text-xl md:text-lg lg:text-base text-muted-foreground mb-4 sm:mb-3 md:mb-2.5 lg:mb-2">No notifications yet</p>
+          <p className="text-2xl sm:text-xl md:text-lg lg:text-base text-muted-foreground mb-4 sm:mb-3 md:mb-2.5 lg:mb-2">
+            No notifications yet
+          </p>
           <p className="text-xl sm:text-lg md:text-base lg:text-sm text-muted-foreground max-w-[300px] sm:max-w-[280px] md:max-w-[260px]">
             You'll see important updates and messages here
           </p>
@@ -116,7 +113,12 @@ export function NotificationsPanel() {
       <div className="space-y-8 sm:space-y-7 md:space-y-6 lg:space-y-5">
         <div className="flex items-center justify-between gap-6 sm:gap-5 md:gap-4 lg:gap-3">
           <div className="flex items-center gap-6 sm:gap-5 md:gap-4 lg:gap-3">
-            <Badge variant="secondary" className="text-xl sm:text-lg md:text-base lg:text-sm px-5 sm:px-4 md:px-3 lg:px-2.5 py-2.5 sm:py-2 md:py-1.5 lg:py-1">{notifications.length} notifications</Badge>
+            <Badge
+              variant="secondary"
+              className="text-xl sm:text-lg md:text-base lg:text-sm px-5 sm:px-4 md:px-3 lg:px-2.5 py-2.5 sm:py-2 md:py-1.5 lg:py-1"
+            >
+              {notifications.length} notifications
+            </Badge>
           </div>
           <Button
             variant="ghost"
@@ -135,36 +137,49 @@ export function NotificationsPanel() {
                 <div className="space-y-6 sm:space-y-5 md:space-y-4 lg:space-y-3 p-8 sm:p-7 md:p-6 lg:p-5 rounded-lg hover:bg-muted/50 transition-colors touch-manipulation">
                   <div className="flex items-start justify-between gap-6 sm:gap-5 md:gap-4 lg:gap-3">
                     <div className="flex items-start gap-6 sm:gap-5 md:gap-4 lg:gap-3 flex-1 min-w-0">
-                      <div className={`mt-1 ${getStatusColor(notification.status)}`}>
-                        {getIcon(notification.channel)}
+                      <div
+                        className={`mt-1 ${getReadStatusColor(
+                          notification.is_read
+                        )}`}
+                      >
+                        {getIcon(notification.type)}
                       </div>
                       <div className="flex-1 min-w-0 space-y-4 sm:space-y-3 md:space-y-2.5 lg:space-y-2">
                         <p className="text-2xl sm:text-xl md:text-lg lg:text-base font-medium leading-tight">
-                          {notification.subject || "Message"}
+                          {notification.title || "Message"}
                         </p>
                         <p className="text-xl sm:text-lg md:text-base lg:text-sm text-muted-foreground line-clamp-2">
-                          {notification.body}
+                          {notification.message}
                         </p>
                         <div className="flex items-center gap-4 sm:gap-3 md:gap-2.5 lg:gap-2 flex-wrap">
-                          <Badge variant="outline" className="text-lg sm:text-base md:text-sm lg:text-xs px-4 sm:px-3 md:px-2.5 lg:px-2 py-2 sm:py-1.5 md:py-1 lg:py-0.5">
-                            {notification.channel.toUpperCase()}
+                          <Badge
+                            variant="outline"
+                            className="text-lg sm:text-base md:text-sm lg:text-xs px-4 sm:px-3 md:px-2.5 lg:px-2 py-2 sm:py-1.5 md:py-1 lg:py-0.5"
+                          >
+                            {(notification.type || "INFO").toUpperCase()}
                           </Badge>
                           <span className="text-xl sm:text-lg md:text-base lg:text-sm text-muted-foreground">
-                            {formatDistanceToNow(new Date(notification.created_at), {
-                              addSuffix: true
-                            })}
+                            {notification.created_at &&
+                              formatDistanceToNow(
+                                new Date(notification.created_at),
+                                {
+                                  addSuffix: true,
+                                }
+                              )}
                           </span>
-                          {notification.status === "sent" && (
+                          {notification.is_read && (
                             <CheckCircle2 className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-success" />
                           )}
-                          {notification.status === "failed" && (
-                            <AlertCircle className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-destructive" />
+                          {!notification.is_read && (
+                            <Badge variant="secondary" className="text-xs">
+                              New
+                            </Badge>
                           )}
                         </div>
                       </div>
                     </div>
                   </div>
-                  {notification.status === "sent" && (
+                  {notification.link && (
                     <Button
                       variant="ghost"
                       size="sm"
@@ -176,7 +191,9 @@ export function NotificationsPanel() {
                     </Button>
                   )}
                 </div>
-                {index < notifications.length - 1 && <Separator className="my-5 sm:my-4 md:my-3 lg:my-2" />}
+                {index < notifications.length - 1 && (
+                  <Separator className="my-5 sm:my-4 md:my-3 lg:my-2" />
+                )}
               </div>
             ))}
           </div>
@@ -208,7 +225,11 @@ export function NotificationsPanel() {
       <CreateCommunicationDialog
         open={showReplyDialog}
         onOpenChange={setShowReplyDialog}
-        initialMessage={replyTo ? { parentId: replyTo.id, subject: `Re: ${replyTo.subject}` } : undefined}
+        initialMessage={
+          replyTo
+            ? { parentId: replyTo.id, subject: `Re: ${replyTo.title}` }
+            : undefined
+        }
       />
     </>
   );

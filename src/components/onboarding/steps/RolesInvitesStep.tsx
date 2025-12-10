@@ -5,21 +5,41 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Analytics } from "@/lib/analytics";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus, Trash2, Send, CheckCircle2 } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BulkUserImportDialog } from "@/components/admin/BulkUserImportDialog";
 import type { OnboardingStepProps } from "@/types/onboarding";
+import { USER_ROLES } from "@/lib/constants/roles";
 
 const inviteSchema = z.object({
   email: z.string().email("Invalid email address"),
-  role: z.enum(["admin", "teacher", "finance", "principal", "exam_officer"]),
+  role: z.string().min(1, "Role is required"),
   channel: z.enum(["email", "sms", "whatsapp"]),
 });
 
@@ -30,7 +50,11 @@ interface Invite extends InviteForm {
   status: "pending" | "sent" | "failed";
 }
 
-export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingStepProps) {
+export function RolesInvitesStep({
+  onNext,
+  onSkip,
+  correlationId,
+}: OnboardingStepProps) {
   const [invites, setInvites] = useState<Invite[]>([]);
   const [isSending, setIsSending] = useState(false);
   const [sentCount, setSentCount] = useState(0);
@@ -55,15 +79,16 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
   const selectedChannel = watch("channel") as string | undefined;
 
   // Type-safe handlers for Select components
+  // Type-safe handlers for Select components
   const handleRoleChange = (value: string): void => {
-    if (value === "admin" || value === "teacher" || value === "finance" || value === "principal" || value === "exam_officer") {
-      setValue("role", value as "admin" | "principal" | "exam_officer" | "finance" | "teacher", { shouldValidate: true });
-    }
+    setValue("role", value, { shouldValidate: true });
   };
 
   const handleChannelChange = (value: string): void => {
     if (value === "email" || value === "sms" || value === "whatsapp") {
-      setValue("channel", value as "sms" | "email" | "whatsapp", { shouldValidate: true });
+      setValue("channel", value as "sms" | "email" | "whatsapp", {
+        shouldValidate: true,
+      });
     }
   };
 
@@ -99,7 +124,9 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
     let successCount = 0;
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) {
         toast({
           title: "Authentication Required",
@@ -115,24 +142,36 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
           const invitationToken = crypto.randomUUID();
 
           // Generate temporary password
-          const tempPassword = Math.random().toString(36).slice(-8) + Math.random().toString(36).slice(-8).toUpperCase() + "!@#";
+          const tempPassword =
+            Math.random().toString(36).slice(-8) +
+            Math.random().toString(36).slice(-8).toUpperCase() +
+            "!@#";
 
           // Create invitation via edge function
-          const { data, error: inviteError } = await supabase.functions.invoke('create-invitation', {
-            body: {
-              email: invite.email,
-              role: invite.role,
-              username: invite.email.split('@')[0],
-              display_name: invite.email.split('@')[0],
-              temp_password: tempPassword,
-              invitation_token: invitationToken,
-              expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days
-              channel: invite.channel
+          const { data, error: inviteError } = await supabase.functions.invoke(
+            "create-invitation",
+            {
+              body: {
+                email: invite.email,
+                role: invite.role,
+                username: invite.email.split("@")[0],
+                display_name: invite.email.split("@")[0],
+                temp_password: tempPassword,
+                invitation_token: invitationToken,
+                expires_at: new Date(
+                  Date.now() + 7 * 24 * 60 * 60 * 1000
+                ).toISOString(), // 7 days
+                channel: invite.channel,
+              },
             }
-          });
+          );
 
           if (inviteError || !data?.success) {
-            throw new Error(data?.error || inviteError?.message || 'Failed to create invitation');
+            throw new Error(
+              data?.error ||
+                inviteError?.message ||
+                "Failed to create invitation"
+            );
           }
 
           setInvites((prev) =>
@@ -165,7 +204,9 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
     } catch (error: unknown) {
       toast({
         title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to send invites",
+        description:
+          (error instanceof Error ? error.message : String(error)) ||
+          "Failed to send invites",
         variant: "destructive",
       });
     } finally {
@@ -185,7 +226,8 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
         <CardHeader>
           <CardTitle>Invite Team Members</CardTitle>
           <CardDescription>
-            Add staff members and assign roles. They'll receive invitations to join the platform.
+            Add staff members and assign roles. They'll receive invitations to
+            join the platform.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -201,25 +243,24 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
                   aria-invalid={!!errors.email}
                 />
                 {errors.email && (
-                  <p className="text-sm text-destructive">{errors.email.message}</p>
+                  <p className="text-sm text-destructive">
+                    {errors.email.message}
+                  </p>
                 )}
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="role">Role *</Label>
-                <Select
-                  value={selectedRole}
-                  onValueChange={handleRoleChange}
-                >
+                <Select value={selectedRole} onValueChange={handleRoleChange}>
                   <SelectTrigger id="role">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="teacher">Teacher</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
-                    <SelectItem value="principal">Principal</SelectItem>
-                    <SelectItem value="finance">Finance Officer</SelectItem>
-                    <SelectItem value="exam_officer">Exam Officer</SelectItem>
+                    {USER_ROLES.map((role) => (
+                      <SelectItem key={role.value} value={role.value}>
+                        {role.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -268,9 +309,14 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
                   <TableBody>
                     {invites.map((invite) => (
                       <TableRow key={invite.id}>
-                        <TableCell className="font-medium">{invite.email}</TableCell>
+                        <TableCell className="font-medium">
+                          {invite.email}
+                        </TableCell>
                         <TableCell>
-                          <Badge variant="outline">{invite.role}</Badge>
+                          <Badge variant="outline">
+                            {USER_ROLES.find((r) => r.value === invite.role)
+                              ?.label || invite.role}
+                          </Badge>
                         </TableCell>
                         <TableCell>{invite.channel}</TableCell>
                         <TableCell>
@@ -317,7 +363,10 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
               <div className="flex gap-2 justify-end">
                 <Button
                   onClick={sendInvites}
-                  disabled={isSending || invites.every((inv) => inv.status !== "pending")}
+                  disabled={
+                    isSending ||
+                    invites.every((inv) => inv.status !== "pending")
+                  }
                 >
                   {isSending ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -336,7 +385,10 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
         <CardContent className="pt-6">
           <div className="flex items-center justify-end gap-2">
             {onSkip && (
-              <Button variant="outline" onClick={() => onSkip("Will invite manually")}>
+              <Button
+                variant="outline"
+                onClick={() => onSkip("Will invite manually")}
+              >
                 Skip for Now
               </Button>
             )}
@@ -345,7 +397,10 @@ export function RolesInvitesStep({ onNext, onSkip, correlationId }: OnboardingSt
         </CardContent>
       </Card>
 
-      <BulkUserImportDialog open={bulkImportOpen} onOpenChange={setBulkImportOpen} />
+      <BulkUserImportDialog
+        open={bulkImportOpen}
+        onOpenChange={setBulkImportOpen}
+      />
     </div>
   );
 }

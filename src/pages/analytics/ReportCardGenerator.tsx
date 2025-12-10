@@ -1,14 +1,27 @@
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { FileText, Download, Loader2 } from "lucide-react";
+import { FileText, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
+import { downloadFile } from "@/lib/utils/download";
 
 export default function ReportCardGenerator() {
   const [selectedClass, setSelectedClass] = useState("");
@@ -16,7 +29,7 @@ export default function ReportCardGenerator() {
   const [generating, setGenerating] = useState(false);
   const { toast } = useToast();
 
-  const { profile } = useAuth();
+  useAuth();
 
   // Fetch students in the selected class
   const { data: enrollments } = useQuery({
@@ -26,14 +39,16 @@ export default function ReportCardGenerator() {
 
       const { data, error } = await supabase
         .from("enrollments")
-        .select(`
+        .select(
+          `
           student_id,
           students!inner(
             id,
             admission_number,
             profiles!inner(full_name)
           )
-        `)
+        `
+        )
         .eq("class_section_id", selectedClass)
         .eq("status", "active");
 
@@ -76,28 +91,35 @@ export default function ReportCardGenerator() {
       // Generate report cards one by one (could be optimized with batch processing)
       for (const studentId of studentIds) {
         try {
-          const { data, error } = await supabase.functions.invoke('generate-report-card', {
-            body: { studentId, termId: selectedTerm }
-          });
+          const { data, error } = await supabase.functions.invoke(
+            "generate-report-card",
+            {
+              body: { studentId, termId: selectedTerm },
+            }
+          );
 
           if (error) throw error;
 
           // Create blob from HTML and trigger download
-          const blob = new Blob([data], { type: 'text/html' });
+          const blob = new Blob([data], { type: "text/html" });
           const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
+          const a = document.createElement("a");
           a.href = url;
 
           // Get student name from enrollment data
-          const enrollment = enrollments.find((e: { student_id?: string }) => e.student_id === studentId);
-          const studentName = (enrollment as { students?: { profiles?: { full_name?: string } } })?.students?.profiles?.full_name || studentId;
-          const fileName = `report-card-${studentName.replace(/\s+/g, '-')}-${selectedTerm}.html`;
+          const enrollment = enrollments.find(
+            (e: { student_id?: string }) => e.student_id === studentId
+          );
+          const studentName =
+            (enrollment as { students?: { profiles?: { full_name?: string } } })
+              ?.students?.profiles?.full_name || studentId;
+          const fileName = `report-card-${studentName.replace(
+            /\s+/g,
+            "-"
+          )}-${selectedTerm}.html`;
 
-          a.download = fileName;
-          document.body.appendChild(a);
-          a.click();
+          downloadFile(url, fileName);
           window.URL.revokeObjectURL(url);
-          document.body.removeChild(a);
 
           successCount++;
 
@@ -105,21 +127,29 @@ export default function ReportCardGenerator() {
           await new Promise((resolve) => setTimeout(resolve, 500));
         } catch (error) {
           const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error(`Error generating report for student ${studentId}:`, error);
+          prodConsole.error(
+            `Error generating report for student ${studentId}:`,
+            error
+          );
           failCount++;
         }
       }
 
       toast({
         title: "Report Cards Generated",
-        description: `${successCount} report cards generated successfully${failCount > 0 ? `, ${failCount} failed` : ''}`,
+        description: `${successCount} report cards generated successfully${
+          failCount > 0 ? `, ${failCount} failed` : ""
+        }`,
       });
     } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error generating report cards:", error);
       toast({
         title: "Generation Failed",
-        description: error instanceof Error ? error.message : "Failed to generate report cards",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Failed to generate report cards",
         variant: "destructive",
       });
     } finally {
@@ -139,7 +169,8 @@ export default function ReportCardGenerator() {
       <Alert>
         <FileText className="h-4 w-4" />
         <AlertDescription>
-          Report cards include grades, attendance, conduct, teacher comments, and principal signature
+          Report cards include grades, attendance, conduct, teacher comments,
+          and principal signature
         </AlertDescription>
       </Alert>
 
@@ -262,11 +293,15 @@ export default function ReportCardGenerator() {
                 <p className="text-sm">95% (19/20 days)</p>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Teacher Comments:</p>
+                <p className="text-sm text-muted-foreground">
+                  Teacher Comments:
+                </p>
                 <p className="text-sm italic">[Teacher remarks]</p>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Principal Signature:</p>
+                <p className="text-sm text-muted-foreground">
+                  Principal Signature:
+                </p>
                 <p className="text-sm">_________________</p>
               </div>
             </div>

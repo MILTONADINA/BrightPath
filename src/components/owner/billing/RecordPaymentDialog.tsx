@@ -1,8 +1,20 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PAYMENT_METHODS } from "@/lib/constants/finance";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
@@ -31,25 +43,28 @@ export function RecordPaymentDialog({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    recordPayment.mutate({
-      invoiceId: invoice.id,
-      amount: formData.amount,
-      paymentMethod: formData.paymentMethod,
-      paymentReference: formData.paymentReference,
-      transactionRef: formData.transactionRef,
-    }, {
-      onSuccess: () => {
-        onOpenChange(false);
-        setFormData({
-          amount: 0,
-          paymentMethod: "bank_transfer",
-          paymentReference: "",
-          transactionRef: "",
-          notes: "",
-        });
+
+    recordPayment.mutate(
+      {
+        invoiceId: invoice.id,
+        amount: formData.amount,
+        paymentMethod: formData.paymentMethod,
+        paymentReference: formData.paymentReference,
+        transactionRef: formData.transactionRef,
       },
-    });
+      {
+        onSuccess: () => {
+          onOpenChange(false);
+          setFormData({
+            amount: 0,
+            paymentMethod: "bank_transfer",
+            paymentReference: "",
+            transactionRef: "",
+            notes: "",
+          });
+        },
+      }
+    );
   };
 
   if (!invoice) return null;
@@ -67,7 +82,10 @@ export function RecordPaymentDialog({
           <div className="space-y-2">
             <Label>Invoice</Label>
             <p className="text-sm text-muted-foreground">
-              {invoice.invoice_number} - Due {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "N/A"}
+              {invoice.invoice_number} - Due{" "}
+              {invoice.due_date
+                ? format(new Date(invoice.due_date), "MMM d, yyyy")
+                : "N/A"}
             </p>
           </div>
 
@@ -107,12 +125,11 @@ export function RecordPaymentDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="mpesa">M-Pesa</SelectItem>
-                <SelectItem value="mtn_momo">MTN MoMo</SelectItem>
-                <SelectItem value="airtel_money">Airtel Money</SelectItem>
-                <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                <SelectItem value="card">Card</SelectItem>
-                <SelectItem value="cash">Cash</SelectItem>
+                {PAYMENT_METHODS.map((method) => (
+                  <SelectItem key={method.value} value={method.value}>
+                    {method.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

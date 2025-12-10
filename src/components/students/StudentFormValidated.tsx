@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { GENDER_OPTIONS, GUARDIAN_RELATIONSHIPS } from "@/lib/constants/people";
 
 interface StudentFormValidatedProps {
   onSubmit: (data: StudentFormData) => Promise<void>;
@@ -77,11 +78,14 @@ export function StudentFormValidated({
           <Input
             id="date_of_birth"
             type="date"
-            value={form.values.date_of_birth instanceof Date
-              ? form.values.date_of_birth.toISOString().split('T')[0]
-              : ""
+            value={
+              form.values.date_of_birth instanceof Date
+                ? form.values.date_of_birth.toISOString().split("T")[0]
+                : ""
             }
-            onChange={(e) => form.handleChange("date_of_birth", new Date(e.target.value))}
+            onChange={(e) =>
+              form.handleChange("date_of_birth", new Date(e.target.value))
+            }
             aria-invalid={form.hasError("date_of_birth")}
           />
           <FieldError error={form.getFieldError("date_of_birth")} />
@@ -97,9 +101,11 @@ export function StudentFormValidated({
               <SelectValue placeholder="Select gender" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="male">Male</SelectItem>
-              <SelectItem value="female">Female</SelectItem>
-              <SelectItem value="other">Other</SelectItem>
+              {GENDER_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
           <FieldError error={form.getFieldError("gender")} />
@@ -112,7 +118,12 @@ export function StudentFormValidated({
           <Input
             id="admission_number"
             value={form.values.admission_number || ""}
-            onChange={(e) => form.handleChange("admission_number", e.target.value.toUpperCase())}
+            onChange={(e) =>
+              form.handleChange(
+                "admission_number",
+                e.target.value.toUpperCase()
+              )
+            }
             aria-invalid={form.hasError("admission_number")}
             placeholder="ADM-2024-001"
           />
@@ -124,11 +135,14 @@ export function StudentFormValidated({
           <Input
             id="admission_date"
             type="date"
-            value={form.values.admission_date instanceof Date
-              ? form.values.admission_date.toISOString().split('T')[0]
-              : ""
+            value={
+              form.values.admission_date instanceof Date
+                ? form.values.admission_date.toISOString().split("T")[0]
+                : ""
             }
-            onChange={(e) => form.handleChange("admission_date", new Date(e.target.value))}
+            onChange={(e) =>
+              form.handleChange("admission_date", new Date(e.target.value))
+            }
             aria-invalid={form.hasError("admission_date")}
           />
           <FieldError error={form.getFieldError("admission_date")} />
@@ -158,7 +172,9 @@ export function StudentFormValidated({
             id="guardian_phone"
             type="tel"
             value={form.values.guardian_phone || ""}
-            onChange={(e) => form.handleChange("guardian_phone", e.target.value)}
+            onChange={(e) =>
+              form.handleChange("guardian_phone", e.target.value)
+            }
             aria-invalid={form.hasError("guardian_phone")}
             placeholder="+254712345678"
           />
@@ -171,7 +187,9 @@ export function StudentFormValidated({
             id="guardian_email"
             type="email"
             value={form.values.guardian_email || ""}
-            onChange={(e) => form.handleChange("guardian_email", e.target.value)}
+            onChange={(e) =>
+              form.handleChange("guardian_email", e.target.value)
+            }
             aria-invalid={form.hasError("guardian_email")}
             placeholder="guardian@email.com"
           />
@@ -181,13 +199,26 @@ export function StudentFormValidated({
 
       <div className="space-y-2">
         <Label htmlFor="guardian_relationship">Relationship *</Label>
-        <Input
-          id="guardian_relationship"
+        <Select
           value={form.values.guardian_relationship || ""}
-          onChange={(e) => form.handleChange("guardian_relationship", e.target.value)}
-          aria-invalid={form.hasError("guardian_relationship")}
-          placeholder="e.g., Mother, Father, Guardian"
-        />
+          onValueChange={(value) =>
+            form.handleChange("guardian_relationship", value)
+          }
+        >
+          <SelectTrigger
+            id="guardian_relationship"
+            aria-invalid={form.hasError("guardian_relationship")}
+          >
+            <SelectValue placeholder="Select relationship" />
+          </SelectTrigger>
+          <SelectContent>
+            {GUARDIAN_RELATIONSHIPS.map((rel) => (
+              <SelectItem key={rel.value} value={rel.value}>
+                {rel.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <FieldError error={form.getFieldError("guardian_relationship")} />
       </div>
 

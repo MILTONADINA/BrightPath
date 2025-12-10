@@ -1,14 +1,27 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { Json } from "@/integrations/supabase/types";
 
 interface CountryPreset {
   id: string;
   name: string;
-  currency: unknown;
-  education: unknown;
-  formats: unknown;
-  messaging: unknown;
+  currency: string;
+  education: EducationConfig;
+  formats: FormatsConfig;
+  messaging: Json;
+  country_code: string;
+}
+
+interface FormatsConfig {
+  phone?: { mask: string };
+  date?: string;
+}
+
+interface EducationConfig {
+  gradeScales?: unknown[];
+  levels?: unknown[];
+  examBoards?: unknown[];
 }
 
 interface TenantWithCountryPreset {
@@ -22,11 +35,16 @@ export function useCountryPreset(tenantId?: string) {
 
   const loadCountryPreset = useCallback(async () => {
     try {
+      if (!tenantId) {
+        setIsLoading(false);
+        return;
+      }
+
       // Get tenant's country preset
       const { data: tenant, error: tenantError } = await supabase
-        .from('tenants')
-        .select('country_preset_id')
-        .eq('id', tenantId)
+        .from("tenants")
+        .select("country_preset_id")
+        .eq("id", tenantId)
         .maybeSingle();
 
       if (tenantError) throw tenantError;
@@ -39,35 +57,42 @@ export function useCountryPreset(tenantId?: string) {
 
       // Get country preset details
       const { data: presetData, error: presetError } = await supabase
-        .from('country_presets')
-        .select(`
+        .from("country_presets")
+        .select(
+          `
           id,
           name,
+          country_code,
           currency,
           education,
           formats,
           messaging,
           created_at,
           updated_at
-        `)
-        .eq('id', typedTenant.country_preset_id)
+        `
+        )
+        .eq("id", typedTenant.country_preset_id)
         .maybeSingle();
 
       if (presetError) throw presetError;
       if (!presetData) {
-        import('@/lib/production-logger').then(({ prodConsole }) => {
-          prodConsole.warn('Country preset not found for tenant');
+        import("@/lib/production-logger").then(({ prodConsole }) => {
+          prodConsole.warn("Country preset not found for tenant");
         });
         return;
       }
-      setPreset(presetData);
+
+      // Cast the response to match our interface, assuming DB returns fields matching structure
+      // Note: Supabase types might verify this, but for now we trust the runtime data + our fixes below
+      setPreset(presetData as unknown as CountryPreset);
     } catch (error: unknown) {
-      import('@/lib/production-logger').then(({ prodConsole }) => {
-        prodConsole.error('Error loading country preset:', error);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error("Error loading country preset:", error);
       });
+      const message = error instanceof Error ? error.message : "Unknown error";
       toast({
         title: "Error loading country settings",
-        description: error.message,
+        description: message,
         variant: "destructive",
       });
     } finally {
@@ -76,23 +101,32 @@ export function useCountryPreset(tenantId?: string) {
   }, [tenantId, toast]);
 
   useEffect(() => {
-    if (!tenantId) {
-      setIsLoading(false);
-      return;
-    }
-
     loadCountryPreset();
-  }, [tenantId, loadCountryPreset]);
+  }, [loadCountryPreset]);
 
   const formatCurrency = (amount: number): string => {
     if (!preset?.currency) return amount.toString();
 
-    const { code, symbol, position } = preset.currency;
-    const formatted = amount.toLocaleString();
+    // Lookup currency details from our canonical list if possible
+    // The DB stores the currency code (e.g. "KES")
+    const currencyCode = preset.currency;
 
-    return position === 'before'
-      ? `${symbol} ${formatted}`
-      : `${formatted} ${symbol}`;
+    // Default to strict formatting if we can't find symbol
+    // But usually countries list has it.
+    // If not found, just use code.
+    // Wait, countryData.currency IS the code.
+    // The previous code assumed an object { symbol, position, code }.
+    // Our static list doesn't strictly have "symbol" (e.g. Ksh), it just has code "KES".
+    // Most Intl.NumberFormat can handle this.
+
+    try {
+      return new Intl.NumberFormat("en-" + (preset.country_code || "US"), {
+        style: "currency",
+        currency: currencyCode,
+      }).format(amount);
+    } catch (e) {
+      return `${currencyCode} ${amount.toLocaleString()}`;
+    }
   };
 
   const formatPhone = (phone: string): string => {
@@ -108,10 +142,10 @@ export function useCountryPreset(tenantId?: string) {
     const format = preset.formats.date;
 
     // Simple format conversion
-    if (format === 'DD/MM/YYYY') {
-      return d.toLocaleDateString('en-GB');
-    } else if (format === 'MM/DD/YYYY') {
-      return d.toLocaleDateString('en-US');
+    if (format === "DD/MM/YYYY") {
+      return d.toLocaleDateString("en-GB");
+    } else if (format === "MM/DD/YYYY") {
+      return d.toLocaleDateString("en-US");
     }
 
     return d.toLocaleDateString();
@@ -138,6 +172,6 @@ export function useCountryPreset(tenantId?: string) {
     getGradeScales,
     getEducationLevels,
     getExamBoards,
-    reload: loadCountryPreset
+    reload: loadCountryPreset,
   };
 }

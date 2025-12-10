@@ -1,0 +1,5 @@
+src/hooks/useActivityFeed.ts(2,25): error TS2307: Cannot find module '@/contexts/AuthContext' or its corresponding type declarations.
+src/hooks/useActivityFeed.ts(3,26): error TS2307: Cannot find module '@/integrations/supabase/client' or its corresponding type declarations.
+src/hooks/useActivityFeed.ts(49,32): error TS7006: Parameter 'activity' implicitly has an 'any' type.
+src/hooks/useActivityFeed.ts(99,32): error TS7006: Parameter 'activity' implicitly has an 'any' type.
+src/hooks/useActivityFeed.ts(147,32): error TS7006: Parameter 'activity' implicitly has an 'any' type.

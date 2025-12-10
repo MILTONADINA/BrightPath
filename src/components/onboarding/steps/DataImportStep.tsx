@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Download } from "lucide-react";
@@ -10,15 +16,28 @@ import { StaffImport } from "./imports/StaffImport";
 import { CourseImport } from "./imports/CourseImport";
 import { ClassesImport } from "./imports/ClassesImport";
 import { CourseUnitsImport } from "./imports/CourseUnitsImport";
+import { downloadBlob } from "@/lib/utils/download";
 
-export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStepProps) {
-  const [completedImports, setCompletedImports] = useState<Set<string>>(new Set());
+export function DataImportStep({
+  onNext,
+  onSkip,
+  correlationId,
+}: OnboardingStepProps) {
+  const [completedImports, setCompletedImports] = useState<Set<string>>(
+    new Set()
+  );
 
   const handleImportComplete = (importType: string) => {
     setCompletedImports((prev) => new Set(prev).add(importType));
   };
 
-  const allImports = ["students", "staff", "courses", "classes", "course_units"];
+  const allImports = [
+    "students",
+    "staff",
+    "courses",
+    "classes",
+    "course_units",
+  ];
 
   const downloadAllTemplates = () => {
     // Trigger downloads for all templates
@@ -27,17 +46,15 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
       { name: "staff_template.csv", data: generateStaffTemplate() },
       { name: "courses_template.csv", data: generateCourseTemplate() },
       { name: "classes_template.csv", data: generateClassesTemplate() },
-      { name: "course_units_template.csv", data: generateCourseUnitsTemplate() },
+      {
+        name: "course_units_template.csv",
+        data: generateCourseUnitsTemplate(),
+      },
     ];
 
     templates.forEach(({ name, data }) => {
       const blob = new Blob([data], { type: "text/csv" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = name;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(blob, name);
     });
   };
 
@@ -47,14 +64,17 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
         <CardHeader>
           <CardTitle>Bulk Data Import</CardTitle>
           <CardDescription>
-            Import students, staff, academic courses (subjects), class sections (student groups), and course units (modules) from CSV or Excel files
+            Import students, staff, academic courses (subjects), class sections
+            (student groups), and course units (modules) from CSV or Excel files
           </CardDescription>
           <div className="flex items-center justify-between pt-2">
             <div className="flex gap-2">
               {allImports.map((importType) => (
                 <Badge
                   key={importType}
-                  variant={completedImports.has(importType) ? "default" : "outline"}
+                  variant={
+                    completedImports.has(importType) ? "default" : "outline"
+                  }
                 >
                   {completedImports.has(importType) && (
                     <CheckCircle2 className="h-3 w-3 mr-1" />
@@ -145,7 +165,10 @@ export function DataImportStep({ onNext, onSkip, correlationId }: OnboardingStep
         <CardContent className="pt-6">
           <div className="flex items-center justify-end gap-2">
             {onSkip && (
-              <Button variant="outline" onClick={() => onSkip("No bulk data to import")}>
+              <Button
+                variant="outline"
+                onClick={() => onSkip("No bulk data to import")}
+              >
                 Skip for Now
               </Button>
             )}

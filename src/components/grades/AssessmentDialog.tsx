@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { ASSESSMENT_TYPES, ASSESSMENT_STATUS } from "@/lib/constants/grades";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,8 +19,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCreateAssessment, useUpdateAssessment } from "@/hooks/useGrades";
-import { useClassSections, useTerms, useCourses } from "@/hooks/useAcademicData";
-import type { Assessment, ClassSectionWithProgram, CourseWithRelations } from "@/types/database";
+import {
+  useClassSections,
+  useTerms,
+  useCourses,
+} from "@/hooks/useAcademicData";
+import type {
+  Assessment,
+  ClassSectionWithProgram,
+  CourseWithRelations,
+} from "@/types/database";
 
 interface CreateAssessmentDialogProps {
   open: boolean;
@@ -27,7 +36,11 @@ interface CreateAssessmentDialogProps {
   assessment?: Assessment;
 }
 
-export function CreateAssessmentDialog({ open, onOpenChange, assessment }: CreateAssessmentDialogProps) {
+export function CreateAssessmentDialog({
+  open,
+  onOpenChange,
+  assessment,
+}: CreateAssessmentDialogProps) {
   const createMutation = useCreateAssessment();
   const updateMutation = useUpdateAssessment();
   const { data: classSections } = useClassSections();
@@ -64,7 +77,7 @@ export function CreateAssessmentDialog({ open, onOpenChange, assessment }: Creat
         course_id: "",
         term_id: "",
         name: "",
-        assessment_type: "exam",
+        assessment_type: ASSESSMENT_TYPES[0].value,
         date: "",
         total_marks: 100,
         passing_marks: 40,
@@ -79,7 +92,8 @@ export function CreateAssessmentDialog({ open, onOpenChange, assessment }: Creat
       ...formData,
       course_id: formData.course_id || null,
       date: formData.date || null,
-      status: "draft" as const,
+      date: formData.date || null,
+      status: ASSESSMENT_STATUS.DRAFT,
     };
 
     if (assessment) {
@@ -169,7 +183,9 @@ export function CreateAssessmentDialog({ open, onOpenChange, assessment }: Creat
                   required
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder={currentTerm?.name || "Select term"} />
+                    <SelectValue
+                      placeholder={currentTerm?.name || "Select term"}
+                    />
                   </SelectTrigger>
                   <SelectContent>
                     {terms?.map((term) => (
@@ -194,11 +210,11 @@ export function CreateAssessmentDialog({ open, onOpenChange, assessment }: Creat
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="exam">Exam</SelectItem>
-                    <SelectItem value="test">Test</SelectItem>
-                    <SelectItem value="assignment">Assignment</SelectItem>
-                    <SelectItem value="project">Project</SelectItem>
-                    <SelectItem value="practical">Practical</SelectItem>
+                    {ASSESSMENT_TYPES.map((type) => (
+                      <SelectItem key={type.value} value={type.value}>
+                        {type.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -232,44 +248,51 @@ export function CreateAssessmentDialog({ open, onOpenChange, assessment }: Creat
 
               <div className="space-y-2">
                 <Label htmlFor="total_marks">Total Marks *</Label>
-              <Input
-                id="total_marks"
-                type="number"
-                min="1"
-                max="1000"
-                value={formData.total_marks}
-                onChange={(e) => {
-                  const value = parseInt(e.target.value) || 0;
-                  setFormData({ 
-                    ...formData, 
-                    total_marks: Math.min(Math.max(value, 1), 1000) 
-                  });
-                }}
-                required
-              />
+                <Input
+                  id="total_marks"
+                  type="number"
+                  min="1"
+                  max="1000"
+                  value={formData.total_marks}
+                  onChange={(e) => {
+                    const value = parseInt(e.target.value) || 0;
+                    setFormData({
+                      ...formData,
+                      total_marks: Math.min(Math.max(value, 1), 1000),
+                    });
+                  }}
+                  required
+                />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="passing_marks">Passing Marks</Label>
-              <Input
-                id="passing_marks"
-                type="number"
-                min="0"
-                max={formData.total_marks}
-                value={formData.passing_marks}
-                onChange={(e) => {
-                  const value = parseInt(e.target.value) || 0;
-                  setFormData({ 
-                    ...formData, 
-                    passing_marks: Math.min(Math.max(value, 0), formData.total_marks) 
-                  });
-                }}
-              />
+                <Input
+                  id="passing_marks"
+                  type="number"
+                  min="0"
+                  max={formData.total_marks}
+                  value={formData.passing_marks}
+                  onChange={(e) => {
+                    const value = parseInt(e.target.value) || 0;
+                    setFormData({
+                      ...formData,
+                      passing_marks: Math.min(
+                        Math.max(value, 0),
+                        formData.total_marks
+                      ),
+                    });
+                  }}
+                />
               </div>
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
             <Button

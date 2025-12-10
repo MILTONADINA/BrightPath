@@ -22,7 +22,8 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function PWAInstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [deferredPrompt, setDeferredPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [dismissCount, setDismissCount] = useState(0);
   const [lastDismissTime, setLastDismissTime] = useState<number | null>(null);
@@ -36,7 +37,9 @@ export function PWAInstallPrompt() {
     }
 
     // Check dismissal count and time
-    const storedDismissCount = localStorage.getItem("pwa-install-dismiss-count");
+    const storedDismissCount = localStorage.getItem(
+      "pwa-install-dismiss-count"
+    );
     const storedLastDismiss = localStorage.getItem("pwa-install-last-dismiss");
 
     let shouldShowPrompt = true;
@@ -84,13 +87,16 @@ export function PWAInstallPrompt() {
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
 
     return () => {
-      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-      
+      window.removeEventListener(
+        "beforeinstallprompt",
+        handleBeforeInstallPrompt
+      );
+
       // Cleanup: If component unmounts before showing prompt, restore browser behavior
       if (timeoutId) {
         clearTimeout(timeoutId);
       }
-      
+
       // If we prevented default but never showed the prompt, we need to restore browser behavior
       // However, calling prompt() here would show a blocking dialog, so we just clear it
       // The browser will show the prompt again on the next beforeinstallprompt event
@@ -151,10 +157,11 @@ export function PWAInstallPrompt() {
         <DialogHeader>
           <DialogTitle>Install SchoolHub App</DialogTitle>
           <DialogDescription>
-            Install our app for a better experience. Get quick access, offline support, and push notifications.
+            Install our app for a better experience. Get quick access, offline
+            support, and push notifications.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
+        <div className="space-y-4 py-4 pb-6">
           <ul className="list-disc list-inside space-y-2 text-sm text-muted-foreground">
             <li>Access your school data offline</li>
             <li>Faster loading and better performance</li>
@@ -162,7 +169,7 @@ export function PWAInstallPrompt() {
             <li>Add to your home screen for quick access</li>
           </ul>
         </div>
-        <DialogFooter>
+        <DialogFooter className="sm:justify-center gap-3 mt-4">
           <Button variant="outline" onClick={handleDismiss}>
             <X className="h-4 w-4 mr-2" />
             Not Now

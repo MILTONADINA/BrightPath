@@ -31,7 +31,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Upload } from "lucide-react";
+import { Upload, AlertTriangle } from "lucide-react";
+import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const formSchema = z.object({
   title: z.string().min(2, "Title is required"),
@@ -48,9 +50,13 @@ interface UploadMaterialDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialogProps) {
+export function UploadMaterialDialog({
+  open,
+  onOpenChange,
+}: UploadMaterialDialogProps) {
   const queryClient = useQueryClient();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const { checkQuota, isChecking } = useQuotaCheck();
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -79,7 +85,9 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
     mutationFn: async (values: FormData) => {
       if (!selectedFile) throw new Error("No file selected");
 
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
       const { data: profile } = await supabase
@@ -89,6 +97,17 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
         .single();
 
       if (!profile) throw new Error("Profile not found");
+
+      // Check storage quota (convert bytes to MB for quota check)
+      const fileSizeMB = Math.ceil(selectedFile.size / (1024 * 1024));
+      const quotaStatus = await checkQuota(QUOTA_KEYS.STORAGE_GB, fileSizeMB, {
+        showToast: true,
+        customMessage: `You don't have enough storage space. This file is ${fileSizeMB}MB. Upgrade your plan for more storage.`,
+      });
+
+      if (!quotaStatus.allowed) {
+        throw new Error("Storage quota exceeded");
+      }
 
       // Upload file to storage
       const fileExt = selectedFile.name.split(".").pop();
@@ -102,19 +121,21 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
       if (uploadError) throw uploadError;
 
       // Insert material record
-      const { error: insertError } = await supabase.from("course_materials").insert({
-        tenant_id: profile.tenant_id,
-        title: values.title,
-        description: values.description || null,
-        course_id: values.course_id,
-        category: values.category,
-        file_name: selectedFile.name,
-        file_path: filePath,
-        file_type: selectedFile.type,
-        file_size: selectedFile.size,
-        is_published: values.is_published,
-        uploaded_by: user.id,
-      });
+      const { error: insertError } = await supabase
+        .from("course_materials")
+        .insert({
+          tenant_id: profile.tenant_id,
+          title: values.title,
+          description: values.description || null,
+          course_id: values.course_id,
+          category: values.category,
+          file_name: selectedFile.name,
+          file_path: filePath,
+          file_type: selectedFile.type,
+          file_size: selectedFile.size,
+          is_published: values.is_published,
+          uploaded_by: user.id,
+        });
 
       if (insertError) throw insertError;
     },
@@ -216,9 +237,13 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="lecture_notes">Lecture Notes</SelectItem>
+                        <SelectItem value="lecture_notes">
+                          Lecture Notes
+                        </SelectItem>
                         <SelectItem value="assignment">Assignment</SelectItem>
-                        <SelectItem value="reading">Reading Material</SelectItem>
+                        <SelectItem value="reading">
+                          Reading Material
+                        </SelectItem>
                         <SelectItem value="reference">Reference</SelectItem>
                         <SelectItem value="slides">Slides</SelectItem>
                         <SelectItem value="other">Other</SelectItem>
@@ -236,7 +261,9 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => document.getElementById("file-upload")?.click()}
+                  onClick={() =>
+                    document.getElementById("file-upload")?.click()
+                  }
                 >
                   <Upload className="mr-2 h-4 w-4" />
                   {selectedFile ? "Change File" : "Choose File"}
@@ -263,7 +290,9 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
               render={({ field }) => (
                 <FormItem className="flex items-center justify-between rounded-lg border p-4">
                   <div className="space-y-0.5">
-                    <FormLabel className="text-base">Publish Immediately</FormLabel>
+                    <FormLabel className="text-base">
+                      Publish Immediately
+                    </FormLabel>
                     <div className="text-sm text-muted-foreground">
                       Make this material visible to students
                     </div>
@@ -288,9 +317,17 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
               </Button>
               <Button
                 type="submit"
-                disabled={!selectedFile || uploadMaterialMutation.isPending}
+                disabled={
+                  !selectedFile ||
+                  uploadMaterialMutation.isPending ||
+                  isChecking
+                }
               >
-                {uploadMaterialMutation.isPending ? "Uploading..." : "Upload Material"}
+                {isChecking
+                  ? "Checking quota..."
+                  : uploadMaterialMutation.isPending
+                  ? "Uploading..."
+                  : "Upload Material"}
               </Button>
             </div>
           </form>

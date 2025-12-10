@@ -36,23 +36,29 @@ interface StudentsTableProps {
 export function StudentsTable({
   searchQuery,
   selectedStudents = [],
-  onSelectionChange
+  onSelectionChange,
 }: StudentsTableProps) {
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
   const { profile } = useAuth();
-  const [localSelected, setLocalSelected] = useState<string[]>(selectedStudents);
+  const [localSelected, setLocalSelected] =
+    useState<string[]>(selectedStudents);
 
-  const { data: students, isLoading, error } = useQuery({
+  const {
+    data: students,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ["students", profile?.school_id, searchQuery],
     queryFn: async () => {
       if (!profile?.school_id) return [];
 
       let query = supabase
         .from("students")
-        .select(`
+        .select(
+          `
           *,
           profile:profiles!inner(
             id,
@@ -73,13 +79,16 @@ export function StudentsTable({
               )
             )
           )
-        `)
+        `
+        )
         .eq("profile.school_id", profile.school_id)
         .order("created_at", { ascending: false });
 
       if (searchQuery && searchQuery.trim()) {
         // Sanitize search query to prevent SQL injection
-        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
+        const { sanitizeSearchQuery } = await import(
+          "@/lib/input-sanitization"
+        );
         const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
         query = query.or(
           `admission_number.ilike.%${sanitizedQuery}%,profile.full_name.ilike.%${sanitizedQuery}%`
@@ -155,10 +164,14 @@ export function StudentsTable({
   if (error) {
     return (
       <div className="p-4 text-center">
-        <p className="text-destructive">Failed to load students: {error.message}</p>
+        <p className="text-destructive">
+          Failed to load students: {error.message}
+        </p>
         <Button
           variant="outline"
-          onClick={() => queryClient.invalidateQueries({ queryKey: ["students"] })}
+          onClick={() =>
+            queryClient.invalidateQueries({ queryKey: ["students"] })
+          }
           className="mt-2"
         >
           Retry
@@ -217,131 +230,221 @@ export function StudentsTable({
     <div className="border rounded-lg overflow-hidden">
       <div className="overflow-x-auto">
         <Table role="table" aria-label="Students list">
-        <TableHeader>
-          <TableRow>
-            {onSelectionChange && (
-              <TableHead scope="col" className="w-[70px] sm:w-[60px] md:w-[50px]">
-                <Checkbox
-                  checked={localSelected.length === studentsList.length && studentsList.length > 0}
-                  onCheckedChange={handleSelectAll}
-                  aria-label="Select all"
-                  className="h-6 w-6 sm:h-5 sm:w-5"
-                />
-              </TableHead>
-            )}
-            <TableHead scope="col" className="text-lg sm:text-base md:text-sm">Admission No.</TableHead>
-            <TableHead scope="col" className="text-lg sm:text-base md:text-sm">Name</TableHead>
-            <TableHead scope="col" className="text-lg sm:text-base md:text-sm">Email</TableHead>
-            <TableHead scope="col" className="hidden lg:table-cell text-lg sm:text-base md:text-sm">Phone</TableHead>
-            <TableHead scope="col" className="text-lg sm:text-base md:text-sm">Class</TableHead>
-            <TableHead scope="col" className="text-lg sm:text-base md:text-sm">Status</TableHead>
-            <TableHead scope="col" className="text-right text-lg sm:text-base md:text-sm">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {studentsList.map((student) => (
-            <TableRow key={student.id} className="hover:bg-muted/50 min-h-[72px] sm:min-h-[64px] md:min-h-[auto]">
+          <TableHeader>
+            <TableRow>
               {onSelectionChange && (
-                <TableCell>
+                <TableHead
+                  scope="col"
+                  className="w-[70px] sm:w-[60px] md:w-[50px]"
+                >
                   <Checkbox
-                    checked={localSelected.includes(student.id)}
-                    onCheckedChange={(checked) => handleSelect(student.id, checked as boolean)}
-                    aria-label={`Select ${student.profile?.full_name}`}
+                    checked={
+                      localSelected.length === studentsList.length &&
+                      studentsList.length > 0
+                    }
+                    onCheckedChange={handleSelectAll}
+                    aria-label="Select all"
                     className="h-6 w-6 sm:h-5 sm:w-5"
                   />
-                </TableCell>
+                </TableHead>
               )}
-              <TableCell className="font-medium text-lg sm:text-base md:text-sm">
-                {student.admission_number}
-              </TableCell>
-              <TableCell className="text-lg sm:text-base md:text-sm">{student.profile?.full_name}</TableCell>
-              <TableCell className="max-w-[200px] truncate text-lg sm:text-base md:text-sm">
-                {student.profile?.email}
-              </TableCell>
-              <TableCell className="hidden lg:table-cell text-lg sm:text-base md:text-sm">
-                {student.profile?.phone}
-              </TableCell>
-              <TableCell className="text-lg sm:text-base md:text-sm">
-                {student.enrollments?.[0]?.class_section?.name || "N/A"}
-              </TableCell>
-              <TableCell>{getStatusBadge(student.status)}</TableCell>
-              <TableCell className="text-right">
-                <TooltipProvider>
-                  <div className="flex justify-end gap-2 sm:gap-1.5 md:gap-1">
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
-                          onClick={() => {
-                            try {
-                              navigate(`/students/${student.id}`);
-                            } catch (error) {
-                              import("@/lib/production-logger").then(({ prodConsole }) => {
-                                prodConsole.error('[StudentsTable] Navigation error:', error);
-                              }).catch(() => {});
-                            }
-                          }}
-                          aria-label={`View details for ${student.profile?.full_name || student.admission_number}`}
-                        >
-                          <Eye className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" aria-hidden="true" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p className="text-base sm:text-sm">View Details (V)</p>
-                      </TooltipContent>
-                    </Tooltip>
-
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
-                          onClick={() => {
-                            try {
-                              navigate(`/students/${student.id}/edit`);
-                            } catch (error) {
-                              import("@/lib/production-logger").then(({ prodConsole }) => {
-                                prodConsole.error('[StudentsTable] Navigation error:', error);
-                              }).catch(() => {});
-                            }
-                          }}
-                          aria-label={`Edit ${student.profile?.full_name || student.admission_number}`}
-                        >
-                          <Edit className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" aria-hidden="true" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p className="text-base sm:text-sm">Edit Student (E)</p>
-                      </TooltipContent>
-                    </Tooltip>
-
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
-                          onClick={() => deleteMutation.mutate(student.id)}
-                          disabled={deleteMutation.isPending}
-                          aria-label={`Delete ${student.profile?.full_name || student.admission_number}`}
-                        >
-                          <Trash2 className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" aria-hidden="true" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p className="text-base sm:text-sm">Delete Student</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </div>
-                </TooltipProvider>
-              </TableCell>
+              <TableHead
+                scope="col"
+                className="text-lg sm:text-base md:text-sm"
+              >
+                Admission No.
+              </TableHead>
+              <TableHead
+                scope="col"
+                className="text-lg sm:text-base md:text-sm"
+              >
+                Name
+              </TableHead>
+              <TableHead
+                scope="col"
+                className="text-lg sm:text-base md:text-sm"
+              >
+                Email
+              </TableHead>
+              <TableHead
+                scope="col"
+                className="hidden lg:table-cell text-lg sm:text-base md:text-sm"
+              >
+                Phone
+              </TableHead>
+              <TableHead
+                scope="col"
+                className="text-lg sm:text-base md:text-sm"
+              >
+                Class
+              </TableHead>
+              <TableHead
+                scope="col"
+                className="text-lg sm:text-base md:text-sm"
+              >
+                Status
+              </TableHead>
+              <TableHead
+                scope="col"
+                className="text-right text-lg sm:text-base md:text-sm"
+              >
+                Actions
+              </TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {studentsList.map((student) => (
+              <TableRow
+                key={student.id}
+                className="hover:bg-muted/50 min-h-[72px] sm:min-h-[64px] md:min-h-[auto]"
+              >
+                {onSelectionChange && (
+                  <TableCell>
+                    <Checkbox
+                      checked={localSelected.includes(student.id)}
+                      onCheckedChange={(checked) =>
+                        handleSelect(student.id, checked as boolean)
+                      }
+                      aria-label={`Select ${student.profile?.full_name}`}
+                      className="h-6 w-6 sm:h-5 sm:w-5"
+                    />
+                  </TableCell>
+                )}
+                <TableCell className="font-medium text-lg sm:text-base md:text-sm">
+                  {student.admission_number}
+                </TableCell>
+                <TableCell className="text-lg sm:text-base md:text-sm">
+                  {student.profile?.full_name}
+                </TableCell>
+                <TableCell className="max-w-[200px] truncate text-lg sm:text-base md:text-sm">
+                  {student.profile?.email}
+                </TableCell>
+                <TableCell className="hidden lg:table-cell text-lg sm:text-base md:text-sm">
+                  {student.profile?.phone}
+                </TableCell>
+                <TableCell className="text-lg sm:text-base md:text-sm">
+                  {student.enrollments?.[0]?.class_section?.name || "N/A"}
+                </TableCell>
+                <TableCell>{getStatusBadge(student.status)}</TableCell>
+                <TableCell className="text-right">
+                  <TooltipProvider>
+                    <div className="flex justify-end gap-2 sm:gap-1.5 md:gap-1">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
+                            onClick={() => {
+                              try {
+                                navigate(`/students/${student.id}`);
+                              } catch (error) {
+                                import("@/lib/production-logger")
+                                  .then(({ prodConsole }) => {
+                                    prodConsole.error(
+                                      "[StudentsTable] Navigation error:",
+                                      error
+                                    );
+                                  })
+                                  .catch(() =>
+                                    console.error(
+                                      "[StudentsTable] Logger import failed, error:",
+                                      error
+                                    )
+                                  );
+                              }
+                            }}
+                            aria-label={`View details for ${
+                              student.profile?.full_name ||
+                              student.admission_number
+                            }`}
+                          >
+                            <Eye
+                              className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p className="text-base sm:text-sm">
+                            View Details (V)
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
+                            onClick={() => {
+                              try {
+                                navigate(`/students/${student.id}/edit`);
+                              } catch (error) {
+                                import("@/lib/production-logger")
+                                  .then(({ prodConsole }) => {
+                                    prodConsole.error(
+                                      "[StudentsTable] Navigation error:",
+                                      error
+                                    );
+                                  })
+                                  .catch(() =>
+                                    console.error(
+                                      "[StudentsTable] Logger import failed, error:",
+                                      error
+                                    )
+                                  );
+                              }
+                            }}
+                            aria-label={`Edit ${
+                              student.profile?.full_name ||
+                              student.admission_number
+                            }`}
+                          >
+                            <Edit
+                              className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p className="text-base sm:text-sm">
+                            Edit Student (E)
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
+                            onClick={() => deleteMutation.mutate(student.id)}
+                            disabled={deleteMutation.isPending}
+                            aria-label={`Delete ${
+                              student.profile?.full_name ||
+                              student.admission_number
+                            }`}
+                          >
+                            <Trash2
+                              className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p className="text-base sm:text-sm">Delete Student</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
+                  </TooltipProvider>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

@@ -10,29 +10,96 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // New Admin pages
-const AdminDashboard = lazyWithRetry(() => import("@/pages/admin/AdminDashboard"), "AdminDashboard");
-const UsersRoles = lazyWithRetry(() => import("@/pages/admin/UsersRoles"), "UsersRoles");
-const SchoolSettings = lazyWithRetry(() => import("@/pages/admin/SchoolSettings"), "SchoolSettings");
-const DataTools = lazyWithRetry(() => import("@/pages/admin/DataTools"), "DataTools");
-const AdminIntegrations = lazyWithRetry(() => import("@/pages/admin/Integrations"), "Integrations");
-const AcademicStructure = lazyWithRetry(() => import("@/pages/admin/AcademicStructure"), "AcademicStructure");
-const Enrollment = lazyWithRetry(() => import("@/pages/admin/Enrollment"), "Enrollment");
-const CommunicationsPolicies = lazyWithRetry(() => import("@/pages/admin/CommunicationsPolicies"), "CommunicationsPolicies");
+const AdminDashboard = lazyWithRetry(
+  () => import("@/pages/admin/AdminDashboard"),
+  "AdminDashboard"
+);
+const UsersRoles = lazyWithRetry(
+  () => import("@/pages/admin/UsersRoles"),
+  "UsersRoles"
+);
+const SchoolSettings = lazyWithRetry(
+  () => import("@/pages/admin/SchoolSettings"),
+  "SchoolSettings"
+);
+const DataTools = lazyWithRetry(
+  () => import("@/pages/admin/DataTools"),
+  "DataTools"
+);
+const AdminIntegrations = lazyWithRetry(
+  () => import("@/pages/admin/Integrations"),
+  "Integrations"
+);
+const AcademicStructure = lazyWithRetry(
+  () => import("@/pages/admin/AcademicStructure"),
+  "AcademicStructure"
+);
+const Enrollment = lazyWithRetry(
+  () => import("@/pages/admin/Enrollment"),
+  "Enrollment"
+);
+const CommunicationsPolicies = lazyWithRetry(
+  () => import("@/pages/admin/CommunicationsPolicies"),
+  "CommunicationsPolicies"
+);
 
 // Legacy admin pages
-const TenantManagement = lazyWithRetry(() => import("@/pages/TenantManagement"), "TenantManagement");
-const SchoolAdminConsole = lazyWithRetry(() => import("@/pages/OwnerConsole"), "OwnerConsole");
-const InstitutionManagement = lazyWithRetry(() => import("@/pages/InstitutionManagement"), "InstitutionManagement");
-const EmailWhitelistManagement = lazyWithRetry(() => import("@/pages/EmailWhitelistManagement"), "EmailWhitelistManagement");
-const UserInvitations = lazyWithRetry(() => import("@/pages/admin/UserInvitations"), "UserInvitations");
-const SubjectCatalog = lazyWithRetry(() => import("@/pages/admin/SubjectCatalog"), "SubjectCatalog");
-const BatchOperations = lazyWithRetry(() => import("@/pages/BatchOperations"), "BatchOperations");
-const MonitoringDashboard = lazyWithRetry(() => import("@/pages/MonitoringDashboard"), "MonitoringDashboard");
-const IntegrationsManagement = lazyWithRetry(() => import("@/pages/IntegrationsManagement"), "IntegrationsManagement");
-const LegacyIntegrations = lazyWithRetry(() => import("@/pages/Integrations"), "Integrations");
-const GoogleSSOSetup = lazyWithRetry(() => import("@/pages/integrations/GoogleSSOSetup"), "GoogleSSOSetup");
+const TenantManagement = lazyWithRetry(
+  () => import("@/pages/TenantManagement"),
+  "TenantManagement"
+);
+const SchoolAdminConsole = lazyWithRetry(
+  () => import("@/pages/OwnerConsole"),
+  "OwnerConsole"
+);
+const InstitutionManagement = lazyWithRetry(
+  () => import("@/pages/InstitutionManagement"),
+  "InstitutionManagement"
+);
+const EmailWhitelistManagement = lazyWithRetry(
+  () => import("@/pages/EmailWhitelistManagement"),
+  "EmailWhitelistManagement"
+);
+const UserInvitations = lazyWithRetry(
+  () => import("@/pages/admin/UserInvitations"),
+  "UserInvitations"
+);
+const SubjectCatalog = lazyWithRetry(
+  () => import("@/pages/admin/SubjectCatalog"),
+  "SubjectCatalog"
+);
+const BatchOperations = lazyWithRetry(
+  () => import("@/pages/BatchOperations"),
+  "BatchOperations"
+);
+const MonitoringDashboard = lazyWithRetry(
+  () => import("@/pages/MonitoringDashboard"),
+  "MonitoringDashboard"
+);
+const IntegrationsManagement = lazyWithRetry(
+  () => import("@/pages/IntegrationsManagement"),
+  "IntegrationsManagement"
+);
+const LegacyIntegrations = lazyWithRetry(
+  () => import("@/pages/Integrations"),
+  "Integrations"
+);
+const GoogleSSOSetup = lazyWithRetry(
+  () => import("@/pages/integrations/GoogleSSOSetup"),
+  "GoogleSSOSetup"
+);
+const ImpersonationAudit = lazyWithRetry(
+  () => import("@/pages/admin/ImpersonationAudit"),
+  "ImpersonationAudit"
+);
 
-const AdminLayout = ({ children, path }: { children: React.ReactNode, path: string }) => (
+const AdminLayout = ({
+  children,
+  path,
+}: {
+  children: React.ReactNode;
+  path: string;
+}) => (
   <Suspense fallback={<LoadingSpinner />}>
     <RBACRoute path={path}>{children}</RBACRoute>
   </Suspense>
@@ -40,29 +107,198 @@ const AdminLayout = ({ children, path }: { children: React.ReactNode, path: stri
 
 export const adminRoutes: RouteObject[] = [
   // Admin Routes
-  { path: "/admin/dashboard", element: <AdminLayout path="/admin/dashboard"><AdminDashboard /></AdminLayout> },
-  { path: "/admin/users-roles", element: <AdminLayout path="/admin/users-roles"><UsersRoles /></AdminLayout> },
-  { path: "/admin/school-settings", element: <AdminLayout path="/admin/school-settings"><SchoolSettings /></AdminLayout> },
-  { path: "/admin/academic-structure", element: <AdminLayout path="/admin/academic-structure"><AcademicStructure /></AdminLayout> },
-  { path: "/admin/enrollment", element: <AdminLayout path="/admin/enrollment"><Enrollment /></AdminLayout> },
-  { path: "/admin/integrations", element: <AdminLayout path="/admin/integrations"><AdminIntegrations /></AdminLayout> },
-  { path: "/admin/communications-policies", element: <AdminLayout path="/admin/communications-policies"><CommunicationsPolicies /></AdminLayout> },
-  { path: "/admin/data-tools", element: <AdminLayout path="/admin/data-tools"><DataTools /></AdminLayout> },
+  {
+    path: "/admin/dashboard",
+    element: (
+      <AdminLayout path="/admin/dashboard">
+        <AdminDashboard />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/users-roles",
+    element: (
+      <AdminLayout path="/admin/users-roles">
+        <UsersRoles />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/school-settings",
+    element: (
+      <AdminLayout path="/admin/school-settings">
+        <SchoolSettings />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/academic-structure",
+    element: (
+      <AdminLayout path="/admin/academic-structure">
+        <AcademicStructure />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/enrollment",
+    element: (
+      <AdminLayout path="/admin/enrollment">
+        <Enrollment />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/integrations",
+    element: (
+      <AdminLayout path="/admin/integrations">
+        <AdminIntegrations />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/communications-policies",
+    element: (
+      <AdminLayout path="/admin/communications-policies">
+        <CommunicationsPolicies />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/data-tools",
+    element: (
+      <AdminLayout path="/admin/data-tools">
+        <DataTools />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/impersonation-audit",
+    element: (
+      <AdminLayout path="/admin/impersonation-audit">
+        <ImpersonationAudit />
+      </AdminLayout>
+    ),
+  },
 
   // Legacy routes - now protected
-  { path: "/users", element: <AdminLayout path="/users"><UsersRoles /></AdminLayout> },
-  { path: "/settings", element: <AdminLayout path="/settings"><SchoolSettings /></AdminLayout> },
-  { path: "/data-tools", element: <AdminLayout path="/data-tools"><DataTools /></AdminLayout> },
-  { path: "/integrations", element: <AdminLayout path="/integrations"><AdminIntegrations /></AdminLayout> },
-  { path: "/tenant-management", element: <AdminLayout path="/tenant-management"><TenantManagement /></AdminLayout> },
-  { path: "/school-admin", element: <AdminLayout path="/school-admin"><SchoolAdminConsole /></AdminLayout> },
-  { path: "/institutions", element: <AdminLayout path="/institutions"><InstitutionManagement /></AdminLayout> },
-  { path: "/email-whitelist", element: <AdminLayout path="/email-whitelist"><EmailWhitelistManagement /></AdminLayout> },
-  { path: "/admin/invitations", element: <AdminLayout path="/admin/invitations"><UserInvitations /></AdminLayout> },
-  { path: "/admin/subjects", element: <AdminLayout path="/admin/subjects"><SubjectCatalog /></AdminLayout> },
-  { path: "/batch-operations", element: <AdminLayout path="/batch-operations"><BatchOperations /></AdminLayout> },
-  { path: "/monitoring", element: <AdminLayout path="/monitoring"><MonitoringDashboard /></AdminLayout> },
-  { path: "/integrations-management", element: <AdminLayout path="/integrations-management"><IntegrationsManagement /></AdminLayout> },
-  { path: "/legacy-integrations", element: <AdminLayout path="/legacy-integrations"><LegacyIntegrations /></AdminLayout> },
-  { path: "/integrations/google-sso", element: <AdminLayout path="/integrations/google-sso"><GoogleSSOSetup /></AdminLayout> },
+  {
+    path: "/users",
+    element: (
+      <AdminLayout path="/users">
+        <UsersRoles />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/settings",
+    element: (
+      <AdminLayout path="/settings">
+        <SchoolSettings />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/data-tools",
+    element: (
+      <AdminLayout path="/data-tools">
+        <DataTools />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/integrations",
+    element: (
+      <AdminLayout path="/integrations">
+        <AdminIntegrations />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/tenant-management",
+    element: (
+      <AdminLayout path="/tenant-management">
+        <TenantManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/school-admin",
+    element: (
+      <AdminLayout path="/school-admin">
+        <SchoolAdminConsole />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/institutions",
+    element: (
+      <AdminLayout path="/institutions">
+        <InstitutionManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/email-whitelist",
+    element: (
+      <AdminLayout path="/email-whitelist">
+        <EmailWhitelistManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/invitations",
+    element: (
+      <AdminLayout path="/admin/invitations">
+        <UserInvitations />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/subjects",
+    element: (
+      <AdminLayout path="/admin/subjects">
+        <SubjectCatalog />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/batch-operations",
+    element: (
+      <AdminLayout path="/batch-operations">
+        <BatchOperations />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/monitoring",
+    element: (
+      <AdminLayout path="/monitoring">
+        <MonitoringDashboard />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/integrations-management",
+    element: (
+      <AdminLayout path="/integrations-management">
+        <IntegrationsManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/legacy-integrations",
+    element: (
+      <AdminLayout path="/legacy-integrations">
+        <LegacyIntegrations />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/integrations/google-sso",
+    element: (
+      <AdminLayout path="/integrations/google-sso">
+        <GoogleSSOSetup />
+      </AdminLayout>
+    ),
+  },
 ];

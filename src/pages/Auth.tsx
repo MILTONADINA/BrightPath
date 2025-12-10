@@ -3,7 +3,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, GraduationCap } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -63,9 +69,13 @@ function Auth() {
       }
     } catch (error) {
       // Silently handle navigation errors to prevent console errors
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.error('[Auth] Navigation error:', error);
-      }).catch(() => {});
+      import("@/lib/production-logger")
+        .then(({ prodConsole }) => {
+          prodConsole.error("[Auth] Navigation error:", error);
+        })
+        .catch(() =>
+          console.error("[Auth] Logger import failed, navigation error:", error)
+        );
     }
   }, [user, isLoading, hasRole, navigate, location.state]);
 
@@ -84,7 +94,7 @@ function Auth() {
           toast({
             title: "Login failed",
             description: result.error || "Please check your credentials",
-            variant: "destructive"
+            variant: "destructive",
           });
         }, 0);
         return;
@@ -96,7 +106,7 @@ function Auth() {
       setTimeout(() => {
         toast({
           title: "Welcome back!",
-          description: "Logged in successfully"
+          description: "Logged in successfully",
         });
       }, 0);
     } catch (error: unknown) {
@@ -104,8 +114,10 @@ function Auth() {
       setTimeout(() => {
         toast({
           title: "Error",
-          description: (error instanceof Error ? error.message : String(error)) || "An unexpected error occurred",
-          variant: "destructive"
+          description:
+            (error instanceof Error ? error.message : String(error)) ||
+            "An unexpected error occurred",
+          variant: "destructive",
         });
       }, 0);
     } finally {
@@ -125,7 +137,7 @@ function Auth() {
           toast({
             title: "Invalid Email",
             description: "Please enter a valid email address",
-            variant: "destructive"
+            variant: "destructive",
           });
         }, 0);
         return;
@@ -141,7 +153,7 @@ function Auth() {
       setTimeout(() => {
         toast({
           title: "Reset Email Sent",
-          description: "Check your email for a password reset link"
+          description: "Check your email for a password reset link",
         });
       }, 0);
 
@@ -152,8 +164,10 @@ function Auth() {
       setTimeout(() => {
         toast({
           title: "Error",
-          description: (error instanceof Error ? error.message : String(error)) || "Failed to send reset email",
-          variant: "destructive"
+          description:
+            (error instanceof Error ? error.message : String(error)) ||
+            "Failed to send reset email",
+          variant: "destructive",
         });
       }, 0);
     } finally {
@@ -168,17 +182,27 @@ function Auth() {
         <Card className="w-full max-w-md shadow-lg">
           <CardHeader className="space-y-3 sm:space-y-2.5 md:space-y-3 text-center px-6 sm:px-5 md:px-6 pt-8 sm:pt-7 md:pt-8">
             <div className="flex justify-center mb-4 sm:mb-3">
-              <GraduationCap className="h-14 w-14 sm:h-12 sm:w-12 text-primary" aria-hidden="true" />
+              <GraduationCap
+                className="h-14 w-14 sm:h-12 sm:w-12 text-primary"
+                aria-hidden="true"
+              />
             </div>
-            <h1 className="text-2xl sm:text-xl md:text-2xl font-bold">Reset Password</h1>
+            <h1 className="text-2xl sm:text-xl md:text-2xl font-bold">
+              Reset Password
+            </h1>
             <CardDescription className="text-base sm:text-sm md:text-base">
               Enter your email to receive a password reset link
             </CardDescription>
           </CardHeader>
           <CardContent className="px-6 sm:px-5 md:px-6 pb-8 sm:pb-7 md:pb-8">
-            <form onSubmit={handlePasswordReset} className="space-y-5 sm:space-y-4">
+            <form
+              onSubmit={handlePasswordReset}
+              className="space-y-5 sm:space-y-4"
+            >
               <div className="space-y-2.5 sm:space-y-2">
-                <Label htmlFor="reset-email" className="text-base sm:text-sm">Email address</Label>
+                <Label htmlFor="reset-email" className="text-base sm:text-sm">
+                  Email address
+                </Label>
                 <Input
                   id="reset-email"
                   type="email"
@@ -224,9 +248,14 @@ function Auth() {
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="space-y-3 sm:space-y-2.5 md:space-y-3 text-center px-6 sm:px-5 md:px-6 pt-8 sm:pt-7 md:pt-8">
           <div className="flex justify-center mb-4 sm:mb-3">
-            <GraduationCap className="h-14 w-14 sm:h-12 sm:w-12 text-primary" aria-hidden="true" />
+            <GraduationCap
+              className="h-14 w-14 sm:h-12 sm:w-12 text-primary"
+              aria-hidden="true"
+            />
           </div>
-          <h1 className="text-2xl sm:text-xl md:text-2xl font-bold">School Portal Login</h1>
+          <h1 className="text-2xl sm:text-xl md:text-2xl font-bold">
+            School Portal Login
+          </h1>
           <CardDescription className="text-base sm:text-sm md:text-base">
             Sign in with your username or email address
           </CardDescription>
@@ -234,7 +263,9 @@ function Auth() {
         <CardContent className="px-6 sm:px-5 md:px-6 pb-8 sm:pb-7 md:pb-8">
           <form onSubmit={handleLogin} className="space-y-5 sm:space-y-4">
             <div className="space-y-2.5 sm:space-y-2">
-              <Label htmlFor="email-login" className="text-base sm:text-sm">Email or Username</Label>
+              <Label htmlFor="email-login" className="text-base sm:text-sm">
+                Email or Username
+              </Label>
               <Input
                 id="email-login"
                 type="text"
@@ -269,8 +300,14 @@ function Auth() {
                 Forgot password?
               </Button>
             </div>
-            <Button type="submit" className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]" disabled={isSubmitting}>
-              {isSubmitting && <Loader2 className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />}
+            <Button
+              type="submit"
+              className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]"
+              disabled={isSubmitting}
+            >
+              {isSubmitting && (
+                <Loader2 className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />
+              )}
               Sign in
             </Button>
           </form>
@@ -281,7 +318,9 @@ function Auth() {
                 <span className="w-full border-t" />
               </div>
               <div className="relative flex justify-center text-sm sm:text-xs uppercase">
-                <span className="bg-card px-3 sm:px-2 text-muted-foreground">Or</span>
+                <span className="bg-card px-3 sm:px-2 text-muted-foreground">
+                  Or
+                </span>
               </div>
             </div>
 
@@ -293,9 +332,16 @@ function Auth() {
                 try {
                   navigate("/school-admin/signup");
                 } catch (error) {
-                  import("@/lib/production-logger").then(({ prodConsole }) => {
-                    prodConsole.error('[Auth] Navigation error:', error);
-                  }).catch(() => {});
+                  import("@/lib/production-logger")
+                    .then(({ prodConsole }) => {
+                      prodConsole.error("[Auth] Navigation error:", error);
+                    })
+                    .catch(() =>
+                      console.error(
+                        "[Auth] Logger import failed, navigation error:",
+                        error
+                      )
+                    );
                 }
               }}
             >
@@ -311,9 +357,16 @@ function Auth() {
                 try {
                   navigate("/accept-invitation");
                 } catch (error) {
-                  import("@/lib/production-logger").then(({ prodConsole }) => {
-                    prodConsole.error('[Auth] Navigation error:', error);
-                  }).catch(() => {});
+                  import("@/lib/production-logger")
+                    .then(({ prodConsole }) => {
+                      prodConsole.error("[Auth] Navigation error:", error);
+                    })
+                    .catch(() =>
+                      console.error(
+                        "[Auth] Logger import failed, navigation error:",
+                        error
+                      )
+                    );
                 }
               }}
             >
@@ -322,7 +375,9 @@ function Auth() {
           </div>
 
           <div className="mt-5 sm:mt-4 text-center text-sm sm:text-xs text-muted-foreground space-y-1.5 sm:space-y-1">
-            <p>Staff, students, and parents are added by school administrators.</p>
+            <p>
+              Staff, students, and parents are added by school administrators.
+            </p>
             <p>Contact your IT department if you need access.</p>
           </div>
         </CardContent>

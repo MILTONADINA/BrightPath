@@ -6,7 +6,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -44,17 +50,38 @@ export default function PrincipalDashboard() {
   const { profile } = useAuth();
 
   // Fetch all dashboard data
-  const { data: studentStats, isLoading: studentsLoading, error: studentsError } = useStudentStats();
-  const { data: staffData, isLoading: staffLoading, error: staffError } = useStaff();
-  const { data: attendanceStats, isLoading: attendanceLoading, error: attendanceError } = useSchoolAttendanceStats();
-  const { data: feeStats, isLoading: feesLoading, error: feesError } = useFeeStats();
-  const { data: assessments, isLoading: assessmentsLoading, error: assessmentsError } = useAssessments();
+  const {
+    data: studentStats,
+    isLoading: studentsLoading,
+    error: studentsError,
+  } = useStudentStats();
+  const {
+    data: staffData,
+    isLoading: staffLoading,
+    error: staffError,
+  } = useStaff();
+  const {
+    data: attendanceStats,
+    isLoading: attendanceLoading,
+    error: attendanceError,
+  } = useSchoolAttendanceStats();
+  const {
+    data: feeStats,
+    isLoading: feesLoading,
+    error: feesError,
+  } = useFeeStats();
+  const {
+    data: assessments,
+    isLoading: assessmentsLoading,
+    error: assessmentsError,
+  } = useAssessments();
 
   // Get pending approvals (assessments awaiting release)
   const { data: pendingApprovals, error: approvalsError } = useQuery({
     queryKey: ["pending-approvals", profile?.school_id],
     queryFn: async () => {
-      if (!profile?.school_id) return { assessments: 0, expenses: 0, leaveRequests: 0 };
+      if (!profile?.school_id)
+        return { assessments: 0, expenses: 0, leaveRequests: 0 };
 
       // Assessments awaiting principal release (exam_verified but not released)
       const { count: assessmentCount } = await supabase
@@ -69,16 +96,20 @@ export default function PrincipalDashboard() {
 
       try {
         // Try to query expense_approvals table if it exists
-        const { count: expenseApprovalCount, error: expenseError } = await supabase
-          .from("expense_approvals")
-          .select("*", { count: "exact", head: true })
-          .eq("status", "pending")
-          .eq("school_id", profile.school_id);
+        const { count: expenseApprovalCount, error: expenseError } =
+          await supabase
+            .from("expense_approvals")
+            .select("*", { count: "exact", head: true })
+            .eq("status", "pending")
+            .eq("school_id", profile.school_id);
 
         // Check if error is 404 (table doesn't exist) or other error
         if (expenseError) {
           // Only ignore 404 errors (table doesn't exist), log others
-          if (expenseError.code !== "PGRST116" && expenseError.code !== "42P01") {
+          if (
+            expenseError.code !== "PGRST116" &&
+            expenseError.code !== "42P01"
+          ) {
             const { prodConsole } = await import("@/lib/production-logger");
             prodConsole.warn("Error querying expense_approvals:", expenseError);
           }
@@ -87,7 +118,11 @@ export default function PrincipalDashboard() {
         }
       } catch (error) {
         // Table doesn't exist or other error, ignore
-        if (error instanceof Error && !error.message.includes("relation") && !error.message.includes("does not exist")) {
+        if (
+          error instanceof Error &&
+          !error.message.includes("relation") &&
+          !error.message.includes("does not exist")
+        ) {
           const { prodConsole } = await import("@/lib/production-logger");
           prodConsole.warn("Error querying expense_approvals:", error);
         }
@@ -95,11 +130,12 @@ export default function PrincipalDashboard() {
 
       try {
         // Try to query leave_requests table if it exists
-        const { count: leaveRequestApprovalCount, error: leaveError } = await supabase
-          .from("leave_requests")
-          .select("*", { count: "exact", head: true })
-          .eq("status", "pending")
-          .eq("school_id", profile.school_id);
+        const { count: leaveRequestApprovalCount, error: leaveError } =
+          await supabase
+            .from("leave_requests")
+            .select("*", { count: "exact", head: true })
+            .eq("status", "pending")
+            .eq("school_id", profile.school_id);
 
         // Check if error is 404 (table doesn't exist) or other error
         if (leaveError) {
@@ -113,7 +149,11 @@ export default function PrincipalDashboard() {
         }
       } catch (error) {
         // Table doesn't exist or other error, ignore
-        if (error instanceof Error && !error.message.includes("relation") && !error.message.includes("does not exist")) {
+        if (
+          error instanceof Error &&
+          !error.message.includes("relation") &&
+          !error.message.includes("does not exist")
+        ) {
           const { prodConsole } = await import("@/lib/production-logger");
           prodConsole.warn("Error querying leave_requests:", error);
         }
@@ -164,7 +204,11 @@ export default function PrincipalDashboard() {
 
         if (error) {
           // If table doesn't exist or query fails, return empty array
-          if (error.code === "PGRST116" || error.code === "42P01" || error.code === "P0001") {
+          if (
+            error.code === "PGRST116" ||
+            error.code === "42P01" ||
+            error.code === "P0001"
+          ) {
             return [];
           }
           throw error;
@@ -185,7 +229,8 @@ export default function PrincipalDashboard() {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      const alerts: Array<{ type: string; message: string; action?: string }> = [];
+      const alerts: Array<{ type: string; message: string; action?: string }> =
+        [];
 
       // Check M-Pesa integration
       try {
@@ -251,19 +296,27 @@ export default function PrincipalDashboard() {
 
         if (error) {
           // If query fails, return empty result
-          if (error.code === "PGRST116" || error.code === "42P01" || error.code === "P0001") {
+          if (
+            error.code === "PGRST116" ||
+            error.code === "42P01" ||
+            error.code === "P0001"
+          ) {
             return { count: 0, total: 0 };
           }
           throw error;
         }
 
         // Filter for invoices with balance > 0 (overdue)
-        const overdueInvoices = invoices?.filter(inv => {
-          const balance = Number(inv.balance) || 0;
-          return balance > 0;
-        }) || [];
+        const overdueInvoices =
+          invoices?.filter((inv) => {
+            const balance = Number(inv.balance) || 0;
+            return balance > 0;
+          }) || [];
 
-        const total = overdueInvoices.reduce((sum, inv) => sum + (Number(inv.balance) || 0), 0);
+        const total = overdueInvoices.reduce(
+          (sum, inv) => sum + (Number(inv.balance) || 0),
+          0
+        );
         return {
           count: overdueInvoices.length,
           total,
@@ -276,7 +329,12 @@ export default function PrincipalDashboard() {
     enabled: !!profile?.tenant_id,
   });
 
-  const isLoading = studentsLoading || staffLoading || attendanceLoading || feesLoading || assessmentsLoading;
+  const isLoading =
+    studentsLoading ||
+    staffLoading ||
+    attendanceLoading ||
+    feesLoading ||
+    assessmentsLoading;
 
   // Collect all errors
   const errors = [
@@ -318,10 +376,14 @@ export default function PrincipalDashboard() {
   const totalStudents = studentStats?.active || 0;
   const totalStaff = staffData?.length || 0;
   const attendanceRate = attendanceStats?.attendanceRate || 0;
-  const feeCollectionRate = feeStats && feeStats.totalInvoiced > 0
-    ? (feeStats.totalCollected / feeStats.totalInvoiced) * 100
-    : 0;
-  const pendingCount = (pendingApprovals?.assessments || 0) + (pendingApprovals?.expenses || 0) + (pendingApprovals?.leaveRequests || 0);
+  const feeCollectionRate =
+    feeStats && feeStats.totalInvoiced > 0
+      ? (feeStats.totalCollected / feeStats.totalInvoiced) * 100
+      : 0;
+  const pendingCount =
+    (pendingApprovals?.assessments || 0) +
+    (pendingApprovals?.expenses || 0) +
+    (pendingApprovals?.leaveRequests || 0);
 
   return (
     <div className="space-y-6">
@@ -332,72 +394,126 @@ export default function PrincipalDashboard() {
 
       {/* Top Section: Key Metrics */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-        <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => {
-          try {
-            navigate("/students");
-          } catch (error) {
-            import("@/lib/production-logger").then(({ prodConsole }) => {
-              prodConsole.error('[PrincipalDashboard] Navigation error:', error);
-            }).catch(() => {});
-          }
-        }}>
+        <Card
+          className="cursor-pointer hover:bg-accent/50 transition-colors"
+          onClick={() => {
+            try {
+              navigate("/students");
+            } catch (error) {
+              import("@/lib/production-logger")
+                .then(({ prodConsole }) => {
+                  prodConsole.error(
+                    "[PrincipalDashboard] Navigation error:",
+                    error
+                  );
+                })
+                .catch(() =>
+                  console.error(
+                    "[PrincipalDashboard] Logger import failed, navigation error:",
+                    error
+                  )
+                );
+            }
+          }}
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Students</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Total Students
+            </CardTitle>
             <Users className="h-5 w-5 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalStudents}</div>
-            <p className="text-xs text-muted-foreground mt-1">Enrolled this year</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Enrolled this year
+            </p>
           </CardContent>
         </Card>
 
-        <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => {
-          try {
-            navigate("/staff");
-          } catch (error) {
-            import("@/lib/production-logger").then(({ prodConsole }) => {
-              prodConsole.error('[PrincipalDashboard] Navigation error:', error);
-            }).catch(() => {});
-          }
-        }}>
+        <Card
+          className="cursor-pointer hover:bg-accent/50 transition-colors"
+          onClick={() => {
+            try {
+              navigate("/staff");
+            } catch (error) {
+              import("@/lib/production-logger")
+                .then(({ prodConsole }) => {
+                  prodConsole.error(
+                    "[PrincipalDashboard] Navigation error:",
+                    error
+                  );
+                })
+                .catch(() =>
+                  console.error(
+                    "[PrincipalDashboard] Logger import failed, navigation error:",
+                    error
+                  )
+                );
+            }
+          }}
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Staff</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Total Staff
+            </CardTitle>
             <GraduationCap className="h-5 w-5 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalStaff}</div>
-            <p className="text-xs text-muted-foreground mt-1">Active employees</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Active employees
+            </p>
           </CardContent>
         </Card>
 
-        <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/finance/dashboard")}>
+        <Card
+          className="cursor-pointer hover:bg-accent/50 transition-colors"
+          onClick={() => navigate("/finance/dashboard")}
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Fee Collection</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Fee Collection
+            </CardTitle>
             <DollarSign className="h-5 w-5 text-success" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{feeCollectionRate.toFixed(0)}%</div>
+            <div className="text-2xl font-bold">
+              {feeCollectionRate.toFixed(0)}%
+            </div>
             <Progress value={feeCollectionRate} className="mt-2 h-2" />
             <p className="text-xs text-muted-foreground mt-1">This term</p>
           </CardContent>
         </Card>
 
-        <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/attendance-management")}>
+        <Card
+          className="cursor-pointer hover:bg-accent/50 transition-colors"
+          onClick={() => navigate("/attendance-management")}
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Today's Attendance</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Today's Attendance
+            </CardTitle>
             <TrendingUp className="h-5 w-5 text-success" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{attendanceRate.toFixed(0)}%</div>
+            <div className="text-2xl font-bold">
+              {attendanceRate.toFixed(0)}%
+            </div>
             <p className="text-xs text-muted-foreground mt-1">
-              {attendanceStats?.present || 0} present, {attendanceStats?.absent || 0} absent
+              {attendanceStats?.present || 0} present,{" "}
+              {attendanceStats?.absent || 0} absent
             </p>
           </CardContent>
         </Card>
 
-        <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/principal/approvals")}>
+        <Card
+          className="cursor-pointer hover:bg-accent/50 transition-colors"
+          onClick={() => navigate("/principal/approvals")}
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Pending Actions</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Pending Actions
+            </CardTitle>
             <AlertCircle className="h-5 w-5 text-warning" />
           </CardHeader>
           <CardContent>
@@ -434,22 +550,38 @@ export default function PrincipalDashboard() {
               />
             ) : recentCommunications && recentCommunications.length > 0 ? (
               recentCommunications.slice(0, 5).map((comm) => (
-                <div key={comm.id} className="flex items-start justify-between text-sm">
+                <div
+                  key={comm.id}
+                  className="flex items-start justify-between text-sm"
+                >
                   <div className="flex-1">
-                    <p className="font-medium">{comm.subject || "No subject"}</p>
+                    <p className="font-medium">
+                      {comm.subject || "No subject"}
+                    </p>
                     <p className="text-xs text-muted-foreground">
-                      {comm.channel} • {format(new Date(comm.created_at), "MMM d")}
+                      {comm.channel} •{" "}
+                      {format(new Date(comm.created_at), "MMM d")}
                     </p>
                   </div>
-                  <Badge variant={comm.status === "sent" ? "default" : "secondary"} className="ml-2">
+                  <Badge
+                    variant={comm.status === "sent" ? "default" : "secondary"}
+                    className="ml-2"
+                  >
                     {comm.status}
                   </Badge>
                 </div>
               ))
             ) : (
-              <p className="text-sm text-muted-foreground">No recent communications</p>
+              <p className="text-sm text-muted-foreground">
+                No recent communications
+              </p>
             )}
-            <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => navigate("/communication")}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full mt-2"
+              onClick={() => navigate("/communication")}
+            >
               View All Messages <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </CardContent>
@@ -482,9 +614,16 @@ export default function PrincipalDashboard() {
                 </div>
               ))
             ) : (
-              <p className="text-sm text-muted-foreground">No upcoming events</p>
+              <p className="text-sm text-muted-foreground">
+                No upcoming events
+              </p>
             )}
-            <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => navigate("/calendar")}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full mt-2"
+              onClick={() => navigate("/calendar")}
+            >
               View Calendar <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </CardContent>
@@ -527,7 +666,8 @@ export default function PrincipalDashboard() {
                 <DollarSign className="h-4 w-4 text-destructive mt-0.5" />
                 <div className="flex-1">
                   <p className="font-medium">
-                    {overdueFees.count} overdue invoice{overdueFees.count !== 1 ? "s" : ""}
+                    {overdueFees.count} overdue invoice
+                    {overdueFees.count !== 1 ? "s" : ""}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     Total: {formatCurrency(overdueFees.total)}
@@ -544,12 +684,13 @@ export default function PrincipalDashboard() {
               </div>
             )}
 
-            {(!systemAlerts || systemAlerts.length === 0) && (!overdueFees || overdueFees.count === 0) && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircle className="h-4 w-4 text-success" />
-                <p>No alerts at this time</p>
-              </div>
-            )}
+            {(!systemAlerts || systemAlerts.length === 0) &&
+              (!overdueFees || overdueFees.count === 0) && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <CheckCircle className="h-4 w-4 text-success" />
+                  <p>No alerts at this time</p>
+                </div>
+              )}
           </CardContent>
         </Card>
       </div>
@@ -607,44 +748,58 @@ export default function PrincipalDashboard() {
       </Card>
 
       {/* Grade Release Workflow */}
-      {assessments && assessments.filter(a => a.workflow_status === "exam_verified" && !a.released_at).length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Grade Release Workflow</CardTitle>
-            <CardDescription>Assessments ready for final release</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {assessments
-                .filter(a => a.workflow_status === "exam_verified" && !a.released_at)
-                .slice(0, 5)
-                .map((assessment) => (
-                  <div key={assessment.id} className="flex items-center justify-between p-3 border rounded-lg">
-                    <div>
-                      <p className="font-medium">{assessment.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {assessment.class_sections?.name} • {assessment.courses?.name}
-                      </p>
-                    </div>
-                    <Button
-                      size="sm"
-                      onClick={() => navigate(`/grades/assessment/${assessment.id}`)}
+      {assessments &&
+        assessments.filter(
+          (a) => a.workflow_status === "exam_verified" && !a.released_at
+        ).length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Grade Release Workflow</CardTitle>
+              <CardDescription>
+                Assessments ready for final release
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {assessments
+                  .filter(
+                    (a) =>
+                      a.workflow_status === "exam_verified" && !a.released_at
+                  )
+                  .slice(0, 5)
+                  .map((assessment) => (
+                    <div
+                      key={assessment.id}
+                      className="flex items-center justify-between p-3 border rounded-lg"
                     >
-                      Review & Release
-                    </Button>
-                  </div>
-                ))}
-            </div>
-            <Button
-              variant="outline"
-              className="w-full mt-4"
-              onClick={() => navigate("/principal/grade-release")}
-            >
-              View All Pending Releases
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+                      <div>
+                        <p className="font-medium">{assessment.name}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {assessment.class_sections?.name} •{" "}
+                          {assessment.courses?.name}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          navigate(`/grades/assessment/${assessment.id}`)
+                        }
+                      >
+                        Review & Release
+                      </Button>
+                    </div>
+                  ))}
+              </div>
+              <Button
+                variant="outline"
+                className="w-full mt-4"
+                onClick={() => navigate("/principal/grade-release")}
+              >
+                View All Pending Releases
+              </Button>
+            </CardContent>
+          </Card>
+        )}
     </div>
   );
 }

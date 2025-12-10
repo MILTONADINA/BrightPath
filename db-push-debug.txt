@@ -1,0 +1,193 @@
+open supabase\.temp\profile: The system cannot find the file specified.
+Loading project ref from file: supabase\.temp\project-ref
+Using connection pooler: postgresql://postgres.goyccjlekcczyyjipcqx@aws-0-us-west-2.pooler.supabase.com:5432/postgres
+Initialising login role...
+Using access token from env var...
+Supabase CLI 2.65.7
+Using profile: supabase (supabase.co)
+Connecting to remote database...
+2025/12/10 04:29:07 PG Send: {"Type":"StartupMessage","ProtocolVersion":196608,"Parameters":{"database":"postgres","user":"cli_login_postgres.goyccjlekcczyyjipcqx"}}
+2025/12/10 04:29:07 PG Recv: {"Type":"AuthenticationSASL","AuthMechanisms":["SCRAM-SHA-256"]}
+2025/12/10 04:29:07 PG Send: {"Type":"SASLInitialResponse","AuthMechanism":"SCRAM-SHA-256","Data":"n,,n=,r=zLr6zgw9TEFnhs47BQbZxklA"}
+2025/12/10 04:29:07 PG Recv: {"Type":"AuthenticationSASLContinue","Data":"r=zLr6zgw9TEFnhs47BQbZxklARUlTNDNHbmp5Vy9vbWY4L3Q3YVpKMjBCalZreQ==,s=sP0FeUJaEujMeCtyBTU9Jw==,i=4096"}
+2025/12/10 04:29:07 PG Send: {"Type":"SASLResponse","Data":"c=biws,r=zLr6zgw9TEFnhs47BQbZxklARUlTNDNHbmp5Vy9vbWY4L3Q3YVpKMjBCalZreQ==,p=OaINO/QV0dXskI81qroan9JxsI0yhQv4v5pEQoFsrTY="}
+2025/12/10 04:29:07 PG Recv: {"Type":"AuthenticationSASLFinal","Data":"v=jbNYus4w1srIycf9mbzUxcKj9ozYPK8y/YhLinb4410="}
+2025/12/10 04:29:07 PG Recv: {"Type":"AuthenticationOK"}
+2025/12/10 04:29:07 PG Recv: {"Type":"ParameterStatus","Name":"DateStyle","Value":"ISO, MDY"}
+2025/12/10 04:29:07 PG Recv: {"Type":"ParameterStatus","Name":"IntervalStyle","Value":"postgres"}
+2025/12/10 04:29:07 PG Recv: {"Type":"ParameterStatus","Name":"TimeZone","Value":"UTC"}
+2025/12/10 04:29:07 PG Recv: {"Type":"ParameterStatus","Name":"application_name","Value":"Supavisor"}
+2025/12/10 04:29:07 PG Recv: {"Type":"ParameterStatus","Name":"client_encoding","Value":"UTF8"}
+2025/12/10 04:29:07 PG Recv: {"Type":"ParameterStatus","Name":"default_transaction_read_only","Value":"off"}
+2025/12/10 04:29:07 PG Recv: {"Type":"ParameterStatus","Name":"in_hot_standby","Value":"off"}
+2025/12/10 04:29:07 PG Recv: {"Type":"ParameterStatus","Name":"integer_datetimes","Value":"on"}
+2025/12/10 04:29:07 PG Recv: {"Type":"ParameterStatus","Name":"is_superuser","Value":"off"}
+2025/12/10 04:29:07 PG Recv: {"Type":"ParameterStatus","Name":"scram_iterations","Value":"4096"}
+2025/12/10 04:29:07 PG Recv: {"Type":"ParameterStatus","Name":"server_encoding","Value":"UTF8"}
+2025/12/10 04:29:07 PG Recv: {"Type":"ParameterStatus","Name":"server_version","Value":"17.6"}
+2025/12/10 04:29:07 PG Recv: {"Type":"ParameterStatus","Name":"session_authorization","Value":"cli_login_postgres"}
+2025/12/10 04:29:07 PG Recv: {"Type":"ParameterStatus","Name":"standard_conforming_strings","Value":"on"}
+2025/12/10 04:29:07 PG Recv: {"Type":"BackendKeyData","ProcessID":995671,"SecretKey":4191387475}
+2025/12/10 04:29:07 PG Recv: {"Type":"ReadyForQuery","TxStatus":"I"}
+2025/12/10 04:29:07 PG Send: {"Type":"Query","String":"SET SESSION ROLE postgres"}
+2025/12/10 04:29:08 PG Recv: {"Type":"CommandComplete","CommandTag":"SET"}
+2025/12/10 04:29:08 PG Recv: {"Type":"ReadyForQuery","TxStatus":"I"}
+2025/12/10 04:29:08 PG Send: {"Type":"Parse","Name":"lrupsc_1_0","Query":"SELECT version FROM supabase_migrations.schema_migrations ORDER BY version","ParameterOIDs":null}
+2025/12/10 04:29:08 PG Send: {"Type":"Describe","ObjectType":"S","Name":"lrupsc_1_0"}
+2025/12/10 04:29:08 PG Send: {"Type":"Sync"}
+2025/12/10 04:29:08 PG Recv: {"Type":"ParseComplete"}
+2025/12/10 04:29:08 PG Recv: {"Type":"ParameterDescription","ParameterOIDs":[]}
+2025/12/10 04:29:08 PG Recv: {"Type":"RowDescription","Fields":[{"Name":"version","TableOID":17492,"TableAttributeNumber":1,"DataTypeOID":25,"DataTypeSize":-1,"TypeModifier":-1,"Format":0}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"ReadyForQuery","TxStatus":"I"}
+2025/12/10 04:29:08 PG Send: {"Type":"Bind","DestinationPortal":"","PreparedStatement":"lrupsc_1_0","ParameterFormatCodes":null,"Parameters":[],"ResultFormatCodes":[0]}
+2025/12/10 04:29:08 PG Send: {"Type":"Describe","ObjectType":"P","Name":""}
+2025/12/10 04:29:08 PG Send: {"Type":"Execute","Portal":"","MaxRows":0}
+2025/12/10 04:29:08 PG Send: {"Type":"Sync"}
+2025/12/10 04:29:08 PG Recv: {"Type":"BindComplete"}
+2025/12/10 04:29:08 PG Recv: {"Type":"RowDescription","Fields":[{"Name":"version","TableOID":17492,"TableAttributeNumber":1,"DataTypeOID":25,"DataTypeSize":-1,"TypeModifier":-1,"Format":0}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209062829"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209063000"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209063100"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209063200"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209063300"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209063400"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209063500"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209063600"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209063700"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209063800"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209063900"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209064000"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209064100"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209064200"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209064300"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209064400"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209064500"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209064600"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209064700"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209064800"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209064900"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209065000"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209065100"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209070000"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209070500"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209071000"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209072000"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209072500"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209073000"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209080000"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209090000"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251209100000"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251210033613"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"DataRow","Values":[{"text":"20251210042200"}]}
+2025/12/10 04:29:08 PG Recv: {"Type":"CommandComplete","CommandTag":"SELECT 34"}
+2025/12/10 04:29:08 PG Recv: {"Type":"ReadyForQuery","TxStatus":"I"}
+Skipping migration README.md... (file name must match pattern "<timestamp>_name.sql")
+Do you want to push these migrations to the remote database?
+ ΓÇó 20251210_clean_test_user.sql
+
+ [Y/n] 2025/12/10 04:30:08 PG Recv: {"Type":"ParameterStatus","Name":"application_name","Value":"Supavisor"}
+2025/12/10 04:30:08 PG Recv: {"Type":"ParameterStatus","Name":"application_name","Value":"Supavisor"}
+2025/12/10 04:30:22 PG Send: {"Type":"Parse","Name":"","Query":"SET lock_timeout = '4s'","ParameterOIDs":null}
+2025/12/10 04:30:22 PG Send: {"Type":"Bind","DestinationPortal":"","PreparedStatement":"","ParameterFormatCodes":null,"Parameters":[],"ResultFormatCodes":[]}
+2025/12/10 04:30:22 PG Send: {"Type":"Describe","ObjectType":"P","Name":""}
+2025/12/10 04:30:22 PG Send: {"Type":"Execute","Portal":"","MaxRows":0}
+2025/12/10 04:30:22 PG Send: {"Type":"Parse","Name":"","Query":"CREATE SCHEMA IF NOT EXISTS supabase_migrations","ParameterOIDs":null}
+2025/12/10 04:30:22 PG Send: {"Type":"Bind","DestinationPortal":"","PreparedStatement":"","ParameterFormatCodes":null,"Parameters":[],"ResultFormatCodes":[]}
+2025/12/10 04:30:22 PG Send: {"Type":"Describe","ObjectType":"P","Name":""}
+2025/12/10 04:30:22 PG Send: {"Type":"Execute","Portal":"","MaxRows":0}
+2025/12/10 04:30:22 PG Send: {"Type":"Parse","Name":"","Query":"CREATE TABLE IF NOT EXISTS supabase_migrations.schema_migrations (version text NOT NULL PRIMARY KEY)","ParameterOIDs":null}
+2025/12/10 04:30:22 PG Send: {"Type":"Bind","DestinationPortal":"","PreparedStatement":"","ParameterFormatCodes":null,"Parameters":[],"ResultFormatCodes":[]}
+2025/12/10 04:30:22 PG Send: {"Type":"Describe","ObjectType":"P","Name":""}
+2025/12/10 04:30:22 PG Send: {"Type":"Execute","Portal":"","MaxRows":0}
+2025/12/10 04:30:22 PG Send: {"Type":"Parse","Name":"","Query":"ALTER TABLE supabase_migrations.schema_migrations ADD COLUMN IF NOT EXISTS statements text[]","ParameterOIDs":null}
+2025/12/10 04:30:22 PG Send: {"Type":"Bind","DestinationPortal":"","PreparedStatement":"","ParameterFormatCodes":null,"Parameters":[],"ResultFormatCodes":[]}
+2025/12/10 04:30:22 PG Send: {"Type":"Describe","ObjectType":"P","Name":""}
+2025/12/10 04:30:22 PG Send: {"Type":"Execute","Portal":"","MaxRows":0}
+2025/12/10 04:30:22 PG Send: {"Type":"Parse","Name":"","Query":"ALTER TABLE supabase_migrations.schema_migrations ADD COLUMN IF NOT EXISTS name text","ParameterOIDs":null}
+2025/12/10 04:30:22 PG Send: {"Type":"Bind","DestinationPortal":"","PreparedStatement":"","ParameterFormatCodes":null,"Parameters":[],"ResultFormatCodes":[]}
+2025/12/10 04:30:22 PG Send: {"Type":"Describe","ObjectType":"P","Name":""}
+2025/12/10 04:30:22 PG Send: {"Type":"Execute","Portal":"","MaxRows":0}
+2025/12/10 04:30:22 PG Send: {"Type":"Sync"}
+2025/12/10 04:30:22 PG Recv: {"Type":"ParseComplete"}
+2025/12/10 04:30:22 PG Recv: {"Type":"BindComplete"}
+2025/12/10 04:30:22 PG Recv: {"Type":"NoData"}
+2025/12/10 04:30:22 PG Recv: {"Type":"CommandComplete","CommandTag":"SET"}
+2025/12/10 04:30:22 PG Recv: {"Type":"ParseComplete"}
+2025/12/10 04:30:22 PG Recv: {"Type":"BindComplete"}
+2025/12/10 04:30:22 PG Recv: {"Type":"NoData"}
+2025/12/10 04:30:22 PG Recv: {"Severity":"NOTICE","SeverityUnlocalized":"NOTICE","Code":"42P06","Message":"schema \"supabase_migrations\" already exists, skipping","Detail":"","Hint":"","Position":0,"InternalPosition":0,"InternalQuery":"","Where":"","SchemaName":"","TableName":"","ColumnName":"","DataTypeName":"","ConstraintName":"","File":"schemacmds.c","Line":132,"Routine":"CreateSchemaCommand","UnknownFields":null}
+2025/12/10 04:30:22 PG Recv: {"Type":"CommandComplete","CommandTag":"CREATE SCHEMA"}
+2025/12/10 04:30:22 PG Recv: {"Type":"ParseComplete"}
+2025/12/10 04:30:22 PG Recv: {"Type":"BindComplete"}
+2025/12/10 04:30:22 PG Recv: {"Type":"NoData"}
+2025/12/10 04:30:22 PG Recv: {"Severity":"NOTICE","SeverityUnlocalized":"NOTICE","Code":"42P07","Message":"relation \"schema_migrations\" already exists, skipping","Detail":"","Hint":"","Position":0,"InternalPosition":0,"InternalQuery":"","Where":"","SchemaName":"","TableName":"","ColumnName":"","DataTypeName":"","ConstraintName":"","File":"parse_utilcmd.c","Line":207,"Routine":"transformCreateStmt","UnknownFields":null}
+2025/12/10 04:30:22 PG Recv: {"Type":"CommandComplete","CommandTag":"CREATE TABLE"}
+2025/12/10 04:30:22 PG Recv: {"Type":"ParseComplete"}
+2025/12/10 04:30:22 PG Recv: {"Type":"BindComplete"}
+2025/12/10 04:30:22 PG Recv: {"Type":"NoData"}
+2025/12/10 04:30:22 PG Recv: {"Severity":"NOTICE","SeverityUnlocalized":"NOTICE","Code":"42701","Message":"column \"statements\" of relation \"schema_migrations\" already exists, skipping","Detail":"","Hint":"","Position":0,"InternalPosition":0,"InternalQuery":"","Where":"","SchemaName":"","TableName":"","ColumnName":"","DataTypeName":"","ConstraintName":"","File":"tablecmds.c","Line":7471,"Routine":"check_for_column_name_collision","UnknownFields":null}
+2025/12/10 04:30:22 PG Recv: {"Type":"CommandComplete","CommandTag":"ALTER TABLE"}
+2025/12/10 04:30:22 PG Recv: {"Type":"ParseComplete"}
+2025/12/10 04:30:22 PG Recv: {"Type":"BindComplete"}
+2025/12/10 04:30:22 PG Recv: {"Type":"NoData"}
+2025/12/10 04:30:22 PG Recv: {"Severity":"NOTICE","SeverityUnlocalized":"NOTICE","Code":"42701","Message":"column \"name\" of relation \"schema_migrations\" already exists, skipping","Detail":"","Hint":"","Position":0,"InternalPosition":0,"InternalQuery":"","Where":"","SchemaName":"","TableName":"","ColumnName":"","DataTypeName":"","ConstraintName":"","File":"tablecmds.c","Line":7471,"Routine":"check_for_column_name_collision","UnknownFields":null}
+2025/12/10 04:30:22 PG Recv: {"Type":"CommandComplete","CommandTag":"ALTER TABLE"}
+2025/12/10 04:30:22 PG Recv: {"Type":"ReadyForQuery","TxStatus":"I"}
+Applying migration 20251210_clean_test_user.sql...
+2025/12/10 04:30:22 PG Send: {"Type":"Query","String":"RESET ALL"}
+2025/12/10 04:30:22 PG Recv: {"Type":"CommandComplete","CommandTag":"RESET"}
+2025/12/10 04:30:22 PG Recv: {"Type":"ReadyForQuery","TxStatus":"I"}
+2025/12/10 04:30:22 PG Send: {"Type":"Parse","Name":"","Query":"-- Clean up test user miltonadina@gmail.com for fresh signup test\r\nDO $$\r\nDECLARE\r\n  v_user_id uuid;\r\nBEGIN\r\n  -- Find user ID\r\n  SELECT id INTO v_user_id FROM auth.users WHERE email = 'miltonadina@gmail.com';\r\n\r\n  IF v_user_id IS NOT NULL THEN\r\n    RAISE NOTICE 'Found user %', v_user_id;\r\n\r\n    -- Delete roles\r\n    DELETE FROM public.user_roles WHERE user_id = v_user_id;\r\n    \r\n    -- Delete onboarding state\r\n    DELETE FROM public.onboarding_state WHERE user_id = v_user_id;\r\n    \r\n    -- Delete profile (this might trigger cascades or be referenced)\r\n    DELETE FROM public.profiles WHERE id = v_user_id;\r\n    \r\n    -- Delete schools owned by user (via tenant)\r\n    DELETE FROM public.schools \r\n    WHERE tenant_id IN (SELECT id FROM public.tenants WHERE owner_id = v_user_id);\r\n    \r\n    -- Delete tenants owned by user\r\n    DELETE FROM public.tenants WHERE owner_id = v_user_id;\r\n\r\n    -- Finally delete from auth.users\r\n    DELETE FROM auth.users WHERE id = v_user_id;\r\n    \r\n    RAISE NOTICE 'Successfully deleted user and all related data';\r\n  ELSE\r\n    RAISE NOTICE 'User miltonadina@gmail.com not found, nothing to delete';\r\n  END IF;\r\nEND $$","ParameterOIDs":null}
+2025/12/10 04:30:22 PG Send: {"Type":"Bind","DestinationPortal":"","PreparedStatement":"","ParameterFormatCodes":null,"Parameters":[],"ResultFormatCodes":[]}
+2025/12/10 04:30:22 PG Send: {"Type":"Describe","ObjectType":"P","Name":""}
+2025/12/10 04:30:22 PG Send: {"Type":"Execute","Portal":"","MaxRows":0}
+2025/12/10 04:30:22 PG Send: {"Type":"Parse","Name":"","Query":"INSERT INTO supabase_migrations.schema_migrations(version, name, statements) VALUES($1, $2, $3)","ParameterOIDs":[25,25,1009]}
+2025/12/10 04:30:22 PG Send: {"Type":"Bind","DestinationPortal":"","PreparedStatement":"","ParameterFormatCodes":[0,0,1],"Parameters":[{"text":"20251210"},{"text":"clean_test_user"},{"binary":"0000000100000000000000190000000100000001000004842d2d20436c65616e20757020746573742075736572206d696c746f6e6164696e6140676d61696c2e636f6d20666f72206672657368207369676e757020746573740d0a444f2024240d0a4445434c4152450d0a2020765f757365725f696420757569643b0d0a424547494e0d0a20202d2d2046696e6420757365722049440d0a202053454c45435420696420494e544f20765f757365725f69642046524f4d20617574682e757365727320574845524520656d61696c203d20276d696c746f6e6164696e6140676d61696c2e636f6d273b0d0a0d0a2020494620765f757365725f6964204953204e4f54204e554c4c205448454e0d0a202020205241495345204e4f544943452027466f756e6420757365722025272c20765f757365725f69643b0d0a0d0a202020202d2d2044656c65746520726f6c65730d0a2020202044454c4554452046524f4d207075626c69632e757365725f726f6c657320574845524520757365725f6964203d20765f757365725f69643b0d0a202020200d0a202020202d2d2044656c657465206f6e626f617264696e672073746174650d0a2020202044454c4554452046524f4d207075626c69632e6f6e626f617264696e675f737461746520574845524520757365725f6964203d20765f757365725f69643b0d0a202020200d0a202020202d2d2044656c6574652070726f66696c65202874686973206d696768742074726967676572206361736361646573206f72206265207265666572656e636564290d0a2020202044454c4554452046524f4d207075626c69632e70726f66696c6573205748455245206964203d20765f757365725f69643b0d0a202020200d0a202020202d2d2044656c657465207363686f6f6c73206f776e6564206279207573657220287669612074656e616e74290d0a2020202044454c4554452046524f4d207075626c69632e7363686f6f6c73200d0a2020202057484552452074656e616e745f696420494e202853454c4543542069642046524f4d207075626c69632e74656e616e7473205748455245206f776e65725f6964203d20765f757365725f6964293b0d0a202020200d0a202020202d2d2044656c6574652074656e616e7473206f776e656420627920757365720d0a2020202044454c4554452046524f4d207075626c69632e74656e616e7473205748455245206f776e65725f6964203d20765f757365725f69643b0d0a0d0a202020202d2d2046696e616c6c792064656c6574652066726f6d20617574682e75736572730d0a2020202044454c4554452046524f4d20617574682e7573657273205748455245206964203d20765f757365725f69643b0d0a202020200d0a202020205241495345204e4f5449434520275375636365737366756c6c792064656c65746564207573657220616e6420616c6c2072656c617465642064617461273b0d0a2020454c53450d0a202020205241495345204e4f54494345202755736572206d696c746f6e6164696e6140676d61696c2e636f6d206e6f7420666f756e642c206e6f7468696e6720746f2064656c657465273b0d0a2020454e442049463b0d0a454e44202424"}],"ResultFormatCodes":[]}
+2025/12/10 04:30:22 PG Send: {"Type":"Describe","ObjectType":"P","Name":""}
+2025/12/10 04:30:22 PG Send: {"Type":"Execute","Portal":"","MaxRows":0}
+2025/12/10 04:30:22 PG Send: {"Type":"Sync"}
+2025/12/10 04:30:22 PG Recv: {"Type":"ParseComplete"}
+2025/12/10 04:30:22 PG Recv: {"Type":"BindComplete"}
+2025/12/10 04:30:22 PG Recv: {"Type":"NoData"}
+2025/12/10 04:30:22 PG Recv: {"Severity":"NOTICE","SeverityUnlocalized":"NOTICE","Code":"00000","Message":"Found user b54377ff-4a50-4059-99ce-3669fd22dc1f","Detail":"","Hint":"","Position":0,"InternalPosition":0,"InternalQuery":"","Where":"PL/pgSQL function inline_code_block line 9 at RAISE","SchemaName":"","TableName":"","ColumnName":"","DataTypeName":"","ConstraintName":"","File":"pl_exec.c","Line":3911,"Routine":"exec_stmt_raise","UnknownFields":null}
+NOTICE (00000): Found user b54377ff-4a50-4059-99ce-3669fd22dc1f
+2025/12/10 04:30:22 PG Recv: {"Type":"ErrorResponse","Severity":"ERROR","SeverityUnlocalized":"ERROR","Code":"42703","Message":"column \"owner_id\" does not exist","Detail":"","Hint":"","Position":0,"InternalPosition":90,"InternalQuery":"DELETE FROM public.schools \r\n    WHERE tenant_id IN (SELECT id FROM public.tenants WHERE owner_id = v_user_id)","Where":"PL/pgSQL function inline_code_block line 21 at SQL statement","SchemaName":"","TableName":"","ColumnName":"","DataTypeName":"","ConstraintName":"","File":"parse_relation.c","Line":3716,"Routine":"errorMissingColumn","UnknownFields":null}
+2025/12/10 04:30:22 PG Recv: {"Type":"ReadyForQuery","TxStatus":"I"}
+2025/12/10 04:30:22 PG Send: {"Type":"Terminate"}
+ERROR: column "owner_id" does not exist (SQLSTATE 42703)                          
+At statement: 0                                                                   
+-- Clean up test user miltonadina@gmail.com for fresh signup test                 
+DO $$                                                                             
+DECLARE                                                                           
+  v_user_id uuid;                                                                 
+BEGIN                                                                             
+  -- Find user ID                                                                 
+  SELECT id INTO v_user_id FROM auth.users WHERE email = 'miltonadina@gmail.com'; 
+                                                                                  
+  IF v_user_id IS NOT NULL THEN                                                   
+    RAISE NOTICE 'Found user %', v_user_id;                                       
+                                                                                  
+    -- Delete roles                                                               
+    DELETE FROM public.user_roles WHERE user_id = v_user_id;                      
+                                                                                  
+    -- Delete onboarding state                                                    
+    DELETE FROM public.onboarding_state WHERE user_id = v_user_id;                
+                                                                                  
+    -- Delete profile (this might trigger cascades or be referenced)              
+    DELETE FROM public.profiles WHERE id = v_user_id;                             
+                                                                                  
+    -- Delete schools owned by user (via tenant)                                  
+    DELETE FROM public.schools                                                    
+    WHERE tenant_id IN (SELECT id FROM public.tenants WHERE owner_id = v_user_id);
+                                                                                  
+    -- Delete tenants owned by user                                               
+    DELETE FROM public.tenants WHERE owner_id = v_user_id;                        
+                                                                                  
+    -- Finally delete from auth.users                                             
+    DELETE FROM auth.users WHERE id = v_user_id;                                  
+                                                                                  
+    RAISE NOTICE 'Successfully deleted user and all related data';                
+  ELSE                                                                            
+    RAISE NOTICE 'User miltonadina@gmail.com not found, nothing to delete';       
+  END IF;                                                                         
+END $$                                                                            

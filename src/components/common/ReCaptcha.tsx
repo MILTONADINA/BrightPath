@@ -9,7 +9,10 @@ declare global {
   interface Window {
     grecaptcha?: {
       ready: (callback: () => void) => void;
-      execute: (siteKey: string, options: { action: string }) => Promise<string>;
+      execute: (
+        siteKey: string,
+        options: { action: string }
+      ) => Promise<string>;
     };
   }
 }
@@ -34,9 +37,11 @@ export function useRecaptcha() {
     if (!SITE_KEY) {
       // Only warn in development - missing key is not critical
       if (import.meta.env.DEV) {
-        import("@/lib/production-logger").then(({ prodConsole }) => {
-          prodConsole.warn("reCAPTCHA site key not configured");
-        }).catch(() => {});
+        import("@/lib/production-logger")
+          .then(({ prodConsole }) => {
+            prodConsole.warn("reCAPTCHA site key not configured");
+          })
+          .catch(() => console.warn("[ReCaptcha] Logger import failed"));
       }
       return null;
     }
@@ -45,17 +50,19 @@ export function useRecaptcha() {
       if (typeof window.grecaptcha === "undefined") {
         // Only warn in development
         if (import.meta.env.DEV) {
-          import("@/lib/production-logger").then(({ prodConsole }) => {
-            prodConsole.warn("reCAPTCHA not loaded");
-          }).catch(() => {});
+          import("@/lib/production-logger")
+            .then(({ prodConsole }) => {
+              prodConsole.warn("reCAPTCHA not loaded");
+            })
+            .catch(() => console.warn("[ReCaptcha] Logger import failed"));
         }
         resolve(null);
         return;
       }
 
       window.grecaptcha.ready(() => {
-        window.grecaptcha!
-          .execute(SITE_KEY, { action })
+        window
+          .grecaptcha!.execute(SITE_KEY, { action })
           .then((token: string) => resolve(token))
           .catch(() => resolve(null));
       });

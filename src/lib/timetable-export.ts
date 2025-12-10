@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import ExcelJS from "exceljs";
 
 interface TimetableSlot {
   day_of_week: number;
@@ -10,18 +10,25 @@ interface TimetableSlot {
   room?: string | null;
 }
 
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAYS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
 const DAY_MAP: Record<number, string> = {
-  1: 'Monday',
-  2: 'Tuesday',
-  3: 'Wednesday',
-  4: 'Thursday',
-  5: 'Friday',
-  6: 'Saturday',
-  7: 'Sunday',
+  1: "Monday",
+  2: "Tuesday",
+  3: "Wednesday",
+  4: "Thursday",
+  5: "Friday",
+  6: "Saturday",
+  7: "Sunday",
 };
 
-export function exportTimetableToExcel(
+export async function exportTimetableToExcel(
   timetable: TimetableSlot[],
   className: string
 ) {
@@ -40,16 +47,27 @@ export function exportTimetableToExcel(
     new Set(timetable.map((s) => `${s.start_time}-${s.end_time}`))
   ).sort();
 
-  // Create worksheet data
-  const wsData: unknown[][] = [];
+  // Create workbook and worksheet
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet("Timetable");
 
-  // Header row
-  wsData.push(['Time', ...DAYS]);
+  // Add header row
+  worksheet.addRow(["Time", ...DAYS]);
 
-  // Data rows
+  // Style header row
+  const headerRow = worksheet.getRow(1);
+  headerRow.font = { bold: true };
+  headerRow.fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FF2563EB" },
+  };
+  headerRow.font = { bold: true, color: { argb: "FFFFFFFF" } };
+
+  // Add data rows
   timeSlots.forEach((timeSlot) => {
-    const [start, end] = timeSlot.split('-');
-    const row = [`${start} - ${end}`];
+    const [start, end] = timeSlot.split("-");
+    const rowData = [`${start} - ${end}`];
 
     DAYS.forEach((day) => {
       const slot = slotsByDay[day]?.find(
@@ -57,36 +75,43 @@ export function exportTimetableToExcel(
       );
 
       if (slot) {
-        const teacherName = slot.staff?.[0]?.profiles?.full_name || 'No teacher';
-        const courseName = slot.courses?.name || 'N/A';
-        const room = slot.room ? ` | Room: ${slot.room}` : '';
-        row.push(`${courseName}\n${teacherName}${room}`);
+        const teacherName =
+          slot.staff?.[0]?.profiles?.full_name || "No teacher";
+        const courseName = slot.courses?.name || "N/A";
+        const room = slot.room ? ` | Room: ${slot.room}` : "";
+        rowData.push(`${courseName}\n${teacherName}${room}`);
       } else {
-        row.push('-');
+        rowData.push("-");
       }
     });
 
-    wsData.push(row);
+    worksheet.addRow(rowData);
   });
 
-  // Create workbook
-  const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet(wsData);
-
   // Set column widths
-  ws['!cols'] = [
-    { wch: 15 }, // Time column
-    ...DAYS.map(() => ({ wch: 25 })), // Day columns
-  ];
-
-  // Add worksheet to workbook
-  XLSX.utils.book_append_sheet(wb, ws, 'Timetable');
+  worksheet.getColumn(1).width = 15;
+  for (let i = 2; i <= DAYS.length + 1; i++) {
+    worksheet.getColumn(i).width = 25;
+  }
 
   // Generate filename
-  const filename = `${className.replace(/\s+/g, '_')}_Timetable_${new Date().toISOString().split('T')[0]}.xlsx`;
+  const filename = `${className.replace(/\s+/g, "_")}_Timetable_${
+    new Date().toISOString().split("T")[0]
+  }.xlsx`;
 
-  // Save file
-  XLSX.writeFile(wb, filename);
+  // Save file (browser download)
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 export function generatePrintableHTML(
@@ -246,14 +271,14 @@ export function generatePrintableHTML(
     </head>
     <body>
       <div class="header">
-        ${schoolName ? `<h1>${schoolName}</h1>` : ''}
+        ${schoolName ? `<h1>${schoolName}</h1>` : ""}
         <h2>${className} - Weekly Timetable</h2>
         <div class="meta">
-          Generated on ${new Date().toLocaleDateString('en-US', {
-            weekday: 'long',
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
+          Generated on ${new Date().toLocaleDateString("en-US", {
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
           })}
         </div>
       </div>
@@ -262,41 +287,51 @@ export function generatePrintableHTML(
         <thead>
           <tr>
             <th class="time-col">Time</th>
-            ${DAYS.map(day => `<th>${day}</th>`).join('')}
+            ${DAYS.map((day) => `<th>${day}</th>`).join("")}
           </tr>
         </thead>
         <tbody>
-          ${timeSlots.map(timeSlot => {
-            const [start, end] = timeSlot.split('-');
-            return `
+          ${timeSlots
+            .map((timeSlot) => {
+              const [start, end] = timeSlot.split("-");
+              return `
               <tr>
                 <td class="time-cell">${start}<br/>-<br/>${end}</td>
-                ${DAYS.map(day => {
+                ${DAYS.map((day) => {
                   const slot = slotsByDay[day]?.find(
-                    s => s.start_time === start && s.end_time === end
+                    (s) => s.start_time === start && s.end_time === end
                   );
 
                   if (slot) {
-                    const teacherName = slot.staff?.[0]?.profiles?.full_name || 'No teacher assigned';
-                    const courseName = slot.courses?.name || 'N/A';
-                    const courseCode = slot.courses?.code ? ` (${slot.courses.code})` : '';
-                    const room = slot.room || '';
+                    const teacherName =
+                      slot.staff?.[0]?.profiles?.full_name ||
+                      "No teacher assigned";
+                    const courseName = slot.courses?.name || "N/A";
+                    const courseCode = slot.courses?.code
+                      ? ` (${slot.courses.code})`
+                      : "";
+                    const room = slot.room || "";
 
                     return `
                       <td>
                         <div class="slot">
                           <div class="slot-course">${courseName}${courseCode}</div>
                           <div class="slot-teacher">👤 ${teacherName}</div>
-                          ${room ? `<div class="slot-room">📍 Room ${room}</div>` : ''}
+                          ${
+                            room
+                              ? `<div class="slot-room">📍 Room ${room}</div>`
+                              : ""
+                          }
                         </div>
                       </td>
                     `;
                   }
                   return '<td><div class="empty-slot">-</div></td>';
-                }).join('')}
+                }).join("")}
               </tr>
             `;
-          }).join('')}
+            })
+            .join("")}
         </tbody>
       </table>
 
@@ -316,9 +351,9 @@ export function printTimetable(
   const html = generatePrintableHTML(timetable, className, schoolName);
 
   // Open print window
-  const printWindow = window.open('', '_blank');
+  const printWindow = window.open("", "_blank");
   if (!printWindow) {
-    throw new Error('Please allow pop-ups to print the timetable');
+    throw new Error("Please allow pop-ups to print the timetable");
   }
 
   printWindow.document.write(html);

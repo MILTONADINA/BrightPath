@@ -68,10 +68,10 @@ export default function ComposeMessageDialog() {
           .from("profiles")
           .select("id")
           .neq("id", user?.id || "");
-        recipientIds = data?.map(p => p.id) || [];
+        recipientIds = data?.map((p) => p.id) || [];
       }
 
-      const { data: _tenant } = await supabase
+      const { data: profile } = await supabase
         .from("profiles")
         .select("tenant_id")
         .eq("id", user?.id || "")
@@ -199,7 +199,11 @@ export default function ComposeMessageDialog() {
             />
 
             <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpen(false)}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={createMutation.isPending}>

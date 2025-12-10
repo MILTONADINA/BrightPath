@@ -3,61 +3,92 @@
  * Extracted from Supabase generated types for cleaner component usage
  */
 
-import { Database } from '@/integrations/supabase/types';
+import { Database, Json } from "@/integrations/supabase/types";
+import { AttendanceStatus } from "@/lib/constants/attendance";
 
 // ============================================
 // Core Table Row Types
 // ============================================
-export type AcademicYear = Database['public']['Tables']['academic_years']['Row'];
-export type ClassSection = Database['public']['Tables']['class_sections']['Row'];
-export type Course = Database['public']['Tables']['courses']['Row'];
-export type Program = Database['public']['Tables']['programs']['Row'];
-export type Term = Database['public']['Tables']['terms']['Row'];
-export type Student = Database['public']['Tables']['students']['Row'];
-export type Profile = Database['public']['Tables']['profiles']['Row'];
-export type Invoice = Database['public']['Tables']['invoices']['Row'];
-export type Payment = Database['public']['Tables']['payments']['Row'];
-export type FeeProfile = Database['public']['Tables']['fee_profiles']['Row'];
-export type Assessment = Database['public']['Tables']['assessments']['Row'];
-export type Grade = Database['public']['Tables']['grades']['Row'];
-export type AttendanceSession = Database['public']['Tables']['attendance_sessions']['Row'];
-export type AttendanceRecord = Database['public']['Tables']['attendance_records']['Row'];
-export type NotificationTemplate = Database['public']['Tables']['notification_templates']['Row'];
-export type LibraryBook = Database['public']['Tables']['library_books']['Row'];
-export type LibraryTransaction = Database['public']['Tables']['library_transactions']['Row'];
-export type Department = Database['public']['Tables']['departments']['Row'];
-export type Staff = Database['public']['Tables']['staff']['Row'];
-export type CourseMaterial = Database['public']['Tables']['course_materials']['Row'];
-export type Receipt = Database['public']['Tables']['receipts']['Row'];
+export type AcademicYear =
+  Database["public"]["Tables"]["academic_years"]["Row"];
+export type ClassSection =
+  Database["public"]["Tables"]["class_sections"]["Row"];
+export type Course = Database["public"]["Tables"]["courses"]["Row"];
+export type Program = Database["public"]["Tables"]["programs"]["Row"];
+export type Term = Database["public"]["Tables"]["terms"]["Row"];
+export type Student = Database["public"]["Tables"]["students"]["Row"];
+export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+export type Invoice = Database["public"]["Tables"]["invoices"]["Row"];
+export type Payment = Database["public"]["Tables"]["payments"]["Row"];
+export type FeeProfile = Database["public"]["Tables"]["fee_profiles"]["Row"];
+export type Assessment = Database["public"]["Tables"]["assessments"]["Row"];
+export type Grade = Database["public"]["Tables"]["grades"]["Row"];
+export type AttendanceSession =
+  Database["public"]["Tables"]["attendance_sessions"]["Row"];
+export type AttendanceRecord =
+  Database["public"]["Tables"]["attendance_records"]["Row"];
+export type NotificationTemplate =
+  Database["public"]["Tables"]["notification_templates"]["Row"];
+export type LibraryBook = Database["public"]["Tables"]["library_books"]["Row"];
+export type LibraryTransaction =
+  Database["public"]["Tables"]["library_transactions"]["Row"];
+export type Department = Database["public"]["Tables"]["departments"]["Row"];
+export type Staff = Database["public"]["Tables"]["staff"]["Row"];
+export type CourseMaterial =
+  Database["public"]["Tables"]["course_materials"]["Row"];
+export type Receipt = Database["public"]["Tables"]["receipts"]["Row"];
+
+// ============================================
+// Assignment Types
+// ============================================
+export type Assignment = Database["public"]["Tables"]["assignments"]["Row"];
+export type AssignmentFile =
+  Database["public"]["Tables"]["assignment_files"]["Row"];
+export type AssignmentSubmission =
+  Database["public"]["Tables"]["assignment_submissions"]["Row"];
+export type SubmissionFile =
+  Database["public"]["Tables"]["submission_files"]["Row"];
+
+export type AssignmentStatus = Database["public"]["Enums"]["assignment_status"];
+export type SubmissionStatus = Database["public"]["Enums"]["submission_status"];
+export type AssignmentType = Database["public"]["Enums"]["assignment_type"];
 
 // ============================================
 // Communication Types
 // ============================================
-export type Message = Database['public']['Tables']['messages']['Row'];
-export type Notification = Database['public']['Tables']['notifications']['Row'];
-export type BroadcastLog = Database['public']['Tables']['broadcast_logs']['Row'];
-export type CommunicationPermission = Database['public']['Tables']['communication_permissions']['Row'];
+export type Message = Database["public"]["Tables"]["messages"]["Row"];
+export type Notification = Database["public"]["Tables"]["notifications"]["Row"];
+export type BroadcastLog =
+  Database["public"]["Tables"]["broadcast_logs"]["Row"];
+export type CommunicationPermission =
+  Database["public"]["Tables"]["communication_permissions"]["Row"];
 
 // ============================================
 // Platform/Organization Types
 // ============================================
-export type Organization = Database['public']['Tables']['organizations']['Row'];
-export type ActivityLog = Database['public']['Tables']['activities']['Row'];
-export type AuditLog = Database['public']['Tables']['audit_logs']['Row'];
+export type Organization = Database["public"]["Tables"]["organizations"]["Row"];
+export type Tenant = Database["public"]["Tables"]["tenants"]["Row"];
+export type School = Database["public"]["Tables"]["schools"]["Row"];
+export type TenantTier = Database["public"]["Enums"]["tenant_tier"];
+export type ActivityLog = Database["public"]["Tables"]["activities"]["Row"];
+export type AuditLog = Database["public"]["Tables"]["audit_logs"]["Row"];
 
 // ============================================
 // Subscription/Plan Types
 // ============================================
-export type PlanTemplate = Database['public']['Tables']['plan_templates']['Row'];
-export type TenantPlan = Database['public']['Tables']['tenant_plans']['Row'];
-export type AddonCatalog = Database['public']['Tables']['addon_catalog']['Row'];
-export type TenantAddon = Database['public']['Tables']['tenant_addons']['Row'];
-export type UpgradeRequest = Database['public']['Tables']['upgrade_requests']['Row'];
+export type PlanTemplate =
+  Database["public"]["Tables"]["plan_templates"]["Row"];
+export type TenantPlan = Database["public"]["Tables"]["tenant_plans"]["Row"];
+export type AddonCatalog = Database["public"]["Tables"]["addon_catalog"]["Row"];
+export type TenantAddon = Database["public"]["Tables"]["tenant_addons"]["Row"];
+export type UpgradeRequest =
+  Database["public"]["Tables"]["upgrade_requests"]["Row"];
 
 // ============================================
 // HOD/Delegation Types
 // ============================================
-export type DepartmentDelegation = Database['public']['Tables']['department_delegations']['Row'];
+export type DepartmentDelegation =
+  Database["public"]["Tables"]["department_delegations"]["Row"];
 
 // Extended types with relations
 export type ClassSectionWithProgram = ClassSection & {
@@ -136,7 +167,7 @@ export type PlanTemplateWithFeatures = PlanTemplate & {
   tier: string;
   price_monthly?: number;
   price_yearly?: number;
-  features?: unknown;
+  features?: Json;
 };
 
 export type StaffWithProfile = Staff & {
@@ -170,7 +201,16 @@ export type DelegationWithProfiles = DepartmentDelegation & {
 // ============================================
 // Extended Student Types with Relations
 // ============================================
-export interface StudentWithFullProfile extends Student {
+export interface StudentWithFullProfile
+  extends Omit<
+    Student,
+    | "admission_date"
+    | "guardian_name"
+    | "guardian_phone"
+    | "guardian_email"
+    | "guardian_relationship"
+    | "medical_info"
+  > {
   profile: Partial<Profile> & {
     full_name?: string;
     email?: string;
@@ -191,7 +231,6 @@ export interface StudentWithFullProfile extends Student {
   }>;
   admission_number: string;
   admission_date?: string | null;
-  status: string;
   guardian_name?: string | null;
   guardian_phone?: string | null;
   guardian_email?: string | null;
@@ -245,7 +284,7 @@ export interface AuditLogEntry {
 export interface AttendanceRecordWithRelations {
   id: string;
   student_id: string;
-  status: "absent" | "excused" | "late" | "present";
+  status: AttendanceStatus;
   students: {
     admission_number: string;
     profiles: {
@@ -293,16 +332,6 @@ export interface CalendarEventAttendee {
   } | null;
 }
 
-// Communication permission
-export interface CommunicationPermission {
-  id: string;
-  user_id: string;
-  permission_type: string;
-  can_send_sms: boolean;
-  can_send_email: boolean;
-  can_send_whatsapp: boolean;
-}
-
 // Invoice with student relations
 export interface InvoiceWithStudentRelations {
   id: string;
@@ -329,11 +358,13 @@ export interface InvoiceWithStudentRelations {
 export interface PaymentWithInvoiceRelations {
   id: string;
   amount: number;
-  method: string;
+  method: string | null;
   status: string;
-  paid_at?: string | null;
+  payment_date?: string | null;
+  created_at?: string | null;
   payment_reference?: string | null;
   transaction_ref?: string | null;
+  idempotency_key?: string | null;
   invoices?: {
     invoice_number?: string;
     students?: {
@@ -356,15 +387,6 @@ export interface AuditLogEntry {
   metadata?: Record<string, unknown> | null;
 }
 
-// Student with profile relations
-export interface StudentWithProfile {
-  id: string;
-  admission_number: string;
-  profiles?: {
-    full_name: string;
-  } | null;
-}
-
 // Bank transaction with relations
 export interface BankTransaction {
   id: string;
@@ -382,21 +404,6 @@ export interface BankTransaction {
     name: string;
     bank_name: string | null;
     account_number: string | null;
-  } | null;
-}
-
-// Invoice with student relations
-export interface InvoiceWithStudent {
-  id: string;
-  total_amount: number;
-  paid_amount: number | null;
-  status: string;
-  due_date: string | null;
-  student_id: string;
-  students: {
-    profiles: {
-      full_name: string;
-    } | null;
   } | null;
 }
 
@@ -543,7 +550,12 @@ export type CommunicationMessage = {
 };
 
 // Utility types
-export type StatusType = 'draft' | 'verified' | 'published' | 'active' | 'inactive';
-export type PaymentMethod = 'cash' | 'mpesa' | 'bank_transfer' | 'check';
-export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'cancelled';
-export type InvoiceStatus = 'pending' | 'paid' | 'overdue' | 'cancelled';
+export type StatusType =
+  | "draft"
+  | "verified"
+  | "published"
+  | "active"
+  | "inactive";
+export type PaymentMethod = "cash" | "mpesa" | "bank_transfer" | "check";
+export type PaymentStatus = "pending" | "completed" | "failed" | "cancelled";
+export type InvoiceStatus = "pending" | "paid" | "overdue" | "cancelled";

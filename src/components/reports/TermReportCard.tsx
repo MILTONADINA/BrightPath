@@ -5,6 +5,7 @@ import { Download, Printer } from "lucide-react";
 import { useStudentReport } from "@/hooks/useStudentReport";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SubjectPerformance } from "@/types/common";
+import { GRADE_RANGES } from "@/lib/constants/grades";
 
 interface TermReportCardProps {
   studentId: string;
@@ -16,19 +17,28 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
 
   const handleDownload = () => {
     if (!report) return;
-    
+
     const dataStr = JSON.stringify(report, null, 2);
     const dataBlob = new Blob([dataStr], { type: "application/json" });
     const url = URL.createObjectURL(dataBlob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `report_${report.student.name}_${new Date().toISOString()}.json`;
+    link.download = `report_${
+      report.student.name
+    }_${new Date().toISOString()}.json`;
     link.click();
     URL.revokeObjectURL(url);
   };
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const getGradeDetails = (percentage: number) => {
+    const range = GRADE_RANGES.find(
+      (r) => percentage >= r.min && percentage <= r.max
+    );
+    return range || { grade: "F", color: "destructive", label: "Fail" };
   };
 
   if (isLoading) {
@@ -67,17 +77,29 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
     <Card className="print:shadow-none">
       <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between print:border-b gap-4 sm:gap-2 p-6 sm:p-5 md:p-6">
         <div className="flex-1 min-w-0">
-          <CardTitle className="text-3xl sm:text-2xl md:text-2xl truncate">{report.student.name}</CardTitle>
+          <CardTitle className="text-3xl sm:text-2xl md:text-2xl truncate">
+            {report.student.name}
+          </CardTitle>
           <p className="text-base sm:text-sm md:text-sm text-muted-foreground mt-2 sm:mt-1 truncate">
             {report.student.class} • {report.student.admissionNumber}
           </p>
         </div>
         <div className="flex gap-3 sm:gap-2 print:hidden w-full sm:w-auto">
-          <Button variant="outline" size="sm" onClick={handlePrint} className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[36px] touch-manipulation">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handlePrint}
+            className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[36px] touch-manipulation"
+          >
             <Printer className="h-5 w-5 sm:h-4 sm:w-4 mr-2" />
             <span className="text-base sm:text-sm">Print</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={handleDownload} className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[36px] touch-manipulation">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDownload}
+            className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[36px] touch-manipulation"
+          >
             <Download className="h-5 w-5 sm:h-4 sm:w-4 mr-2" />
             <span className="text-base sm:text-sm">Download</span>
           </Button>
@@ -101,9 +123,7 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Attendance Rate</p>
-              <p className="text-2xl font-bold">
-                {report.attendance.rate}%
-              </p>
+              <p className="text-2xl font-bold">{report.attendance.rate}%</p>
             </div>
           </div>
           <Badge
@@ -134,37 +154,39 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
           </div>
 
           <div className="space-y-3">
-            {report.academics.subjectPerformance.map((subject: SubjectPerformance, index: number) => (
-              <div
-                key={index}
-                className="flex items-center justify-between p-3 border rounded-lg"
-              >
-                <div className="flex-1">
-                  <p className="font-medium">{subject.subject}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {subject.total} assessments
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-xl font-bold">{subject.average}%</p>
-                  <Badge
-                    variant={
-                      parseFloat(String(subject.average)) >= 70
-                        ? "default"
+            {report.academics.subjectPerformance.map(
+              (subject: SubjectPerformance, index: number) => (
+                <div
+                  key={index}
+                  className="flex items-center justify-between p-3 border rounded-lg"
+                >
+                  <div className="flex-1">
+                    <p className="font-medium">{subject.subject}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {subject.total} assessments
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xl font-bold">{subject.average}%</p>
+                    <Badge
+                      variant={
+                        parseFloat(String(subject.average)) >= 70
+                          ? "default"
+                          : parseFloat(String(subject.average)) >= 50
+                          ? "secondary"
+                          : "destructive"
+                      }
+                    >
+                      {parseFloat(String(subject.average)) >= 70
+                        ? "Excellent"
                         : parseFloat(String(subject.average)) >= 50
-                        ? "secondary"
-                        : "destructive"
-                    }
-                  >
-                    {parseFloat(String(subject.average)) >= 70
-                      ? "Excellent"
-                      : parseFloat(String(subject.average)) >= 50
-                      ? "Pass"
-                      : "Fail"}
-                  </Badge>
+                        ? "Pass"
+                        : "Fail"}
+                    </Badge>
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            )}
           </div>
         </div>
 

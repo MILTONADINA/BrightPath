@@ -5,8 +5,20 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { CountrySelectionStep } from "@/components/onboarding/CountrySelectionStep";
@@ -17,7 +29,7 @@ export function SetupWizard() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const metadata = (user?.user_metadata || {}) as { setup_type?: string };
-  const isGroup = metadata.setup_type === 'group';
+  const isGroup = metadata.setup_type === "group";
   const [step, setStep] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCountry, setSelectedCountry] = useState("");
@@ -37,28 +49,28 @@ export function SetupWizard() {
 
       try {
         const { data: profile } = await supabase
-          .from('profiles')
-          .select('full_name, email')
-          .eq('id', user.id)
+          .from("profiles")
+          .select("full_name, email")
+          .eq("id", user.id)
           .single();
 
         if (profile?.full_name) {
           // Split full name into first and last name
-          const nameParts = profile.full_name.trim().split(' ');
+          const nameParts = profile.full_name.trim().split(" ");
           const firstName = nameParts[0] || "";
-          const lastName = nameParts.slice(1).join(' ') || "";
+          const lastName = nameParts.slice(1).join(" ") || "";
 
-          setFormData(prev => ({
+          setFormData((prev) => ({
             ...prev,
             firstName,
             lastName,
           }));
         } else if (user.user_metadata?.full_name) {
-          const nameParts = user.user_metadata.full_name.trim().split(' ');
+          const nameParts = user.user_metadata.full_name.trim().split(" ");
           const firstName = nameParts[0] || "";
-          const lastName = nameParts.slice(1).join(' ') || "";
+          const lastName = nameParts.slice(1).join(" ") || "";
 
-          setFormData(prev => ({
+          setFormData((prev) => ({
             ...prev,
             firstName,
             lastName,
@@ -67,14 +79,14 @@ export function SetupWizard() {
 
         // Try to get school name from user metadata if available
         if (user.user_metadata?.school_name) {
-          setFormData(prev => ({
+          setFormData((prev) => ({
             ...prev,
             schoolName: user.user_metadata.school_name,
           }));
         }
       } catch (error) {
         const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error('Error fetching user data:', error);
+        prodConsole.error("Error fetching user data:", error);
       } finally {
         setIsLoading(false);
       }
@@ -101,41 +113,45 @@ export function SetupWizard() {
     try {
       // Get country preset data
       const { data: countryPreset, error: countryError } = await supabase
-        .from('country_presets')
-        .select(`
+        .from("country_presets")
+        .select(
+          `
           id,
           name,
           currency,
-          education,
-          formats,
-          messaging
-        `)
-        .eq('id', selectedCountry)
+          grading_system,
+          academic_structure
+        `
+        )
+        .eq("id", selectedCountry)
         .maybeSingle();
 
       if (countryError) throw countryError;
       if (!countryPreset) {
-        throw new Error('Selected country configuration not found. Please try again or contact support.');
+        throw new Error(
+          "Selected country configuration not found. Please try again or contact support."
+        );
       }
 
-      // Extract currency from preset
-      interface CurrencyInfo { code: string; symbol?: string; name?: string; }
-      const currencyInfo = (countryPreset.currency as CurrencyInfo) || null;
-      const currency = currencyInfo?.code || 'KES';
+      // Extract currency from preset (now a simple string)
+      const currency = countryPreset.currency || "KES";
 
       // Initialize tenant and school
       const fullName = `${formData.firstName} ${formData.lastName}`.trim();
       const schoolName = formData.schoolName; // Use actual name for both standalone and group setups
       const schoolType = isGroup ? "secondary" : formData.schoolType;
 
-      const { data, error } = await supabase.rpc("initialize_tenant_for_signup", {
-        p_school_name: schoolName,
-        p_country_code: selectedCountry,
-        p_currency: currency,
-        p_school_type: schoolType,
-        p_full_name: fullName,
-        p_email: user.email || "",
-      });
+      const { data, error } = await supabase.rpc(
+        "initialize_tenant_for_signup",
+        {
+          p_school_name: schoolName,
+          p_country_code: selectedCountry,
+          p_currency: currency,
+          p_school_type: schoolType,
+          p_full_name: fullName,
+          p_email: user.email || "",
+        }
+      );
 
       if (error) throw error;
 
@@ -143,14 +159,29 @@ export function SetupWizard() {
       const result = Array.isArray(data) ? data[0] : data;
       if (result?.school_id && result?.tenant_id) {
         // 1. Create grade scale from country preset
-        interface GradeScale { grade: string; min: number; max: number; points: number; }
-        interface EducationInfo { gradeScales?: GradeScale[]; defaultCalendar?: { start: string; end: string; }; }
-        const educationInfo = (countryPreset.education as EducationInfo) || null;
-        const gradeScales = educationInfo?.gradeScales || [];
+        interface GradeScale {
+          grade: string;
+          min: number;
+          max: number;
+          points: number;
+        }
+
+        // Define types for the new JSON columns
+        interface GradingSystem {
+          gradeScales?: GradeScale[];
+        }
+        interface AcademicStructure {
+          defaultCalendar?: { start: string; end: string };
+        }
+
+        const gradingSystem =
+          (countryPreset.grading_system as unknown as GradingSystem) || null;
+        const gradeScales = gradingSystem?.gradeScales || [];
+
         if (gradeScales.length > 0) {
           await Promise.all(
             gradeScales.map((scale) =>
-              supabase.from('grade_scale_settings').insert({
+              supabase.from("grade_scale_settings").insert({
                 tenant_id: result.tenant_id,
                 school_id: result.school_id,
                 grade: scale.grade,
@@ -158,44 +189,48 @@ export function SetupWizard() {
                 max_score: scale.max,
                 points: scale.points,
                 description: `${scale.grade} grade`,
-                is_active: true
+                is_active: true,
               })
             )
           );
         }
 
         // 2. Create academic year based on country calendar
-        const calendar = educationInfo?.defaultCalendar;
+        const academicStructure =
+          (countryPreset.academic_structure as unknown as AcademicStructure) ||
+          null;
+        const calendar = academicStructure?.defaultCalendar;
+
         if (calendar) {
           const currentYear = new Date().getFullYear();
-          await supabase
-            .from('academic_years')
-            .insert({
-              tenant_id: result.tenant_id,
-              school_id: result.school_id,
-              name: `${currentYear}/${currentYear + 1}`,
-              start_date: `${currentYear}-${calendar.start}`,
-              end_date: `${currentYear + 1}-${calendar.end}`,
-              is_current: true
-            });
+          await supabase.from("academic_years").insert({
+            tenant_id: result.tenant_id,
+            school_id: result.school_id,
+            name: `${currentYear}/${currentYear + 1}`,
+            start_date: `${currentYear}-${calendar.start}`,
+            end_date: `${currentYear + 1}-${calendar.end}`,
+            is_current: true,
+          });
         }
 
         // 3. Update tenant with country preset reference
         await supabase
-          .from('tenants')
+          .from("tenants")
           .update({ country_preset_id: selectedCountry })
-          .eq('id', result.tenant_id);
+          .eq("id", result.tenant_id);
       }
 
       // Wait a moment for database to propagate
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
 
-      toast.success("Setup complete! Your school is configured with country-specific settings.");
+      toast.success(
+        "Setup complete! Your school is configured with country-specific settings."
+      );
       navigate("/dashboard");
       window.location.reload();
     } catch (error: unknown) {
-      import('@/lib/production-logger').then(({ prodConsole }) => {
-        prodConsole.error('Setup wizard failed:', error);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error("Setup wizard failed:", error);
       });
       toast.error(getErrorMessage(error) || "Failed to complete setup");
     } finally {
@@ -209,53 +244,114 @@ export function SetupWizard() {
         <CardHeader>
           <CardTitle>Complete Your Setup</CardTitle>
           <CardDescription>
-            Step {step + 1} of 3 - {step === 0 ? "Country" : step === 1 ? "Plan" : (isGroup ? "Organization Details" : "School Details")}
+            Step {step + 1} of 3 -{" "}
+            {step === 0
+              ? "Country"
+              : step === 1
+              ? "Plan"
+              : isGroup
+              ? "Organization Details"
+              : "School Details"}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {step === 0 && <CountrySelectionStep onNext={handleCountrySelect} />}
-          {step === 1 && <PlanSelectionStep onNext={handlePlanSelect} onBack={() => setStep(0)} />}
+          {step === 1 && (
+            <PlanSelectionStep
+              onNext={handlePlanSelect}
+              onBack={() => setStep(0)}
+            />
+          )}
           {step === 2 && (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="firstName">First Name</Label>
-                  <Input id="firstName" value={formData.firstName} onChange={(e) => setFormData({ ...formData, firstName: e.target.value })} required />
+                  <Input
+                    id="firstName"
+                    value={formData.firstName}
+                    onChange={(e) =>
+                      setFormData({ ...formData, firstName: e.target.value })
+                    }
+                    required
+                  />
                 </div>
                 <div>
                   <Label htmlFor="lastName">Last Name</Label>
-                  <Input id="lastName" value={formData.lastName} onChange={(e) => setFormData({ ...formData, lastName: e.target.value })} required />
+                  <Input
+                    id="lastName"
+                    value={formData.lastName}
+                    onChange={(e) =>
+                      setFormData({ ...formData, lastName: e.target.value })
+                    }
+                    required
+                  />
                 </div>
               </div>
               {!isGroup && (
                 <>
                   <div>
                     <Label htmlFor="schoolName">School Name</Label>
-                    <Input id="schoolName" value={formData.schoolName} onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })} required />
+                    <Input
+                      id="schoolName"
+                      value={formData.schoolName}
+                      onChange={(e) =>
+                        setFormData({ ...formData, schoolName: e.target.value })
+                      }
+                      required
+                    />
                   </div>
                   <div>
                     <Label htmlFor="schoolType">School Type</Label>
-                    <Select value={formData.schoolType} onValueChange={(value) => setFormData({ ...formData, schoolType: value })}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                    <Select
+                      value={formData.schoolType}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, schoolType: value })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
                       <SelectContent className="bg-background z-50">
-                        <SelectItem value="kindergarten">Kindergarten</SelectItem>
+                        <SelectItem value="kindergarten">
+                          Kindergarten
+                        </SelectItem>
                         <SelectItem value="preschool">Preschool</SelectItem>
                         <SelectItem value="primary">Primary School</SelectItem>
                         <SelectItem value="middle">Middle School</SelectItem>
-                        <SelectItem value="secondary">Secondary School / High School</SelectItem>
+                        <SelectItem value="secondary">
+                          Secondary School / High School
+                        </SelectItem>
                         <SelectItem value="college">College</SelectItem>
                         <SelectItem value="university">University</SelectItem>
-                        <SelectItem value="vocational">Vocational / Technical School</SelectItem>
-                        <SelectItem value="postgraduate">Postgraduate Institution</SelectItem>
+                        <SelectItem value="vocational">
+                          Vocational / Technical School
+                        </SelectItem>
+                        <SelectItem value="postgraduate">
+                          Postgraduate Institution
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 </>
               )}
               <div className="flex gap-4">
-                <Button type="button" variant="outline" onClick={() => setStep(1)}>Back</Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setStep(1)}
+                >
+                  Back
+                </Button>
                 <Button type="submit" disabled={isLoading} className="flex-1">
-                  {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Setting up...</> : "Complete Setup"}
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Setting up...
+                    </>
+                  ) : (
+                    "Complete Setup"
+                  )}
                 </Button>
               </div>
             </form>

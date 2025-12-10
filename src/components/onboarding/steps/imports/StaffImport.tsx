@@ -31,7 +31,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import * as XLSX from "xlsx";
+import { exportAOAToExcel, readExcelFile } from "@/lib/excel-utils";
+import { downloadBlob } from "@/lib/utils/download";
 
 interface ValidationError {
   row: number;
@@ -79,7 +80,7 @@ export function StaffImport({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const downloadTemplate = (format: "csv" | "xlsx" = "csv") => {
+  const downloadTemplate = async (format: "csv" | "xlsx" = "csv") => {
     const data = [
       [
         "full_name",
@@ -120,19 +121,11 @@ export function StaffImport({
     ];
 
     if (format === "xlsx") {
-      const ws = XLSX.utils.aoa_to_sheet(data);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Staff");
-      XLSX.writeFile(wb, "staff_template.xlsx");
+      await exportAOAToExcel(data, "staff_template", "Staff");
     } else {
       const csv = data.map((row) => row.join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "staff_template.csv";
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(blob, "staff_template.csv");
     }
   };
 
@@ -219,7 +212,7 @@ export function StaffImport({
     return lines.slice(1).map((line, index) => {
       const values = line.split(",");
       const row: ParsedStaff = {
-        row: String(index + 2),
+        row: index + 2,
         full_name: "",
         email: "",
         phone: "",
@@ -234,8 +227,8 @@ export function StaffImport({
 
       headers.forEach((header, i) => {
         const value = values[i]?.trim() || "";
-        if (header in row) {
-          (row as Record<string, string>)[header] = value;
+        if (header in row && header !== "row") {
+          (row as Record<string, string | number>)[header] = value;
         }
       });
 
@@ -243,71 +236,59 @@ export function StaffImport({
     });
   };
 
-  const parseExcel = (file: File): Promise<ParsedStaff[]> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
+  const parseExcel = async (file: File): Promise<ParsedStaff[]> => {
+    const result = await readExcelFile(file);
+    const jsonData = result.data;
 
-      reader.onload = (e) => {
-        try {
-          const data = new Uint8Array(e.target?.result as ArrayBuffer);
-          const workbook = XLSX.read(data, { type: "array" });
-          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          const jsonData = XLSX.utils.sheet_to_json(firstSheet, {
-            header: 1,
-          }) as (string | number | boolean | null)[][];
+    if (jsonData.length === 0) {
+      throw new Error(
+        "Excel file must contain headers and at least one data row"
+      );
+    }
 
-          if (jsonData.length < 2) {
-            reject(
-              new Error(
-                "Excel file must contain headers and at least one data row"
-              )
-            );
-            return;
-          }
+    const parsed = jsonData.map(
+      (rowData: Record<string, unknown>, index: number) => {
+        const row: ParsedStaff = {
+          row: index + 2,
+          full_name: "",
+          email: "",
+          phone: "",
+          date_of_birth: "",
+          gender: "",
+          employee_number: "",
+          department: "",
+          specialization: "",
+          qualification: "",
+          hire_date: "",
+        };
 
-          const headers = jsonData[0].map((h: unknown) =>
-            String(h).trim().toLowerCase()
-          );
-          const parsed = jsonData
-            .slice(1)
-            .map((values: unknown[], index: number) => {
-              const row: ParsedStaff = {
-                row: String(index + 2),
-                full_name: "",
-                email: "",
-                phone: "",
-                date_of_birth: "",
-                gender: "",
-                employee_number: "",
-                department: "",
-                specialization: "",
-                qualification: "",
-                hire_date: "",
-              };
-              headers.forEach((header: string, i: number) => {
-                const value = values[i] ? String(values[i]).trim() : "";
-                if (header in row) {
-                  (row as Record<string, string>)[header] = value;
-                }
-              });
-              return row;
-            });
+        // Map the Excel row data to our ParsedStaff structure
+        if (rowData.full_name !== undefined)
+          row.full_name = String(rowData.full_name).trim();
+        if (rowData.email !== undefined)
+          row.email = String(rowData.email).trim();
+        if (rowData.phone !== undefined)
+          row.phone = String(rowData.phone).trim();
+        if (rowData.date_of_birth !== undefined)
+          row.date_of_birth = String(rowData.date_of_birth).trim();
+        if (rowData.gender !== undefined)
+          row.gender = String(rowData.gender).trim();
+        if (rowData.employee_number !== undefined)
+          row.employee_number = String(rowData.employee_number).trim();
+        if (rowData.department !== undefined)
+          row.department = String(rowData.department).trim();
+        if (rowData.specialization !== undefined)
+          row.specialization = String(rowData.specialization).trim();
+        if (rowData.qualification !== undefined)
+          row.qualification = String(rowData.qualification).trim();
+        if (rowData.hire_date !== undefined)
+          row.hire_date = String(rowData.hire_date).trim();
 
-          resolve(parsed);
-        } catch (error: unknown) {
-          reject(
-            new Error(
-              `Failed to parse Excel file: ${
-                error instanceof Error ? error.message : String(error)
-              }`
-            )
-          );
-        }
-      };
+        return row;
+      }
+    );
 
-      reader.onerror = () => reject(new Error("Failed to read file"));
-      reader.readAsArrayBuffer(file);
-    });
+    return parsed;
   };
 
   const handleFileUpload = async (

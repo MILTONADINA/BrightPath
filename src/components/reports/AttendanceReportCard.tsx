@@ -1,14 +1,26 @@
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Calendar, Download, UserCheck, UserX, TrendingUp } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { query } from "@/lib/supabase-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import * as XLSX from "xlsx";
+import { exportToExcel } from "@/lib/excel-utils";
 import { Input } from "@/components/ui/input";
 
 interface ClassSection {
@@ -43,7 +55,8 @@ export function AttendanceReportCard() {
     queryKey: ["class-sections", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return [];
-      const result = await query.from("class_sections")
+      const result = await query
+        .from("class_sections")
         .select("id, name")
         .eq("school_id", profile.school_id)
         .order("name");
@@ -51,7 +64,7 @@ export function AttendanceReportCard() {
       if (result.error) throw result.error;
       return (result.data || []) as ClassSection[];
     },
-    enabled: !!profile?.school_id
+    enabled: !!profile?.school_id,
   });
   const classes = classesQuery.data || [];
 
@@ -62,25 +75,33 @@ export function AttendanceReportCard() {
       if (!selectedClass || !startDate || !endDate) return null;
 
       // Get students in the class
-      const enrollResult = await query.from("enrollments")
+      const enrollResult = await query
+        .from("enrollments")
         .select("student_id, students(id, profile_id)")
         .eq("class_section_id", selectedClass);
 
       if (enrollResult.error) throw enrollResult.error;
 
       const enrollments = (enrollResult.data || []) as EnrollmentRow[];
-      const studentIds = enrollments.map(e => e.student_id);
+      const studentIds = enrollments.map((e) => e.student_id);
 
       // Get student profiles separately
-      const profileResult = await query.from("profiles")
+      const profileResult = await query
+        .from("profiles")
         .select("id, full_name")
-        .in("id", enrollments.map(e => e.students?.profile_id).filter(Boolean) as string[]);
+        .in(
+          "id",
+          enrollments
+            .map((e) => e.students?.profile_id)
+            .filter(Boolean) as string[]
+        );
 
       const profiles = (profileResult.data || []) as ProfileRow[];
-      const profileMap = new Map(profiles.map(p => [p.id, p.full_name]));
+      const profileMap = new Map(profiles.map((p) => [p.id, p.full_name]));
 
       // Get attendance records
-      const attendanceResult = await query.from("attendance_records")
+      const attendanceResult = await query
+        .from("attendance_records")
         .select("student_id, status, created_at")
         .in("student_id", studentIds)
         .gte("created_at", startDate)
@@ -88,33 +109,48 @@ export function AttendanceReportCard() {
 
       if (attendanceResult.error) throw attendanceResult.error;
 
-      const attendanceRecords = (attendanceResult.data || []) as AttendanceRow[];
+      const attendanceRecords = (attendanceResult.data ||
+        []) as AttendanceRow[];
 
       // Calculate statistics
       const totalStudents = enrollments.length;
       const totalRecords = attendanceRecords.length;
-      const presentCount = attendanceRecords.filter(a => a.status === 'present').length;
-      const absentCount = attendanceRecords.filter(a => a.status === 'absent').length;
-      const lateCount = attendanceRecords.filter(a => a.status === 'late').length;
-      const attendanceRate = totalRecords > 0 ? (presentCount / totalRecords) * 100 : 0;
+      const presentCount = attendanceRecords.filter(
+        (a) => a.status === "present"
+      ).length;
+      const absentCount = attendanceRecords.filter(
+        (a) => a.status === "absent"
+      ).length;
+      const lateCount = attendanceRecords.filter(
+        (a) => a.status === "late"
+      ).length;
+      const attendanceRate =
+        totalRecords > 0 ? (presentCount / totalRecords) * 100 : 0;
 
       // Calculate per-student statistics
       const studentStats = studentIds.map((id: string) => {
-        const studentRecords = attendanceRecords.filter(a => a.student_id === id);
-        const enrollment = enrollments.find(e => e.student_id === id);
+        const studentRecords = attendanceRecords.filter(
+          (a) => a.student_id === id
+        );
+        const enrollment = enrollments.find((e) => e.student_id === id);
         const profileId = enrollment?.students?.profile_id;
-        const studentName = profileMap.get(profileId || '') || 'N/A';
+        const studentName = profileMap.get(profileId || "") || "N/A";
 
         return {
           studentId: id,
           studentName: studentName,
           totalDays: studentRecords.length,
-          present: studentRecords.filter(r => r.status === 'present').length,
-          absent: studentRecords.filter(r => r.status === 'absent').length,
-          late: studentRecords.filter(r => r.status === 'late').length,
-          rate: studentRecords.length > 0
-            ? ((studentRecords.filter(r => r.status === 'present').length / studentRecords.length) * 100).toFixed(1)
-            : '0.0'
+          present: studentRecords.filter((r) => r.status === "present").length,
+          absent: studentRecords.filter((r) => r.status === "absent").length,
+          late: studentRecords.filter((r) => r.status === "late").length,
+          rate:
+            studentRecords.length > 0
+              ? (
+                  (studentRecords.filter((r) => r.status === "present").length /
+                    studentRecords.length) *
+                  100
+                ).toFixed(1)
+              : "0.0",
         };
       });
 
@@ -126,15 +162,15 @@ export function AttendanceReportCard() {
         lateCount,
         attendanceRate: attendanceRate.toFixed(1),
         studentStats,
-        profileMap
+        profileMap,
       };
     },
-    enabled: !!selectedClass && !!startDate && !!endDate
+    enabled: !!selectedClass && !!startDate && !!endDate,
   });
   const attendanceData = attendanceQuery.data;
   const isLoading = attendanceQuery.isLoading;
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (!attendanceData || !attendanceData.studentStats) {
       toast.error("No data to export");
       return;
@@ -150,21 +186,27 @@ export function AttendanceReportCard() {
       rate: string;
     };
 
-    const exportData = (attendanceData.studentStats as StudentStat[]).map(stat => ({
-      Student: stat.studentName,
-      'Total Days': stat.totalDays,
-      Present: stat.present,
-      Absent: stat.absent,
-      Late: stat.late,
-      'Attendance Rate': `${stat.rate}%`
-    }));
+    const exportData = (attendanceData.studentStats as StudentStat[]).map(
+      (stat) => ({
+        Student: stat.studentName,
+        "Total Days": stat.totalDays,
+        Present: stat.present,
+        Absent: stat.absent,
+        Late: stat.late,
+        "Attendance Rate": `${stat.rate}%`,
+      })
+    );
 
-    const worksheet = XLSX.utils.json_to_sheet(exportData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Attendance Report");
-    XLSX.writeFile(workbook, `attendance_report_${Date.now()}.xlsx`);
-
-    toast.success("Attendance report exported successfully");
+    try {
+      await exportToExcel(
+        exportData,
+        `attendance_report_${Date.now()}`,
+        "Attendance Report"
+      );
+      toast.success("Attendance report exported successfully");
+    } catch (error) {
+      toast.error("Failed to export report");
+    }
   };
 
   return (
@@ -219,7 +261,10 @@ export function AttendanceReportCard() {
           </div>
 
           {selectedClass && startDate && endDate && (
-            <Button onClick={handleExport} disabled={isLoading || !attendanceData}>
+            <Button
+              onClick={handleExport}
+              disabled={isLoading || !attendanceData}
+            >
               <Download className="mr-2 h-4 w-4" />
               Export Report
             </Button>
@@ -232,12 +277,16 @@ export function AttendanceReportCard() {
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">Attendance Rate</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Attendance Rate
+                </CardTitle>
                 <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{attendanceData.attendanceRate}%</div>
+              <div className="text-2xl font-bold">
+                {attendanceData.attendanceRate}%
+              </div>
               <p className="text-xs text-muted-foreground mt-1">
                 Overall class rate
               </p>
@@ -252,7 +301,9 @@ export function AttendanceReportCard() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-success">{attendanceData.presentCount}</div>
+              <div className="text-2xl font-bold text-success">
+                {attendanceData.presentCount}
+              </div>
               <p className="text-xs text-muted-foreground mt-1">
                 Days marked present
               </p>
@@ -267,7 +318,9 @@ export function AttendanceReportCard() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-destructive">{attendanceData.absentCount}</div>
+              <div className="text-2xl font-bold text-destructive">
+                {attendanceData.absentCount}
+              </div>
               <p className="text-xs text-muted-foreground mt-1">
                 Days marked absent
               </p>
@@ -277,12 +330,16 @@ export function AttendanceReportCard() {
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">Late Arrivals</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Late Arrivals
+                </CardTitle>
                 <Calendar className="h-4 w-4 text-warning" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-warning">{attendanceData.lateCount}</div>
+              <div className="text-2xl font-bold text-warning">
+                {attendanceData.lateCount}
+              </div>
               <p className="text-xs text-muted-foreground mt-1">
                 Late to class
               </p>

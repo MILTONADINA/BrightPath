@@ -3,10 +3,13 @@ import { lazy } from "react";
 import { RBACRoute } from "@/components/RBACRoute";
 
 const ExamDashboard = lazy(() => import("@/pages/exam/ExamDashboard"));
-const AssessmentsManager = lazy(() => import("@/pages/exam/AssessmentsManager"));
+const AssessmentsManager = lazy(
+  () => import("@/pages/exam/AssessmentsManager")
+);
 const CompletenessCheck = lazy(() => import("@/pages/exam/CompletenessCheck"));
 const ExamTimetable = lazy(() => import("@/pages/exam/ExamTimetable"));
 const ExamReports = lazy(() => import("@/pages/exam/ExamReports"));
+const GradePublishing = lazy(() => import("@/pages/exam/GradePublishing"));
 
 export const examRoutes = (
   <>
@@ -47,6 +50,14 @@ export const examRoutes = (
       element={
         <RBACRoute path="/exam/reports">
           <ExamReports />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/exam/publish"
+      element={
+        <RBACRoute path="/exam/publish">
+          <GradePublishing />
         </RBACRoute>
       }
     />

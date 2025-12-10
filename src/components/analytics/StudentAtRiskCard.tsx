@@ -1,4 +1,10 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -8,10 +14,11 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import type { StudentAtRisk } from "@/types/analytics";
 
 export function StudentAtRiskCard() {
-  const { data: atRiskStudents, isLoading } = useStudentsAtRisk();
+  const { data, isLoading } = useStudentsAtRisk();
+  const atRiskStudents = (data ?? []) as StudentAtRisk[];
 
   if (isLoading) return <LoadingSpinner />;
-  if (!atRiskStudents || atRiskStudents.length === 0) {
+  if (atRiskStudents.length === 0) {
     return (
       <Card>
         <CardHeader>
@@ -53,22 +60,33 @@ export function StudentAtRiskCard() {
               Students requiring immediate intervention
             </CardDescription>
           </div>
-          <Badge variant="destructive" className="text-2xl sm:text-xl md:text-lg px-4 sm:px-3 py-2 sm:py-1.5 shrink-0">
+          <Badge
+            variant="destructive"
+            className="text-2xl sm:text-xl md:text-lg px-4 sm:px-3 py-2 sm:py-1.5 shrink-0"
+          >
             {atRiskStudents.length}
           </Badge>
         </div>
       </CardHeader>
       <CardContent className="space-y-6 sm:space-y-5 md:space-y-4">
         {topAtRisk.map((student) => (
-          <div key={student.id} className="border rounded-lg p-6 sm:p-5 md:p-4 space-y-4 sm:space-y-3">
+          <div
+            key={student.id}
+            className="border rounded-lg p-6 sm:p-5 md:p-4 space-y-4 sm:space-y-3"
+          >
             <div className="flex items-start justify-between gap-4 sm:gap-3">
               <div className="min-w-0 flex-1">
-                <h4 className="font-semibold text-xl sm:text-lg md:text-base truncate">{student.name}</h4>
+                <h4 className="font-semibold text-xl sm:text-lg md:text-base truncate">
+                  {student.name}
+                </h4>
                 <p className="text-base sm:text-sm text-muted-foreground">
                   {student.admissionNumber} • {student.class}
                 </p>
               </div>
-              <Badge variant={getRiskColor(student.riskLevel)} className="text-sm sm:text-xs shrink-0">
+              <Badge
+                variant={getRiskColor(student.riskLevel)}
+                className="text-sm sm:text-xs shrink-0"
+              >
                 {student.riskLevel} risk
               </Badge>
             </div>
@@ -76,9 +94,14 @@ export function StudentAtRiskCard() {
             <div className="space-y-2.5 sm:space-y-2">
               <div className="flex items-center justify-between text-base sm:text-sm">
                 <span>Risk Score</span>
-                <span className="font-bold text-destructive text-lg sm:text-base">{student.riskScore}%</span>
+                <span className="font-bold text-destructive text-lg sm:text-base">
+                  {student.riskScore}%
+                </span>
               </div>
-              <Progress value={student.riskScore} className="h-3 sm:h-2.5 md:h-2" />
+              <Progress
+                value={student.riskScore}
+                className="h-3 sm:h-2.5 md:h-2"
+              />
             </div>
 
             <div className="space-y-2.5 sm:space-y-2">
@@ -96,14 +119,21 @@ export function StudentAtRiskCard() {
             </div>
 
             <div className="flex items-center justify-between pt-3 sm:pt-2 border-t">
-              <Button size="sm" variant="outline" className="touch-manipulation min-h-[44px] sm:min-h-[40px] text-base sm:text-sm">
+              <Button
+                size="sm"
+                variant="outline"
+                className="touch-manipulation min-h-[44px] sm:min-h-[40px] text-base sm:text-sm"
+              >
                 View Details
               </Button>
             </div>
           </div>
         ))}
 
-        <Button variant="outline" className="w-full touch-manipulation min-h-[48px] sm:min-h-[44px] text-base sm:text-sm">
+        <Button
+          variant="outline"
+          className="w-full touch-manipulation min-h-[48px] sm:min-h-[44px] text-base sm:text-sm"
+        >
           View All At-Risk Students
         </Button>
       </CardContent>

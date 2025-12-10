@@ -6,10 +6,16 @@
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { AlertCircle, RefreshCw, ArrowLeft, ExternalLink } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { getUserFriendlyError, type UserFriendlyError } from "@/lib/error-messages";
+import { getUserFriendlyError } from "@/lib/error-messages";
 import { cn } from "@/lib/utils";
 
 interface ErrorDisplayProps {
@@ -50,9 +56,13 @@ export function ErrorDisplay({
       }
     } catch (error) {
       // Silently handle navigation errors to prevent console errors
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.error('[ErrorDisplay] Navigation error:', error);
-      }).catch(() => {});
+      import("@/lib/production-logger")
+        .then(({ prodConsole }) => {
+          prodConsole.error("[ErrorDisplay] Navigation error:", error);
+        })
+        .catch(() =>
+          console.error("[ErrorDisplay] Logger import failed, error:", error)
+        );
     }
   };
 
@@ -66,19 +76,32 @@ export function ErrorDisplay({
           <div className="flex flex-wrap gap-2">
             {friendlyError.action && friendlyError.actionLabel && (
               <Button
-                variant={friendlyError.action === "retry" ? "default" : "outline"}
+                variant={
+                  friendlyError.action === "retry" ? "default" : "outline"
+                }
                 size="sm"
                 onClick={handleAction}
                 className="flex items-center gap-2"
               >
-                {friendlyError.action === "retry" && <RefreshCw className="h-4 w-4" />}
-                {friendlyError.action === "back" && <ArrowLeft className="h-4 w-4" />}
-                {friendlyError.action?.startsWith("/") && <ExternalLink className="h-4 w-4" />}
+                {friendlyError.action === "retry" && (
+                  <RefreshCw className="h-4 w-4" />
+                )}
+                {friendlyError.action === "back" && (
+                  <ArrowLeft className="h-4 w-4" />
+                )}
+                {friendlyError.action?.startsWith("/") && (
+                  <ExternalLink className="h-4 w-4" />
+                )}
                 {friendlyError.actionLabel}
               </Button>
             )}
             {showRetry && onRetry && friendlyError.action !== "retry" && (
-              <Button variant="outline" size="sm" onClick={onRetry} className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onRetry}
+                className="flex items-center gap-2"
+              >
                 <RefreshCw className="h-4 w-4" />
                 Retry
               </Button>
@@ -96,7 +119,12 @@ export function ErrorDisplay({
 
   if (variant === "page") {
     return (
-      <div className={cn("flex items-center justify-center min-h-[60vh]", className)}>
+      <div
+        className={cn(
+          "flex items-center justify-center min-h-[60vh]",
+          className
+        )}
+      >
         <Card className="max-w-md w-full">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -109,27 +137,51 @@ export function ErrorDisplay({
             {(friendlyError.action || (showRetry && onRetry)) && (
               <div className="flex flex-wrap gap-2">
                 {friendlyError.action && friendlyError.actionLabel && (
-                  <Button onClick={handleAction} className="flex items-center gap-2">
-                    {friendlyError.action === "retry" && <RefreshCw className="h-4 w-4" />}
-                    {friendlyError.action === "back" && <ArrowLeft className="h-4 w-4" />}
+                  <Button
+                    onClick={handleAction}
+                    className="flex items-center gap-2"
+                  >
+                    {friendlyError.action === "retry" && (
+                      <RefreshCw className="h-4 w-4" />
+                    )}
+                    {friendlyError.action === "back" && (
+                      <ArrowLeft className="h-4 w-4" />
+                    )}
                     {friendlyError.actionLabel}
                   </Button>
                 )}
                 {showRetry && onRetry && friendlyError.action !== "retry" && (
-                  <Button variant="outline" onClick={onRetry} className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={onRetry}
+                    className="flex items-center gap-2"
+                  >
                     <RefreshCw className="h-4 w-4" />
                     Retry
                   </Button>
                 )}
-                <Button variant="ghost" onClick={() => {
-                  try {
-                    navigate("/dashboard");
-                  } catch (error) {
-                    import("@/lib/production-logger").then(({ prodConsole }) => {
-                      prodConsole.error('[ErrorDisplay] Navigation error:', error);
-                    }).catch(() => {});
-                  }
-                }}>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    try {
+                      navigate("/dashboard");
+                    } catch (error) {
+                      import("@/lib/production-logger")
+                        .then(({ prodConsole }) => {
+                          prodConsole.error(
+                            "[ErrorDisplay] Navigation error:",
+                            error
+                          );
+                        })
+                        .catch(() =>
+                          console.error(
+                            "[ErrorDisplay] Logger import failed, error:",
+                            error
+                          )
+                        );
+                    }
+                  }}
+                >
                   Go to Dashboard
                 </Button>
               </div>
@@ -144,9 +196,7 @@ export function ErrorDisplay({
     return (
       <Card className={cn("border-destructive", className)}>
         <CardContent className="pt-6">
-          <Alert variant="destructive">
-            {content}
-          </Alert>
+          <Alert variant="destructive">{content}</Alert>
         </CardContent>
       </Card>
     );
@@ -161,4 +211,3 @@ export function ErrorDisplay({
 
 // Note: useErrorHandler is exported from src/hooks/useErrorHandler.ts
 // This file only exports the ErrorDisplay component
-

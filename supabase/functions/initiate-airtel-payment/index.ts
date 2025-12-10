@@ -1,0 +1,192 @@
+// Edge Function: Initiate Airtel Money Payment
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+interface AirtelRequest {
+  phone_number: string;
+  amount: number;
+  invoice_id: string;
+  reference?: string;
+}
+
+serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Missing authorization header" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const body: AirtelRequest = await req.json();
+    const { phone_number, amount, invoice_id, reference } = body;
+
+    if (!phone_number || !amount || !invoice_id) {
+      return new Response(
+        JSON.stringify({ error: "Missing required fields" }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Format phone number for Airtel (remove leading 0, add country code)
+    const formattedPhone = formatAirtelPhone(phone_number);
+
+    // Check credentials
+    const clientId = Deno.env.get("AIRTEL_CLIENT_ID");
+    const clientSecret = Deno.env.get("AIRTEL_CLIENT_SECRET");
+    const environment = Deno.env.get("AIRTEL_ENVIRONMENT") || "sandbox";
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    if (!clientId || !clientSecret) {
+      // Simulation mode
+      const mockTxnId = `airtel_sim_${Date.now()}`;
+
+      await supabase.from("payments").insert({
+        invoice_id,
+        amount,
+        payment_method: "airtel_money",
+        transaction_reference: mockTxnId,
+        status: "pending",
+        metadata: {
+          phone_number: formattedPhone,
+          simulation: true,
+        },
+      });
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          simulation: true,
+          transaction_id: mockTxnId,
+          message: "Airtel Money payment simulated",
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Production: Get access token
+    const baseUrl =
+      environment === "production"
+        ? "https://openapi.airtel.africa"
+        : "https://openapiuat.airtel.africa";
+
+    const tokenResponse = await fetch(`${baseUrl}/auth/oauth2/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_id: clientId,
+        client_secret: clientSecret,
+        grant_type: "client_credentials",
+      }),
+    });
+
+    if (!tokenResponse.ok) {
+      throw new Error("Failed to get Airtel access token");
+    }
+
+    const { access_token } = await tokenResponse.json();
+
+    // Initiate collection request
+    const transactionId = `TXN${Date.now()}`;
+    const collectionResponse = await fetch(`${baseUrl}/merchant/v1/payments/`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${access_token}`,
+        "Content-Type": "application/json",
+        "X-Country": "KE",
+        "X-Currency": "KES",
+      },
+      body: JSON.stringify({
+        reference: reference || `INV-${invoice_id.substring(0, 8)}`,
+        subscriber: {
+          country: "KE",
+          currency: "KES",
+          msisdn: formattedPhone,
+        },
+        transaction: {
+          amount: Math.round(amount),
+          country: "KE",
+          currency: "KES",
+          id: transactionId,
+        },
+      }),
+    });
+
+    const collectionData = await collectionResponse.json();
+
+    if (collectionData.status?.code !== "200") {
+      throw new Error(
+        collectionData.status?.message || "Collection request failed"
+      );
+    }
+
+    await supabase.from("payments").insert({
+      invoice_id,
+      amount,
+      payment_method: "airtel_money",
+      transaction_reference: transactionId,
+      status: "pending",
+      metadata: {
+        phone_number: formattedPhone,
+        airtel_response: collectionData,
+      },
+    });
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        transaction_id: transactionId,
+        message: "Payment request sent to phone",
+      }),
+      {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  } catch (error) {
+    console.error("Airtel payment error:", error);
+    return new Response(
+      JSON.stringify({
+        error: "Payment initiation failed",
+        details: error.message,
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+});
+
+function formatAirtelPhone(phone: string): string {
+  let cleaned = phone.replace(/\D/g, "");
+  if (cleaned.startsWith("0")) {
+    cleaned = cleaned.substring(1);
+  } else if (cleaned.startsWith("254")) {
+    cleaned = cleaned.substring(3);
+  }
+  return cleaned;
+}

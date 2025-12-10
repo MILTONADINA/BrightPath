@@ -4,13 +4,27 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
+import { TIMEZONES } from "@/lib/constants/timezones";
+import { LOCALES } from "@/lib/constants/locales";
 
 const profileSchema = z.object({
   fullName: z.string().min(2, "Name must be at least 2 characters"),
@@ -42,7 +56,9 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
   const onSubmit = async (data: ProfileForm) => {
     setIsSaving(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
       // Update profile
@@ -79,7 +95,9 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
     } catch (error: unknown) {
       toast({
         title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to update profile",
+        description:
+          (error instanceof Error ? error.message : String(error)) ||
+          "Failed to update profile",
         variant: "destructive",
       });
     } finally {
@@ -91,9 +109,7 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
     <Card className="max-w-md mx-auto">
       <CardHeader>
         <CardTitle>Complete Your Profile</CardTitle>
-        <CardDescription>
-          Tell us a bit about yourself
-        </CardDescription>
+        <CardDescription>Tell us a bit about yourself</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -106,10 +122,11 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
               aria-invalid={!!errors.fullName}
             />
             {errors.fullName && (
-              <p className="text-sm text-destructive">{errors.fullName.message}</p>
+              <p className="text-sm text-destructive">
+                {errors.fullName.message}
+              </p>
             )}
           </div>
-
           <div className="space-y-2">
             <Label htmlFor="phone">Phone Number (Optional)</Label>
             <Input
@@ -135,19 +152,17 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Africa/Nairobi">Africa/Nairobi (EAT)</SelectItem>
-                <SelectItem value="Africa/Lagos">Africa/Lagos (WAT)</SelectItem>
-                <SelectItem value="Africa/Johannesburg">Africa/Johannesburg (SAST)</SelectItem>
-                <SelectItem value="Europe/London">Europe/London (GMT/BST)</SelectItem>
-                <SelectItem value="America/New_York">America/New_York (EST/EDT)</SelectItem>
-                <SelectItem value="Asia/Dubai">Asia/Dubai (GST)</SelectItem>
+                {TIMEZONES.map((tz) => (
+                  <SelectItem key={tz.value} value={tz.value}>
+                    {tz.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <p className="text-sm text-muted-foreground">
               Auto-detected from your device
             </p>
           </div>
-
           <div className="space-y-2">
             <Label htmlFor="locale">Language *</Label>
             <Select
@@ -160,15 +175,14 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="en-US">English (US)</SelectItem>
-                <SelectItem value="en-GB">English (UK)</SelectItem>
-                <SelectItem value="en-KE">English (Kenya)</SelectItem>
-                <SelectItem value="sw-KE">Swahili</SelectItem>
-                <SelectItem value="fr-FR">Français</SelectItem>
+                {LOCALES.map((locale) => (
+                  <SelectItem key={locale.value} value={locale.value}>
+                    {locale.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
-
           <Button type="submit" disabled={isSaving} className="w-full">
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Continue

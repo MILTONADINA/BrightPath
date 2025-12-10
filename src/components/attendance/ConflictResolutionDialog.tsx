@@ -6,6 +6,11 @@
 
 import { useState, useMemo } from "react";
 import {
+  ATTENDANCE_STATUSES,
+  ATTENDANCE_STATUS_VALUES,
+  AttendanceStatus,
+} from "@/lib/constants/attendance";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -18,20 +23,32 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, RefreshCw, Download, Upload, Users, CheckCircle2, XCircle, Clock } from "lucide-react";
+import {
+  AlertCircle,
+  RefreshCw,
+  Download,
+  Upload,
+  Users,
+  CheckCircle2,
+  XCircle,
+  Clock,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface AttendanceRecord {
   student_id: string;
   student_name?: string;
-  status: "present" | "absent" | "late" | "excused";
+  status: AttendanceStatus;
   remarks?: string | null;
 }
 
 interface ConflictResolutionDialogProps {
   open: boolean;
   onClose: () => void;
-  onResolve: (resolution: "keep-mine" | "keep-server" | "merge", mergedData?: AttendanceRecord[]) => void;
+  onResolve: (
+    resolution: "keep-mine" | "keep-server" | "merge",
+    mergedData?: AttendanceRecord[]
+  ) => void;
   conflictData: {
     local: AttendanceRecord[];
     server: AttendanceRecord[];
@@ -114,29 +131,49 @@ export function ConflictResolutionDialog({
   onResolve,
   conflictData,
 }: ConflictResolutionDialogProps) {
-  const [selectedTab, setSelectedTab] = useState<"compare" | "preview">("compare");
+  const [selectedTab, setSelectedTab] = useState<"compare" | "preview">(
+    "compare"
+  );
 
   const localRecords = useMemo(() => {
     if (!conflictData) return [];
-    return Array.isArray(conflictData.local) ? conflictData.local : [conflictData.local];
+    return Array.isArray(conflictData.local)
+      ? conflictData.local
+      : [conflictData.local];
   }, [conflictData]);
 
   const serverRecords = useMemo(() => {
     if (!conflictData) return [];
-    return Array.isArray(conflictData.server) ? conflictData.server : [conflictData.server];
+    return Array.isArray(conflictData.server)
+      ? conflictData.server
+      : [conflictData.server];
   }, [conflictData]);
 
   const mergedRecords = useMemo(() => {
-    if (!conflictData || localRecords.length === 0 || serverRecords.length === 0) return [];
+    if (
+      !conflictData ||
+      localRecords.length === 0 ||
+      serverRecords.length === 0
+    )
+      return [];
     return mergeAttendanceRecords(localRecords, serverRecords);
   }, [conflictData, localRecords, serverRecords]);
 
   // Find conflicts (students present in both with different data)
   const conflicts = useMemo(() => {
-    const conflictMap = new Map<string, { local: AttendanceRecord; server: AttendanceRecord; differences: ReturnType<typeof compareRecords> }>();
+    const conflictMap = new Map<
+      string,
+      {
+        local: AttendanceRecord;
+        server: AttendanceRecord;
+        differences: ReturnType<typeof compareRecords>;
+      }
+    >();
 
     localRecords.forEach((local) => {
-      const server = serverRecords.find((s) => s.student_id === local.student_id);
+      const server = serverRecords.find(
+        (s) => s.student_id === local.student_id
+      );
       if (server) {
         const differences = compareRecords(local, server);
         if (differences.length > 0) {
@@ -156,11 +193,11 @@ export function ConflictResolutionDialog({
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case "present":
+      case ATTENDANCE_STATUS_VALUES.PRESENT:
         return <CheckCircle2 className="h-4 w-4 text-success" />;
-      case "absent":
+      case ATTENDANCE_STATUS_VALUES.ABSENT:
         return <XCircle className="h-4 w-4 text-destructive" />;
-      case "late":
+      case ATTENDANCE_STATUS_VALUES.LATE:
         return <Clock className="h-4 w-4 text-warning" />;
       default:
         return null;
@@ -171,11 +208,11 @@ export function ConflictResolutionDialog({
     return (
       <Badge
         variant={
-          status === "present"
+          status === ATTENDANCE_STATUS_VALUES.PRESENT
             ? "default"
-            : status === "absent"
+            : status === ATTENDANCE_STATUS_VALUES.ABSENT
             ? "destructive"
-            : status === "late"
+            : status === ATTENDANCE_STATUS_VALUES.LATE
             ? "secondary"
             : "outline"
         }
@@ -198,8 +235,10 @@ export function ConflictResolutionDialog({
             {conflictData.description}
             {conflictData.sessionInfo && (
               <span className="block mt-1 text-xs">
-                {conflictData.sessionInfo.class_name} • {conflictData.sessionInfo.date}
-                {conflictData.sessionInfo.period && ` • ${conflictData.sessionInfo.period}`}
+                {conflictData.sessionInfo.class_name} •{" "}
+                {conflictData.sessionInfo.date}
+                {conflictData.sessionInfo.period &&
+                  ` • ${conflictData.sessionInfo.period}`}
               </span>
             )}
           </DialogDescription>
@@ -208,12 +247,18 @@ export function ConflictResolutionDialog({
         <Alert>
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
-            We found {conflicts.length} conflicting record{conflicts.length !== 1 ? "s" : ""} where both your offline changes and server data have different values.
-            Choose how to resolve this conflict.
+            We found {conflicts.length} conflicting record
+            {conflicts.length !== 1 ? "s" : ""} where both your offline changes
+            and server data have different values. Choose how to resolve this
+            conflict.
           </AlertDescription>
         </Alert>
 
-        <Tabs value={selectedTab} onValueChange={(v) => setSelectedTab(v as typeof selectedTab)} className="flex-1 flex flex-col min-h-0">
+        <Tabs
+          value={selectedTab}
+          onValueChange={(v) => setSelectedTab(v as typeof selectedTab)}
+          className="flex-1 flex flex-col min-h-0"
+        >
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="compare">Compare Changes</TabsTrigger>
             <TabsTrigger value="preview">Preview Merge</TabsTrigger>
@@ -227,10 +272,12 @@ export function ConflictResolutionDialog({
                     <div key={idx} className="border rounded-lg p-4 space-y-3">
                       <div className="flex items-center justify-between">
                         <h4 className="font-medium">
-                          {conflict.local.student_name || `Student ${conflict.local.student_id.slice(0, 8)}`}
+                          {conflict.local.student_name ||
+                            `Student ${conflict.local.student_id.slice(0, 8)}`}
                         </h4>
                         <Badge variant="outline" className="text-xs">
-                          {conflict.differences.length} difference{conflict.differences.length !== 1 ? "s" : ""}
+                          {conflict.differences.length} difference
+                          {conflict.differences.length !== 1 ? "s" : ""}
                         </Badge>
                       </div>
 
@@ -277,14 +324,25 @@ export function ConflictResolutionDialog({
                       {/* Differences */}
                       {conflict.differences.length > 0 && (
                         <div className="pt-2 border-t">
-                          <p className="text-xs font-medium mb-2">Differences:</p>
+                          <p className="text-xs font-medium mb-2">
+                            Differences:
+                          </p>
                           <div className="space-y-1">
                             {conflict.differences.map((diff, diffIdx) => (
-                              <div key={diffIdx} className="text-xs flex items-center gap-2">
-                                <span className="text-muted-foreground">{diff.field}:</span>
-                                <span className="text-primary">"{diff.local}"</span>
+                              <div
+                                key={diffIdx}
+                                className="text-xs flex items-center gap-2"
+                              >
+                                <span className="text-muted-foreground">
+                                  {diff.field}:
+                                </span>
+                                <span className="text-primary">
+                                  "{diff.local}"
+                                </span>
                                 <span className="text-muted-foreground">→</span>
-                                <span className="text-muted-foreground">"{diff.server}"</span>
+                                <span className="text-muted-foreground">
+                                  "{diff.server}"
+                                </span>
                               </div>
                             ))}
                           </div>
@@ -309,7 +367,9 @@ export function ConflictResolutionDialog({
                   Preview of merged data ({mergedRecords.length} total records):
                 </p>
                 {mergedRecords.map((record, idx) => {
-                  const hasConflict = conflicts.some((c) => c.local.student_id === record.student_id);
+                  const hasConflict = conflicts.some(
+                    (c) => c.local.student_id === record.student_id
+                  );
                   return (
                     <div
                       key={idx}
@@ -322,10 +382,13 @@ export function ConflictResolutionDialog({
                         {getStatusIcon(record.status)}
                         <div>
                           <p className="font-medium text-sm">
-                            {record.student_name || `Student ${record.student_id.slice(0, 8)}`}
+                            {record.student_name ||
+                              `Student ${record.student_id.slice(0, 8)}`}
                           </p>
                           {record.remarks && (
-                            <p className="text-xs text-muted-foreground">{record.remarks}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {record.remarks}
+                            </p>
                           )}
                         </div>
                       </div>
@@ -365,10 +428,7 @@ export function ConflictResolutionDialog({
             <Upload className="h-4 w-4" />
             Keep Mine
           </Button>
-          <Button
-            onClick={handleMerge}
-            className="flex items-center gap-2"
-          >
+          <Button onClick={handleMerge} className="flex items-center gap-2">
             <RefreshCw className="h-4 w-4" />
             Merge ({mergedRecords.length} records)
           </Button>
@@ -377,4 +437,3 @@ export function ConflictResolutionDialog({
     </Dialog>
   );
 }
-

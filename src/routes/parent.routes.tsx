@@ -6,8 +6,12 @@ const ParentHome = lazy(() => import("@/pages/parent/ParentHome"));
 const ChildGrades = lazy(() => import("@/pages/parent/ChildGrades"));
 const ChildAttendance = lazy(() => import("@/pages/parent/ChildAttendance"));
 const ChildFees = lazy(() => import("@/pages/parent/ChildFees"));
+const ChildAssignments = lazy(() => import("@/pages/parent/ChildAssignments"));
 const ParentMessages = lazy(() => import("@/pages/parent/ParentMessages"));
 const ParentProfile = lazy(() => import("@/pages/parent/ParentProfile"));
+const ParentalConsent = lazy(
+  () => import("@/pages/parent/ParentalConsentPage")
+);
 
 export const parentRoutes = (
   <>
@@ -44,6 +48,14 @@ export const parentRoutes = (
       }
     />
     <Route
+      path="/parent/child-assignments"
+      element={
+        <RBACRoute path="/parent/child-assignments">
+          <ChildAssignments />
+        </RBACRoute>
+      }
+    />
+    <Route
       path="/parent/messages"
       element={
         <RBACRoute path="/parent/messages">
@@ -56,6 +68,14 @@ export const parentRoutes = (
       element={
         <RBACRoute path="/parent/profile">
           <ParentProfile />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/parent/consent"
+      element={
+        <RBACRoute path="/parent/consent">
+          <ParentalConsent />
         </RBACRoute>
       }
     />

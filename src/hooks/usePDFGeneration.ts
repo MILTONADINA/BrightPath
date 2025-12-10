@@ -1,10 +1,11 @@
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { downloadFile } from "@/lib/utils/download";
 
 interface PDFOptions {
   filename: string;
   title: string;
-  orientation?: 'portrait' | 'landscape';
+  orientation?: "portrait" | "landscape";
 }
 
 export function usePDFGeneration() {
@@ -17,22 +18,20 @@ export function usePDFGeneration() {
     });
 
     try {
-      const { data, error } = await supabase.functions.invoke('generate-report-card', {
-        body: { studentId, termId }
-      });
+      const { data, error } = await supabase.functions.invoke(
+        "generate-report-card",
+        {
+          body: { studentId, termId },
+        }
+      );
 
       if (error) throw error;
 
       // Create blob from HTML and trigger download
-      const blob = new Blob([data], { type: 'text/html' });
+      const blob = new Blob([data], { type: "text/html" });
       const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `report-card-${studentId}-${termId}.html`;
-      document.body.appendChild(a);
-      a.click();
+      downloadFile(url, `report-card-${studentId}-${termId}.html`);
       window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
 
       toast({
         title: "Report Generated",
@@ -41,7 +40,8 @@ export function usePDFGeneration() {
     } catch (error) {
       toast({
         title: "Generation Failed",
-        description: error instanceof Error ? error.message : "Failed to generate report",
+        description:
+          error instanceof Error ? error.message : "Failed to generate report",
         variant: "destructive",
       });
     }
@@ -77,7 +77,10 @@ export function usePDFGeneration() {
     }
   };
 
-  const generateAttendanceReport = async (startDate: string, endDate: string) => {
+  const generateAttendanceReport = async (
+    startDate: string,
+    endDate: string
+  ) => {
     try {
       toast({
         title: "Report Generated",

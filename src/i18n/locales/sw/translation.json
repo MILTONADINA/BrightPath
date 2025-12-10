@@ -57,7 +57,9 @@
     "active": "Inaendelea",
     "inactive": "Haijaendelea",
     "enabled": "Imeamilishwa",
-    "disabled": "Imezimwa"
+    "disabled": "Imezimwa",
+    "resource": "rasilimali",
+    "reconnect": "Unganisha tena"
   },
   "errors": {
     "title": "Kosa",

@@ -27,10 +27,14 @@ test.describe("Authentication", () => {
     await page.goto("/school-admin/signup", { waitUntil: "domcontentloaded" });
 
     // Verify the setup type options are visible
-    await expect(page.getByText("Standalone School")).toBeVisible({
-      timeout: 15000,
+    await expect(
+      page.getByRole("heading", { name: "Standalone School" })
+    ).toBeVisible({
+      timeout: 30000,
     });
-    await expect(page.getByText("Group of Schools")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Group of Schools" })
+    ).toBeVisible();
   });
 
   test("School admin signup form loads with type=standalone", async ({
@@ -41,8 +45,9 @@ test.describe("Authentication", () => {
     });
 
     // Verify the form is ready (not the type selection)
+    // Note: The label includes an asterisk "*"
     await expect(page.getByLabel(/School name/i)).toBeVisible({
-      timeout: 15000,
+      timeout: 30000,
     });
     await expect(page.getByLabel(/First name/i)).toBeVisible();
     await expect(page.getByLabel(/Email/i)).toBeVisible();

@@ -2,7 +2,15 @@ import { useDepartments } from "@/hooks/useDepartments";
 import type { Department } from "@/hooks/useDepartments";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus, Pencil, Trash2, UserPlus, Users, BookOpen, AlertTriangle } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  UserPlus,
+  Users,
+  BookOpen,
+  AlertTriangle,
+} from "lucide-react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -36,17 +44,20 @@ export function DepartmentsTab() {
   const navigate = useNavigate();
   const [showPresetsWizard, setShowPresetsWizard] = useState(false);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [editingDepartment, setEditingDepartment] = useState<Department | null>(null);
-  const [deletingDepartment, setDeletingDepartment] = useState<Department | null>(null);
+  const [editingDepartment, setEditingDepartment] = useState<Department | null>(
+    null
+  );
+  const [deletingDepartment, setDeletingDepartment] =
+    useState<Department | null>(null);
   const [assigningHOD, setAssigningHOD] = useState<Department | null>(null);
 
   // Get enhanced stats for each department (optimized with parallel queries)
   const { data: departmentStats } = useQuery({
-    queryKey: ["department-stats-all", departments?.map(d => d.id)],
+    queryKey: ["department-stats-all", departments?.map((d) => d.id)],
     queryFn: async () => {
       if (!departments || departments.length === 0) return {};
 
-      const departmentIds = departments.map(d => d.id);
+      const departmentIds = departments.map((d) => d.id);
 
       // Parallel queries instead of sequential
       const [staffResults, coursesResults] = await Promise.all([
@@ -57,20 +68,23 @@ export function DepartmentsTab() {
         supabase
           .from("courses")
           .select("department_id")
-          .in("department_id", departmentIds)
+          .in("department_id", departmentIds),
       ]);
 
       // Count by department
-      const stats: Record<string, { staffCount: number; coursesCount: number }> = {};
+      const stats: Record<
+        string,
+        { staffCount: number; coursesCount: number }
+      > = {};
 
       // Initialize all departments with zero counts
-      departments.forEach(dept => {
+      departments.forEach((dept) => {
         stats[dept.id] = { staffCount: 0, coursesCount: 0 };
       });
 
       // Count staff per department
       if (staffResults.data) {
-        staffResults.data.forEach(item => {
+        staffResults.data.forEach((item) => {
           if (stats[item.department_id]) {
             stats[item.department_id].staffCount++;
           }
@@ -115,7 +129,10 @@ export function DepartmentsTab() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("departments").delete().eq("id", id);
+      const { error } = await supabase
+        .from("departments")
+        .delete()
+        .eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -151,7 +168,8 @@ export function DepartmentsTab() {
               className="border-warning text-warning hover:bg-warning/10"
             >
               <AlertTriangle className="h-4 w-4 mr-2" />
-              Fix {orphanedHODsCount} Orphaned HOD{orphanedHODsCount > 1 ? 's' : ''}
+              Fix {orphanedHODsCount} Orphaned HOD
+              {orphanedHODsCount > 1 ? "s" : ""}
             </Button>
           )}
           <Button onClick={() => setShowCreateDialog(true)}>
@@ -186,7 +204,10 @@ export function DepartmentsTab() {
           </TableHeader>
           <TableBody>
             {departments.map((dept) => {
-              const stats = departmentStats?.[dept.id] || { staffCount: 0, coursesCount: 0 };
+              const stats = departmentStats?.[dept.id] || {
+                staffCount: 0,
+                coursesCount: 0,
+              };
 
               return (
                 <TableRow key={dept.id}>
@@ -195,12 +216,10 @@ export function DepartmentsTab() {
                     <Badge variant="outline">{dept.code}</Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="secondary">
-                      Academic
-                    </Badge>
+                    <Badge variant="secondary">Academic</Badge>
                   </TableCell>
                   <TableCell>
-                    {dept.hod_id ? (
+                    {dept.head_id ? (
                       <span className="text-sm text-muted-foreground flex items-center gap-1">
                         <Users className="h-3 w-3" />
                         Assigned
@@ -285,7 +304,15 @@ export function DepartmentsTab() {
       <AssignHODDialog
         open={!!assigningHOD}
         onOpenChange={(open) => !open && setAssigningHOD(null)}
-        department={assigningHOD ? { id: assigningHOD.id, name: assigningHOD.name, hod_id: assigningHOD.hod_id } : null}
+        department={
+          assigningHOD
+            ? {
+                id: assigningHOD.id,
+                name: assigningHOD.name,
+                head_id: assigningHOD.head_id,
+              }
+            : null
+        }
       />
 
       <AlertDialog
@@ -296,14 +323,18 @@ export function DepartmentsTab() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Department?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete the department "{deletingDepartment?.name}".
-              This may affect related courses and assignments.
+              This will permanently delete the department "
+              {deletingDepartment?.name}". This may affect related courses and
+              assignments.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => deletingDepartment && deleteMutation.mutate(deletingDepartment.id)}
+              onClick={() =>
+                deletingDepartment &&
+                deleteMutation.mutate(deletingDepartment.id)
+              }
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Delete

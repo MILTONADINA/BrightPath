@@ -117,7 +117,10 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
   }
 
   // Check if profile setup is complete
-  if (!profile?.tenant_id || !profile?.school_id) {
+  // For Group Owners, school_id can be null (they manage the group, not a single school)
+  // So we only require tenant_id to be set. If onboarding was marked complete, allow access.
+  if (!profile?.tenant_id) {
+    // No tenant_id means incomplete setup
     // If we're on any onboarding route, always show the Setup Wizard
     if (location.pathname.startsWith("/onboarding")) {
       return <SetupWizard />;

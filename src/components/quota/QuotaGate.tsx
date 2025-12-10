@@ -5,7 +5,13 @@
  */
 
 import { useState, ReactNode } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, TrendingUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -57,11 +63,20 @@ export function QuotaGate({
   };
 
   // Wrap children to intercept actions when at limit
-  const wrappedChildren = isAtLimit && showDialog ? (
-    <div onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleAction(); }}>
-      {children}
-    </div>
-  ) : children;
+  const wrappedChildren =
+    isAtLimit && showDialog ? (
+      <div
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          handleAction();
+        }}
+      >
+        {children}
+      </div>
+    ) : (
+      children
+    );
 
   if (!isAtLimit) {
     return <>{wrappedChildren}</>;
@@ -89,14 +104,17 @@ export function QuotaGate({
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            You've reached your plan's {featureName} limit ({currentUsage}/{limit}{unit}).
-            To add more, please upgrade to a higher plan or contact us for a custom quote.
+            You've reached your plan's {featureName} limit ({currentUsage}/
+            {limit}
+            {unit}). To add more, please upgrade to a higher plan or contact us
+            for a custom quote.
           </p>
 
           {resetDate && (
             <p className="text-sm text-muted-foreground">
-              Your quota will reset on {new Date(resetDate).toLocaleDateString()}.
-              Alternatively, you can archive inactive items to free up slots.
+              Your quota will reset on{" "}
+              {new Date(resetDate).toLocaleDateString()}. Alternatively, you can
+              archive inactive items to free up slots.
             </p>
           )}
 
@@ -106,9 +124,16 @@ export function QuotaGate({
                 try {
                   navigate("/settings/billing");
                 } catch (error) {
-                  import("@/lib/production-logger").then(({ prodConsole }) => {
-                    prodConsole.error('[QuotaGate] Navigation error:', error);
-                  }).catch(() => {});
+                  import("@/lib/production-logger")
+                    .then(({ prodConsole }) => {
+                      prodConsole.error("[QuotaGate] Navigation error:", error);
+                    })
+                    .catch(() =>
+                      console.error(
+                        "[QuotaGate] Logger import failed, error:",
+                        error
+                      )
+                    );
                 }
               }}
               className="flex-1"
@@ -122,9 +147,16 @@ export function QuotaGate({
                 try {
                   navigate("/support");
                 } catch (error) {
-                  import("@/lib/production-logger").then(({ prodConsole }) => {
-                    prodConsole.error('[QuotaGate] Navigation error:', error);
-                  }).catch(() => {});
+                  import("@/lib/production-logger")
+                    .then(({ prodConsole }) => {
+                      prodConsole.error("[QuotaGate] Navigation error:", error);
+                    })
+                    .catch(() =>
+                      console.error(
+                        "[QuotaGate] Logger import failed, error:",
+                        error
+                      )
+                    );
                 }
               }}
             >
@@ -149,4 +181,3 @@ export function QuotaGate({
     </>
   );
 }
-

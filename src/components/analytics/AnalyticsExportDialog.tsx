@@ -1,9 +1,22 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Loader2, FileSpreadsheet, FileText, File } from "lucide-react";
 import { useExport } from "@/hooks/useExport";
 import { toast } from "sonner";
@@ -26,7 +39,9 @@ export function AnalyticsExportDialog({
   onOpenChange,
   analyticsData,
 }: AnalyticsExportDialogProps) {
-  const [format, setFormat] = useState<"csv" | "excel" | "pdf" | "json">("excel");
+  const [format, setFormat] = useState<"csv" | "excel" | "pdf" | "json">(
+    "excel"
+  );
   const [isExporting, setIsExporting] = useState(false);
   const { exportToCSV, exportToJSON } = useExport();
 
@@ -47,7 +62,10 @@ export function AnalyticsExportDialog({
   ] as const;
 
   const handleToggleSection = (key: string) => {
-    setSelectedSections(prev => ({ ...prev, [key]: !prev[key as keyof typeof prev] }));
+    setSelectedSections((prev) => ({
+      ...prev,
+      [key]: !prev[key as keyof typeof prev],
+    }));
   };
 
   const handleExport = async () => {
@@ -71,20 +89,37 @@ export function AnalyticsExportDialog({
         return acc;
       }, {} as Record<string, Record<string, unknown>[]>);
 
-      const timestamp = new Date().toISOString().split('T')[0];
+      const timestamp = new Date().toISOString().split("T")[0];
       const filename = `analytics_report_${timestamp}`;
 
       if (format === "excel") {
-        // Create multi-sheet Excel workbook
-        const XLSX = await import("xlsx");
-        const wb = XLSX.utils.book_new();
+        // Create multi-sheet Excel workbook using ExcelJS
+        const ExcelJS = await import("exceljs");
+        const workbook = new ExcelJS.Workbook();
 
         Object.entries(dataToExport).forEach(([sheetName, data]) => {
-          const ws = XLSX.utils.json_to_sheet(data);
-          XLSX.utils.book_append_sheet(wb, ws, sheetName);
+          const worksheet = workbook.addWorksheet(sheetName);
+          if (data.length > 0) {
+            // Add headers
+            const headers = Object.keys(data[0]);
+            worksheet.addRow(headers);
+            // Add data rows
+            data.forEach((row) => {
+              worksheet.addRow(headers.map((h) => row[h]));
+            });
+          }
         });
 
-        XLSX.writeFile(wb, `${filename}.xlsx`);
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${filename}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(url);
         toast.success("Excel report exported successfully");
       } else if (format === "csv") {
         // Export first selected section as CSV
@@ -93,8 +128,8 @@ export function AnalyticsExportDialog({
           exportToCSV(firstSection, filename);
         }
         // Export combined selected sections as JSON
-        const combinedData = Object.entries(dataToExport).flatMap(([section, rows]) =>
-          rows.map((r) => ({ section, ...r }))
+        const combinedData = Object.entries(dataToExport).flatMap(
+          ([section, rows]) => rows.map((r) => ({ section, ...r }))
         );
         exportToJSON(combinedData, filename);
         // Trigger print dialog for PDF
@@ -115,90 +150,97 @@ export function AnalyticsExportDialog({
   return (
     <FeatureGate featureKey="custom_reports">
       <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle>Export Analytics Report</DialogTitle>
-          <DialogDescription>
-            Select the sections you want to include in your report
-          </DialogDescription>
-        </DialogHeader>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Export Analytics Report</DialogTitle>
+            <DialogDescription>
+              Select the sections you want to include in your report
+            </DialogDescription>
+          </DialogHeader>
 
-        <div className="space-y-6 py-4">
-          <div className="space-y-2">
-            <Label>Export Format</Label>
-            <Select value={format} onValueChange={(value) => setFormat(value as "csv" | "excel" | "json" | "pdf")}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="excel">
-                  <div className="flex items-center gap-2">
-                    <FileSpreadsheet className="h-4 w-4" />
-                    Excel (.xlsx) - Multi-sheet
-                  </div>
-                </SelectItem>
-                <SelectItem value="csv">
-                  <div className="flex items-center gap-2">
-                    <FileSpreadsheet className="h-4 w-4" />
-                    CSV (.csv) - Single sheet
-                  </div>
-                </SelectItem>
-                <SelectItem value="json">
-                  <div className="flex items-center gap-2">
-                    <File className="h-4 w-4" />
-                    JSON (.json)
-                  </div>
-                </SelectItem>
-                <SelectItem value="pdf">
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4" />
-                    PDF (Print)
-                  </div>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-3">
-            <Label>Select Sections</Label>
+          <div className="space-y-6 py-4">
             <div className="space-y-2">
-              {sections.map(({ key, label, icon }) => (
-                <div key={key} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={key}
-                    checked={selectedSections[key as keyof typeof selectedSections]}
-                    onCheckedChange={() => handleToggleSection(key)}
-                  />
-                  <Label
-                    htmlFor={key}
-                    className="text-sm font-normal cursor-pointer flex items-center gap-2"
-                  >
-                    <span>{icon}</span>
-                    {label}
-                  </Label>
-                </div>
-              ))}
+              <Label>Export Format</Label>
+              <Select
+                value={format}
+                onValueChange={(value) =>
+                  setFormat(value as "csv" | "excel" | "json" | "pdf")
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="excel">
+                    <div className="flex items-center gap-2">
+                      <FileSpreadsheet className="h-4 w-4" />
+                      Excel (.xlsx) - Multi-sheet
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="csv">
+                    <div className="flex items-center gap-2">
+                      <FileSpreadsheet className="h-4 w-4" />
+                      CSV (.csv) - Single sheet
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="json">
+                    <div className="flex items-center gap-2">
+                      <File className="h-4 w-4" />
+                      JSON (.json)
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="pdf">
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-4 w-4" />
+                      PDF (Print)
+                    </div>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-3">
+              <Label>Select Sections</Label>
+              <div className="space-y-2">
+                {sections.map(({ key, label, icon }) => (
+                  <div key={key} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={key}
+                      checked={
+                        selectedSections[key as keyof typeof selectedSections]
+                      }
+                      onCheckedChange={() => handleToggleSection(key)}
+                    />
+                    <Label
+                      htmlFor={key}
+                      className="text-sm font-normal cursor-pointer flex items-center gap-2"
+                    >
+                      <span>{icon}</span>
+                      {label}
+                    </Label>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button onClick={handleExport} disabled={isExporting}>
-            {isExporting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Exporting...
-              </>
-            ) : (
-              "Export Report"
-            )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleExport} disabled={isExporting}>
+              {isExporting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Exporting...
+                </>
+              ) : (
+                "Export Report"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </FeatureGate>
   );
 }

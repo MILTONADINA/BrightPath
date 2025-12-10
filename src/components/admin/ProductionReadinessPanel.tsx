@@ -1,14 +1,30 @@
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { validator, ValidationResult } from "@/lib/productionValidation";
-import { Loader2, CheckCircle2, AlertTriangle, XCircle, Play, Download, Settings, Rocket } from "lucide-react";
+import {
+  Loader2,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  Play,
+  Download,
+  Settings,
+  Rocket,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { DeploymentReadinessPanel } from "./DeploymentReadinessPanel";
 import { getErrorMessage } from "@/lib/error-utils";
+import { downloadBlob } from "@/lib/utils/download";
 
 export function ProductionReadinessPanel() {
   return (
@@ -46,23 +62,26 @@ function QuickValidationPanel() {
       const validationResults = await validator.runAllChecks();
       setResults(validationResults);
 
-      const failed = validationResults.filter(r => r.status === 'fail').length;
+      const failed = validationResults.filter(
+        (r) => r.status === "fail"
+      ).length;
 
       toast({
         title: failed === 0 ? "Validation Complete" : "Issues Found",
-        description: failed === 0
-          ? "System is ready for production"
-          : `${failed} critical issues need attention`,
-        variant: failed === 0 ? "default" : "destructive"
+        description:
+          failed === 0
+            ? "System is ready for production"
+            : `${failed} critical issues need attention`,
+        variant: failed === 0 ? "default" : "destructive",
       });
     } catch (error: unknown) {
-      import('@/lib/production-logger').then(({ prodConsole }) => {
-        prodConsole.error('Validation failed:', error);
+      import("@/lib/production-logger").then(({ prodConsole }) => {
+        prodConsole.error("Validation failed:", error);
       });
       toast({
         title: "Validation Failed",
         description: getErrorMessage(error),
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setIsRunning(false);
@@ -71,31 +90,29 @@ function QuickValidationPanel() {
 
   const downloadReport = () => {
     const report = validator.generateReport();
-    const blob = new Blob([report], { type: 'text/markdown' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `production-readiness-${new Date().toISOString().split('T')[0]}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const blob = new Blob([report], { type: "text/markdown" });
+    downloadBlob(
+      blob,
+      `production-readiness-${new Date().toISOString().split("T")[0]}.md`
+    );
   };
 
-  const getStatusIcon = (status: ValidationResult['status']) => {
+  const getStatusIcon = (status: ValidationResult["status"]) => {
     switch (status) {
-      case 'pass':
+      case "pass":
         return <CheckCircle2 className="h-5 w-5 text-green-600" />;
-      case 'warning':
+      case "warning":
         return <AlertTriangle className="h-5 w-5 text-yellow-600" />;
-      case 'fail':
+      case "fail":
         return <XCircle className="h-5 w-5 text-red-600" />;
     }
   };
 
-  const getStatusBadge = (status: ValidationResult['status']) => {
+  const getStatusBadge = (status: ValidationResult["status"]) => {
     const variants: Record<string, "default" | "secondary" | "destructive"> = {
       pass: "default",
       warning: "secondary",
-      fail: "destructive"
+      fail: "destructive",
     };
 
     return (
@@ -105,16 +122,17 @@ function QuickValidationPanel() {
     );
   };
 
-  const passed = results.filter(r => r.status === 'pass').length;
-  const warnings = results.filter(r => r.status === 'warning').length;
-  const failed = results.filter(r => r.status === 'fail').length;
+  const passed = results.filter((r) => r.status === "pass").length;
+  const warnings = results.filter((r) => r.status === "warning").length;
+  const failed = results.filter((r) => r.status === "fail").length;
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Production Readiness Validation</CardTitle>
         <CardDescription>
-          Run comprehensive checks to ensure system is ready for production deployment
+          Run comprehensive checks to ensure system is ready for production
+          deployment
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -138,10 +156,7 @@ function QuickValidationPanel() {
           </Button>
 
           {results.length > 0 && (
-            <Button
-              onClick={downloadReport}
-              variant="outline"
-            >
+            <Button onClick={downloadReport} variant="outline">
               <Download className="mr-2 h-4 w-4" />
               Download Report
             </Button>
@@ -154,7 +169,12 @@ function QuickValidationPanel() {
               <AlertDescription>
                 <div className="flex items-center justify-between">
                   <span className="font-semibold">
-                    Overall Status: {failed === 0 ? (warnings === 0 ? '✅ READY' : '⚠️ READY WITH WARNINGS') : '❌ NOT READY'}
+                    Overall Status:{" "}
+                    {failed === 0
+                      ? warnings === 0
+                        ? "✅ READY"
+                        : "⚠️ READY WITH WARNINGS"
+                      : "❌ NOT READY"}
                   </span>
                   <div className="flex gap-4 text-sm">
                     <span className="text-green-600">✅ {passed}</span>
@@ -172,7 +192,9 @@ function QuickValidationPanel() {
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-2">
                         {getStatusIcon(result.status)}
-                        <CardTitle className="text-base">{result.category}</CardTitle>
+                        <CardTitle className="text-base">
+                          {result.category}
+                        </CardTitle>
                         {getStatusBadge(result.status)}
                       </div>
                     </div>
@@ -187,13 +209,17 @@ function QuickValidationPanel() {
                           View details
                         </summary>
                         <pre className="mt-2 p-2 bg-muted rounded overflow-x-auto">
-                          {(() => {
-                            try {
-                              return typeof result.details === 'string' ? result.details : JSON.stringify(result.details, null, 2);
-                            } catch {
-                              return 'Details unavailable';
-                            }
-                          })() as string}
+                          {
+                            (() => {
+                              try {
+                                return typeof result.details === "string"
+                                  ? result.details
+                                  : JSON.stringify(result.details, null, 2);
+                              } catch {
+                                return "Details unavailable";
+                              }
+                            })() as string
+                          }
                         </pre>
                       </details>
                     )}
@@ -207,7 +233,8 @@ function QuickValidationPanel() {
         {results.length === 0 && !isRunning && (
           <Alert>
             <AlertDescription>
-              Click "Run Validation" to check production readiness. This will verify:
+              Click "Run Validation" to check production readiness. This will
+              verify:
               <ul className="list-disc list-inside mt-2 space-y-1">
                 <li>Database connectivity</li>
                 <li>RLS policies</li>

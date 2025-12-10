@@ -4,16 +4,34 @@
  */
 
 import React, { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
-import { Mail, AlertTriangle, Bell, Newspaper, AlertCircle } from "lucide-react";
+import {
+  Mail,
+  AlertTriangle,
+  Bell,
+  Newspaper,
+  AlertCircle,
+} from "lucide-react";
 
 export function CommunicationTemplateForm() {
   const { createTemplate, isCreating } = useCommunicationTemplates();
@@ -30,8 +48,6 @@ export function CommunicationTemplateForm() {
     e.preventDefault();
     createTemplate({
       ...formData,
-      organization_id: null,
-      tenant_id: null,
       variables: {},
       is_active: true,
     });
@@ -41,7 +57,7 @@ export function CommunicationTemplateForm() {
     setFormData({
       ...formData,
       default_channels: formData.default_channels.includes(channel)
-        ? formData.default_channels.filter(c => c !== channel)
+        ? formData.default_channels.filter((c) => c !== channel)
         : [...formData.default_channels, channel],
     });
   };
@@ -73,7 +89,9 @@ export function CommunicationTemplateForm() {
             <Input
               id="template_name"
               value={formData.template_name}
-              onChange={(e) => setFormData({ ...formData, template_name: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, template_name: e.target.value })
+              }
               placeholder="End of Term Announcement"
               required
             />
@@ -83,7 +101,12 @@ export function CommunicationTemplateForm() {
             <Label htmlFor="template_type">Template Type</Label>
             <Select
               value={formData.template_type}
-              onValueChange={(value) => setFormData({ ...formData, template_type: value as "announcement" })}
+              onValueChange={(value) =>
+                setFormData({
+                  ...formData,
+                  template_type: value as "announcement",
+                })
+              }
             >
               <SelectTrigger>
                 <SelectValue />
@@ -91,31 +114,31 @@ export function CommunicationTemplateForm() {
               <SelectContent>
                 <SelectItem value="announcement">
                   <div className="flex items-center gap-2">
-                    {getTypeIcon('announcement')}
+                    {getTypeIcon("announcement")}
                     <span>Announcement</span>
                   </div>
                 </SelectItem>
                 <SelectItem value="alert">
                   <div className="flex items-center gap-2">
-                    {getTypeIcon('alert')}
+                    {getTypeIcon("alert")}
                     <span>Alert</span>
                   </div>
                 </SelectItem>
                 <SelectItem value="reminder">
                   <div className="flex items-center gap-2">
-                    {getTypeIcon('reminder')}
+                    {getTypeIcon("reminder")}
                     <span>Reminder</span>
                   </div>
                 </SelectItem>
                 <SelectItem value="newsletter">
                   <div className="flex items-center gap-2">
-                    {getTypeIcon('newsletter')}
+                    {getTypeIcon("newsletter")}
                     <span>Newsletter</span>
                   </div>
                 </SelectItem>
                 <SelectItem value="emergency">
                   <div className="flex items-center gap-2">
-                    {getTypeIcon('emergency')}
+                    {getTypeIcon("emergency")}
                     <span>Emergency</span>
                   </div>
                 </SelectItem>
@@ -128,7 +151,9 @@ export function CommunicationTemplateForm() {
             <Input
               id="subject_template"
               value={formData.subject_template}
-              onChange={(e) => setFormData({ ...formData, subject_template: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, subject_template: e.target.value })
+              }
               placeholder="Important: {{topic}}"
               required
             />
@@ -142,7 +167,9 @@ export function CommunicationTemplateForm() {
             <Textarea
               id="body_template"
               value={formData.body_template}
-              onChange={(e) => setFormData({ ...formData, body_template: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, body_template: e.target.value })
+              }
               placeholder="Dear {{recipient}},&#10;&#10;{{message_content}}&#10;&#10;Best regards,&#10;{{sender_name}}"
               rows={6}
               required
@@ -152,14 +179,18 @@ export function CommunicationTemplateForm() {
           <div className="space-y-2">
             <Label>Default Channels</Label>
             <div className="flex flex-wrap gap-2">
-              {['email', 'sms', 'in_app', 'push'].map((channel) => (
+              {["email", "sms", "in_app", "push"].map((channel) => (
                 <Badge
                   key={channel}
-                  variant={formData.default_channels.includes(channel) ? "default" : "outline"}
+                  variant={
+                    formData.default_channels.includes(channel)
+                      ? "default"
+                      : "outline"
+                  }
                   className="cursor-pointer"
                   onClick={() => toggleChannel(channel)}
                 >
-                  {channel.toUpperCase().replace('_', ' ')}
+                  {channel.toUpperCase().replace("_", " ")}
                 </Badge>
               ))}
             </div>
@@ -169,7 +200,9 @@ export function CommunicationTemplateForm() {
             <Switch
               id="requires_approval"
               checked={formData.requires_approval}
-              onCheckedChange={(checked) => setFormData({ ...formData, requires_approval: checked })}
+              onCheckedChange={(checked) =>
+                setFormData({ ...formData, requires_approval: checked })
+              }
             />
             <Label htmlFor="requires_approval">
               Require approval before sending

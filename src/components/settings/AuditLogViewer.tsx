@@ -2,17 +2,34 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { format } from "date-fns";
 import { CalendarIcon, Download, Search } from "lucide-react";
 import { DateRange } from "react-day-picker";
 import { getConfig } from "@/lib/config";
+import { downloadBlob } from "@/lib/utils/download";
 
 export function AuditLogViewer() {
   const { profile } = useAuth();
@@ -22,12 +39,20 @@ export function AuditLogViewer() {
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
 
   const { data: logs, isLoading } = useQuery({
-    queryKey: ["audit-logs", profile?.tenant_id, searchTerm, entityType, actionFilter, dateRange],
+    queryKey: [
+      "audit-logs",
+      profile?.tenant_id,
+      searchTerm,
+      entityType,
+      actionFilter,
+      dateRange,
+    ],
     queryFn: async () => {
       const config = getConfig();
       let query = supabase
         .from("activities")
-        .select(`
+        .select(
+          `
           id,
           tenant_id,
           user_id,
@@ -36,8 +61,9 @@ export function AuditLogViewer() {
           action,
           metadata,
           created_at
-        `)
-        .eq("tenant_id", profile?.tenant_id || '')
+        `
+        )
+        .eq("tenant_id", profile?.tenant_id || "")
         .order("created_at", { ascending: false });
 
       if (entityType !== "all") {
@@ -89,7 +115,14 @@ export function AuditLogViewer() {
     if (!filteredLogs) return;
 
     const csv = [
-      ["Timestamp", "User ID", "Action", "Entity Type", "Entity ID", "Metadata"],
+      [
+        "Timestamp",
+        "User ID",
+        "Action",
+        "Entity Type",
+        "Entity ID",
+        "Metadata",
+      ],
       ...filteredLogs.map((log) => [
         format(new Date(log.created_at), "PPpp"),
         log.user_id || "System",
@@ -103,11 +136,7 @@ export function AuditLogViewer() {
       .join("\n");
 
     const blob = new Blob([csv], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `audit-logs-${format(new Date(), "yyyy-MM-dd")}.csv`;
-    a.click();
+    downloadBlob(blob, `audit-logs-${format(new Date(), "yyyy-MM-dd")}.csv`);
   };
 
   const getActionColor = (action: string) => {
@@ -175,7 +204,10 @@ export function AuditLogViewer() {
 
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="justify-start text-left font-normal">
+              <Button
+                variant="outline"
+                className="justify-start text-left font-normal"
+              >
                 <CalendarIcon className="mr-2 h-4 w-4" />
                 {dateRange?.from ? (
                   dateRange.to ? (
@@ -217,7 +249,9 @@ export function AuditLogViewer() {
         {/* Log Entries */}
         <div className="space-y-2 max-h-[600px] overflow-y-auto">
           {isLoading ? (
-            <div className="text-center py-8 text-muted-foreground">Loading logs...</div>
+            <div className="text-center py-8 text-muted-foreground">
+              Loading logs...
+            </div>
           ) : filteredLogs && filteredLogs.length > 0 ? (
             filteredLogs.map((log) => (
               <div
@@ -226,22 +260,26 @@ export function AuditLogViewer() {
               >
                 <div className="flex-1 space-y-1">
                   <div className="flex items-center gap-2">
-                    <Badge variant={getActionColor(log.action)}>{log.action}</Badge>
-                    <span className="text-sm font-medium">{log.entity_type}</span>
+                    <Badge variant={getActionColor(log.action)}>
+                      {log.action}
+                    </Badge>
+                    <span className="text-sm font-medium">
+                      {log.entity_type}
+                    </span>
                   </div>
                   <p className="text-sm text-muted-foreground">
                     User: {log.user_id || "System"} •{" "}
                     {format(new Date(log.created_at), "PPpp")}
                   </p>
-                   {log.metadata !== undefined && log.metadata !== null && (
-                     <details className="text-xs text-muted-foreground">
-                       <summary className="cursor-pointer hover:text-foreground">
-                         View metadata
-                       </summary>
-                       <pre className="mt-2 p-2 bg-muted rounded text-xs overflow-x-auto">
-                         {String(JSON.stringify(log.metadata, null, 2))}
-                       </pre>
-                     </details>
+                  {log.metadata !== undefined && log.metadata !== null && (
+                    <details className="text-xs text-muted-foreground">
+                      <summary className="cursor-pointer hover:text-foreground">
+                        View metadata
+                      </summary>
+                      <pre className="mt-2 p-2 bg-muted rounded text-xs overflow-x-auto">
+                        {String(JSON.stringify(log.metadata, null, 2))}
+                      </pre>
+                    </details>
                   )}
                 </div>
               </div>

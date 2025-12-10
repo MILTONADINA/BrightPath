@@ -7,12 +7,31 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -31,7 +50,7 @@ import {
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import * as XLSX from "xlsx";
+import { createWorkbook, downloadWorkbook } from "@/lib/excel-utils";
 import { prodConsole } from "@/lib/production-logger";
 
 interface SchoolComparison {
@@ -137,9 +156,18 @@ export default function NetworkAnalytics() {
             .gte("created_at", dateRange.start)
             .lte("created_at", dateRange.end);
 
-          const totalRevenue = invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0;
-          const totalInvoiced = invoices?.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0) || 0;
-          const collectionRate = totalInvoiced > 0 ? (totalRevenue / totalInvoiced) * 100 : 0;
+          const totalRevenue =
+            invoices?.reduce(
+              (sum, inv) => sum + Number(inv.paid_amount || 0),
+              0
+            ) || 0;
+          const totalInvoiced =
+            invoices?.reduce(
+              (sum, inv) => sum + Number(inv.total_amount || 0),
+              0
+            ) || 0;
+          const collectionRate =
+            totalInvoiced > 0 ? (totalRevenue / totalInvoiced) * 100 : 0;
 
           // Get attendance rate
           const { data: attendanceRecords } = await supabase
@@ -150,8 +178,11 @@ export default function NetworkAnalytics() {
             .lte("created_at", dateRange.end);
 
           const totalRecords = attendanceRecords?.length || 0;
-          const presentRecords = attendanceRecords?.filter((r) => r.status === "present").length || 0;
-          const attendanceRate = totalRecords > 0 ? (presentRecords / totalRecords) * 100 : 0;
+          const presentRecords =
+            attendanceRecords?.filter((r) => r.status === "present").length ||
+            0;
+          const attendanceRate =
+            totalRecords > 0 ? (presentRecords / totalRecords) * 100 : 0;
 
           // Get average GPA
           const { data: grades } = await supabase
@@ -165,7 +196,10 @@ export default function NetworkAnalytics() {
             grades && grades.length > 0
               ? grades.reduce((sum, g) => {
                   const score = Number(g.score) || 0;
-                  const total = Number((g.assessments as { total_marks: number })?.total_marks) || 100;
+                  const total =
+                    Number(
+                      (g.assessments as { total_marks: number })?.total_marks
+                    ) || 100;
                   return sum + (score / total) * 4; // Convert to 4.0 scale
                 }, 0) / grades.length
               : 0;
@@ -195,7 +229,9 @@ export default function NetworkAnalytics() {
             collection_rate: Math.round(collectionRate),
             attendance_rate: Math.round(attendanceRate),
             avg_gpa: Math.round(avgGpa * 100) / 100,
-            active_plan: (subscription?.plan_catalog as { tier_name?: string } | null)?.tier_name || "Free",
+            active_plan:
+              (subscription?.plan_catalog as { tier_name?: string } | null)
+                ?.tier_name || "Free",
           };
         })
       );
@@ -246,9 +282,16 @@ export default function NetworkAnalytics() {
         .gte("created_at", dateRange.start)
         .lte("created_at", dateRange.end);
 
-      const totalRevenue = invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0;
-      const totalInvoiced = invoices?.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0) || 0;
-      const avgCollectionRate = totalInvoiced > 0 ? (totalRevenue / totalInvoiced) * 100 : 0;
+      const totalRevenue =
+        invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) ||
+        0;
+      const totalInvoiced =
+        invoices?.reduce(
+          (sum, inv) => sum + Number(inv.total_amount || 0),
+          0
+        ) || 0;
+      const avgCollectionRate =
+        totalInvoiced > 0 ? (totalRevenue / totalInvoiced) * 100 : 0;
 
       // Get attendance data
       const { data: attendanceRecords } = await supabase
@@ -259,8 +302,10 @@ export default function NetworkAnalytics() {
         .lte("created_at", dateRange.end);
 
       const totalRecords = attendanceRecords?.length || 0;
-      const presentRecords = attendanceRecords?.filter((r) => r.status === "present").length || 0;
-      const avgAttendanceRate = totalRecords > 0 ? (presentRecords / totalRecords) * 100 : 0;
+      const presentRecords =
+        attendanceRecords?.filter((r) => r.status === "present").length || 0;
+      const avgAttendanceRate =
+        totalRecords > 0 ? (presentRecords / totalRecords) * 100 : 0;
 
       // Get GPA data
       const { data: grades } = await supabase
@@ -274,7 +319,10 @@ export default function NetworkAnalytics() {
         grades && grades.length > 0
           ? grades.reduce((sum, g) => {
               const score = Number(g.score) || 0;
-              const total = Number((g.assessments as { total_marks: number })?.total_marks) || 100;
+              const total =
+                Number(
+                  (g.assessments as { total_marks: number })?.total_marks
+                ) || 100;
               return sum + (score / total) * 4;
             }, 0) / grades.length
           : 0;
@@ -315,7 +363,11 @@ export default function NetworkAnalytics() {
           .gte("paid_at", monthStart.toISOString())
           .lte("paid_at", monthEnd.toISOString());
 
-        const monthRevenue = monthInvoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0;
+        const monthRevenue =
+          monthInvoices?.reduce(
+            (sum, inv) => sum + Number(inv.paid_amount || 0),
+            0
+          ) || 0;
         revenueTrend.push({
           month: format(monthStart, "MMM yyyy"),
           amount: monthRevenue,
@@ -349,10 +401,7 @@ export default function NetworkAnalytics() {
         .from("materials")
         .select("id, title, created_by, school_id, created_at")
         .eq("is_shared", true)
-        .in(
-          "school_id",
-          schools?.map((s) => s.id) || []
-        );
+        .in("school_id", schools?.map((s) => s.id) || []);
 
       return (sharedMaterials || []).map((material) => ({
         resource_type: "Material",
@@ -365,14 +414,14 @@ export default function NetworkAnalytics() {
     enabled: !!organizationId && !!schools && schools.length > 0,
   });
 
-  const handleExport = (type: "comparison" | "report") => {
+  const handleExport = async (type: "comparison" | "report") => {
     try {
       if (type === "comparison" && schoolComparison) {
         // Export inter-school comparison
         const comparisonData = schoolComparison.map((school) => ({
           "School Name": school.school_name,
-          "Students": school.student_count,
-          "Staff": school.staff_count,
+          Students: school.student_count,
+          Staff: school.staff_count,
           "Total Revenue": formatCurrency(school.total_revenue),
           "Collection Rate (%)": school.collection_rate.toFixed(1),
           "Attendance Rate (%)": school.attendance_rate.toFixed(1),
@@ -380,61 +429,136 @@ export default function NetworkAnalytics() {
           "Active Plan": school.active_plan || "N/A",
         }));
 
-        const workbook = XLSX.utils.book_new();
-        const worksheet = XLSX.utils.json_to_sheet(comparisonData);
-        XLSX.utils.book_append_sheet(workbook, worksheet, "School Comparison");
+        const workbook = createWorkbook();
+        const worksheet = workbook.addWorksheet("School Comparison");
+        if (comparisonData.length > 0) {
+          worksheet.columns = Object.keys(comparisonData[0]).map((key) => ({
+            header: key,
+            key,
+          }));
+          comparisonData.forEach((row) => worksheet.addRow(row));
+        }
 
         // Add summary sheet
         const summaryData = [
-          { Metric: "Total Schools", Value: schoolComparison.length },
-          { Metric: "Total Students", Value: schoolComparison.reduce((sum, s) => sum + s.student_count, 0) },
-          { Metric: "Total Staff", Value: schoolComparison.reduce((sum, s) => sum + s.staff_count, 0) },
-          { Metric: "Total Revenue", Value: formatCurrency(schoolComparison.reduce((sum, s) => sum + s.total_revenue, 0)) },
-          { Metric: "Average Collection Rate", Value: `${(schoolComparison.reduce((sum, s) => sum + s.collection_rate, 0) / schoolComparison.length).toFixed(1)}%` },
-          { Metric: "Average Attendance Rate", Value: `${(schoolComparison.reduce((sum, s) => sum + s.attendance_rate, 0) / schoolComparison.length).toFixed(1)}%` },
-          { Metric: "Average GPA", Value: (schoolComparison.reduce((sum, s) => sum + s.avg_gpa, 0) / schoolComparison.length).toFixed(2) },
+          { Metric: "Total Schools", Value: String(schoolComparison.length) },
+          {
+            Metric: "Total Students",
+            Value: String(
+              schoolComparison.reduce((sum, s) => sum + s.student_count, 0)
+            ),
+          },
+          {
+            Metric: "Total Staff",
+            Value: String(
+              schoolComparison.reduce((sum, s) => sum + s.staff_count, 0)
+            ),
+          },
+          {
+            Metric: "Total Revenue",
+            Value: formatCurrency(
+              schoolComparison.reduce((sum, s) => sum + s.total_revenue, 0)
+            ),
+          },
+          {
+            Metric: "Average Collection Rate",
+            Value: `${(
+              schoolComparison.reduce((sum, s) => sum + s.collection_rate, 0) /
+              schoolComparison.length
+            ).toFixed(1)}%`,
+          },
+          {
+            Metric: "Average Attendance Rate",
+            Value: `${(
+              schoolComparison.reduce((sum, s) => sum + s.attendance_rate, 0) /
+              schoolComparison.length
+            ).toFixed(1)}%`,
+          },
+          {
+            Metric: "Average GPA",
+            Value: (
+              schoolComparison.reduce((sum, s) => sum + s.avg_gpa, 0) /
+              schoolComparison.length
+            ).toFixed(2),
+          },
         ];
-        const summarySheet = XLSX.utils.json_to_sheet(summaryData);
-        XLSX.utils.book_append_sheet(workbook, summarySheet, "Summary");
+        const summarySheet = workbook.addWorksheet("Summary");
+        summarySheet.columns = [
+          { header: "Metric", key: "Metric" },
+          { header: "Value", key: "Value" },
+        ];
+        summaryData.forEach((row) => summarySheet.addRow(row));
 
         const timestamp = format(new Date(), "yyyy-MM-dd_HHmmss");
-        XLSX.writeFile(workbook, `network_comparison_${timestamp}.xlsx`);
+        await downloadWorkbook(workbook, `network_comparison_${timestamp}`);
         toast.success("School comparison exported successfully");
       } else if (type === "report" && aggregatedReport) {
         // Export aggregated report
-        const workbook = XLSX.utils.book_new();
+        const workbook = createWorkbook();
 
         // Summary sheet
         const summaryData = [
-          { Metric: "Total Schools", Value: aggregatedReport.total_schools },
-          { Metric: "Total Students", Value: aggregatedReport.total_students },
-          { Metric: "Total Staff", Value: aggregatedReport.total_staff },
-          { Metric: "Total Revenue", Value: formatCurrency(aggregatedReport.total_revenue) },
-          { Metric: "Average Collection Rate", Value: `${aggregatedReport.avg_collection_rate}%` },
-          { Metric: "Average Attendance Rate", Value: `${aggregatedReport.avg_attendance_rate}%` },
+          {
+            Metric: "Total Schools",
+            Value: String(aggregatedReport.total_schools),
+          },
+          {
+            Metric: "Total Students",
+            Value: String(aggregatedReport.total_students),
+          },
+          {
+            Metric: "Total Staff",
+            Value: String(aggregatedReport.total_staff),
+          },
+          {
+            Metric: "Total Revenue",
+            Value: formatCurrency(aggregatedReport.total_revenue),
+          },
+          {
+            Metric: "Average Collection Rate",
+            Value: `${aggregatedReport.avg_collection_rate}%`,
+          },
+          {
+            Metric: "Average Attendance Rate",
+            Value: `${aggregatedReport.avg_attendance_rate}%`,
+          },
           { Metric: "Average GPA", Value: aggregatedReport.avg_gpa.toFixed(2) },
         ];
-        const summarySheet = XLSX.utils.json_to_sheet(summaryData);
-        XLSX.utils.book_append_sheet(workbook, summarySheet, "Summary");
+        const summarySheet = workbook.addWorksheet("Summary");
+        summarySheet.columns = [
+          { header: "Metric", key: "Metric" },
+          { header: "Value", key: "Value" },
+        ];
+        summaryData.forEach((row) => summarySheet.addRow(row));
 
         // Enrollment trend sheet
-        const enrollmentData = aggregatedReport.enrollment_trend.map((trend) => ({
-          Month: trend.month,
-          "New Enrollments": trend.count,
-        }));
-        const enrollmentSheet = XLSX.utils.json_to_sheet(enrollmentData);
-        XLSX.utils.book_append_sheet(workbook, enrollmentSheet, "Enrollment Trend");
+        const enrollmentData = aggregatedReport.enrollment_trend.map(
+          (trend) => ({
+            Month: trend.month,
+            "New Enrollments": String(trend.count),
+          })
+        );
+        const enrollmentSheet = workbook.addWorksheet("Enrollment Trend");
+        enrollmentSheet.columns = [
+          { header: "Month", key: "Month" },
+          { header: "New Enrollments", key: "New Enrollments" },
+        ];
+        enrollmentData.forEach((row) => enrollmentSheet.addRow(row));
 
         // Revenue trend sheet
         const revenueData = aggregatedReport.revenue_trend.map((trend) => ({
           Month: trend.month,
           Revenue: formatCurrency(trend.amount),
         }));
-        const revenueSheet = XLSX.utils.json_to_sheet(revenueData);
-        XLSX.utils.book_append_sheet(workbook, revenueSheet, "Revenue Trend");
+        const revenueSheet = workbook.addWorksheet("Revenue Trend");
+        revenueSheet.columns = [
+          { header: "Month", key: "Month" },
+          { header: "Revenue", key: "Revenue" },
+        ];
+        revenueData.forEach((row) => revenueSheet.addRow(row));
 
         const timestamp = format(new Date(), "yyyy-MM-dd_HHmmss");
-        XLSX.writeFile(workbook, `network_report_${timestamp}.xlsx`);
+        await downloadWorkbook(workbook, `network_report_${timestamp}`);
         toast.success("Aggregated report exported successfully");
       } else {
         toast.error("No data available to export");
@@ -461,13 +585,17 @@ export default function NetworkAnalytics() {
             <Input
               type="date"
               value={dateRange.start}
-              onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })}
+              onChange={(e) =>
+                setDateRange({ ...dateRange, start: e.target.value })
+              }
               className="w-40"
             />
             <Input
               type="date"
               value={dateRange.end}
-              onChange={(e) => setDateRange({ ...dateRange, end: e.target.value })}
+              onChange={(e) =>
+                setDateRange({ ...dateRange, end: e.target.value })
+              }
               className="w-40"
             />
           </div>
@@ -501,7 +629,10 @@ export default function NetworkAnalytics() {
                     Compare key metrics across all schools in your network
                   </CardDescription>
                 </div>
-                <Button variant="outline" onClick={() => handleExport("comparison")}>
+                <Button
+                  variant="outline"
+                  onClick={() => handleExport("comparison")}
+                >
                   <Download className="mr-2 h-4 w-4" />
                   Export
                 </Button>
@@ -530,23 +661,41 @@ export default function NetworkAnalytics() {
                     <TableBody>
                       {schoolComparison?.map((school) => (
                         <TableRow key={school.school_id}>
-                          <TableCell className="font-medium">{school.school_name}</TableCell>
+                          <TableCell className="font-medium">
+                            {school.school_name}
+                          </TableCell>
                           <TableCell>{school.student_count}</TableCell>
                           <TableCell>{school.staff_count}</TableCell>
-                          <TableCell>{formatCurrency(school.total_revenue, "KES")}</TableCell>
                           <TableCell>
-                            <Badge variant={school.collection_rate >= 80 ? "default" : "secondary"}>
+                            {formatCurrency(school.total_revenue, "KES")}
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={
+                                school.collection_rate >= 80
+                                  ? "default"
+                                  : "secondary"
+                              }
+                            >
                               {school.collection_rate}%
                             </Badge>
                           </TableCell>
                           <TableCell>
-                            <Badge variant={school.attendance_rate >= 90 ? "default" : "secondary"}>
+                            <Badge
+                              variant={
+                                school.attendance_rate >= 90
+                                  ? "default"
+                                  : "secondary"
+                              }
+                            >
                               {school.attendance_rate}%
                             </Badge>
                           </TableCell>
                           <TableCell>{school.avg_gpa.toFixed(2)}</TableCell>
                           <TableCell>
-                            <Badge variant="outline">{school.active_plan}</Badge>
+                            <Badge variant="outline">
+                              {school.active_plan}
+                            </Badge>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -569,43 +718,60 @@ export default function NetworkAnalytics() {
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Total Schools</CardTitle>
+                    <CardTitle className="text-sm font-medium">
+                      Total Schools
+                    </CardTitle>
                     <Building2 className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{aggregatedReport?.total_schools || 0}</div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Total Students</CardTitle>
-                    <Users className="h-4 w-4 text-muted-foreground" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{aggregatedReport?.total_students || 0}</div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-                    <DollarSign className="h-4 w-4 text-muted-foreground" />
-                  </CardHeader>
-                  <CardContent>
                     <div className="text-2xl font-bold">
-                      {formatCurrency(aggregatedReport?.total_revenue || 0, "KES")}
+                      {aggregatedReport?.total_schools || 0}
                     </div>
                   </CardContent>
                 </Card>
 
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Avg Collection Rate</CardTitle>
+                    <CardTitle className="text-sm font-medium">
+                      Total Students
+                    </CardTitle>
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">
+                      {aggregatedReport?.total_students || 0}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                      Total Revenue
+                    </CardTitle>
+                    <DollarSign className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">
+                      {formatCurrency(
+                        aggregatedReport?.total_revenue || 0,
+                        "KES"
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                      Avg Collection Rate
+                    </CardTitle>
                     <TrendingUp className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{aggregatedReport?.avg_collection_rate || 0}%</div>
+                    <div className="text-2xl font-bold">
+                      {aggregatedReport?.avg_collection_rate || 0}%
+                    </div>
                   </CardContent>
                 </Card>
               </div>
@@ -614,23 +780,34 @@ export default function NetworkAnalytics() {
                 <Card>
                   <CardHeader>
                     <CardTitle>Enrollment Trend</CardTitle>
-                    <CardDescription>New student enrollments over the last 6 months</CardDescription>
+                    <CardDescription>
+                      New student enrollments over the last 6 months
+                    </CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-2">
                       {aggregatedReport?.enrollment_trend.map((item, index) => (
-                        <div key={index} className="flex items-center justify-between">
+                        <div
+                          key={index}
+                          className="flex items-center justify-between"
+                        >
                           <span className="text-sm">{item.month}</span>
                           <div className="flex items-center gap-2">
                             <div className="w-32 bg-muted rounded-full h-2">
                               <div
                                 className="bg-primary h-2 rounded-full"
                                 style={{
-                                  width: `${(item.count / (aggregatedReport?.total_students || 1)) * 100}%`,
+                                  width: `${
+                                    (item.count /
+                                      (aggregatedReport?.total_students || 1)) *
+                                    100
+                                  }%`,
                                 }}
                               />
                             </div>
-                            <span className="text-sm font-medium w-12 text-right">{item.count}</span>
+                            <span className="text-sm font-medium w-12 text-right">
+                              {item.count}
+                            </span>
                           </div>
                         </div>
                       ))}
@@ -641,12 +818,17 @@ export default function NetworkAnalytics() {
                 <Card>
                   <CardHeader>
                     <CardTitle>Revenue Trend</CardTitle>
-                    <CardDescription>Monthly revenue over the last 6 months</CardDescription>
+                    <CardDescription>
+                      Monthly revenue over the last 6 months
+                    </CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-2">
                       {aggregatedReport?.revenue_trend.map((item, index) => (
-                        <div key={index} className="flex items-center justify-between">
+                        <div
+                          key={index}
+                          className="flex items-center justify-between"
+                        >
                           <span className="text-sm">{item.month}</span>
                           <div className="flex items-center gap-2">
                             <div className="w-32 bg-muted rounded-full h-2">
@@ -654,7 +836,9 @@ export default function NetworkAnalytics() {
                                 className="bg-primary h-2 rounded-full"
                                 style={{
                                   width: `${
-                                    (item.amount / (aggregatedReport?.total_revenue || 1)) * 100
+                                    (item.amount /
+                                      (aggregatedReport?.total_revenue || 1)) *
+                                    100
                                   }%`,
                                 }}
                               />
@@ -675,9 +859,14 @@ export default function NetworkAnalytics() {
                   <div className="flex items-center justify-between">
                     <div>
                       <CardTitle>Network Summary</CardTitle>
-                      <CardDescription>Aggregated metrics across all schools</CardDescription>
+                      <CardDescription>
+                        Aggregated metrics across all schools
+                      </CardDescription>
                     </div>
-                    <Button variant="outline" onClick={() => handleExport("report")}>
+                    <Button
+                      variant="outline"
+                      onClick={() => handleExport("report")}
+                    >
                       <Download className="mr-2 h-4 w-4" />
                       Export Report
                     </Button>
@@ -686,21 +875,36 @@ export default function NetworkAnalytics() {
                 <CardContent>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div>
-                      <Label className="text-xs text-muted-foreground">Average Attendance Rate</Label>
-                      <p className="text-2xl font-bold">{aggregatedReport?.avg_attendance_rate || 0}%</p>
+                      <Label className="text-xs text-muted-foreground">
+                        Average Attendance Rate
+                      </Label>
+                      <p className="text-2xl font-bold">
+                        {aggregatedReport?.avg_attendance_rate || 0}%
+                      </p>
                     </div>
                     <div>
-                      <Label className="text-xs text-muted-foreground">Average GPA</Label>
-                      <p className="text-2xl font-bold">{aggregatedReport?.avg_gpa.toFixed(2) || "0.00"}</p>
+                      <Label className="text-xs text-muted-foreground">
+                        Average GPA
+                      </Label>
+                      <p className="text-2xl font-bold">
+                        {aggregatedReport?.avg_gpa.toFixed(2) || "0.00"}
+                      </p>
                     </div>
                     <div>
-                      <Label className="text-xs text-muted-foreground">Total Staff</Label>
-                      <p className="text-2xl font-bold">{aggregatedReport?.total_staff || 0}</p>
+                      <Label className="text-xs text-muted-foreground">
+                        Total Staff
+                      </Label>
+                      <p className="text-2xl font-bold">
+                        {aggregatedReport?.total_staff || 0}
+                      </p>
                     </div>
                     <div>
-                      <Label className="text-xs text-muted-foreground">Date Range</Label>
+                      <Label className="text-xs text-muted-foreground">
+                        Date Range
+                      </Label>
                       <p className="text-sm font-medium">
-                        {format(new Date(dateRange.start), "MMM d")} - {format(new Date(dateRange.end), "MMM d, yyyy")}
+                        {format(new Date(dateRange.start), "MMM d")} -{" "}
+                        {format(new Date(dateRange.end), "MMM d, yyyy")}
                       </p>
                     </div>
                   </div>
@@ -738,13 +942,20 @@ export default function NetworkAnalytics() {
                     {sharedResources.map((resource, index) => (
                       <TableRow key={index}>
                         <TableCell>
-                          <Badge variant="outline">{resource.resource_type}</Badge>
+                          <Badge variant="outline">
+                            {resource.resource_type}
+                          </Badge>
                         </TableCell>
-                        <TableCell className="font-medium">{resource.resource_name}</TableCell>
+                        <TableCell className="font-medium">
+                          {resource.resource_name}
+                        </TableCell>
                         <TableCell>
-                          {schools?.find((s) => s.id === resource.shared_by)?.name || resource.shared_by}
+                          {schools?.find((s) => s.id === resource.shared_by)
+                            ?.name || resource.shared_by}
                         </TableCell>
-                        <TableCell>{format(new Date(resource.created_at), "PP")}</TableCell>
+                        <TableCell>
+                          {format(new Date(resource.created_at), "PP")}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -762,4 +973,3 @@ export default function NetworkAnalytics() {
     </div>
   );
 }
-

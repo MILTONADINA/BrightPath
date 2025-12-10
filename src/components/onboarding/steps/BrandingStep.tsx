@@ -4,7 +4,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,16 +20,24 @@ import type { OnboardingStepProps } from "@/types/onboarding";
 import { validateContrast } from "@/lib/accessibility/contrast-validator";
 
 const brandingSchema = z.object({
-  primaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
-  secondaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
-  accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
+  primaryColor: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
+  secondaryColor: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
+  accentColor: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
 });
 
 type BrandingForm = z.infer<typeof brandingSchema>;
 
 export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
-  const [activeFilled, setActiveFilled] = useState<'primary' | 'secondary'>('primary');
+  const [activeFilled, setActiveFilled] = useState<"primary" | "secondary">(
+    "primary"
+  );
   const { toast } = useToast();
 
   const {
@@ -45,40 +59,63 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
 
   // Validate contrast for primary and secondary colors against white background
   const primaryContrast = useMemo(() => {
-    if (!colors.primaryColor || !/^#[0-9A-Fa-f]{6}$/.test(colors.primaryColor)) {
+    if (
+      !colors.primaryColor ||
+      !/^#[0-9A-Fa-f]{6}$/.test(colors.primaryColor)
+    ) {
       return null;
     }
-    return validateContrast(colors.primaryColor, '#ffffff', 'normal');
+    return validateContrast(colors.primaryColor, "#ffffff", "normal");
   }, [colors.primaryColor]);
 
   const secondaryContrast = useMemo(() => {
-    if (!colors.secondaryColor || !/^#[0-9A-Fa-f]{6}$/.test(colors.secondaryColor)) {
+    if (
+      !colors.secondaryColor ||
+      !/^#[0-9A-Fa-f]{6}$/.test(colors.secondaryColor)
+    ) {
       return null;
     }
-    return validateContrast(colors.secondaryColor, '#ffffff', 'normal');
+    return validateContrast(colors.secondaryColor, "#ffffff", "normal");
   }, [colors.secondaryColor]);
 
   const accentContrast = useMemo(() => {
     if (!colors.accentColor || !/^#[0-9A-Fa-f]{6}$/.test(colors.accentColor)) {
       return null;
     }
-    return validateContrast(colors.accentColor, '#ffffff', 'normal');
+    return validateContrast(colors.accentColor, "#ffffff", "normal");
   }, [colors.accentColor]);
 
   // Check if any contrast issues exist
-  const hasContrastIssues = primaryContrast?.isCritical || secondaryContrast?.isCritical || accentContrast?.isCritical;
+  const hasContrastIssues =
+    primaryContrast?.isCritical ||
+    secondaryContrast?.isCritical ||
+    accentContrast?.isCritical;
 
   const onSubmit = async (data: BrandingForm) => {
     setIsSaving(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
+
+      // Fetch existing metadata first
+      const { data: existingState } = await supabase
+        .from("onboarding_state")
+        .select("metadata")
+        .eq("user_id", user.id)
+        .eq("persona", "school_admin")
+        .single();
+
+      const existingMetadata =
+        (existingState?.metadata as Record<string, unknown>) || {};
 
       // Save branding metadata to onboarding state
       const { error } = await supabase
         .from("onboarding_state")
         .update({
           metadata: {
+            ...existingMetadata,
             branding: {
               primaryColor: data.primaryColor,
               secondaryColor: data.secondaryColor,
@@ -100,7 +137,9 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
     } catch (error: unknown) {
       toast({
         title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to save branding settings",
+        description:
+          (error instanceof Error ? error.message : String(error)) ||
+          "Failed to save branding settings",
         variant: "destructive",
       });
     } finally {
@@ -125,29 +164,55 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                 <Input
                   id="primaryColor"
                   type="color"
-                  value={activeFilled === 'primary' ? colors.primaryColor : colors.secondaryColor}
+                  value={
+                    activeFilled === "primary"
+                      ? colors.primaryColor
+                      : colors.secondaryColor
+                  }
                   onChange={(e) => {
-                    const field = activeFilled === 'primary' ? 'primaryColor' : 'secondaryColor';
-                    setValue(field, e.target.value, { shouldDirty: true, shouldValidate: true });
+                    const field =
+                      activeFilled === "primary"
+                        ? "primaryColor"
+                        : "secondaryColor";
+                    setValue(field, e.target.value, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    });
                   }}
                   className="h-10 w-16 cursor-pointer"
                 />
                 <Input
+                  id="primaryColorText"
                   type="text"
-                  value={activeFilled === 'primary' ? colors.primaryColor : colors.secondaryColor}
+                  value={
+                    activeFilled === "primary"
+                      ? colors.primaryColor
+                      : colors.secondaryColor
+                  }
                   onChange={(e) => {
-                    const field = activeFilled === 'primary' ? 'primaryColor' : 'secondaryColor';
-                    setValue(field, e.target.value, { shouldDirty: true, shouldValidate: true });
+                    const field =
+                      activeFilled === "primary"
+                        ? "primaryColor"
+                        : "secondaryColor";
+                    setValue(field, e.target.value, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    });
                   }}
                   placeholder="#0066cc"
                   className="flex-1 font-mono text-sm"
+                  aria-label="Primary color hex value"
                 />
               </div>
-              {activeFilled === 'primary' && errors.primaryColor && (
-                <p className="text-sm text-destructive">{errors.primaryColor.message}</p>
+              {activeFilled === "primary" && errors.primaryColor && (
+                <p className="text-sm text-destructive">
+                  {errors.primaryColor.message}
+                </p>
               )}
-              {activeFilled === 'secondary' && errors.secondaryColor && (
-                <p className="text-sm text-destructive">{errors.secondaryColor.message}</p>
+              {activeFilled === "secondary" && errors.secondaryColor && (
+                <p className="text-sm text-destructive">
+                  {errors.secondaryColor.message}
+                </p>
               )}
               {primaryContrast && (
                 <div className="mt-1">
@@ -157,7 +222,12 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                       {primaryContrast.message}
                     </p>
                   ) : (
-                    <Alert variant={primaryContrast.isCritical ? "destructive" : "default"} className="py-2">
+                    <Alert
+                      variant={
+                        primaryContrast.isCritical ? "destructive" : "default"
+                      }
+                      className="py-2"
+                    >
                       <AlertTriangle className="h-3 w-3" />
                       <AlertDescription className="text-xs">
                         {primaryContrast.message}
@@ -179,29 +249,55 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                 <Input
                   id="secondaryColor"
                   type="color"
-                  value={activeFilled === 'primary' ? colors.secondaryColor : colors.primaryColor}
+                  value={
+                    activeFilled === "primary"
+                      ? colors.secondaryColor
+                      : colors.primaryColor
+                  }
                   onChange={(e) => {
-                    const field = activeFilled === 'primary' ? 'secondaryColor' : 'primaryColor';
-                    setValue(field, e.target.value, { shouldDirty: true, shouldValidate: true });
+                    const field =
+                      activeFilled === "primary"
+                        ? "secondaryColor"
+                        : "primaryColor";
+                    setValue(field, e.target.value, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    });
                   }}
                   className="h-10 w-16 cursor-pointer"
                 />
                 <Input
+                  id="secondaryColorText"
                   type="text"
-                  value={activeFilled === 'primary' ? colors.secondaryColor : colors.primaryColor}
+                  value={
+                    activeFilled === "primary"
+                      ? colors.secondaryColor
+                      : colors.primaryColor
+                  }
                   onChange={(e) => {
-                    const field = activeFilled === 'primary' ? 'secondaryColor' : 'primaryColor';
-                    setValue(field, e.target.value, { shouldDirty: true, shouldValidate: true });
+                    const field =
+                      activeFilled === "primary"
+                        ? "secondaryColor"
+                        : "primaryColor";
+                    setValue(field, e.target.value, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    });
                   }}
                   placeholder="#6366f1"
                   className="flex-1 font-mono text-sm"
+                  aria-label="Secondary color hex value"
                 />
               </div>
-              {activeFilled === 'primary' && errors.secondaryColor && (
-                <p className="text-sm text-destructive">{errors.secondaryColor.message}</p>
+              {activeFilled === "primary" && errors.secondaryColor && (
+                <p className="text-sm text-destructive">
+                  {errors.secondaryColor.message}
+                </p>
               )}
-              {activeFilled === 'secondary' && errors.primaryColor && (
-                <p className="text-sm text-destructive">{errors.primaryColor.message}</p>
+              {activeFilled === "secondary" && errors.primaryColor && (
+                <p className="text-sm text-destructive">
+                  {errors.primaryColor.message}
+                </p>
               )}
               {secondaryContrast && (
                 <div className="mt-1">
@@ -211,7 +307,12 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                       {secondaryContrast.message}
                     </p>
                   ) : (
-                    <Alert variant={secondaryContrast.isCritical ? "destructive" : "default"} className="py-2">
+                    <Alert
+                      variant={
+                        secondaryContrast.isCritical ? "destructive" : "default"
+                      }
+                      className="py-2"
+                    >
                       <AlertTriangle className="h-3 w-3" />
                       <AlertDescription className="text-xs">
                         {secondaryContrast.message}
@@ -234,18 +335,27 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                   id="accentColor"
                   type="color"
                   value={colors.accentColor}
-                  onChange={(e) => setValue("accentColor", e.target.value, { shouldDirty: true, shouldValidate: true })}
+                  onChange={(e) =>
+                    setValue("accentColor", e.target.value, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
                   className="h-10 w-16 cursor-pointer"
                 />
                 <Input
+                  id="accentColorText"
                   type="text"
                   {...register("accentColor")}
                   placeholder="#ec4899"
                   className="flex-1 font-mono text-sm"
+                  aria-label="Accent color hex value"
                 />
               </div>
               {errors.accentColor && (
-                <p className="text-sm text-destructive">{errors.accentColor.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.accentColor.message}
+                </p>
               )}
               {accentContrast && (
                 <div className="mt-1">
@@ -255,7 +365,12 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                       {accentContrast.message}
                     </p>
                   ) : (
-                    <Alert variant={accentContrast.isCritical ? "destructive" : "default"} className="py-2">
+                    <Alert
+                      variant={
+                        accentContrast.isCritical ? "destructive" : "default"
+                      }
+                      className="py-2"
+                    >
                       <AlertTriangle className="h-3 w-3" />
                       <AlertDescription className="text-xs">
                         {accentContrast.message}
@@ -294,7 +409,12 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
               <div className="grid gap-4 md:grid-cols-3">
                 <div
                   className="h-24 rounded-lg border"
-                  style={{ backgroundColor: activeFilled === 'primary' ? colors.primaryColor : colors.secondaryColor }}
+                  style={{
+                    backgroundColor:
+                      activeFilled === "primary"
+                        ? colors.primaryColor
+                        : colors.secondaryColor,
+                  }}
                 >
                   <div className="h-full flex items-center justify-center text-primary-foreground font-medium">
                     Primary
@@ -302,7 +422,12 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                 </div>
                 <div
                   className="h-24 rounded-lg border"
-                  style={{ backgroundColor: activeFilled === 'primary' ? colors.secondaryColor : colors.primaryColor }}
+                  style={{
+                    backgroundColor:
+                      activeFilled === "primary"
+                        ? colors.secondaryColor
+                        : colors.primaryColor,
+                  }}
                 >
                   <div className="h-full flex items-center justify-center text-primary-foreground font-medium">
                     Secondary
@@ -322,13 +447,21 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                 <div className="flex gap-2">
                   <Button
                     type="button"
-                    onClick={() => setActiveFilled('primary')}
-                    aria-pressed={activeFilled === 'primary'}
-                    variant={activeFilled === 'primary' ? undefined : 'outline'}
+                    onClick={() => setActiveFilled("primary")}
+                    aria-pressed={activeFilled === "primary"}
+                    variant={activeFilled === "primary" ? undefined : "outline"}
                     style={
-                      activeFilled === 'primary'
-                        ? { backgroundColor: colors.primaryColor, borderColor: colors.primaryColor, color: '#fff' }
-                    : { backgroundColor: 'transparent', color: colors.primaryColor, borderColor: colors.primaryColor }
+                      activeFilled === "primary"
+                        ? {
+                            backgroundColor: colors.primaryColor,
+                            borderColor: colors.primaryColor,
+                            color: "#fff",
+                          }
+                        : {
+                            backgroundColor: "transparent",
+                            color: colors.primaryColor,
+                            borderColor: colors.primaryColor,
+                          }
                     }
                     title="Click to preview as filled"
                   >
@@ -336,13 +469,23 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                   </Button>
                   <Button
                     type="button"
-                    onClick={() => setActiveFilled('secondary')}
-                    aria-pressed={activeFilled === 'secondary'}
-                    variant={activeFilled === 'secondary' ? undefined : 'outline'}
+                    onClick={() => setActiveFilled("secondary")}
+                    aria-pressed={activeFilled === "secondary"}
+                    variant={
+                      activeFilled === "secondary" ? undefined : "outline"
+                    }
                     style={
-                      activeFilled === 'secondary'
-                        ? { backgroundColor: colors.secondaryColor, borderColor: colors.secondaryColor, color: '#fff' }
-                        : { backgroundColor: 'transparent', color: colors.secondaryColor, borderColor: colors.secondaryColor }
+                      activeFilled === "secondary"
+                        ? {
+                            backgroundColor: colors.secondaryColor,
+                            borderColor: colors.secondaryColor,
+                            color: "#fff",
+                          }
+                        : {
+                            backgroundColor: "transparent",
+                            color: colors.secondaryColor,
+                            borderColor: colors.secondaryColor,
+                          }
                     }
                     title="Click to preview as filled"
                   >

@@ -12,8 +12,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
-import { Upload, FileSpreadsheet, AlertCircle, CheckCircle2, Download } from "lucide-react";
-import { read, utils } from "xlsx";
+import {
+  Upload,
+  FileSpreadsheet,
+  AlertCircle,
+  CheckCircle2,
+  Download,
+} from "lucide-react";
+import { readExcelFile, exportToExcel } from "@/lib/excel-utils";
 import { toast } from "@/hooks/use-toast";
 
 interface ImportError {
@@ -56,7 +62,8 @@ export function GradeImportDialog({
 }: GradeImportDialogProps) {
   const [file, setFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
+  const [validationResult, setValidationResult] =
+    useState<ValidationResult | null>(null);
   const [progress, setProgress] = useState(0);
 
   const cleanString = (value: unknown): string => {
@@ -71,34 +78,41 @@ export function GradeImportDialog({
     return name
       .toLowerCase()
       .split(" ")
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join(" ");
   };
 
-  const validateGrades = (data: unknown[]): ValidationResult => {
+  const validateGrades = (
+    data: Record<string, unknown>[]
+  ): ValidationResult => {
     const errors: ImportError[] = [];
     const warnings: ImportError[] = [];
     const validData: unknown[] = [];
 
-    data.forEach((row: unknown, index) => {
+    data.forEach((row, index) => {
       const rowNumber = index + 2; // +2 because Excel rows start at 1 and we have header
 
       // Clean and validate admission number
-      const admissionNumber = cleanString(row["Admission Number"] || row["admission_number"] || row["AdmissionNumber"]);
+      const admissionNumber = cleanString(
+        row["Admission Number"] ||
+          row["admission_number"] ||
+          row["AdmissionNumber"]
+      );
       if (!admissionNumber) {
         errors.push({
           row: rowNumber,
           field: "Admission Number",
           value: row["Admission Number"],
           message: "Admission number is required",
-          suggestion: "Please provide a valid admission number in column 'Admission Number'",
+          suggestion:
+            "Please provide a valid admission number in column 'Admission Number'",
         });
         return;
       }
 
       // Find student by admission number
-      const student = students.find(s =>
-        s.admissionNumber.toLowerCase() === admissionNumber.toLowerCase()
+      const student = students.find(
+        (s) => s.admissionNumber.toLowerCase() === admissionNumber.toLowerCase()
       );
 
       if (!student) {
@@ -113,14 +127,20 @@ export function GradeImportDialog({
       }
 
       // Clean and validate score
-      const scoreValue = row["Score"] || row["score"] || row["Marks"] || row["marks"];
-      if (scoreValue === null || scoreValue === undefined || scoreValue === "") {
+      const scoreValue =
+        row["Score"] || row["score"] || row["Marks"] || row["marks"];
+      if (
+        scoreValue === null ||
+        scoreValue === undefined ||
+        scoreValue === ""
+      ) {
         warnings.push({
           row: rowNumber,
           field: "Score",
           value: scoreValue,
           message: "Score is empty",
-          suggestion: "This student will be skipped. Add a score if you want to import their grade.",
+          suggestion:
+            "This student will be skipped. Add a score if you want to import their grade.",
         });
         return;
       }
@@ -160,12 +180,21 @@ export function GradeImportDialog({
       }
 
       // Clean and capitalize remarks
-      const rawRemarks = row["Remarks"] || row["remarks"] || row["Comments"] || row["comments"] || "";
+      const rawRemarks =
+        row["Remarks"] ||
+        row["remarks"] ||
+        row["Comments"] ||
+        row["comments"] ||
+        "";
       const remarks = cleanString(rawRemarks);
-      const capitalizedRemarks = remarks ? remarks.charAt(0).toUpperCase() + remarks.slice(1) : "";
+      const capitalizedRemarks = remarks
+        ? remarks.charAt(0).toUpperCase() + remarks.slice(1)
+        : "";
 
       // Validate name matches (warning only)
-      const providedName = cleanString(row["Name"] || row["name"] || row["Student Name"] || row["student_name"]);
+      const providedName = cleanString(
+        row["Name"] || row["name"] || row["Student Name"] || row["student_name"]
+      );
       if (providedName && capitalizeName(providedName) !== student.name) {
         warnings.push({
           row: rowNumber,
@@ -225,41 +254,46 @@ export function GradeImportDialog({
     setProgress(10);
 
     try {
-      const data = await file.arrayBuffer();
       setProgress(30);
 
-      const workbook = read(data);
-      const sheetName = workbook.SheetNames[0];
-      const worksheet = workbook.Sheets[sheetName];
-      const jsonData = utils.sheet_to_json(worksheet);
+      const result = await readExcelFile(file);
+      const jsonData = result.data;
 
-      setProgress(50);
-
+      // Check if we have data
       if (jsonData.length === 0) {
         toast({
           title: "Empty file",
-          description: "The uploaded file contains no data. Please add grade data and try again.",
+          description:
+            "The uploaded file contains no data. Please add grade data and try again.",
           variant: "destructive",
         });
         setIsProcessing(false);
         return;
       }
 
-      setProgress(70);
+      setProgress(50);
 
-      const result = validateGrades(jsonData);
-      setValidationResult(result);
+      const validationResult = validateGrades(jsonData);
+      setValidationResult(validationResult);
       setProgress(100);
 
-      if (result.valid && result.data.length > 0) {
+      if (validationResult.valid && validationResult.data.length > 0) {
         toast({
           title: "Validation successful",
-          description: `${result.data.length} grades are ready to import${result.warnings.length > 0 ? ` (${result.warnings.length} warnings)` : ""}`,
+          description: `${
+            validationResult.data.length
+          } grades are ready to import${
+            validationResult.warnings.length > 0
+              ? ` (${validationResult.warnings.length} warnings)`
+              : ""
+          }`,
         });
-      } else if (result.errors.length > 0) {
+      } else if (validationResult.errors.length > 0) {
         toast({
           title: "Validation errors found",
-          description: `Please fix ${result.errors.length} error${result.errors.length > 1 ? "s" : ""} before importing`,
+          description: `Please fix ${validationResult.errors.length} error${
+            validationResult.errors.length > 1 ? "s" : ""
+          } before importing`,
           variant: "destructive",
         });
       }
@@ -268,7 +302,8 @@ export function GradeImportDialog({
       prodConsole.error("Error processing file:", error);
       toast({
         title: "Error processing file",
-        description: "There was an error reading your file. Please make sure it's a valid Excel or CSV file.",
+        description:
+          "There was an error reading your file. Please make sure it's a valid Excel or CSV file.",
         variant: "destructive",
       });
     } finally {
@@ -296,38 +331,23 @@ export function GradeImportDialog({
     onOpenChange(false);
   };
 
-  const downloadTemplate = () => {
+  const downloadTemplate = async () => {
     const template = [
       {
         "Admission Number": "Example: STU001",
-        "Name": "Example: John Doe",
-        "Score": "Example: 85",
-        "Remarks": "Example: Excellent work",
+        Name: "Example: John Doe",
+        Score: "Example: 85",
+        Remarks: "Example: Excellent work",
       },
-      ...students.slice(0, 5).map(s => ({
+      ...students.slice(0, 5).map((s) => ({
         "Admission Number": s.admissionNumber,
-        "Name": s.name,
-        "Score": "",
-        "Remarks": "",
+        Name: s.name,
+        Score: "",
+        Remarks: "",
       })),
     ];
 
-    const ws = utils.json_to_sheet(template);
-    const wb = utils.book_new();
-    utils.book_append_sheet(wb, ws, "Grades");
-
-    // Auto-size columns
-    const maxWidth = 20;
-    ws["!cols"] = [
-      { wch: maxWidth },
-      { wch: maxWidth },
-      { wch: 10 },
-      { wch: maxWidth },
-    ];
-
-    import("xlsx").then((XLSX) => {
-      XLSX.writeFile(wb, "grade_import_template.xlsx");
-    });
+    await exportToExcel(template, "grade_import_template", "Grades");
   };
 
   return (
@@ -339,7 +359,8 @@ export function GradeImportDialog({
             Import Grades from Excel
           </DialogTitle>
           <DialogDescription>
-            Upload an Excel or CSV file with student grades. Maximum {totalMarks} marks.
+            Upload an Excel or CSV file with student grades. Maximum{" "}
+            {totalMarks} marks.
           </DialogDescription>
         </DialogHeader>
 
@@ -396,15 +417,23 @@ export function GradeImportDialog({
                   <AlertDescription>
                     <div className="space-y-2">
                       <p className="font-semibold">
-                        {validationResult.errors.length} Error{validationResult.errors.length > 1 ? "s" : ""} Found
+                        {validationResult.errors.length} Error
+                        {validationResult.errors.length > 1 ? "s" : ""} Found
                       </p>
                       <div className="space-y-3 max-h-48 overflow-y-auto">
                         {validationResult.errors.map((error, idx) => (
-                          <div key={idx} className="text-sm space-y-1 pb-2 border-b last:border-0">
-                            <p className="font-medium">Row {error.row}: {error.message}</p>
+                          <div
+                            key={idx}
+                            className="text-sm space-y-1 pb-2 border-b last:border-0"
+                          >
+                            <p className="font-medium">
+                              Row {error.row}: {error.message}
+                            </p>
                             <p className="text-xs opacity-90">
-                              <span className="font-medium">Field:</span> {error.field} |
-                              <span className="font-medium"> Value:</span> {String(error.value || '')}
+                              <span className="font-medium">Field:</span>{" "}
+                              {error.field} |
+                              <span className="font-medium"> Value:</span>{" "}
+                              {String(error.value || "")}
                             </p>
                             <p className="text-xs bg-destructive/10 p-2 rounded">
                               💡 {error.suggestion}
@@ -424,13 +453,18 @@ export function GradeImportDialog({
                   <AlertDescription>
                     <div className="space-y-2">
                       <p className="font-semibold">
-                        {validationResult.warnings.length} Warning{validationResult.warnings.length > 1 ? "s" : ""}
+                        {validationResult.warnings.length} Warning
+                        {validationResult.warnings.length > 1 ? "s" : ""}
                       </p>
                       <div className="space-y-2 max-h-32 overflow-y-auto">
                         {validationResult.warnings.map((warning, idx) => (
                           <div key={idx} className="text-sm">
-                            <p>Row {warning.row}: {warning.message}</p>
-                            <p className="text-xs text-muted-foreground">{warning.suggestion}</p>
+                            <p>
+                              Row {warning.row}: {warning.message}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {warning.suggestion}
+                            </p>
                           </div>
                         ))}
                       </div>
@@ -445,10 +479,12 @@ export function GradeImportDialog({
                   <CheckCircle2 className="h-4 w-4 text-success" />
                   <AlertDescription>
                     <p className="font-semibold text-success">
-                      Ready to import {validationResult.data.length} grade{validationResult.data.length > 1 ? "s" : ""}
+                      Ready to import {validationResult.data.length} grade
+                      {validationResult.data.length > 1 ? "s" : ""}
                     </p>
                     <p className="text-sm text-muted-foreground mt-1">
-                      All grades have been validated and cleaned. Click "Import Grades" to proceed.
+                      All grades have been validated and cleaned. Click "Import
+                      Grades" to proceed.
                     </p>
                   </AlertDescription>
                 </Alert>
@@ -467,12 +503,14 @@ export function GradeImportDialog({
               {isProcessing ? "Processing..." : "Validate File"}
             </Button>
           )}
-          {validationResult && validationResult.valid && validationResult.data.length > 0 && (
-            <Button onClick={handleImport}>
-              <CheckCircle2 className="mr-2 h-4 w-4" />
-              Import {validationResult.data.length} Grades
-            </Button>
-          )}
+          {validationResult &&
+            validationResult.valid &&
+            validationResult.data.length > 0 && (
+              <Button onClick={handleImport}>
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+                Import {validationResult.data.length} Grades
+              </Button>
+            )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

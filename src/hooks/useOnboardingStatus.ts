@@ -35,7 +35,7 @@ export function useOnboardingStatus() {
       if (profileError) {
         // PGRST116 means "no rows found" - this is expected for new users, not an error
         // 42P01 means "relation does not exist" - also expected during initial setup
-        if (profileError.code === 'PGRST116' || profileError.code === '42P01') {
+        if (profileError.code === "PGRST116" || profileError.code === "42P01") {
           // No profile exists - they need onboarding
           setStatus({
             isLoading: false,
@@ -53,7 +53,7 @@ export function useOnboardingStatus() {
           code: profileError.code,
           message: profileError.message,
           details: profileError.details,
-          hint: profileError.hint
+          hint: profileError.hint,
         });
         // For 500 errors, assume user needs onboarding (safer than blocking)
         setStatus({
@@ -81,7 +81,9 @@ export function useOnboardingStatus() {
       // Check for incomplete onboarding state
       const { data: onboardingState } = await supabase
         .from("onboarding_state")
-        .select("id, user_id, tenant_id, persona, current_step, total_steps, completed_steps, skipped_steps, correlation_id, metadata, started_at, completed_at, last_updated_at, created_at")
+        .select(
+          "id, user_id, tenant_id, persona, current_step, total_steps, completed_steps, skipped_steps, correlation_id, metadata, started_at, completed_at, last_updated_at, created_at"
+        )
         .eq("user_id", user!.id)
         .is("completed_at", null)
         .order("started_at", { ascending: false })
@@ -114,6 +116,14 @@ export function useOnboardingStatus() {
         .order("completed_at", { ascending: false })
         .limit(1)
         .maybeSingle();
+
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.info("[useOnboardingStatus] Final status determination", {
+        hasProfile: !!profile,
+        hasTenantId: !!profile?.tenant_id,
+        completedOnboarding: !!completedOnboarding,
+        shouldRedirect: false,
+      });
 
       setStatus({
         isLoading: false,

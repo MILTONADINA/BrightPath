@@ -14,6 +14,18 @@ import { Edit, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
+import { ATTENDANCE_STATUS_VALUES } from "@/lib/constants/attendance";
+
+interface AttendanceSession {
+  id: string;
+  date: string;
+  session_type: string | null;
+  created_at: string;
+  class_sections: { id: string; name: string } | null;
+  courses: { id: string; name: string } | null;
+  profiles: { full_name: string | null } | null;
+  attendance_records: { status: string }[];
+}
 
 export function AttendanceSessionsList() {
   const navigate = useNavigate();
@@ -23,7 +35,8 @@ export function AttendanceSessionsList() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("attendance_sessions")
-        .select(`
+        .select(
+          `
           id,
           date,
           session_type,
@@ -42,12 +55,13 @@ export function AttendanceSessionsList() {
           attendance_records(
             status
           )
-        `)
+        `
+        )
         .order("date", { ascending: false })
         .limit(20);
 
       if (error) throw error;
-      return data;
+      return data as unknown as AttendanceSession[];
     },
   });
 
@@ -84,10 +98,11 @@ export function AttendanceSessionsList() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {sessions.map((session: unknown) => {
-            const present = session.attendance_records?.filter(
-              (r: unknown) => r.status === "present"
-            ).length || 0;
+          {sessions.map((session) => {
+            const present =
+              session.attendance_records?.filter(
+                (r) => r.status === ATTENDANCE_STATUS_VALUES.PRESENT
+              ).length || 0;
             const total = session.attendance_records?.length || 0;
 
             return (
@@ -95,14 +110,14 @@ export function AttendanceSessionsList() {
                 <TableCell className="font-medium">
                   {format(new Date(session.date), "MMM dd, yyyy")}
                 </TableCell>
-                <TableCell>{String(session.class_sections?.name || "—")}</TableCell>
-                <TableCell>{String(session.courses?.name || "General")}</TableCell>
+                <TableCell>{session.class_sections?.name || "—"}</TableCell>
+                <TableCell>{session.courses?.name || "General"}</TableCell>
                 <TableCell>
                   <Badge variant="outline" className="capitalize">
-                    {String(session.session_type || "Regular")}
+                    {session.session_type || "Regular"}
                   </Badge>
                 </TableCell>
-                <TableCell>{String(session.profiles?.full_name || "—")}</TableCell>
+                <TableCell>{session.profiles?.full_name || "—"}</TableCell>
                 <TableCell>
                   <span className="text-sm">
                     {present}/{total} present
@@ -113,14 +128,16 @@ export function AttendanceSessionsList() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => navigate(`/attendance/session/${String(session.id)}`)}
+                      onClick={() =>
+                        navigate(`/attendance/session/${session.id}`)
+                      }
                     >
                       <Eye className="h-4 w-4" />
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => navigate(`/attendance/mark/${String(session.id)}`)}
+                      onClick={() => navigate(`/attendance/mark/${session.id}`)}
                     >
                       <Edit className="h-4 w-4" />
                     </Button>

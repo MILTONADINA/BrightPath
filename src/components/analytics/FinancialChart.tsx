@@ -1,6 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from "recharts";
 import { format } from "date-fns";
 
 export default function FinancialChart() {
@@ -15,9 +24,12 @@ export default function FinancialChart() {
 
       // Group by month
       const monthlyRevenue: Record<string, number> = {};
-      
+
       payments?.forEach((payment) => {
-        const month = format(new Date(payment.created_at), "MMM yyyy");
+        const month = format(
+          new Date(payment.created_at ?? new Date()),
+          "MMM yyyy"
+        );
         monthlyRevenue[month] = (monthlyRevenue[month] || 0) + payment.amount;
       });
 
@@ -44,10 +56,10 @@ export default function FinancialChart() {
         <YAxis />
         <Tooltip />
         <Legend />
-        <Line 
-          type="monotone" 
-          dataKey="revenue" 
-          stroke="hsl(var(--primary))" 
+        <Line
+          type="monotone"
+          dataKey="revenue"
+          stroke="hsl(var(--primary))"
           strokeWidth={2}
           name="Revenue ($)"
         />

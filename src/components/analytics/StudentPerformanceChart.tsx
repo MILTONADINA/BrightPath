@@ -1,6 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from "recharts";
 
 export default function StudentPerformanceChart() {
   const { data: performanceData } = useQuery({
@@ -8,23 +17,26 @@ export default function StudentPerformanceChart() {
     queryFn: async () => {
       const { data: grades } = await supabase
         .from("grades")
-        .select(`
+        .select(
+          `
           score,
           assessments (
             courses (name)
           )
-        `)
+        `
+        )
         .limit(100);
 
       // Group by course and calculate average
-      const courseAverages: Record<string, { total: number; count: number }> = {};
-      
+      const courseAverages: Record<string, { total: number; count: number }> =
+        {};
+
       grades?.forEach((grade) => {
         const courseName = grade.assessments?.courses?.name || "Unknown";
         if (!courseAverages[courseName]) {
           courseAverages[courseName] = { total: 0, count: 0 };
         }
-        courseAverages[courseName].total += grade.score;
+        courseAverages[courseName].total += grade.score ?? 0;
         courseAverages[courseName].count += 1;
       });
 
@@ -51,7 +63,11 @@ export default function StudentPerformanceChart() {
         <YAxis />
         <Tooltip />
         <Legend />
-        <Bar dataKey="average" fill="hsl(var(--primary))" name="Average Score" />
+        <Bar
+          dataKey="average"
+          fill="hsl(var(--primary))"
+          name="Average Score"
+        />
       </BarChart>
     </ResponsiveContainer>
   );

@@ -1,6 +1,16 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  ATTENDANCE_STATUS_VALUES,
+  AttendanceStatus,
+} from "@/lib/constants/attendance";
 
 interface AttendanceHeatmapProps {
   studentId?: string;
@@ -18,17 +28,22 @@ export function AttendanceHeatmap(_props: AttendanceHeatmapProps) {
     for (let week = 0; week < weeks; week++) {
       for (let day = 0; day < daysPerWeek; day++) {
         const random = Math.random();
-        let status: "present" | "absent" | "late" | "none" = "present";
+        let status: AttendanceStatus | "none" =
+          ATTENDANCE_STATUS_VALUES.PRESENT;
 
-        if (random > 0.95) status = "absent";
-        else if (random > 0.90) status = "late";
+        if (random > 0.95) status = ATTENDANCE_STATUS_VALUES.ABSENT;
+        else if (random > 0.9) status = ATTENDANCE_STATUS_VALUES.LATE;
         else if (random > 0.85) status = "none";
 
         data.push({
           week,
           day,
           status,
-          date: new Date(Date.now() - (weeks - week) * 7 * 24 * 60 * 60 * 1000 + day * 24 * 60 * 60 * 1000),
+          date: new Date(
+            Date.now() -
+              (weeks - week) * 7 * 24 * 60 * 60 * 1000 +
+              day * 24 * 60 * 60 * 1000
+          ),
         });
       }
     }
@@ -39,11 +54,11 @@ export function AttendanceHeatmap(_props: AttendanceHeatmapProps) {
 
   const getColorClass = (status: string) => {
     switch (status) {
-      case "present":
+      case ATTENDANCE_STATUS_VALUES.PRESENT:
         return "bg-success hover:bg-success/80";
-      case "absent":
+      case ATTENDANCE_STATUS_VALUES.ABSENT:
         return "bg-destructive hover:bg-destructive/80";
-      case "late":
+      case ATTENDANCE_STATUS_VALUES.LATE:
         return "bg-warning hover:bg-warning/80";
       case "none":
         return "bg-muted hover:bg-muted/80";
@@ -61,7 +76,9 @@ export function AttendanceHeatmap(_props: AttendanceHeatmapProps) {
           <Calendar className="h-5 w-5" />
           Attendance Heatmap
         </CardTitle>
-        <CardDescription>Visual representation of attendance patterns over time</CardDescription>
+        <CardDescription>
+          Visual representation of attendance patterns over time
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
@@ -93,7 +110,10 @@ export function AttendanceHeatmap(_props: AttendanceHeatmapProps) {
                 <div className="flex flex-col gap-1 mr-2">
                   <div className="h-4" /> {/* Spacer for week labels */}
                   {days.map((day) => (
-                    <div key={day} className="h-4 text-xs text-muted-foreground flex items-center">
+                    <div
+                      key={day}
+                      className="h-4 text-xs text-muted-foreground flex items-center"
+                    >
                       {day}
                     </div>
                   ))}
@@ -118,7 +138,13 @@ export function AttendanceHeatmap(_props: AttendanceHeatmapProps) {
                             "h-4 w-4 rounded-sm cursor-pointer transition-all",
                             getColorClass(dataPoint?.status || "none")
                           )}
-                          title={dataPoint ? `${dataPoint.date.toLocaleDateString()}: ${dataPoint.status}` : "No data"}
+                          title={
+                            dataPoint
+                              ? `${dataPoint.date.toLocaleDateString()}: ${
+                                  dataPoint.status
+                                }`
+                              : "No data"
+                          }
                         />
                       );
                     })}

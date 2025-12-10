@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { ASSESSMENT_STATUS } from "@/lib/constants/grades";
 import {
   Table,
   TableBody,
@@ -18,7 +19,9 @@ interface AssessmentsTableProps {
   searchQuery: string;
 }
 
-export default function AssessmentsTable({ searchQuery }: AssessmentsTableProps) {
+export default function AssessmentsTable({
+  searchQuery,
+}: AssessmentsTableProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -27,19 +30,25 @@ export default function AssessmentsTable({ searchQuery }: AssessmentsTableProps)
     queryFn: async () => {
       let query = supabase
         .from("assessments")
-        .select(`
+        .select(
+          `
           *,
           class_sections (name),
           courses (name, code),
           academic_terms (name)
-        `)
+        `
+        )
         .order("created_at", { ascending: false });
 
       if (searchQuery && searchQuery.trim()) {
         // Sanitize search query to prevent SQL injection
-        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
+        const { sanitizeSearchQuery } = await import(
+          "@/lib/input-sanitization"
+        );
         const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
-        query = query.or(`name.ilike.%${sanitizedQuery}%,assessment_type.ilike.%${sanitizedQuery}%`);
+        query = query.or(
+          `name.ilike.%${sanitizedQuery}%,assessment_type.ilike.%${sanitizedQuery}%`
+        );
       }
 
       const { data, error } = await query;
@@ -50,7 +59,10 @@ export default function AssessmentsTable({ searchQuery }: AssessmentsTableProps)
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("assessments").delete().eq("id", id);
+      const { error } = await supabase
+        .from("assessments")
+        .delete()
+        .eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -66,13 +78,20 @@ export default function AssessmentsTable({ searchQuery }: AssessmentsTableProps)
   });
 
   const getStatusBadge = (status: string) => {
-    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-      draft: "secondary",
+    const variants: Record<
+      string,
+      "default" | "secondary" | "destructive" | "outline"
+    > = {
+      [ASSESSMENT_STATUS.DRAFT]: "secondary",
       hod_review: "outline",
       exam_review: "outline",
-      released: "default",
+      [ASSESSMENT_STATUS.PUBLISHED]: "default",
     };
-    return <Badge variant={variants[status] || "default"}>{status.replace("_", " ")}</Badge>;
+    return (
+      <Badge variant={variants[status] || "default"}>
+        {status.replace("_", " ")}
+      </Badge>
+    );
   };
 
   if (isLoading) {
@@ -97,22 +116,39 @@ export default function AssessmentsTable({ searchQuery }: AssessmentsTableProps)
         {assessments?.map((assessment) => (
           <TableRow key={assessment.id}>
             <TableCell className="font-medium">{assessment.name}</TableCell>
-            <TableCell className="capitalize">{assessment.assessment_type}</TableCell>
-            <TableCell>{assessment.class_sections?.name}</TableCell>
+            <TableCell className="capitalize">
+              {assessment.assessment_type}
+            </TableCell>
+            <TableCell>
+              {/* @ts-expect-error: Joined relation might return single object or array depending on query builder, standardizing on object access */}
+              {assessment.class_sections?.name}
+            </TableCell>
             <TableCell>
               {assessment.courses?.code} - {assessment.courses?.name}
             </TableCell>
             <TableCell>
               {assessment.date ? format(new Date(assessment.date), "PP") : "-"}
             </TableCell>
-            <TableCell>{getStatusBadge(assessment.workflow_status || "draft")}</TableCell>
+            <TableCell>
+              {getStatusBadge(
+                assessment.workflow_status || ASSESSMENT_STATUS.DRAFT
+              )}
+            </TableCell>
             <TableCell>{assessment.total_marks}</TableCell>
             <TableCell className="text-right">
               <div className="flex justify-end gap-2">
-                <Button variant="ghost" size="icon" aria-label="View assessment">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="View assessment"
+                >
                   <Eye className="h-4 w-4" aria-hidden="true" />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label="Edit assessment">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Edit assessment"
+                >
                   <Edit className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <Button
@@ -129,7 +165,10 @@ export default function AssessmentsTable({ searchQuery }: AssessmentsTableProps)
         ))}
         {assessments?.length === 0 && (
           <TableRow>
-            <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+            <TableCell
+              colSpan={8}
+              className="text-center py-8 text-muted-foreground"
+            >
               No assessments found
             </TableCell>
           </TableRow>

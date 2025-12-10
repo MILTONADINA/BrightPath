@@ -19,7 +19,8 @@ export function useStaff() {
 
       const { data, error } = await supabase
         .from("staff")
-        .select(`
+        .select(
+          `
           *,
           profiles!inner(
             full_name,
@@ -27,7 +28,8 @@ export function useStaff() {
             phone,
             school_id
           )
-        `)
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .eq("profiles.school_id", profile.school_id)
         .order("created_at", { ascending: false });
@@ -40,23 +42,26 @@ export function useStaff() {
           // Get departments
           const { data: depts } = await supabase
             .from("staff_departments")
-            .select(`
+            .select(
+              `
               department_id,
               is_primary,
               departments!inner(
                 name,
                 code
               )
-            `)
+            `
+            )
             .eq("staff_id", staffMember.id)
             .eq("tenant_id", profile.tenant_id);
 
-          const departments = depts?.map(d => ({
-            department_id: d.department_id,
-            department_name: (d.departments as { name?: string })?.name || '',
-            department_code: (d.departments as { code?: string })?.code || '',
-            is_primary: d.is_primary || false,
-          })) || [];
+          const departments =
+            depts?.map((d) => ({
+              department_id: d.department_id,
+              department_name: (d.departments as { name?: string })?.name || "",
+              department_code: (d.departments as { code?: string })?.code || "",
+              is_primary: d.is_primary || false,
+            })) || [];
 
           // Get timetable count
           const { count } = await supabase
@@ -91,14 +96,16 @@ export function useStaffMember(staffId: string) {
 
       const { data, error } = await supabase
         .from("staff")
-        .select(`
+        .select(
+          `
           *,
           profiles(
             full_name,
             email,
             phone
           )
-        `)
+        `
+        )
         .eq("id", staffId)
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
@@ -129,14 +136,24 @@ export function useCreateStaff() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "create", "staff");
 
-      const { checkQuotaAvailable, incrementUsage } = await import("@/lib/entitlements/quotaService");
-      const quotaCheck = await checkQuotaAvailable(profile.tenant_id, "max_staff", 1);
+      const { checkQuotaAvailable, incrementUsage } = await import(
+        "@/lib/entitlements/quotaService"
+      );
+      const quotaCheck = await checkQuotaAvailable(
+        profile.tenant_id,
+        "max_staff",
+        1
+      );
 
       if (!quotaCheck.allowed) {
-        throw new Error(quotaCheck.reason || "Staff limit reached. Please upgrade your plan.");
+        throw new Error(
+          quotaCheck.reason || "Staff limit reached. Please upgrade your plan."
+        );
       }
 
       const { data: result, error } = await supabase
@@ -150,34 +167,51 @@ export function useCreateStaff() {
         .single();
 
       if (error) {
-        // Log to database for debugging
-        await supabase.from("error_logs").insert({
-          tenant_id: profile?.tenant_id || null,
-          user_id: profile?.id || null,
-          error_type: "staff_creation_failed",
-          severity: "high" as const,
-          message: error.message,
-          stack_trace: error.stack || null,
-          context: {
-            function: "create_staff_with_profile",
-            data: { full_name: data.full_name, email: data.email },
-          } as Record<string, unknown>,
-        }).then(({ error: logError }) => {
-          if (logError) prodConsole.error("Failed to log error:", logError);
-        });
+        // Log to database for debugging (use only columns that exist: error_type, message, stack_trace, metadata)
+        await supabase
+          .from("error_logs")
+          .insert({
+            tenant_id: profile?.tenant_id || null,
+            user_id: profile?.id || null,
+            error_type: "staff_creation_failed",
+            message: error.message,
+            stack_trace: error.stack || null,
+            metadata: {
+              severity: "high",
+              function: "create_staff_with_profile",
+              data: { full_name: data.full_name, email: data.email },
+            },
+          })
+          .then(({ error: logError }) => {
+            if (logError) prodConsole.error("Failed to log error:", logError);
+          });
 
         // Provide user-friendly error messages for common issues
-        if (error.message?.includes('foreign key constraint')) {
-          if (error.message?.includes('department_id')) {
-            throw new Error("Invalid department selected. Please choose a valid department or leave it blank.");
+        if (error.message?.includes("foreign key constraint")) {
+          if (error.message?.includes("department_id")) {
+            throw new Error(
+              "Invalid department selected. Please choose a valid department or leave it blank."
+            );
           }
-          if (error.message?.includes('school_id') || error.message?.includes('tenant_id')) {
-            throw new Error("Your account setup is incomplete. Please contact support.");
+          if (
+            error.message?.includes("school_id") ||
+            error.message?.includes("tenant_id")
+          ) {
+            throw new Error(
+              "Your account setup is incomplete. Please contact support."
+            );
           }
-          throw new Error("Data validation error. Please check all fields and try again.");
+          throw new Error(
+            "Data validation error. Please check all fields and try again."
+          );
         }
-        if (error.message?.includes('duplicate key') || error.message?.includes('already exists')) {
-          throw new Error("A staff member with this email or employee number already exists.");
+        if (
+          error.message?.includes("duplicate key") ||
+          error.message?.includes("already exists")
+        ) {
+          throw new Error(
+            "A staff member with this email or employee number already exists."
+          );
         }
         throw error;
       }
@@ -208,10 +242,12 @@ export function useCreateStaff() {
       // Increment usage counter after successful creation
       if (profile?.tenant_id) {
         import("@/lib/entitlements/quotaService").then(({ incrementUsage }) => {
-          incrementUsage(profile.tenant_id!, "max_staff", 1).catch(async (error) => {
-            const { prodConsole } = await import("@/lib/production-logger");
-            prodConsole.error("Failed to increment staff usage:", error);
-          });
+          incrementUsage(profile.tenant_id!, "max_staff", 1).catch(
+            async (error) => {
+              const { prodConsole } = await import("@/lib/production-logger");
+              prodConsole.error("Failed to increment staff usage:", error);
+            }
+          );
         });
       }
       queryClient.invalidateQueries({ queryKey: ["staff"] });
@@ -242,7 +278,9 @@ export function useUpdateStaff() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(authProfile.id, "update", "staff", id);
 
       // Get old values for audit log
@@ -301,7 +339,9 @@ export function useDeleteStaff() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "delete", "staff", id);
 
       // Get staff data before deletion for audit
@@ -312,11 +352,13 @@ export function useDeleteStaff() {
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
-      const { data: staffProfile } = staffData?.profile_id ? await supabase
-        .from("profiles")
-        .select("full_name")
-        .eq("id", staffData.profile_id)
-        .maybeSingle() : { data: null };
+      const { data: staffProfile } = staffData?.profile_id
+        ? await supabase
+            .from("profiles")
+            .select("full_name")
+            .eq("id", staffData.profile_id)
+            .maybeSingle()
+        : { data: null };
 
       const { error } = await supabase
         .from("staff")
@@ -331,7 +373,9 @@ export function useDeleteStaff() {
         action: "delete_staff",
         entity_type: "staff",
         entity_id: id,
-        description: `Staff member deleted: ${staffProfile?.full_name || 'Unknown'} (${staffData?.employee_number || 'Unknown'})`,
+        description: `Staff member deleted: ${
+          staffProfile?.full_name || "Unknown"
+        } (${staffData?.employee_number || "Unknown"})`,
         metadata: {
           employee_number: staffData?.employee_number,
           full_name: staffProfile?.full_name,
@@ -363,10 +407,12 @@ export function useStaffStats() {
       // Get all staff for this school
       const { data: staff, error } = await supabase
         .from("staff")
-        .select(`
+        .select(
+          `
           id,
           profiles!inner(id, school_id)
-        `)
+        `
+        )
         .eq("profiles.school_id", profile.school_id);
 
       if (error) throw error;
@@ -374,15 +420,17 @@ export function useStaffStats() {
       const totalStaff = staff.length;
 
       // Get role distribution from user_roles
-      const staffIds = staff.map(s => s.profiles!.id);
+      const staffIds = staff.map((s) => s.profiles!.id);
 
       const { data: roles } = await supabase
         .from("user_roles")
         .select("role")
         .in("user_id", staffIds);
 
-      const teachers = roles?.filter(r => r.role === "teacher").length || 0;
-      const admin = roles?.filter(r => r.role === "admin" || r.role === "principal").length || 0;
+      const teachers = roles?.filter((r) => r.role === "teacher").length || 0;
+      const admin =
+        roles?.filter((r) => r.role === "admin" || r.role === "principal")
+          .length || 0;
       const support = totalStaff - teachers - admin;
 
       return { totalStaff, teachers, admin, support };
@@ -401,7 +449,9 @@ export function useDepartments() {
 
       const { data, error } = await supabase
         .from("departments")
-        .select("id, tenant_id, school_id, name, code, description, hod_id, is_active, created_at, updated_at")
+        .select(
+          "id, tenant_id, school_id, name, code, description, head_id, is_active, created_at, updated_at"
+        )
         .eq("tenant_id", profile.tenant_id)
         .eq("school_id", profile.school_id)
         .order("name");
@@ -424,14 +474,16 @@ export function useCreateDepartment() {
       description?: string;
       type?: string;
       tags?: string[];
-      hod_id?: string;
+      head_id?: string;
     }) => {
       if (!profile?.school_id || !profile?.tenant_id || !profile?.id) {
         throw new Error("School ID and Tenant ID required");
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "create", "departments");
 
       const { data: department, error } = await supabase
@@ -442,7 +494,7 @@ export function useCreateDepartment() {
           description: data.description?.trim() || null,
           school_id: profile.school_id,
           tenant_id: profile.tenant_id,
-          hod_id: data.hod_id || null,
+          head_id: data.head_id || null,
         })
         .select()
         .single();
@@ -483,18 +535,26 @@ export function useUpdateDepartment() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<{
-      name: string;
-      code: string;
-      description?: string;
-      hod_id?: string | null;
-    }> }) => {
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Partial<{
+        name: string;
+        code: string;
+        description?: string;
+        head_id?: string | null;
+      }>;
+    }) => {
       if (!profile?.school_id || !profile?.id) {
         throw new Error("School ID required");
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "update", "departments", id);
 
       // Get old values for audit log
@@ -524,8 +584,10 @@ export function useUpdateDepartment() {
         action: "update_department",
         entity_type: "department",
         entity_id: id,
-        description: `Department updated: ${oldDepartment?.name || 'Unknown'}`,
-        old_values: oldDepartment ? { name: oldDepartment.name, code: oldDepartment.code } : undefined,
+        description: `Department updated: ${oldDepartment?.name || "Unknown"}`,
+        old_values: oldDepartment
+          ? { name: oldDepartment.name, code: oldDepartment.code }
+          : undefined,
         new_values: { name: department.name, code: department.code },
         user_id: profile.id,
         tenant_id: profile.tenant_id,
@@ -556,7 +618,9 @@ export function useDeleteDepartment() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "delete", "departments", id);
 
       // Get department data before deletion for audit
@@ -581,7 +645,9 @@ export function useDeleteDepartment() {
         action: "delete_department",
         entity_type: "department",
         entity_id: id,
-        description: `Department deleted: ${department?.name || 'Unknown'} (${department?.code || 'Unknown'})`,
+        description: `Department deleted: ${department?.name || "Unknown"} (${
+          department?.code || "Unknown"
+        })`,
         metadata: {
           name: department?.name,
           code: department?.code,

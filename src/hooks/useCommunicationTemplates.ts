@@ -7,7 +7,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import type { CommunicationTemplate, MessageApproval } from "@/types/communication";
+import type {
+  CommunicationTemplate,
+  MessageApproval,
+} from "@/types/communication";
 
 // Re-export for backwards compatibility
 export type { CommunicationTemplate, MessageApproval };
@@ -22,7 +25,9 @@ export function useCommunicationTemplates() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("communication_templates")
-        .select("id, organization_id, tenant_id, template_name, template_type, subject_template, body_template, variables, default_channels, requires_approval, is_active, created_by, created_at, updated_at")
+        .select(
+          "id, organization_id, tenant_id, template_name, template_type, subject_template, body_template, variables, default_channels, requires_approval, is_active, created_by, created_at, updated_at"
+        )
         .eq("tenant_id", profile?.tenant_id || "")
         .eq("is_active", true)
         .order("created_at", { ascending: false });
@@ -38,7 +43,9 @@ export function useCommunicationTemplates() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("message_approvals")
-        .select("id, tenant_id, message_id, reviewer_role, reviewer_id, status, rejection_reason, created_at, updated_at")
+        .select(
+          "id, tenant_id, message_id, reviewer_role, reviewer_id, status, rejection_reason, created_at, updated_at"
+        )
         .eq("tenant_id", profile?.tenant_id || "")
         .eq("status", "pending")
         .order("created_at", { ascending: false });
@@ -50,11 +57,17 @@ export function useCommunicationTemplates() {
   });
 
   const createTemplateMutation = useMutation({
-    mutationFn: async (templateData: Omit<CommunicationTemplate, 'id' | 'created_at' | 'updated_at' | 'created_by'>) => {
+    mutationFn: async (
+      templateData: Omit<
+        CommunicationTemplate,
+        "id" | "created_at" | "updated_at" | "created_by" | "tenant_id"
+      >
+    ) => {
       const { data, error } = await supabase
         .from("communication_templates")
         .insert({
           ...templateData,
+          tenant_id: profile?.tenant_id || "",
           created_by: profile?.id || "",
         })
         .select()
@@ -73,23 +86,27 @@ export function useCommunicationTemplates() {
     onError: (error: unknown) => {
       toast({
         title: "Failed to create template",
-        description: (error instanceof Error ? error.message : String(error)),
+        description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
     },
   });
 
   const requestApprovalMutation = useMutation({
-    mutationFn: async (approvalData: { messageId: string; reviewerRole: string; expiresAt?: string }) => {
-      const { error } = await supabase
-        .from("message_approvals")
-        .insert({
-          tenant_id: profile?.tenant_id || "",
-          message_id: approvalData.messageId,
-          requested_by: profile?.id || "",
-          reviewer_role: approvalData.reviewerRole,
-          expires_at: approvalData.expiresAt || new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
-        });
+    mutationFn: async (approvalData: {
+      messageId: string;
+      reviewerRole: string;
+      expiresAt?: string;
+    }) => {
+      const { error } = await supabase.from("message_approvals").insert({
+        tenant_id: profile?.tenant_id || "",
+        message_id: approvalData.messageId,
+        requested_by: profile?.id || "",
+        reviewer_role: approvalData.reviewerRole,
+        expires_at:
+          approvalData.expiresAt ||
+          new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+      });
 
       if (error) throw error;
     },
@@ -103,14 +120,22 @@ export function useCommunicationTemplates() {
     onError: (error: unknown) => {
       toast({
         title: "Failed to request approval",
-        description: (error instanceof Error ? error.message : String(error)),
+        description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
     },
   });
 
   const reviewApprovalMutation = useMutation({
-    mutationFn: async ({ id, status, rejectionReason }: { id: string; status: 'approved' | 'rejected'; rejectionReason?: string }) => {
+    mutationFn: async ({
+      id,
+      status,
+      rejectionReason,
+    }: {
+      id: string;
+      status: "approved" | "rejected";
+      rejectionReason?: string;
+    }) => {
       const { error } = await supabase
         .from("message_approvals")
         .update({
@@ -133,7 +158,7 @@ export function useCommunicationTemplates() {
     onError: (error: unknown) => {
       toast({
         title: "Failed to process approval",
-        description: (error instanceof Error ? error.message : String(error)),
+        description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
     },

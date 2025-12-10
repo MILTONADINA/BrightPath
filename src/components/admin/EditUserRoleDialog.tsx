@@ -18,7 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { STAFF_ROLES } from "@/lib/constants/enums";
+import { USER_ROLES } from "@/lib/constants/roles";
 
 interface EditUserRoleDialogProps {
   open: boolean;
@@ -48,13 +48,13 @@ const userEditSchema = z.object({
     .string()
     .trim()
     .optional()
-    .refine((val) => {
-      if (!val) return true;
-      return /^\+?[1-9]\d{1,14}$/.test(val);
+    .refine((value) => {
+      if (!value) return true;
+      return /^\+?[1-9]\d{1,14}$/.test(value);
     }, "Invalid phone number format"),
 });
 
-// Use canonical STAFF_ROLES from enums.ts
+// Use canonical USER_ROLES from roles.ts
 
 export function EditUserRoleDialog({
   open,
@@ -185,9 +185,9 @@ export function EditUserRoleDialog({
     } catch (error) {
       if (error instanceof z.ZodError) {
         const errors: Record<string, string> = {};
-        error.errors.forEach((err) => {
-          if (err.path[0]) {
-            errors[err.path[0].toString()] = err.message;
+        error.errors.forEach((zodError) => {
+          if (zodError.path[0]) {
+            errors[zodError.path[0].toString()] = zodError.message;
           }
         });
         setValidationErrors(errors);
@@ -296,7 +296,7 @@ export function EditUserRoleDialog({
 
             <div className="space-y-3 pt-4 border-t">
               <Label>Assigned Roles</Label>
-              {STAFF_ROLES.map((role) => (
+              {USER_ROLES.map((role) => (
                 <div key={role.value} className="flex items-center space-x-2">
                   <Checkbox
                     id={`role-${role.value}`}

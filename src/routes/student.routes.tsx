@@ -4,11 +4,22 @@ import { RBACRoute } from "@/components/RBACRoute";
 
 const StudentHome = lazy(() => import("@/pages/student/StudentHome"));
 const StudentGrades = lazy(() => import("@/pages/student/StudentGrades"));
-const StudentAttendance = lazy(() => import("@/pages/student/StudentAttendance"));
+const StudentAttendance = lazy(
+  () => import("@/pages/student/StudentAttendance")
+);
 const StudentTimetable = lazy(() => import("@/pages/student/StudentTimetable"));
 const StudentMaterials = lazy(() => import("@/pages/student/StudentMaterials"));
 const StudentFees = lazy(() => import("@/pages/student/StudentFees"));
-const StudentAnnouncements = lazy(() => import("@/pages/student/StudentAnnouncements"));
+const StudentAnnouncements = lazy(
+  () => import("@/pages/student/StudentAnnouncements")
+);
+const StudentAssignments = lazy(
+  () => import("@/pages/student/StudentAssignments")
+);
+const StudentAssignmentDetail = lazy(
+  () => import("@/pages/student/StudentAssignmentDetail")
+);
+const StudentLibrary = lazy(() => import("@/pages/student/StudentLibrary"));
 
 export const studentRoutes = (
   <>
@@ -65,6 +76,30 @@ export const studentRoutes = (
       element={
         <RBACRoute path="/student/announcements">
           <StudentAnnouncements />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/student/assignments"
+      element={
+        <RBACRoute path="/student/assignments">
+          <StudentAssignments />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/student/assignments/:assignmentId"
+      element={
+        <RBACRoute path="/student/assignments/:assignmentId">
+          <StudentAssignmentDetail />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/student/library"
+      element={
+        <RBACRoute path="/student/library">
+          <StudentLibrary />
         </RBACRoute>
       }
     />

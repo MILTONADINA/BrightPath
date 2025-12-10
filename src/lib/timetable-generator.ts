@@ -57,6 +57,35 @@ export interface Assignment {
   slot: TimeSlot;
 }
 
+// Internal interfaces for data types
+interface ClassSectionData {
+  id: string;
+  name: string;
+  program_id: string;
+  enrollments?: { count: number }[];
+}
+
+interface CourseData {
+  id: string;
+  name: string;
+  code?: string;
+  program_id: string;
+}
+
+interface TeacherData {
+  profile_id: string;
+}
+
+interface RequirementData {
+  classSectionId: string;
+  className: string;
+  courseId: string;
+  courseName: string;
+  hoursNeeded: number;
+  priority: number;
+  classSize: number;
+}
+
 export interface GenerationResult {
   success: boolean;
   assignments: Assignment[];
@@ -71,11 +100,10 @@ export interface GenerationResult {
 
 class TimetableGenerator {
   private config: GenerationConfig;
-  private classSections: unknown[] = [];
-  private courses: unknown[] = [];
-  private teachers: unknown[] = [];
+  private classSections: ClassSectionData[] = [];
+  private courses: CourseData[] = [];
+  private teachers: TeacherData[] = [];
   private rooms: string[] = [];
-  private existingSlots: Map<string, Set<string>> = new Map();
 
   constructor(config: GenerationConfig) {
     this.config = config;
@@ -86,30 +114,36 @@ class TimetableGenerator {
     const [classesResult, coursesResult, teachersResult] = await Promise.all([
       supabase
         .from("class_sections")
-        .select(`
+        .select(
+          `
           *,
           programs!inner(school_id),
           enrollments(count)
-        `)
+        `
+        )
         .eq("programs.school_id", this.config.schoolId)
         .eq("academic_year_id", this.config.academicYearId),
 
       supabase
         .from("courses")
-        .select(`
+        .select(
+          `
           *,
           programs!inner(school_id),
           departments(name)
-        `)
+        `
+        )
         .eq("programs.school_id", this.config.schoolId),
 
       supabase
         .from("staff")
-        .select(`
+        .select(
+          `
           *,
           profiles!inner(full_name, school_id)
-        `)
-        .eq("profiles.school_id", this.config.schoolId)
+        `
+        )
+        .eq("profiles.school_id", this.config.schoolId),
     ]);
 
     if (classesResult.error || coursesResult.error || teachersResult.error) {
@@ -126,7 +160,14 @@ class TimetableGenerator {
 
   generateTimeSlots(): TimeSlot[] {
     const slots: TimeSlot[] = [];
-    const { startTime, endTime, periodDuration, breakTime = [], lunchTime, daysOfWeek } = this.config;
+    const {
+      startTime,
+      endTime,
+      periodDuration,
+      breakTime = [],
+      lunchTime,
+      daysOfWeek,
+    } = this.config;
 
     for (const day of daysOfWeek) {
       let currentTime = this.parseTime(startTime);
@@ -137,10 +178,11 @@ class TimetableGenerator {
         const slotEnd = this.formatTime(currentTime + periodDuration);
 
         // Check if this slot overlaps with break or lunch
-        const isBreak = breakTime.some(b =>
-          this.parseTime(b.start) === currentTime
+        const isBreak = breakTime.some(
+          (b) => this.parseTime(b.start) === currentTime
         );
-        const isLunch = lunchTime && this.parseTime(lunchTime.start) === currentTime;
+        const isLunch =
+          lunchTime && this.parseTime(lunchTime.start) === currentTime;
 
         if (!isBreak && !isLunch) {
           slots.push({ day, startTime: slotStart, endTime: slotEnd });
@@ -151,7 +193,10 @@ class TimetableGenerator {
 
         // Skip break/lunch duration
         if (isBreak) {
-          const breakDuration = breakTime.find(b => this.parseTime(b.start) === currentTime - periodDuration)?.duration || 0;
+          const breakDuration =
+            breakTime.find(
+              (b) => this.parseTime(b.start) === currentTime - periodDuration
+            )?.duration || 0;
           currentTime += breakDuration;
         }
         if (isLunch) {
@@ -175,10 +220,12 @@ class TimetableGenerator {
     const requirements = this.createRequirements();
 
     // Sort requirements by priority (hard to schedule first)
-    requirements.sort((a, b) => b.priority - a.priority);
+    requirements.sort(
+      (a: RequirementData, b: RequirementData) => b.priority - a.priority
+    );
 
     // Try to assign each requirement
-    for (const req of requirements) {
+    for (const req of requirements as RequirementData[]) {
       const assigned = this.assignRequirement(req, slots, assignments);
 
       if (!assigned) {
@@ -201,13 +248,15 @@ class TimetableGenerator {
       statistics: {
         totalSlots: slots.length * this.classSections.length,
         assignedSlots: assignments.length,
-        utilizationRate: (assignments.length / (slots.length * this.classSections.length)) * 100
-      }
+        utilizationRate:
+          (assignments.length / (slots.length * this.classSections.length)) *
+          100,
+      },
     };
   }
 
-  private createRequirements() {
-    const requirements: unknown[] = [];
+  private createRequirements(): RequirementData[] {
+    const requirements: RequirementData[] = [];
 
     for (const classSection of this.classSections) {
       for (const course of this.courses) {
@@ -222,7 +271,7 @@ class TimetableGenerator {
             courseName: course.name,
             hoursNeeded: hoursPerWeek,
             priority: this.calculatePriority(course),
-            classSize: classSection.enrollments?.[0]?.count || 0
+            classSize: classSection.enrollments?.[0]?.count || 0,
           });
         }
       }
@@ -231,7 +280,7 @@ class TimetableGenerator {
     return requirements;
   }
 
-  private calculatePriority(course: unknown): number {
+  private calculatePriority(course: CourseData): number {
     // Higher priority for:
     // 1. Lab subjects (need specific rooms)
     // 2. Core subjects
@@ -245,7 +294,7 @@ class TimetableGenerator {
   }
 
   private assignRequirement(
-    req: unknown,
+    req: RequirementData,
     availableSlots: TimeSlot[],
     existingAssignments: Assignment[]
   ): boolean {
@@ -253,15 +302,28 @@ class TimetableGenerator {
 
     // Try to find suitable slots
     for (let i = 0; i < req.hoursNeeded; i++) {
-      const slot = this.findBestSlot(req, availableSlots, existingAssignments, i);
+      const slot = this.findBestSlot(
+        req,
+        availableSlots,
+        existingAssignments,
+        i
+      );
 
       if (slot) {
         attempts.push({
           classSectionId: req.classSectionId,
           courseId: req.courseId,
-          teacherId: this.findAvailableTeacher(req.courseId, slot, existingAssignments),
-          room: this.findAvailableRoom(slot, existingAssignments, req.classSize),
-          slot
+          teacherId: this.findAvailableTeacher(
+            req.courseId,
+            slot,
+            existingAssignments
+          ),
+          room: this.findAvailableRoom(
+            slot,
+            existingAssignments,
+            req.classSize
+          ),
+          slot,
         });
       }
     }
@@ -276,15 +338,15 @@ class TimetableGenerator {
   }
 
   private findBestSlot(
-    req: unknown,
+    req: RequirementData,
     slots: TimeSlot[],
     existing: Assignment[],
     attemptNumber: number
   ): TimeSlot | null {
     // Score each slot
-    const scored = slots.map(slot => ({
+    const scored = slots.map((slot) => ({
       slot,
-      score: this.scoreSlot(slot, req, existing, attemptNumber)
+      score: this.scoreSlot(slot, req, existing, attemptNumber),
     }));
 
     // Sort by score (higher is better)
@@ -292,7 +354,10 @@ class TimetableGenerator {
 
     // Try top slots
     for (const { slot, score } of scored) {
-      if (score > 0 && this.isSlotAvailable(slot, req.classSectionId, existing)) {
+      if (
+        score > 0 &&
+        this.isSlotAvailable(slot, req.classSectionId, existing)
+      ) {
         return slot;
       }
     }
@@ -302,16 +367,15 @@ class TimetableGenerator {
 
   private scoreSlot(
     slot: TimeSlot,
-    req: unknown,
+    req: RequirementData,
     existing: Assignment[],
     attemptNumber: number
   ): number {
     let score = 100;
 
     // Soft constraint: distribute evenly across week
-    const dayLoad = existing.filter(a =>
-      a.classSectionId === req.classSectionId &&
-      a.slot.day === slot.day
+    const dayLoad = existing.filter(
+      (a) => a.classSectionId === req.classSectionId && a.slot.day === slot.day
     ).length;
     score -= dayLoad * 10;
 
@@ -330,9 +394,16 @@ class TimetableGenerator {
     }
 
     // Soft constraint: prefer consecutive slots for labs
-    if (this.config.preferConsecutive?.includes(req.courseId) && attemptNumber > 0) {
+    if (
+      this.config.preferConsecutive?.includes(req.courseId) &&
+      attemptNumber > 0
+    ) {
       const lastAssignment = existing
-        .filter(a => a.classSectionId === req.classSectionId && a.courseId === req.courseId)
+        .filter(
+          (a) =>
+            a.classSectionId === req.classSectionId &&
+            a.courseId === req.courseId
+        )
         .pop();
 
       if (lastAssignment) {
@@ -353,15 +424,16 @@ class TimetableGenerator {
     existing: Assignment[]
   ): boolean {
     // Check if class already has something at this time
-    return !existing.some(a =>
-      a.classSectionId === classSectionId &&
-      a.slot.day === slot.day &&
-      a.slot.startTime === slot.startTime
+    return !existing.some(
+      (a) =>
+        a.classSectionId === classSectionId &&
+        a.slot.day === slot.day &&
+        a.slot.startTime === slot.startTime
     );
   }
 
   private findAvailableTeacher(
-    courseId: string,
+    _courseId: string,
     slot: TimeSlot,
     existing: Assignment[]
   ): string {
@@ -370,10 +442,11 @@ class TimetableGenerator {
     // In real app: match by qualifications, preferences, etc.
 
     for (const teacher of this.teachers) {
-      const isAvailable = !existing.some(a =>
-        a.teacherId === teacher.profile_id &&
-        a.slot.day === slot.day &&
-        a.slot.startTime === slot.startTime
+      const isAvailable = !existing.some(
+        (a) =>
+          a.teacherId === teacher.profile_id &&
+          a.slot.day === slot.day &&
+          a.slot.startTime === slot.startTime
       );
 
       if (isAvailable) {
@@ -387,13 +460,14 @@ class TimetableGenerator {
   private findAvailableRoom(
     slot: TimeSlot,
     existing: Assignment[],
-    classSize: number
+    _classSize: number
   ): string {
     for (const room of this.rooms) {
-      const isAvailable = !existing.some(a =>
-        a.room === room &&
-        a.slot.day === slot.day &&
-        a.slot.startTime === slot.startTime
+      const isAvailable = !existing.some(
+        (a) =>
+          a.room === room &&
+          a.slot.day === slot.day &&
+          a.slot.startTime === slot.startTime
       );
 
       if (isAvailable) {
@@ -412,7 +486,7 @@ class TimetableGenerator {
     const teacherSlots = new Map<string, Set<string>>();
 
     for (const assignment of assignments) {
-      const key = `${assignment.teacherId}-${assignment.slot.day}-${assignment.slot.startTime}`;
+      const _key = `${assignment.teacherId}-${assignment.slot.day}-${assignment.slot.startTime}`;
 
       if (!teacherSlots.has(assignment.teacherId)) {
         teacherSlots.set(assignment.teacherId, new Set());
@@ -422,7 +496,9 @@ class TimetableGenerator {
       const slotKey = `${assignment.slot.day}-${assignment.slot.startTime}`;
 
       if (slots.has(slotKey)) {
-        conflicts.push(`Teacher ${assignment.teacherId} has conflicting assignments`);
+        conflicts.push(
+          `Teacher ${assignment.teacherId} has conflicting assignments`
+        );
       }
 
       slots.add(slotKey);
@@ -431,10 +507,14 @@ class TimetableGenerator {
     // Check workload balance
     for (const [teacherId, slots] of teacherSlots) {
       if (slots.size > 25) {
-        warnings.push(`Teacher ${teacherId} has heavy workload (${slots.size} periods)`);
+        warnings.push(
+          `Teacher ${teacherId} has heavy workload (${slots.size} periods)`
+        );
       }
       if (slots.size < 10) {
-        warnings.push(`Teacher ${teacherId} has light workload (${slots.size} periods)`);
+        warnings.push(
+          `Teacher ${teacherId} has light workload (${slots.size} periods)`
+        );
       }
     }
 
@@ -449,41 +529,43 @@ class TimetableGenerator {
   private formatTime(minutes: number): string {
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
-    return `${hours.toString().padStart(2, "0")}:${mins.toString().padStart(2, "0")}`;
+    return `${hours.toString().padStart(2, "0")}:${mins
+      .toString()
+      .padStart(2, "0")}`;
   }
 }
 
-export async function generateTimetable(config: GenerationConfig): Promise<GenerationResult> {
+export async function generateTimetable(
+  config: GenerationConfig
+): Promise<GenerationResult> {
   const generator = new TimetableGenerator(config);
   return await generator.generate();
 }
 
 export async function saveTimetableToDatabase(
   assignments: Assignment[],
-  termId: string
+  termId: string,
+  tenantId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
     // Delete existing slots for this term
-    await supabase
-      .from("timetable_slots")
-      .delete()
-      .eq("term_id", termId);
+    await supabase.from("timetable_slots").delete().eq("term_id", termId);
 
     // Insert new slots
-    const slots = assignments.map(a => ({
+    const slots = assignments.map((a, index) => ({
       class_section_id: a.classSectionId,
       course_id: a.courseId,
       teacher_id: a.teacherId,
       term_id: termId,
+      tenant_id: tenantId,
       day_of_week: a.slot.day,
       start_time: a.slot.startTime,
       end_time: a.slot.endTime,
-      room: a.room
+      room: a.room,
+      period_number: index + 1,
     }));
 
-    const { error } = await supabase
-      .from("timetable_slots")
-      .insert(slots);
+    const { error } = await supabase.from("timetable_slots").insert(slots);
 
     if (error) throw error;
 
@@ -491,7 +573,8 @@ export async function saveTimetableToDatabase(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to save timetable"
+      error:
+        error instanceof Error ? error.message : "Failed to save timetable",
     };
   }
 }
@@ -537,8 +620,16 @@ export interface LegacyGenerationConfig {
   classAssignments: LegacyAssignment[];
   availableSlots: LegacyTimeSlot[];
   constraints?: Array<{
-    type: "teacher_conflict" | "room_conflict" | "class_conflict" | "teacher_availability";
-    check: (assignment: LegacyAssignment, slot: LegacyTimeSlot, existing: ScheduledSlot[]) => boolean;
+    type:
+      | "teacher_conflict"
+      | "room_conflict"
+      | "class_conflict"
+      | "teacher_availability";
+    check: (
+      assignment: LegacyAssignment,
+      slot: LegacyTimeSlot,
+      existing: ScheduledSlot[]
+    ) => boolean;
   }>;
 }
 
@@ -669,7 +760,9 @@ class LegacyTimetableGenerator {
     const success = await this.backtrack(assignments, 0);
 
     if (!success) {
-      throw new Error("Unable to generate valid timetable with current constraints");
+      throw new Error(
+        "Unable to generate valid timetable with current constraints"
+      );
     }
 
     return this.optimizeSchedule();
@@ -703,10 +796,14 @@ class LegacyTimetableGenerator {
     return false;
   }
 
-  private isValidAssignment(assignment: LegacyAssignment, slot: LegacyTimeSlot): boolean {
+  private isValidAssignment(
+    assignment: LegacyAssignment,
+    slot: LegacyTimeSlot
+  ): boolean {
     if (this.hasTeacherConflict(assignment.teacherId, slot)) return false;
     if (this.hasClassConflict(assignment.classId, slot)) return false;
-    if (assignment.room && this.hasRoomConflict(assignment.room, slot)) return false;
+    if (assignment.room && this.hasRoomConflict(assignment.room, slot))
+      return false;
 
     if (this.config.constraints) {
       for (const constraint of this.config.constraints) {
@@ -783,7 +880,3 @@ export async function generateTimetableLegacy(
   const generator = new LegacyTimetableGenerator(config);
   return await generator.generate();
 }
-
-// Export legacy function for backward compatibility
-// This will be used by useTimetableGenerator hook
-export { generateTimetableLegacy };

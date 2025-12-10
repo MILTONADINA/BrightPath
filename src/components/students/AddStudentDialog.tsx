@@ -32,21 +32,55 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useClassSections, useAcademicYears } from "@/hooks/useAcademicData";
 import { useAuth } from "@/contexts/AuthContext";
+import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertTriangle } from "lucide-react";
 
 const formSchema = z.object({
   full_name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Invalid email address").optional().or(z.literal("")),
-  phone: z.string().min(10, "Phone must be at least 10 digits").optional().or(z.literal("")),
+  phone: z
+    .string()
+    .min(10, "Phone must be at least 10 digits")
+    .optional()
+    .or(z.literal("")),
   date_of_birth: z.string().min(1, "Date of birth is required"),
   gender: z.enum(["male", "female", "other"]),
   admission_number: z.string().min(1, "Admission number is required"),
   admission_date: z.string().min(1, "Admission date is required"),
-  guardian_name: z.string().min(2, "Guardian name is required").optional().or(z.literal("")),
-  guardian_phone: z.string().min(10, "Guardian phone is required").optional().or(z.literal("")),
-  guardian_email: z.string().email("Invalid guardian email").optional().or(z.literal("")),
-  guardian_relationship: z.enum(["Father", "Mother", "Guardian", "Uncle", "Aunt", "Grandfather", "Grandmother", "Sibling", "Other"], {
-    errorMap: () => ({ message: "Please select a valid relationship" }),
-  }).optional(),
+  guardian_name: z
+    .string()
+    .min(2, "Guardian name is required")
+    .optional()
+    .or(z.literal("")),
+  guardian_phone: z
+    .string()
+    .min(10, "Guardian phone is required")
+    .optional()
+    .or(z.literal("")),
+  guardian_email: z
+    .string()
+    .email("Invalid guardian email")
+    .optional()
+    .or(z.literal("")),
+  guardian_relationship: z
+    .enum(
+      [
+        "Father",
+        "Mother",
+        "Guardian",
+        "Uncle",
+        "Aunt",
+        "Grandfather",
+        "Grandmother",
+        "Sibling",
+        "Other",
+      ],
+      {
+        errorMap: () => ({ message: "Please select a valid relationship" }),
+      }
+    )
+    .optional(),
   medical_info: z.string().optional(),
   class_section_id: z.string().optional(),
   academic_year_id: z.string().optional(),
@@ -59,12 +93,16 @@ interface AddStudentDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) {
+export function AddStudentDialog({
+  open,
+  onOpenChange,
+}: AddStudentDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { profile } = useAuth();
   const { data: classSections } = useClassSections();
   const { data: academicYears } = useAcademicYears();
+  const { checkQuota, isChecking } = useQuotaCheck();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -90,33 +128,44 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
     mutationFn: async (values: FormValues) => {
       // Preflight: ensure school context exists
       if (!profile?.school_id) {
-        throw new Error("You must have a school assigned to add students. Contact your administrator.");
+        throw new Error(
+          "You must have a school assigned to add students. Contact your administrator."
+        );
       }
 
-      const placeholderEmail = (values.email && values.email.trim()) || `${values.admission_number}@students.local`;
+      const placeholderEmail =
+        (values.email && values.email.trim()) ||
+        `${values.admission_number}@students.local`;
 
-      const { data, error } = await supabase.rpc("create_student_with_profile", {
-        p_full_name: values.full_name,
-        p_email: placeholderEmail,
-        p_phone: values.phone || '',
-        p_date_of_birth: values.date_of_birth,
-        p_gender: values.gender,
-        p_admission_number: values.admission_number,
-        p_admission_date: values.admission_date,
-        p_guardian_name: (values.guardian_name && values.guardian_name.trim()) || '',
-        p_guardian_phone: (values.guardian_phone && values.guardian_phone.trim()) || '',
-        p_guardian_email: (values.guardian_email && values.guardian_email.trim()) || '',
-        p_guardian_relationship: values.guardian_relationship || '',
-        p_medical_info: values.medical_info || '',
-      });
+      const { data, error } = await supabase.rpc(
+        "create_student_with_profile",
+        {
+          p_full_name: values.full_name,
+          p_email: placeholderEmail,
+          p_phone: values.phone || "",
+          p_date_of_birth: values.date_of_birth,
+          p_gender: values.gender,
+          p_admission_number: values.admission_number,
+          p_admission_date: values.admission_date,
+          p_guardian_name:
+            (values.guardian_name && values.guardian_name.trim()) || "",
+          p_guardian_phone:
+            (values.guardian_phone && values.guardian_phone.trim()) || "",
+          p_guardian_email:
+            (values.guardian_email && values.guardian_email.trim()) || "",
+          p_guardian_relationship: values.guardian_relationship || "",
+          p_medical_info: values.medical_info || "",
+        }
+      );
 
       if (error) throw error;
 
       // If class enrollment is requested, create enrollment
       if (values.class_section_id && values.academic_year_id) {
-        const studentId = Array.isArray(data) && data.length > 0
-          ? (data[0] as { student_id?: string })?.student_id
-          : undefined;
+        const studentId =
+          Array.isArray(data) && data.length > 0
+            ? (data[0] as { student_id?: string })?.student_id
+            : undefined;
         if (studentId && profile?.tenant_id) {
           const { error: enrollError } = await supabase
             .from("enrollments")
@@ -157,7 +206,18 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
     },
   });
 
-  const onSubmit = (values: FormValues) => {
+  const onSubmit = async (values: FormValues) => {
+    // Check quota before allowing student creation
+    const quotaStatus = await checkQuota(QUOTA_KEYS.MAX_STUDENTS, 1, {
+      showToast: true,
+      customMessage:
+        "You've reached your student limit. Upgrade your plan to add more students.",
+    });
+
+    if (!quotaStatus.allowed) {
+      return; // Quota exceeded, don't proceed
+    }
+
     createMutation.mutate(values);
   };
 
@@ -198,7 +258,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     <FormItem>
                       <FormLabel>Admission Number</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g., ADM2025001, STU-001" {...field} />
+                        <Input
+                          placeholder="e.g., ADM2025001, STU-001"
+                          {...field}
+                        />
                       </FormControl>
                       <FormDescription>
                         Unique identifier for the student
@@ -213,32 +276,39 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                 <FormField
                   control={form.control}
                   name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email (Optional)</FormLabel>
-                    <FormControl>
-                      <Input type="email" placeholder="student@school.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email (Optional)</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="email"
+                          placeholder="student@school.com"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
 
                 <FormField
                   control={form.control}
                   name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Phone (Optional)</FormLabel>
-                    <FormControl>
-                      <Input placeholder="+254712345678 or 0712345678" {...field} />
-                    </FormControl>
-                    <FormDescription>
-                      Include country code if international
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Phone (Optional)</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="+254712345678 or 0712345678"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        Include country code if international
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
               </div>
 
@@ -263,7 +333,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Gender</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue />
@@ -320,7 +393,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Relationship</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select relationship" />
@@ -332,8 +408,12 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                           <SelectItem value="Guardian">Guardian</SelectItem>
                           <SelectItem value="Uncle">Uncle</SelectItem>
                           <SelectItem value="Aunt">Aunt</SelectItem>
-                          <SelectItem value="Grandfather">Grandfather</SelectItem>
-                          <SelectItem value="Grandmother">Grandmother</SelectItem>
+                          <SelectItem value="Grandfather">
+                            Grandfather
+                          </SelectItem>
+                          <SelectItem value="Grandmother">
+                            Grandmother
+                          </SelectItem>
                           <SelectItem value="Sibling">Sibling</SelectItem>
                           <SelectItem value="Other">Other</SelectItem>
                         </SelectContent>
@@ -355,7 +435,11 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     <FormItem>
                       <FormLabel>Guardian Email</FormLabel>
                       <FormControl>
-                        <Input type="email" placeholder="parent@example.com" {...field} />
+                        <Input
+                          type="email"
+                          placeholder="parent@example.com"
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -369,7 +453,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     <FormItem>
                       <FormLabel>Guardian Phone</FormLabel>
                       <FormControl>
-                        <Input placeholder="+254712345678 or 0712345678" {...field} />
+                        <Input
+                          placeholder="+254712345678 or 0712345678"
+                          {...field}
+                        />
                       </FormControl>
                       <FormDescription>
                         Primary contact number for guardian
@@ -408,7 +495,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Academic Year</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select academic year (optional)" />
@@ -436,7 +526,10 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Class Section</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select class (optional)" />
@@ -468,8 +561,15 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? "Adding..." : "Add Student"}
+              <Button
+                type="submit"
+                disabled={createMutation.isPending || isChecking}
+              >
+                {isChecking
+                  ? "Checking quota..."
+                  : createMutation.isPending
+                  ? "Adding..."
+                  : "Add Student"}
               </Button>
             </div>
           </form>

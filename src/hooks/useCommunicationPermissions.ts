@@ -2,7 +2,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import type { CommunicationSettings } from "@/types/communication";
+import type {
+  CommunicationSettings,
+  MessageApprovalWithDetails,
+} from "@/types/communication";
 
 export function useCommunicationSettings() {
   const { profile } = useAuth();
@@ -65,9 +68,11 @@ export function useCommunicationPermissions() {
 
       const { data, error } = await supabase
         .from("communication_permissions")
-        .select("id, tenant_id, sender_role, recipient_role, can_send_email, can_send_sms, can_send_whatsapp, can_send_push, requires_approval, created_at, updated_at")
+        .select(
+          "id, tenant_id, role, channel, can_send, can_broadcast, requires_approval, daily_limit, created_at, updated_at"
+        )
         .eq("tenant_id", profile.tenant_id)
-        .order("sender_role", { ascending: true });
+        .order("role", { ascending: true });
 
       if (error) throw error;
       return data || [];
@@ -82,13 +87,17 @@ export function useUpdateCommunicationPermission() {
 
   return useMutation({
     mutationFn: async ({
-      senderRole,
-      recipientRole,
+      role,
+      channel,
       permissions,
     }: {
-      senderRole: string;
-      recipientRole: string;
-      permissions: unknown;
+      role: string;
+      channel: string;
+      permissions: Partial<{
+        can_send: boolean;
+        can_broadcast: boolean;
+        requires_approval: boolean;
+      }>;
     }) => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
 
@@ -96,8 +105,8 @@ export function useUpdateCommunicationPermission() {
         .from("communication_permissions")
         .upsert({
           tenant_id: profile.tenant_id,
-          sender_role: senderRole,
-          recipient_role: recipientRole,
+          role: role as any, // Cast to any to avoid complex enum typing issues for now, or use specific enum if possible
+          channel,
           ...permissions,
         })
         .select()
@@ -107,7 +116,9 @@ export function useUpdateCommunicationPermission() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["communication_permissions"] });
+      queryClient.invalidateQueries({
+        queryKey: ["communication_permissions"],
+      });
       toast.success("Permission updated");
     },
     onError: (error: Error) => {
@@ -139,7 +150,7 @@ export function useAllowedRecipients() {
         .select("*")
         .eq("tenant_id", profile.tenant_id)
         .in(
-          "sender_role",
+          "role",
           userRoles.map((r: unknown) => r.role)
         );
 
@@ -162,16 +173,29 @@ export function useMessageApprovals() {
 
       const { data, error } = await supabase
         .from("message_approvals")
-        .select(`
+        .select(
+          `
           *,
+          communication:communications!message_id(
+            body,
+            recipients:communication_recipients(count)
+          ),
           requested_by_profile:profiles!message_approvals_requested_by_fkey(full_name, email),
           reviewed_by_profile:profiles!message_approvals_reviewed_by_fkey(full_name)
-        `)
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data || [];
+
+      return (data || []).map(
+        (item: any): MessageApprovalWithDetails => ({
+          ...item,
+          message_preview: item.communication?.body || "",
+          recipient_count: item.communication?.recipients?.[0]?.count || 0,
+        })
+      );
     },
     enabled: !!profile?.tenant_id,
   });

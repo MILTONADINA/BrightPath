@@ -8,7 +8,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, RefreshCw, XCircle } from "lucide-react";
 import { getRecoveryStrategy, retryWithBackoff } from "@/lib/error-recovery";
-import { getErrorMessage } from "@/lib/error-utils";
 
 interface ErrorRecoveryProps {
   error: unknown;
@@ -41,17 +40,23 @@ export function ErrorRecovery({
           exponentialBackoff: true,
           onRetry: async (attempt) => {
             // Retry attempt logged internally by retryWithBackoff
-            await import("@/lib/production-logger").then(({ prodConsole }) => {
-              prodConsole.warn(`[ErrorRecovery] Retry attempt ${attempt}...`);
-            }).catch(() => {});
+            await import("@/lib/production-logger")
+              .then(({ prodConsole }) => {
+                prodConsole.warn(`[ErrorRecovery] Retry attempt ${attempt}...`);
+              })
+              .catch(() =>
+                console.warn("[ErrorRecovery] Logger import failed")
+              );
           },
         }
       );
     } catch (retryError) {
       // Retry failed, error will be handled by parent
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.error("[ErrorRecovery] Retry failed:", retryError);
-      }).catch(() => {});
+      import("@/lib/production-logger")
+        .then(({ prodConsole }) => {
+          prodConsole.error("[ErrorRecovery] Retry failed:", retryError);
+        })
+        .catch(() => console.warn("[ErrorRecovery] Logger import failed"));
     } finally {
       setIsRetrying(false);
     }
@@ -112,4 +117,3 @@ export function ErrorRecovery({
     </Alert>
   );
 }
-

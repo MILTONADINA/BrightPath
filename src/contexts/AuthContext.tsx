@@ -69,6 +69,7 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   refreshToken: () => Promise<void>;
+  refreshUserData: () => Promise<void>;
   hasRole: (role: string) => boolean;
   hasAnyRole: (roles: string[]) => boolean;
   hasPermission: (permission: string) => boolean;
@@ -490,6 +491,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // Public method to refresh user profile and roles data
+  // Use this after operations that modify the profile/roles in the database
+  const refreshUserData = async () => {
+    // First try to use context user, then fall back to session
+    let userId = user?.id;
+
+    if (!userId) {
+      // If context user is not set, get from current session
+      const { data: sessionData } = await supabase.auth.getSession();
+      userId = sessionData?.session?.user?.id;
+    }
+
+    if (userId) {
+      setIsLoading(true);
+      await fetchUserData(userId);
+    }
+  };
+
   const hasRole = (role: string) => {
     return roles.some((r) => r.role === role);
   };
@@ -541,6 +560,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signIn,
     signOut,
     refreshToken,
+    refreshUserData,
     hasRole,
     hasAnyRole,
     hasPermission,
